@@ -5,7 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.CsvExport
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
@@ -162,9 +163,22 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun shareCsv() {
         viewModelScope.launch {
-            runCatching { CsvExport.share(getApplication(), store) }.onFailure {
+            runCatching { HealthDataExport.shareCsv(getApplication(), store) }.onFailure {
                 LogBook.w("CSV export failed", it)
                 _toast.value = "Export failed"
+            }
+        }
+    }
+
+    fun shareJson() {
+        viewModelScope.launch {
+            try {
+                HealthDataExport.shareJson(getApplication(), store)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                LogBook.w("JSON export failed", error)
+                _toast.value = getApplication<Application>().getString(R.string.traxk_json_failed)
             }
         }
     }

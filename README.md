@@ -1,5 +1,7 @@
 # Health-Traxk
 
+**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
+
 App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. A configuração, a tela Hoje e as rotas principais já têm tradução. Telas secundárias ainda podem exibir textos em inglês.
 
 ## Testar no celular
@@ -11,9 +13,10 @@ App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne
 
 ## Compilar e testar
 
-Use JDK 17 e Android SDK 37.1 com as ferramentas de build disponíveis pelo SDK Manager.
+Use JDK 17, Android SDK 37.1 e Node.js 22 com npm. O primeiro comando gera os pacotes da pulseira que serão incorporados ao APK.
 
 ```bash
+bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:assembleDebug
 ```
 

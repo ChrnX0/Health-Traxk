@@ -279,6 +279,12 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
             }
         }
         item {
+            SettingsCard(stringResource(R.string.traxk_json_export)) {
+                BodyNote(stringResource(R.string.traxk_json_note))
+                PillButton(stringResource(R.string.traxk_json_export), health::shareJson)
+            }
+        }
+        item {
             SettingsCard(stringResource(R.string.settings_data_files_title)) {
                 BodyNote(stringResource(R.string.settings_data_files_body))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

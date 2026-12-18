@@ -18,11 +18,16 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+      - name: Bundle navigation and QR apps
+        run: bash tools/build-band-apps.sh
       - name: Test protocol and assemble APK
         run: ./gradlew :protocol:test :app:assembleDebug
       - uses: actions/upload-artifact@v4

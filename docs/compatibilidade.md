@@ -10,6 +10,25 @@ O objetivo é cobrir as funções do Mi Fitness que se aplicam à Band 10. As fu
 | Uso diário | Alarmes, tarefas, relógios mundiais, notificações, clima, música, mostradores e ajustes de tela estão implementados para as capacidades detectadas. | Verificar cada função na variante e no firmware do usuário. |
 | Xiaomi | O primeiro pareamento usa o Mi Fitness. O catálogo online, os relatórios proprietários, a sincronização em nuvem Xiaomi e a atualização oficial da pulseira ainda não têm paridade. | Priorizar diferenças que afetam o uso diário e registrar comportamento por modelo. |
 
+## Meta de paridade
+
+A comparação considera funções aplicáveis à Smart Band 10. Algumas páginas anunciam recursos para vários relógios. Uma função entra como validada quando passar na Band 10 com variante e firmware registrados. Código existente ou um APK compilado indicam disponibilidade para teste.
+
+| Referência | Meta por área | No Health-Traxk | O que falta comprovar ou implementar |
+| --- | --- | --- | --- |
+| [Mi Fitness](https://www.mi.com/uk/product/xiaomi-smart-band-10/) | Sono, respiração, saúde ao longo do dia, ciclo, treinos e ajustes completos, catálogo de mostradores e atualização oficial | Histórico local, controles de monitoramento, sono com estágios, métricas de treino onde presentes, mostradores e apps locais | Comparar treinos por modalidade, inclusive natação, cobertura respiratória, relatórios e plano de sono, catálogo e atualização oficial |
+| [Notify for Xiaomi](https://play.google.com/store/apps/details?id=com.mc.xiaomi1) | Configuração por app e contato, perfis e filtros, ações e integrações externas, navegação e exportação | Notificações, chamadas, horários silenciosos, mostradores, GPS, Health Connect, GPX, TCX e FIT | Verificar quais atalhos, respostas, perfis e vibrações o Notify oferece na Band 10. Faltam integrações próprias com Tasker, Home Assistant e serviços de treino e confirmação de OsmAnd/Komoot |
+| [Gadgetbridge](https://gadgetbridge.org/gadgets/wearables/xiaomi/#mi-band-10) | Sincronização local e recursos diários independentes do app do fabricante após o pareamento | Armazenamento local, alarmes, mídia, clima, notificações, mostradores e controles de saúde disponíveis na variante | Comparar os controles da mesma versão do firmware, reconexão e restauração após trocar de celular |
+| [Freeband](https://github.com/cobanov/freeband) | Exportações CSV e JSON, histórico local, tendências pessoais, notificações de resumo e webhooks | CSV, JSON com dez tabelas, HRV noturna derivada e tendências de sono e treino | Resumo matinal, webhooks opcionais, rastreabilidade da confiança das pontuações e tendências por linha de base. A referência documenta parte dos testes na Band 10 Pro |
+| [BandNav](https://github.com/minhngoc2512/bandnav) | Navegação curva a curva no pulso, vibrações configuráveis e rotas planejadas no celular | Pacote Navegação incorporado ao APK e integração com as instruções do Google Maps | Testar instalação, reconexão, chegada e vibrações em uma Band 10. Planejamento de rotas dentro do app e personalização do mapa ainda faltam |
+| [Band10 Toolkit](https://github.com/utsabfdahal/band10-toolkit) | Editor, prévia, importação e geração de mostradores, inclusive tela sempre ativa | Instalação de mostradores locais e visualização dos disponíveis | Editor e prévia completos no celular e validação da tela sempre ativa por variante |
+
+### Roteiro de validação
+
+1. **Saúde e exportação.** Com uma noite e um treino gravados, exportar JSON, verificar unidades, timestamps, fuso e chaves entre sessões e amostras. Comparar com a tela e com a Conexão Saúde.
+2. **Navegação e QR.** Instalar os pacotes que vêm no APK usando uma Band 10. Abrir um QR de teste e ler com outro aparelho. Seguir uma rota curta, verificar instrução e chegada, perder o alcance e reconectar. Registrar modelo, firmware e qualquer erro de instalação.
+3. **Paridade por função.** Repetir a mesma ação no concorrente e no Health-Traxk, com apenas um cliente conectado de cada vez. Marcar diferenças por campo, comportamento e consumo de bateria.
+
 ## Firmware personalizado
 
 A aba Pulseira mostra a versão informada pelo dispositivo. O app ainda não grava firmware. A demonstração pública BEST1503 usa acesso serial à placa. Atualização pelo telefone precisa de um transporte aceito pela variante, uma imagem autorizada para aquele hardware e um caminho de recuperação demonstrado em bancada.

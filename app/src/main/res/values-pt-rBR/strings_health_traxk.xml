@@ -1,4 +1,27 @@
 <resources>
+    <string name="traxk_json_export">Exportar em JSON</string>
+    <string name="traxk_json_note">Compartilhe o histórico do celular, incluindo percursos quando disponíveis. Escolha um destino de confiança.</string>
+    <string name="traxk_json_failed">Não foi possível exportar em JSON.</string>
+    <string name="band_apps_title">Apps da pulseira</string>
+    <string name="band_suggested">Disponíveis para instalar</string>
+    <string name="band_nav_app_name">Navegação</string>
+    <string name="band_nav_app_desc">Instruções do Google Maps na pulseira</string>
+    <string name="band_nav_app_settings">Configurar instruções do Google Maps</string>
+    <string name="band_install">Instalar</string>
+    <string name="band_installing">Instalando</string>
+    <string name="band_installing_named">Instalando %1$s</string>
+    <string name="band_install_done">Instalação concluída</string>
+    <string name="band_install_failed">Não foi possível instalar</string>
+    <string name="band_install_face">Mostrador (.bin)</string>
+    <string name="band_install_app">App (.rpk)</string>
+    <string name="bandsettings_nav_title">Navegação</string>
+    <string name="bandsettings_nav_install">Instalar</string>
+    <string name="qrc_title">Códigos QR</string>
+    <string name="qrc_app_desc">Mostre códigos QR salvos no pulso</string>
+    <string name="qrc_install_title">Instalar códigos QR na pulseira</string>
+    <string name="qrc_install_body">A pulseira guarda uma cópia dos códigos e pode exibi-los longe do celular.</string>
+    <string name="qrc_install_missing">Abra Mostradores e apps para instalar o pacote de códigos QR.</string>
+    <string name="qrc_empty_title">Nenhum código salvo</string>
     <string name="traxk_firmware_title">Firmware</string>
     <string name="traxk_firmware_unknown">Versão indisponível</string>
     <string name="traxk_firmware_status">A instalação pelo celular está indisponível para esta pulseira.</string>

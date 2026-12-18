@@ -11,8 +11,8 @@ import java.io.FileNotFoundException
 class BundledApp(val asset: String, val manifest: AppFile)
 
 /**
- * Band apps that come inside the APK. CI builds them first and copies the signed .rpk into the
- * app's assets (see .github/workflows/ci.yml); a local build without them simply has none.
+ * Band apps that come inside the APK. The build-band-apps script copies the signed .rpk files
+ * into the app's generated assets. A local build without that step has none.
  */
 object BundledApps {
     /** Navigate (bandapp/nav). */
