@@ -1,5 +1,7 @@
-# Health-Traxk APK de teste
+# Health-Traxk para Android
 
-Compilação Android de desenvolvimento do commit `048ceb9f3a243a902b26e187c39432a967f6f84d` da branch main.
+Versão de teste atual: **0.1.0**.
 
-O link de download e o SHA-256 estão no diretório com o hash do commit.
+- [Baixar APK](0bc23cf04777231f628eedef67d6cff7de8f4f4d/Health-Traxk.apk)
+- [SHA-256](0bc23cf04777231f628eedef67d6cff7de8f4f4d/SHA256SUMS)
+- [Código correspondente](https://github.com/ChrnX0/Health-Traxk/commit/0bc23cf04777231f628eedef67d6cff7de8f4f4d)
