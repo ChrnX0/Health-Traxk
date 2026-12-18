@@ -243,7 +243,29 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                 }
             }
         }
-        if (mode != CardMode.NotSetUp) item { EraseBandGroup(connected, vm::eraseAndUnpair) }
+        if (mode != CardMode.NotSetUp) {
+            item { SectionTitle(stringResource(R.string.traxk_firmware_title)) }
+            item {
+                val version = (state.link as? LinkState.Connected)?.info?.firmware ?: lastSeen.firmware
+                Column(
+                    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        version?.let { stringResource(R.string.band_firmware, it) }
+                            ?: stringResource(R.string.traxk_firmware_unknown),
+                        style = Omb.text.cardTitle,
+                        color = Omb.colors.text,
+                    )
+                    Text(
+                        stringResource(R.string.traxk_firmware_status),
+                        style = Omb.text.rowSub,
+                        color = Omb.colors.textSecondary,
+                    )
+                }
+            }
+            item { EraseBandGroup(connected, vm::eraseAndUnpair) }
+        }
     }
 
     if (showErrors) {

@@ -312,22 +312,22 @@ private fun WeekStrip(
 private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () -> Unit) {
     val c = Omb.colors
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Text(headline, style = Omb.text.hero, color = c.onPrimary, modifier = Modifier.weight(1f))
+            Text(headline, style = Omb.text.hero, color = c.text, modifier = Modifier.weight(1f))
             val editLabel = stringResource(R.string.today_edit_goals)
             Box(
                 Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(c.onPrimary.copy(alpha = 0.15f))
+                    .background(c.primaryContainer)
                     .clickable(role = Role.Button, onClick = onEdit)
                     .semantics { contentDescription = editLabel },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(18.dp), tint = c.onPrimary)
+                Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(18.dp), tint = c.onPrimaryContainer)
             }
         }
         if (progress.isNotEmpty()) {
@@ -342,24 +342,12 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
 private fun GoalRingTile(p: GoalProgress, modifier: Modifier) {
     val c = Omb.colors
     val met = p.met
-    val bg = when {
-        met && c.isDark -> c.onPrimary
-        met -> c.sunContainer
-        else -> c.onPrimary.copy(alpha = if (c.isDark) 0.10f else 0.12f)
-    }
-    val fg = if (met) c.onSunContainer else c.onPrimary
-    val track = when {
-        met && c.isDark -> c.primary.copy(alpha = 0.2f)
-        met -> c.onSunContainer.copy(alpha = 0.2f)
-        else -> c.onPrimary.copy(alpha = 0.2f)
-    }
-    val arc = when {
-        met -> c.onSunContainer
-        c.isDark -> c.onPrimary
-        else -> c.sunContainer
-    }
+    val bg = if (met) c.primaryContainer else c.surface
+    val fg = if (met) c.onPrimaryContainer else c.text
+    val track = c.primary.copy(alpha = 0.18f)
+    val arc = c.primary
     Column(
-        modifier.clip(RoundedCornerShape(24.dp)).background(bg).padding(12.dp),
+        modifier.clip(OmbShapes.tile).background(bg).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

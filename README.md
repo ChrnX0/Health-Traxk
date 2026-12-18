@@ -1,12 +1,12 @@
 # Health-Traxk
 
-App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect).
+App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. A configuração, a tela Hoje e as rotas principais já têm tradução. Telas secundárias ainda podem exibir textos em inglês.
 
 ## Testar no celular
 
 1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.
 2. Faça o pareamento inicial no Mi Fitness e use o importador local de registros de configuração do app para vincular a pulseira. Trate o arquivo de pareamento como credencial e mantenha-o no celular. Feche o Mi Fitness antes de testar a primeira sincronização.
-3. Autorize o Bluetooth e a execução em segundo plano durante a configuração. Abra **Settings → Data → Health Connect**, conceda as permissões desejadas e ative a exportação. A leitura de peso é opcional. A tela Hoje mostra a leitura recente e o pacote de origem quando disponíveis.
+3. Autorize o Bluetooth e a execução em segundo plano durante a configuração. Abra **Configurações → Conexão Saúde**, conceda as permissões desejadas e ative a exportação. A leitura de peso é opcional. A tela Hoje mostra a leitura recente e o pacote de origem quando disponíveis.
 4. Para avaliar a cobertura, ative na pulseira ou no Mi Fitness a frequência cardíaca a cada minuto, o sono avançado, a respiração durante o sono, o estresse e a SpO₂ ao longo do dia. A autonomia depende da configuração.
 
 ## Compilar e testar

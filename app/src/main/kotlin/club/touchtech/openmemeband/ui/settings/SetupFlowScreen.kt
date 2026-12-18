@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,11 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -226,48 +223,15 @@ fun SetupFlowScreen(asRoot: Boolean, setup: SetupViewModel = viewModel(), settin
 
 @Composable
 internal fun SetupIntro(stepLabel: String, title: String, body: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    Column(
+        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stepLabel.uppercase(), style = Omb.text.eyebrow, color = Omb.colors.primary)
-            Text(title, style = Omb.text.sheetTitle.copy(fontSize = 34.sp, letterSpacing = (-0.85).sp), color = Omb.colors.text)
-            Text(body, style = Omb.text.body, color = Omb.colors.textSecondary)
-        }
-        BandIllustration(Modifier.size(112.dp))
+        Text(stepLabel, style = Omb.text.meta, color = Omb.colors.primary)
+        Text(title, style = Omb.text.screenTitle, color = Omb.colors.text)
+        Text(body, style = Omb.text.body, color = Omb.colors.textSecondary)
     }
 }
-
-/** The design's band on a scalloped badge, drawn in the theme's colours. */
-@Composable
-private fun BandIllustration(modifier: Modifier) {
-    val c = Omb.colors
-    val badge = c.primaryContainer
-    val strap = c.onPrimaryContainer.copy(alpha = 0.25f)
-    val body = if (c.isDark) c.surface else c.onPrimaryContainer
-    val screen = c.primary
-    Canvas(modifier) {
-        val k = size.minDimension / 200f
-        val path = Path()
-        BADGE_POINTS.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * k, y * k) else path.lineTo(x * k, y * k) }
-        path.close()
-        drawPath(path, badge)
-        drawRoundRect(strap, Offset(88 * k, 22 * k), Size(24 * k, 156 * k), CornerRadius(12 * k))
-        drawRoundRect(body, Offset(68 * k, 54 * k), Size(64 * k, 92 * k), CornerRadius(26 * k))
-        drawRoundRect(screen, Offset(75 * k, 61 * k), Size(50 * k, 78 * k), CornerRadius(20 * k))
-    }
-}
-
-private val BADGE_POINTS: List<Pair<Float, Float>> = (
-    "100,2 106,4 112,9 117,14 122,17 128,17 135,15 143,14 149,15 153,20 156,27 158,34 161,39 166,42 173,44 180,47 185,51 186,57 " +
-        "185,65 183,72 183,78 186,83 191,88 196,94 198,100 196,106 191,112 186,117 183,122 183,128 185,135 186,143 185,149 180,153 " +
-        "173,156 166,158 161,161 158,166 156,173 153,180 149,185 143,186 135,185 128,183 122,183 117,186 112,191 106,196 100,198 " +
-        "94,196 88,191 83,186 78,183 72,183 65,185 57,186 51,185 47,180 44,173 42,166 39,161 34,158 27,156 20,153 15,149 14,143 " +
-        "15,135 17,128 17,122 14,117 9,112 4,106 2,100 4,94 9,88 14,83 17,78 17,72 15,65 14,57 15,51 20,47 27,44 34,42 39,39 42,34 " +
-        "44,27 47,20 51,15 57,14 65,15 72,17 78,17 83,14 88,9 94,4"
-    ).split(' ').map { p -> p.split(',').let { it[0].toFloat() to it[1].toFloat() } }
 
 // ------------------------------------------------------------------ Step 1: the band
 

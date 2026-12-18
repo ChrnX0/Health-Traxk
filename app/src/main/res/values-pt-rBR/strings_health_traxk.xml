@@ -1,4 +1,7 @@
 <resources>
+    <string name="traxk_firmware_title">Firmware</string>
+    <string name="traxk_firmware_unknown">Versão indisponível</string>
+    <string name="traxk_firmware_status">A instalação pelo celular está indisponível para esta pulseira.</string>
     <string name="tab_today">Hoje</string>
     <string name="tab_trends">Histórico</string>
     <string name="tab_workouts">Treinos</string>

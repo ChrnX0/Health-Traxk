@@ -1,4 +1,7 @@
 <resources>
+    <string name="traxk_firmware_title">Firmware</string>
+    <string name="traxk_firmware_unknown">Version unavailable</string>
+    <string name="traxk_firmware_status">Installation from the phone is unavailable for this band.</string>
     <string name="traxk_hc_syncing">Health Connect: exporting</string>
     <string name="traxk_hc_failed">Health Connect: export failed</string>
     <string name="traxk_hc_waiting">Health Connect: waiting for first export</string>

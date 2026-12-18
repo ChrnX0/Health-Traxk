@@ -36,7 +36,6 @@ import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
-import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -54,10 +53,10 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         HeartTile(d, if (isToday) live?.heartRate else null, isToday, connected, Modifier.weight(1f))
-        StressTile(d, Modifier.weight(1f))
+        SleepTile(extras?.night, extras?.nightScore, Modifier.weight(1f))
     }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SleepTile(extras?.night, extras?.nightScore, Modifier.weight(1f))
+        StressTile(d, Modifier.weight(1f))
         Spo2Tile(d, Modifier.weight(1f))
     }
 }
@@ -153,7 +152,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, isToday: Boolean, connected: Boo
     val clock = rememberClock()
     val last = d.heartRate.lastOrNull()
     val value = liveHr ?: last?.second
-    Tile(c.roseContainer, corners(32.dp, 32.dp, 64.dp, 32.dp), modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
+    Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_favorite, stringResource(R.string.today_heart), c.onRoseContainer)
             TileChevron(c.onRoseContainer)
@@ -194,7 +193,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
     val avg = d.avgStress
     val last = d.stress.lastOrNull()?.second
     val value = avg ?: last
-    Tile(c.sunContainer, corners(32.dp, 32.dp, 32.dp, 64.dp), modifier, end = true, onClick = { navigator.push(Route.MetricDetail(Metric.STRESS)) }) {
+    Tile(c.sunContainer, OmbShapes.tile, modifier, end = true, onClick = { navigator.push(Route.MetricDetail(Metric.STRESS)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
             TileChevron(c.onSunContainer)
             TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.onSunContainer)
@@ -219,7 +218,7 @@ private fun SleepTile(night: club.touchtech.openmemeband.ui.health.SleepNight?, 
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
-    Tile(c.primaryContainer, corners(32.dp, 64.dp, 32.dp, 32.dp), modifier, onClick = { navigator.push(Route.Sleep) }) {
+    Tile(c.primaryContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.Sleep) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_bedtime, stringResource(R.string.h_sleep), c.onPrimaryContainer)
             TileChevron(c.onPrimaryContainer)
@@ -252,7 +251,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
     val navigator = nav
     val clock = rememberClock()
     val value = d.avgSpo2
-    Tile(c.surfaceContainer, corners(64.dp, 32.dp, 32.dp, 32.dp), modifier, end = true, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
+    Tile(c.surfaceContainer, OmbShapes.tile, modifier, end = true, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
             TileChevron(c.primary, solid = true)
             TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.primary, c.text)

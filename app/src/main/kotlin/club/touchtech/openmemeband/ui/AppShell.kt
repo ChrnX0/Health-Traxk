@@ -402,7 +402,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             .fillMaxWidth()
             .background(Omb.colors.surfaceContainer)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .height(80.dp)
+            .height(66.dp)
             .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
@@ -419,7 +419,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Box(
-                    Modifier.width(56.dp).height(32.dp).clip(CircleShape).background(if (on) Omb.colors.primaryContainer else Omb.colors.surfaceContainer),
+                    Modifier.width(48.dp).height(28.dp).clip(CircleShape).background(if (on) Omb.colors.primaryContainer else Omb.colors.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (on) Omb.colors.onPrimaryContainer else Omb.colors.textSecondary)

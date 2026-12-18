@@ -52,44 +52,44 @@ data class OmbColors(
 )
 
 val LightOmbColors = OmbColors(
-    surface = Color(0xFFF7F8FF),
-    surfaceContainer = Color(0xFFEBEEF9),
-    primary = Color(0xFF2C57CF),
+    surface = Color(0xFFF7F8F5),
+    surfaceContainer = Color(0xFFEDF0EB),
+    primary = Color(0xFF236653),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDAE2FF),
-    onPrimaryContainer = Color(0xFF001849),
-    text = Color(0xFF191C22),
-    textSecondary = Color(0xFF44474F),
+    primaryContainer = Color(0xFFD8EAE1),
+    onPrimaryContainer = Color(0xFF123F32),
+    text = Color(0xFF1A2520),
+    textSecondary = Color(0xFF4C5B53),
     inverseSurface = Color(0xFF2E3036),
     inverseOnSurface = Color(0xFFEFF0F7),
-    inversePrimary = Color(0xFFB3C5FF),
-    sunContainer = Color(0xFFFFE27A),
+    inversePrimary = Color(0xFF9CD2BB),
+    sunContainer = Color(0xFFF4E7CF),
     onSunContainer = Color(0xFF231B00),
-    mintContainer = Color(0xFFB8F0DA),
+    mintContainer = Color(0xFFDCEBE4),
     onMintContainer = Color(0xFF002117),
-    roseContainer = Color(0xFFFFD9E2),
+    roseContainer = Color(0xFFF1E1E3),
     onRoseContainer = Color(0xFF3E0019),
     error = Color(0xFFBA1A1A),
     isDark = false,
 )
 
 val DarkOmbColors = OmbColors(
-    surface = Color(0xFF111318),
-    surfaceContainer = Color(0xFF1E2128),
-    primary = Color(0xFFB3C5FF),
-    onPrimary = Color(0xFF0E2A6E),
-    primaryContainer = Color(0xFF26408A),
-    onPrimaryContainer = Color(0xFFDAE2FF),
-    text = Color(0xFFE2E2E9),
-    textSecondary = Color(0xFFC4C6D0),
+    surface = Color(0xFF141916),
+    surfaceContainer = Color(0xFF202824),
+    primary = Color(0xFFA0D3BB),
+    onPrimary = Color(0xFF14392D),
+    primaryContainer = Color(0xFF294A3D),
+    onPrimaryContainer = Color(0xFFD2EDE0),
+    text = Color(0xFFE5ECE7),
+    textSecondary = Color(0xFFB8C5BD),
     inverseSurface = Color(0xFFE2E2E9),
     inverseOnSurface = Color(0xFF2E3036),
-    inversePrimary = Color(0xFF2C57CF),
-    sunContainer = Color(0xFF4F3F00),
-    onSunContainer = Color(0xFFFFE27A),
-    mintContainer = Color(0xFF00483A),
-    onMintContainer = Color(0xFFB8F0DA),
-    roseContainer = Color(0xFF6E2440),
+    inversePrimary = Color(0xFF236653),
+    sunContainer = Color(0xFF493D28),
+    onSunContainer = Color(0xFFF1DBB0),
+    mintContainer = Color(0xFF263D33),
+    onMintContainer = Color(0xFFD3EBDE),
+    roseContainer = Color(0xFF463236),
     onRoseContainer = Color(0xFFFFD9E2),
     error = Color(0xFFFFB4AB),
     isDark = true,
@@ -138,13 +138,13 @@ private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspec
  */
 object OmbType {
     /** Screen titles on tab roots ("Thursday", "Band"): 30 / 800. */
-    val screenTitle = style(30, 800, 1.2.em, -0.75f)
+    val screenTitle = style(28, 700, 1.2.em, -0.5f, Bricolage)
 
     /** Titles in a top app bar with a back arrow ("Sleep", "Alerts & calls"): 22 / 800. */
     val barTitle = style(22, 800, 1.2.em, -0.3f)
 
     /** Hero sentences on primary cards: 24 / 800. */
-    val hero = style(24, 800, 1.21.em, -0.6f)
+    val hero = style(21, 700, 1.25.em, -0.25f)
 
     /** Sheet and permission titles: 26 / 800. */
     val sheetTitle = style(26, 800, 1.19.em, -0.65f)

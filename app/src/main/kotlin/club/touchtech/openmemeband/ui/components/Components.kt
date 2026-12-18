@@ -64,16 +64,16 @@ fun corners(topStart: Dp, topEnd: Dp, bottomEnd: Dp, bottomStart: Dp): Shape =
 
 object OmbShapes {
     /** Big hero cards (goal card, live workout): 36. */
-    val hero = RoundedCornerShape(36.dp)
+    val hero = RoundedCornerShape(20.dp)
 
     /** Health tiles: 32. */
-    val tile = RoundedCornerShape(32.dp)
+    val tile = RoundedCornerShape(16.dp)
 
     /** Grouped list sections and state cards: 28. */
-    val group = RoundedCornerShape(28.dp)
+    val group = RoundedCornerShape(16.dp)
 
     /** Banners: 24. */
-    val banner = RoundedCornerShape(24.dp)
+    val banner = RoundedCornerShape(14.dp)
 
     /** Inner state rows: 20. */
     val inner = RoundedCornerShape(20.dp)
@@ -181,9 +181,9 @@ fun PushedScreen(
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
-        style = Omb.text.eyebrow,
-        color = Omb.colors.primary,
+        text,
+        style = Omb.text.cardTitle,
+        color = Omb.colors.text,
         modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp).semantics { heading() },
     )
 }

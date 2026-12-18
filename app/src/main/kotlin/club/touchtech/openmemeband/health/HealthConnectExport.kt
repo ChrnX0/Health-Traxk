@@ -16,6 +16,7 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -171,10 +172,14 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             val steps = mins.sumOf { it.steps ?: 0 }
             val dist = mins.sumOf { it.distance ?: 0 }
             val kcal = mins.sumOf { it.activeKcal ?: 0 }
+            val totalKcal = mins.sumOf { it.totalKcal ?: 0 }
             if (steps > 0 && can(StepsRecord::class)) add("steps", StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")))
             if (dist > 0 && can(DistanceRecord::class)) add("distance", DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")))
             if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
                 add("active kcal", ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal.toDouble()), meta("kcal-$start")))
+            }
+            if (totalKcal > 0 && can(TotalCaloriesBurnedRecord::class)) {
+                add("total kcal", TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")))
             }
         }
         if (can(HeartRateRecord::class)) {
@@ -300,6 +305,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             HealthPermission.getWritePermission(StepsRecord::class),
             HealthPermission.getWritePermission(DistanceRecord::class),
             HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
+            HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class),
             HealthPermission.getWritePermission(HeartRateRecord::class),
             HealthPermission.getWritePermission(RestingHeartRateRecord::class),
             HealthPermission.getWritePermission(OxygenSaturationRecord::class),
