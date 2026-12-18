@@ -1,0 +1,201 @@
+package club.touchtech.openmemeband.features
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.rules.AppRule
+import club.touchtech.openmemeband.protocol.rules.GlobalRules
+import club.touchtech.openmemeband.protocol.rules.NotificationRules
+import club.touchtech.openmemeband.protocol.rules.QuietHours
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/** Where the weather comes from. */
+data class WeatherPlace(val name: String, val latitude: Double, val longitude: Double)
+
+data class FeatureState(
+    val notificationsOn: Boolean = false,
+    /** Packages whose notifications go to the band. Empty means none. */
+    val allowedApps: Set<String> = emptySet(),
+    val skipWhenScreenOn: Boolean = false,
+    /** Clearing a notification on the band also clears it on the phone. */
+    val dismissOnPhone: Boolean = true,
+    /** An "Answer call" entry in the band's call quick replies; picking it answers the call. */
+    val answerFromBand: Boolean = true,
+    val callsOn: Boolean = false,
+    val findPhoneOn: Boolean = true,
+    val silentSyncOn: Boolean = false,
+    val musicOn: Boolean = true,
+    val weatherOn: Boolean = false,
+    /** Null until a place is chosen. In follow mode, the last place the phone was found in. */
+    val weatherPlace: WeatherPlace? = null,
+    /** The weather place follows the phone's rough location instead of staying put. */
+    val weatherFollow: Boolean = false,
+    val fahrenheit: Boolean = false,
+    /** Google Maps directions go to the Navigate band app. */
+    val navOn: Boolean = true,
+    /** Navigate opens on the band by itself when directions start. */
+    val navAutoOpen: Boolean = true,
+    /** Null until the user saves a profile; we never send defaults over what another app set. */
+    val profile: UserProfile? = null,
+    /** The language code last sent to the band, so it's re-sent only when the phone's changes. */
+    val bandLanguage: String? = null,
+    /** Upcoming calendar events go to the band. */
+    val calendarOn: Boolean = false,
+    /** The phone's starred contacts become the band's favourites. */
+    val favouritesOn: Boolean = false,
+    /** No notifications reach the band in this window (priority apps excepted). */
+    val quietHours: QuietHours = QuietHours(),
+    /** Hold notifications while the phone is in Do Not Disturb. */
+    val followPhoneDnd: Boolean = false,
+    /** Per-app rules by package; an app without one has the defaults. */
+    val appRules: Map<String, AppRule> = emptyMap(),
+    /** App theme: follow the system, or always light / dark. */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Up to three daily goals shown on Today (the goal card and the dots under each day). */
+    val dailyGoals: List<DailyGoal> = DailyGoal.DEFAULTS,
+    /** Steps, calories, standing and moving goals also go to the band (inside the saved profile). */
+    val sendGoalsToBand: Boolean = true,
+) {
+    fun ruleFor(packageName: String): AppRule = appRules[packageName] ?: AppRule()
+
+    val globalRules: GlobalRules get() = GlobalRules(quietHours, followPhoneDnd, skipWhenScreenOn)
+}
+
+private val Context.featureStore: DataStore<Preferences> by preferencesDataStore(name = "features")
+
+class FeatureSettings(private val context: Context) {
+
+    val state: Flow<FeatureState> = context.featureStore.data.map(::read)
+
+    suspend fun current(): FeatureState = state.first()
+
+    suspend fun update(change: (FeatureState) -> FeatureState) {
+        context.featureStore.edit { p ->
+            val old = read(p)
+            val new = change(old)
+            p[NOTIFICATIONS] = new.notificationsOn
+            p[ALLOWED] = new.allowedApps
+            p[SKIP_SCREEN_ON] = new.skipWhenScreenOn
+            p[DISMISS_ON_PHONE] = new.dismissOnPhone
+            p[ANSWER_FROM_BAND] = new.answerFromBand
+            p[CALLS] = new.callsOn
+            p[FIND_PHONE] = new.findPhoneOn
+            p[SILENT] = new.silentSyncOn
+            p[MUSIC] = new.musicOn
+            p[WEATHER] = new.weatherOn
+            if (new.weatherPlace != null) p[PLACE] = encodePlace(new.weatherPlace) else p.remove(PLACE)
+            p[WEATHER_FOLLOW] = new.weatherFollow
+            p[FAHRENHEIT] = new.fahrenheit
+            p[NAV_ON] = new.navOn
+            p[NAV_AUTO_OPEN] = new.navAutoOpen
+            if (new.profile != null) p[PROFILE] = encodeProfile(new.profile) else p.remove(PROFILE)
+            if (new.bandLanguage != null) p[BAND_LANGUAGE] = new.bandLanguage else p.remove(BAND_LANGUAGE)
+            p[CALENDAR] = new.calendarOn
+            p[FAVOURITES] = new.favouritesOn
+            p[QUIET_ON] = new.quietHours.enabled
+            p[QUIET_START] = new.quietHours.startMinute
+            p[QUIET_END] = new.quietHours.endMinute
+            p[FOLLOW_DND] = new.followPhoneDnd
+            p[APP_RULES] = NotificationRules.encode(new.appRules)
+            p[THEME_MODE] = new.themeMode.name
+            p[DAILY_GOALS] = DailyGoal.encode(new.dailyGoals)
+            p[SEND_GOALS] = new.sendGoalsToBand
+        }
+    }
+
+    private fun read(p: Preferences) = FeatureState(
+        notificationsOn = p[NOTIFICATIONS] == true,
+        allowedApps = p[ALLOWED].orEmpty(),
+        skipWhenScreenOn = p[SKIP_SCREEN_ON] == true,
+        dismissOnPhone = p[DISMISS_ON_PHONE] != false,
+        answerFromBand = p[ANSWER_FROM_BAND] != false,
+        callsOn = p[CALLS] == true,
+        findPhoneOn = p[FIND_PHONE] != false,
+        silentSyncOn = p[SILENT] == true,
+        musicOn = p[MUSIC] != false,
+        weatherOn = p[WEATHER] == true,
+        weatherPlace = p[PLACE]?.let(::decodePlace),
+        weatherFollow = p[WEATHER_FOLLOW] == true,
+        fahrenheit = p[FAHRENHEIT] == true,
+        navOn = p[NAV_ON] != false,
+        navAutoOpen = p[NAV_AUTO_OPEN] != false,
+        profile = p[PROFILE]?.let(::decodeProfile),
+        bandLanguage = p[BAND_LANGUAGE],
+        calendarOn = p[CALENDAR] == true,
+        favouritesOn = p[FAVOURITES] == true,
+        quietHours = QuietHours(p[QUIET_ON] == true, p[QUIET_START] ?: 22 * 60, p[QUIET_END] ?: 7 * 60),
+        followPhoneDnd = p[FOLLOW_DND] == true,
+        appRules = NotificationRules.decode(p[APP_RULES]),
+        themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+        dailyGoals = p[DAILY_GOALS]?.let(DailyGoal::decode) ?: DailyGoal.DEFAULTS,
+        sendGoalsToBand = p[SEND_GOALS] != false,
+    )
+
+    private fun encodeProfile(u: UserProfile) = listOf(
+        u.heightCm, u.weightKg, u.birthday.toEpochDay(), u.sex, u.goalSteps, u.goalCalories, u.goalStandingHours, u.goalMovingMinutes,
+        u.maxHeartRateOverride ?: 0,
+    ).joinToString(";")
+
+    private fun decodeProfile(raw: String): UserProfile? = runCatching {
+        val f = raw.split(';')
+        UserProfile(
+            heightCm = f[0].toInt(),
+            weightKg = f[1].toFloat(),
+            birthday = LocalDate.ofEpochDay(f[2].toLong()),
+            sex = f[3].toInt(),
+            goalSteps = f[4].toInt(),
+            goalCalories = f[5].toInt(),
+            goalStandingHours = f[6].toInt(),
+            goalMovingMinutes = f[7].toInt(),
+            maxHeartRateOverride = f[8].toInt().takeIf { it > 0 },
+        )
+    }.getOrNull()
+
+    private fun encodePlace(place: WeatherPlace) = "${place.latitude};${place.longitude};${place.name}"
+
+    private fun decodePlace(raw: String): WeatherPlace? {
+        val parts = raw.split(';', limit = 3)
+        if (parts.size != 3) return null
+        return WeatherPlace(parts[2], parts[0].toDoubleOrNull() ?: return null, parts[1].toDoubleOrNull() ?: return null)
+    }
+
+    private companion object {
+        val NOTIFICATIONS = booleanPreferencesKey("notifications")
+        val CALENDAR = booleanPreferencesKey("calendar")
+        val FAVOURITES = booleanPreferencesKey("favourite_contacts")
+        val ALLOWED = stringSetPreferencesKey("allowed_apps")
+        val SKIP_SCREEN_ON = booleanPreferencesKey("skip_screen_on")
+        val DISMISS_ON_PHONE = booleanPreferencesKey("dismiss_on_phone")
+        val ANSWER_FROM_BAND = booleanPreferencesKey("answer_from_band")
+        val CALLS = booleanPreferencesKey("calls")
+        val FIND_PHONE = booleanPreferencesKey("find_phone")
+        val SILENT = booleanPreferencesKey("silent_sync")
+        val MUSIC = booleanPreferencesKey("music")
+        val WEATHER = booleanPreferencesKey("weather")
+        val PLACE = stringPreferencesKey("weather_place")
+        val WEATHER_FOLLOW = booleanPreferencesKey("weather_follow")
+        val FAHRENHEIT = booleanPreferencesKey("fahrenheit")
+        val NAV_ON = booleanPreferencesKey("nav_on")
+        val NAV_AUTO_OPEN = booleanPreferencesKey("nav_auto_open")
+        val PROFILE = stringPreferencesKey("profile")
+        val BAND_LANGUAGE = stringPreferencesKey("band_language")
+        val QUIET_ON = booleanPreferencesKey("quiet_on")
+        val QUIET_START = intPreferencesKey("quiet_start")
+        val QUIET_END = intPreferencesKey("quiet_end")
+        val FOLLOW_DND = booleanPreferencesKey("follow_dnd")
+        val APP_RULES = stringPreferencesKey("app_rules")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DAILY_GOALS = stringPreferencesKey("daily_goals")
+        val SEND_GOALS = booleanPreferencesKey("send_goals_to_band")
+    }
+}

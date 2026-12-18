@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds (local and pull requests) are a separate app, installed next to OpenMemeBand. -->
+    <string name="app_name">Health-Traxk Dev</string>
+</resources>

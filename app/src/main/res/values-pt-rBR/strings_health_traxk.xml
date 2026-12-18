@@ -1,0 +1,11 @@
+<resources>
+    <string name="tab_today">Hoje</string>
+    <string name="tab_trends">Histórico</string>
+    <string name="tab_workouts">Treinos</string>
+    <string name="hc_privacy_body">O Health-Traxk salva passos, distância, calorias, frequência cardíaca, oxigênio no sangue, sono, treinos e rotas da sua Xiaomi Smart Band neste celular. Também pode calcular a variabilidade cardíaca noturna. Com a sua permissão e a Conexão Saúde ativada, o app compartilha os registros autorizados.\n\nCom uma permissão separada, o app lê o peso mais recente da Conexão Saúde e mostra a origem. Esse peso não é reenviado. Os dados de saúde não são enviados a servidores pelo app. Você pode revogar o acesso na Conexão Saúde e apagar o histórico local nas configurações do app.</string>
+    <string name="traxk_hc_syncing">Conexão Saúde em sincronização</string>
+    <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>
+    <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
+    <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
+    <string name="traxk_external_weight">Peso de %1$.1f kg em %2$s · %3$s</string>
+</resources>

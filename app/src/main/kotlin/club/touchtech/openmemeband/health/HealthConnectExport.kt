@@ -1,0 +1,319 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import android.os.Build
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseRoute
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.health.connect.client.records.metadata.Device
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Energy
+import androidx.health.connect.client.units.Length
+import androidx.health.connect.client.units.Percentage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Writes synced band data to Health Connect (write-only; we never read other apps' data). Every
+ * record has a stable client ID, so exporting the same period again replaces rather than duplicates.
+ * Steps, distance and active calories go in as 15-minute buckets from the per-minute data only, so
+ * Health Connect never counts a day twice.
+ */
+class HealthConnectExport(private val context: Context, private val store: HealthStore) {
+    enum class Availability { AVAILABLE, NEEDS_UPDATE, UNAVAILABLE }
+
+    data class Status(val lastExportMillis: Long? = null, val lastResult: String? = null, val running: Boolean = false)
+    data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
+
+    private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
+    private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
+    val status: StateFlow<Status> = _status.asStateFlow()
+    private val exportLock = Mutex()
+
+    suspend fun latestWeight(): ExternalWeight? {
+        if (!enabled || HealthPermission.getReadPermission(WeightRecord::class) !in granted()) return null
+        val now = Instant.now()
+        val response = client().readRecords(
+            ReadRecordsRequest(
+                recordType = WeightRecord::class,
+                timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
+                ascendingOrder = false,
+                pageSize = 1,
+            ),
+        )
+        return response.records.firstOrNull()?.let {
+            ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
+        }
+    }
+
+    var enabled: Boolean
+        get() = prefs.getBoolean("enabled", false)
+        set(value) = prefs.edit().putBoolean("enabled", value).apply()
+
+    fun availability(): Availability = when (HealthConnectClient.getSdkStatus(context)) {
+        HealthConnectClient.SDK_AVAILABLE -> Availability.AVAILABLE
+        HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> Availability.NEEDS_UPDATE
+        else -> Availability.UNAVAILABLE
+    }
+
+    private fun client() = HealthConnectClient.getOrCreate(context)
+
+    suspend fun granted(): Set<String> = if (availability() == Availability.AVAILABLE) {
+        runCatching { client().permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+    } else {
+        emptySet()
+    }
+
+    /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
+    suspend fun export(full: Boolean = false): String = exportLock.withLock { exportRecent(full) }
+
+    private suspend fun exportRecent(full: Boolean): String {
+        if (availability() != Availability.AVAILABLE) return "Health Connect isn't available"
+        val granted = granted()
+        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return "No Health Connect write permissions"
+        _status.value = _status.value.copy(running = true)
+        val now = System.currentTimeMillis() / 1000
+        val last = prefs.getLong("last", 0L) / 1000
+        val from = if (full || last == 0L) now - FIRST_EXPORT_DAYS * 86_400 else last - 86_400
+        return finishExport(now * 1000) { describe(write(granted, from, now + 3600)) }
+    }
+
+    /**
+     * Sends everything the app holds, oldest first, two weeks at a time: for history imported from
+     * Mi Fitness, which the normal export (last export onwards) never reaches. Records carry stable ids,
+     * so anything already in Health Connect is updated, not doubled.
+     */
+    suspend fun exportAll(): String = exportLock.withLock { exportHistory() }
+
+    private suspend fun exportHistory(): String {
+        if (availability() != Availability.AVAILABLE) return "Health Connect isn't available"
+        val granted = granted()
+        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return "No Health Connect write permissions"
+        _status.value = _status.value.copy(running = true)
+        val now = System.currentTimeMillis() / 1000
+        return finishExport(now * 1000) {
+            val total = linkedMapOf<String, Int>()
+            val earliest = store.earliest() ?: now
+            var from = earliest - Math.floorMod(earliest, 3600L)
+            while (from < now + 3600) {
+                val to = from + WINDOW
+                write(granted, from, to).forEach { (k, v) -> total[k] = (total[k] ?: 0) + v }
+                from = to
+            }
+            describe(total)
+        }
+    }
+
+    private suspend fun finishExport(watermark: Long, write: suspend () -> String): String {
+        try {
+            val result = write()
+            prefs.edit().putLong("last", watermark).putString("result", result).apply()
+            _status.value = Status(watermark, result)
+            return result
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            LogBook.w("Health Connect export failed", error)
+            val result = "Failed: ${error.javaClass.simpleName}"
+            prefs.edit().putString("result", result).apply()
+            _status.value = _status.value.copy(lastResult = result)
+            return result
+        } finally {
+            _status.value = _status.value.copy(running = false)
+        }
+    }
+
+    private fun describe(counts: Map<String, Int>) =
+        if (counts.isEmpty()) "Nothing to export" else "Exported " + counts.entries.joinToString { "${it.value} ${it.key}" }
+
+    private suspend fun write(granted: Set<String>, from: Long, to: Long): Map<String, Int> {
+        val version = System.currentTimeMillis()
+        fun meta(id: String) = Metadata.autoRecorded(DEVICE, "health-traxk-$id", version)
+        fun can(kind: kotlin.reflect.KClass<out Record>) = HealthPermission.getWritePermission(kind) in granted
+        val records = ArrayList<Record>()
+        val counts = linkedMapOf<String, Int>()
+        fun add(label: String, r: Record) {
+            records += r
+            counts[label] = (counts[label] ?: 0) + 1
+        }
+
+        val alignedFrom = from - Math.floorMod(from, 3600L)
+        val minutes = store.minutes(alignedFrom, to)
+        // 15-minute buckets for the additive types.
+        minutes.groupBy { it.time / BUCKET * BUCKET }.forEach { (start, mins) ->
+            val zone = offset(mins.first().tz)
+            val s = Instant.ofEpochSecond(start)
+            val e = Instant.ofEpochSecond(start + BUCKET)
+            val steps = mins.sumOf { it.steps ?: 0 }
+            val dist = mins.sumOf { it.distance ?: 0 }
+            val kcal = mins.sumOf { it.activeKcal ?: 0 }
+            if (steps > 0 && can(StepsRecord::class)) add("steps", StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")))
+            if (dist > 0 && can(DistanceRecord::class)) add("distance", DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")))
+            if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
+                add("active kcal", ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal.toDouble()), meta("kcal-$start")))
+            }
+        }
+        if (can(HeartRateRecord::class)) {
+            minutes.filter { it.hr != null }.groupBy { it.time / 3600 * 3600 }.forEach { (hour, mins) ->
+                val zone = offset(mins.first().tz)
+                val samples = mins.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.time), it.hr!!.toLong()) }
+                add("heart rate", HeartRateRecord(Instant.ofEpochSecond(hour), zone, Instant.ofEpochSecond(mins.last().time + 1), zone, samples, meta("hr-$hour")))
+            }
+        }
+        if (can(OxygenSaturationRecord::class)) {
+            minutes.filter { it.spo2 != null }.forEach {
+                add("SpO2", OxygenSaturationRecord(Instant.ofEpochSecond(it.time), offset(it.tz), Percentage(it.spo2!!.toDouble()), meta("spo2-${it.time}")))
+            }
+        }
+        val manualZone = minutes.lastOrNull()?.tz
+        store.manual(from, to).forEach { m ->
+            val at = Instant.ofEpochSecond(m.time)
+            val zone = offset(manualZone ?: currentOffset())
+            when (m.kind) {
+                ManualKind.HEART_RATE -> if (can(HeartRateRecord::class)) {
+                    add("heart rate", HeartRateRecord(at, zone, at.plusSeconds(1), zone, listOf(HeartRateRecord.Sample(at, m.value.toLong())), meta("hrm-${m.time}")))
+                }
+                ManualKind.SPO2 -> if (can(OxygenSaturationRecord::class)) {
+                    add("SpO2", OxygenSaturationRecord(at, zone, Percentage(m.value.toDouble()), meta("spo2m-${m.time}")))
+                }
+                else -> Unit
+            }
+        }
+        if (can(RestingHeartRateRecord::class)) {
+            var day = from / 86_400 * 86_400 - 86_400
+            while (day < to) {
+                store.summary(day, day + 86_400)?.let { s ->
+                    s.restingHr?.let { add("resting HR", RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}"))) }
+                }
+                day += 86_400
+            }
+        }
+        if (can(SleepSessionRecord::class)) {
+            store.sleeps(from, to).forEach { sl ->
+                val zone = offset(sl.tz)
+                val stages = store.stages(sl.start).map {
+                    SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
+                }
+                add(
+                    "sleep",
+                    SleepSessionRecord(
+                        Instant.ofEpochSecond(sl.start), zone, Instant.ofEpochSecond(sl.end), zone,
+                        meta("sleep-${sl.start}"), if (sl.nap) "Nap" else null, null, stages,
+                    ),
+                )
+            }
+        }
+        val workouts = store.workouts().filter { it.end > from && it.start < to }
+        if (can(ExerciseSessionRecord::class)) {
+            val routeOk = HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE in granted
+            workouts.forEach { w ->
+                val zone = offset(w.tz)
+                val end = w.end.coerceAtLeast(w.start + 1)
+                // Health Connect refuses a route with a point before the start or at/after the end.
+                val points = if (routeOk && Sports.hasRoute(w)) store.route(w.start).filter { it.time >= w.start && it.time < end } else emptyList()
+                val route = points.takeIf { it.size >= 2 }?.let { pts ->
+                    ExerciseRoute(
+                        pts.map {
+                            ExerciseRoute.Location(
+                                Instant.ofEpochSecond(it.time), it.lat, it.lon,
+                                it.accuracy?.let(Length::meters), null, it.alt?.let(Length::meters),
+                            )
+                        },
+                    )
+                }
+                val sport = Sports.of(w)
+                // One bad record must not sink the whole export.
+                runCatching {
+                    ExerciseSessionRecord(
+                        Instant.ofEpochSecond(w.start), zone, Instant.ofEpochSecond(end), zone,
+                        meta("workout-${w.start}"), sport.healthConnect, sport.name, null, emptyList(), emptyList(), route,
+                    )
+                }.onSuccess { add("workout", it) }.onFailure { LogBook.w("Health Connect: skipped a workout", it) }
+            }
+        }
+        if (can(Vo2MaxRecord::class)) {
+            workouts.forEach { w ->
+                val vo2 = w.vo2max ?: return@forEach
+                add(
+                    "VO₂ max",
+                    Vo2MaxRecord(Instant.ofEpochSecond(w.end), offset(w.tz), meta("vo2-${w.start}"), vo2.toDouble(), Vo2MaxRecord.MEASUREMENT_METHOD_OTHER),
+                )
+            }
+        }
+        if (can(HeartRateVariabilityRmssdRecord::class)) {
+            // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
+            store.hrv(from, to).forEach { h ->
+                if (h.rmssd !in 1.0..200.0) return@forEach
+                add("HRV", HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")))
+            }
+        }
+        val client = client()
+        records.chunked(CHUNK).forEach { client.insertRecords(it) }
+        return counts
+    }
+
+    private fun SleepStage.hc() = when (this) {
+        SleepStage.AWAKE -> SleepSessionRecord.STAGE_TYPE_AWAKE
+        SleepStage.LIGHT -> SleepSessionRecord.STAGE_TYPE_LIGHT
+        SleepStage.DEEP -> SleepSessionRecord.STAGE_TYPE_DEEP
+        SleepStage.REM -> SleepSessionRecord.STAGE_TYPE_REM
+        SleepStage.SLEEPING -> SleepSessionRecord.STAGE_TYPE_SLEEPING
+        SleepStage.OUT_OF_BED -> SleepSessionRecord.STAGE_TYPE_OUT_OF_BED
+    }
+
+    private fun offset(seconds: Int) = ZoneOffset.ofTotalSeconds(seconds.coerceIn(-18 * 3600, 18 * 3600))
+
+    private fun currentOffset() = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
+
+    companion object {
+        private const val BUCKET = 900L
+        private const val CHUNK = 1000
+        private const val FIRST_EXPORT_DAYS = 30L
+        private const val WINDOW = 14 * 86_400L
+        private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
+
+        private val WRITE_PERMISSIONS: Set<String> = setOf(
+            HealthPermission.getWritePermission(StepsRecord::class),
+            HealthPermission.getWritePermission(DistanceRecord::class),
+            HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
+            HealthPermission.getWritePermission(HeartRateRecord::class),
+            HealthPermission.getWritePermission(RestingHeartRateRecord::class),
+            HealthPermission.getWritePermission(OxygenSaturationRecord::class),
+            HealthPermission.getWritePermission(SleepSessionRecord::class),
+            HealthPermission.getWritePermission(ExerciseSessionRecord::class),
+            HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE,
+            HealthPermission.getWritePermission(Vo2MaxRecord::class),
+            HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
+        )
+        val PERMISSIONS: Set<String> = WRITE_PERMISSIONS + HealthPermission.getReadPermission(WeightRecord::class)
+
+        fun permissionContract() = PermissionController.createRequestPermissionResultContract()
+
+        /** Health Connect is built into Android 14+; older phones need the app from the Play Store. */
+        val builtIn: Boolean get() = Build.VERSION.SDK_INT >= 34
+    }
+}

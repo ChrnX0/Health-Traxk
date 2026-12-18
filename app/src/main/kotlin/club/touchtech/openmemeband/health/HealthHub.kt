@@ -1,0 +1,145 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.ActivitySync
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.features.Incoming
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+
+/** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
+class HealthHub(context: Context, private val connection: BandConnection, private val scope: CoroutineScope) {
+    val store = HealthStore.get(context)
+    val healthConnect = HealthConnectExport(context, store)
+    private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
+    private val pendingExportLock = Mutex()
+    private var lastExportAttempt = 0L
+    val syncer = ActivitySyncer(context, connection, scope, store) { stored ->
+        if (stored > 0) {
+            val generation = syncPreferences.getLong("generation", 0L) + 1L
+            syncPreferences.edit().putLong("generation", generation).apply()
+        }
+        exportPending()
+    }
+    val gps = PhoneGps(context, connection, scope, store) { syncer.sync(background = true) }
+    val importer = MiFitnessImport(context, store, scope)
+
+    private val _live = MutableStateFlow<RealtimeStats?>(null)
+
+    /** Latest 8/47 update while a screen is watching; null otherwise. */
+    val live: StateFlow<RealtimeStats?> = _live.asStateFlow()
+
+    @Volatile
+    private var liveWatchers = 0
+    private var liveSync: Job? = null
+
+    fun start() {
+        syncer.start()
+        syncer.backfillOnce()
+        syncer.hrvBackfillOnce()
+        gps.start()
+        scope.launch {
+            while (true) {
+                exportPending()
+                delay(EXPORT_GAP_MS)
+            }
+        }
+        scope.launch {
+            while (true) {
+                delay(BACKGROUND_SYNC_MS)
+                syncer.sync(background = true, minGapMillis = BACKGROUND_SYNC_MS / 2)
+            }
+        }
+    }
+
+    private suspend fun exportPending() {
+        if (!pendingExportLock.tryLock()) return
+        try {
+            if (!healthConnect.enabled) return
+            val generation = syncPreferences.getLong("generation", 0L)
+            if (generation == syncPreferences.getLong("exported", 0L)) return
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (lastExportAttempt != 0L && now - lastExportAttempt < EXPORT_GAP_MS) return
+            lastExportAttempt = now
+            val result = healthConnect.export()
+            if (result == "Nothing to export" || result.startsWith("Exported ")) {
+                syncPreferences.edit().putLong("exported", generation).apply()
+            }
+        } finally {
+            pendingExportLock.unlock()
+        }
+    }
+
+    /** After login: let the connect-time burst (weather, settings, alarms) finish first. */
+    suspend fun onReady() {
+        delay(SYNC_AFTER_LOGIN_MS)
+        syncer.sync(background = true)
+        if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
+    }
+
+    fun onDisconnected() {
+        syncer.onDisconnected()
+        gps.onDisconnected()
+        _live.value = null
+    }
+
+    fun onBand(event: Incoming) {
+        when (event) {
+            is Incoming.ActivityFileIds -> syncer.onBand(event)
+            is Incoming.Realtime -> if (liveWatchers > 0) {
+                _live.value = event.stats
+            } else {
+                connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
+            }
+            else -> gps.onBand(event)
+        }
+    }
+
+    /** Screens call this when they show or hide live steps and heart rate. */
+    @Synchronized
+    fun watchLive(on: Boolean) {
+        liveWatchers = (liveWatchers + if (on) 1 else -1).coerceAtLeast(0)
+        if (on && liveWatchers == 1) {
+            connection.send(ActivitySync.realtime(true), "live stats on")
+            // The live stream's calories don't match the band's own figure, so the screens show the synced
+            // summary's; a small sync each minute keeps it in step with the band while someone is watching.
+            liveSync?.cancel()
+            liveSync = scope.launch {
+                while (true) {
+                    syncer.sync(background = true, minGapMillis = LIVE_SYNC_MS / 2)
+                    delay(LIVE_SYNC_MS)
+                }
+            }
+        }
+        if (!on && liveWatchers == 0) {
+            liveSync?.cancel()
+            liveSync = null
+            connection.send(ActivitySync.realtime(false), "live stats off")
+            _live.value = null
+        }
+    }
+
+    /** Opening the health screens syncs, at most every 5 minutes. */
+    fun syncIfStale() = syncer.sync(background = false, minGapMillis = SCREEN_SYNC_GAP_MS)
+
+    fun report(): List<String> = syncer.report() + gps.report() +
+        listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}")
+
+    fun log(line: String) = LogBook.i(line)
+
+    private companion object {
+        const val SYNC_AFTER_LOGIN_MS = 8_000L
+        const val BACKGROUND_SYNC_MS = 60 * 60_000L
+        const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
+        const val LIVE_SYNC_MS = 60_000L
+        const val EXPORT_GAP_MS = 15 * 60_000L
+    }
+}

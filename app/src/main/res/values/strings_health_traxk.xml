@@ -1,0 +1,7 @@
+<resources>
+    <string name="traxk_hc_syncing">Health Connect: exporting</string>
+    <string name="traxk_hc_failed">Health Connect: export failed</string>
+    <string name="traxk_hc_waiting">Health Connect: waiting for first export</string>
+    <string name="traxk_hc_last">Health Connect: exported %1$s</string>
+    <string name="traxk_external_weight">Weight: %1$.1f kg · %2$s · %3$s</string>
+</resources>

@@ -1,1 +1,31 @@
 # Health-Traxk
+
+App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect).
+
+## Testar no celular
+
+1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.
+2. Faça o pareamento inicial no Mi Fitness e use o importador local de registros de configuração do app para vincular a pulseira. Trate o arquivo de pareamento como credencial e mantenha-o no celular. Feche o Mi Fitness antes de testar a primeira sincronização.
+3. Autorize o Bluetooth e a execução em segundo plano durante a configuração. Abra **Settings → Data → Health Connect**, conceda as permissões desejadas e ative a exportação. A leitura de peso é opcional. A tela Hoje mostra a leitura recente e o pacote de origem quando disponíveis.
+4. Para avaliar a cobertura, ative na pulseira ou no Mi Fitness a frequência cardíaca a cada minuto, o sono avançado, a respiração durante o sono, o estresse e a SpO₂ ao longo do dia. A autonomia depende da configuração.
+
+## Compilar e testar
+
+Use JDK 17 e Android SDK 37.1 com as ferramentas de build disponíveis pelo SDK Manager.
+
+```bash
+./gradlew :protocol:test :app:assembleDebug
+```
+
+O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem reenviar a leitura. O atualizador do projeto original está desativado.
+
+## Validar com hardware
+
+- Sem o app aberto, saia do alcance e volte. Confira a retomada da sincronização e os horários na tela Hoje.
+- Sincronize uma noite de sono e um treino duas vezes. Confira que as sessões e amostras não duplicaram.
+- Revogue a permissão durante um teste e conceda novamente. Confira que a falha não avança o último horário bem-sucedido e que os dados pendentes podem ser enviados.
+- Meça a autonomia e verifique a cobertura das métricas com monitoramento intenso no seu firmware.
+
+## Créditos
+
+Baseado no OpenMemeBand, sob licença MIT, no commit `84c1ec429bb6f1fe155006b85915438c65a2af3b`. O código reutilizado inclui protocolo Bluetooth, parsers, armazenamento local, interface Android e a integração original de exportação. [Projeto original](https://github.com/TouchTechClub/openmemeband/tree/84c1ec429bb6f1fe155006b85915438c65a2af3b)

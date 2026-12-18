@@ -1,0 +1,419 @@
+package club.touchtech.openmemeband.data
+
+import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresPermission
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.auth.AuthKey
+import club.touchtech.openmemeband.protocol.features.BandCapabilities
+import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.protocol.messages.DeviceInfo
+import club.touchtech.openmemeband.protocol.messages.PhoneInfo
+import club.touchtech.openmemeband.protocol.session.BandEvent
+import club.touchtech.openmemeband.protocol.session.BandSession
+import club.touchtech.openmemeband.protocol.session.Failure
+import club.touchtech.openmemeband.protocol.session.Stage
+import club.touchtech.openmemeband.protocol.wire.ProtoDump
+import java.io.IOException
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface LinkState {
+    data object Idle : LinkState
+    data object Connecting : LinkState
+    data class LoggingIn(val stage: Stage) : LinkState
+    data class Connected(val info: DeviceInfo? = null, val battery: BatteryStatus? = null) : LinkState
+
+    /** Between attempts. [lastError] is why the previous attempt ended; null for a clean start. */
+    data class Waiting(val lastError: LinkError?, val retryAtMillis: Long?) : LinkState
+
+    /** Stopped for good until the user acts: wrong key, unpaired band, missing permission. */
+    data class Failed(val error: LinkError) : LinkState
+}
+
+enum class LinkError {
+    /** The socket didn't open: band out of range, asleep, or held by another app. */
+    CANT_REACH,
+    TIMEOUT,
+    WRONG_KEY,
+    NOT_BOUND,
+    UNSUPPORTED,
+    REJECTED,
+    PROTOCOL,
+    DISCONNECTED,
+    BLUETOOTH_OFF,
+    NO_PERMISSION,
+    ;
+
+    /** Retrying won't help; the user has to fix something first. */
+    val isFatal: Boolean get() = this in setOf(WRONG_KEY, NOT_BOUND, UNSUPPORTED, REJECTED, NO_PERMISSION)
+}
+
+/** A command from the band we don't handle yet, decoded generically for the inspector. */
+data class RawCommand(val time: String, val type: Int, val subtype: Int, val dump: String, val redactedDump: String)
+
+/** How one connection attempt ended. */
+data class Outcome(val error: LinkError, val reachedReady: Boolean)
+
+/**
+ * Bluetooth serial connection to the band. [runOnce] opens the socket, logs in, and keeps the
+ * link until it drops or the caller is cancelled. [BandManager] runs it in a reconnect loop.
+ */
+class BandConnection(private val context: Context, private val is24Hour: () -> Boolean) {
+    private val _state = MutableStateFlow<LinkState>(LinkState.Idle)
+    val state: StateFlow<LinkState> = _state.asStateFlow()
+
+    private val _inbox = MutableStateFlow<List<RawCommand>>(emptyList())
+
+    /** Newest first. */
+    val inbox: StateFlow<List<RawCommand>> = _inbox.asStateFlow()
+
+    @Volatile
+    private var session: BandSession? = null
+
+    private val _incoming = MutableSharedFlow<Incoming>(extraBufferCapacity = 64)
+
+    /** Decoded band-initiated commands for the feature handlers. Hot; nothing is replayed. */
+    val incoming: SharedFlow<Incoming> = _incoming.asSharedFlow()
+
+    private val _activity = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
+
+    /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
+    val activity: SharedFlow<BandEvent> = _activity.asSharedFlow()
+
+    private val _ready = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+
+    /** Fires each time a login completes, after the clock sync, so features can push their state. */
+    val ready: SharedFlow<Unit> = _ready.asSharedFlow()
+
+    val isReady: Boolean get() = session?.stage == Stage.READY
+
+    private val _capabilities = MutableStateFlow<BandCapabilities?>(null)
+
+    /** The capability word from this login, or null before login or when the band left it out. */
+    val capabilities: StateFlow<BandCapabilities?> = _capabilities.asStateFlow()
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    suspend fun runOnce(address: String, key: AuthKey): Outcome = withContext(Dispatchers.IO) {
+        _state.value = LinkState.Connecting
+        _capabilities.value = null
+        val device = context.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address)
+            ?: return@withContext Outcome(LinkError.CANT_REACH, false).also { note("No Bluetooth adapter") }
+        val sock = try {
+            device.createRfcommSocketToServiceRecord(SPP_UUID)
+        } catch (e: IOException) {
+            note("Couldn't create socket: ${e.message}")
+            return@withContext Outcome(LinkError.CANT_REACH, false)
+        }
+
+        var ending: LinkError? = null
+        var reachedReady = false
+
+        coroutineScope {
+            // Blocking socket calls ignore cancellation; closing the socket is what unblocks them.
+            val closer = launch {
+                try {
+                    awaitCancellation()
+                } finally {
+                    runCatching { sock.close() }
+                }
+            }
+            try {
+                note("Opening serial link to ${device.name ?: address}")
+                try {
+                    sock.connect()
+                } catch (e: IOException) {
+                    note("Couldn't open the link: ${e.message}")
+                    ending = LinkError.CANT_REACH
+                    return@coroutineScope
+                }
+                note("Link open, logging in")
+                _state.value = LinkState.LoggingIn(Stage.IDLE)
+
+                val output = sock.outputStream
+                val newSession = BandSession(
+                    authKey = key,
+                    phone = phoneInfo(),
+                    send = { bytes ->
+                        synchronized(output) {
+                            output.write(bytes)
+                            output.flush()
+                        }
+                    },
+                    onEvent = { event ->
+                        when (event) {
+                            is BandEvent.StageChanged -> {
+                                note("Stage: ${event.stage.name.lowercase()}")
+                                when (event.stage) {
+                                    Stage.READY -> {
+                                        reachedReady = true
+                                        _state.value = LinkState.Connected()
+                                        afterLogin()
+                                    }
+                                    Stage.FAILED, Stage.IDLE -> Unit
+                                    else -> _state.value = LinkState.LoggingIn(event.stage)
+                                }
+                            }
+                            is BandEvent.Failed -> {
+                                ending = event.failure.toLinkError()
+                                note("Login failed: ${event.failure}")
+                                runCatching { sock.close() }
+                            }
+                            else -> onEvent(event)
+                        }
+                    },
+                )
+                session = newSession
+
+                launch {
+                    delay(HANDSHAKE_TIMEOUT_MS)
+                    if (newSession.stage != Stage.READY) {
+                        ending = ending ?: LinkError.TIMEOUT
+                        note("No answer during ${newSession.stage.name.lowercase()}")
+                        runCatching { sock.close() }
+                    }
+                }
+                launch {
+                    // Keeps the battery figure fresh, and doubles as a keep-alive.
+                    while (true) {
+                        delay(BATTERY_REFRESH_MS)
+                        if (newSession.stage == Stage.READY) runCatching { newSession.requestBattery() }
+                    }
+                }
+
+                try {
+                    newSession.start()
+                    val input = sock.inputStream
+                    val buffer = ByteArray(4096)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        newSession.onBytes(buffer.copyOf(n))
+                    }
+                    note("Band closed the link")
+                } catch (e: IOException) {
+                    if (ending == null) note("Link lost: ${e.message}")
+                }
+            } finally {
+                session = null
+                // Stops the closer, the login watchdog and the battery ticker so the scope can finish.
+                coroutineContext.cancelChildren()
+            }
+        }
+        Outcome(ending ?: LinkError.DISCONNECTED, reachedReady)
+    }
+
+    /** Re-sends the phone's time and zone, e.g. after the user changes them. */
+    fun syncClock() {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return
+        runCatching { s.setClock(ZonedDateTime.now(), is24Hour()) }
+            .onSuccess { note("Clock synced") }
+            .onFailure { note("Clock sync failed: ${it.message}") }
+    }
+
+    /**
+     * Sends an encoded command built by a feature. [label] goes in the log, so it must never
+     * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,
+     * for once-a-second traffic.
+     */
+    fun send(bytes: ByteArray, label: String, quiet: Boolean = false): Boolean {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
+        // Socket writes can block when the link degrades; never do them on the caller's (often main) thread.
+        writer.execute {
+            if (s.stage != Stage.READY) return@execute note("Link went down, dropped $label")
+            runCatching { s.sendEncoded(bytes) }
+                .onSuccess { if (!quiet) note("Sent $label") }
+                .onFailure { note("Sending $label failed: ${it.message}") }
+        }
+        return true
+    }
+
+    /** Sends upload parts on the bulk channel, in order, after the band accepted the upload. */
+    fun sendBulk(parts: List<ByteArray>, label: String): Boolean {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
+        writer.execute {
+            runCatching { parts.forEach { if (s.stage == Stage.READY) s.sendBulk(it) } }
+                .onSuccess { note("Sent $label (${parts.size} parts, ${parts.sumOf { it.size }} bytes)") }
+                .onFailure { note("Sending $label failed: ${it.message}") }
+        }
+        return true
+    }
+
+    /**
+     * Sends a large upload (a watch face or band app) on its own thread so commands keep flowing,
+     * keeping at most [UPLOAD_WINDOW] frames unacknowledged so the band isn't flooded. [onProgress]
+     * gets parts sent and the total; [onDone] gets null on success or a short reason.
+     */
+    fun sendBulkPaced(
+        parts: List<ByteArray>,
+        label: String,
+        cancelled: () -> Boolean,
+        onProgress: (Int, Int) -> Unit,
+        onDone: (String?) -> Unit,
+    ): Boolean {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
+        uploader.execute {
+            val error = runCatching {
+                parts.forEachIndexed { i, part ->
+                    check(!cancelled()) { "the band cancelled the upload" }
+                    var waited = 0L
+                    while (s.inFlight() >= UPLOAD_WINDOW) {
+                        check(s.stage == Stage.READY) { "the link went down" }
+                        check(waited < UPLOAD_STALL_MS) { "the band stopped acknowledging" }
+                        Thread.sleep(5)
+                        waited += 5
+                    }
+                    check(s.stage == Stage.READY) { "the link went down" }
+                    s.sendBulk(part)
+                    onProgress(i + 1, parts.size)
+                }
+            }.exceptionOrNull()
+            if (error == null) note("Sent $label (${parts.size} parts, ${parts.sumOf { it.size }} bytes)")
+            else note("Sending $label failed: ${error.message}")
+            onDone(error?.let { it.message ?: it.javaClass.simpleName })
+        }
+        return true
+    }
+
+    private val uploader = Executors.newSingleThreadExecutor { Thread(it, "band-upload").apply { isDaemon = true } }
+
+    /** One thread for all feature writes, so they stay in order. */
+    private val writer = Executors.newSingleThreadExecutor { Thread(it, "band-writer").apply { isDaemon = true } }
+
+    /** Sends a bare `Command{type, subtype}`; replies show up in [inbox] unless we already decode them. */
+    fun request(type: Int, subtype: Int): Boolean {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return false
+        return runCatching { s.request(type, subtype) }
+            .onSuccess { note("Sent request $type/$subtype") }
+            .onFailure { note("Request $type/$subtype failed: ${it.message}") }
+            .isSuccess
+    }
+
+    fun clearInbox() {
+        _inbox.value = emptyList()
+    }
+
+    fun refreshBattery() {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return
+        runCatching { s.requestBattery() }.onFailure { note("Battery request failed: ${it.message}") }
+    }
+
+    fun showWaiting(lastError: LinkError?, retryAtMillis: Long?) {
+        _state.value = LinkState.Waiting(lastError, retryAtMillis)
+    }
+
+    fun showFailed(error: LinkError) {
+        _state.value = LinkState.Failed(error)
+    }
+
+    /** Back to idle, unless we're showing a failure the user still needs to see. */
+    fun showStopped() {
+        _state.update { if (it is LinkState.Failed) it else LinkState.Idle }
+    }
+
+    fun note(line: String) = LogBook.i(line)
+
+    private fun afterLogin() {
+        val s = session ?: return
+        runCatching {
+            s.setClock(ZonedDateTime.now(), is24Hour())
+            note("Clock synced")
+            s.requestDeviceInfo()
+            s.requestBattery()
+        }.onFailure { note("Post-login requests failed: ${it.message}") }
+        _ready.tryEmit(Unit)
+    }
+
+    private fun onEvent(event: BandEvent) {
+        when (event) {
+            is BandEvent.Info -> {
+                note("Device: ${event.info.model}, firmware ${event.info.firmware}")
+                updateConnected { it.copy(info = event.info) }
+            }
+            is BandEvent.Battery -> {
+                note("Battery: ${event.status.levelPercent}%${if (event.status.charging == true) ", charging" else ""}")
+                updateConnected { it.copy(battery = event.status) }
+            }
+            is BandEvent.Unhandled -> {
+                val decoded = Incoming.parse(event.type, event.subtype, event.command)
+                // Once-a-second streams: delivered, not logged.
+                if (decoded is Incoming.Realtime || (decoded is Incoming.Workout && decoded.message is WorkoutMessage.Stats)) {
+                    _incoming.tryEmit(decoded)
+                    return
+                }
+                if (decoded != null) {
+                    // Class name only: the decoded value can hold message text or phone numbers.
+                    note("Band: ${event.type}/${event.subtype} ${decoded.javaClass.simpleName}")
+                    _incoming.tryEmit(decoded)
+                    return
+                }
+                note("Unhandled command ${event.type}/${event.subtype}")
+                val entry = RawCommand(
+                    time = TIME.format(LocalTime.now()),
+                    type = event.type,
+                    subtype = event.subtype,
+                    dump = ProtoDump.describe(event.command),
+                    redactedDump = ProtoDump.describe(event.command, redact = true),
+                )
+                _inbox.update { (listOf(entry) + it).take(MAX_INBOX) }
+            }
+            is BandEvent.ActivityFileReceived, is BandEvent.ActivityChunk, is BandEvent.ActivityFileError -> {
+                if (!_activity.tryEmit(event)) note("Activity event dropped: $event")
+            }
+            is BandEvent.Capabilities -> {
+                note("Band capabilities: ${event.device?.let { "0x" + it.toString(16) } ?: "none"}, v2 ${event.v2?.let { "0x" + it.toString(16) } ?: "none"}")
+                _capabilities.value = event.device?.let(::BandCapabilities)
+            }
+            is BandEvent.StageChanged, is BandEvent.Failed -> Unit
+        }
+    }
+
+    private fun updateConnected(change: (LinkState.Connected) -> LinkState.Connected) =
+        _state.update { if (it is LinkState.Connected) change(it) else it }
+
+    private fun Failure.toLinkError() = when (this) {
+        Failure.WrongKey -> LinkError.WRONG_KEY
+        Failure.NotBound -> LinkError.NOT_BOUND
+        is Failure.UnsupportedTransport -> LinkError.UNSUPPORTED
+        is Failure.Rejected -> LinkError.REJECTED
+        is Failure.Protocol -> LinkError.PROTOCOL
+    }
+
+    private fun phoneInfo() = PhoneInfo(
+        apiLevel = Build.VERSION.SDK_INT,
+        model = Build.MODEL,
+        region = Locale.getDefault().language.take(2).uppercase(Locale.ROOT).ifEmpty { "EN" },
+    )
+
+    private companion object {
+        val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+        const val HANDSHAKE_TIMEOUT_MS = 20_000L
+        const val UPLOAD_WINDOW = 16
+        const val UPLOAD_STALL_MS = 40_000L
+        const val BATTERY_REFRESH_MS = 15 * 60_000L
+        const val MAX_INBOX = 30
+        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
+    }
+}
