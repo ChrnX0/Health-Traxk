@@ -68,6 +68,8 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepReadings
+import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
@@ -96,11 +98,12 @@ import club.touchtech.openmemeband.ui.today.monthName
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
@@ -207,7 +210,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             Text(stringResource(R.string.traxk_ai_sleep))
                         }
                     }
-                    item(key = "stages") { StageTimeline(mainNight) }
+                    item(key = "stages") { StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings) }
                     item(key = "stageTiles") { StageTiles(mainNight) }
                     val s = mainNight.session
                     if (s.avgHr != null || s.avgSpo2 != null) item(key = "vitals") { Vitals(s) }
@@ -571,7 +574,7 @@ private fun lane(stage: SleepStage): Int = when (stage) {
 }
 
 @Composable
-private fun StageTimeline(n: SleepNight) {
+private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: SleepReadingSeries?) {
     val c = Omb.colors
     val locale = uiLocale()
     val looks = sleepStageLooks().associateBy { it.stage }
@@ -581,84 +584,185 @@ private fun StageTimeline(n: SleepNight) {
         else -> looks.getValue(stage).color
     }
     val s = n.session
+    val zone = if (s.tz in -18 * 3600..18 * 3600) ZoneOffset.ofTotalSeconds(s.tz) else ZoneId.systemDefault()
+    val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
+    fun at(time: Long) = ((time - s.start).toFloat() / (s.end - s.start)).coerceIn(0f, 1f)
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.sleep_stages_title), style = Omb.text.tileLabel, color = c.text)
-        if (n.stages.isEmpty() || s.end <= s.start) {
+        Text(
+            stringResource(if (s.imported) R.string.traxk_sleep_source_import else R.string.traxk_sleep_source_band),
+            style = Omb.text.rowSub,
+            color = c.textSecondary,
+        )
+        if (s.end <= s.start) return@Column
+        if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)
-            return@Column
+        } else {
+            SleepStagesPlot(n, clockFormat, ::at, ::colorOf)
         }
-        val laneLabels = listOf(R.string.sleep_awake, R.string.sleep_rem, R.string.sleep_light, R.string.sleep_deep).map { stringResource(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Column(Modifier.width(40.dp)) {
-                laneLabels.forEach {
-                    Box(Modifier.height(26.dp), contentAlignment = Alignment.CenterStart) {
-                        Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
-                    }
-                }
+        if (readings != null && (readings.heartRate != null || readings.oxygen != null)) {
+            readings.heartRate?.let {
+                SleepReadingPlot(R.string.traxk_sleep_hr_series, it, s, clockFormat, c.onRoseContainer)
             }
-            val grid = c.textSecondary.copy(alpha = 0.15f)
-            val span = (s.end - s.start).toFloat()
+            readings.oxygen?.let {
+                SleepReadingPlot(R.string.traxk_sleep_oxygen_series, it, s, clockFormat, c.onMintContainer)
+            }
+        } else {
+            Text(stringResource(R.string.traxk_sleep_no_series), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        hrvReadings?.let {
+            SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.primary)
+            Text(stringResource(R.string.traxk_sleep_hrv_source), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        TimeAxis(s.start, s.end, zone, clockFormat, Modifier.fillMaxWidth().padding(start = 44.dp))
+    }
+}
 
-            // Where a stage sits across the night, 0..1.
-            fun at(time: Long) = ((time - s.start) / span).coerceIn(0f, 1f)
-            ChartScrub(
-                slots = n.stages.size,
-                tip = { i ->
-                    n.stages.getOrNull(i)?.let { st ->
-                        // Sleep the band didn't stage is drawn with light sleep but isn't called it.
-                        val name = when (st.stage) {
-                            SleepStage.SLEEPING -> R.string.sleep_asleep
-                            SleepStage.OUT_OF_BED -> looks.getValue(SleepStage.AWAKE).label
-                            else -> looks.getValue(st.stage).label
-                        }
-                        stringResource(
-                            R.string.sleep_stage_tip,
-                            stringResource(name),
-                            clock(st.start, locale),
-                            clock(st.end, locale),
-                            hm(((st.end - st.start) / 60).toInt().coerceAtLeast(1)),
-                        )
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                center = { i -> n.stages.getOrNull(i)?.let { (at(it.start) + at(it.end)) / 2 } ?: 0f },
-                // The stage under the finger; between two, the nearer one.
-                slotAt = { f ->
-                    val time = s.start + (f * span).toLong()
-                    n.stages.indexOfFirst { time >= it.start && time < it.end }.takeIf { it >= 0 }
-                        ?: n.stages.indices.minByOrNull { minOf(abs(n.stages[it].start - time), abs(n.stages[it].end - time)) }
-                        ?: 0
-                },
-            ) { picked ->
-                Canvas(Modifier.fillMaxWidth().height(104.dp)) {
-                    val unit = size.height / 104f
-                    for (i in 0 until 4) drawRect(grid, Offset(0f, (12 + 26 * i) * unit), Size(size.width, unit))
-                    n.stages.forEachIndexed { i, st ->
-                        val x0 = size.width * at(st.start)
-                        val x1 = size.width * at(st.end)
-                        val w = maxOf(x1 - x0 - 1.dp.toPx(), 3.dp.toPx())
-                        val y = (3 + 26 * lane(st.stage)) * unit
-                        drawRoundRect(colorOf(st.stage).dimmedUnless(i == picked, picked != null), Offset(x0, y), Size(w, 20 * unit), CornerRadius(5.dp.toPx()))
-                    }
+private data class StageSpan(val start: Long, val end: Long, val stage: SleepStage?)
+
+@Composable
+private fun SleepStagesPlot(
+    night: SleepNight,
+    clockFormat: DateTimeFormatter,
+    at: (Long) -> Float,
+    colorOf: (SleepStage) -> Color,
+) {
+    val c = Omb.colors
+    val s = night.session
+    val looks = sleepStageLooks().associateBy { it.stage }
+    val spans = remember(night.stages, s.start, s.end) {
+        buildList {
+            var cursor = s.start
+            for (stage in night.stages.sortedBy { it.start }) {
+                val from = maxOf(cursor, stage.start)
+                val to = minOf(s.end, stage.end)
+                if (from >= to) continue
+                if (cursor < from) add(StageSpan(cursor, from, null))
+                add(StageSpan(from, to, stage.stage))
+                cursor = to
+            }
+            if (cursor < s.end) add(StageSpan(cursor, s.end, null))
+        }
+    }
+    if (spans.any { it.stage == null }) {
+        Text(stringResource(R.string.traxk_sleep_stage_gaps), style = Omb.text.rowSub, color = c.textSecondary)
+    }
+    val laneLabels = listOf(R.string.sleep_awake, R.string.sleep_rem, R.string.sleep_light, R.string.sleep_deep).map { stringResource(it) }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.width(40.dp)) {
+            laneLabels.forEach {
+                Box(Modifier.height(26.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
                 }
             }
         }
-        TimeAxis(s.start, s.end, locale, Modifier.fillMaxWidth().padding(start = 44.dp))
+        val grid = c.textSecondary.copy(alpha = 0.15f)
+        val span = (s.end - s.start).toFloat()
+
+        ChartScrub(
+            slots = spans.size,
+            tip = { i ->
+                spans.getOrNull(i)?.let { st ->
+                    // Sleep the band didn't stage is drawn with light sleep but isn't called it.
+                    val name = when (st.stage) {
+                        null -> R.string.traxk_sleep_stage_missing
+                        SleepStage.SLEEPING -> R.string.sleep_asleep
+                        SleepStage.OUT_OF_BED -> R.string.traxk_sleep_out_of_bed
+                        else -> looks.getValue(st.stage).label
+                    }
+                    stringResource(
+                        R.string.sleep_stage_tip,
+                        stringResource(name),
+                        clockFormat.format(Instant.ofEpochSecond(st.start)),
+                        clockFormat.format(Instant.ofEpochSecond(st.end)),
+                        hm(((st.end - st.start) / 60).toInt().coerceAtLeast(1)),
+                    )
+                }
+            },
+            modifier = Modifier.weight(1f),
+            center = { i -> spans[i].let { (at(it.start) + at(it.end)) / 2 } },
+            slotAt = { f ->
+                val time = minOf(s.end - 1, s.start + (f * span).toLong())
+                spans.indexOfFirst { time >= it.start && time < it.end }
+            },
+        ) { picked ->
+            Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+                val unit = size.height / 104f
+                for (i in 0 until 4) drawRect(grid, Offset(0f, (12 + 26 * i) * unit), Size(size.width, unit))
+                spans.forEachIndexed { i, st ->
+                    val stage = st.stage ?: return@forEachIndexed
+                    val x0 = size.width * at(st.start)
+                    val x1 = size.width * at(st.end)
+                    val w = x1 - x0
+                    if (w <= 0f) return@forEachIndexed
+                    val y = (3 + 26 * lane(stage)) * unit
+                    drawRoundRect(colorOf(stage).dimmedUnless(i == picked, picked != null), Offset(x0, y), Size(w, 20 * unit), CornerRadius(5.dp.toPx()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepReadingPlot(
+    label: Int,
+    series: SleepReadingSeries,
+    session: HealthStore.Sleep,
+    clockFormat: DateTimeFormatter,
+    color: Color,
+) {
+    val samples = series.samples
+    val min = remember(samples) { samples.minOf { it.value } }
+    val max = remember(samples) { samples.maxOf { it.value } }
+    val title = stringResource(label)
+    val c = Omb.colors
+    Text(title, style = Omb.text.tileLabel, color = c.text)
+    Text(
+        stringResource(R.string.traxk_sleep_sample_range, samples.size, min, max),
+        style = Omb.text.rowSub,
+        color = c.textSecondary,
+    )
+    fun x(time: Long) = (time - session.start).toFloat() / (session.end - session.start)
+    ChartScrub(
+        slots = samples.size,
+        tip = { i ->
+            val reading = samples[i]
+            stringResource(R.string.traxk_sleep_sample_at, title, reading.value, clockFormat.format(Instant.ofEpochSecond(reading.time)))
+        },
+        modifier = Modifier.fillMaxWidth().padding(start = 44.dp),
+        center = { i -> x(samples[i].time) },
+        guide = c.textSecondary.copy(alpha = 0.3f),
+    ) { picked ->
+        Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+            var last: Offset? = null
+            var lastTime = 0L
+            val rim = 4.dp.toPx()
+            samples.forEachIndexed { i, reading ->
+                val ratio = if (min == max) 0.5f else (reading.value - min).toFloat() / (max - min)
+                val point = Offset(x(reading.time) * size.width, rim + (1f - ratio) * (size.height - 2 * rim))
+                last?.takeIf { reading.time - lastTime == series.intervalSeconds.toLong() }?.let {
+                    drawLine(color, it, point, strokeWidth = 1.5.dp.toPx())
+                }
+                drawCircle(color, (if (picked == i) 3.dp else 1.5.dp).toPx(), point)
+                last = point
+                lastTime = reading.time
+            }
+        }
     }
 }
 
 /** Start and end, and whole hours between (every 2 h on long nights), at their true positions. */
 @Composable
-private fun TimeAxis(start: Long, end: Long, locale: Locale, modifier: Modifier) {
-    val ticks = remember(start, end) {
+private fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTimeFormatter, modifier: Modifier) {
+    val ticks = remember(start, end, zone) {
         val out = mutableListOf(start)
         val hours = (end - start) / 3600f
         if (hours >= 1.5f) {
             val step = if (hours >= 4f) 2 else 1
-            var t = zoned(start).truncatedTo(ChronoUnit.HOURS).plusHours(1)
+            var t = Instant.ofEpochSecond(start).atZone(zone).truncatedTo(ChronoUnit.HOURS).plusHours(1)
             while (t.toEpochSecond() < end) {
                 val sec = t.toEpochSecond()
                 if (t.hour % step == 0 && sec - start >= 40 * 60 && end - sec >= 40 * 60) out += sec
@@ -671,7 +775,7 @@ private fun TimeAxis(start: Long, end: Long, locale: Locale, modifier: Modifier)
     val color = Omb.colors.textSecondary
     Layout(
         modifier = modifier,
-        content = { ticks.forEach { Text(clock(it, locale), style = Omb.text.meta, color = color, maxLines = 1, softWrap = false) } },
+        content = { ticks.forEach { Text(clockFormat.format(Instant.ofEpochSecond(it)), style = Omb.text.meta, color = color, maxLines = 1, softWrap = false) } },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }

@@ -164,6 +164,11 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             null,
         ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
 
+    /** Files committed before an interruption, with parsing still pending. */
+    fun pendingRawFiles(): List<ActivityFile> =
+        readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
+            .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
     /** Raw all-day sleep files (the ones with RR intervals), oldest first. */
     fun allDaySleepRawFiles(): List<ActivityFile> =
         readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)

@@ -144,6 +144,7 @@ class NightlyHrvTest {
         val staged = NightlyHrv.compute(rr, BED, end, segments)
         assertEquals(40.0, staged.rmssdMs!!, 1.0)
         assertEquals(24, staged.used)
+        assertEquals((BED + 3600 until end step NightlyHrv.WINDOW_S).toList(), staged.cleanWindows.keys.toList())
         // Without stages, the awake hour joins in (a third of the windows, so the median holds).
         val whole = NightlyHrv.compute(rr, BED, end, emptyList())
         assertTrue(whole.used > staged.used)
@@ -161,6 +162,7 @@ class NightlyHrvTest {
         val night = NightlyHrv.compute(RrIntervals(times.toLongArray(), intervals.toIntArray()), BED, BED + 2 * 3600, emptyList())
         assertEquals(24, night.windows)
         assertEquals(0, night.used)
+        assertTrue(night.cleanWindows.isEmpty())
         assertNull(night.rmssdMs)
     }
 

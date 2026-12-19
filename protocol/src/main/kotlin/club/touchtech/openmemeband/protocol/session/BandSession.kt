@@ -100,6 +100,7 @@ public class BandSession(
     private val onEvent: (BandEvent) -> Unit,
     private val randomBytes: (Int) -> ByteArray = { ByteArray(it).also(SecureRandom()::nextBytes) },
 ) {
+    @Volatile
     public var stage: Stage = Stage.IDLE
         private set
 

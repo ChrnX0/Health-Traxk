@@ -10,6 +10,8 @@ Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincron
 
 Em **Hoje → Sono**, o app compara a noite com a mediana das noites anteriores de até 14 dias quando existem pelo menos três noites com totais de estágios. A referência é recalculada com o histórico que chega na sincronização. As dicas locais funcionam sem chave de API.
 
+Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes.
+
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
 Em **Perguntar sobre esta noite**, selecione Claude, Gemini ou Grok, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
@@ -43,6 +45,7 @@ O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas fi
 ## Validar com hardware
 
 - Sem o app aberto, saia do alcance e volte. Confira a retomada da sincronização e os horários na tela Hoje.
+- Interrompa uma transferência de histórico e volte ao alcance. Confira no diagnóstico quantos arquivos anteriores já estavam salvos e se os registros de hoje foram atualizados.
 - Sincronize uma noite de sono e um treino duas vezes. Confira que as sessões e amostras não duplicaram.
 - Revogue a permissão durante um teste e conceda novamente. Confira que a falha não avança o último horário bem-sucedido e que os dados pendentes podem ser enviados.
 - Com dados recém-coletados, saia da interface ou reinicie o celular. Confira se o Android publica os dados salvos depois que agendar a tarefa com a permissão ativa.

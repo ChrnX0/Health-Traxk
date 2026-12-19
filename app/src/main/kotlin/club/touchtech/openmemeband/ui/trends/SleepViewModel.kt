@@ -11,6 +11,10 @@ import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
+import club.touchtech.openmemeband.protocol.activity.SleepReading
+import club.touchtech.openmemeband.protocol.activity.SleepReadings
+import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.Period
@@ -18,6 +22,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +47,8 @@ data class LoadedSleepDay(
      * settings change, e.g. after a reset). False when it simply had too few clean beats.
      */
     val noBeats: Boolean = false,
+    val readings: SleepReadings? = null,
+    val hrvReadings: SleepReadingSeries? = null,
 )
 
 /** One day inside a Sleep Week or Month period view. */
@@ -123,22 +130,28 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
         val score = SleepScores.of(store, day.main, mainStages)
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
-        val noBeats = !day.main.nap && mainHrv == null && mainStages.isNotEmpty() &&
-            asleepMinutes(day.main) >= MIN_HRV_MINUTES && lacksBeats(day.main)
-        LoadedSleepDay(day.date, mainNight, score, extras, noBeats).also {
+        val source = store.sleepRawFile(day.main.start)
+        val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
+        val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
+            asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
+            rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
+        val readings = source?.let { file ->
+            runCatching { SleepParsers.readings(file, day.main.start, day.main.end) }.getOrNull()
+        }
+        val hrvReadings = rr?.let {
+            val stages = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
+            val windows = NightlyHrv.compute(it, day.main.start, day.main.end, stages).cleanWindows
+            val points = windows.map { (start, value) ->
+                val end = minOf(start + NightlyHrv.WINDOW_S, day.main.end)
+                SleepReading(start + (end - start) / 2, value.roundToInt())
+            }
+            points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
+        }
+        LoadedSleepDay(day.date, mainNight, score, extras, noBeats, readings, hrvReadings).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
         }
     }
-
-    /** True when the sleep's band file is an all-day sleep file without a single RR beat inside the sleep. */
-    private fun lacksBeats(s: HealthStore.Sleep): Boolean = runCatching {
-        val file = store.sleepRawFile(s.start) ?: return@runCatching false
-        val rr = SleepParsers.rrIntervals(file) ?: return@runCatching false
-        val from = s.start * 1000
-        val to = s.end * 1000
-        rr.timesMs.none { it in from until to }
-    }.getOrDefault(false)
 
     /** Only touched off the main thread: the first read loads the file from disk. */
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }

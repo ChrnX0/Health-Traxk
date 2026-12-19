@@ -138,7 +138,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { contacts.onReady() }.onFailure { LogBook.w("Contacts sync failed", it) }
                 runCatching { sos.onReady() }.onFailure { LogBook.w("SOS read failed", it) }
                 runCatching { cycle.onReady() }.onFailure { LogBook.w("Cycle sync failed", it) }
-                runCatching { health.onReady() }.onFailure { LogBook.w("Activity sync start failed", it) }
             }
         }
         scope.launch {

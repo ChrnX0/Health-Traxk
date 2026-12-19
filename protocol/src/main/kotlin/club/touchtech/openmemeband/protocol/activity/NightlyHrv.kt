@@ -18,6 +18,8 @@ public data class HrvNight(
     /** Beats during asleep time, and how many of them passed the filters. */
     val beats: Int,
     val clean: Int,
+    /** Start of each clean 5-minute window (Unix s) and its RMSSD (ms). */
+    val cleanWindows: Map<Long, Double> = emptyMap(),
 )
 
 /**
@@ -108,9 +110,9 @@ public object NightlyHrv {
         }
         val values = (0 until count).filter { w ->
             coverage[w] >= MIN_COVERAGE * WINDOW_S * 1000 && diffs[w] >= MIN_DIFFS
-        }.map { w -> sqrt(sumSq[w] / diffs[w]) }
-        val rmssd = if (values.size >= MIN_WINDOWS) median(values) else null
-        return HrvNight(rmssd, any.count { it }, values.size, beats, clean)
+        }.associate { w -> start + w * WINDOW_S to sqrt(sumSq[w] / diffs[w]) }
+        val rmssd = if (values.size >= MIN_WINDOWS) median(values.values.toList()) else null
+        return HrvNight(rmssd, any.count { it }, values.size, beats, clean, values)
     }
 
     internal fun median(values: List<Double>): Double {

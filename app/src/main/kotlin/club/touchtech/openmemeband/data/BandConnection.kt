@@ -4,6 +4,7 @@ import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.RequiresPermission
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
@@ -16,6 +17,7 @@ import club.touchtech.openmemeband.protocol.messages.PhoneInfo
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import club.touchtech.openmemeband.protocol.session.BandSession
 import club.touchtech.openmemeband.protocol.session.Failure
+import club.touchtech.openmemeband.protocol.session.LinkLiveness
 import club.touchtech.openmemeband.protocol.session.Stage
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import java.io.IOException
@@ -26,6 +28,8 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -94,6 +98,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     @Volatile
     private var session: BandSession? = null
+    @Volatile
+    private var addressInUse: String? = null
 
     private val _incoming = MutableSharedFlow<Incoming>(extraBufferCapacity = 64)
 
@@ -111,6 +117,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     val ready: SharedFlow<Unit> = _ready.asSharedFlow()
 
     val isReady: Boolean get() = session?.stage == Stage.READY
+    internal val readyAddress: String? get() = addressInUse?.takeIf { isReady }
 
     private val _capabilities = MutableStateFlow<BandCapabilities?>(null)
 
@@ -130,7 +137,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             return@withContext Outcome(LinkError.CANT_REACH, false)
         }
 
-        var ending: LinkError? = null
+        val ending = AtomicReference<LinkError?>(null)
         var reachedReady = false
 
         coroutineScope {
@@ -155,12 +162,12 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 try {
                     sock.connect()
                     if (!connecting.compareAndSet(true, false)) {
-                        ending = LinkError.TIMEOUT
+                        ending.set(LinkError.TIMEOUT)
                         return@coroutineScope
                     }
                 } catch (e: IOException) {
                     note("Couldn't open the link: ${e.message}")
-                    ending = if (connecting.getAndSet(false)) LinkError.CANT_REACH else LinkError.TIMEOUT
+                    ending.set(if (connecting.getAndSet(false)) LinkError.CANT_REACH else LinkError.TIMEOUT)
                     return@coroutineScope
                 } finally {
                     connectWatchdog.cancel()
@@ -169,13 +176,22 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 _state.value = LinkState.LoggingIn(Stage.IDLE)
 
                 val output = sock.outputStream
+                val lastRead = AtomicLong(SystemClock.uptimeMillis())
                 val newSession = BandSession(
                     authKey = key,
                     phone = phoneInfo(),
                     send = { bytes ->
                         synchronized(output) {
-                            output.write(bytes)
-                            output.flush()
+                            try {
+                                output.write(bytes)
+                                output.flush()
+                            } catch (error: IOException) {
+                                if (ending.compareAndSet(null, LinkError.DISCONNECTED)) {
+                                    note("Bluetooth write failed: ${error.message}")
+                                }
+                                runCatching { sock.close() }
+                                throw error
+                            }
                         }
                     },
                     onEvent = { event ->
@@ -186,14 +202,19 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                                     Stage.READY -> {
                                         reachedReady = true
                                         _state.value = LinkState.Connected()
-                                        afterLogin()
+                                        // The reader must finish acknowledging the login frame before
+                                        // normal feature traffic can start on the writer.
+                                        val readySession = session
+                                        writer.execute {
+                                            if (readySession != null && session === readySession) afterLogin(readySession)
+                                        }
                                     }
                                     Stage.FAILED, Stage.IDLE -> Unit
                                     else -> _state.value = LinkState.LoggingIn(event.stage)
                                 }
                             }
                             is BandEvent.Failed -> {
-                                ending = event.failure.toLinkError()
+                                ending.compareAndSet(null, event.failure.toLinkError())
                                 note("Login failed: ${event.failure}")
                                 runCatching { sock.close() }
                             }
@@ -201,44 +222,63 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                         }
                     },
                 )
+                addressInUse = address
                 session = newSession
 
                 launch {
                     delay(HANDSHAKE_TIMEOUT_MS)
                     if (newSession.stage != Stage.READY) {
-                        ending = ending ?: LinkError.TIMEOUT
+                        ending.compareAndSet(null, LinkError.TIMEOUT)
                         note("No answer during ${newSession.stage.name.lowercase()}")
                         runCatching { sock.close() }
                     }
                 }
                 launch {
-                    // Keeps the battery figure fresh, and doubles as a keep-alive.
+                    // The socket can stay open after the peer stops responding. Probe idle links
+                    // without blocking this watchdog on the same socket we're checking.
+                    val liveness = LinkLiveness(IDLE_PROBE_MS, PROBE_TIMEOUT_MS)
+                    var batteryAt = SystemClock.uptimeMillis()
                     while (true) {
-                        delay(BATTERY_REFRESH_MS)
-                        if (newSession.stage == Stage.READY) runCatching { newSession.requestBattery() }
+                        delay(LINK_CHECK_MS)
+                        if (_state.value !is LinkState.Connected) continue
+                        val now = SystemClock.uptimeMillis()
+                        val action = liveness.check(now, lastRead.get())
+                        if (action == LinkLiveness.Action.RECONNECT) {
+                            ending.compareAndSet(null, LinkError.TIMEOUT)
+                            note("Bluetooth link went silent after a keep-alive request")
+                            runCatching { sock.close() }
+                            break
+                        }
+                        if (action == LinkLiveness.Action.PROBE || now - batteryAt >= BATTERY_REFRESH_MS) {
+                            batteryAt = now
+                            writer.execute {
+                                if (session === newSession) runCatching { newSession.requestBattery() }
+                            }
+                        }
                     }
                 }
 
-                try {
-                    newSession.start()
-                    val input = sock.inputStream
-                    val buffer = ByteArray(4096)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        newSession.onBytes(buffer.copyOf(n))
-                    }
-                    note("Band closed the link")
-                } catch (e: IOException) {
-                    if (ending == null) note("Link lost: ${e.message}")
+                newSession.start()
+                val input = sock.inputStream
+                val buffer = ByteArray(4096)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (n == 0) continue
+                    lastRead.set(SystemClock.uptimeMillis())
+                    newSession.onBytes(buffer.copyOf(n))
                 }
+                if (ending.get() == null) note("Band closed the link")
+            } catch (e: IOException) {
+                if (ending.get() == null) note("Link lost: ${e.message}")
             } finally {
                 session = null
+                addressInUse = null
                 // Stops the closer, the login watchdog and the battery ticker so the scope can finish.
                 coroutineContext.cancelChildren()
             }
         }
-        Outcome(ending ?: LinkError.DISCONNECTED, reachedReady)
+        Outcome(ending.get() ?: LinkError.DISCONNECTED, reachedReady)
     }
 
     /** Re-sends the phone's time and zone, e.g. after the user changes them. */
@@ -258,7 +298,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
         // Socket writes can block when the link degrades; never do them on the caller's (often main) thread.
         writer.execute {
-            if (s.stage != Stage.READY) return@execute note("Link went down, dropped $label")
+            if (!isCurrent(s)) return@execute note("Link went down, dropped $label")
             runCatching { s.sendEncoded(bytes) }
                 .onSuccess { if (!quiet) note("Sent $label") }
                 .onFailure { note("Sending $label failed: ${it.message}") }
@@ -270,7 +310,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     fun sendBulk(parts: List<ByteArray>, label: String): Boolean {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
         writer.execute {
-            runCatching { parts.forEach { if (s.stage == Stage.READY) s.sendBulk(it) } }
+            if (!isCurrent(s)) return@execute note("Link went down, dropped $label")
+            runCatching { parts.forEach { if (isCurrent(s)) s.sendBulk(it) } }
                 .onSuccess { note("Sent $label (${parts.size} parts, ${parts.sumOf { it.size }} bytes)") }
                 .onFailure { note("Sending $label failed: ${it.message}") }
         }
@@ -296,12 +337,12 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                     check(!cancelled()) { "the band cancelled the upload" }
                     var waited = 0L
                     while (s.inFlight() >= UPLOAD_WINDOW) {
-                        check(s.stage == Stage.READY) { "the link went down" }
+                        check(isCurrent(s)) { "the link went down" }
                         check(waited < UPLOAD_STALL_MS) { "the band stopped acknowledging" }
                         Thread.sleep(5)
                         waited += 5
                     }
-                    check(s.stage == Stage.READY) { "the link went down" }
+                    check(isCurrent(s)) { "the link went down" }
                     s.sendBulk(part)
                     onProgress(i + 1, parts.size)
                 }
@@ -351,15 +392,16 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     fun note(line: String) = LogBook.i(line)
 
-    private fun afterLogin() {
-        val s = session ?: return
+    private fun isCurrent(s: BandSession): Boolean = session === s && s.stage == Stage.READY
+
+    private fun afterLogin(s: BandSession) {
         runCatching {
             s.setClock(ZonedDateTime.now(), is24Hour())
             note("Clock synced")
             s.requestDeviceInfo()
             s.requestBattery()
         }.onFailure { note("Post-login requests failed: ${it.message}") }
-        _ready.tryEmit(Unit)
+        if (isCurrent(s)) _ready.tryEmit(Unit)
     }
 
     private fun onEvent(event: BandEvent) {
@@ -430,6 +472,9 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         const val UPLOAD_WINDOW = 16
         const val UPLOAD_STALL_MS = 40_000L
         const val BATTERY_REFRESH_MS = 15 * 60_000L
+        const val LINK_CHECK_MS = 5_000L
+        const val IDLE_PROBE_MS = 60_000L
+        const val PROBE_TIMEOUT_MS = 30_000L
         const val MAX_INBOX = 30
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
     }

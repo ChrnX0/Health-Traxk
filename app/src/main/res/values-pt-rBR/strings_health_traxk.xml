@@ -1,4 +1,16 @@
 <resources>
+    <string name="traxk_sleep_source_band">Origem: registro da pulseira. Os estágios são estimados pela Band.</string>
+    <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
+    <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
+    <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>
+    <string name="traxk_sleep_out_of_bed">Fora da cama</string>
+    <string name="traxk_sleep_hr_series">Frequência cardíaca (bpm)</string>
+    <string name="traxk_sleep_oxygen_series">Oxigenação do sangue (%)</string>
+    <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
+    <string name="traxk_sleep_hrv_source">RMSSD calculado a partir dos intervalos do pulso da Band em janelas de cinco minutos com dados suficientes.</string>
+    <string name="traxk_sleep_no_series">Este registro de sono não tem amostras de frequência cardíaca ou SpO₂ com horário.</string>
+    <string name="traxk_sleep_sample_range">%1$d leituras · %2$d–%3$d</string>
+    <string name="traxk_sleep_sample_at">%1$s · %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
     <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular.</string>
     <string name="traxk_google_system">Opções de backup do Android</string>

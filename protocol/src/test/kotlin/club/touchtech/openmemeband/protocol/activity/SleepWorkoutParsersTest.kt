@@ -114,6 +114,11 @@ class SleepWorkoutParsersTest {
         val sessions = SleepParsers.parse(packet)!!.value
         assertEquals(listOf(62, 72), sessions.map { it.avgHr })
         assertEquals(listOf(97, 93), sessions.map { it.avgSpo2 })
+        val first = SleepParsers.readings(packet, sessions[0].start, sessions[0].end)!!
+        assertEquals(listOf(SleepReading(start, 60), SleepReading(start + 60, 64)), first.heartRate?.samples)
+        val second = SleepParsers.readings(packet, sessions[1].start, sessions[1].end)!!
+        assertEquals(listOf(SleepReading(start + 180, 72)), second.heartRate?.samples)
+        assertEquals(SleepReadingSeries(60, listOf(SleepReading(start + 180, 92), SleepReading(start + 240, 94))), second.oxygen)
     }
 
     @Test

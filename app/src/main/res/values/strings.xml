@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="traxk_sleep_source_band">Source: band sleep file. The band estimates the stages.</string>
+    <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
+    <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
+    <string name="traxk_sleep_stage_missing">No stage data</string>
+    <string name="traxk_sleep_out_of_bed">Out of bed</string>
+    <string name="traxk_sleep_hr_series">Heart rate (bpm)</string>
+    <string name="traxk_sleep_oxygen_series">Blood oxygen (%)</string>
+    <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
+    <string name="traxk_sleep_hrv_source">RMSSD calculated from the band’s pulse intervals in usable five-minute windows.</string>
+    <string name="traxk_sleep_no_series">No timed heart rate or oxygen samples in this sleep record.</string>
+    <string name="traxk_sleep_sample_range">%1$d readings · %2$d–%3$d</string>
+    <string name="traxk_sleep_sample_at">%1$s · %2$d at %3$s</string>
     <string name="app_name">Health-Traxk</string>
 
 

@@ -42,9 +42,14 @@ class BandService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> manager.connection.syncClock()
-                BluetoothAdapter.ACTION_STATE_CHANGED ->
-                    if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) manager.nudge()
             }
+        }
+    }
+    private val bluetoothEvents = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED &&
+                intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON
+            ) manager.nudge()
         }
     }
 
@@ -59,12 +64,15 @@ class BandService : Service() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
+        val bluetoothFilter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(systemEvents, filter, RECEIVER_NOT_EXPORTED)
+            // Bluetooth broadcasts can originate from the separate privileged Bluetooth process.
+            registerReceiver(bluetoothEvents, bluetoothFilter, RECEIVER_EXPORTED)
         } else {
             registerReceiver(systemEvents, filter)
+            registerReceiver(bluetoothEvents, bluetoothFilter)
         }
 
         val notifier = scope.launch {
@@ -99,6 +107,7 @@ class BandService : Service() {
     override fun onDestroy() {
         scope.cancel()
         runCatching { unregisterReceiver(systemEvents) }
+        runCatching { unregisterReceiver(bluetoothEvents) }
         leaveForeground()
         super.onDestroy()
     }

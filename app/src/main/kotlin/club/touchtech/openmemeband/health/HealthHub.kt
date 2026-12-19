@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -50,6 +51,16 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         syncer.hrvBackfillOnce()
         gps.start()
         scope.launch {
+            connection.ready.collectLatest {
+                delay(SYNC_AFTER_LOGIN_MS)
+                syncer.awaitInterruptedSync()
+                if (connection.isReady) {
+                    syncer.sync(background = true)
+                    if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
+                }
+            }
+        }
+        scope.launch {
             while (true) {
                 delay(BACKGROUND_SYNC_MS)
                 syncer.sync(background = true, minGapMillis = BACKGROUND_SYNC_MS / 2)
@@ -79,13 +90,6 @@ class HealthHub(private val context: Context, private val connection: BandConnec
             HealthConnectExport.AutomaticResult.RETRY -> return@withLock false
         }
         true
-    }
-
-    /** After login: let the connect-time burst (weather, settings, alarms) finish first. */
-    suspend fun onReady() {
-        delay(SYNC_AFTER_LOGIN_MS)
-        syncer.sync(background = true)
-        if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
     }
 
     fun onDisconnected() {

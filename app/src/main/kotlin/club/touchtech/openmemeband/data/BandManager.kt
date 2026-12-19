@@ -118,7 +118,13 @@ class BandManager(private val context: Context) {
                 continue
             }
 
-            val outcome = connection.runOnce(target.address, target.key)
+            val outcome = try {
+                connection.runOnce(target.address, target.key)
+            } catch (error: SecurityException) {
+                if (!PairedDevices.hasPermission(context)) return stopWith(LinkError.NO_PERMISSION)
+                connection.note("Android rejected the Bluetooth operation: ${error.javaClass.simpleName}")
+                Outcome(LinkError.CANT_REACH, false)
+            }
             if (outcome.error.isFatal) return stopWith(outcome.error)
 
             failures = if (outcome.reachedReady) 0 else failures + 1

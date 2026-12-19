@@ -5,6 +5,10 @@ public enum class SleepStage { AWAKE, LIGHT, DEEP, REM, SLEEPING, OUT_OF_BED }
 
 public data class SleepSegment(val start: Long, val end: Long, val stage: SleepStage)
 
+public data class SleepReading(val time: Long, val value: Int)
+public data class SleepReadingSeries(val intervalSeconds: Int, val samples: List<SleepReading>)
+public data class SleepReadings(val heartRate: SleepReadingSeries?, val oxygen: SleepReadingSeries?)
+
 /**
  * One sleep, from a night-sleep, nap or all-day sleep file. [source] is the file subtype
  * (3 night, 2 nap, 8 all-day): a night file wins over an all-day file covering the same time.
@@ -58,6 +62,16 @@ public object SleepParsers {
         SUB_NAP -> nap(file)
         SUB_ALL_DAY, 7 -> allDay(file)
         else -> null
+    }
+
+    /** Valid samples physically present in the Band file, within this session's time range. */
+    public fun readings(file: ActivityFile, start: Long, end: Long): SleepReadings? {
+        if (file.id.type != 0 || file.id.subtype !in setOf(7, SUB_ALL_DAY)) return null
+        val series = readAllDay(file)?.series ?: return null
+        return SleepReadings(
+            heartRate = series.firstOrNull { it.kind == 0 }?.readings(start, end, 25..230),
+            oxygen = series.firstOrNull { it.kind == 1 }?.readings(start, end, 50..100),
+        )
     }
 
     // --- night sleep (subtype 3, v1 and v2) ---
@@ -324,6 +338,15 @@ public object SleepParsers {
     private fun List<SleepSegment>.minutesOf(stage: SleepStage) = filter { it.stage == stage }.sumOf { (it.end - it.start).toInt() } / 60
 
     private class Series(val kind: Int, val firstSample: Long, val interval: Int, val values: List<Int>) {
+        fun readings(start: Long, end: Long, valid: IntRange): SleepReadingSeries? {
+            if (firstSample <= 0) return null
+            val samples = values.mapIndexedNotNull { index, value ->
+                val time = firstSample + index.toLong() * interval
+                if (time in start until end && value in valid) SleepReading(time, value) else null
+            }
+            return samples.takeIf { it.isNotEmpty() }?.let { SleepReadingSeries(interval, it) }
+        }
+
         fun average(start: Long, end: Long, valid: IntRange): Int? {
             if (firstSample <= 0) return null
             var total = 0
