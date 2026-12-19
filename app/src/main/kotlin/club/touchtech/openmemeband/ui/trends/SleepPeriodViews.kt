@@ -78,6 +78,18 @@ internal fun LazyListScope.sleepPeriod(
 ) {
     val month = data.period == Period.MONTH
     val counted = data.past.filter { it.asleepMin != null }
+    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
+    if (missing.isNotEmpty()) {
+        item(key = "missing-nights") {
+            val locale = uiLocale()
+            val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
+            DetailCard {
+                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
+                Text(missing.joinToString(" · ") { formatter.format(it) }, style = Omb.text.rowSub, color = Omb.colors.text)
+                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            }
+        }
+    }
     if (counted.isEmpty()) {
         item(key = "empty") { NoDataCard(stringResource(if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week)) }
         return
