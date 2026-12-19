@@ -26,7 +26,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
 | 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
 | 022 · Ajuste de início e fim | Pendente | Adicionar anotação reversível de limites e tratar a relação com o que já foi exportado. |
-| 023 · Diário rápido | Parcial | O diário registra disposição ao acordar. Faltam campos independentes para qualidade e fatores do dia. |
+| 023 · Diário rápido | Parcial | O diário registra disposição, qualidade percebida independente e etiquetas de fatores. O APK compilou; faltam conferir o fluxo e o tempo de preenchimento no aparelho. |
 | 024 · Regularidade semanal | Em código | Com pelo menos três noites em cada grupo, a tela compara horários típicos de início, ponto médio e despertar nas últimas duas semanas, agrupados pelo dia de despertar. Há teste sintético; falta revisão em aparelho. |
 | 025 · Rotina antes de dormir | Pendente | Adicionar lembrete optativo e medir mudança no início do sono. |
 | 026 · Interrupções | Parcial | São distintos os estados estimados acordado e fora da cama e as lacunas. Falta sinal confiável de retirada da Band. |

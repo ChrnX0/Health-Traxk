@@ -19,6 +19,10 @@
     <string name="traxk_band_morning_days">Days for wake-up sync</string>
     <string name="traxk_band_morning_days_selected">%1$d of 7 days selected</string>
     <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
+    <string name="traxk_diary_quality">How would you rate this night?</string>
+    <string name="traxk_diary_quality_poor">Poor</string>
+    <string name="traxk_diary_quality_fair">Fair</string>
+    <string name="traxk_diary_quality_good">Good</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

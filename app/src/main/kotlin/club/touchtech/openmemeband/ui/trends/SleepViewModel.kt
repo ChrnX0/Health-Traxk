@@ -61,6 +61,7 @@ data class LoadedSleepDay(
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
+internal enum class SleepQuality { POOR, FAIR, GOOD }
 
 internal data class SleepDiaryEntry(
     val rating: SleepRating?,
@@ -68,6 +69,7 @@ internal data class SleepDiaryEntry(
     val rested: SleepBaseline?,
     val tags: Set<String>,
     val atypical: Boolean,
+    val quality: SleepQuality?,
 )
 
 internal data class SleepComparison(
@@ -202,6 +204,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         SleepDiaryEntry(
             rating(date), reference(SleepRating.TIRED), reference(SleepRating.RESTED),
             notes.getStringSet("tags_${date.toEpochDay()}", emptySet()).orEmpty().toSet(), isAtypical(date),
+            notes.getString("quality_${date.toEpochDay()}", null)?.let { saved -> SleepQuality.entries.firstOrNull { it.name == saved } },
         )
     }
 
@@ -223,6 +226,10 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     internal fun rateNight(date: LocalDate, rating: SleepRating?) {
         updateDiary { notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply() }
+    }
+
+    internal fun rateQuality(date: LocalDate, quality: SleepQuality?) {
+        updateDiary { notes.edit().putString("quality_${date.toEpochDay()}", quality?.name).apply() }
     }
 
     internal fun toggleNightTag(date: LocalDate, label: String) {

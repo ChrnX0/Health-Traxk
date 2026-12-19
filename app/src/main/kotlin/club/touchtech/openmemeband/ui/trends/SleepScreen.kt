@@ -402,6 +402,19 @@ private fun SleepDiaryCard(
             }
         }
         if (record != null) {
+            Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.tileLabel, color = c.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SleepQuality.entries.forEach { quality ->
+                    val label = when (quality) {
+                        SleepQuality.POOR -> R.string.traxk_diary_quality_poor
+                        SleepQuality.FAIR -> R.string.traxk_diary_quality_fair
+                        SleepQuality.GOOD -> R.string.traxk_diary_quality_good
+                    }
+                    val selected = record.quality == quality
+                    FilterChip(selected = selected, onClick = { vm.rateQuality(date, if (selected) null else quality) },
+                        label = { Text(stringResource(label)) })
+                }
+            }
             val suggestions = listOf(
                 R.string.traxk_diary_caffeine, R.string.traxk_diary_training, R.string.traxk_diary_travel, R.string.traxk_diary_shift,
             ).map { stringResource(it) }
