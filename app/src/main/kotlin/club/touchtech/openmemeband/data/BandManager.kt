@@ -43,7 +43,8 @@ class BandManager(private val context: Context) {
             settings.setKeepConnected(on)
             if (on) {
                 connection.note("Background connection on")
-                BandService.start(context)
+                if (PairedDevices.hasPermission(context)) BandService.start(context)
+                else connection.showFailed(LinkError.NO_PERMISSION)
             } else {
                 connection.note("Background connection off")
             }

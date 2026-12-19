@@ -169,8 +169,8 @@
     <string name="traxk_sleep_evidence_missing">%1$s: sem leituras disponíveis para esta noite.</string>
     <string name="traxk_readings_single_hours">Horas com apenas uma leitura: %1$d. Isso indica cobertura, não a precisão da medição.</string>
     <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar · últimas 2 semanas</string>
-    <string name="traxk_sleep_weekdays">Dias úteis</string>
-    <string name="traxk_sleep_weekends">Fins de semana</string>
+    <string name="traxk_sleep_weekdays">Segunda a sexta</string>
+    <string name="traxk_sleep_weekends">Sábado e domingo</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$d noites): dormir %3$s · ponto médio %4$s · acordar %5$s</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
