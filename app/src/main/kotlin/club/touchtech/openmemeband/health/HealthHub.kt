@@ -44,6 +44,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
                 val generation = syncPreferences.getLong("generation", 0L) + 1L
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
+                club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
             }
         }
         syncer.start()

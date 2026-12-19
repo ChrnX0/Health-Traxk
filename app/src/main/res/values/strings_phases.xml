@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
+    <string name="traxk_hc_matrix_title">Status by type</string>
+    <string name="traxk_hc_mode_write">Write</string>
+    <string name="traxk_hc_mode_read">Read only</string>
+    <string name="traxk_hc_perm_granted">Granted</string>
+    <string name="traxk_hc_perm_pending">Pending permission</string>
+    <string name="traxk_hc_type_last">%1$d sent · %2$s</string>
+    <string name="traxk_hc_type_steps">Steps</string>
+    <string name="traxk_hc_type_distance">Distance</string>
+    <string name="traxk_hc_type_active_kcal">Active calories</string>
+    <string name="traxk_hc_type_total_kcal">Total calories</string>
+    <string name="traxk_hc_type_hr">Heart rate</string>
+    <string name="traxk_hc_type_rhr">Resting heart rate</string>
+    <string name="traxk_hc_type_spo2">Blood oxygen (SpO₂)</string>
+    <string name="traxk_hc_type_sleep">Sleep</string>
+    <string name="traxk_hc_type_workout">Workouts</string>
+    <string name="traxk_hc_type_route">Workout routes</string>
+    <string name="traxk_hc_type_vo2">VO₂ max</string>
+    <string name="traxk_hc_type_hrv">HRV (RMSSD)</string>
+    <string name="traxk_hc_type_weight">Weight</string>
+
+    <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
+    <string name="traxk_sleep_conf_title">Night coverage</string>
+    <string name="traxk_sleep_conf_high">High coverage · %1$d%% of the night has stage data</string>
+    <string name="traxk_sleep_conf_medium">Partial coverage · %1$d%% of the night has stage data</string>
+    <string name="traxk_sleep_conf_low">Low coverage · %1$d%% of the night has stage data</string>
+    <string name="traxk_sleep_conf_none">No stage timeline recorded for this night.</string>
+    <string name="traxk_sleep_conf_gaps">%1$d gap(s) · %2$d min without stage data</string>
+    <string name="traxk_sleep_conf_vitals">Overnight samples: %1$d HR · %2$d SpO₂</string>
+    <string name="traxk_sleep_conf_origin_note">Stages are estimated by the band and shown separately from your manual notes or adjustments.</string>
+
+    <string name="traxk_diary_title">Morning check-in</string>
+    <string name="traxk_diary_open">Quick 10-second log</string>
+    <string name="traxk_diary_edit">Edit morning log</string>
+    <string name="traxk_diary_quality">Perceived sleep quality</string>
+    <string name="traxk_diary_energy">Morning energy</string>
+    <string name="traxk_diary_factors">Factors from yesterday</string>
+    <string name="traxk_diary_note">Short note (optional)</string>
+    <string name="traxk_diary_save">Save check-in</string>
+    <string name="traxk_diary_clear">Delete entry</string>
+    <string name="traxk_diary_summary">Quality %1$d/5 · Energy %2$d/5</string>
+    <string name="traxk_diary_factor_caffeine">Late caffeine</string>
+    <string name="traxk_diary_factor_workout">Late workout</string>
+    <string name="traxk_diary_factor_stress">Stress</string>
+    <string name="traxk_diary_factor_screen">Late screen</string>
+    <string name="traxk_diary_factor_travel">Travel</string>
+    <string name="traxk_diary_factor_alcohol">Alcohol</string>
+    <string name="traxk_diary_factor_noise">Noise</string>
+    <string name="traxk_diary_factor_nap">Daytime nap</string>
+
+    <string name="traxk_adjust_title">Adjust sleep window</string>
+    <string name="traxk_adjust_action">Adjust times</string>
+    <string name="traxk_adjust_badge">Manually adjusted · original preserved</string>
+    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged.</string>
+    <string name="traxk_adjust_start">Sleep start</string>
+    <string name="traxk_adjust_end">Wake time</string>
+    <string name="traxk_adjust_original">Band original: %1$s → %2$s</string>
+    <string name="traxk_adjust_save">Save adjustment</string>
+    <string name="traxk_adjust_restore">Restore original</string>
+    <string name="traxk_adjust_invalid">End time must be at least 15 minutes after start time.</string>
+
+    <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
+    <string name="traxk_ai_save_key">Save key on this device (Android Keystore)</string>
+    <string name="traxk_ai_saved_key">Key saved securely on this device. Excluded from backups.</string>
+    <string name="traxk_ai_remove_key">Remove saved key</string>
+    <string name="traxk_ai_log_title">Local send log</string>
+    <string name="traxk_ai_log_empty">No requests logged yet.</string>
+    <string name="traxk_ai_log_clear">Clear log</string>
+    <string name="traxk_ai_log_entry">%1$s · %2$s (%3$s) · %4$s</string>
+    <string name="traxk_ai_log_dates_yes">with exact dates</string>
+    <string name="traxk_ai_log_dates_no">relative offsets only</string>
+    <string name="traxk_ai_log_cat_sleep">sleep session</string>
+    <string name="traxk_ai_log_cat_question">question only</string>
+
+    <string name="traxk_morning_title">Morning summary</string>
+    <string name="traxk_morning_evidence">Show evidence</string>
+    <string name="traxk_morning_hide_evidence">Hide evidence</string>
+    <string name="traxk_morning_local_note">Generated locally without an API key from your synced readings.</string>
+    <string name="traxk_morning_sleep_short">Sleep was %1$s shorter than your recent median (%2$s).</string>
+    <string name="traxk_morning_sleep_long">Sleep was %1$s longer than your recent median (%2$s).</string>
+    <string name="traxk_morning_sleep_on_target">Sleep duration stayed close to your recent median (%1$s).</string>
+    <string name="traxk_morning_sleep_missing">Stage totals are missing for this night, so duration could not be compared.</string>
+    <string name="traxk_morning_bedtime_late">Sleep started %1$s later than your usual time.</string>
+    <string name="traxk_morning_bedtime_early">Sleep started %1$s earlier than your usual time.</string>
+    <string name="traxk_morning_bedtime_close">Sleep started near your usual bedtime.</string>
+    <string name="traxk_morning_coverage_good">Night timeline has %1$d%% stage coverage across %2$d gap(s).</string>
+    <string name="traxk_morning_coverage_low">Stage timeline covers only %1$d%% of the night (%2$d gap(s)).</string>
+    <string name="traxk_morning_rest_high">Resting HR (%1$d bpm) is above your recent average (%2$d bpm).</string>
+    <string name="traxk_morning_hrv_low">Overnight HRV (%1$d ms) is below your usual range (%2$d–%3$d ms).</string>
+</resources>

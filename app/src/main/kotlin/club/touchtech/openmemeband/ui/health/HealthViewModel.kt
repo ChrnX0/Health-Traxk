@@ -146,6 +146,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     suspend fun healthConnectGranted() = hub.healthConnect.granted()
 
+    fun healthConnectTypeStatuses() = hub.healthConnect.typeStatuses()
+
     suspend fun latestExternalWeight() = hub.healthConnect.latestWeight()
 
     fun exportAllHistory() {

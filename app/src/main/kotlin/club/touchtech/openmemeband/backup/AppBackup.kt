@@ -47,6 +47,8 @@ object AppBackup {
         "files/datastore/features.preferences_pb",
         "files/qr_codes.json",
         "files/cycle.json",
+        "files/sleep_diary.json",
+        "files/sleep_adjustments.json",
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",
         "shared_prefs/band_card.xml",
@@ -247,7 +249,7 @@ object AppBackup {
 
     private fun staging(context: Context) = File(context.noBackupFilesDir, "restore")
 
-    private fun covered(path: String): Boolean {
+    internal fun covered(path: String): Boolean {
         if (".." in path || path.startsWith("/") || "\\" in path) return false
         return PATHS.any { if (it.endsWith("/")) path.startsWith(it) && path.length > it.length else path == it }
     }

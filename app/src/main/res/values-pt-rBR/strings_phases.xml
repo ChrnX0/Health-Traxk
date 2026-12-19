@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
+    <string name="traxk_hc_matrix_title">Status por tipo</string>
+    <string name="traxk_hc_mode_write">Envio</string>
+    <string name="traxk_hc_mode_read">Somente leitura</string>
+    <string name="traxk_hc_perm_granted">Concedida</string>
+    <string name="traxk_hc_perm_pending">Permissão pendente</string>
+    <string name="traxk_hc_type_last">%1$d enviados · %2$s</string>
+    <string name="traxk_hc_type_steps">Passos</string>
+    <string name="traxk_hc_type_distance">Distância</string>
+    <string name="traxk_hc_type_active_kcal">Calorias ativas</string>
+    <string name="traxk_hc_type_total_kcal">Calorias totais</string>
+    <string name="traxk_hc_type_hr">Frequência cardíaca</string>
+    <string name="traxk_hc_type_rhr">Frequência em repouso</string>
+    <string name="traxk_hc_type_spo2">Oxigênio no sangue (SpO₂)</string>
+    <string name="traxk_hc_type_sleep">Sono</string>
+    <string name="traxk_hc_type_workout">Treinos</string>
+    <string name="traxk_hc_type_route">Rotas de treino</string>
+    <string name="traxk_hc_type_vo2">VO₂ máx.</string>
+    <string name="traxk_hc_type_hrv">VFC (RMSSD)</string>
+    <string name="traxk_hc_type_weight">Peso</string>
+
+    <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
+    <string name="traxk_sleep_conf_title">Cobertura da noite</string>
+    <string name="traxk_sleep_conf_high">Alta cobertura · %1$d%% da noite com estágios</string>
+    <string name="traxk_sleep_conf_medium">Cobertura parcial · %1$d%% da noite com estágios</string>
+    <string name="traxk_sleep_conf_low">Baixa cobertura · %1$d%% da noite com estágios</string>
+    <string name="traxk_sleep_conf_none">Sem linha do tempo de estágios nesta noite.</string>
+    <string name="traxk_sleep_conf_gaps">%1$d lacuna(s) · %2$d min sem estágios</string>
+    <string name="traxk_sleep_conf_vitals">Amostras noturnas: %1$d FC · %2$d SpO₂</string>
+    <string name="traxk_sleep_conf_origin_note">Os estágios são estimados pela Band e ficam separados das suas anotações e ajustes manuais.</string>
+
+    <string name="traxk_diary_title">Diário matinal</string>
+    <string name="traxk_diary_open">Registro rápido (10s)</string>
+    <string name="traxk_diary_edit">Editar diário da manhã</string>
+    <string name="traxk_diary_quality">Qualidade percebida</string>
+    <string name="traxk_diary_energy">Energia ao acordar</string>
+    <string name="traxk_diary_factors">Fatores de ontem</string>
+    <string name="traxk_diary_note">Nota curta (opcional)</string>
+    <string name="traxk_diary_save">Salvar diário</string>
+    <string name="traxk_diary_clear">Apagar registro</string>
+    <string name="traxk_diary_summary">Qualidade %1$d/5 · Energia %2$d/5</string>
+    <string name="traxk_diary_factor_caffeine">Cafeína tarde</string>
+    <string name="traxk_diary_factor_workout">Treino tarde</string>
+    <string name="traxk_diary_factor_stress">Estresse</string>
+    <string name="traxk_diary_factor_screen">Tela à noite</string>
+    <string name="traxk_diary_factor_travel">Viagem</string>
+    <string name="traxk_diary_factor_alcohol">Álcool</string>
+    <string name="traxk_diary_factor_noise">Barulho</string>
+    <string name="traxk_diary_factor_nap">Cochilo</string>
+
+    <string name="traxk_adjust_title">Ajustar horário do sono</string>
+    <string name="traxk_adjust_action">Ajustar horários</string>
+    <string name="traxk_adjust_badge">Ajustado manualmente · original preservado</string>
+    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto.</string>
+    <string name="traxk_adjust_start">Início do sono</string>
+    <string name="traxk_adjust_end">Despertar</string>
+    <string name="traxk_adjust_original">Original da Band: %1$s → %2$s</string>
+    <string name="traxk_adjust_save">Salvar ajuste</string>
+    <string name="traxk_adjust_restore">Restaurar original</string>
+    <string name="traxk_adjust_invalid">O fim deve ser pelo menos 15 minutos após o início.</string>
+
+    <!-- Phase 3: Keystore vault (046), send audit log (054), verifiable morning summary (037, 045) -->
+    <string name="traxk_ai_save_key">Salvar chave neste aparelho (Android Keystore)</string>
+    <string name="traxk_ai_saved_key">Chave salva com proteção do aparelho. Excluída dos backups.</string>
+    <string name="traxk_ai_remove_key">Remover chave salva</string>
+    <string name="traxk_ai_log_title">Histórico local de envios</string>
+    <string name="traxk_ai_log_empty">Nenhum envio registrado.</string>
+    <string name="traxk_ai_log_clear">Apagar histórico</string>
+    <string name="traxk_ai_log_entry">%1$s · %2$s (%3$s) · %4$s</string>
+    <string name="traxk_ai_log_dates_yes">com datas exatas</string>
+    <string name="traxk_ai_log_dates_no">somente intervalos relativos</string>
+    <string name="traxk_ai_log_cat_sleep">sessão de sono</string>
+    <string name="traxk_ai_log_cat_question">apenas pergunta</string>
+
+    <string name="traxk_morning_title">Resumo matinal</string>
+    <string name="traxk_morning_evidence">Ver evidências</string>
+    <string name="traxk_morning_hide_evidence">Ocultar evidências</string>
+    <string name="traxk_morning_local_note">Gerado localmente sem chave de API a partir das suas leituras sincronizadas.</string>
+    <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana recente (%2$s).</string>
+    <string name="traxk_morning_sleep_long">Você dormiu %1$s a mais que sua mediana recente (%2$s).</string>
+    <string name="traxk_morning_sleep_on_target">A duração do sono ficou próxima da sua mediana recente (%1$s).</string>
+    <string name="traxk_morning_sleep_missing">Faltam totais por estágio nesta noite para comparar a duração.</string>
+    <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
+    <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário habitual.</string>
+    <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário habitual.</string>
+    <string name="traxk_morning_coverage_good">A linha do tempo tem %1$d%% de cobertura com %2$d lacuna(s).</string>
+    <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite (%2$d lacuna(s)).</string>
+    <string name="traxk_morning_rest_high">A FC em repouso (%1$d bpm) está acima da sua média recente (%2$d bpm).</string>
+    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa habitual (%2$d–%3$d ms).</string>
+</resources>

@@ -25,7 +25,8 @@
     <string name="traxk_drive_issue_password">The saved password is unavailable. Set up automatic backup again.</string>
     <string name="traxk_drive_issue_connection">Could not complete the Drive operation. Check your connection and try again.</string>
     <string name="traxk_drive_issue_empty">The first copy will be created after health data arrives.</string>
-    <string name="traxk_drive_password_wrong">The password could be wrong or the archive is damaged.</string>
+    <string name="traxk_drive_password_wrong">The backup passphrase is incorrect.</string>
+    <string name="traxk_drive_archive_corrupt">The backup archive is damaged and cannot be read.</string>
     <string name="traxk_drive_no_copy">No backup found for this account.</string>
     <string name="traxk_drive_password_help">Use a unique passphrase with at least %1$d characters. Keep it for restoring a copy on another device.</string>
     <string name="traxk_drive_password">Backup passphrase</string>

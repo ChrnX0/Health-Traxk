@@ -25,7 +25,8 @@
     <string name="traxk_drive_issue_password">A senha salva está indisponível. Configure o backup automático novamente.</string>
     <string name="traxk_drive_issue_connection">Não foi possível concluir a operação no Drive. Confira a conexão e tente novamente.</string>
     <string name="traxk_drive_issue_empty">A primeira cópia será criada quando houver dados de saúde.</string>
-    <string name="traxk_drive_password_wrong">A senha está incorreta ou o arquivo está danificado.</string>
+    <string name="traxk_drive_password_wrong">A senha do backup está incorreta.</string>
+    <string name="traxk_drive_archive_corrupt">O arquivo do backup está danificado e não pode ser lido.</string>
     <string name="traxk_drive_no_copy">Nenhuma cópia encontrada nesta conta.</string>
     <string name="traxk_drive_password_help">Use uma senha exclusiva com pelo menos %1$d caracteres. Guarde-a para restaurar a cópia em outro aparelho.</string>
     <string name="traxk_drive_password">Senha do backup</string>

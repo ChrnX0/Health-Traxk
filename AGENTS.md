@@ -1,0 +1,45 @@
+# Health-Traxk — Guide for AI Agents (Codex & Antigravity)
+
+Android companion app for the **Xiaomi Smart Band 10** built on top of OpenMemeBand (MIT).
+This file keeps Codex, Antigravity, and human contributors aligned on conventions, architecture, and verification.
+
+## Modules
+
+- `:protocol` — Pure Kotlin/JVM module (`explicitApi()`, JVM toolchain 17). Bluetooth framing, crypto, activity/sleep/workout parsers, pure analytics (`SleepBaseline`, `SleepTiming`, `SleepConfidence`, `MorningSummary`, `HealthExportWindow`), and unit tests (JUnit 6).
+- `:app` — Android app (Kotlin + Jetpack Compose + Material 3 Expressive, `minSdk = 29`, `compileSdk = 37.1`, `targetSdk = 37`). Local SQLite (`HealthStore`), WorkManager workers (`HealthConnectWorker`, `DriveBackupWorker`), encrypted Google Drive backup (`DriveBackup`), AI sleep assistant (`SleepAssistant`), and UI.
+- `bandapp/` — QuickApp packages for Smart Band 10 (`nav` and `qr`), bundled into the APK by `tools/build-band-apps.sh`.
+
+## Build & Test
+
+Use JDK 17, Android SDK 37.1, `build-tools;37.0.0`, and Node.js 22:
+
+```bash
+bash tools/build-band-apps.sh
+./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
+```
+
+## Non-negotiable Conventions
+
+1. **Localization (EN + PT-BR parity):** Every new user-visible string MUST be added to both `app/src/main/res/values/` and `app/src/main/res/values-pt-rBR/`. Keep 0 missing keys.
+2. **Privacy & secrets:**
+   - Never log API keys, auth keys, passwords, OAuth tokens, or raw health exports.
+   - `KeyVault` (Android Keystore AES-256-GCM) seals secrets stored on-device. Never include sealed secrets or assistant keys in `AppBackup.PATHS`.
+   - `SleepReportExport.withoutDates()` is the default for AI prompts and workspace exports; exact dates require explicit opt-in.
+3. **Data provenance & reversibility:**
+   - Distinguish measured band values from app estimates and manual adjustments.
+   - Manual edits (e.g., sleep start/end adjustments, diary entries) must live separately and preserve the raw synced record untouched.
+4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs.
+5. **Collaboration (Codex + Antigravity):**
+   - Work on a dedicated branch and open a PR rather than pushing straight to `main`.
+   - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.
+   - Before editing shared files (`HealthStore.kt`, `SleepScreen.kt`, `DataPages.kt`, `strings*.xml`), check `git status` and recent commits so parallel Codex work is preserved.
+
+## Current Product Context
+
+- See `docs/brainstorm.md` for the 108-item roadmap.
+- See `docs/compatibilidade.md` for competitor parity targets and hardware validation checklists.
+- See `docs/auditoria.md` for known audit findings and verification status.
+- Active feature areas:
+  - Phase 1: Reliability, `AGENTS.md`, `:app` unit tests, Drive backup hardening, Health Connect per-type status matrix (009, 064).
+  - Phase 2: Sleep confidence/coverage (020), 10-second morning diary (023), reversible manual sleep boundary adjustment (022).
+  - Phase 3: Optional Keystore vault for AI API keys (046), local AI send audit log (054), verifiable local morning summary (037, 045).
