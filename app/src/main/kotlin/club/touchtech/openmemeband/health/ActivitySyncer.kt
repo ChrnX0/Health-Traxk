@@ -44,6 +44,8 @@ class ActivitySyncer(
         val step: String? = null,
         val done: Int = 0,
         val total: Int = 0,
+        val savedFiles: Int = 0,
+        val deferredFiles: Int = 0,
         val lastSyncMillis: Long? = null,
         val lastResult: String? = null,
         val interrupted: Boolean = false,
@@ -97,7 +99,7 @@ class ActivitySyncer(
 
     /** Syncs unless one ran within [minGapMillis]. Returns false when nothing was started. */
     @Synchronized
-    fun sync(background: Boolean, minGapMillis: Long = 0L): Boolean {
+    fun sync(background: Boolean, minGapMillis: Long = 0L, recentSince: Long? = null): Boolean {
         val address = connection.readyAddress ?: return false
         if (job?.isCompleted == false) return false
         val now = System.currentTimeMillis()
@@ -105,7 +107,7 @@ class ActivitySyncer(
         lastAuto = now
         job = scope.launch(Dispatchers.IO) {
             recoverSavedFiles.join()
-            if (connection.readyAddress == address) run(background, address)
+            if (connection.readyAddress == address) run(background, address, recentSince)
         }
         return true
     }
@@ -194,11 +196,12 @@ class ActivitySyncer(
         }
     }
 
-    private suspend fun run(background: Boolean, address: String) {
+    private suspend fun run(background: Boolean, address: String, recentSince: Long?) {
         while (inbox.tryReceive().isSuccess) Unit
-        _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0) }
+        _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredFiles = 0) }
         var stored = 0
         var complete = false
+        var deferred = 0
         var result = "Interrupted"
         val resume = checkpoint?.takeIf {
             it.address == address && it.expiresAt > SystemClock.elapsedRealtime()
@@ -225,13 +228,17 @@ class ActivitySyncer(
             // Today can change under the same file ID. Only reuse completed earlier files
             // during a short reconnect, and only after confirming which IDs are current.
             val reusable = if (missingList) emptySet() else saved.intersect(earlier) - current
-            val queue = ((earlier - reusable) + current).sortedWith(FETCH_ORDER)
+            val older = earlier - reusable - current
+            val selected = if (recentSince == null) older else older.filterTo(linkedSetOf()) { it.timestamp >= recentSince }
+            deferred = older.size - selected.size
+            val queue = (selected + current).sortedWith(FETCH_ORDER)
             if (reusable.isNotEmpty()) LogBook.i("Activity: resuming transfer, ${reusable.size} earlier files already stored")
-            _status.update { it.copy(step = "Fetching", total = queue.size) }
+            _status.update { it.copy(step = "Fetching", total = queue.size, deferredFiles = deferred) }
             var missingFile = false
             for ((i, id) in queue.withIndex()) {
                 val received = fetch(id) { file ->
                     stored++
+                    _status.update { it.copy(savedFiles = stored) }
                     if (file in earlier && file !in current) finished += file
                 }
                 missingFile = missingFile || !received
@@ -245,7 +252,7 @@ class ActivitySyncer(
             // Cut short (the link dropped, or an error): what was stored before that still has to show.
             if (stored > 0) store.notifyChanged()
             checkpoint = when {
-                complete || finished.isEmpty() -> null
+                (complete && deferred == 0) || finished.isEmpty() -> null
                 finished == saved -> resume
                 else -> Checkpoint(address, SystemClock.elapsedRealtime() + RESUME_WINDOW_MS, finished)
             }

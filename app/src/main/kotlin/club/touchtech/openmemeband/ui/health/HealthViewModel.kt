@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.SleepReportExport
+import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -73,6 +75,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val sync = hub.syncer.status
     val live = hub.live
     val healthConnect = hub.healthConnect.status
+    internal val pendingHealthFiles = combine(store.changes, healthConnect) { _, _ -> store.pendingHealthFileCount() }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val gps = hub.gps.state
 
     private val zone: ZoneId get() = ZoneId.systemDefault()
@@ -149,23 +154,55 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     suspend fun latestExternalVitals() = hub.healthConnect.latestVitals()
 
     fun exportAllHistory() {
-        viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.exportAll()) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { hub.healthConnect.exportAll() }
+            _toast.value = localizedHealthExport(getApplication(), result)
+        }
+    }
+
+    internal fun exportCategory(permission: String) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { hub.healthConnect.exportCategory(permission) }
+            _toast.value = localizedHealthExport(getApplication(), result)
+        }
     }
 
     fun exportNow(full: Boolean = false) {
-        viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.export(full)) }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { hub.healthConnect.export(full) }
+            _toast.value = localizedHealthExport(getApplication(), result)
+        }
     }
 
-    fun shareRoute(workout: Long, format: RouteExport.Format) {
+    internal suspend fun routeSnapshot(workout: Long) = RouteExport.snapshot(store, workout)
+
+    internal fun shareRoute(snapshot: RouteExport.Snapshot, format: RouteExport.Format, segments: List<List<HealthStore.Point>>) {
         viewModelScope.launch {
-            runCatching { RouteExport.share(getApplication(), store, workout, format) }.onFailure {
-                LogBook.w("Route export failed", it)
+            try {
+                RouteExport.share(getApplication(), snapshot, format, segments)
+            } catch (failure: kotlinx.coroutines.CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                LogBook.w("Route export failed", failure)
                 _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }
         }
     }
 
     internal suspend fun sleepReport(sleep: HealthStore.Sleep) = SleepReportExport.report(store, sleep)
+
+    fun shareSleepPdf(nights: List<Pair<LocalDate, HealthStore.Sleep?>>) {
+        viewModelScope.launch {
+            try {
+                SleepPdfReport.share(getApplication(), store, nights)
+            } catch (failure: kotlinx.coroutines.CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                LogBook.w("Sleep PDF export failed", failure)
+                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
+            }
+        }
+    }
 
     fun shareSleep(sleep: HealthStore.Sleep) {
         viewModelScope.launch {

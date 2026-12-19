@@ -32,6 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,9 +73,11 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
@@ -203,7 +208,10 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     val start = day.date.minusDays(14)
                     allDays.take(page).filter { it.date >= start && !it.main.nap }
                 }
-                val previous = remember(previousDays) { previousDays.map { it.main } }
+                val diaryRevision by sleepVm.diaryRevision.collectAsStateWithLifecycle()
+                val previous by produceState<List<HealthStore.Sleep>>(emptyList(), previousDays, diaryRevision) {
+                    value = sleepVm.habitualDays(previousDays)
+                }
                 val baseline = remember(previous) { SleepBaseline.from(previous.map { it.recordedSleepMinutes }) }
                 val timing = remember(previous) {
                     SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
@@ -215,11 +223,19 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         item(key = "diary") { SleepDiaryCard(sleepVm, day.date, previousDays) }
                     }
                     item(key = "assistant") {
-                        TextButton(onClick = { assistantSession = mainNight.session }) {
-                            Text(stringResource(R.string.traxk_ai_sleep))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { assistantSession = mainNight.session }) {
+                                Text(stringResource(R.string.traxk_ai_sleep))
+                            }
+                            TextButton(onClick = { health.shareSleepPdf(listOf(day.date to day.main)) }) {
+                                Text(stringResource(R.string.traxk_sleep_pdf_export))
+                            }
                         }
                     }
                     item(key = "stages") { StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings) }
+                    loaded?.let { details ->
+                        item(key = "evidence") { SleepEvidenceCard(details.main, details.readings) }
+                    }
                     item(key = "stageTiles") { StageTiles(mainNight) }
                     val s = mainNight.session
                     if (s.avgHr != null || s.avgSpo2 != null) item(key = "vitals") { Vitals(s) }
@@ -274,6 +290,14 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             shownDay = picked.toEpochDay()
                             period = Period.DAY
                         }
+                        if (p.past.any { it.main != null }) {
+                            if (page > 0) item(key = "period-comparison") { SleepComparisonCard(sleepVm, p, minOf(4, page)) }
+                            item(key = "report") {
+                                TextButton(onClick = { health.shareSleepPdf(p.past.map { it.date to it.main }) }) {
+                                    Text(stringResource(R.string.traxk_sleep_pdf_export))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -289,6 +313,58 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
 }
 
 @Composable
+private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, maximum: Int) {
+    val c = Omb.colors
+    var offset by remember(current.start) { mutableStateOf(1) }
+    val otherStart = current.period.shift(current.start, -offset.toLong())
+    val flow = remember(current.period, otherStart) { vm.period(current.period, otherStart) }
+    val other by flow.collectAsStateWithLifecycle(vm.cachedPeriod(current.period, otherStart))
+    val revision by vm.diaryRevision.collectAsStateWithLifecycle()
+    val comparison by produceState<Pair<SleepComparison, SleepComparison>?>(null, current, other, revision, otherStart) {
+        value = null
+        value = other?.takeIf { it.start == otherStart }?.let { window ->
+            vm.comparison(current.past) to vm.comparison(window.past.take(current.past.size))
+        }
+    }
+    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale())
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.traxk_sleep_compare_periods), style = Omb.text.cardTitle, color = c.text)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (n in 1..maximum) {
+                FilterChip(
+                    selected = n == offset, onClick = { offset = n },
+                    label = { Text(stringResource(R.string.traxk_sleep_compare_offset, n)) },
+                )
+            }
+        }
+        comparison?.let { (latest, prior) ->
+            listOf(current.start to latest, otherStart to prior).forEach { (date, stats) ->
+                Text(stringResource(R.string.traxk_sleep_compare_since, dates.format(date)), style = Omb.text.rowTitle, color = c.text)
+                val duration = stats.duration
+                Text(
+                    if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
+                    else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), duration.nights),
+                    style = Omb.text.rowSub, color = c.textSecondary,
+                )
+                stats.bedtime?.let { timing ->
+                    Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, timing.nights),
+                        style = Omb.text.rowSub, color = c.textSecondary)
+                }
+                if (stats.rated > 0) {
+                    Text(stringResource(R.string.traxk_sleep_compare_rested, stats.rested, stats.rated),
+                        style = Omb.text.rowSub, color = c.textSecondary)
+                }
+            }
+            Text(stringResource(R.string.traxk_sleep_compare_same_days, current.past.size),
+                style = Omb.text.meta, color = c.textSecondary)
+        }
+    }
+}
+
+@Composable
 private fun SleepDiaryCard(
     vm: SleepViewModel,
     date: LocalDate,
@@ -300,6 +376,7 @@ private fun SleepDiaryCard(
     }
     val c = Omb.colors
     val record = entry
+    var editTag by remember(date) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -318,6 +395,34 @@ private fun SleepDiaryCard(
                     label = { Text(stringResource(label)) })
             }
         }
+        if (record != null) {
+            val suggestions = listOf(
+                R.string.traxk_diary_caffeine, R.string.traxk_diary_training, R.string.traxk_diary_travel, R.string.traxk_diary_shift,
+            ).map { stringResource(it) }
+            Text(stringResource(R.string.traxk_diary_tags), style = Omb.text.tileLabel, color = c.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (suggestions + record.tags).distinctBy { it.lowercase() }.forEach { label ->
+                    val tagged = record.tags.any { it.equals(label, ignoreCase = true) }
+                    FilterChip(
+                        selected = tagged,
+                        enabled = tagged || record.tags.size < 8,
+                        onClick = { vm.toggleNightTag(date, label) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            TextButton(onClick = { editTag = true }, enabled = record.tags.size < 8) {
+                Text(stringResource(R.string.traxk_diary_add_tag))
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.traxk_diary_unusual), modifier = Modifier.weight(1f), style = Omb.text.body)
+                Switch(checked = record.atypical, onCheckedChange = { vm.markAtypical(date, it) })
+            }
+            if (record.atypical) Text(
+                stringResource(R.string.traxk_diary_unusual_note),
+                style = Omb.text.rowSub, color = c.textSecondary,
+            )
+        }
         val rested = record?.rested
         val tired = record?.tired
         if (rested != null && tired != null) {
@@ -330,6 +435,25 @@ private fun SleepDiaryCard(
         } else {
             Text(stringResource(R.string.traxk_sleep_diary_building), style = Omb.text.rowSub, color = c.textSecondary)
         }
+    }
+    if (editTag) {
+        var label by remember(date) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { editTag = false },
+            title = { Text(stringResource(R.string.traxk_diary_add_tag)) },
+            text = {
+                OutlinedTextField(
+                    value = label, onValueChange = { if (it.length <= 32) label = it },
+                    label = { Text(stringResource(R.string.traxk_diary_tag_label)) }, singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.toggleNightTag(date, label); editTag = false }, enabled = label.isNotBlank()) {
+                    Text(stringResource(R.string.alarms_save))
+                }
+            },
+            dismissButton = { TextButton(onClick = { editTag = false }) { Text(stringResource(R.string.perm_not_now)) } },
+        )
     }
 }
 
@@ -689,6 +813,67 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
 }
 
 private data class StageSpan(val start: Long, val end: Long, val stage: SleepStage?)
+
+@Composable
+private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?) {
+    val s = night.session
+    val evidence = remember(night.stages, s.start, s.end, readings) {
+        SleepEvidence.of(s.start, s.end, night.stages.map { SleepSegment(it.start, it.end, it.stage) }, readings)
+    }
+    val distribution = remember(readings?.oxygen, s.start, s.end) {
+        readings?.oxygen?.samples.orEmpty().asSequence()
+            .filter { it.time in s.start until s.end }
+            .distinctBy { it.time }.groupingBy { it.value / 5 * 5 }.eachCount().toSortedMap()
+    }
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.traxk_sleep_evidence), style = Omb.text.cardTitle, color = c.text)
+        Text(stringResource(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent),
+            style = Omb.text.rowSub, color = c.textSecondary)
+        Text(stringResource(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed),
+            style = Omb.text.rowSub, color = c.textSecondary)
+        listOf(R.string.traxk_sleep_hr_series to evidence.heartRate, R.string.traxk_sleep_oxygen_series to evidence.oxygen)
+            .forEach { (label, coverage) ->
+                if (coverage != null) {
+                    Text(
+                        stringResource(R.string.traxk_sleep_evidence_samples, stringResource(label), coverage.count, coverage.percent),
+                        style = Omb.text.rowSub, color = c.textSecondary,
+                    )
+                }
+            }
+        if (distribution.isNotEmpty()) {
+            Text(stringResource(R.string.traxk_sleep_evidence_oxygen_bands), style = Omb.text.tileLabel, color = c.text)
+            val largest = distribution.values.max()
+            distribution.forEach { (lower, count) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.traxk_sleep_evidence_oxygen_bin, lower, minOf(lower + 4, 100)),
+                        style = Omb.text.meta, color = c.textSecondary, modifier = Modifier.width(68.dp))
+                    Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(4.dp)).background(c.surface)) {
+                        Box(Modifier.fillMaxWidth(count.toFloat() / largest).height(6.dp).background(c.primary))
+                    }
+                    Text(count.toString(), style = Omb.text.meta, color = c.textSecondary)
+                }
+            }
+        }
+        val byStage = evidence.heartRateByStage.filter { it.samples >= 3 }
+        if (byStage.isNotEmpty()) {
+            Text(stringResource(R.string.traxk_sleep_evidence_heart_by_stage), style = Omb.text.tileLabel, color = c.text)
+            val names = sleepStageLooks().associateBy { it.stage }
+            byStage.forEach { average ->
+                Text(
+                    stringResource(
+                        R.string.traxk_sleep_evidence_stage_row, stringResource(names.getValue(average.stage).label),
+                        average.medianBpm, average.samples,
+                    ),
+                    style = Omb.text.rowSub, color = c.textSecondary,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun SleepStagesPlot(

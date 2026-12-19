@@ -94,6 +94,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val live by health.live.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
+    val pendingHealth by health.pendingHealthFiles.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var external by remember { mutableStateOf(HealthConnectExport.ExternalVitals()) }
@@ -191,9 +192,25 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                     Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
             }
+            if (sync.savedFiles > 0) {
+                Text(
+                    pluralStringResource(R.plurals.traxk_band_saved_files, sync.savedFiles, sync.savedFiles),
+                    style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                )
+            }
+            if (sync.deferredFiles > 0) {
+                Text(
+                    pluralStringResource(R.plurals.traxk_band_deferred_files, sync.deferredFiles, sync.deferredFiles),
+                    style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                 Text(healthConnectLine(healthConnectEnabled, healthConnect), style = Omb.text.body, color = Omb.colors.textSecondary)
+                pendingHealth?.takeIf { it > 0 && healthConnectEnabled }?.let {
+                    Text(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it),
+                        style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                }
                 TextButton(onClick = {
                     showSync = false
                     navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))

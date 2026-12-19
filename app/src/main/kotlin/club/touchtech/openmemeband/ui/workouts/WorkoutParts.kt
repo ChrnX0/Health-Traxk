@@ -184,10 +184,12 @@ internal fun ShareButton(label: String, color: Color, onClick: () -> Unit, horiz
 
 /** The export buttons a workout offers, GPX only with a route; put them in a FlowRow. */
 @Composable
-internal fun ShareButtons(start: Long, hasRoute: Boolean, color: Color, onShare: (Long, RouteExport.Format) -> Unit, horizontalPadding: Dp = 12.dp) {
-    if (hasRoute) ShareButton(stringResource(R.string.workouts_gpx), color, { onShare(start, RouteExport.Format.GPX) }, horizontalPadding)
-    ShareButton(stringResource(R.string.workouts_tcx), color, { onShare(start, RouteExport.Format.TCX) }, horizontalPadding)
-    ShareButton(stringResource(R.string.workouts_fit), color, { onShare(start, RouteExport.Format.FIT) }, horizontalPadding)
+internal fun ShareButtons(start: Long, hasRoute: Boolean, color: Color, horizontalPadding: Dp = 12.dp) {
+    val selected = remember(start) { androidx.compose.runtime.mutableStateOf<RouteExport.Format?>(null) }
+    if (hasRoute) ShareButton(stringResource(R.string.workouts_gpx), color, { selected.value = RouteExport.Format.GPX }, horizontalPadding)
+    ShareButton(stringResource(R.string.workouts_tcx), color, { selected.value = RouteExport.Format.TCX }, horizontalPadding)
+    ShareButton(stringResource(R.string.workouts_fit), color, { selected.value = RouteExport.Format.FIT }, horizontalPadding)
+    selected.value?.let { format -> RouteShareSheet(start, format, onDismiss = { selected.value = null }) }
 }
 
 /** Which stats a grid shows, in order. */
@@ -318,6 +320,7 @@ internal fun RouteDrawing(
     description: String,
     modifier: Modifier = Modifier,
     grid: Color? = null,
+    breaks: Set<Long> = emptySet(),
 ) {
     val route = remember(points) { thin(points, 600) }
     Canvas(modifier.semantics { contentDescription = description }) {
@@ -341,7 +344,11 @@ internal fun RouteDrawing(
         fun p(i: Int) = Offset((ox + (xs[i] - minX) * scale).toFloat(), (size.height - oy - (ys[i] - minY) * scale).toFloat())
         val path = Path().apply {
             moveTo(p(0).x, p(0).y)
-            for (i in 1 until route.size) lineTo(p(i).x, p(i).y)
+            for (i in 1 until route.size) {
+                val at = p(i)
+                if (breaks.any { it > route[i - 1].time && it <= route[i].time }) moveTo(at.x, at.y)
+                else lineTo(at.x, at.y)
+            }
         }
         drawPath(path, line, style = Stroke(width = stroke.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(startDot, dot.toPx(), p(0))

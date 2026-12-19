@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -40,6 +41,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
     fun start() {
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
         SleepBriefing.schedule(context)
+        BandSyncPlan.schedule(context)
         scope.launch {
             val integrations = SyncIntegrations.get(context)
             integrations.schedule()
@@ -63,7 +65,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
-                    syncer.sync(background = true)
+                    syncAutomatically()
                     if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
                 }
             }
@@ -71,7 +73,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         scope.launch {
             while (true) {
                 delay(BACKGROUND_SYNC_MS)
-                syncer.sync(background = true, minGapMillis = BACKGROUND_SYNC_MS / 2)
+                syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
             }
         }
     }
@@ -130,7 +132,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
             liveSync = scope.launch {
                 while (true) {
                     delay(LIVE_SYNC_MS)
-                    syncer.sync(background = true, minGapMillis = LIVE_SYNC_MS / 2)
+                    syncAutomatically(minGapMillis = LIVE_SYNC_MS / 2)
                 }
             }
         }
@@ -144,6 +146,16 @@ class HealthHub(private val context: Context, private val connection: BandConnec
 
     /** Opening the health screens syncs, at most every 5 minutes. */
     fun syncIfStale() = syncer.sync(background = false, minGapMillis = SCREEN_SYNC_GAP_MS)
+
+    internal fun syncNearWake() = syncAutomatically(minGapMillis = 10 * 60_000L)
+
+    private fun syncAutomatically(minGapMillis: Long = 0L): Boolean {
+        val battery = (connection.state.value as? LinkState.Connected)?.battery
+        val recentOnly = BandSyncPlan.reduceOnLowBattery(context) && battery != null &&
+            battery.charging != true && battery.levelPercent in 0..20
+        val since = if (recentOnly) System.currentTimeMillis() / 1000 - 2 * 86_400L else null
+        return syncer.sync(background = true, minGapMillis = minGapMillis, recentSince = since)
+    }
 
     fun report(): List<String> = syncer.report() + gps.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}")

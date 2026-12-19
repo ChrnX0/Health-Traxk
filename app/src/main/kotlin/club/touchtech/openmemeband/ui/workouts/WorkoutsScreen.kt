@@ -58,7 +58,6 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
-import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.ui.components.IconTile
@@ -146,7 +145,6 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                         onExpand = { openKey = w.start },
                         onCollapse = { openKey = NONE },
                         onOpen = { n.push(Route.Workout(w.start)) },
-                        onShare = health::shareRoute,
                     )
                 }
             }
@@ -311,7 +309,6 @@ private fun WorkoutCard(
     onExpand: () -> Unit,
     onCollapse: () -> Unit,
     onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format) -> Unit,
 ) {
     val c = Omb.colors
     val transition = updateTransition(open, label = "workout")
@@ -327,7 +324,7 @@ private fun WorkoutCard(
             },
         ) { isOpen ->
             if (isOpen) {
-                ExpandedCard(w, vm, onCollapse, onOpen, onShare)
+                ExpandedCard(w, vm, onCollapse, onOpen)
             } else {
                 WorkoutRow(w, onExpand)
             }
@@ -368,7 +365,6 @@ private fun ExpandedCard(
     vm: WorkoutsViewModel,
     onCollapse: () -> Unit,
     onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format) -> Unit,
 ) {
     val c = Omb.colors
     val fg = c.onSunContainer
@@ -464,7 +460,7 @@ private fun ExpandedCard(
                         color = fg,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ShareButtons(w.start, hasRoute = true, color = fg, onShare = onShare)
+                        ShareButtons(w.start, hasRoute = true, color = fg)
                     }
                 }
             }
@@ -480,7 +476,7 @@ private fun ExpandedCard(
                 Box(Modifier.weight(1f)) {
                     if (extras != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ShareButtons(w.start, hasRoute = false, color = fg, onShare = onShare)
+                            ShareButtons(w.start, hasRoute = false, color = fg)
                         }
                     }
                 }

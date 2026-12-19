@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
@@ -92,6 +94,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val status by health.healthConnect.collectAsStateWithLifecycle()
+    val pending by health.pendingHealthFiles.collectAsStateWithLifecycle()
     val tick = rememberSettingsResumeTick()
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val availability = remember(tick) { health.healthConnectAvailability() }
@@ -99,6 +102,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         value = if (availability == HealthConnectExport.Availability.AVAILABLE) runCatching { health.healthConnectGranted() }.getOrDefault(emptySet()) else emptySet()
     }
     var asking by remember { mutableStateOf(false) }
+    var showAccess by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { result ->
         if (result.isNotEmpty()) health.setHealthConnect(true)
     }
@@ -171,10 +175,40 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
             }
         }
         item {
+            TextButton(onClick = { showAccess = !showAccess }) {
+                Text(stringResource(if (showAccess) R.string.traxk_hc_hide_access else R.string.traxk_hc_show_access))
+            }
+        }
+        if (showAccess) {
+            for (access in HealthConnectExport.ACCESS) {
+                item(key = access.permission) {
+                    val count = status.sentByPermission[access.permission]
+                    SettingsCard(stringResource(access.title)) {
+                        val value = when {
+                            access.permission !in granted -> stringResource(
+                                if (access.read) R.string.traxk_hc_read_denied else R.string.traxk_hc_write_denied,
+                            )
+                            access.read -> stringResource(R.string.traxk_hc_read_allowed)
+                            count == null -> stringResource(R.string.traxk_hc_write_allowed)
+                            count == 0 -> stringResource(R.string.traxk_hc_type_nothing)
+                            else -> pluralStringResource(R.plurals.traxk_hc_type_sent, count, count)
+                        }
+                        BodyNote(value)
+                        if (access.standaloneExport && access.permission in granted) {
+                            TextButton(onClick = { health.exportCategory(access.permission) }, enabled = !status.running) {
+                                Text(stringResource(R.string.traxk_hc_export_category))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionTitle(stringResource(R.string.settings_hc_section_export))
                 SettingsCard(null) {
                     Text(lastExportLine(status.lastExportMillis), style = Omb.text.rowTitle, color = Omb.colors.text)
+                    pending?.takeIf { it > 0 && enabled }?.let { BodyNote(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it)) }
                     when (status.issue) {
                         HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions))
                         HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing))

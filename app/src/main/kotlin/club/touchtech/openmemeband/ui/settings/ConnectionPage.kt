@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateUtils
@@ -26,6 +27,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandLinkHistory
 import club.touchtech.openmemeband.data.CompanionLink
+import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.band.errorTitle
@@ -38,6 +40,9 @@ import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** "No band yet", "Band 10 · no key", or "Band 10 · key …a1b2": shared by Settings and this page. */
 @Composable
@@ -76,6 +81,10 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
         settingsSection(R.string.settings_conn_section_background) {
             row { CompanionRow(setupState.band?.address) }
             row { HideNotificationRow() }
+        }
+        settingsSection(R.string.traxk_band_sync_plans) {
+            row { SyncBatteryRow() }
+            row { MorningSyncRow() }
         }
 
         settingsSection(R.string.traxk_link_history) {
@@ -119,6 +128,52 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
                 TextButton(onClick = { clearHistory = false }) { Text(stringResource(R.string.perm_not_now)) }
             },
         )
+    }
+}
+
+@Composable
+private fun SyncBatteryRow() {
+    val context = LocalContext.current
+    var enabled by remember(context) { mutableStateOf(BandSyncPlan.reduceOnLowBattery(context)) }
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_band_low_battery_sync),
+        stringResource(R.string.traxk_band_low_battery_sync_sub),
+        checked = enabled,
+        icon = R.drawable.ic_sync,
+    ) {
+        BandSyncPlan.setLowBatteryReduction(context, it)
+        enabled = it
+    }
+}
+
+@Composable
+private fun MorningSyncRow() {
+    val context = LocalContext.current
+    var wake by remember(context) { mutableStateOf(BandSyncPlan.wakeAt(context)) }
+    val locale = context.resources.configuration.locales[0]
+    val time = wake
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_band_morning_sync),
+        if (time != null) stringResource(
+            R.string.traxk_band_morning_time,
+            time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
+        ) else stringResource(R.string.traxk_band_morning_off),
+        checked = time != null,
+        icon = R.drawable.ic_sync,
+        onRowClick = {
+            val initial = time ?: BandSyncPlan.defaultWake()
+            TimePickerDialog(
+                context, { _, hour, minute ->
+                    val selected = LocalTime.of(hour, minute)
+                    BandSyncPlan.setWakeAt(context, selected)
+                    wake = selected
+                }, initial.hour, initial.minute, android.text.format.DateFormat.is24HourFormat(context),
+            ).show()
+        },
+    ) { enabled ->
+        val selected = if (enabled) BandSyncPlan.defaultWake() else null
+        BandSyncPlan.setWakeAt(context, selected)
+        wake = selected
     }
 }
 

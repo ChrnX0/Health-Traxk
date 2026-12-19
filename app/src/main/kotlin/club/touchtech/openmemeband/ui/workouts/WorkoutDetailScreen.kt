@@ -40,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -91,7 +90,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits) }
         item(key = "training") { TrainingCard(w) }
         item(key = "stats") { MoreStats(w) }
-        if (extras != null) item(key = "export") { ExportCard(w, hasRoute = route.size > 1, saved = extras.savedToHealthConnect, onShare = health::shareRoute) }
+        if (extras != null) item(key = "export") { ExportCard(w, hasRoute = route.size > 1, saved = extras.savedToHealthConnect) }
     }
 }
 
@@ -338,7 +337,7 @@ private fun MoreStats(w: HealthStore.Workout) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExportCard(w: HealthStore.Workout, hasRoute: Boolean, saved: Boolean, onShare: (Long, RouteExport.Format) -> Unit) {
+private fun ExportCard(w: HealthStore.Workout, hasRoute: Boolean, saved: Boolean) {
     val c = Omb.colors
     val shape = RoundedCornerShape(24.dp)
     Column(
@@ -352,7 +351,7 @@ private fun ExportCard(w: HealthStore.Workout, hasRoute: Boolean, saved: Boolean
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShareButtons(w.start, hasRoute, c.primary, onShare, horizontalPadding = 14.dp)
+            ShareButtons(w.start, hasRoute, c.primary, horizontalPadding = 14.dp)
         }
     }
 }

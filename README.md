@@ -1,6 +1,6 @@
 # Health-Traxk
 
-**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Brainstorm com 108 ideias](docs/brainstorm.md) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
+**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Brainstorm com 108 ideias](docs/brainstorm.md) · [Estado de cada ideia](docs/execucao-brainstorm.md) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
 
 App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. Os recursos de interface e os nomes dos treinos têm tradução em PT-BR. Conteúdo recebido da pulseira, de outros apps ou de serviços externos pode chegar no idioma da origem.
 
@@ -12,13 +12,15 @@ Em **Hoje → Sono**, o app compara a duração e o horário de início com as n
 
 Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes.
 
+Use a comparação por período para consultar até quatro janelas anteriores e exportar um PDF da noite, da semana ou do mês selecionado. No diário, use etiquetas para registrar hábitos e marque noites atípicas para excluí-las das comparações e da referência de sono.
+
 Em **Como você se sentiu ao acordar?**, registre a disposição naquela manhã. O app compara a duração mediana de noites anteriores marcadas com cansaço e com disposição quando houver ao menos três noites válidas em cada grupo. Para receber uma notificação depois que o sono sincronizar, ative **Resumo matinal do sono** em **Configurações → Acompanhamento do sono**.
 
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
 Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
 
-Em **Perguntar sobre esta noite**, selecione Claude, Gemini, Grok ou OpenAI, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O app envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite. A chave fica na memória durante o uso do painel e o provedor pode cobrar pela consulta.
+Em **Perguntar sobre esta noite**, selecione Claude, Gemini, Grok ou OpenAI, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O app envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite. Você pode guardar a chave e o modelo neste aparelho. O histórico local registra quando e para qual provedor o envio foi autorizado. O provedor pode cobrar pela consulta.
 
 O Perplexity recebe somente a pergunta digitada, para consultar fontes sem anexar a sessão. **Exportar relatório para Codex ou Antigravity** gera um arquivo Markdown com o JSON para abrir no seu workspace. A opção de incluir datas vale para o envio da sessão e para a exportação desse relatório.
 
@@ -26,6 +28,7 @@ O Perplexity recebe somente a pergunta digitada, para consultar fontes sem anexa
 
 - **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. O Android pode publicar os dados já salvos mesmo com a interface fechada ou com a Band fora de alcance. Há uma tentativa ao salvar novos dados e uma checagem periódica, que o Android pode adiar conforme as condições do aparelho. Para continuar coletando da pulseira com a tela bloqueada, mantenha a conexão em segundo plano ativada.
 - **Histórico recebido com atraso.** A fila local mantém a data dos novos arquivos da Band até confirmar o envio. A Conexão Saúde pode receber essas datas mesmo quando já houve uma sincronização mais recente. Para uma cópia antiga importada do Mi Fitness, use a opção de exportar todo o histórico.
+- **Horário e bateria da pulseira.** A sincronização da Band pode fazer uma tentativa adicional no horário de despertar configurado. Em bateria baixa, você pode limitar a transferência automática aos arquivos recentes. A sincronização manual continua disponível para todo o histórico.
 - **Leituras de outros apps.** Se você autorizar as categorias na Conexão Saúde, a tela Hoje consulta o peso e a pressão arterial recentes e mostra o app de origem e a data. Essas medições aparecem como registros externos ao Health-Traxk.
 - **Backup no Google Drive.** Em **Configurações → Dados → Backup no Google Drive**, vincule uma conta e ative o backup automático com uma senha exclusiva. O Android agenda tentativas diárias com internet. A cópia criptografada mais recente fica na área privada que o Drive reserva ao app. Em outro aparelho, vincule a mesma conta, selecione **Restaurar do Drive** e informe a senha antes de ativar um novo backup. Guarde essa senha para a restauração.
 - **Cópias pelo Android.** Em **Configurações → Dados → Opções de backup do Android**, a Conexão Saúde pode oferecer exportação agendada, dependendo da versão do sistema. O botão **Criar backup** salva um ZIP completo sem senha usando o seletor de arquivos. Escolha uma pasta privada para essa cópia. [Como gerenciar os dados da Conexão Saúde](https://support.google.com/android/answer/12990553?hl=pt-BR)

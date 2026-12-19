@@ -175,6 +175,10 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
 
     internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
 
+    internal fun pendingHealthFileCount(): Int = readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM health_export_pending", null,
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+
     internal fun pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(
         "SELECT seq, file_time FROM health_export_pending ORDER BY seq",
         null,

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.fit.FitActivity
 import java.io.File
 import java.io.FileOutputStream
@@ -23,19 +24,34 @@ object RouteExport {
         FIT("fit", "application/vnd.ant.fit"),
     }
 
-    suspend fun share(context: Context, store: HealthStore, workoutStart: Long, format: Format) {
+    internal data class Snapshot(val workout: HealthStore.Workout, val route: List<HealthStore.Point>, val samples: List<HealthStore.Sample>) {
+        fun preview(radiusMetres: Int?): List<List<HealthStore.Point>> = when (radiusMetres) {
+            null -> emptyList()
+            0 -> listOf(route).filter { it.isNotEmpty() }
+            else -> RoutePrivacy.segments(route.size, radiusMetres.toDouble()) { a, b -> metres(route[a], route[b]) }
+                .map { route.subList(it.first, it.last + 1) }
+        }
+    }
+
+    internal suspend fun snapshot(store: HealthStore, workoutStart: Long): Snapshot? = withContext(Dispatchers.IO) {
+        val w = store.workout(workoutStart) ?: return@withContext null
+        val route = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
+        Snapshot(w, route, store.samples(w.start))
+    }
+
+    internal suspend fun share(context: Context, snapshot: Snapshot, format: Format, segments: List<List<HealthStore.Point>>) {
         val file = withContext(Dispatchers.IO) {
-            val w = store.workout(workoutStart) ?: return@withContext null
-            // Indoor and strength workouts never carry a route, even if points were recorded.
-            val route = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
-            val samples = store.samples(w.start)
+            val (w, _, samples) = snapshot
+            val route = segments.flatten()
+            val starts = segments.drop(1).mapTo(mutableSetOf()) { it.first().time }
             val bytes = when (format) {
-                Format.GPX -> gpx(w, route, samples).toByteArray()
-                Format.TCX -> tcx(w, route, samples).toByteArray()
-                Format.FIT -> fit(w, route, samples)
+                Format.GPX -> gpx(w, route, samples, starts).toByteArray()
+                Format.TCX -> tcx(w, route, samples, starts).toByteArray()
+                Format.FIT -> fit(w, route, samples, starts)
             }
-            File(sharedDir(context), "workout-${stamp(w)}.${format.extension}").apply { writeBytes(bytes) }
-        } ?: return
+            val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+            File.createTempFile("workout-${stamp(w)}-", ".${format.extension}", dir).apply { writeBytes(bytes) }
+        }
         shareFile(context, file, format.mime)
     }
 
@@ -84,7 +100,8 @@ object RouteExport {
         return best?.takeIf { t - it.time <= 60 }?.hr
     }
 
-    internal fun gpx(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>): String = buildString {
+    internal fun gpx(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>,
+        breaks: Set<Long> = emptySet()): String = buildString {
         val sport = Sports.of(w)
         appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
         appendLine(
@@ -97,6 +114,10 @@ object RouteExport {
         appendLine("    <type>${sport.gpxType}</type>")
         appendLine("    <trkseg>")
         route.forEach { p ->
+            if (p.time in breaks) {
+                appendLine("    </trkseg>")
+                appendLine("    <trkseg>")
+            }
             append("""      <trkpt lat="${f(p.lat, 7)}" lon="${f(p.lon, 7)}">""")
             p.alt?.let { append("<ele>${f(it, 1)}</ele>") }
             append("<time>${time(p.time)}</time>")
@@ -108,7 +129,8 @@ object RouteExport {
         appendLine("</gpx>")
     }
 
-    internal fun tcx(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>): String = buildString {
+    internal fun tcx(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>,
+        breaks: Set<Long> = emptySet()): String = buildString {
         val sport = Sports.of(w)
         val seconds = w.durationS ?: (w.end - w.start).toInt()
         appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
@@ -131,6 +153,11 @@ object RouteExport {
         var distance = 0.0
         var previous: HealthStore.Point? = null
         times.forEach { t ->
+            if (t in breaks) {
+                appendLine("        </Track>")
+                appendLine("        <Track>")
+                previous = null
+            }
             val p = byTime[t]
             append("          <Trackpoint><Time>${time(t)}</Time>")
             if (p != null) {
@@ -163,13 +190,15 @@ object RouteExport {
     }
 
     /** A FIT activity: route points and heart-rate samples merged by time, distance accumulated along the route. */
-    internal fun fit(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>): ByteArray {
+    internal fun fit(w: HealthStore.Workout, route: List<HealthStore.Point>, samples: List<HealthStore.Sample>,
+        breaks: Set<Long> = emptySet()): ByteArray {
         val byTime = route.associateBy { it.time }
         val sampleAt = samples.associateBy { it.time }
         val times = (route.map { it.time } + samples.map { it.time }).distinct().sorted()
         var distance = 0.0
         var previous: HealthStore.Point? = null
         val points = times.map { t ->
+            if (t in breaks) previous = null
             val p = byTime[t]
             if (p != null) {
                 previous?.let { distance += metres(it, p) }

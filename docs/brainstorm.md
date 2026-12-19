@@ -2,6 +2,8 @@
 
 O ponto de partida é a Xiaomi Smart Band 10 com firmware original. As ideias abaixo incluem recursos propostos e melhorias sobre recursos existentes. A disponibilidade de uma métrica depende do modelo, firmware e modo de monitoramento. Sessões, estágios e pontuações podem conter estimativas. O app deve mostrar quais medições sustentam cada interpretação.
 
+[Acompanhar a implementação das 108 ideias](execucao-brainstorm.md)
+
 ## Sincronização, Bluetooth e bateria
 
 001. **Fila visível de sincronização.** Mostrar separadamente downloads da Band, registros salvos e envios pendentes à Conexão Saúde.
