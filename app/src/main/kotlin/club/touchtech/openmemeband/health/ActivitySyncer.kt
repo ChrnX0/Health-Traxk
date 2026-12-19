@@ -1,13 +1,13 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import android.os.SystemClock
 import androidx.core.content.edit
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
+import club.touchtech.openmemeband.protocol.activity.ActivityResume
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
@@ -69,7 +69,6 @@ class ActivitySyncer(
     private var job: Job? = null
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
-    private var checkpoint: Checkpoint? = null
     private val recoverSavedFiles = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
         val pending = store.pendingRawFiles()
         pending.forEach(ingest::ingest)
@@ -79,7 +78,28 @@ class ActivitySyncer(
         }
     }
 
-    private data class Checkpoint(val address: String, val expiresAt: Long, val files: Set<ActivityFileId>)
+    private data class Checkpoint(val address: String, val savedAt: Long, val files: Set<ActivityFileId>)
+
+    private fun loadCheckpoint(address: String): Checkpoint? {
+        val savedAt = prefs.getLong("resume_saved_at", 0L)
+        if (!ActivityResume.valid(savedAt, System.currentTimeMillis(), RESUME_WINDOW_MS, prefs.getString("resume_address", null), address)) return null
+        val files = ActivityResume.parseKeys(prefs.getStringSet("resume_files", emptySet()).orEmpty())
+            .filterTo(mutableSetOf()) { store.receivedAt(it) != null }
+        return files.takeIf { it.isNotEmpty() }?.let { Checkpoint(address, savedAt, it) }
+    }
+
+    private fun saveCheckpoint(checkpoint: Checkpoint?) {
+        val edit = prefs.edit()
+        if (checkpoint == null) {
+            edit.remove("resume_address").remove("resume_saved_at").remove("resume_files")
+        } else {
+            edit.putString("resume_address", checkpoint.address)
+                .putLong("resume_saved_at", checkpoint.savedAt)
+                .putStringSet("resume_files", checkpoint.files.map { it.key() }.toSet())
+        }
+        // Persist after each stored file so a process death cannot erase the whole checkpoint.
+        if (!edit.commit()) LogBook.w("Activity: could not persist transfer checkpoint")
+    }
 
     // Counters for the diagnostics report.
     private var filesOk = 0
@@ -203,9 +223,7 @@ class ActivitySyncer(
         var complete = false
         var deferred = 0
         var result = "Interrupted"
-        val resume = checkpoint?.takeIf {
-            it.address == address && it.expiresAt > SystemClock.elapsedRealtime()
-        }
+        val resume = loadCheckpoint(address)
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
         try {
@@ -239,7 +257,9 @@ class ActivitySyncer(
                 val received = fetch(id) { file ->
                     stored++
                     _status.update { it.copy(savedFiles = stored) }
-                    if (file in earlier && file !in current) finished += file
+                    if (file in earlier && file !in current && finished.add(file)) {
+                        saveCheckpoint(Checkpoint(address, System.currentTimeMillis(), finished.toSet()))
+                    }
                 }
                 missingFile = missingFile || !received
                 _status.update { it.copy(done = i + 1) }
@@ -251,11 +271,12 @@ class ActivitySyncer(
         } finally {
             // Cut short (the link dropped, or an error): what was stored before that still has to show.
             if (stored > 0) store.notifyChanged()
-            checkpoint = when {
+            val checkpoint = when {
                 (complete && deferred == 0) || finished.isEmpty() -> null
                 finished == saved -> resume
-                else -> Checkpoint(address, SystemClock.elapsedRealtime() + RESUME_WINDOW_MS, finished)
+                else -> Checkpoint(address, System.currentTimeMillis(), finished)
             }
+            saveCheckpoint(checkpoint)
             val now = System.currentTimeMillis()
             prefs.edit {
                 if (complete) putLong("last_success", now)

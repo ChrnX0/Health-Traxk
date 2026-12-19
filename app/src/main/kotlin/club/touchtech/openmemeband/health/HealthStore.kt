@@ -136,7 +136,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
 
     fun putRaw(file: ActivityFile) {
         val id = file.id
-        writableDatabase.insertWithOnConflict(
+        val row = writableDatabase.insertWithOnConflict(
             "raw_files",
             null,
             ContentValues().apply {
@@ -153,6 +153,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             },
             SQLiteDatabase.CONFLICT_REPLACE,
         )
+        check(row != -1L) { "Could not save activity file ${id.key()}" }
     }
 
     fun markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx { db ->

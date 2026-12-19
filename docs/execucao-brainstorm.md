@@ -4,15 +4,15 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 
 | Ideia | Estado | Evidência ou critério que ainda falta |
 | --- | --- | --- |
-| 001 · Fila de sincronização | Em código | O painel distingue arquivos processados, arquivos salvos localmente e arquivos da Band com envio pendente. |
-| 002 · Retomada por arquivo | Parcial | O sincronizador reaproveita arquivos anteriores num intervalo de reconexão. Um ponto de retomada entre reinícios ainda falta. |
+| 001 · Fila de sincronização | Em código | O painel distingue arquivos processados, arquivos salvos localmente e arquivos da Band com envio pendente. A confirmação à Band depende da gravação do arquivo bruto. |
+| 002 · Retomada por arquivo | Parcial | O ponto de retomada é persistido por arquivo anterior, com limite de 15 minutos, mesma pulseira e arquivo ainda presente no banco. Arquivos atuais são novamente solicitados. Falta validar a interrupção real no Android e na Band. |
 | 003 · Reconciliação periódica | Parcial | Há sincronização periódica e reenvio de arquivos atrasados. Falta conferir as noites esperadas e destacar datas ausentes. |
 | 004 · Diagnóstico da reconexão | Em código | O histórico distingue abertura do link, autenticação e queda após conectar. |
 | 005 · Sincronização ao despertar | Em código | O Android agenda uma tentativa adicional no horário de despertar escolhido. A coleta depende da disponibilidade da pulseira. |
 | 006 · Envio adaptado à bateria | Em código | A opção de bateria baixa limita a transferência automática aos arquivos recentes. A sincronização manual pode buscar o histórico. |
 | 007 · Perfil de autonomia | Externo | Medir ciclos de carga equivalentes por perfil de sensores na Band física. |
 | 008 · Histórico de conexão | Em código | O celular guarda a hora, a etapa e a duração de até vinte tentativas terminadas. |
-| 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. Faltam compilar e testar reinício e revogação no Android. |
+| 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. O APK compilou; faltam testes de reinício e revogação no Android. |
 | 010 · Origem por valor | Parcial | As séries principais e as medições externas identificam a origem disponível. Outras categorias ainda precisam de rastreabilidade. |
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
 | 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
@@ -68,7 +68,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 062 · FIT, TCX e GPX | Parcial | Os três formatos oferecem prévia do percurso filtrado e contagem de pontos. Falta detalhar todos os campos de cada formato. |
 | 063 · Registro de força | Pendente | Criar séries, repetições, carga e descanso sem confundir batimentos ausentes com zero. |
 | 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. |
-| 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; essa alteração ainda precisa de build e teste no Android. |
+| 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
 | 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |
 | 067 · Duplicação entre apps | Parcial | O reenvio do próprio app usa IDs estáveis. Falta reconciliar registros equivalentes de aplicativos diferentes. |
 | 068 · Cópia cifrada no Drive | Externo | O app implementa o backup. Falta OAuth cadastrado e teste completo no aparelho. |

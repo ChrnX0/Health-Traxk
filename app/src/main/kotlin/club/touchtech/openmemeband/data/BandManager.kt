@@ -142,12 +142,13 @@ class BandManager(private val context: Context) {
         }
     }
 
-    private suspend fun stopWith(error: LinkError) {
+    private suspend fun stopWith(error: LinkError): Nothing {
         connection.note("Stopped: ${error.name.lowercase()}")
         connection.showFailed(error)
         // A permission can be restored in Android settings; keep the user's preference so
         // opening the app can resume the service after access is granted again.
         if (error != LinkError.NO_PERMISSION) settings.setKeepConnected(false)
+        throw Stop
     }
 
     private data class Target(val address: String, val key: AuthKey)
