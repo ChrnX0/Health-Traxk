@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
+import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -130,13 +132,11 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val avgDeep = data.average { it.deepMin }
-    val avgLight = data.average { it.lightMin }
-    val avgRem = data.average { it.remMin }
-    val avgAwake = data.average { it.awakeMin }
-    if (avgDeep != null || avgLight != null || avgRem != null) {
+    val stageAverages = SleepStageAverages.from(data.past.filter { it.main?.nap == false }
+        .map { SleepStageMinutes(it.deepMin, it.lightMin, it.remMin, it.awakeMin) })
+    if (stageAverages != null) {
         item(key = "stages") {
-            SleepStageAveragesCard(avgDeep ?: 0, avgLight ?: 0, avgRem ?: 0, avgAwake ?: 0)
+            SleepStageAveragesCard(stageAverages)
         }
     }
 
@@ -326,18 +326,19 @@ private fun SleepPeriodBars(
 }
 
 @Composable
-private fun SleepStageAveragesCard(deep: Int, light: Int, rem: Int, awake: Int) {
+private fun SleepStageAveragesCard(averages: SleepStageAverages) {
     val c = Omb.colors
     val looks = sleepStageLooks().associateBy { it.stage }
     val entries = listOf(
-        SleepStage.DEEP to deep,
-        SleepStage.LIGHT to light,
-        SleepStage.REM to rem,
-        SleepStage.AWAKE to awake,
+        SleepStage.DEEP to averages.deep,
+        SleepStage.LIGHT to averages.light,
+        SleepStage.REM to averages.rem,
+        SleepStage.AWAKE to averages.awake,
     )
     val total = entries.sumOf { it.second }.coerceAtLeast(1)
     DetailCard {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
+        Text(stringResource(R.string.traxk_sleep_complete_stages, averages.nights), style = Omb.text.rowSub, color = c.textSecondary)
         ShareBar(entries.map { it.second.toFloat() to looks.getValue(it.first).color }, 16.dp, 3.dp, roundEach = false)
         entries.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {

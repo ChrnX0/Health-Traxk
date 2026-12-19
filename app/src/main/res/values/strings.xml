@@ -24,6 +24,7 @@
     <string name="traxk_diary_quality_fair">Fair</string>
     <string name="traxk_diary_quality_good">Good</string>
     <string name="traxk_sleep_briefing_reference">Previous median: %1$d h %2$02d min across %3$d nights.</string>
+    <string name="traxk_sleep_complete_stages">Averages use %1$d nights with all stages recorded.</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

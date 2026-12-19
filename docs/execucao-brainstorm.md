@@ -43,7 +43,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 037 · Resumo matinal local | Em código | A notificação privada reúne duração, cobertura de estágios e mediana de noites anteriores quando disponíveis; a referência exclui noites atípicas e tem teste sintético. Falta conferir a notificação no aparelho. |
 | 038 · Perguntas sobre histórico local | Pendente | Criar consultas locais limitadas com resultados reproduzíveis e citar o conjunto de dados. |
 | 039 · Experimentos de rotina | Pendente | Anotar intervenção, período e observação de referência sem inferir causalidade. |
-| 040 · Força da evidência | Parcial | O app mostra contagens e cobertura. Faltam indicadores consistentes de variabilidade e fatores de confusão. |
+| 040 · Força da evidência | Parcial | O app mostra contagens e cobertura. As médias de estágios usam o mesmo conjunto de noites completas e informam quantas foram consideradas; há teste sintético. Faltam indicadores consistentes de variabilidade e fatores de confusão. |
 | 041 · Contexto atípico | Em código | As noites marcadas como atípicas permanecem no diário e ficam fora das referências e comparações de sono. |
 | 042 · Memória revisável | Parcial | É possível ver referências e revisar a avaliação do diário. Falta gerenciar as preferências aprendidas num só lugar. |
 | 043 · Preferências de orientação | Parcial | O resumo matinal é optativo. Faltam tema, frequência e tom por tipo de orientação. |
