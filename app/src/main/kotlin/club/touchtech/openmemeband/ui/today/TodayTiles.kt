@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -234,10 +235,12 @@ private fun SleepSummary(night: SleepNight?, score: NightScore?) {
         if (night == null) {
             Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         } else {
-            if (night.session.deepMin == null && night.session.lightMin == null && night.session.remMin == null) {
+            val measured = night.session.recordedSleepMinutes
+            if (measured == null) {
                 Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onPrimaryContainer)
             }
-            Text(formatMinutes(TodayViewModel.asleep(night.session)), style = OmbType.figureHero, color = c.onPrimaryContainer)
+            val minutes = measured ?: ((night.session.end - night.session.start) / 60).toInt().coerceAtLeast(0)
+            Text(formatMinutes(minutes), style = OmbType.figureHero, color = c.onPrimaryContainer)
             if (night.stages.isNotEmpty()) {
                 MiniHypnogram(night.stages, night.session.start, night.session.end, stringResource(R.string.h_stages), slices = 32)
             }

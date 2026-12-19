@@ -11,6 +11,7 @@ import org.json.JSONObject
 internal enum class SleepAssistantProvider(val label: String, val defaultModel: String) {
     CLAUDE("Claude", "claude-sonnet-4-6"),
     GEMINI("Gemini", "gemini-2.5-flash"),
+    GROK("Grok", "grok-4"),
 }
 
 internal class SleepAssistantHttpError(val status: Int) : IOException("Assistant HTTP $status")
@@ -32,6 +33,7 @@ internal object SleepAssistant {
             val endpoint = when (provider) {
                 SleepAssistantProvider.CLAUDE -> "https://api.anthropic.com/v1/messages"
                 SleepAssistantProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                SleepAssistantProvider.GROK -> "https://api.x.ai/v1/chat/completions"
             }
             val request = when (provider) {
                 SleepAssistantProvider.CLAUDE -> JSONObject()
@@ -43,6 +45,12 @@ internal object SleepAssistant {
                     .put("systemInstruction", JSONObject().put("parts", textParts(INSTRUCTIONS)))
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", textParts(prompt))))
                     .put("generationConfig", JSONObject().put("maxOutputTokens", 2000))
+                SleepAssistantProvider.GROK -> JSONObject()
+                    .put("model", model)
+                    .put("max_tokens", 1000)
+                    .put("messages", JSONArray()
+                        .put(JSONObject().put("role", "system").put("content", INSTRUCTIONS))
+                        .put(JSONObject().put("role", "user").put("content", prompt)))
             }
             val connection = URL(endpoint).openConnection() as HttpsURLConnection
             try {
@@ -58,15 +66,22 @@ internal object SleepAssistant {
                         connection.setRequestProperty("anthropic-version", "2023-06-01")
                     }
                     SleepAssistantProvider.GEMINI -> connection.setRequestProperty("x-goog-api-key", key)
+                    SleepAssistantProvider.GROK -> connection.setRequestProperty("Authorization", "Bearer $key")
                 }
                 connection.outputStream.use { it.write(request.toString().encodeToByteArray()) }
                 val status = connection.responseCode
                 if (status !in 200..299) throw SleepAssistantHttpError(status)
                 val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                if (provider == SleepAssistantProvider.GROK) {
+                    return@withContext response.optJSONArray("choices")?.optJSONObject(0)
+                        ?.optJSONObject("message")?.optString("content")?.takeIf(String::isNotBlank)
+                        ?: throw IOException("Empty assistant response")
+                }
                 val parts = when (provider) {
                     SleepAssistantProvider.CLAUDE -> response.optJSONArray("content")
                     SleepAssistantProvider.GEMINI -> response.optJSONArray("candidates")?.optJSONObject(0)
                         ?.optJSONObject("content")?.optJSONArray("parts")
+                    SleepAssistantProvider.GROK -> null
                 }
                 val answer = parts?.let {
                     (0 until it.length()).mapNotNull { i ->

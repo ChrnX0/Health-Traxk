@@ -149,6 +149,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
                             else -> HealthTiles(d, dayExtras, dayLive, isToday, vm)
                         }
+                        if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
                         externalWeight?.takeIf { isToday && healthConnectEnabled }?.let { weight ->
                             Row(

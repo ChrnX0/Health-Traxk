@@ -72,6 +72,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import androidx.compose.material3.TextButton
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -193,7 +194,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 val baseline = remember(allDays, page) {
                     val start = day.date.minusDays(14)
                     SleepBaseline.from(
-                        allDays.take(page).filter { it.date >= start && !it.main.nap }.map { it.main.recordedSleepMinutes() },
+                        allDays.take(page).filter { it.date >= start && !it.main.nap }.map { it.main.recordedSleepMinutes },
                     )
                 }
                 SleepPage(rememberLazyListState()) {
@@ -275,13 +276,10 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     }
 }
 
-private fun HealthStore.Sleep.recordedSleepMinutes(): Int? =
-    listOfNotNull(deepMin, lightMin, remMin).takeIf { it.isNotEmpty() }?.sum()?.takeIf { it > 0 }
-
 @Composable
 private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?) {
     val c = Omb.colors
-    val measured = sleep.recordedSleepMinutes()
+    val measured = sleep.recordedSleepMinutes
     val guidance = when {
         measured == null -> stringResource(R.string.traxk_sleep_pattern_unknown)
         baseline == null -> stringResource(R.string.traxk_sleep_pattern_building)
@@ -481,9 +479,10 @@ private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight
     val on = c.onPrimaryContainer
     val locale = uiLocale()
     val s = n.session
-    val hasRecordedStages = s.deepMin != null || s.lightMin != null || s.remMin != null
-    val asleep = s.asleepMin
-    val extrasMin = extras.sumOf { it.session.asleepMin }
+    val measured = s.recordedSleepMinutes
+    val hasRecordedStages = measured != null
+    val asleep = measured ?: ((s.end - s.start) / 60).toInt().coerceAtLeast(0)
+    val extrasMin = extras.sumOf { it.session.recordedSleepMinutes ?: 0 }
     Row(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -512,9 +511,7 @@ private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight
                     color = on,
                 )
             }
-            if (extrasMin > 0 && hasRecordedStages && extras.all {
-                    it.session.deepMin != null || it.session.lightMin != null || it.session.remMin != null
-                }) {
+            if (extrasMin > 0 && hasRecordedStages && extras.all { it.session.recordedSleepMinutes != null }) {
                 Text(
                     stringResource(R.string.sleep_total_with_naps, hm(asleep + extrasMin)),
                     style = Omb.text.meta,

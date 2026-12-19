@@ -1,0 +1,90 @@
+package club.touchtech.openmemeband.ui.today
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.theme.Omb
+import kotlin.math.roundToInt
+
+@Composable
+internal fun PersonalPatternsCard(day: DayExtras) {
+    val data = day.patterns ?: return
+    val readiness = day.readiness
+    val sleep = data.sleepMinutes
+    val sleepRef = data.sleepBaseline
+    val rest = readiness?.restingHr
+    val restRef = readiness?.restingBaseline
+    val hrv = readiness?.hrvMs
+    val hrvRef = readiness?.hrvBaseline
+    val hasComparison = (sleep != null && sleepRef != null) ||
+        (rest != null && restRef != null) || (hrv != null && hrvRef != null)
+    val title = stringResource(R.string.traxk_personal_patterns)
+    var expanded by rememberSaveable(day.date.toEpochDay()) { mutableStateOf(false) }
+    val note = when {
+        sleep != null && sleepRef != null && sleep <= sleepRef.medianMinutes - 30 ->
+            stringResource(R.string.traxk_pattern_sleep_short, formatMinutes(sleepRef.medianMinutes - sleep))
+        rest != null && restRef != null && rest >= restRef.mean + maxOf(5.0, 1.5 * restRef.sd) ->
+            stringResource(R.string.traxk_pattern_rest_high)
+        hrv != null && hrvRef != null && hrv < hrvRef.low -> stringResource(R.string.traxk_pattern_hrv_low)
+        hasComparison -> stringResource(R.string.traxk_pattern_review)
+        else -> stringResource(R.string.traxk_pattern_learning)
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+        Text(note, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        TextButton(onClick = { expanded = true }) { Text(stringResource(R.string.traxk_pattern_evidence)) }
+    }
+    if (expanded) {
+        OmbSheet(onDismiss = { expanded = false }) {
+            Text(title, style = Omb.text.sheetTitle, color = Omb.colors.text)
+            PatternEvidence(
+                label = stringResource(R.string.h_sleep),
+                observed = sleep?.let { formatMinutes(it) },
+                reference = sleepRef?.let {
+                    stringResource(R.string.traxk_pattern_sleep_reference, formatMinutes(it.medianMinutes), it.nights)
+                },
+            )
+            PatternEvidence(
+                label = stringResource(R.string.trends_resting_hr),
+                observed = rest?.let { stringResource(R.string.today_bpm_value, it) },
+                reference = restRef?.let { stringResource(R.string.traxk_pattern_rest_reference, it.mean.roundToInt(), it.days) },
+            )
+            PatternEvidence(
+                label = stringResource(R.string.sleep_hrv),
+                observed = hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
+                reference = hrvRef?.let {
+                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), it.nights)
+                },
+            )
+            Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun PatternEvidence(label: String, observed: String?, reference: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, style = Omb.text.cardTitle, color = Omb.colors.text)
+        Text(observed ?: stringResource(R.string.traxk_pattern_missing), style = Omb.text.body, color = Omb.colors.text)
+        Text(reference ?: stringResource(R.string.traxk_pattern_no_reference), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}

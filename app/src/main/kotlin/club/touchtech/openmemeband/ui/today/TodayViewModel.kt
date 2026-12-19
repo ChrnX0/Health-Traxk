@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.lastSeen
@@ -56,6 +57,7 @@ data class DayExtras(
     val week: List<WeekDay>,
     /** That morning's readiness, or how far the HRV baseline has got. */
     val readiness: ReadinessDay? = null,
+    internal val patterns: DailyPatterns? = null,
 )
 
 /** One day of a detail screen's week chart; values are null for days still to come. */
@@ -246,7 +248,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
                 WeekDay(d, null, null)
             } else {
                 val ds = start(d)
-                val a = store.aggregate(ds, ds + 86_400)
+                val a = store.aggregate(ds, start(d.plusDays(1)))
                 val summary = store.summary(ds - 3 * 3600, ds + 3 * 3600)
                 val totals = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary?.toSummaryCounters())
                 // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
@@ -263,6 +265,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             nightScore = nightData?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
+            patterns = DailyPatterns.read(store, date, zone),
         )
     }
 

@@ -1,4 +1,17 @@
 <resources>
+    <string name="traxk_personal_patterns">Your patterns</string>
+    <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than your recent median. If short nights repeat, check whether you can make more time for sleep.</string>
+    <string name="traxk_pattern_rest_high">Your resting heart rate is above your recent pattern. Compare a few days and note changes in sleep, activity or routine.</string>
+    <string name="traxk_pattern_hrv_low">Your overnight HRV is below your recent range. Look at several nights before drawing a conclusion.</string>
+    <string name="traxk_pattern_review">Review today’s readings against your own recent history.</string>
+    <string name="traxk_pattern_learning">Your comparisons will appear as more readings sync.</string>
+    <string name="traxk_pattern_evidence">See readings and references</string>
+    <string name="traxk_pattern_sleep_reference">Median %1$s · %2$d nights in the previous 14 days</string>
+    <string name="traxk_pattern_rest_reference">Average %1$d bpm · %2$d days in the previous 30 days</string>
+    <string name="traxk_pattern_hrv_reference">Typical %1$d–%2$d ms · %3$d nights in the previous 30 days</string>
+    <string name="traxk_pattern_missing">No usable reading for this date</string>
+    <string name="traxk_pattern_no_reference">Not enough prior readings for a reference</string>
+    <string name="traxk_pattern_method">Sleep duration uses the reported stage totals. Heart rate uses the resting summary. HRV is calculated from recorded beat intervals. Comparisons update locally after syncing.</string>
     <string name="traxk_sleep_window">Recorded interval</string>
     <string name="traxk_sleep_score_imported">Mi Fitness score %1$d</string>
     <string name="traxk_ai_sleep">Ask about this night</string>

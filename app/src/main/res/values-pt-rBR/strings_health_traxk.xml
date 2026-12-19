@@ -1,4 +1,17 @@
 <resources>
+    <string name="traxk_personal_patterns">Seu padrão</string>
+    <string name="traxk_pattern_sleep_short">Você registrou %1$s de sono a menos que sua mediana recente. Se isso se repetir, veja se consegue reservar mais tempo para dormir.</string>
+    <string name="traxk_pattern_rest_high">Sua frequência cardíaca em repouso ficou acima do seu padrão recente. Compare alguns dias e observe mudanças no sono, nos treinos ou na rotina.</string>
+    <string name="traxk_pattern_hrv_low">A VFC noturna ficou abaixo da sua faixa recente. Observe várias noites antes de tirar uma conclusão.</string>
+    <string name="traxk_pattern_review">Compare as leituras de hoje com seu histórico recente.</string>
+    <string name="traxk_pattern_learning">As comparações aparecem à medida que novas leituras são sincronizadas.</string>
+    <string name="traxk_pattern_evidence">Ver medições e referências</string>
+    <string name="traxk_pattern_sleep_reference">Mediana de %1$s · %2$d noites nos 14 dias anteriores</string>
+    <string name="traxk_pattern_rest_reference">Média de %1$d bpm · %2$d dias nos 30 dias anteriores</string>
+    <string name="traxk_pattern_hrv_reference">Faixa habitual de %1$d a %2$d ms · %3$d noites nos 30 dias anteriores</string>
+    <string name="traxk_pattern_missing">Sem leitura aproveitável nesta data</string>
+    <string name="traxk_pattern_no_reference">Histórico insuficiente para calcular a referência</string>
+    <string name="traxk_pattern_method">A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>
     <string name="traxk_sleep_window">Intervalo registrado</string>
     <string name="traxk_sleep_score_imported">Pontuação do Mi Fitness %1$d</string>
     <string name="traxk_ai_sleep">Perguntar sobre esta noite</string>

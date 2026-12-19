@@ -10,7 +10,9 @@ Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincron
 
 Em **Hoje → Sono**, o app compara a noite com a mediana das noites anteriores de até 14 dias quando existem pelo menos três noites com totais de estágios. A referência é recalculada com o histórico que chega na sincronização. As dicas locais funcionam sem chave de API.
 
-Em **Perguntar sobre esta noite**, selecione Claude ou Gemini, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
+Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
+
+Em **Perguntar sobre esta noite**, selecione Claude, Gemini ou Grok, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
 
 ## Testar no celular
 
