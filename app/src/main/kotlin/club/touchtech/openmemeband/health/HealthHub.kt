@@ -27,7 +27,7 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
             val generation = syncPreferences.getLong("generation", 0L) + 1L
             syncPreferences.edit().putLong("generation", generation).apply()
         }
-        exportPending()
+        scope.launch { exportPending() }
     }
     val gps = PhoneGps(context, connection, scope, store) { syncer.sync(background = true) }
     val importer = MiFitnessImport(context, store, scope)
@@ -109,13 +109,13 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
         liveWatchers = (liveWatchers + if (on) 1 else -1).coerceAtLeast(0)
         if (on && liveWatchers == 1) {
             connection.send(ActivitySync.realtime(true), "live stats on")
-            // The live stream's calories don't match the band's own figure, so the screens show the synced
-            // summary's; a small sync each minute keeps it in step with the band while someone is watching.
+            // Live readings arrive separately. Leave the initial file sync to onReady(), then fetch
+            // history in batches so live data and feature setup don't trigger competing startup work.
             liveSync?.cancel()
             liveSync = scope.launch {
                 while (true) {
-                    syncer.sync(background = true, minGapMillis = LIVE_SYNC_MS / 2)
                     delay(LIVE_SYNC_MS)
+                    syncer.sync(background = true, minGapMillis = LIVE_SYNC_MS / 2)
                 }
             }
         }
@@ -139,7 +139,7 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
         const val SYNC_AFTER_LOGIN_MS = 8_000L
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
-        const val LIVE_SYNC_MS = 60_000L
+        const val LIVE_SYNC_MS = 5 * 60_000L
         const val EXPORT_GAP_MS = 15 * 60_000L
     }
 }

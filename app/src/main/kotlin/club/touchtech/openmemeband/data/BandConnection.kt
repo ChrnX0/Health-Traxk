@@ -25,6 +25,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelChildren
@@ -133,7 +135,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
         coroutineScope {
             // Blocking socket calls ignore cancellation; closing the socket is what unblocks them.
-            val closer = launch {
+            launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     awaitCancellation()
                 } finally {
@@ -142,12 +144,26 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             }
             try {
                 note("Opening serial link to ${device.name ?: address}")
+                val connecting = AtomicBoolean(true)
+                val connectWatchdog = launch {
+                    delay(CONNECT_TIMEOUT_MS)
+                    if (connecting.compareAndSet(true, false)) {
+                        note("Bluetooth socket did not open within ${CONNECT_TIMEOUT_MS / 1000} s")
+                        runCatching { sock.close() }
+                    }
+                }
                 try {
                     sock.connect()
+                    if (!connecting.compareAndSet(true, false)) {
+                        ending = LinkError.TIMEOUT
+                        return@coroutineScope
+                    }
                 } catch (e: IOException) {
                     note("Couldn't open the link: ${e.message}")
-                    ending = LinkError.CANT_REACH
+                    ending = if (connecting.getAndSet(false)) LinkError.CANT_REACH else LinkError.TIMEOUT
                     return@coroutineScope
+                } finally {
+                    connectWatchdog.cancel()
                 }
                 note("Link open, logging in")
                 _state.value = LinkState.LoggingIn(Stage.IDLE)
@@ -409,6 +425,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     private companion object {
         val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+        const val CONNECT_TIMEOUT_MS = 20_000L
         const val HANDSHAKE_TIMEOUT_MS = 20_000L
         const val UPLOAD_WINDOW = 16
         const val UPLOAD_STALL_MS = 40_000L

@@ -29,6 +29,10 @@ O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas fi
 - Revogue a permissão durante um teste e conceda novamente. Confira que a falha não avança o último horário bem-sucedido e que os dados pendentes podem ser enviados.
 - Meça a autonomia e verifique a cobertura das métricas com monitoramento intenso no seu firmware.
 
+### Se a pulseira desconectar com frequência
+
+Faça dois testes com o Mi Fitness parado, primeiro com o Health-Traxk em Hoje e depois com a tela bloqueada. Observe se a conexão volta sozinha, se o último horário de sincronização é preservado e se a queda coincide com um treino, a tela bloqueada ou a distância. Se persistir, os registros de **Configurações → Diagnóstico e desenvolvedor** permitem localizar o ponto da queda. Compartilhe apenas o trecho da conexão e evite incluir a chave ou o ZIP do Mi Fitness.
+
 ## Créditos
 
 Baseado no OpenMemeBand, sob licença MIT, no commit `84c1ec429bb6f1fe155006b85915438c65a2af3b`. O código reutilizado inclui protocolo Bluetooth, parsers, armazenamento local, interface Android e a integração original de exportação. [Projeto original](https://github.com/TouchTechClub/openmemeband/tree/84c1ec429bb6f1fe155006b85915438c65a2af3b)

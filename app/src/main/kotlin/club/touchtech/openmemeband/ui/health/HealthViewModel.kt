@@ -110,6 +110,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         if (!next.isAfter(LocalDate.now())) _day.value = next
     }
 
+    fun syncNow() {
+        hub.syncer.sync(background = false)
+    }
+
     fun syncIfStale() {
         hub.syncIfStale()
     }

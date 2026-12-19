@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -27,6 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class BandManager(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val nudges = Channel<Unit>(Channel.CONFLATED)
+    private val connectionOwner = Mutex()
 
     val settings = BandSettingsRepository(context)
     val connection = BandConnection(context) { DateFormat.is24HourFormat(context) }
@@ -84,14 +87,15 @@ class BandManager(private val context: Context) {
     }
 
     /** Runs until the background connection is turned off or the band/key are removed. */
-    suspend fun runUntilStopped() {
+    suspend fun runUntilStopped() = connectionOwner.withLock {
         try {
             // A new target cancels the attempt in progress; "off" (null) cancels it and ends the loop.
             targets().collectLatest { target -> if (target == null) throw Stop else connectLoop(target) }
         } catch (_: Stop) {
             // Turned off, or band/key removed.
+        } finally {
+            connection.showStopped()
         }
-        connection.showStopped()
     }
 
     private object Stop : Exception() {

@@ -35,6 +35,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -50,7 +51,7 @@ const val SPO2_LOW = 93
 /** The health tiles under the goal card, for a column spaced like the tab's list. */
 @Composable
 fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, connected: Boolean, vm: TodayViewModel) {
-    StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
+    SectionTitle(stringResource(R.string.traxk_health_overview))
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         HeartTile(d, if (isToday) live?.heartRate else null, isToday, connected, Modifier.weight(1f))
         SleepTile(extras?.night, extras?.nightScore, Modifier.weight(1f))
@@ -59,6 +60,8 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
         StressTile(d, Modifier.weight(1f))
         Spo2Tile(d, Modifier.weight(1f))
     }
+    SectionTitle(stringResource(R.string.traxk_activity_overview))
+    StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
 }
 
 /**

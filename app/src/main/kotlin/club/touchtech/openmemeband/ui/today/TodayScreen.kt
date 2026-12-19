@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,8 +56,11 @@ import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
+import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
@@ -97,7 +101,6 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val settings by vm.settings.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     WarmNeighbourDays(health, vm, day)
-    LaunchedEffect(connected) { if (connected) health.syncIfStale() }
     val today = LocalDate.now()
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -107,9 +110,17 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             Column {
                 TabHeader(
                     title = dayTitle(day),
-                    subtitle = syncLine(sync, connected),
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
+                Spacer14()
+                if (connected) {
+                    TodaySyncCard(sync, onSync = health::syncNow)
+                } else {
+                    ConnectionBanner()
+                    if (sync.lastSyncMillis != null) {
+                        Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    }
+                }
                 if (healthConnectEnabled) {
                     val connectStatus = when {
                         healthConnect.running -> stringResource(R.string.traxk_hc_syncing)
@@ -120,7 +131,9 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                             java.text.DateFormat.getDateTimeInstance().format(java.util.Date(requireNotNull(healthConnect.lastExportMillis))),
                         )
                     }
-                    Text(connectStatus, style = Omb.text.meta, color = Omb.colors.textSecondary)
+                    TextButton(onClick = { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) }) {
+                        Text(connectStatus, style = Omb.text.rowSub)
+                    }
                     externalWeight?.let { weight ->
                         Text(
                             stringResource(
@@ -136,7 +149,6 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 }
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
-                ConnectionBanner(Modifier.padding(top = 14.dp))
             }
         }
         item(key = "days") {
@@ -155,19 +167,42 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                     val inputs = if (isToday) stored.withLive(dayLive) else stored
                     val progress = inputs.progress(settings.dailyGoals)
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                         when {
                             d == null -> Unit
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
                             else -> HealthTiles(d, dayExtras, dayLive, isToday, connected, vm)
                         }
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
+                        SectionTitle(stringResource(R.string.traxk_daily_goals))
+                        GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                     }
                 }
             }
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+}
+
+@Composable
+private fun TodaySyncCard(sync: ActivitySyncer.Status, onSync: () -> Unit) {
+    val c = Omb.colors
+    Row(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+            Text(stringResource(R.string.traxk_band_connected), style = Omb.text.rowTitle, color = c.text)
+            Text(
+                if (sync.interrupted && !sync.running) stringResource(R.string.traxk_sync_interrupted)
+                else syncLine(sync, true),
+                style = Omb.text.rowSub,
+                color = if (sync.interrupted && !sync.running) c.error else c.textSecondary,
+            )
+        }
+        TextButton(onClick = onSync, enabled = !sync.running) {
+            Text(stringResource(R.string.traxk_sync_now))
+        }
+    }
 }
 
 /** Lets the pager run to the screen edges past the list's [gutter], so pages slide in from the edge. */

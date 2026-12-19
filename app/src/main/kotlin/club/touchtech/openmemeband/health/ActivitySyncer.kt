@@ -43,10 +43,17 @@ class ActivitySyncer(
         val total: Int = 0,
         val lastSyncMillis: Long? = null,
         val lastResult: String? = null,
+        val interrupted: Boolean = false,
     )
 
     private val prefs = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
-    private val _status = MutableStateFlow(Status(lastSyncMillis = prefs.getLong("last", 0L).takeIf { it > 0 }, lastResult = prefs.getString("result", null)))
+    private val _status = MutableStateFlow(
+        Status(
+            lastSyncMillis = prefs.getLong("last_success", 0L).takeIf { it > 0 },
+            lastResult = prefs.getString("result", null),
+            interrupted = prefs.getBoolean("interrupted", false),
+        ),
+    )
     val status: StateFlow<Status> = _status.asStateFlow()
 
     private val inbox = Channel<Any>(Channel.UNLIMITED)
@@ -162,15 +169,18 @@ class ActivitySyncer(
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0) }
         var stored = 0
         var notified = false
-        var result = "Nothing new"
+        var complete = false
+        var result = "Interrupted"
         try {
             val ids = LinkedHashSet<ActivityFileId>()
+            var missingList = false
             for (today in listOf(true, false)) {
                 val sent = connection.send(if (today) ActivitySync.todayIds(background) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
                 if (!sent) return
                 val list = awaitList(today)
                 if (list == null) {
                     LogBook.w("Activity: no ${if (today) "today" else "earlier"} list from the band")
+                    missingList = true
                     continue
                 }
                 LogBook.i("Activity: ${if (today) "today" else "earlier"} list: ${list.size} files ${list.joinToString { "${it.kind.label} v${it.version}" }}")
@@ -178,22 +188,34 @@ class ActivitySyncer(
             }
             val queue = ids.sortedWith(FETCH_ORDER)
             _status.update { it.copy(step = "Fetching", total = queue.size) }
+            var missingFile = false
             for ((i, id) in queue.withIndex()) {
-                stored += fetch(id)
+                val fetched = fetch(id)
+                stored += fetched.stored
+                missingFile = missingFile || !fetched.received
                 _status.update { it.copy(done = i + 1) }
             }
             if (stored > 0) store.notifyChanged()
             notified = true
-            result = if (queue.isEmpty()) "Nothing new" else "$stored of ${queue.size} files"
+            complete = !missingList && !missingFile
+            result = if (!complete) "Incomplete: $stored of ${queue.size} files"
+            else if (queue.isEmpty()) "Nothing new" else "$stored of ${queue.size} files"
             LogBook.i("Activity: sync done, $result")
-            runCatching { afterSync(stored) }.onFailure { LogBook.w("After-sync step failed", it) }
         } finally {
             // Cut short (the link dropped, or an error): what was stored before that still has to show.
             if (!notified && stored > 0) store.notifyChanged()
             val now = System.currentTimeMillis()
-            prefs.edit().putLong("last", now).putString("result", result).apply()
-            _status.update { it.copy(running = false, step = null, lastSyncMillis = now, lastResult = result) }
+            prefs.edit {
+                if (complete) putLong("last_success", now)
+                putString("result", result)
+                putBoolean("interrupted", !complete)
+            }
+            _status.update {
+                it.copy(running = false, step = null, lastSyncMillis = if (complete) now else it.lastSyncMillis,
+                    lastResult = result, interrupted = !complete)
+            }
         }
+        afterSync(stored)
     }
 
     private suspend fun awaitList(today: Boolean): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
@@ -202,7 +224,7 @@ class ActivitySyncer(
             val e = inbox.receive()
             if (e is Incoming.ActivityFileIds && e.today == today) {
                 if (e.ids == null) LogBook.w("Activity: malformed file list")
-                ids = e.ids.orEmpty()
+                ids = e.ids ?: return@withTimeoutOrNull null
             }
         }
         ids
@@ -222,8 +244,10 @@ class ActivitySyncer(
      * band sends that we didn't ask for (seen: a fresh details file right after acking the old one) are
      * kept too, and the wait goes on. Returns how many files were stored.
      */
-    private suspend fun fetch(id: ActivityFileId): Int {
-        if (!connection.send(ActivitySync.request(listOf(id)), "request ${id.kind.label}")) return 0
+    private data class FetchResult(val stored: Int, val received: Boolean)
+
+    private suspend fun fetch(id: ActivityFileId): FetchResult {
+        if (!connection.send(ActivitySync.request(listOf(id)), "request ${id.kind.label}")) return FetchResult(0, false)
         var kept = 0
         while (true) {
             val e = withTimeoutOrNull(FILE_TIMEOUT_MS) { inbox.receive() }
@@ -231,7 +255,7 @@ class ActivitySyncer(
                 null -> {
                     filesTimedOut++
                     LogBook.w("Activity: ${id.kind.label} v${id.version} timed out")
-                    return kept
+                    return FetchResult(kept, false)
                 }
                 is BandEvent.ActivityFileReceived -> {
                     val file = e.file
@@ -239,13 +263,13 @@ class ActivitySyncer(
                     if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
                     keep(file)
                     kept++
-                    if (file.id == id) return kept
+                    if (file.id == id) return FetchResult(kept, true)
                     LogBook.w("Activity: asked for ${id.key()}, got ${file.id.key()}; still waiting")
                 }
                 is BandEvent.ActivityFileError -> {
                     filesBad++
                     LogBook.w("Activity: ${id.kind.label} dropped: ${e.reason}")
-                    return kept
+                    return FetchResult(kept, false)
                 }
                 else -> Unit // chunk progress resets the timeout; stray lists are ignored
             }
