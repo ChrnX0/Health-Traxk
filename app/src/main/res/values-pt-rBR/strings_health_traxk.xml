@@ -165,6 +165,8 @@
     <string name="traxk_readings_source_import">Importação do Mi Fitness</string>
     <string name="traxk_readings_source_unknown">Origem indisponível</string>
     <string name="traxk_sleep_source_band">Origem: registro da pulseira. Os estágios são estimados pela Band.</string>
+    <string name="traxk_sleep_reading_source">Leituras: arquivo contínuo da pulseira, tipo %1$d, versão %2$d.</string>
+    <string name="traxk_sleep_evidence_missing">%1$s: sem leituras disponíveis para esta noite.</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>

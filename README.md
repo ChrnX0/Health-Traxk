@@ -10,7 +10,7 @@ Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincron
 
 Em **Hoje → Sono**, o app compara a duração e o horário de início com as noites anteriores de até 14 dias. A referência usa pelo menos três noites válidas e é recalculada com o histórico sincronizado. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API.
 
-Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes.
+Na linha do tempo, os estágios e as amostras com horário usam o mesmo eixo. Quando estão em arquivos diferentes da Band, o app procura as leituras no período da sessão e identifica a origem de cada série. Para cada métrica, seleciona o arquivo com maior cobertura, sem juntar arquivos sobrepostos. A tela mostra lacunas e informa quando não há leituras; as janelas de VFC aparecem quando há intervalos do pulso suficientes. Sessões importadas do Mi Fitness continuam identificadas como importação.
 
 Use a comparação por período para consultar até quatro janelas anteriores e exportar um PDF da noite, da semana ou do mês selecionado. No diário, use etiquetas para registrar hábitos e marque noites atípicas para excluí-las das comparações e da referência de sono.
 

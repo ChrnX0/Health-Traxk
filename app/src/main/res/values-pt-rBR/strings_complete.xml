@@ -803,7 +803,7 @@
         <item quantity="one">%1$d cochilo · %2$s</item>
         <item quantity="other">%1$d cochilos · %2$s</item>
     </plurals>
-    <string name="sleep_no_beats_sub">O registro da pulseira chegou sem intervalos entre batimentos.</string>
+    <string name="sleep_no_beats_sub">O arquivo consultado não contém intervalos entre batimentos para esta noite.</string>
     <string name="sleep_no_stages">O registro deste sono chegou sem dados de estágio.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">

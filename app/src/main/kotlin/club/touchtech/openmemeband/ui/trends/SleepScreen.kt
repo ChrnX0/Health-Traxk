@@ -75,6 +75,7 @@ import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
+import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
@@ -234,7 +235,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     }
                     item(key = "stages") { StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings) }
                     loaded?.let { details ->
-                        item(key = "evidence") { SleepEvidenceCard(details.main, details.readings) }
+                        item(key = "evidence") { SleepEvidenceCard(details.main, details.readings, details.readingSources) }
                     }
                     item(key = "stageTiles") { StageTiles(mainNight) }
                     val s = mainNight.session
@@ -815,7 +816,7 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
 private data class StageSpan(val start: Long, val end: Long, val stage: SleepStage?)
 
 @Composable
-private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?) {
+private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sources: SourcedSleepReadings?) {
     val s = night.session
     val evidence = remember(night.stages, s.start, s.end, readings) {
         SleepEvidence.of(s.start, s.end, night.stages.map { SleepSegment(it.start, it.end, it.stage) }, readings)
@@ -835,13 +836,21 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?) {
             style = Omb.text.rowSub, color = c.textSecondary)
         Text(stringResource(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed),
             style = Omb.text.rowSub, color = c.textSecondary)
-        listOf(R.string.traxk_sleep_hr_series to evidence.heartRate, R.string.traxk_sleep_oxygen_series to evidence.oxygen)
-            .forEach { (label, coverage) ->
+        listOf(Triple(R.string.traxk_sleep_hr_series, evidence.heartRate, sources?.heartRate),
+            Triple(R.string.traxk_sleep_oxygen_series, evidence.oxygen, sources?.oxygen))
+            .forEach { (label, coverage, source) ->
                 if (coverage != null) {
                     Text(
                         stringResource(R.string.traxk_sleep_evidence_samples, stringResource(label), coverage.count, coverage.percent),
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
+                    if (source != null) Text(
+                        stringResource(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version),
+                        style = Omb.text.rowSub, color = c.textSecondary,
+                    )
+                } else {
+                    Text(stringResource(R.string.traxk_sleep_evidence_missing, stringResource(label)),
+                        style = Omb.text.rowSub, color = c.textSecondary)
                 }
             }
         if (distribution.isNotEmpty()) {

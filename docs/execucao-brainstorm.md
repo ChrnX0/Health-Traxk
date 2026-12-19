@@ -22,8 +22,8 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário. A apresentação da origem, unidade e intervalo ainda precisa ser padronizada. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
-| 019 · Linha do tempo da noite | Em código | Estágios, amostras de frequência cardíaca e SpO₂ e janelas de VFC compartilham o período da sessão quando disponíveis. |
-| 020 · Cobertura da noite | Em código | O detalhe mostra a fração da sessão com estágios e a cobertura das amostras, com a origem visível. |
+| 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
+| 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
 | 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
 | 022 · Ajuste de início e fim | Pendente | Adicionar anotação reversível de limites e tratar a relação com o que já foi exportado. |
 | 023 · Diário rápido | Parcial | O diário registra disposição ao acordar. Faltam campos independentes para qualidade e fatores do dia. |

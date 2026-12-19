@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -15,6 +16,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
+import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
@@ -55,6 +57,7 @@ data class LoadedSleepDay(
     val noBeats: Boolean = false,
     val readings: SleepReadings? = null,
     val hrvReadings: SleepReadingSeries? = null,
+    val readingSources: SourcedSleepReadings? = null,
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
@@ -153,14 +156,15 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
         val score = SleepScores.of(store, day.main, mainStages)
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
-        val source = store.sleepRawFile(day.main.start)
+        val readingFiles = if (day.main.imported) emptyList() else store.allDaySleepRawFiles()
+        val readingSources = store.sleepReadingSources(day.main, readingFiles)
+        val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
+        val source = readingFiles.firstOrNull { it.id == readingFileId } ?: store.sleepRawFile(day.main.start)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
             asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
             rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
-        val readings = source?.let { file ->
-            runCatching { SleepParsers.readings(file, day.main.start, day.main.end) }.getOrNull()
-        }
+        val readings = readingSources.readings
         val hrvReadings = rr?.let {
             val stages = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
             val windows = NightlyHrv.compute(it, day.main.start, day.main.end, stages).cleanWindows
@@ -170,7 +174,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
         }
-        LoadedSleepDay(day.date, mainNight, score, extras, noBeats, readings, hrvReadings).also {
+        LoadedSleepDay(day.date, mainNight, score, extras, noBeats, readings, hrvReadings, readingSources).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
         }
