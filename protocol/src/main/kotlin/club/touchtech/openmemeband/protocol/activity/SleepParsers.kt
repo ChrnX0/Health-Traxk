@@ -190,7 +190,7 @@ public object SleepParsers {
         var series: List<Series>? = null
         var packetsAt = -1
         for (k in candidates) {
-            val attempt = readSeries(p, seriesStart, validity, k, v) ?: continue
+            val attempt = readSeries(p, seriesStart, validity, k, v, bed) ?: continue
             series = attempt.first
             packetsAt = attempt.second
             if (k != base) notes += "all-day sleep v$v: series flags at bit $k"
@@ -212,10 +212,8 @@ public object SleepParsers {
         val finished = d.finished
         val bed = d.bed
         val wake = d.wake
-        val hr = series?.firstOrNull { it.kind == 0 }?.values?.filter { it in 25..230 }
-        val spo2 = series?.firstOrNull { it.kind == 1 }?.values?.filter { it in 50..100 }
-        val avgHr = hr?.takeIf { it.isNotEmpty() }?.average()?.toInt()
-        val avgSpo2 = spo2?.takeIf { it.isNotEmpty() }?.average()?.toInt()
+        val hr = series?.firstOrNull { it.kind == 0 }
+        val spo2 = series?.firstOrNull { it.kind == 1 }
 
         val sessions = ArrayList<SleepSession>()
         val all = d.packets
@@ -249,12 +247,16 @@ public object SleepParsers {
                     start, end, file.id.zoneOffsetSeconds, SUB_ALL_DAY, nap, merged,
                     deepMin = merged.minutesOf(SleepStage.DEEP), lightMin = merged.minutesOf(SleepStage.LIGHT),
                     remMin = merged.minutesOf(SleepStage.REM), awakeMin = merged.minutesOf(SleepStage.AWAKE),
-                    avgHr = avgHr, avgSpo2 = avgSpo2,
+                    avgHr = hr?.average(start, end, 25..230),
+                    avgSpo2 = spo2?.average(start, end, 50..100),
                 )
             }
         }
         if (sessions.isEmpty() && finished == 1 && bed > 0 && wake > bed && wake - bed < 20 * 3600) {
-            sessions += SleepSession(bed, wake, file.id.zoneOffsetSeconds, SUB_ALL_DAY, nap = false, segments = emptyList(), avgHr = avgHr, avgSpo2 = avgSpo2)
+            sessions += SleepSession(
+                bed, wake, file.id.zoneOffsetSeconds, SUB_ALL_DAY, nap = false, segments = emptyList(),
+                avgHr = hr?.average(bed, wake, 25..230), avgSpo2 = spo2?.average(bed, wake, 50..100),
+            )
         }
         return Parsed(sessions, notes, census(v, all))
     }
@@ -321,10 +323,24 @@ public object SleepParsers {
 
     private fun List<SleepSegment>.minutesOf(stage: SleepStage) = filter { it.stage == stage }.sumOf { (it.end - it.start).toInt() } / 60
 
-    private class Series(val kind: Int, val values: List<Int>)
+    private class Series(val kind: Int, val firstSample: Long, val interval: Int, val values: List<Int>) {
+        fun average(start: Long, end: Long, valid: IntRange): Int? {
+            if (firstSample <= 0) return null
+            var total = 0
+            var count = 0
+            values.forEachIndexed { index, value ->
+                val time = firstSample + index.toLong() * interval
+                if (time >= start && time < end && value in valid) {
+                    total += value
+                    count++
+                }
+            }
+            return if (count == 0) null else total / count
+        }
+    }
 
     /** Reads the HR, SpO2 and snore series for flags starting at [bit]; null if the bytes don't line up. */
-    private fun readSeries(p: ByteArray, at: Int, validity: ByteArray, bit: Int, v: Int): Pair<List<Series>, Int>? {
+    private fun readSeries(p: ByteArray, at: Int, validity: ByteArray, bit: Int, v: Int, bed: Long): Pair<List<Series>, Int>? {
         if (bit + 2 >= validity.size * 8) return null
         val kinds = listOf(0, 1) + if (v >= 3) listOf(2) else emptyList()
         val r = Reader(p, at)
@@ -334,12 +350,12 @@ public object SleepParsers {
                 if (!bit(validity, bit + k)) continue
                 val interval = r.u16()
                 val count = r.u16()
-                if (v >= 2) r.u32()
+                val firstSample = if (v >= 2) r.u32() else bed
                 if (interval !in 1..3600 || count > 20_000) return null
                 val size = if (k == 2) 4 else 1
                 if (count * size > r.remaining) return null
                 val values = if (size == 1) List(count) { r.u8() } else List(count) { r.skip(4); 0 }
-                out += Series(k, values)
+                out += Series(k, firstSample, interval, values)
             }
         } catch (_: IndexOutOfBoundsException) {
             return null

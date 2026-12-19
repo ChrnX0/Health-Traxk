@@ -166,8 +166,28 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
 
     /** Raw all-day sleep files (the ones with RR intervals), oldest first. */
     fun allDaySleepRawFiles(): List<ActivityFile> =
-        readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype = 8 ORDER BY ts", null)
+        readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
             .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
+    /** Repairs readings only on the sessions that still come from the same raw file revision. */
+    internal fun correctSleepReadings(
+        file: ActivityFile,
+        sessions: List<club.touchtech.openmemeband.protocol.activity.SleepSession>,
+    ) = tx { db ->
+        val key = file.id.key()
+        val current = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use {
+            it.moveToFirst() && it.getBlob(0).contentEquals(file.raw)
+        }
+        if (!current) return@tx
+        for (session in sessions) {
+            val values = ContentValues().apply {
+                putOrNull("avg_hr", session.avgHr)
+                putOrNull("avg_spo2", session.avgSpo2)
+            }
+            db.update("sleep", values, "file = ? AND start = ? AND end_ts = ?",
+                arrayOf(key, session.start.toString(), session.end.toString()))
+        }
+    }
 
     /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
     fun trainingRawFiles(): List<Pair<ActivityFile, Long>> =

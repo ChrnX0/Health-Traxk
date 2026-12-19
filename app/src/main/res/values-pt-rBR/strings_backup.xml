@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Criar backup</string>
+    <string name="backup_sub">Salve os dados de saúde, os códigos QR e as configurações. O ZIP está sem senha. Escolha um destino privado.</string>
+    <string name="backup_saving">Salvando…</string>
+    <plurals name="backup_saved">
+        <item quantity="one">Backup salvo (%d arquivo)</item>
+        <item quantity="other">Backup salvo (%d arquivos)</item>
+    </plurals>
+    <string name="backup_failed">Não foi possível salvar o backup.</string>
+    <string name="restore_title">Restaurar backup</string>
+    <string name="restore_sub">Substitua os dados deste app por uma cópia salva.</string>
+    <string name="restore_reading">Lendo o backup…</string>
+    <string name="restore_not_a_backup">Este arquivo não é um backup compatível com o Health-Traxk.</string>
+    <string name="restore_too_new">Este backup é de uma versão mais recente. Atualize o app antes de restaurar.</string>
+    <string name="restore_confirm_title">Restaurar este backup?</string>
+    <string name="restore_confirm_from">Criado em %1$s na versão %2$s.</string>
+    <string name="restore_confirm_body">Os dados de saúde, os códigos QR, os dados de ciclo e as configurações serão substituídos. O app vai reiniciar. Depois, configure novamente a pulseira com a chave de autenticação.</string>
+    <string name="restore_confirm_button">Restaurar e reiniciar</string>
+</resources>

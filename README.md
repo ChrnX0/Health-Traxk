@@ -14,6 +14,14 @@ Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequê
 
 Em **Perguntar sobre esta noite**, selecione Claude, Gemini ou Grok, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
 
+## Sincronização e conta Google
+
+- **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. Depois da autorização, o envio dos registros ocorre com a sincronização da pulseira. O Health-Traxk não precisa da senha da conta Google.
+- **Cópia na nuvem.** Abra **Configurações → Dados → Opções de backup do Android**. Se o sistema mostrar exportação agendada na Conexão Saúde, configure a frequência e escolha o destino que o seletor oferecer. Disponibilidade e destinos variam conforme o Android e o provedor.
+- **Cópia completa do app.** Use **Criar backup** e escolha o Drive se estiver disponível no seletor. Essa cópia manual inclui o banco local e configurações que não são exportadas à Conexão Saúde. O ZIP contém dados de saúde sem senha. Escolha uma conta e uma pasta privadas.
+
+O login Google e o backup direto do app no Drive ainda não estão implementados. [Como gerenciar os dados da Conexão Saúde](https://support.google.com/android/answer/12990553?hl=pt-BR)
+
 ## Testar no celular
 
 1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.

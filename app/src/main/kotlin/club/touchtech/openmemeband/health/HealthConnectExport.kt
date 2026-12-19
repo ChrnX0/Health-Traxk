@@ -19,6 +19,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
+import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.records.metadata.Device
@@ -90,9 +91,21 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     private fun client() = HealthConnectClient.getOrCreate(context)
 
     suspend fun granted(): Set<String> = if (availability() == Availability.AVAILABLE) {
-        runCatching { client().permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+        try {
+            client().permissionController.getGrantedPermissions()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            emptySet()
+        }
     } else {
         emptySet()
+    }
+
+    /** Also checked after a user comes back from system settings with new write grants. */
+    suspend fun hasNewWritePermissions(): Boolean {
+        val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
+        return granted().any { it in WRITE_PERMISSIONS && it !in previous }
     }
 
     /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
@@ -100,13 +113,14 @@ class HealthConnectExport(private val context: Context, private val store: Healt
 
     private suspend fun exportRecent(full: Boolean): String {
         if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
-        val granted = granted()
-        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
+        val writes = granted().intersect(WRITE_PERMISSIONS)
+        if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
         val last = prefs.getLong("last", 0L) / 1000
-        val from = if (full || last == 0L) now - FIRST_EXPORT_DAYS * 86_400 else last - 86_400
-        return finishExport(now * 1000) { describe(write(granted, from, now + 3600)) }
+        val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
+        val from = HealthExportWindow.from(now, last, writes, previous, includeRecentHistory = full)
+        return finishExport(now * 1000, writes) { describe(write(writes, from, now + 3600)) }
     }
 
     /**
@@ -118,17 +132,17 @@ class HealthConnectExport(private val context: Context, private val store: Healt
 
     private suspend fun exportHistory(): String {
         if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
-        val granted = granted()
-        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
+        val writes = granted().intersect(WRITE_PERMISSIONS)
+        if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
-        return finishExport(now * 1000) {
+        return finishExport(now * 1000, writes) {
             val total = linkedMapOf<String, Int>()
             val earliest = store.earliest() ?: now
             var from = earliest - Math.floorMod(earliest, 3600L)
             while (from < now + 3600) {
                 val to = from + WINDOW
-                write(granted, from, to).forEach { (k, v) -> total[k] = (total[k] ?: 0) + v }
+                write(writes, from, to).forEach { (k, v) -> total[k] = (total[k] ?: 0) + v }
                 from = to
             }
             describe(total)
@@ -140,10 +154,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         return message
     }
 
-    private suspend fun finishExport(watermark: Long, write: suspend () -> String): String {
+    private suspend fun finishExport(watermark: Long, writes: Set<String>, write: suspend () -> String): String {
         try {
             val result = write()
-            prefs.edit().putLong("last", watermark).putString("result", result).apply()
+            prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes).apply()
             _status.value = Status(watermark, result)
             return result
         } catch (error: CancellationException) {
@@ -308,7 +322,6 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     companion object {
         private const val BUCKET = 900L
         private const val CHUNK = 1000
-        private const val FIRST_EXPORT_DAYS = 30L
         private const val WINDOW = 14 * 86_400L
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
 

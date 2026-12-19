@@ -65,9 +65,10 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
         try {
             if (!healthConnect.enabled) return
             val generation = syncPreferences.getLong("generation", 0L)
-            if (generation == syncPreferences.getLong("exported", 0L)) return
             val now = android.os.SystemClock.elapsedRealtime()
             if (lastExportAttempt != 0L && now - lastExportAttempt < EXPORT_GAP_MS) return
+            val hasPending = generation != syncPreferences.getLong("exported", 0L)
+            if (!hasPending && !healthConnect.hasNewWritePermissions()) return
             lastExportAttempt = now
             val result = healthConnect.export()
             if (result == "Nothing to export" || result.startsWith("Exported ")) {

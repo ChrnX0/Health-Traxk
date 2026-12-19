@@ -213,6 +213,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
 @Composable
 internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
+    val context = LocalContext.current
     val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
     val importState by health.importState.collectAsStateWithLifecycle()
     PushedScreen(stringResource(R.string.settings_data_hub_title), onBack = { navigator.back() }) {
@@ -228,6 +229,26 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             }
         }
         settingsSection(R.string.settings_data_section_backup) {
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_google_data),
+                    stringResource(R.string.traxk_google_data_sub),
+                    icon = R.drawable.ic_history,
+                    iconContainer = Omb.colors.primaryContainer,
+                    iconContent = Omb.colors.onPrimaryContainer,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) }
+            }
+            if (health.healthConnectAvailability() == HealthConnectExport.Availability.AVAILABLE) {
+                row {
+                    SettingsNavRow(
+                        stringResource(R.string.traxk_google_system),
+                        stringResource(R.string.traxk_google_system_sub),
+                        icon = R.drawable.ic_open_in_new,
+                        iconContainer = Omb.colors.surfaceContainer,
+                        iconContent = Omb.colors.text,
+                    ) { context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
+                }
+            }
             row { BackupRow() }
             row { RestoreRow() }
         }

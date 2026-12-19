@@ -146,19 +146,25 @@ class ActivitySyncer(
      * Version 2 runs it again so overlapping sessions keep the most complete night.
      */
     fun hrvBackfillOnce() = scope.launch(Dispatchers.IO) {
-        if (prefs.getInt("hrv_backfill", 0) >= HRV_BACKFILL) return@launch
+        val needsHrv = prefs.getInt("hrv_backfill", 0) < HRV_BACKFILL
+        val needsSleepReadings = !prefs.getBoolean("sleep_readings_by_session", false)
+        if (!needsHrv && !needsSleepReadings) return@launch
         var files = 0
         var nights = 0
         val result = runCatching {
             store.allDaySleepRawFiles().forEach { file ->
                 val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: return@forEach
                 files++
-                nights += SleepIngest.hrv(store, file, sessions)
+                if (needsHrv) nights += SleepIngest.hrv(store, file, sessions)
+                if (needsSleepReadings) store.correctSleepReadings(file, sessions)
             }
         }
         result.onFailure { LogBook.w("Activity: HRV backfill failed", it) }
         if (result.isSuccess) {
-            prefs.edit { putInt("hrv_backfill", HRV_BACKFILL) }
+            prefs.edit {
+                if (needsHrv) putInt("hrv_backfill", HRV_BACKFILL)
+                if (needsSleepReadings) putBoolean("sleep_readings_by_session", true)
+            }
             LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights")
             store.notifyChanged()
         }

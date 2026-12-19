@@ -56,7 +56,7 @@ internal fun BackupRow() {
         iconContainer = Omb.colors.mintContainer,
         iconContent = Omb.colors.onMintContainer,
         enabled = !busy,
-    ) { create.launch("openmemeband-backup-${LocalDate.now()}.zip") }
+    ) { create.launch("health-traxk-backup-${LocalDate.now()}.zip") }
 }
 
 /** Settings → Data: pick a backup, see what's in it, then restart into it. */

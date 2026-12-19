@@ -89,6 +89,34 @@ class SleepWorkoutParsersTest {
     }
 
     @Test
+    fun `all-day sleep attributes readings to each session by time`() {
+        val start = 1795212600L
+        val body = java.io.ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            fun packet(time: Long) {
+                write(hex("FB FA FC FF 11"))
+                le(time, 8); write(0); write(0x11); write(0); write(2)
+                write(hex("10 02")) // 2 minutes of light sleep
+            }
+            write(0xFF); write(0xC0) // v5 flags, HR and SpO₂ present
+            write(1); le(start, 4); le(start + 300, 4); write(80)
+            write(ByteArray(17))
+            le(60, 2); le(6, 2); le(start, 4)
+            write(byteArrayOf(60, 64, 95, 72, 0, 110))
+            le(60, 2); le(6, 2); le(start, 4)
+            write(byteArrayOf(98, 96, 80, 92, 94, 70))
+            packet(start)
+            packet(start + 180)
+        }.toByteArray()
+        val raw = hex("38 C5 00 6B 04 05 20 00") + body
+        val crc = java.util.zip.CRC32().apply { update(raw) }.value
+        val packet = ActivityFile.parse(raw + ByteArray(4) { (crc shr (8 * it)).toByte() })
+        val sessions = SleepParsers.parse(packet)!!.value
+        assertEquals(listOf(62, 72), sessions.map { it.avgHr })
+        assertEquals(listOf(97, 93), sessions.map { it.avgSpo2 })
+    }
+
+    @Test
     fun `workout summary worked example`() {
         val file = ActivityFile.parse(cycling)
         assertTrue(file.crcOk)

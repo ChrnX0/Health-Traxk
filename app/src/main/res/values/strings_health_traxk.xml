@@ -1,4 +1,8 @@
 <resources>
+    <string name="traxk_google_data">Automatic Health Connect sync</string>
+    <string name="traxk_google_data_sub">Send approved metrics to Health Connect on this phone.</string>
+    <string name="traxk_google_system">Android backup options</string>
+    <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination.</string>
     <string name="traxk_personal_patterns">Your patterns</string>
     <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than your recent median. If short nights repeat, check whether you can make more time for sleep.</string>
     <string name="traxk_pattern_rest_high">Your resting heart rate is above your recent pattern. Compare a few days and note changes in sleep, activity or routine.</string>
