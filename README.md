@@ -1,6 +1,6 @@
 # Health-Traxk
 
-**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
+**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Brainstorm com 108 ideias](docs/brainstorm.md) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
 
 App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. A configuração, a tela Hoje e as rotas principais já têm tradução. Telas secundárias ainda podem exibir textos em inglês.
 
@@ -16,7 +16,7 @@ Em **Perguntar sobre esta noite**, selecione Claude, Gemini ou Grok, informe uma
 
 ## Sincronização e conta Google
 
-- **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. Depois da autorização, o envio dos registros ocorre com a sincronização da pulseira. O Health-Traxk não precisa da senha da conta Google.
+- **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. O Android pode publicar os dados já salvos mesmo com a interface fechada ou com a Band fora de alcance. Há uma tentativa ao salvar novos dados e uma checagem periódica, que o Android pode adiar conforme as condições do aparelho. Para continuar coletando da pulseira com a tela bloqueada, mantenha a conexão em segundo plano ativada.
 - **Cópia na nuvem.** Abra **Configurações → Dados → Opções de backup do Android**. Se o sistema mostrar exportação agendada na Conexão Saúde, configure a frequência e escolha o destino que o seletor oferecer. Disponibilidade e destinos variam conforme o Android e o provedor.
 - **Cópia completa do app.** Use **Criar backup** e escolha o Drive se estiver disponível no seletor. Essa cópia manual inclui o banco local e configurações que não são exportadas à Conexão Saúde. O ZIP contém dados de saúde sem senha. Escolha uma conta e uma pasta privadas.
 
@@ -45,6 +45,7 @@ O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas fi
 - Sem o app aberto, saia do alcance e volte. Confira a retomada da sincronização e os horários na tela Hoje.
 - Sincronize uma noite de sono e um treino duas vezes. Confira que as sessões e amostras não duplicaram.
 - Revogue a permissão durante um teste e conceda novamente. Confira que a falha não avança o último horário bem-sucedido e que os dados pendentes podem ser enviados.
+- Com dados recém-coletados, saia da interface ou reinicie o celular. Confira se o Android publica os dados salvos depois que agendar a tarefa com a permissão ativa.
 - Meça a autonomia e verifique a cobertura das métricas com monitoramento intenso no seu firmware.
 
 ### Se a pulseira desconectar com frequência

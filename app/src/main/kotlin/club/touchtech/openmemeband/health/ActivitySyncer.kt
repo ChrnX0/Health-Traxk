@@ -34,7 +34,6 @@ class ActivitySyncer(
     private val connection: BandConnection,
     private val scope: CoroutineScope,
     private val store: HealthStore,
-    private val afterSync: suspend (filesStored: Int) -> Unit,
 ) {
     data class Status(
         val running: Boolean = false,
@@ -221,7 +220,6 @@ class ActivitySyncer(
                     lastResult = result, interrupted = !complete)
             }
         }
-        afterSync(stored)
     }
 
     private suspend fun awaitList(today: Boolean): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {

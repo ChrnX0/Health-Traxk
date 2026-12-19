@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class HealthConnectExport(private val context: Context, private val store: HealthStore) {
     enum class Availability { AVAILABLE, NEEDS_UPDATE, UNAVAILABLE }
     enum class Issue { PROVIDER_UNAVAILABLE, NO_WRITE_PERMISSION }
+    internal enum class AutomaticResult { EXPORTED, SKIPPED, RETRY }
 
     data class Status(
         val lastExportMillis: Long? = null,
@@ -102,18 +103,28 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         emptySet()
     }
 
-    /** Also checked after a user comes back from system settings with new write grants. */
-    suspend fun hasNewWritePermissions(): Boolean {
+    internal suspend fun exportAutomatically(hasPending: Boolean): AutomaticResult = exportLock.withLock {
+        if (!enabled) return@withLock AutomaticResult.SKIPPED
         val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
-        return granted().any { it in WRITE_PERMISSIONS && it !in previous }
+        val writes = granted().intersect(WRITE_PERMISSIONS)
+        if (!hasPending && _status.value.issue == null && writes.isNotEmpty() && previous.containsAll(writes)) {
+            return@withLock AutomaticResult.SKIPPED
+        }
+        val result = exportRecent(full = false, writes = writes)
+        when {
+            _status.value.issue != null -> AutomaticResult.SKIPPED
+            result.startsWith("Failed:") -> AutomaticResult.RETRY
+            else -> AutomaticResult.EXPORTED
+        }
     }
 
     /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
-    suspend fun export(full: Boolean = false): String = exportLock.withLock { exportRecent(full) }
+    suspend fun export(full: Boolean = false): String = exportLock.withLock {
+        exportRecent(full, granted().intersect(WRITE_PERMISSIONS))
+    }
 
-    private suspend fun exportRecent(full: Boolean): String {
+    private suspend fun exportRecent(full: Boolean, writes: Set<String>): String {
         if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
-        val writes = granted().intersect(WRITE_PERMISSIONS)
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000

@@ -12,23 +12,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
-class HealthHub(context: Context, private val connection: BandConnection, private val scope: CoroutineScope) {
+class HealthHub(private val context: Context, private val connection: BandConnection, private val scope: CoroutineScope) {
     val store = HealthStore.get(context)
     val healthConnect = HealthConnectExport(context, store)
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
     private val pendingExportLock = Mutex()
-    private var lastExportAttempt = 0L
-    val syncer = ActivitySyncer(context, connection, scope, store) { stored ->
-        if (stored > 0) {
-            val generation = syncPreferences.getLong("generation", 0L) + 1L
-            syncPreferences.edit().putLong("generation", generation).apply()
-        }
-        scope.launch { exportPending() }
-    }
+    val syncer = ActivitySyncer(context, connection, scope, store)
     val gps = PhoneGps(context, connection, scope, store) { syncer.sync(background = true) }
     val importer = MiFitnessImport(context, store, scope)
 
@@ -42,16 +37,18 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
     private var liveSync: Job? = null
 
     fun start() {
+        if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
+        scope.launch {
+            store.changes.filter { it != 0L }.collect {
+                val generation = syncPreferences.getLong("generation", 0L) + 1L
+                syncPreferences.edit().putLong("generation", generation).apply()
+                if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
+            }
+        }
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
         gps.start()
-        scope.launch {
-            while (true) {
-                exportPending()
-                delay(EXPORT_GAP_MS)
-            }
-        }
         scope.launch {
             while (true) {
                 delay(BACKGROUND_SYNC_MS)
@@ -60,23 +57,28 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
         }
     }
 
-    private suspend fun exportPending() {
-        if (!pendingExportLock.tryLock()) return
-        try {
-            if (!healthConnect.enabled) return
-            val generation = syncPreferences.getLong("generation", 0L)
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (lastExportAttempt != 0L && now - lastExportAttempt < EXPORT_GAP_MS) return
-            val hasPending = generation != syncPreferences.getLong("exported", 0L)
-            if (!hasPending && !healthConnect.hasNewWritePermissions()) return
-            lastExportAttempt = now
-            val result = healthConnect.export()
-            if (result == "Nothing to export" || result.startsWith("Exported ")) {
-                syncPreferences.edit().putLong("exported", generation).apply()
-            }
-        } finally {
-            pendingExportLock.unlock()
+    fun setAutomaticHealthConnect(enabled: Boolean) {
+        healthConnect.enabled = enabled
+        if (enabled) {
+            HealthConnectWorker.schedulePeriodic(context)
+            HealthConnectWorker.enqueue(context)
+        } else {
+            HealthConnectWorker.cancel(context)
         }
+    }
+
+    /** Returns false on a transient failure so the system can retry with backoff. */
+    internal suspend fun exportPending(): Boolean = pendingExportLock.withLock {
+        if (!healthConnect.enabled) return@withLock true
+        val generation = syncPreferences.getLong("generation", 0L)
+        val hasPending = generation != syncPreferences.getLong("exported", 0L)
+        when (healthConnect.exportAutomatically(hasPending)) {
+            HealthConnectExport.AutomaticResult.EXPORTED ->
+                syncPreferences.edit().putLong("exported", generation).apply()
+            HealthConnectExport.AutomaticResult.SKIPPED -> Unit
+            HealthConnectExport.AutomaticResult.RETRY -> return@withLock false
+        }
+        true
     }
 
     /** After login: let the connect-time burst (weather, settings, alarms) finish first. */
@@ -141,6 +143,5 @@ class HealthHub(context: Context, private val connection: BandConnection, privat
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
         const val LIVE_SYNC_MS = 5 * 60_000L
-        const val EXPORT_GAP_MS = 15 * 60_000L
     }
 }

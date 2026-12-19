@@ -129,9 +129,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val healthConnectEnabledFlow: StateFlow<Boolean> = _healthConnectEnabled.asStateFlow()
 
     fun setHealthConnect(on: Boolean) {
-        hub.healthConnect.enabled = on
+        hub.setAutomaticHealthConnect(on)
         _healthConnectEnabled.value = on
-        if (on) exportNow()
     }
 
     val healthConnectEnabled: Boolean get() = hub.healthConnect.enabled
