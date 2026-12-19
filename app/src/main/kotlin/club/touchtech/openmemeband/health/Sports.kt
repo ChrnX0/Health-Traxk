@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
+import androidx.annotation.StringRes
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import club.touchtech.openmemeband.R
 
 /**
  * Names, groups and export types for the band's workout kinds. The exact sport code (summary
@@ -24,6 +26,7 @@ object Sports {
         val distance: Boolean = false,
         /** Pace per km is a meaningful figure (foot sports). */
         val pace: Boolean = false,
+        @StringRes val nameRes: Int = R.string.workouts_live_workout,
     )
 
     private val OTHER = Sport("Workout", ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, "workout", "Other")

@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -148,18 +149,18 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     suspend fun latestExternalWeight() = hub.healthConnect.latestWeight()
 
     fun exportAllHistory() {
-        viewModelScope.launch { _toast.value = hub.healthConnect.exportAll() }
+        viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.exportAll()) }
     }
 
     fun exportNow(full: Boolean = false) {
-        viewModelScope.launch { _toast.value = hub.healthConnect.export(full) }
+        viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.export(full)) }
     }
 
     fun shareRoute(workout: Long, format: RouteExport.Format) {
         viewModelScope.launch {
             runCatching { RouteExport.share(getApplication(), store, workout, format) }.onFailure {
                 LogBook.w("Route export failed", it)
-                _toast.value = "Export failed"
+                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }
         }
     }
@@ -190,7 +191,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching { HealthDataExport.shareCsv(getApplication(), store) }.onFailure {
                 LogBook.w("CSV export failed", it)
-                _toast.value = "Export failed"
+                _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }
         }
     }
@@ -214,7 +215,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun reparse() {
         hub.syncer.reparseAll()
-        _toast.value = "Re-reading stored files"
+        _toast.value = getApplication<Application>().getString(R.string.traxk_reparse_started)
     }
 
     suspend fun counts(): Map<String, Int> = withContext(Dispatchers.IO) { store.counts() }

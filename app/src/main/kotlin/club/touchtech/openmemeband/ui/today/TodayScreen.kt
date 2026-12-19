@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -223,27 +224,53 @@ private fun TodaySyncCard(
         retrying -> R.string.bn_reconnecting
         else -> R.string.traxk_band_offline
     }
-    Row(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(start = 6.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val transient = link is LinkState.Connecting || link is LinkState.LoggingIn
+    val iconColor = if (connected) c.onMintContainer else c.textSecondary
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer),
     ) {
         val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onDetails) else Modifier
-        Column(Modifier.weight(1f).then(details).padding(horizontal = 8.dp, vertical = 10.dp)) {
-            Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
-            Text(
-                when {
-                    sync.interrupted && !sync.running -> stringResource(R.string.traxk_sync_interrupted)
-                    !connected && sync.lastSyncMillis == null -> stringResource(R.string.traxk_sync_open_details)
-                    else -> syncLine(sync, connected)
-                },
-                style = Omb.text.rowSub,
-                color = if (sync.interrupted && !sync.running) c.error else c.textSecondary,
-            )
+        Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).then(details).padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(34.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(18.dp), tint = iconColor)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
+                    Text(
+                        when {
+                            sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
+                            sync.interrupted && !sync.running -> stringResource(R.string.traxk_sync_interrupted)
+                            !connected && sync.lastSyncMillis == null -> stringResource(R.string.traxk_sync_open_details)
+                            else -> syncLine(sync, connected)
+                        },
+                        style = Omb.text.rowSub,
+                        color = c.textSecondary,
+                    )
+                }
+            }
+            when {
+                connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
+                retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
+                !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
+            }
         }
-        when {
-            connected -> TextButton(onClick = onSync, enabled = !sync.running) { Text(stringResource(R.string.traxk_sync_now)) }
-            retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
-            onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
+        if (sync.running && sync.total > 0) {
+            LinearProgressIndicator(
+                progress = { (sync.done.toFloat() / sync.total).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = c.primary,
+                trackColor = c.surfaceContainer,
+            )
+        } else if (sync.running || transient) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = c.primary, trackColor = c.surfaceContainer)
         }
     }
 }

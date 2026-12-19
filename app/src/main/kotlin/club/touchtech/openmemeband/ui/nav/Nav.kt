@@ -19,6 +19,7 @@ enum class SettingsPage {
     HEALTH_TRACKING,
     CONNECTION,
     DATA_BACKUPS,
+    DRIVE_BACKUP,
     UPDATES,
     DEVELOPER,
     HEART_RATE,

@@ -8,10 +8,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class SleepAssistantProvider(val label: String, val defaultModel: String) {
+internal enum class SleepAssistantProvider(val label: String, val defaultModel: String, val usesSleepReport: Boolean = true) {
     CLAUDE("Claude", "claude-sonnet-4-6"),
     GEMINI("Gemini", "gemini-2.5-flash"),
     GROK("Grok", "grok-4"),
+    OPENAI("OpenAI", "gpt-4.1-mini"),
+    PERPLEXITY("Perplexity", "sonar", usesSleepReport = false),
 }
 
 internal class SleepAssistantHttpError(val status: Int) : IOException("Assistant HTTP $status")
@@ -26,14 +28,18 @@ internal object SleepAssistant {
 
     fun valid(providerKey: String, model: String): Boolean = keyFormat.matches(providerKey) && modelId.matches(model)
 
-    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String): String =
+    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String?): String =
         withContext(Dispatchers.IO) {
             require(valid(key, model) && question.isNotBlank() && question.length <= 2_000)
-            val prompt = "Pergunta: $question\n\nSessão de sono (JSON):\n$report"
+            val prompt = if (provider.usesSleepReport) {
+                "Pergunta: $question\n\nSessão de sono (JSON):\n${requireNotNull(report)}"
+            } else question
             val endpoint = when (provider) {
                 SleepAssistantProvider.CLAUDE -> "https://api.anthropic.com/v1/messages"
                 SleepAssistantProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
                 SleepAssistantProvider.GROK -> "https://api.x.ai/v1/chat/completions"
+                SleepAssistantProvider.OPENAI -> "https://api.openai.com/v1/responses"
+                SleepAssistantProvider.PERPLEXITY -> "https://api.perplexity.ai/chat/completions"
             }
             val request = when (provider) {
                 SleepAssistantProvider.CLAUDE -> JSONObject()
@@ -45,11 +51,18 @@ internal object SleepAssistant {
                     .put("systemInstruction", JSONObject().put("parts", textParts(INSTRUCTIONS)))
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", textParts(prompt))))
                     .put("generationConfig", JSONObject().put("maxOutputTokens", 2000))
-                SleepAssistantProvider.GROK -> JSONObject()
+                SleepAssistantProvider.OPENAI -> JSONObject()
+                    .put("model", model)
+                    .put("store", false)
+                    .put("max_output_tokens", 1800)
+                    .put("instructions", INSTRUCTIONS)
+                    .put("input", prompt)
+                SleepAssistantProvider.GROK, SleepAssistantProvider.PERPLEXITY -> JSONObject()
                     .put("model", model)
                     .put("max_tokens", 1000)
                     .put("messages", JSONArray()
-                        .put(JSONObject().put("role", "system").put("content", INSTRUCTIONS))
+                        .put(JSONObject().put("role", "system").put("content", if (provider.usesSleepReport) INSTRUCTIONS
+                            else "Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos."))
                         .put(JSONObject().put("role", "user").put("content", prompt)))
             }
             val connection = URL(endpoint).openConnection() as HttpsURLConnection
@@ -66,22 +79,38 @@ internal object SleepAssistant {
                         connection.setRequestProperty("anthropic-version", "2023-06-01")
                     }
                     SleepAssistantProvider.GEMINI -> connection.setRequestProperty("x-goog-api-key", key)
-                    SleepAssistantProvider.GROK -> connection.setRequestProperty("Authorization", "Bearer $key")
+                    SleepAssistantProvider.GROK, SleepAssistantProvider.OPENAI, SleepAssistantProvider.PERPLEXITY ->
+                        connection.setRequestProperty("Authorization", "Bearer $key")
                 }
                 connection.outputStream.use { it.write(request.toString().encodeToByteArray()) }
                 val status = connection.responseCode
                 if (status !in 200..299) throw SleepAssistantHttpError(status)
                 val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                if (provider == SleepAssistantProvider.GROK) {
+                if (provider == SleepAssistantProvider.GROK || provider == SleepAssistantProvider.PERPLEXITY) {
                     return@withContext response.optJSONArray("choices")?.optJSONObject(0)
                         ?.optJSONObject("message")?.optString("content")?.takeIf(String::isNotBlank)
                         ?: throw IOException("Empty assistant response")
+                }
+                if (provider == SleepAssistantProvider.OPENAI) {
+                    val output = response.optJSONArray("output") ?: throw IOException("Empty assistant response")
+                    val text = buildList {
+                        for (i in 0 until output.length()) {
+                            val message = output.optJSONObject(i) ?: continue
+                            if (message.optString("type") != "message") continue
+                            val parts = message.optJSONArray("content") ?: continue
+                            for (j in 0 until parts.length()) {
+                                val part = parts.optJSONObject(j) ?: continue
+                                if (part.optString("type") == "output_text") add(part.getString("text"))
+                            }
+                        }
+                    }.joinToString("\n\n")
+                    return@withContext text.takeIf(String::isNotBlank) ?: throw IOException("Empty assistant response")
                 }
                 val parts = when (provider) {
                     SleepAssistantProvider.CLAUDE -> response.optJSONArray("content")
                     SleepAssistantProvider.GEMINI -> response.optJSONArray("candidates")?.optJSONObject(0)
                         ?.optJSONObject("content")?.optJSONArray("parts")
-                    SleepAssistantProvider.GROK -> null
+                    SleepAssistantProvider.GROK, SleepAssistantProvider.OPENAI, SleepAssistantProvider.PERPLEXITY -> null
                 }
                 val answer = parts?.let {
                     (0 until it.length()).mapNotNull { i ->

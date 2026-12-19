@@ -172,7 +172,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 RowGroup {
                     members.forEach { sport ->
                         row {
-                            TypeOption(sport.name, sportIcon(sport), selected = active == sport.name) {
+                            TypeOption(stringResource(sport.nameRes), sportIcon(sport), selected = active == sport.name) {
                                 filter = sport.name
                                 openKey = NONE
                                 picking = false
@@ -353,7 +353,7 @@ private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
     ) {
         IconTile(sportIcon(sport))
         Column(Modifier.weight(1f)) {
-            Text(sport.name, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(sport.nameRes), style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(whenText(w.start), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
             Text(summaryLine(w), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
         }
@@ -396,7 +396,7 @@ private fun ExpandedCard(
                     Icon(painterResource(sportIcon(sport)), null, Modifier.size(24.dp), tint = c.sunContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(sport.name, style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(sport.nameRes), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(whenText(w.start), style = Omb.text.rowSub, color = fg)
                 }
             }

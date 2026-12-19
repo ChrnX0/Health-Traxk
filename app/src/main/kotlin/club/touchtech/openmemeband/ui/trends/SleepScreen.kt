@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -97,6 +98,7 @@ import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.monthName
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -104,6 +106,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /**
@@ -194,16 +197,18 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val mainNight = loaded?.main ?: SleepNight(day.main, emptyList(), null)
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
-                val baseline = remember(allDays, page) {
+                val previous = remember(allDays, page) {
                     val start = day.date.minusDays(14)
-                    SleepBaseline.from(
-                        allDays.take(page).filter { it.date >= start && !it.main.nap }.map { it.main.recordedSleepMinutes },
-                    )
+                    allDays.take(page).filter { it.date >= start && !it.main.nap }.map { it.main }
+                }
+                val baseline = remember(previous) { SleepBaseline.from(previous.map { it.recordedSleepMinutes }) }
+                val timing = remember(previous) {
+                    SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
                 }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
                     if (!mainNight.session.nap) {
-                        item(key = "pattern") { SleepPatternCard(mainNight.session, baseline) }
+                        item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
                     }
                     item(key = "assistant") {
                         TextButton(onClick = { assistantSession = mainNight.session }) {
@@ -280,7 +285,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
 }
 
 @Composable
-private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?) {
+private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?, timing: SleepTiming?) {
     val c = Omb.colors
     val measured = sleep.recordedSleepMinutes
     val guidance = when {
@@ -304,6 +309,19 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?)
             )
         }
         Text(guidance, style = Omb.text.body, color = c.text)
+        if (timing != null) {
+            val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+            val localTime = LocalTime.ofSecondOfDay(timing.typicalMinute * 60L)
+            val difference = timing.difference(SleepTiming.localMinute(sleep.start, sleep.tz))
+            Text(stringResource(R.string.traxk_sleep_bedtime, clock.format(localTime), timing.nights),
+                style = Omb.text.rowTitle, color = c.text)
+            val observation = when {
+                abs(difference) < maxOf(30, timing.usualDeviationMinutes) -> stringResource(R.string.traxk_sleep_bedtime_close)
+                difference > 0 -> stringResource(R.string.traxk_sleep_bedtime_later, hm(difference))
+                else -> stringResource(R.string.traxk_sleep_bedtime_earlier, hm(-difference))
+            }
+            Text(observation, style = Omb.text.rowSub, color = c.textSecondary)
+        }
     }
 }
 

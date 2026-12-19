@@ -57,4 +57,34 @@ internal object SleepReportExport {
                 .put("interpretation", "Null means unavailable. Stage totals may be partial. Session duration is not necessarily time asleep.")
                 .toString(2)
         }
+
+    /** Removes the civil dates and times while preserving each stage's offset and duration. */
+    fun withoutDates(report: String): String {
+        val payload = JSONObject(report)
+        val origin = java.time.OffsetDateTime.parse(payload.getString("start")).toInstant().epochSecond
+        fun stripDates(record: JSONObject) {
+            for (key in listOf("start", "end")) {
+                val at = java.time.OffsetDateTime.parse(record.getString(key)).toInstant().epochSecond
+                record.remove(key)
+                record.put("${key}_offset_seconds", at - origin)
+            }
+        }
+        stripDates(payload)
+        val stages = payload.getJSONArray("stages")
+        for (index in 0 until stages.length()) stripDates(stages.getJSONObject(index))
+        return payload.put("schema", "health-traxk/sleep-relative/v1").toString(2)
+    }
+
+    suspend fun shareWorkspace(context: Context, report: String) {
+        val file = withContext(Dispatchers.IO) {
+            File(RouteExport.sharedDir(context), "health-traxk-sono.md").apply {
+                writeText(
+                    "# Health-Traxk · relatório de sono\n\n" +
+                        "Analise as medições e descreva os limites do registro. Preserve lacunas e diferencie estimativas.\n\n" +
+                        "```json\n$report\n```\n",
+                )
+            }
+        }
+        RouteExport.shareFile(context, file, "text/markdown")
+    }
 }

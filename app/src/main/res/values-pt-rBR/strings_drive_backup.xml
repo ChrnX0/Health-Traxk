@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="traxk_drive_title">Backup no Google Drive</string>
+    <string name="traxk_drive_row">Cópia automática criptografada e restauração</string>
+    <string name="traxk_drive_account">Conta Google</string>
+    <string name="traxk_drive_connect">Vincular conta Google</string>
+    <string name="traxk_drive_access">Autorize o acesso à área privada do app no Drive</string>
+    <string name="traxk_drive_switch_account">Escolher ou autorizar a conta novamente</string>
+    <string name="traxk_drive_disconnect">Desvincular conta</string>
+    <string name="traxk_drive_disconnect_sub">Interrompe os envios automáticos e preserva a cópia existente.</string>
+    <string name="traxk_drive_copies">Cópias criptografadas</string>
+    <string name="traxk_drive_turn_on">Ativar backup automático</string>
+    <string name="traxk_drive_turn_off">Desativar backup automático</string>
+    <string name="traxk_drive_daily">O Android agenda uma tentativa diária quando há internet.</string>
+    <string name="traxk_drive_upload">Fazer backup agora</string>
+    <string name="traxk_drive_queued">Backup agendado.</string>
+    <string name="traxk_drive_restore">Restaurar do Drive</string>
+    <string name="traxk_drive_restore_sub">Confira a cópia antes de substituir os dados locais.</string>
+    <string name="traxk_drive_scope">O Drive guarda a cópia criptografada mais recente dos aparelhos nesta conta. Guarde a senha do backup para restaurar os dados em outro aparelho.</string>
+    <string name="traxk_drive_last">Último envio em %1$s</string>
+    <string name="traxk_drive_working">Processando…</string>
+    <string name="traxk_drive_oauth_missing">Esta versão precisa de um cliente OAuth do Google registrado para o pacote e o certificado do APK.</string>
+    <string name="traxk_drive_authorize_failed">Não foi possível concluir a autorização do Google.</string>
+    <string name="traxk_drive_issue_auth">Autorize o acesso ao Drive novamente para continuar.</string>
+    <string name="traxk_drive_issue_password">A senha salva está indisponível. Configure o backup automático novamente.</string>
+    <string name="traxk_drive_issue_connection">Não foi possível concluir a operação no Drive. Confira a conexão e tente novamente.</string>
+    <string name="traxk_drive_issue_empty">A primeira cópia será criada quando houver dados de saúde.</string>
+    <string name="traxk_drive_password_wrong">A senha está incorreta ou o arquivo está danificado.</string>
+    <string name="traxk_drive_no_copy">Nenhuma cópia encontrada nesta conta.</string>
+    <string name="traxk_drive_password_help">Use uma senha exclusiva com pelo menos %1$d caracteres. Guarde-a para restaurar a cópia em outro aparelho.</string>
+    <string name="traxk_drive_password">Senha do backup</string>
+    <string name="traxk_drive_password_repeat">Repetir senha</string>
+    <string name="traxk_drive_check_copy">Conferir cópia</string>
+</resources>

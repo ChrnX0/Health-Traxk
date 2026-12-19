@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="traxk_drive_title">Google Drive backup</string>
+    <string name="traxk_drive_row">Automatic encrypted copies and restore</string>
+    <string name="traxk_drive_account">Google account</string>
+    <string name="traxk_drive_connect">Connect Google account</string>
+    <string name="traxk_drive_access">Authorize the app’s private area in Drive</string>
+    <string name="traxk_drive_switch_account">Choose or reauthorize account</string>
+    <string name="traxk_drive_disconnect">Disconnect account</string>
+    <string name="traxk_drive_disconnect_sub">Stops automatic uploads and keeps your existing copy.</string>
+    <string name="traxk_drive_copies">Encrypted copies</string>
+    <string name="traxk_drive_turn_on">Turn on automatic backup</string>
+    <string name="traxk_drive_turn_off">Turn off automatic backup</string>
+    <string name="traxk_drive_daily">The Android system schedules a daily attempt when online.</string>
+    <string name="traxk_drive_upload">Back up now</string>
+    <string name="traxk_drive_queued">Backup scheduled.</string>
+    <string name="traxk_drive_restore">Restore from Drive</string>
+    <string name="traxk_drive_restore_sub">Check the saved copy before replacing local data.</string>
+    <string name="traxk_drive_scope">Drive holds the latest encrypted copy from the devices on this account. Keep the backup password. You will need it when you restore on another device.</string>
+    <string name="traxk_drive_last">Last upload %1$s</string>
+    <string name="traxk_drive_working">Working…</string>
+    <string name="traxk_drive_oauth_missing">This build needs a registered Google OAuth client for its package and signing certificate.</string>
+    <string name="traxk_drive_authorize_failed">Google authorization could not be completed.</string>
+    <string name="traxk_drive_issue_auth">Authorize access to Drive again before continuing.</string>
+    <string name="traxk_drive_issue_password">The saved password is unavailable. Set up automatic backup again.</string>
+    <string name="traxk_drive_issue_connection">Could not complete the Drive operation. Check your connection and try again.</string>
+    <string name="traxk_drive_issue_empty">The first copy will be created after health data arrives.</string>
+    <string name="traxk_drive_password_wrong">The password could be wrong or the archive is damaged.</string>
+    <string name="traxk_drive_no_copy">No backup found for this account.</string>
+    <string name="traxk_drive_password_help">Use a unique passphrase with at least %1$d characters. Keep it for restoring a copy on another device.</string>
+    <string name="traxk_drive_password">Backup passphrase</string>
+    <string name="traxk_drive_password_repeat">Repeat passphrase</string>
+    <string name="traxk_drive_check_copy">Check backup</string>
+</resources>

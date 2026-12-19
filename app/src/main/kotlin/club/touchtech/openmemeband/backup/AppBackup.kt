@@ -7,11 +7,21 @@ import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import java.io.File
+import java.io.FilterOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
+import net.lingala.zip4j.ZipFile
+import net.lingala.zip4j.io.outputstream.ZipOutputStream as EncryptedZipOutputStream
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.CompressionMethod
+import net.lingala.zip4j.model.enums.EncryptionMethod
 
 /**
  * Backs up the app's own data to one zip file, and restores it into this or another install (for
@@ -61,19 +71,38 @@ object AppBackup {
     }
 
     /** Writes a backup to [uri]. Returns how many files it holds. */
-    fun backup(context: Context, uri: Uri): Int {
-        val base = context.dataDir
-        val tmp = File(context.cacheDir, "backup").apply {
-            deleteRecursively()
-            mkdirs()
+    fun backup(context: Context, uri: Uri): Int = writeBackup(context) {
+        context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
+    }
+
+    internal fun backupEncrypted(context: Context, file: File, password: CharArray) {
+        EncryptedZipOutputStream(file.outputStream().buffered(), password).use { zip ->
+            zip.putNextEntry(ZipParameters().apply {
+                fileNameInZip = ENCRYPTED_PAYLOAD
+                isEncryptFiles = true
+                encryptionMethod = EncryptionMethod.AES
+                aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                compressionMethod = CompressionMethod.DEFLATE
+            })
+            writeBackup(context) {
+                object : FilterOutputStream(zip) {
+                    override fun write(bytes: ByteArray, offset: Int, length: Int) = zip.write(bytes, offset, length)
+                    override fun close() = flush()
+                }
+            }
+            zip.closeEntry()
         }
+    }
+
+    private fun writeBackup(context: Context, openOutput: () -> OutputStream): Int {
+        val base = context.dataDir
+        val tmp = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
         try {
             // A consistent copy of the database (and its write-ahead log) while nothing writes to it.
             HealthStore.get(context).snapshotTo(File(tmp, "databases"))
             val files = PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) } +
                 listOf("databases/health.db", "databases/health.db-wal").filter { File(tmp, it).isFile }
-            val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write")
-            ZipOutputStream(out.buffered()).use { zip ->
+            ZipOutputStream(openOutput().buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFEST))
                 zip.write(manifest(files.size).toString(2).toByteArray())
                 zip.closeEntry()
@@ -92,7 +121,41 @@ object AppBackup {
     }
 
     /** Checks the backup at [uri] and unpacks it to the staging folder; nothing changes until [confirmAndRestart]. */
-    fun stageRestore(context: Context, uri: Uri): RestoreResult {
+    fun stageRestore(context: Context, uri: Uri): RestoreResult = readBackup(context) {
+        context.contentResolver.openInputStream(uri)
+    }
+
+    internal fun stageRestoreEncrypted(context: Context, file: File, password: CharArray): RestoreResult {
+        ZipFile(file, password).use { zip ->
+            val header = zip.fileHeaders.singleOrNull()?.takeIf {
+                it.fileName == ENCRYPTED_PAYLOAD && it.isEncrypted && it.encryptionMethod == EncryptionMethod.AES
+            } ?: return RestoreResult.NotABackup
+            // Authenticate the complete encrypted entry before the inner ZIP can stage any data.
+            val plaintext = File.createTempFile("restore-archive-", ".zip", context.cacheDir)
+            try {
+                zip.getInputStream(header).use { input ->
+                    plaintext.outputStream().buffered().use { output -> copyRestoreArchive(input, output) }
+                }
+                return readBackup(context) { plaintext.inputStream() }
+            } finally {
+                plaintext.delete()
+            }
+        }
+    }
+
+    internal fun copyRestoreArchive(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(32 * 1024)
+        var total = 0L
+        while (true) {
+            val size = input.read(buffer)
+            if (size < 0) break
+            total += size
+            if (total > RESTORE_LIMIT) throw IOException("Archive exceeds size limit")
+            output.write(buffer, 0, size)
+        }
+    }
+
+    private fun readBackup(context: Context, openInput: () -> InputStream?): RestoreResult {
         val staging = staging(context).apply {
             deleteRecursively()
             mkdirs()
@@ -100,7 +163,10 @@ object AppBackup {
         var manifest: JSONObject? = null
         var count = 0
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: return RestoreResult.NotABackup
+            val input = openInput() ?: run {
+                staging.deleteRecursively()
+                return RestoreResult.NotABackup
+            }
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
@@ -176,6 +242,8 @@ object AppBackup {
     }
 
     private const val READY = ".ready"
+    private const val ENCRYPTED_PAYLOAD = "health-traxk-backup.zip"
+    private const val RESTORE_LIMIT = 512L * 1024 * 1024
 
     private fun staging(context: Context) = File(context.noBackupFilesDir, "restore")
 

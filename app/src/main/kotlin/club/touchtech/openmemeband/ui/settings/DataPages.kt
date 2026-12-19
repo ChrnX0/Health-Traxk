@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -177,7 +178,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                     when (status.issue) {
                         HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions))
                         HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing))
-                        null -> status.lastResult?.let { BodyNote(it) }
+                        null -> status.lastResult?.let { BodyNote(localizedHealthExport(context, it)) }
                     }
                     if (granted.isNotEmpty() && granted.size < all) BodyNote(stringResource(R.string.h_hc_partial, granted.size, all))
                     if (status.running) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
@@ -250,6 +251,15 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                 }
             }
             row { BackupRow() }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_drive_title),
+                    stringResource(R.string.traxk_drive_row),
+                    icon = R.drawable.ic_shield_check,
+                    iconContainer = Omb.colors.mintContainer,
+                    iconContent = Omb.colors.onMintContainer,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.DRIVE_BACKUP)) }
+            }
             row { RestoreRow() }
         }
         settingsSection(R.string.settings_data_section_transfer) {

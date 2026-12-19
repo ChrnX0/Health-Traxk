@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.os.Build
+import club.touchtech.openmemeband.R
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -369,4 +370,13 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         /** Health Connect is built into Android 14+; older phones need the app from the Play Store. */
         val builtIn: Boolean get() = Build.VERSION.SDK_INT >= 34
     }
+}
+
+internal fun localizedHealthExport(context: Context, result: String): String = when {
+    result.startsWith("Failed:") -> context.getString(R.string.traxk_hc_failed)
+    result.startsWith("Exported ") -> context.getString(R.string.traxk_hc_sent)
+    result == "Nothing to export" -> context.getString(R.string.traxk_hc_no_records)
+    result == "No Health Connect write permissions" -> context.getString(R.string.traxk_hc_permissions)
+    result == "Health Connect isn't available" -> context.getString(R.string.h_hc_missing)
+    else -> context.getString(R.string.traxk_hc_waiting)
 }
