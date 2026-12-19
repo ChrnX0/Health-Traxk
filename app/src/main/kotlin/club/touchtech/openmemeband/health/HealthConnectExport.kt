@@ -36,6 +36,8 @@ import kotlinx.coroutines.sync.withLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
@@ -333,7 +335,9 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         if (can(SleepSessionRecord::class)) {
             store.sleeps(from, to).forEach { sl ->
                 val zone = offset(sl.tz)
-                val stages = store.stages(sl.start).map {
+                val stages = boundedSleepStages(sl.start, sl.end, store.stages(sl.start).map {
+                    SleepSegment(it.start, it.end, it.stage)
+                }).map {
                     SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
                 }
                 add(

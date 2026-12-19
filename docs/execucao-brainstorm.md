@@ -67,7 +67,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 061 · Privacidade da rota | Parcial | A prévia permite ocultar as coordenadas iniciais e finais ou a rota inteira. Ainda faltam zonas livres salvas pelo usuário. |
 | 062 · FIT, TCX e GPX | Parcial | Os três formatos oferecem prévia do percurso filtrado e contagem de pontos. Falta detalhar todos os campos de cada formato. |
 | 063 · Registro de força | Pendente | Criar séries, repetições, carga e descanso sem confundir batimentos ausentes com zero. |
-| 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. |
+| 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
 | 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
 | 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |
 | 067 · Duplicação entre apps | Parcial | O reenvio do próprio app usa IDs estáveis. Falta reconciliar registros equivalentes de aplicativos diferentes. |

@@ -34,16 +34,7 @@ public data class SleepEvidence(
 
         public fun of(start: Long, end: Long, stages: List<SleepSegment>, readings: SleepReadings?): SleepEvidence {
             val duration = (end - start).coerceAtLeast(0)
-            var cursor = start
-            val defined = buildList {
-                for (segment in stages.sortedBy { it.start }) {
-                    val from = maxOf(start, cursor, segment.start)
-                    val to = minOf(end, segment.end)
-                    if (to <= from) continue
-                    add(SleepSegment(from, to, segment.stage))
-                    cursor = to
-                }
-            }
+            val defined = boundedSleepStages(start, end, stages)
             val stageSeconds = defined.sumOf { it.end - it.start }
             val distinct = defined.fold(mutableListOf<SleepSegment>()) { merged, segment ->
                 val last = merged.lastOrNull()
