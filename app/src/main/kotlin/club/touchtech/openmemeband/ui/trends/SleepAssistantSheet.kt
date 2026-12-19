@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +48,7 @@ import android.text.format.DateUtils
 @Composable
 internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val vault = remember(context) { AssistantVault(context) }
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
@@ -124,7 +126,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                         } catch (failure: CancellationException) {
                             throw failure
                         } catch (_: Exception) {
-                            error = context.getString(R.string.traxk_ai_vault_error)
+                            error = resources.getString(R.string.traxk_ai_vault_error)
                         } finally {
                             busy = false
                         }
@@ -179,9 +181,9 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: SleepAssistantHttpError) {
-                        error = context.getString(R.string.traxk_ai_http, failure.status)
+                        error = resources.getString(R.string.traxk_ai_http, failure.status)
                     } catch (_: Exception) {
-                        error = context.getString(R.string.traxk_ai_failed)
+                        error = resources.getString(R.string.traxk_ai_failed)
                     } finally {
                         busy = false
                     }
@@ -200,7 +202,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (_: Exception) {
-                    error = context.getString(R.string.traxk_ai_failed)
+                    error = resources.getString(R.string.traxk_ai_failed)
                 }
             }
         }, enabled = data != null && !busy) {

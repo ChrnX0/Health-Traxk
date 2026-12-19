@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,7 +151,7 @@ private fun SyncBatteryRow() {
 private fun MorningSyncRow() {
     val context = LocalContext.current
     var wake by remember(context) { mutableStateOf(BandSyncPlan.wakeAt(context)) }
-    val locale = context.resources.configuration.locales[0]
+    val locale = LocalConfiguration.current.locales[0]
     val time = wake
     SettingsSwitchRow(
         stringResource(R.string.traxk_band_morning_sync),
