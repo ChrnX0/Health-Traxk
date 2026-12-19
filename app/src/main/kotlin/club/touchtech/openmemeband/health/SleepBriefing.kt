@@ -18,6 +18,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.SleepEvidence
+import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
+import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -86,11 +90,30 @@ internal object SleepBriefing {
         val day = now.toLocalDate()
         if (prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()) return
         val midnight = day.atStartOfDay(now.zone).toEpochSecond()
-        val night = HealthStore.get(context).sleeps(midnight, now.toEpochSecond())
+        val store = HealthStore.get(context)
+        val night = store.sleeps(midnight, now.toEpochSecond())
             .filter { !it.nap && !it.imported && it.end <= now.toEpochSecond() }
             .filter { Instant.ofEpochSecond(it.end).atZone(now.zone).toLocalDate() == day }
             .maxByOrNull { it.recordedSleepMinutes ?: 0 } ?: return
         val minutes = night.recordedSleepMinutes ?: return
+        val stages = store.stages(night.start)
+        val notes = context.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE)
+        val past = store.sleeps(day.minusDays(14).atStartOfDay(now.zone).toEpochSecond(), midnight)
+            .filter { !it.nap && it.end < midnight && it.recordedSleepMinutes != null }
+            .map {
+                val wakeDay = Instant.ofEpochSecond(it.end).atZone(now.zone).toLocalDate()
+                SleepMorningNight(wakeDay, it.recordedSleepMinutes, notes.getBoolean("atypical_${wakeDay.toEpochDay()}", false))
+            }
+        val reference = SleepMorningReference.from(day, past)
+        val lines = buildList {
+            add(context.getString(R.string.traxk_sleep_briefing_duration, minutes / 60, minutes % 60))
+            if (stages.isNotEmpty()) {
+                val evidence = SleepEvidence.of(night.start, night.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
+                add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
+            }
+            if (reference != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
+                reference.medianMinutes / 60, reference.medianMinutes % 60, reference.nights))
+        }
         val notifications = context.getSystemService(NotificationManager::class.java) ?: return
         if (!notifications.areNotificationsEnabled()) return
         notifications.createNotificationChannel(NotificationChannel(
@@ -110,6 +133,7 @@ internal object SleepBriefing {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.traxk_sleep_briefing_duration, minutes / 60, minutes % 60))
+            .setStyle(Notification.BigTextStyle().bigText(lines.joinToString("\n")))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
