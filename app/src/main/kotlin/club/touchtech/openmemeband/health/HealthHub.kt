@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -61,7 +63,8 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         syncer.hrvBackfillOnce()
         gps.start()
         scope.launch {
-            connection.ready.collectLatest {
+            connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
+                if (!connected) return@collectLatest
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {

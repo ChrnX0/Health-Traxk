@@ -6,7 +6,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | --- | --- | --- |
 | 001 · Fila de sincronização | Em código | O painel distingue arquivos processados, arquivos salvos localmente e arquivos da Band com envio pendente. A confirmação à Band depende da gravação do arquivo bruto. |
 | 002 · Retomada por arquivo | Parcial | O ponto de retomada é persistido por arquivo anterior, com limite de 15 minutos, mesma pulseira e arquivo ainda presente no banco. Arquivos atuais são novamente solicitados. Falta validar a interrupção real no Android e na Band. |
-| 003 · Reconciliação periódica | Parcial | Há sincronização periódica e reenvio de arquivos atrasados. Falta conferir as noites esperadas e destacar datas ausentes. |
+| 003 · Reconciliação periódica | Parcial | A coleta automática observa o estado conectado mesmo se o observador iniciar depois da conexão; há checagem periódica e reenvio de arquivos atrasados. Faltam conferir as noites esperadas, destacar datas ausentes e validar o ciclo na Band. |
 | 004 · Diagnóstico da reconexão | Em código | O histórico distingue abertura do link, autenticação e queda após conectar. |
 | 005 · Sincronização ao despertar | Em código | O Android agenda uma tentativa adicional no horário de despertar escolhido. A coleta depende da disponibilidade da pulseira. |
 | 006 · Envio adaptado à bateria | Em código | A opção de bateria baixa limita a transferência automática aos arquivos recentes. A sincronização manual pode buscar o histórico. |
