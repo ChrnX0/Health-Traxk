@@ -54,7 +54,10 @@ class BandManager(private val context: Context) {
     fun resumeIfEnabled() {
         scope.launch {
             val s = settings.settings.first()
-            if (s.keepConnected && s.band != null && s.authKey != null) BandService.start(context)
+            if (s.keepConnected && s.band != null && s.authKey != null) {
+                if (PairedDevices.hasPermission(context)) BandService.start(context)
+                else connection.showFailed(LinkError.NO_PERMISSION)
+            }
         }
     }
 
@@ -142,7 +145,9 @@ class BandManager(private val context: Context) {
     private suspend fun stopWith(error: LinkError) {
         connection.note("Stopped: ${error.name.lowercase()}")
         connection.showFailed(error)
-        settings.setKeepConnected(false)
+        // A permission can be restored in Android settings; keep the user's preference so
+        // opening the app can resume the service after access is granted again.
+        if (error != LinkError.NO_PERMISSION) settings.setKeepConnected(false)
     }
 
     private data class Target(val address: String, val key: AuthKey)

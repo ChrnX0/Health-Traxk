@@ -88,7 +88,7 @@
     <string name="band_err_protocol_sub">The band sent something the app doesn\'t understand.</string>
     <string name="band_err_disconnected_sub">The band went out of reach. It reconnects by itself.</string>
     <string name="band_err_bluetooth_off_sub">Turn Bluetooth on to reach the band.</string>
-    <string name="band_err_no_permission_sub">The app needs Nearby devices to talk to the band.</string>
+    <string name="band_err_no_permission_sub">Allow Nearby devices to connect to the band. If the request does not appear, grant access in Android settings.</string>
     <string name="band_err_cant_reach_note">Another app may be holding the band. Close the other app, such as Mi Fitness, then try again.</string>
     <string name="band_err_other">Other reasons it can fail</string>
     <string name="band_err_all">Reasons it can fail</string>

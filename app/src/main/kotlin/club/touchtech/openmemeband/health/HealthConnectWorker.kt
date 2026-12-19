@@ -32,7 +32,9 @@ class HealthConnectWorker(context: Context, parameters: WorkerParameters) : Coro
         fun enqueue(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 ON_CHANGE,
-                ExistingWorkPolicy.KEEP,
+                // A change can arrive after the running worker takes its snapshot.
+                // Queue a successor so that change is not left for the periodic job.
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 OneTimeWorkRequestBuilder<HealthConnectWorker>().build(),
             )
         }

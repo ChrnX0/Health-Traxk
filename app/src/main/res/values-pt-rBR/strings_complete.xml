@@ -235,7 +235,7 @@
     <string name="band_err_cant_reach_sub">A pulseira está fora do alcance, fora, ou ocupada com outro aplicativo.</string>
     <string name="band_err_disconnected_sub">A pulseira saiu do alcance e reconectou-se sozinha.</string>
     <string name="band_err_no_permission">Dispositivos próximos não são permitidos</string>
-    <string name="band_err_no_permission_sub">O aplicativo precisa de dispositivos próximos para falar com a pulseira.</string>
+    <string name="band_err_no_permission_sub">Permita o acesso a dispositivos próximos para conectar a pulseira. Se o pedido não aparecer, libere a permissão nas configurações do Android.</string>
     <string name="band_err_not_bound_sub">A pulseira foi reiniciada ou não emparelhada do Mi Fitness.</string>
     <string name="band_err_other">Outras razões pelas quais pode falhar</string>
     <string name="band_err_protocol">Algo inesperado voltou.</string>
