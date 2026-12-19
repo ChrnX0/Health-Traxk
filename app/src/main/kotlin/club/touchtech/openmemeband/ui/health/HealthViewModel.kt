@@ -27,6 +27,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class VitalReading(val second: Int, val value: Int, val origin: HealthStore.ReadingOrigin)
+
 /** One day of synced data, already reduced for the dashboard. */
 data class DayData(
     val date: LocalDate,
@@ -55,6 +57,10 @@ data class DayData(
     val manual: List<HealthStore.Manual>,
     /** Steps for the 7 days ending on [date], oldest first. */
     val week: List<Int?>,
+    val heartReadings: List<VitalReading>,
+    val stressReadings: List<VitalReading>,
+    val oxygenReadings: List<VitalReading>,
+    val daySeconds: Int,
 )
 
 /** [hrv] is the night's overnight RMSSD in ms, when one could be worked out (never for naps). */
@@ -239,12 +245,21 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         val minuteSteps = minutes.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.sum()
-        val hrs = minutes.mapNotNull { m -> m.hr?.let { rel(m.time) to it } } +
-            manual.filter { it.kind == ManualKind.HEART_RATE }.map { rel(it.time) to it.value }
-        val stress = minutes.mapNotNull { m -> m.stress?.let { rel(m.time) to it } } +
-            manual.filter { it.kind == ManualKind.STRESS }.map { rel(it.time) to it.value }
-        val spo2 = minutes.mapNotNull { m -> m.spo2?.let { rel(m.time) to it } } +
-            manual.filter { it.kind == ManualKind.SPO2 }.map { rel(it.time) to it.value }
+        fun readings(
+            kind: ManualKind,
+            value: (HealthStore.Minute) -> Int?,
+            origin: (HealthStore.Minute) -> HealthStore.ReadingOrigin,
+        ): List<VitalReading> {
+            val regular = minutes.mapNotNull { m -> value(m)?.let { VitalReading(rel(m.time), it, origin(m)) } }
+            val spot = manual.filter { it.kind == kind }.map { VitalReading(rel(it.time), it.value, it.origin) }
+            return (regular + spot).sortedBy { it.second }
+        }
+        val heartReadings = readings(ManualKind.HEART_RATE, HealthStore.Minute::hr, HealthStore.Minute::hrOrigin)
+        val stressReadings = readings(ManualKind.STRESS, HealthStore.Minute::stress, HealthStore.Minute::stressOrigin)
+        val oxygenReadings = readings(ManualKind.SPO2, HealthStore.Minute::spo2, HealthStore.Minute::spo2Origin)
+        val hrs = heartReadings.map { it.second to it.value }
+        val stress = stressReadings.map { it.second to it.value }
+        val spo2 = oxygenReadings.map { it.second to it.value }
         val dayStarts = (6 downTo 0).map { date.minusDays(it.toLong()).atStartOfDay(zone).toEpochSecond() }
         fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()
@@ -268,11 +283,15 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             vitality = summary?.vitalityTotal,
             vitalityToday = summary?.vitalityToday,
             hourlySteps = hourly,
-            heartRate = hrs.sortedBy { it.first },
-            stress = stress.sortedBy { it.first },
-            spo2 = spo2.sortedBy { it.first },
+            heartRate = hrs,
+            stress = stress,
+            spo2 = spo2,
             manual = manual,
             week = store.dailySteps(dayStarts),
+            heartReadings = heartReadings,
+            stressReadings = stressReadings,
+            oxygenReadings = oxygenReadings,
+            daySeconds = (end - start).toInt(),
         )
     }
 }

@@ -61,7 +61,8 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         )
         db.execSQL(
             "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
-                "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER)",
+                "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER, " +
+                "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0)",
         )
         db.execSQL(
             "CREATE TABLE summaries (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, active_kcal INTEGER, total_kcal INTEGER, " +
@@ -69,7 +70,8 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                 "min_stress INTEGER, standing_mask INTEGER, max_spo2 INTEGER, min_spo2 INTEGER, avg_spo2 INTEGER, " +
                 "vitality_total INTEGER, vitality_today INTEGER, load_day INTEGER, load_week INTEGER, $SUMMARY_V2, $SUMMARY_V4)",
         )
-        db.execSQL("CREATE TABLE manual (ts INTEGER, kind INTEGER, value INTEGER, value2 INTEGER, PRIMARY KEY (ts, kind))")
+        db.execSQL("CREATE TABLE manual (ts INTEGER, kind INTEGER, value INTEGER, value2 INTEGER, " +
+            "origin INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ts, kind))")
         db.execSQL(
             "CREATE TABLE sleep (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, deep_min INTEGER, light_min INTEGER, " +
                 "rem_min INTEGER, awake_min INTEGER, score INTEGER, avg_hr INTEGER, avg_spo2 INTEGER, is_nap INTEGER, file TEXT, source INTEGER)",
@@ -88,6 +90,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         )
         db.execSQL(VO2_TABLE)
         db.execSQL(HRV_TABLE)
+        db.execSQL(HEALTH_EXPORT_TABLE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -120,6 +123,13 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                     "FROM minutes WHERE ts >= summaries.ts AND ts < summaries.ts + 86400) * 2)",
             )
         }
+        if (oldVersion < 6) {
+            db.execSQL(HEALTH_EXPORT_TABLE)
+            for (column in listOf("hr_origin", "spo2_origin", "stress_origin")) {
+                db.execSQL("ALTER TABLE minutes ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+            }
+            db.execSQL("ALTER TABLE manual ADD COLUMN origin INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     // --- raw files ---
@@ -145,8 +155,8 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         )
     }
 
-    fun markParsed(id: ActivityFileId, ok: Boolean, note: String?) {
-        writableDatabase.update(
+    fun markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx { db ->
+        db.update(
             "raw_files",
             ContentValues().apply {
                 put("parsed", if (ok) 1 else -1)
@@ -155,6 +165,31 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             "key = ?",
             arrayOf(id.key()),
         )
+        if (ok) {
+            db.execSQL(
+                "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
+                arrayOf<Any>(id.key(), id.timestamp),
+            )
+        }
+    }
+
+    internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
+
+    internal fun pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(
+        "SELECT seq, file_time FROM health_export_pending ORDER BY seq",
+        null,
+    ).use { cursor ->
+        val times = mutableListOf<Long>()
+        var sequence = 0L
+        while (cursor.moveToNext()) {
+            sequence = cursor.getLong(0)
+            times += cursor.getLong(1)
+        }
+        PendingHealthExport(sequence, times)
+    }
+
+    internal fun acknowledgeHealthExport(sequence: Long) {
+        if (sequence > 0L) writableDatabase.delete("health_export_pending", "seq <= ?", arrayOf(sequence.toString()))
     }
 
     /** Raw files, oldest first. [onlyUnparsed] for retrying after an upgrade. */
@@ -231,7 +266,10 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         private val minuteUpdate = db.compileStatement(
             "UPDATE minutes SET steps = COALESCE(MAX(steps, ?2), steps, ?2), distance = COALESCE(MAX(distance, ?3), distance, ?3), " +
                 "active_kcal = COALESCE(MAX(active_kcal, ?4), active_kcal, ?4), hr = COALESCE(hr, ?5), spo2 = COALESCE(spo2, ?6), " +
-                "stress = COALESCE(stress, ?7) WHERE ts = ?1",
+                "stress = COALESCE(stress, ?7), " +
+                "hr_origin = CASE WHEN hr IS NULL AND ?5 IS NOT NULL THEN $ORIGIN_IMPORT ELSE hr_origin END, " +
+                "spo2_origin = CASE WHEN spo2 IS NULL AND ?6 IS NOT NULL THEN $ORIGIN_IMPORT ELSE spo2_origin END, " +
+                "stress_origin = CASE WHEN stress IS NULL AND ?7 IS NOT NULL THEN $ORIGIN_IMPORT ELSE stress_origin END WHERE ts = ?1",
         )
         private val dayInsert = db.compileStatement("INSERT OR IGNORE INTO summaries (ts, tz) VALUES (?, ?)")
         private val dayUpdate = db.compileStatement(
@@ -248,7 +286,9 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                 "vitality_today = COALESCE(vitality_today, ?9), vitality_suggest_type = COALESCE(vitality_suggest_type, ?10), " +
                 "vitality_suggest_min = COALESCE(vitality_suggest_min, ?11) WHERE ts = ?1",
         )
-        private val manualInsert = db.compileStatement("INSERT OR IGNORE INTO manual (ts, kind, value, value2) VALUES (?, ?, ?, NULL)")
+        private val manualInsert = db.compileStatement(
+            "INSERT OR IGNORE INTO manual (ts, kind, value, value2, origin) VALUES (?, ?, ?, NULL, $ORIGIN_IMPORT)",
+        )
         private val vo2Insert = db.compileStatement("INSERT OR IGNORE INTO vo2max (ts, value, level) VALUES (?, ?, ?)")
 
         private fun android.database.sqlite.SQLiteStatement.bind(i: Int, v: Int?) = if (v == null) bindNull(i) else bindLong(i, v.toLong())
@@ -365,6 +405,9 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                     putOrNull("hr", s.heartRate)
                     putOrNull("spo2", s.spo2)
                     putOrNull("stress", s.stress)
+                    put("hr_origin", ORIGIN_BAND)
+                    put("spo2_origin", ORIGIN_BAND)
+                    put("stress_origin", ORIGIN_BAND)
                     putOrNull("energy", s.bodyEnergy)
                     putOrNull("intensity", s.intensity)
                     putOrNull("abnormal", s.abnormalHr?.let { if (it) 1 else 0 })
@@ -543,11 +586,14 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                     put("kind", s.kind.ordinal)
                     put("value", s.value)
                     putOrNull("value2", s.value2)
+                    put("origin", ORIGIN_BAND)
                 },
                 SQLiteDatabase.CONFLICT_REPLACE,
             )
         }
     }
+
+    enum class ReadingOrigin { UNKNOWN, BAND, MI_FITNESS }
 
     data class Minute(
         val time: Long,
@@ -560,14 +606,19 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         val spo2: Int?,
         val stress: Int?,
         val energy: Int?,
+        val hrOrigin: ReadingOrigin,
+        val spo2Origin: ReadingOrigin,
+        val stressOrigin: ReadingOrigin,
     )
 
     fun minutes(from: Long, to: Long): List<Minute> = readableDatabase.rawQuery(
-        "SELECT ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy FROM minutes WHERE ts >= ? AND ts < ? ORDER BY ts",
+        "SELECT ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy, " +
+            "hr_origin, spo2_origin, stress_origin FROM minutes WHERE ts >= ? AND ts < ? ORDER BY ts",
         arrayOf(from.toString(), to.toString()),
     ).use { c ->
         c.map {
-            Minute(it.getLong(0), it.getInt(1), it.int(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7), it.int(8), it.int(9))
+            Minute(it.getLong(0), it.getInt(1), it.int(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7), it.int(8), it.int(9),
+                readingOrigin(it.getInt(10)), readingOrigin(it.getInt(11)), readingOrigin(it.getInt(12)))
         }
     }
 
@@ -645,12 +696,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         arrayOf(before.toString()),
     ).use { c -> c.map { Vo2(it.getLong(0), it.getInt(1)) }.firstOrNull() }
 
-    data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?)
+    data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 
     fun manual(from: Long, to: Long): List<Manual> = readableDatabase.rawQuery(
-        "SELECT ts, kind, value, value2 FROM manual WHERE ts >= ? AND ts < ? ORDER BY ts",
+        "SELECT ts, kind, value, value2, origin FROM manual WHERE ts >= ? AND ts < ? ORDER BY ts",
         arrayOf(from.toString(), to.toString()),
-    ).use { c -> c.map { Manual(it.getLong(0), ManualKind.entries[it.getInt(1)], it.getInt(2), it.int(3)) } }
+    ).use { c -> c.map { Manual(it.getLong(0), ManualKind.entries[it.getInt(1)], it.getInt(2), it.int(3), readingOrigin(it.getInt(4))) } }
 
     /** Totals and averages over the per-minute data in [from, to); null fields where nothing was recorded. */
     data class Aggregate(
@@ -1008,7 +1059,17 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     companion object {
-        private const val VERSION = 5
+        private const val VERSION = 6
+        private const val ORIGIN_BAND = 1
+        private const val ORIGIN_IMPORT = 2
+
+        private fun readingOrigin(value: Int): ReadingOrigin = when (value) {
+            ORIGIN_BAND -> ReadingOrigin.BAND
+            ORIGIN_IMPORT -> ReadingOrigin.MI_FITNESS
+            else -> ReadingOrigin.UNKNOWN
+        }
+        private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
+            "(seq INTEGER PRIMARY KEY AUTOINCREMENT, file_key TEXT NOT NULL UNIQUE, file_time INTEGER NOT NULL)"
 
         /** The database schema this build reads; a backup from a newer one can't be restored. */
         const val SCHEMA_VERSION = VERSION

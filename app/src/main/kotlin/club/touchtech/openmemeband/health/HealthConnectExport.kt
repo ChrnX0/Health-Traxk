@@ -107,10 +107,13 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         if (!enabled) return@withLock AutomaticResult.SKIPPED
         val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
         val writes = granted().intersect(WRITE_PERMISSIONS)
-        if (!hasPending && _status.value.issue == null && writes.isNotEmpty() && previous.containsAll(writes)) {
+        val pending = store.pendingHealthExport()
+        if (!hasPending && pending.sequence == 0L && _status.value.issue == null &&
+            writes.isNotEmpty() && previous.containsAll(writes)
+        ) {
             return@withLock AutomaticResult.SKIPPED
         }
-        val result = exportRecent(full = false, writes = writes)
+        val result = exportRecent(full = false, writes = writes, pending = pending)
         when {
             _status.value.issue != null -> AutomaticResult.SKIPPED
             result.startsWith("Failed:") -> AutomaticResult.RETRY
@@ -120,10 +123,14 @@ class HealthConnectExport(private val context: Context, private val store: Healt
 
     /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
     suspend fun export(full: Boolean = false): String = exportLock.withLock {
-        exportRecent(full, granted().intersect(WRITE_PERMISSIONS))
+        exportRecent(full, granted().intersect(WRITE_PERMISSIONS), store.pendingHealthExport())
     }
 
-    private suspend fun exportRecent(full: Boolean, writes: Set<String>): String {
+    private suspend fun exportRecent(
+        full: Boolean,
+        writes: Set<String>,
+        pending: HealthStore.PendingHealthExport,
+    ): String {
         if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
@@ -131,7 +138,8 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val last = prefs.getLong("last", 0L) / 1000
         val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
         val from = HealthExportWindow.from(now, last, writes, previous, includeRecentHistory = full)
-        return finishExport(now * 1000, writes) { describe(write(writes, from, now + 3600)) }
+        val ranges = HealthExportWindow.ranges(from, now, pending.fileTimes)
+        return finishExport(now * 1000, writes) { writeRanges(writes, ranges, pending.sequence) }
     }
 
     /**
@@ -147,17 +155,22 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
+        val pending = store.pendingHealthExport()
         return finishExport(now * 1000, writes) {
-            val total = linkedMapOf<String, Int>()
-            val earliest = store.earliest() ?: now
-            var from = earliest - Math.floorMod(earliest, 3600L)
-            while (from < now + 3600) {
-                val to = from + WINDOW
-                write(writes, from, to).forEach { (k, v) -> total[k] = (total[k] ?: 0) + v }
-                from = to
-            }
-            describe(total)
+            writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, pending.fileTimes), pending.sequence)
         }
+    }
+
+    private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long): String {
+        val total = linkedMapOf<String, Int>()
+        for (range in ranges) {
+            write(writes, range.first, range.last + 1).forEach { (kind, count) ->
+                total[kind] = (total[kind] ?: 0) + count
+            }
+        }
+        // A file parsed mid-export has a higher sequence, even if it replaces the same file ID.
+        store.acknowledgeHealthExport(sequence)
+        return describe(total)
     }
 
     private fun reportIssue(issue: Issue, message: String): String {
@@ -333,7 +346,6 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     companion object {
         private const val BUCKET = 900L
         private const val CHUNK = 1000
-        private const val WINDOW = 14 * 86_400L
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
 
         private val WRITE_PERMISSIONS: Set<String> = setOf(

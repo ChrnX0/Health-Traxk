@@ -14,11 +14,14 @@ Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseir
 
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
+Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
+
 Em **Perguntar sobre esta noite**, selecione Claude, Gemini ou Grok, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
 
 ## Sincronização e conta Google
 
 - **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. O Android pode publicar os dados já salvos mesmo com a interface fechada ou com a Band fora de alcance. Há uma tentativa ao salvar novos dados e uma checagem periódica, que o Android pode adiar conforme as condições do aparelho. Para continuar coletando da pulseira com a tela bloqueada, mantenha a conexão em segundo plano ativada.
+- **Histórico recebido com atraso.** A fila local mantém a data dos novos arquivos da Band até confirmar o envio. A Conexão Saúde pode receber essas datas mesmo quando já houve uma sincronização mais recente. Para uma cópia antiga importada do Mi Fitness, use a opção de exportar todo o histórico.
 - **Cópia na nuvem.** Abra **Configurações → Dados → Opções de backup do Android**. Se o sistema mostrar exportação agendada na Conexão Saúde, configure a frequência e escolha o destino que o seletor oferecer. Disponibilidade e destinos variam conforme o Android e o provedor.
 - **Cópia completa do app.** Use **Criar backup** e escolha o Drive se estiver disponível no seletor. Essa cópia manual inclui o banco local e configurações que não são exportadas à Conexão Saúde. O ZIP contém dados de saúde sem senha. Escolha uma conta e uma pasta privadas.
 

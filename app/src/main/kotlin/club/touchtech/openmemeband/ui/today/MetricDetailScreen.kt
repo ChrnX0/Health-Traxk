@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -63,6 +64,7 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -70,6 +72,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.health.VitalReading
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -191,6 +194,13 @@ fun MetricDetailScreen(
                             Metric.SPO2 -> spo2Detail(ctx)
                             Metric.CALORIES -> caloriesDetail(ctx, onEditGoals = { editing = true })
                         }
+                        val readings = when (metric) {
+                            Metric.HEART_RATE -> d.heartReadings
+                            Metric.STRESS -> d.stressReadings
+                            Metric.SPO2 -> d.oxygenReadings
+                            Metric.STEPS, Metric.CALORIES -> emptyList()
+                        }
+                        if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(d, readings) }
                     }
                 } else {
                     val flow = remember(period, start) { periods.data(period, start) }
@@ -212,6 +222,60 @@ fun MetricDetailScreen(
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+}
+
+@Composable
+private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
+    val c = Omb.colors
+    val clock = rememberClock()
+    val hours = (day.daySeconds + 3599) / 3600
+    val counts = remember(readings) { readings.groupingBy { it.second / 3600 }.eachCount() }
+    val sources = remember(readings) { readings.groupingBy { it.origin }.eachCount() }
+    val latest = readings.last()
+    DetailCard {
+        Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text)
+        Text(
+            stringResource(R.string.traxk_readings_summary, readings.size, counts.size, hours),
+            style = Omb.text.rowSub,
+            color = c.textSecondary,
+        )
+        ChartScrub(
+            slots = hours,
+            modifier = Modifier.fillMaxWidth(),
+            tip = { hour ->
+                stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counts[hour] ?: 0)
+            },
+        ) { picked ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(hours) { hour ->
+                    val color = when {
+                        hour == picked -> c.onPrimaryContainer
+                        hour in counts -> c.primary
+                        else -> c.textSecondary.copy(alpha = 0.18f)
+                    }
+                    Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.traxk_readings_latest, clock.ofDay(day.date, latest.second), stringResource(latest.origin.label())),
+            style = Omb.text.rowSub,
+            color = c.text,
+        )
+        Text(
+            ReadingOrigin.entries.mapNotNull { origin ->
+                sources[origin]?.let { stringResource(R.string.traxk_readings_source_count, stringResource(origin.label()), it) }
+            }.joinToString(" · "),
+            style = Omb.text.meta,
+            color = c.textSecondary,
+        )
+    }
+}
+
+private fun ReadingOrigin.label(): Int = when (this) {
+    ReadingOrigin.BAND -> R.string.traxk_readings_source_band
+    ReadingOrigin.MI_FITNESS -> R.string.traxk_readings_source_import
+    ReadingOrigin.UNKNOWN -> R.string.traxk_readings_source_unknown
 }
 
 /** One page of a detail screen: the 16 dp gutter of a pushed screen, clear of the navigation bar. */
