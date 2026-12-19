@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -197,10 +199,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val mainNight = loaded?.main ?: SleepNight(day.main, emptyList(), null)
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
-                val previous = remember(allDays, page) {
+                val previousDays = remember(allDays, page) {
                     val start = day.date.minusDays(14)
-                    allDays.take(page).filter { it.date >= start && !it.main.nap }.map { it.main }
+                    allDays.take(page).filter { it.date >= start && !it.main.nap }
                 }
+                val previous = remember(previousDays) { previousDays.map { it.main } }
                 val baseline = remember(previous) { SleepBaseline.from(previous.map { it.recordedSleepMinutes }) }
                 val timing = remember(previous) {
                     SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
@@ -209,6 +212,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
                     if (!mainNight.session.nap) {
                         item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
+                        item(key = "diary") { SleepDiaryCard(sleepVm, day.date, previousDays) }
                     }
                     item(key = "assistant") {
                         TextButton(onClick = { assistantSession = mainNight.session }) {
@@ -281,6 +285,51 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     }
     assistantSession?.let { session ->
         SleepAssistantSheet(session, health, onDismiss = { assistantSession = null })
+    }
+}
+
+@Composable
+private fun SleepDiaryCard(
+    vm: SleepViewModel,
+    date: LocalDate,
+    previous: List<SleepDays.Day<HealthStore.Sleep>>,
+) {
+    val revision by vm.diaryRevision.collectAsStateWithLifecycle()
+    val entry by produceState<SleepDiaryEntry?>(null, date, previous, revision) {
+        value = vm.diary(date, previous)
+    }
+    val c = Omb.colors
+    val record = entry
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.traxk_sleep_diary), style = Omb.text.cardTitle, color = c.text)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SleepRating.entries.forEach { rating ->
+                val label = when (rating) {
+                    SleepRating.TIRED -> R.string.traxk_sleep_diary_tired
+                    SleepRating.OKAY -> R.string.traxk_sleep_diary_okay
+                    SleepRating.RESTED -> R.string.traxk_sleep_diary_rested
+                }
+                val selected = record?.rating == rating
+                FilterChip(selected = selected, enabled = record != null,
+                    onClick = { vm.rateNight(date, if (selected) null else rating) },
+                    label = { Text(stringResource(label)) })
+            }
+        }
+        val rested = record?.rested
+        val tired = record?.tired
+        if (rested != null && tired != null) {
+            Text(
+                stringResource(R.string.traxk_sleep_diary_comparison, hm(rested.medianMinutes), rested.nights,
+                    hm(tired.medianMinutes), tired.nights),
+                style = Omb.text.rowSub,
+                color = c.textSecondary,
+            )
+        } else {
+            Text(stringResource(R.string.traxk_sleep_diary_building), style = Omb.text.rowSub, color = c.textSecondary)
+        }
     }
 }
 

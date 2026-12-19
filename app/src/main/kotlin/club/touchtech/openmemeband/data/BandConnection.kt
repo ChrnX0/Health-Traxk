@@ -81,7 +81,12 @@ enum class LinkError {
 data class RawCommand(val time: String, val type: Int, val subtype: Int, val dump: String, val redactedDump: String)
 
 /** How one connection attempt ended. */
-data class Outcome(val error: LinkError, val reachedReady: Boolean)
+data class Outcome(
+    val error: LinkError,
+    val reachedReady: Boolean,
+    val socketOpened: Boolean = reachedReady,
+    val readyMillis: Long? = null,
+)
 
 /**
  * Bluetooth serial connection to the band. [runOnce] opens the socket, logs in, and keeps the
@@ -138,7 +143,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         }
 
         val ending = AtomicReference<LinkError?>(null)
-        var reachedReady = false
+        var socketOpened = false
+        var readyAt: Long? = null
 
         coroutineScope {
             // Blocking socket calls ignore cancellation; closing the socket is what unblocks them.
@@ -173,6 +179,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                     connectWatchdog.cancel()
                 }
                 note("Link open, logging in")
+                socketOpened = true
                 _state.value = LinkState.LoggingIn(Stage.IDLE)
 
                 val output = sock.outputStream
@@ -200,7 +207,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                                 note("Stage: ${event.stage.name.lowercase()}")
                                 when (event.stage) {
                                     Stage.READY -> {
-                                        reachedReady = true
+                                        readyAt = SystemClock.elapsedRealtime()
                                         _state.value = LinkState.Connected()
                                         // The reader must finish acknowledging the login frame before
                                         // normal feature traffic can start on the writer.
@@ -278,7 +285,12 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 coroutineContext.cancelChildren()
             }
         }
-        Outcome(ending.get() ?: LinkError.DISCONNECTED, reachedReady)
+        Outcome(
+            ending.get() ?: LinkError.DISCONNECTED,
+            reachedReady = readyAt != null,
+            socketOpened = socketOpened,
+            readyMillis = readyAt?.let { SystemClock.elapsedRealtime() - it },
+        )
     }
 
     /** Re-sends the phone's time and zone, e.g. after the user changes them. */

@@ -7,6 +7,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseRoute
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,25 +60,44 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val issue: Issue? = null,
     )
     data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
+    data class ExternalPressure(val systolic: Double, val diastolic: Double, val time: Instant, val sourcePackage: String)
+    data class ExternalVitals(val weight: ExternalWeight? = null, val pressure: ExternalPressure? = null)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
     val status: StateFlow<Status> = _status.asStateFlow()
     private val exportLock = Mutex()
 
-    suspend fun latestWeight(): ExternalWeight? {
-        if (!enabled || HealthPermission.getReadPermission(WeightRecord::class) !in granted()) return null
+    suspend fun latestVitals(): ExternalVitals {
+        if (!enabled) return ExternalVitals()
+        val permissions = granted()
         val now = Instant.now()
-        val response = client().readRecords(
-            ReadRecordsRequest(
-                recordType = WeightRecord::class,
-                timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
-                ascendingOrder = false,
-                pageSize = 1,
-            ),
+        return ExternalVitals(
+            weight = latest(WeightRecord::class, permissions, now)?.let {
+                ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
+            },
+            pressure = latest(BloodPressureRecord::class, permissions, now)?.let {
+                ExternalPressure(it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury, it.time,
+                    it.metadata.dataOrigin.packageName)
+            },
         )
-        return response.records.firstOrNull()?.let {
-            ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
+    }
+
+    private suspend fun <T : Record> latest(type: KClass<T>, permissions: Set<String>, now: Instant): T? {
+        if (HealthPermission.getReadPermission(type) !in permissions) return null
+        return try {
+            client().readRecords(
+                ReadRecordsRequest(
+                    recordType = type,
+                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
+                    ascendingOrder = false,
+                    pageSize = 1,
+                ),
+            ).records.firstOrNull()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -363,7 +384,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             HealthPermission.getWritePermission(Vo2MaxRecord::class),
             HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
         )
-        val PERMISSIONS: Set<String> = WRITE_PERMISSIONS + HealthPermission.getReadPermission(WeightRecord::class)
+        val PERMISSIONS: Set<String> = WRITE_PERMISSIONS + setOf(
+            HealthPermission.getReadPermission(WeightRecord::class),
+            HealthPermission.getReadPermission(BloodPressureRecord::class),
+        )
 
         fun permissionContract() = PermissionController.createRequestPermissionResultContract()
 

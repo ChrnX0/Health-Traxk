@@ -91,13 +91,17 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(question, { if (it.length <= 2000) question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth())
-        if (data != null && provider.usesSleepReport) {
+        if (data != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.traxk_ai_include_dates), Modifier.weight(1f), style = Omb.text.body)
                 Switch(checked = includeDates, onCheckedChange = { includeDates = it }, enabled = !busy)
             }
             TextButton(onClick = { expanded = !expanded }) {
-                Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
+                Text(stringResource(when {
+                    expanded -> R.string.traxk_ai_hide_data
+                    provider.usesSleepReport -> R.string.traxk_ai_preview
+                    else -> R.string.traxk_ai_preview_report
+                }))
             }
             if (expanded) SelectionContainer { Text(data, style = Omb.text.meta, color = Omb.colors.textSecondary) }
         }

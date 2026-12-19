@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -75,6 +76,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 
@@ -93,14 +95,16 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val sync by health.sync.collectAsStateWithLifecycle()
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
-    var externalWeight by remember { mutableStateOf<HealthConnectExport.ExternalWeight?>(null) }
-    LaunchedEffect(healthConnectEnabled, healthConnect.lastExportMillis) {
-        externalWeight = try {
-            health.latestExternalWeight()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var external by remember { mutableStateOf(HealthConnectExport.ExternalVitals()) }
+    LaunchedEffect(lifecycle, healthConnectEnabled, healthConnect.lastExportMillis) {
+        if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        external = try {
+            health.latestExternalVitals()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            null
+            HealthConnectExport.ExternalVitals()
         }
     }
     val strip by vm.strip.collectAsStateWithLifecycle()
@@ -152,20 +156,20 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                         }
                         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
-                        externalWeight?.takeIf { isToday && healthConnectEnabled }?.let { weight ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(OmbShapes.tile).background(Omb.colors.surfaceContainer)
-                                    .clickable { showSync = true }.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.traxk_weight), style = Omb.text.rowTitle, color = Omb.colors.text)
-                                    Text(
-                                        java.text.DateFormat.getDateInstance().format(java.util.Date.from(weight.time)),
-                                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                                    )
-                                }
-                                Text(stringResource(R.string.traxk_weight_kg, weight.kilograms), style = Omb.text.figureM, color = Omb.colors.text)
+                        if (isToday && healthConnectEnabled) {
+                            external.weight?.let { weight ->
+                                ExternalVitalCard(
+                                    stringResource(R.string.traxk_weight),
+                                    stringResource(R.string.traxk_weight_kg, weight.kilograms),
+                                    weight.time, weight.sourcePackage,
+                                ) { showSync = true }
+                            }
+                            external.pressure?.let { pressure ->
+                                ExternalVitalCard(
+                                    stringResource(R.string.traxk_pressure),
+                                    stringResource(R.string.traxk_pressure_mm_hg, pressure.systolic.roundToInt(), pressure.diastolic.roundToInt()),
+                                    pressure.time, pressure.sourcePackage,
+                                ) { showSync = true }
                             }
                         }
                         SectionTitle(stringResource(R.string.traxk_daily_goals))
@@ -190,12 +194,6 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                 Text(healthConnectLine(healthConnectEnabled, healthConnect), style = Omb.text.body, color = Omb.colors.textSecondary)
-                externalWeight?.takeIf { healthConnectEnabled }?.let { weight ->
-                    Text(
-                        stringResource(R.string.traxk_weight_origin, weight.sourcePackage),
-                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                    )
-                }
                 TextButton(onClick = {
                     showSync = false
                     navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
@@ -204,6 +202,28 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val name = remember(context, source) {
+        runCatching {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(source, 0)).toString()
+        }.getOrDefault(source)
+    }
+    val date = java.text.DateFormat.getDateInstance().format(java.util.Date.from(time))
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, style = Omb.text.rowTitle, color = c.text)
+        Text(measurement, style = Omb.text.figureM, color = c.text)
+        Text(stringResource(R.string.today_sub, name, date), style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 

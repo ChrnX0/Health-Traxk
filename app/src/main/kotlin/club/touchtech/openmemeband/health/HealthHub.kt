@@ -39,11 +39,19 @@ class HealthHub(private val context: Context, private val connection: BandConnec
 
     fun start() {
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
+        SleepBriefing.schedule(context)
         scope.launch {
+            val integrations = SyncIntegrations.get(context)
+            integrations.schedule()
+            syncer.completedWithData.collect(integrations::afterBandSync)
+        }
+        scope.launch {
+            SleepBriefing.onNewData(context)
             store.changes.filter { it != 0L }.collect {
                 val generation = syncPreferences.getLong("generation", 0L) + 1L
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
+                SleepBriefing.onNewData(context)
             }
         }
         syncer.start()

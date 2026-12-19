@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.settings
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,15 +14,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandLinkHistory
 import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.band.errorTitle
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -49,6 +56,9 @@ internal fun bandConnectionSummary(state: SetupUiState): String {
 internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
     val navigator = nav
     val setupState by setup.state.collectAsStateWithLifecycle()
+    val history = LocalContext.current.bandManager.history
+    val attempts by history.attempts.collectAsStateWithLifecycle()
+    var clearHistory by remember { mutableStateOf(false) }
 
     PushedScreen(stringResource(R.string.settings_connection_hub_title), onBack = { navigator.back() }) {
         settingsSection(R.string.settings_conn_section_pairing) {
@@ -68,7 +78,47 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
             row { HideNotificationRow() }
         }
 
+        settingsSection(R.string.traxk_link_history) {
+            if (attempts.isEmpty()) row { BodyNote(stringResource(R.string.traxk_link_history_empty)) }
+            for (entry in attempts) {
+                row {
+                    val time = DateUtils.formatDateTime(
+                        LocalContext.current, entry.endedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                    )
+                    val duration = DateUtils.formatElapsedTime(entry.durationMillis / 1000)
+                    val phase = stringResource(
+                        when (entry.phase) {
+                            BandLinkHistory.Phase.OPENING -> R.string.traxk_link_history_open
+                            BandLinkHistory.Phase.SIGN_IN -> R.string.traxk_link_history_login
+                            BandLinkHistory.Phase.CONNECTED -> R.string.traxk_link_history_connected
+                        },
+                        duration,
+                    )
+                    SettingsCard(stringResource(errorTitle(entry.error))) {
+                        BodyNote(stringResource(R.string.today_sub, time, phase))
+                    }
+                }
+            }
+            if (attempts.isNotEmpty()) row {
+                TextButton(onClick = { clearHistory = true }) { Text(stringResource(R.string.traxk_link_history_clear)) }
+            }
+        }
         item { Footnote(stringResource(R.string.settings_conn_footnote)) }
+    }
+    if (clearHistory) {
+        AlertDialog(
+            onDismissRequest = { clearHistory = false },
+            title = { Text(stringResource(R.string.traxk_link_history_clear)) },
+            text = { Text(stringResource(R.string.traxk_link_history_clear_detail)) },
+            confirmButton = {
+                TextButton(onClick = { history.clear(); clearHistory = false }) {
+                    Text(stringResource(R.string.traxk_link_history_clear_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearHistory = false }) { Text(stringResource(R.string.perm_not_now)) }
+            },
+        )
     }
 }
 

@@ -87,9 +87,19 @@ internal object SleepAssistant {
                 if (status !in 200..299) throw SleepAssistantHttpError(status)
                 val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                 if (provider == SleepAssistantProvider.GROK || provider == SleepAssistantProvider.PERPLEXITY) {
-                    return@withContext response.optJSONArray("choices")?.optJSONObject(0)
+                    val answer = response.optJSONArray("choices")?.optJSONObject(0)
                         ?.optJSONObject("message")?.optString("content")?.takeIf(String::isNotBlank)
                         ?: throw IOException("Empty assistant response")
+                    if (provider != SleepAssistantProvider.PERPLEXITY) return@withContext answer
+                    val citations = response.optJSONArray("citations")
+                    val results = response.optJSONArray("search_results")
+                    val sources = buildList {
+                        for (index in 0 until minOf(citations?.length() ?: results?.length() ?: 0, 12)) {
+                            val url = citations?.optString(index) ?: results?.optJSONObject(index)?.optString("url")
+                            if (url != null && url.startsWith("https://")) add("[${index + 1}] $url")
+                        }
+                    }
+                    return@withContext if (sources.isEmpty()) answer else "$answer\n\nFontes:\n${sources.joinToString("\n")}"
                 }
                 if (provider == SleepAssistantProvider.OPENAI) {
                     val output = response.optJSONArray("output") ?: throw IOException("Empty assistant response")

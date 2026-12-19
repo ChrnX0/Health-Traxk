@@ -20,8 +20,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -56,6 +58,8 @@ class ActivitySyncer(
         ),
     )
     val status: StateFlow<Status> = _status.asStateFlow()
+    private val _completedWithData = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    internal val completedWithData = _completedWithData.asSharedFlow()
 
     private val inbox = Channel<Any>(Channel.UNLIMITED)
 
@@ -255,6 +259,7 @@ class ActivitySyncer(
                 it.copy(running = false, step = null, lastSyncMillis = if (complete) now else it.lastSyncMillis,
                     lastResult = result, interrupted = !complete)
             }
+            if (complete && stored > 0) _completedWithData.tryEmit(now)
         }
     }
 

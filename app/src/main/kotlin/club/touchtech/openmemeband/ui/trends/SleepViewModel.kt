@@ -8,7 +8,9 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
+import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
@@ -32,7 +34,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One day on the Sleep screen with full stage/HRV/score details loaded for display. */
@@ -49,6 +54,14 @@ data class LoadedSleepDay(
     val noBeats: Boolean = false,
     val readings: SleepReadings? = null,
     val hrvReadings: SleepReadingSeries? = null,
+)
+
+internal enum class SleepRating { TIRED, OKAY, RESTED }
+
+internal data class SleepDiaryEntry(
+    val rating: SleepRating?,
+    val tired: SleepBaseline?,
+    val rested: SleepBaseline?,
 )
 
 /** One day inside a Sleep Week or Month period view. */
@@ -155,6 +168,34 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Only touched off the main thread: the first read loads the file from disk. */
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }
+    private val _diaryRevision = MutableStateFlow(0L)
+    private val diaryWrites = Mutex()
+    val diaryRevision: StateFlow<Long> = _diaryRevision
+
+    internal suspend fun diary(
+        date: LocalDate,
+        previous: List<SleepDays.Day<HealthStore.Sleep>>,
+    ): SleepDiaryEntry = withContext(Dispatchers.IO) {
+        fun rating(day: LocalDate) = notes.getString("rating_${day.toEpochDay()}", null)?.let { saved ->
+            SleepRating.entries.firstOrNull { it.name == saved }
+        }
+        val groups = previous.groupBy { rating(it.date) }
+        fun reference(key: SleepRating) = SleepBaseline.from(
+            groups[key].orEmpty().map { it.main.recordedSleepMinutes },
+        )
+        SleepDiaryEntry(rating(date), reference(SleepRating.TIRED), reference(SleepRating.RESTED))
+    }
+
+    internal fun rateNight(date: LocalDate, rating: SleepRating?) {
+        viewModelScope.launch {
+            diaryWrites.withLock {
+                withContext(Dispatchers.IO) {
+                    notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply()
+                }
+                _diaryRevision.update { it + 1 }
+            }
+        }
+    }
 
     /** When the card was closed in this session; earlier closings are read from [notes]. */
     private val noBeatsClosedNow = MutableStateFlow<Long?>(null)

@@ -146,7 +146,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     suspend fun healthConnectGranted() = hub.healthConnect.granted()
 
-    suspend fun latestExternalWeight() = hub.healthConnect.latestWeight()
+    suspend fun latestExternalVitals() = hub.healthConnect.latestVitals()
 
     fun exportAllHistory() {
         viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.exportAll()) }

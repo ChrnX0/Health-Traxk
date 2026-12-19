@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -19,11 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
@@ -253,6 +258,16 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
 @Composable
 internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
+    val context = LocalContext.current
+    var briefing by remember { mutableStateOf(SleepBriefing.enabled(context)) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionDenied = !granted
+        if (granted) {
+            SleepBriefing.setEnabled(context, true)
+            briefing = true
+        }
+    }
     PushedScreen(stringResource(R.string.set_sleep_tracking_title), onBack = { navigator.back() }) {
         item {
             // Sleep tracking switches live in the heart-rate settings; only the ones this band offers are shown.
@@ -277,6 +292,24 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                             if (!first) InnerDivider()
                             InnerSwitch(stringResource(R.string.set_sleep_resp_rate), null, checked = on) { save(sleep.copy(respiratoryRate = it)) }
                         }
+                    }
+                }
+            }
+        }
+        settingsSection(R.string.traxk_sleep_briefing_section) {
+            row {
+                SettingsSwitchRow(
+                    stringResource(R.string.traxk_sleep_briefing_title),
+                    stringResource(if (permissionDenied) R.string.traxk_sleep_briefing_permission else R.string.traxk_sleep_briefing_subtitle),
+                    checked = briefing,
+                    icon = R.drawable.ic_notifications,
+                ) { enabled ->
+                    if (enabled && !SleepBriefing.hasPermission(context)) {
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        SleepBriefing.setEnabled(context, enabled)
+                        briefing = enabled
+                        permissionDenied = false
                     }
                 }
             }

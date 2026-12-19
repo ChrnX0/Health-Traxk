@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.data
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.text.format.DateFormat
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.auth.AuthKey
@@ -30,6 +31,7 @@ class BandManager(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val nudges = Channel<Unit>(Channel.CONFLATED)
     private val connectionOwner = Mutex()
+    internal val history = BandLinkHistory(context)
 
     val settings = BandSettingsRepository(context)
     val connection = BandConnection(context) { DateFormat.is24HourFormat(context) }
@@ -118,6 +120,7 @@ class BandManager(private val context: Context) {
                 continue
             }
 
+            val started = SystemClock.elapsedRealtime()
             val outcome = try {
                 connection.runOnce(target.address, target.key)
             } catch (error: SecurityException) {
@@ -125,6 +128,7 @@ class BandManager(private val context: Context) {
                 connection.note("Android rejected the Bluetooth operation: ${error.javaClass.simpleName}")
                 Outcome(LinkError.CANT_REACH, false)
             }
+            history.record(outcome, SystemClock.elapsedRealtime() - started)
             if (outcome.error.isFatal) return stopWith(outcome.error)
 
             failures = if (outcome.reachedReady) 0 else failures + 1

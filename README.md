@@ -12,6 +12,8 @@ Em **Hoje → Sono**, o app compara a duração e o horário de início com as n
 
 Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes.
 
+Em **Como você se sentiu ao acordar?**, registre a disposição naquela manhã. O app compara a duração mediana de noites anteriores marcadas com cansaço e com disposição quando houver ao menos três noites válidas em cada grupo. Para receber uma notificação depois que o sono sincronizar, ative **Resumo matinal do sono** em **Configurações → Acompanhamento do sono**.
+
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
 Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
@@ -24,6 +26,7 @@ O Perplexity recebe somente a pergunta digitada, para consultar fontes sem anexa
 
 - **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. O Android pode publicar os dados já salvos mesmo com a interface fechada ou com a Band fora de alcance. Há uma tentativa ao salvar novos dados e uma checagem periódica, que o Android pode adiar conforme as condições do aparelho. Para continuar coletando da pulseira com a tela bloqueada, mantenha a conexão em segundo plano ativada.
 - **Histórico recebido com atraso.** A fila local mantém a data dos novos arquivos da Band até confirmar o envio. A Conexão Saúde pode receber essas datas mesmo quando já houve uma sincronização mais recente. Para uma cópia antiga importada do Mi Fitness, use a opção de exportar todo o histórico.
+- **Leituras de outros apps.** Se você autorizar as categorias na Conexão Saúde, a tela Hoje consulta o peso e a pressão arterial recentes e mostra o app de origem e a data. Essas medições aparecem como registros externos ao Health-Traxk.
 - **Backup no Google Drive.** Em **Configurações → Dados → Backup no Google Drive**, vincule uma conta e ative o backup automático com uma senha exclusiva. O Android agenda tentativas diárias com internet. A cópia criptografada mais recente fica na área privada que o Drive reserva ao app. Em outro aparelho, vincule a mesma conta, selecione **Restaurar do Drive** e informe a senha antes de ativar um novo backup. Guarde essa senha para a restauração.
 - **Cópias pelo Android.** Em **Configurações → Dados → Opções de backup do Android**, a Conexão Saúde pode oferecer exportação agendada, dependendo da versão do sistema. O botão **Criar backup** salva um ZIP completo sem senha usando o seletor de arquivos. Escolha uma pasta privada para essa cópia. [Como gerenciar os dados da Conexão Saúde](https://support.google.com/android/answer/12990553?hl=pt-BR)
 
@@ -37,6 +40,10 @@ No projeto Google Cloud da distribuição, habilite a API do Google Drive, confi
 2. Faça o pareamento inicial no Mi Fitness e use o importador local de registros de configuração do app para vincular a pulseira. Trate o arquivo de pareamento como credencial e mantenha-o no celular. Feche o Mi Fitness antes de testar a primeira sincronização.
 3. Autorize o Bluetooth e a execução em segundo plano durante a configuração. Abra **Configurações → Conexão Saúde**, conceda as permissões desejadas e ative a exportação. A leitura de peso é opcional. A tela Hoje mostra a leitura recente e o pacote de origem quando disponíveis.
 4. Para avaliar a cobertura, ative na pulseira ou no Mi Fitness a frequência cardíaca a cada minuto, o sono avançado, a respiração durante o sono, o estresse e a SpO₂ ao longo do dia. A autonomia depende da configuração.
+
+## Automações
+
+Em **Configurações → Dados → Automações de sincronização**, ative o Tasker ou configure um webhook HTTPS, por exemplo do Home Assistant. Uma sincronização concluída com arquivos novos dispara a ação `com.healthtraxk.app.BAND_SYNCED` no Tasker. O webhook recebe um POST com o evento `band_sync_completed`, um identificador para deduplicação e o horário UTC. As medições ficam no app.
 
 ## Compilar e testar
 

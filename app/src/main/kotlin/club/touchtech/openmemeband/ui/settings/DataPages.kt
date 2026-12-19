@@ -265,6 +265,13 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
         settingsSection(R.string.settings_data_section_transfer) {
             row {
                 SettingsNavRow(
+                    stringResource(R.string.traxk_integrations_title),
+                    stringResource(R.string.traxk_integrations_sub),
+                    icon = R.drawable.ic_sync,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.SYNC_INTEGRATIONS)) }
+            }
+            row {
+                SettingsNavRow(
                     stringResource(R.string.h_data_csv),
                     stringResource(R.string.settings_csv_sub),
                     icon = R.drawable.ic_ios_share,

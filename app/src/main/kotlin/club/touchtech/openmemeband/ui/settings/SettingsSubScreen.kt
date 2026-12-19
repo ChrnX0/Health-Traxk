@@ -11,6 +11,7 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.CONNECTION -> ConnectionPage()
         SettingsPage.DATA_BACKUPS -> DataBackupsPage()
         SettingsPage.DRIVE_BACKUP -> DriveBackupPage()
+        SettingsPage.SYNC_INTEGRATIONS -> SyncIntegrationsPage()
         SettingsPage.UPDATES -> UpdatesPage()
         SettingsPage.DEVELOPER -> DeveloperPage()
         SettingsPage.HEART_RATE -> HeartRatePage()

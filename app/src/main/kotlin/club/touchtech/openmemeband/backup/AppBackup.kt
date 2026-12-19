@@ -55,6 +55,7 @@ object AppBackup {
         "shared_prefs/health_connect.xml",
         "shared_prefs/phone_gps.xml",
         "shared_prefs/star_nudge.xml",
+        "shared_prefs/sleep_notes.xml",
     )
 
     /** What's in a backup, from its manifest. */
