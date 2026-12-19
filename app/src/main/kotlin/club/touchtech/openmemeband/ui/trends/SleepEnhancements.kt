@@ -1,0 +1,312 @@
+package club.touchtech.openmemeband.ui.trends
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.protocol.activity.MorningSummary
+import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.theme.Omb
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Idea 020: Coverage/confidence summary for one sleep night. */
+@Composable
+internal fun SleepConfidenceCard(confidence: SleepConfidence) {
+    val c = Omb.colors
+    val headline = when (confidence.level) {
+        SleepConfidence.Level.HIGH -> stringResource(R.string.traxk_sleep_conf_high, confidence.coveragePercent)
+        SleepConfidence.Level.MEDIUM -> stringResource(R.string.traxk_sleep_conf_medium, confidence.coveragePercent)
+        SleepConfidence.Level.LOW -> stringResource(R.string.traxk_sleep_conf_low, confidence.coveragePercent)
+        SleepConfidence.Level.NONE -> stringResource(R.string.traxk_sleep_conf_none)
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.traxk_sleep_conf_title), style = Omb.text.cardTitle, color = c.text)
+        Text(headline, style = Omb.text.body, color = if (confidence.level == SleepConfidence.Level.LOW) c.error else c.text)
+        if (confidence.gapCount > 0) {
+            Text(
+                stringResource(R.string.traxk_sleep_conf_gaps, confidence.gapCount, confidence.missingMinutes),
+                style = Omb.text.rowSub, color = c.textSecondary,
+            )
+        }
+        if (confidence.heartRateSamples > 0 || confidence.spo2Samples > 0) {
+            Text(
+                stringResource(R.string.traxk_sleep_conf_vitals, confidence.heartRateSamples, confidence.spo2Samples),
+                style = Omb.text.meta, color = c.textSecondary,
+            )
+        }
+        Text(stringResource(R.string.traxk_sleep_conf_origin_note), style = Omb.text.meta, color = c.textSecondary)
+    }
+}
+
+/** Ideas 037 & 045: Local deterministic morning summary with expandable numeric evidence. */
+@Composable
+internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) {
+    if (observations.isEmpty()) return
+    val c = Omb.colors
+    var showEvidence by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.traxk_morning_title), style = Omb.text.cardTitle, color = c.text)
+        observations.forEach { obs ->
+            Text("• ${morningObservationText(obs)}", style = Omb.text.body, color = c.text)
+            if (showEvidence) {
+                Text(obs.evidence, style = Omb.text.meta, color = c.textSecondary)
+            }
+        }
+        Text(stringResource(R.string.traxk_morning_local_note), style = Omb.text.meta, color = c.textSecondary)
+        TextButton(onClick = { showEvidence = !showEvidence }) {
+            Text(stringResource(if (showEvidence) R.string.traxk_morning_hide_evidence else R.string.traxk_morning_evidence))
+        }
+    }
+}
+
+@Composable
+private fun morningObservationText(obs: MorningSummary.Observation): String = when (obs.kind) {
+    MorningSummary.Kind.SLEEP_SHORT -> stringResource(R.string.traxk_morning_sleep_short, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
+    MorningSummary.Kind.SLEEP_LONG -> stringResource(R.string.traxk_morning_sleep_long, hm(obs.primaryMinutes), hm(obs.referenceMinutes))
+    MorningSummary.Kind.SLEEP_ON_TARGET -> stringResource(R.string.traxk_morning_sleep_on_target, hm(obs.referenceMinutes))
+    MorningSummary.Kind.SLEEP_MISSING -> stringResource(R.string.traxk_morning_sleep_missing)
+    MorningSummary.Kind.BEDTIME_LATE -> stringResource(R.string.traxk_morning_bedtime_late, hm(obs.primaryMinutes))
+    MorningSummary.Kind.BEDTIME_EARLY -> stringResource(R.string.traxk_morning_bedtime_early, hm(obs.primaryMinutes))
+    MorningSummary.Kind.BEDTIME_CLOSE -> stringResource(R.string.traxk_morning_bedtime_close)
+    MorningSummary.Kind.COVERAGE_LOW -> stringResource(R.string.traxk_morning_coverage_low, obs.coveragePercent, obs.gapCount)
+    MorningSummary.Kind.COVERAGE_GOOD -> stringResource(R.string.traxk_morning_coverage_good, obs.coveragePercent, obs.gapCount)
+}
+
+/** Idea 023: Quick 10-second morning diary card. */
+@Composable
+internal fun SleepDiaryCard(epochDay: Long, entry: SleepDiaryStore.Entry?, onEdit: () -> Unit) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.traxk_diary_title), style = Omb.text.cardTitle, color = c.text)
+        if (entry != null) {
+            Text(stringResource(R.string.traxk_diary_summary, entry.quality, entry.energy), style = Omb.text.body, color = c.text)
+            if (entry.factors.isNotEmpty()) {
+                val labels = entry.factors.mapNotNull { key ->
+                    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }
+                }.map { stringResource(diaryFactorLabel(it)) }
+                if (labels.isNotEmpty()) {
+                    Text(labels.joinToString(" · "), style = Omb.text.rowSub, color = c.textSecondary)
+                }
+            }
+            if (entry.note.isNotBlank()) {
+                Text(entry.note, style = Omb.text.rowSub, color = c.textSecondary)
+            }
+        }
+        TextButton(onClick = onEdit) {
+            Text(stringResource(if (entry == null) R.string.traxk_diary_open else R.string.traxk_diary_edit))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SleepDiarySheet(
+    epochDay: Long,
+    existing: SleepDiaryStore.Entry?,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    var quality by remember(epochDay) { mutableIntStateOf(existing?.quality ?: 3) }
+    var energy by remember(epochDay) { mutableIntStateOf(existing?.energy ?: 3) }
+    var factors by remember(epochDay) { mutableStateOf(existing?.factors ?: emptySet()) }
+    var note by remember(epochDay) { mutableStateOf(existing?.note ?: "") }
+
+    OmbSheet(onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.traxk_diary_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            Text(stringResource(R.string.traxk_diary_quality), style = Omb.text.rowTitle, color = Omb.colors.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..5).forEach { value ->
+                    FilterChip(
+                        selected = quality == value,
+                        onClick = { quality = value },
+                        label = { Text("$value/5") },
+                    )
+                }
+            }
+            Text(stringResource(R.string.traxk_diary_energy), style = Omb.text.rowTitle, color = Omb.colors.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..5).forEach { value ->
+                    FilterChip(
+                        selected = energy == value,
+                        onClick = { energy = value },
+                        label = { Text("$value/5") },
+                    )
+                }
+            }
+            Text(stringResource(R.string.traxk_diary_factors), style = Omb.text.rowTitle, color = Omb.colors.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SleepDiaryStore.Factor.entries.forEach { factor ->
+                    val selected = factor.key in factors
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            factors = if (selected) factors - factor.key else factors + factor.key
+                        },
+                        label = { Text(stringResource(diaryFactorLabel(factor))) },
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { if (it.length <= 280) note = it },
+                label = { Text(stringResource(R.string.traxk_diary_note)) },
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 3,
+            )
+            PillButton(
+                text = stringResource(R.string.traxk_diary_save),
+                onClick = {
+                    SleepDiaryStore.save(context, epochDay, SleepDiaryStore.Entry(quality, energy, factors, note))
+                    onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                large = true,
+            )
+            if (existing != null) {
+                PillButton(
+                    text = stringResource(R.string.traxk_diary_clear),
+                    onClick = {
+                        SleepDiaryStore.delete(context, epochDay)
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = PillStyle.TEXT,
+                )
+            }
+        }
+    }
+}
+
+private fun diaryFactorLabel(factor: SleepDiaryStore.Factor): Int = when (factor) {
+    SleepDiaryStore.Factor.CAFFEINE -> R.string.traxk_diary_factor_caffeine
+    SleepDiaryStore.Factor.LATE_WORKOUT -> R.string.traxk_diary_factor_workout
+    SleepDiaryStore.Factor.STRESS -> R.string.traxk_diary_factor_stress
+    SleepDiaryStore.Factor.SCREEN -> R.string.traxk_diary_factor_screen
+    SleepDiaryStore.Factor.TRAVEL -> R.string.traxk_diary_factor_travel
+    SleepDiaryStore.Factor.ALCOHOL -> R.string.traxk_diary_factor_alcohol
+    SleepDiaryStore.Factor.NOISE -> R.string.traxk_diary_factor_noise
+    SleepDiaryStore.Factor.NAP -> R.string.traxk_diary_factor_nap
+}
+
+/** Idea 022: Reversible manual adjustment sheet for a sleep session's start/end times. */
+@Composable
+internal fun SleepAdjustSheet(
+    session: HealthStore.Sleep,
+    existing: SleepAdjustmentsStore.Adjustment?,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val locale = uiLocale()
+    val zone = ZoneOffset.ofTotalSeconds(session.tz)
+    val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    var startTs by remember(session.start) { mutableStateOf(existing?.start ?: session.start) }
+    var endTs by remember(session.start) { mutableStateOf(existing?.end ?: session.end) }
+    val valid = endTs - startTs >= 15 * 60L
+
+    fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atOffset(zone).toLocalTime())
+
+    OmbSheet(onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.traxk_adjust_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            Text(stringResource(R.string.traxk_adjust_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            Text(
+                stringResource(R.string.traxk_adjust_original, fmt(session.start), fmt(session.end)),
+                style = Omb.text.meta, color = Omb.colors.textSecondary,
+            )
+            AdjustTimeRow(
+                label = stringResource(R.string.traxk_adjust_start),
+                value = fmt(startTs),
+                onMinus = { startTs -= 5 * 60L },
+                onPlus = { startTs += 5 * 60L },
+            )
+            AdjustTimeRow(
+                label = stringResource(R.string.traxk_adjust_end),
+                value = fmt(endTs),
+                onMinus = { endTs -= 5 * 60L },
+                onPlus = { endTs += 5 * 60L },
+            )
+            if (!valid) {
+                Text(stringResource(R.string.traxk_adjust_invalid), style = Omb.text.meta, color = Omb.colors.error)
+            }
+            PillButton(
+                text = stringResource(R.string.traxk_adjust_save),
+                onClick = {
+                    if (SleepAdjustmentsStore.save(context, session.start, startTs, endTs)) onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = valid,
+                large = true,
+            )
+            if (existing != null) {
+                PillButton(
+                    text = stringResource(R.string.traxk_adjust_restore),
+                    onClick = {
+                        SleepAdjustmentsStore.remove(context, session.start)
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = PillStyle.TEXT,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdjustTimeRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column {
+            Text(label, style = Omb.text.rowTitle, color = Omb.colors.text)
+            Text(value, style = Omb.text.figureM, color = Omb.colors.text)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("-5m", onMinus, style = PillStyle.TONAL)
+            PillButton("+5m", onPlus, style = PillStyle.TONAL)
+        }
+    }
+}

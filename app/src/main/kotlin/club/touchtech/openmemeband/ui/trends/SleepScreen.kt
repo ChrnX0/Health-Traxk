@@ -74,6 +74,11 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
+import androidx.compose.ui.platform.LocalContext
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.protocol.activity.MorningSummary
+import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import androidx.compose.material3.TextButton
@@ -132,8 +137,13 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     var period by rememberSaveable { mutableStateOf(Period.DAY) }
     // The wake-up date shown in Day view (as epochDay); null follows the latest day.
     var shownDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
     var assistantSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
+    var diaryDay by remember { mutableStateOf<Long?>(null) }
+    var adjustSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
+    val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
+    val adjustVersion by SleepAdjustmentsStore.changes.collectAsStateWithLifecycle()
     val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     val firstDay = remember { Period.firstDayOfWeek() }
@@ -205,14 +215,61 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 val timing = remember(previous) {
                     SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
                 }
+                val adjustment = remember(context, mainNight.session.start, adjustVersion) {
+                    SleepAdjustmentsStore.get(context, mainNight.session.start)
+                }
+                val diaryEntry = remember(context, day.date, diaryVersion) {
+                    SleepDiaryStore.get(context, day.date.toEpochDay())
+                }
+                val confidence = remember(mainNight, loaded?.readings) {
+                    SleepConfidence.evaluate(
+                        sessionStart = mainNight.session.start,
+                        sessionEnd = mainNight.session.end,
+                        stages = mainNight.stages.map { SleepConfidence.Span(it.start, it.end) },
+                        heartRateSamples = loaded?.readings?.heartRate?.samples?.size ?: 0,
+                        spo2Samples = loaded?.readings?.oxygen?.samples?.size ?: 0,
+                    )
+                }
+                val morningObservations = remember(mainNight.session, baseline, timing, confidence) {
+                    if (mainNight.session.nap) emptyList()
+                    else MorningSummary.build(
+                        recordedSleepMinutes = mainNight.session.recordedSleepMinutes,
+                        sleepBaseline = baseline,
+                        sleepStartEpochSeconds = adjustment?.start ?: mainNight.session.start,
+                        tzOffsetSeconds = mainNight.session.tz,
+                        timing = timing,
+                        confidence = confidence,
+                    )
+                }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
+                    if (adjustment != null) {
+                        item(key = "adjustedBadge") {
+                            Text(
+                                stringResource(R.string.traxk_adjust_badge),
+                                style = Omb.text.meta,
+                                color = Omb.colors.primary,
+                            )
+                        }
+                    }
+                    if (!mainNight.session.nap && morningObservations.isNotEmpty()) {
+                        item(key = "morningSummary") { MorningSummaryCard(morningObservations) }
+                    }
                     if (!mainNight.session.nap) {
                         item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
                     }
-                    item(key = "assistant") {
-                        TextButton(onClick = { assistantSession = mainNight.session }) {
-                            Text(stringResource(R.string.traxk_ai_sleep))
+                    item(key = "confidence") { SleepConfidenceCard(confidence) }
+                    item(key = "diary") {
+                        SleepDiaryCard(day.date.toEpochDay(), diaryEntry) { diaryDay = day.date.toEpochDay() }
+                    }
+                    item(key = "actions") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { assistantSession = mainNight.session }) {
+                                Text(stringResource(R.string.traxk_ai_sleep))
+                            }
+                            TextButton(onClick = { adjustSession = mainNight.session }) {
+                                Text(stringResource(R.string.traxk_adjust_action))
+                            }
                         }
                     }
                     item(key = "stages") { StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings) }
@@ -281,6 +338,14 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     }
     assistantSession?.let { session ->
         SleepAssistantSheet(session, health, onDismiss = { assistantSession = null })
+    }
+    diaryDay?.let { epochDay ->
+        val existing = remember(context, epochDay, diaryVersion) { SleepDiaryStore.get(context, epochDay) }
+        SleepDiarySheet(epochDay, existing, onDismiss = { diaryDay = null })
+    }
+    adjustSession?.let { session ->
+        val existing = remember(context, session.start, adjustVersion) { SleepAdjustmentsStore.get(context, session.start) }
+        SleepAdjustSheet(session, existing, onDismiss = { adjustSession = null })
     }
 }
 
