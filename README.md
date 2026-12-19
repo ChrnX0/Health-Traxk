@@ -59,6 +59,8 @@ bash tools/build-band-apps.sh
 
 O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem reenviar a leitura. O atualizador do projeto original está desativado.
 
+No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no PowerShell. Configure `JAVA_HOME` para um JDK 17 e `ANDROID_HOME` para o SDK, ou informe o caminho do SDK em `local.properties`. O arquivo `local.properties` é específico do computador e não entra no Git.
+
 ## Validar com hardware
 
 - Sem o app aberto, saia do alcance e volte. Confira a retomada da sincronização e os horários na tela Hoje.
