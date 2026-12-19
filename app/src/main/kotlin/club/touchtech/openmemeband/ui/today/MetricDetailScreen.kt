@@ -239,6 +239,11 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
+        val singleReadingHours = counts.values.count { it == 1 }
+        if (singleReadingHours > 0) {
+            Text(stringResource(R.string.traxk_readings_single_hours, singleReadingHours),
+                style = Omb.text.rowSub, color = c.textSecondary)
+        }
         ChartScrub(
             slots = hours,
             modifier = Modifier.fillMaxWidth(),
