@@ -84,7 +84,7 @@ internal object SleepPdfReport {
                 .forEach { (label, samples, source) ->
                     if (samples != null) {
                         add(context.getString(R.string.traxk_sleep_evidence_samples, context.getString(label), samples.count, samples.percent))
-                        if (source != null) add(context.getString(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version))
+                        if (source != null) add(context.getString(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds))
                     } else {
                         add(context.getString(R.string.traxk_sleep_evidence_missing, context.getString(label)))
                     }

@@ -19,7 +19,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 013 · Indicadores de qualidade | Parcial | Lacunas e frações de cobertura estão visíveis; frequência cardíaca, estresse e SpO₂ destacam horas com uma única leitura. Faltam indicadores equivalentes nas outras séries. |
 | 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
 | 015 · Fuso do registro | Parcial | A linha do tempo e o PDF usam o fuso registrado. Falta a alternância para o fuso vigente no celular. |
-| 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário. A apresentação da origem, unidade e intervalo ainda precisa ser padronizada. |
+| 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário; no sono, origem e intervalo aparecem junto à cobertura. A apresentação ainda precisa ser padronizada nas outras métricas. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
 | 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |

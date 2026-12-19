@@ -861,7 +861,7 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                     if (source != null) Text(
-                        stringResource(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version),
+                        stringResource(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds),
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                 } else {
