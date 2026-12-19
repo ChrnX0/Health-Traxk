@@ -7,6 +7,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -24,6 +25,12 @@ internal object BandSyncPlan {
     fun defaultWake(): LocalTime = LocalTime.ofSecondOfDay(DEFAULT_WAKE * 60L)
 
     fun reduceOnLowBattery(context: Context): Boolean = prefs(context).getBoolean("reduce_low_battery", false)
+
+    fun wakeDays(context: Context): Int = prefs(context).getInt("wake_days", WakeSchedule.ALL_DAYS) and WakeSchedule.ALL_DAYS
+
+    fun setWakeDays(context: Context, days: Int) {
+        prefs(context).edit().putInt("wake_days", days and WakeSchedule.ALL_DAYS).apply()
+    }
 
     fun setLowBatteryReduction(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("reduce_low_battery", enabled).apply()
@@ -50,8 +57,7 @@ internal object BandSyncPlan {
 
     fun withinWakeWindow(context: Context): Boolean {
         val time = wakeAt(context) ?: return false
-        val delay = Math.floorMod(LocalTime.now().toSecondOfDay() - time.toSecondOfDay(), 24 * 3600)
-        return delay < 4 * 3600
+        return WakeSchedule.isInWindow(ZonedDateTime.now(), time, wakeDays(context))
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("band_sync_plan", Context.MODE_PRIVATE)

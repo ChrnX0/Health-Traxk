@@ -16,6 +16,9 @@
     <string name="traxk_sleep_weekdays">Monday to Friday</string>
     <string name="traxk_sleep_weekends">Saturday and Sunday</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$d nights): bed %3$s · midpoint %4$s · wake %5$s</string>
+    <string name="traxk_band_morning_days">Days for wake-up sync</string>
+    <string name="traxk_band_morning_days_selected">%1$d of 7 days selected</string>
+    <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

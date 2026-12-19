@@ -16,8 +16,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -42,8 +54,10 @@ import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.launch
 import java.time.LocalTime
+import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.format.TextStyle
 
 /** "No band yet", "Band 10 · no key", or "Band 10 · key …a1b2": shared by Settings and this page. */
 @Composable
@@ -86,6 +100,7 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
         settingsSection(R.string.traxk_band_sync_plans) {
             row { SyncBatteryRow() }
             row { MorningSyncRow() }
+            row { MorningDaysRow() }
         }
 
         settingsSection(R.string.traxk_link_history) {
@@ -175,6 +190,48 @@ private fun MorningSyncRow() {
         val selected = if (enabled) BandSyncPlan.defaultWake() else null
         BandSyncPlan.setWakeAt(context, selected)
         wake = selected
+    }
+}
+
+@Composable
+private fun MorningDaysRow() {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    var days by remember(context) { mutableIntStateOf(BandSyncPlan.wakeDays(context)) }
+    var draft by remember { mutableIntStateOf(days) }
+    var editing by remember { mutableStateOf(false) }
+    SettingsNavRow(
+        stringResource(R.string.traxk_band_morning_days),
+        stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
+        icon = R.drawable.ic_sync,
+    ) { draft = days; editing = true }
+    if (editing) {
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(stringResource(R.string.traxk_band_morning_days)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(stringResource(R.string.traxk_band_morning_days_hint))
+                    DayOfWeek.values().forEach { day ->
+                        val bit = 1 shl (day.value - 1)
+                        Row(Modifier.fillMaxWidth().toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
+                                draft = if (selected) draft or bit else draft and bit.inv()
+                            }), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = draft and bit != 0, onCheckedChange = null)
+                            Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = draft != 0, onClick = {
+                    BandSyncPlan.setWakeDays(context, draft)
+                    days = draft
+                    editing = false
+                }) { Text(stringResource(R.string.alarms_save)) }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.perm_not_now)) } },
+        )
     }
 }
 

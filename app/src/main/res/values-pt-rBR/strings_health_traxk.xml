@@ -172,6 +172,9 @@
     <string name="traxk_sleep_weekdays">Segunda a sexta</string>
     <string name="traxk_sleep_weekends">Sábado e domingo</string>
     <string name="traxk_sleep_week_pattern_row">%1$s (%2$d noites): dormir %3$s · ponto médio %4$s · acordar %5$s</string>
+    <string name="traxk_band_morning_days">Dias da tentativa ao despertar</string>
+    <string name="traxk_band_morning_days_selected">%1$d de 7 dias selecionados</string>
+    <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>
