@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +82,6 @@ import kotlinx.coroutines.delay
 private const val NONE = -1L
 
 /** The default: the newest workout in the list is open. */
-private const val NEWEST = 0L
 
 @Composable
 fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
@@ -95,7 +95,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
 
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var openKey by rememberSaveable { mutableLongStateOf(NEWEST) }
+    var openKey by rememberSaveable { mutableLongStateOf(NONE) }
     var picking by remember { mutableStateOf(false) }
 
     val all = workouts
@@ -104,21 +104,33 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val types = remember(sports) { sports.map { it.name } }
     val active = filter?.takeIf { it in types }
     val shown = remember(all, active) { all?.filter { active == null || Sports.of(it).name == active } }
-    val open = when (openKey) {
-        NONE -> null
-        NEWEST -> shown?.firstOrNull()?.start
-        else -> openKey
-    }
+    val open = openKey.takeUnless { it == NONE }
 
     TabScreen {
         item(key = "header") {
             TabHeader(
                 title = stringResource(R.string.tab_workouts),
                 subtitle = syncedText(sync),
-                trailing = { if (types.size > 1) FilterChip(active ?: stringResource(R.string.workouts_filter_all)) { picking = true } },
             )
         }
         if (gps.active) item(key = "live") { LiveCard(gps) }
+        if (!shown.isNullOrEmpty()) {
+            item(key = "filters") {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        pluralStringResource(R.plurals.traxk_workouts_count, shown.size, shown.size),
+                        modifier = Modifier.weight(1f),
+                        style = Omb.text.rowSub,
+                        color = Omb.colors.textSecondary,
+                    )
+                    if (types.size > 1) FilterChip(active ?: stringResource(R.string.workouts_filter_all)) { picking = true }
+                }
+            }
+        }
         when {
             all == null || shown == null -> Unit
             all.isEmpty() -> item(key = "empty") { EmptyCard() }
@@ -148,7 +160,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 row {
                     TypeOption(stringResource(R.string.workouts_filter_all), null, selected = active == null) {
                         filter = null
-                        openKey = NEWEST
+                        openKey = NONE
                         picking = false
                     }
                 }
@@ -162,7 +174,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                         row {
                             TypeOption(sport.name, sportIcon(sport), selected = active == sport.name) {
                                 filter = sport.name
-                                openKey = NEWEST
+                                openKey = NONE
                                 picking = false
                             }
                         }
@@ -184,6 +196,7 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
         }
     }
     if (sync.running) return stringResource(R.string.workouts_syncing)
+    if (sync.interrupted) return stringResource(R.string.traxk_sync_interrupted)
     val last = sync.lastSyncMillis ?: return stringResource(R.string.h_never_synced)
     val minutes = ((now - last) / 60_000).coerceAtLeast(0)
     return when {
@@ -198,7 +211,7 @@ private fun syncedText(sync: ActivitySyncer.Status): String {
 private fun FilterChip(label: String, onClick: () -> Unit) {
     Row(
         Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(Omb.colors.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)

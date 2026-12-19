@@ -9,7 +9,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,14 +49,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -394,7 +395,7 @@ private fun RouteScreen(route: Route) {
     }
 }
 
-/** The designs' 80 dp navigation bar: pill indicator behind the selected icon. */
+/** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     Row(
@@ -402,8 +403,9 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             .fillMaxWidth()
             .background(Omb.colors.surfaceContainer)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .height(66.dp)
-            .padding(horizontal = 8.dp),
+            .heightIn(min = 66.dp)
+            .selectableGroup()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -411,10 +413,11 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             val on = tab == selected
             Column(
                 Modifier
-                    .width(72.dp)
+                    .weight(1f)
+                    .heightIn(min = 54.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Tab) { onSelect(tab) }
-                    .semantics { this.selected = on },
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = 2.dp, vertical = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -428,6 +431,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     stringResource(label),
                     style = Omb.text.navLabel.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold),
                     color = if (on) Omb.colors.text else Omb.colors.textSecondary,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

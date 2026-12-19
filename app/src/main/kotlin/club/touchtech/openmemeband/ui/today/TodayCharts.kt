@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.sleepTimeline
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -100,21 +102,29 @@ fun HourAxis(color: Color, modifier: Modifier = Modifier) {
  */
 @Composable
 fun Sparkline(points: List<Pair<Int, Int>>, color: Color, description: String, modifier: Modifier = Modifier, height: Dp = 34.dp, minRange: Int = 10) {
-    val buckets = points.groupBy { it.first / 1800 }.toSortedMap().map { (k, v) -> k to v.map { it.second }.average().toFloat() }
+    val buckets = remember(points) {
+        points.groupBy { it.first / 1800 }.toSortedMap().map { (k, v) -> k to v.map { it.second }.average().toFloat() }
+    }
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
-        if (buckets.size < 2) return@Canvas
+        if (buckets.isEmpty()) return@Canvas
         val x0 = buckets.first().first
         val x1 = buckets.last().first.coerceAtLeast(x0 + 1)
         val lo = buckets.minOf { it.second }
         val hi = buckets.maxOf { it.second }.coerceAtLeast(lo + minRange)
         val pad = 2.dp.toPx()
-        val path = Path()
+        var previous: Offset? = null
+        var previousBucket = -2
         buckets.forEachIndexed { i, (k, v) ->
-            val x = size.width * (k - x0) / (x1 - x0).toFloat()
+            val x = if (buckets.size == 1) size.width / 2 else pad + (size.width - 2 * pad) * (k - x0) / (x1 - x0).toFloat()
             val y = pad + (size.height - 2 * pad) * (1 - (v - lo) / (hi - lo))
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            val here = Offset(x, y)
+            if (previousBucket == k - 1) previous?.let { drawLine(color, it, here, 2.dp.toPx(), StrokeCap.Round) }
+            if (previousBucket != k - 1 && buckets.getOrNull(i + 1)?.first != k + 1) {
+                drawCircle(color, 2.dp.toPx(), here)
+            }
+            previous = here
+            previousBucket = k
         }
-        drawPath(path, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
@@ -141,15 +151,12 @@ fun stageColor(stage: SleepStage): Color = when (stage) {
     SleepStage.DEEP -> Omb.colors.primary
 }
 
-/** The sleep tile's hypnogram: the night in 20 slices, each the stage it mostly was. */
+/** The sleep tile's hypnogram, leaving unrecorded intervals blank. */
 @Composable
 fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, description: String, slices: Int = 20) {
     if (stages.isEmpty() || end <= start) return
-    val step = (end - start) / slices.toDouble()
-    val picked = (0 until slices).map { i ->
-        val a = start + i * step
-        val b = a + step
-        stages.maxByOrNull { (minOf(b, it.end.toDouble()) - maxOf(a, it.start.toDouble())).coerceAtLeast(0.0) }?.stage ?: SleepStage.LIGHT
+    val picked = remember(stages, start, end, slices) {
+        sleepTimeline(stages.map { SleepSegment(it.start, it.end, it.stage) }, start, end, slices)
     }
     Row(
         Modifier.fillMaxWidth().height(34.dp).semantics { contentDescription = description },
@@ -162,8 +169,10 @@ fun MiniHypnogram(stages: List<HealthStore.Stage>, start: Long, end: Long, descr
                 SleepStage.LIGHT, SleepStage.SLEEPING -> 28.dp
                 SleepStage.DEEP -> 20.dp
                 SleepStage.REM -> 10.dp
+                null -> 0.dp
             }
-            Box(Modifier.weight(1f).height(h).clip(RoundedCornerShape(3.dp)).background(stageColor(stage)))
+            val bar = Modifier.weight(1f).height(h)
+            Box(if (stage == null) bar else bar.clip(RoundedCornerShape(3.dp)).background(stageColor(stage)))
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,9 +36,12 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.health.DayData
+import club.touchtech.openmemeband.ui.health.SleepNight
+import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -48,18 +52,13 @@ import java.time.LocalTime
 /** SpO2 below this counts as low (the designs' "Below 93%"). */
 const val SPO2_LOW = 93
 
-/** The health tiles under the goal card, for a column spaced like the tab's list. */
+/** The day's measurements, with the most recent sleep session above the other metrics. */
 @Composable
-fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, connected: Boolean, vm: TodayViewModel) {
+fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel) {
+    SleepSummary(extras?.night, extras?.nightScore)
     SectionTitle(stringResource(R.string.traxk_health_overview))
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        HeartTile(d, if (isToday) live?.heartRate else null, isToday, connected, Modifier.weight(1f))
-        SleepTile(extras?.night, extras?.nightScore, Modifier.weight(1f))
-    }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StressTile(d, Modifier.weight(1f))
-        Spo2Tile(d, Modifier.weight(1f))
-    }
+    HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+    AdaptiveCards(first = { Spo2Tile(d, it) }, second = { StressTile(d, it) })
     SectionTitle(stringResource(R.string.traxk_activity_overview))
     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
 }
@@ -149,7 +148,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
 }
 
 @Composable
-private fun HeartTile(d: DayData, liveHr: Int?, isToday: Boolean, connected: Boolean, modifier: Modifier) {
+private fun HeartTile(d: DayData, liveHr: Int?, modifier: Modifier) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
@@ -159,7 +158,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, isToday: Boolean, connected: Boo
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_favorite, stringResource(R.string.today_heart), c.onRoseContainer)
             TileChevron(c.onRoseContainer)
-            if (liveHr != null) Box(Modifier.size(8.dp).clip(CircleShape).background(c.onRoseContainer))
+            if (liveHr != null) Text(stringResource(R.string.today_live), style = Omb.text.meta, color = c.primary)
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.onRoseContainer)
@@ -168,7 +167,7 @@ private fun HeartTile(d: DayData, liveHr: Int?, isToday: Boolean, connected: Boo
         Sparkline(d.heartRate, c.onRoseContainer, stringResource(R.string.h_heart_rate))
         Spacer(Modifier.weight(1f))
         val meta = when {
-            isToday && !connected && last != null -> stringResource(R.string.today_last_reading, clock.ofDay(d.date, last.first))
+            liveHr == null && last != null -> stringResource(R.string.today_last_reading, clock.ofDay(d.date, last.first))
             d.restingHr != null && d.minHr != null && d.maxHr != null -> stringResource(R.string.today_heart_meta, d.restingHr, d.minHr, d.maxHr)
             d.restingHr != null -> stringResource(R.string.today_resting, d.restingHr)
             d.minHr != null && d.maxHr != null -> stringResource(R.string.today_range, d.minHr, d.maxHr)
@@ -217,34 +216,47 @@ private fun StressTile(d: DayData, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepTile(night: club.touchtech.openmemeband.ui.health.SleepNight?, score: club.touchtech.openmemeband.health.NightScore?, modifier: Modifier) {
+private fun SleepSummary(night: SleepNight?, score: NightScore?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
-    Tile(c.primaryContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.Sleep) }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(R.drawable.ic_bedtime, stringResource(R.string.h_sleep), c.onPrimaryContainer)
-            TileChevron(c.onPrimaryContainer)
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.hero)
+            .background(Brush.linearGradient(listOf(c.primaryContainer, c.mintContainer)))
+            .clickable(role = Role.Button) { navigator.push(Route.Sleep) }.padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(R.drawable.ic_bedtime), null, Modifier.size(18.dp), tint = c.onPrimaryContainer)
+            Text(stringResource(R.string.h_sleep), Modifier.weight(1f), style = Omb.text.cardTitle, color = c.onPrimaryContainer)
+            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.onPrimaryContainer)
         }
-        Text(
-            night?.let { formatMinutes(TodayViewModel.asleep(it.session)) } ?: "—",
-            style = OmbType.figureL,
-            color = c.onPrimaryContainer,
-            maxLines = 1,
-        )
-        if (night != null) MiniHypnogram(night.stages, night.session.start, night.session.end, stringResource(R.string.h_stages))
-        Spacer(Modifier.weight(1f))
-        val meta = when {
-            night == null -> stringResource(R.string.today_no_sleep)
-            score != null -> stringResource(
-                R.string.today_sleep_meta,
-                score.value,
-                clock.at(night.session.start),
-                clock.at(night.session.end),
+        if (night == null) {
+            Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onPrimaryContainer)
+        } else {
+            if (night.session.deepMin == null && night.session.lightMin == null && night.session.remMin == null) {
+                Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onPrimaryContainer)
+            }
+            Text(formatMinutes(TodayViewModel.asleep(night.session)), style = OmbType.figureHero, color = c.onPrimaryContainer)
+            if (night.stages.isNotEmpty()) {
+                MiniHypnogram(night.stages, night.session.start, night.session.end, stringResource(R.string.h_stages), slices = 32)
+            }
+            Text(
+                stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end)),
+                style = Omb.text.rowSub, color = c.onPrimaryContainer,
             )
-            else -> stringResource(R.string.today_time_range, clock.at(night.session.start), clock.at(night.session.end))
+            score?.let {
+                val label = when {
+                    it.estimated -> R.string.traxk_sleep_score_estimated
+                    night.session.imported -> R.string.traxk_sleep_score_imported
+                    else -> R.string.traxk_sleep_score_band
+                }
+                Text(
+                    stringResource(label, it.value),
+                    style = Omb.text.meta, color = c.onPrimaryContainer,
+                )
+            }
         }
-        Text(meta, style = Omb.text.meta, color = c.onPrimaryContainer)
     }
 }
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -54,10 +55,12 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -69,6 +72,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 
@@ -77,7 +82,7 @@ import kotlinx.coroutines.CancellationException
  * sideways to step through days (never past today); the week strip follows.
  */
 @Composable
-fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewModel()) {
+fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewModel(), setup: SetupViewModel = viewModel()) {
     val navigator = nav
     val link by vm.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
@@ -88,7 +93,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     var externalWeight by remember { mutableStateOf<HealthConnectExport.ExternalWeight?>(null) }
-    LaunchedEffect(healthConnectEnabled, healthConnect.lastExportMillis, day) {
+    LaunchedEffect(healthConnectEnabled, healthConnect.lastExportMillis) {
         externalWeight = try {
             health.latestExternalWeight()
         } catch (error: CancellationException) {
@@ -104,49 +109,21 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val today = LocalDate.now()
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
+    var showSync by rememberSaveable { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
 
     TabScreen {
         item(key = "header") {
             Column {
                 TabHeader(
                     title = dayTitle(day),
+                    subtitle = dateLabel,
+                    subtitleIcon = null,
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
                 Spacer14()
-                if (connected) {
-                    TodaySyncCard(sync, onSync = health::syncNow)
-                } else {
-                    ConnectionBanner()
-                    if (sync.lastSyncMillis != null) {
-                        Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                    }
-                }
-                if (healthConnectEnabled) {
-                    val connectStatus = when {
-                        healthConnect.running -> stringResource(R.string.traxk_hc_syncing)
-                        healthConnect.lastResult?.startsWith("Failed:") == true -> stringResource(R.string.traxk_hc_failed)
-                        healthConnect.lastExportMillis == null -> stringResource(R.string.traxk_hc_waiting)
-                        else -> stringResource(
-                            R.string.traxk_hc_last,
-                            java.text.DateFormat.getDateTimeInstance().format(java.util.Date(requireNotNull(healthConnect.lastExportMillis))),
-                        )
-                    }
-                    TextButton(onClick = { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) }) {
-                        Text(connectStatus, style = Omb.text.rowSub)
-                    }
-                    externalWeight?.let { weight ->
-                        Text(
-                            stringResource(
-                                R.string.traxk_external_weight,
-                                weight.kilograms,
-                                java.text.DateFormat.getDateInstance().format(java.util.Date.from(weight.time)),
-                                weight.sourcePackage,
-                            ),
-                            style = Omb.text.meta,
-                            color = Omb.colors.textSecondary,
-                        )
-                    }
-                }
+                TodaySyncCard(link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true })
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
             }
@@ -170,9 +147,25 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                         when {
                             d == null -> Unit
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-                            else -> HealthTiles(d, dayExtras, dayLive, isToday, connected, vm)
+                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm)
                         }
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
+                        externalWeight?.takeIf { isToday && healthConnectEnabled }?.let { weight ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(OmbShapes.tile).background(Omb.colors.surfaceContainer)
+                                    .clickable { showSync = true }.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.traxk_weight), style = Omb.text.rowTitle, color = Omb.colors.text)
+                                    Text(
+                                        java.text.DateFormat.getDateInstance().format(java.util.Date.from(weight.time)),
+                                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                                    )
+                                }
+                                Text(stringResource(R.string.traxk_weight_kg, weight.kilograms), style = Omb.text.figureM, color = Omb.colors.text)
+                            }
+                        }
                         SectionTitle(stringResource(R.string.traxk_daily_goals))
                         GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                     }
@@ -181,27 +174,90 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+    if (showSync) {
+        OmbSheet(onDismiss = { showSync = false }) {
+            Text(stringResource(R.string.traxk_sync_panel), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            if (connected) {
+                TodaySyncCard(link, sync, health::syncNow, setup::retryNow)
+            } else {
+                ConnectionBanner(vm = setup)
+                sync.lastSyncMillis?.let {
+                    Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
+                Text(healthConnectLine(healthConnectEnabled, healthConnect), style = Omb.text.body, color = Omb.colors.textSecondary)
+                externalWeight?.takeIf { healthConnectEnabled }?.let { weight ->
+                    Text(
+                        stringResource(R.string.traxk_weight_origin, weight.sourcePackage),
+                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                    )
+                }
+                TextButton(onClick = {
+                    showSync = false
+                    navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT))
+                }) {
+                    Text(stringResource(R.string.traxk_hc_settings))
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun TodaySyncCard(sync: ActivitySyncer.Status, onSync: () -> Unit) {
+private fun TodaySyncCard(
+    link: LinkState,
+    sync: ActivitySyncer.Status,
+    onSync: () -> Unit,
+    onRetry: () -> Unit,
+    onDetails: (() -> Unit)? = null,
+) {
     val c = Omb.colors
+    val connected = link is LinkState.Connected
+    val retrying = link is LinkState.Waiting && link.retryAtMillis != null
+    val headline = when {
+        connected -> R.string.traxk_band_connected
+        link is LinkState.Connecting || link is LinkState.LoggingIn -> R.string.bn_connecting
+        retrying -> R.string.bn_reconnecting
+        else -> R.string.traxk_band_offline
+    }
     Row(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(start = 14.dp, end = 4.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(start = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(stringResource(R.string.traxk_band_connected), style = Omb.text.rowTitle, color = c.text)
+        val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onDetails) else Modifier
+        Column(Modifier.weight(1f).then(details).padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
             Text(
-                if (sync.interrupted && !sync.running) stringResource(R.string.traxk_sync_interrupted)
-                else syncLine(sync, true),
+                when {
+                    sync.interrupted && !sync.running -> stringResource(R.string.traxk_sync_interrupted)
+                    !connected && sync.lastSyncMillis == null -> stringResource(R.string.traxk_sync_open_details)
+                    else -> syncLine(sync, connected)
+                },
                 style = Omb.text.rowSub,
                 color = if (sync.interrupted && !sync.running) c.error else c.textSecondary,
             )
         }
-        TextButton(onClick = onSync, enabled = !sync.running) {
-            Text(stringResource(R.string.traxk_sync_now))
+        when {
+            connected -> TextButton(onClick = onSync, enabled = !sync.running) { Text(stringResource(R.string.traxk_sync_now)) }
+            retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
+            onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
         }
+    }
+}
+
+@Composable
+private fun healthConnectLine(enabled: Boolean, status: HealthConnectExport.Status): String {
+    val last = status.lastExportMillis
+    return when {
+        !enabled -> stringResource(R.string.traxk_hc_disabled)
+        status.running -> stringResource(R.string.traxk_hc_syncing)
+        status.issue == HealthConnectExport.Issue.NO_WRITE_PERMISSION -> stringResource(R.string.traxk_hc_permissions)
+        status.issue == HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> stringResource(R.string.h_hc_missing)
+        status.lastResult?.startsWith("Failed:") == true -> stringResource(R.string.traxk_hc_failed)
+        last == null -> stringResource(R.string.traxk_hc_waiting)
+        else -> stringResource(R.string.traxk_hc_last, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
     }
 }
 

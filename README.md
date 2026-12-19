@@ -4,6 +4,14 @@
 
 App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. A configuração, a tela Hoje e as rotas principais já têm tradução. Telas secundárias ainda podem exibir textos em inglês.
 
+Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincronização, com os estados do Bluetooth e da Conexão Saúde. **Tentar agora** continua disponível na faixa durante a reconexão. No resumo de saúde, uma pausa no gráfico indica um intervalo sem leituras. A pontuação do sono indica quando é estimada pelo app.
+
+## Sono e orientação
+
+Em **Hoje → Sono**, o app compara a noite com a mediana das noites anteriores de até 14 dias quando existem pelo menos três noites com totais de estágios. A referência é recalculada com o histórico que chega na sincronização. As dicas locais funcionam sem chave de API.
+
+Em **Perguntar sobre esta noite**, selecione Claude ou Gemini, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O envio só ocorre quando você toca em **Enviar**. A sessão selecionada e a pergunta são enviadas ao provedor, que pode aplicar sua política de dados e cobrança. A chave fica na memória durante o uso do painel. O relatório JSON também pode ser compartilhado manualmente com seu assistente preferido.
+
 ## Testar no celular
 
 1. Instale o APK de desenvolvimento e mantenha o firmware original da pulseira.

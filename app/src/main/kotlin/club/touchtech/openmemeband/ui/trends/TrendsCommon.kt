@@ -87,6 +87,7 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
     val last = status.lastSyncMillis
     return when {
         status.running -> stringResource(if (lower) R.string.trends_syncing_lower else R.string.trends_syncing)
+        status.interrupted -> stringResource(R.string.traxk_sync_interrupted)
         last == null -> stringResource(if (lower) R.string.trends_never_synced_lower else R.string.trends_never_synced)
         else -> {
             val ago = DateUtils.getRelativeTimeSpanString(last, maxOf(now, last), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()

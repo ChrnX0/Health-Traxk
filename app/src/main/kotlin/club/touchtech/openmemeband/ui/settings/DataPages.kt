@@ -174,7 +174,11 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 SectionTitle(stringResource(R.string.settings_hc_section_export))
                 SettingsCard(null) {
                     Text(lastExportLine(status.lastExportMillis), style = Omb.text.rowTitle, color = Omb.colors.text)
-                    status.lastResult?.let { BodyNote(it) }
+                    when (status.issue) {
+                        HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions))
+                        HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing))
+                        null -> status.lastResult?.let { BodyNote(it) }
+                    }
                     if (granted.isNotEmpty() && granted.size < all) BodyNote(stringResource(R.string.h_hc_partial, granted.size, all))
                     if (status.running) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

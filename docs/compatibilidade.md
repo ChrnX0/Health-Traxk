@@ -29,6 +29,13 @@ A comparação considera funções aplicáveis à Smart Band 10. Algumas página
 2. **Navegação e QR.** Instalar os pacotes que vêm no APK usando uma Band 10. Abrir um QR de teste e ler com outro aparelho. Seguir uma rota curta, verificar instrução e chegada, perder o alcance e reconectar. Registrar modelo, firmware e qualquer erro de instalação.
 3. **Paridade por função.** Repetir a mesma ação no concorrente e no Health-Traxk, com apenas um cliente conectado de cada vez. Marcar diferenças por campo, comportamento e consumo de bateria.
 
+### Critérios de qualidade do app
+
+- **Leitura.** Conferir Hoje, Histórico, Treinos, Pulseira e as páginas de detalhe em PT-BR, nos temas claro e escuro e com fonte ampliada. Em um dia sem dados, a interface precisa mostrar a ausência sem inventar valores.
+- **Origem.** Distinguir frequência cardíaca ao vivo de uma leitura anterior, pontuação de sono estimada da registrada na pulseira e peso importado de outra fonte.
+- **Sincronização.** A perda de alcance e a volta da pulseira devem manter o histórico disponível. Testar reconexão com a tela bloqueada e registrar a duração. Revogar e restaurar as permissões da Conexão Saúde deve deixar visível o estado do envio sem duplicar registros.
+- **Pulseira.** Conferir comandos, bateria, apps e versão contra o que o dispositivo realmente reporta. Registrar modelo e revisão antes de avaliar instalação de firmware.
+
 ## Firmware personalizado
 
 A aba Pulseira mostra a versão informada pelo dispositivo. O app ainda não grava firmware. A demonstração pública BEST1503 usa acesso serial à placa. Atualização pelo telefone precisa de um transporte aceito pela variante, uma imagem autorizada para aquele hardware e um caminho de recuperação demonstrado em bancada.

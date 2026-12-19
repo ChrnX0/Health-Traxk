@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthDataExport
+import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
@@ -154,6 +155,21 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             runCatching { RouteExport.share(getApplication(), store, workout, format) }.onFailure {
                 LogBook.w("Route export failed", it)
                 _toast.value = "Export failed"
+            }
+        }
+    }
+
+    internal suspend fun sleepReport(sleep: HealthStore.Sleep) = SleepReportExport.report(store, sleep)
+
+    fun shareSleep(sleep: HealthStore.Sleep) {
+        viewModelScope.launch {
+            try {
+                SleepReportExport.share(getApplication(), store, sleep)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                LogBook.w("Sleep report export failed", error)
+                _toast.value = getApplication<Application>().getString(R.string.traxk_json_failed)
             }
         }
     }

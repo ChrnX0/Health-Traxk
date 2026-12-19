@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -58,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.StatusBanner
@@ -183,10 +183,10 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
             item { ConnectionBanner(onOpenDetails = { showErrors = true }, vm = setup) }
         }
         item {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AlarmsTile(alarms, connected, Modifier.weight(1f).fillMaxHeight()) { navigator.push(Route.Alarms) }
-                FacesTile(faces, facePreviews, apps?.size, connected, Modifier.weight(1f).fillMaxHeight()) { navigator.push(Route.FacesApps) }
-            }
+            AdaptiveCards(
+                first = { AlarmsTile(alarms, connected, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
+                second = { FacesTile(faces, facePreviews, apps?.size, connected, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
+            )
         }
         item { SectionTitle(stringResource(R.string.band_section_daily)) }
         item {
@@ -246,7 +246,9 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
         if (mode != CardMode.NotSetUp) {
             item { SectionTitle(stringResource(R.string.traxk_firmware_title)) }
             item {
-                val version = (state.link as? LinkState.Connected)?.info?.firmware ?: lastSeen.firmware
+                val info = (state.link as? LinkState.Connected)?.info
+                val version = info?.firmware ?: lastSeen.firmware
+                val model = info?.model ?: lastSeen.model
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -257,6 +259,15 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                         style = Omb.text.cardTitle,
                         color = Omb.colors.text,
                     )
+                    if (!model.isNullOrBlank()) {
+                        Text(
+                            stringResource(R.string.traxk_firmware_model, model),
+                            style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                        )
+                    }
+                    if (info == null && version != null) {
+                        Text(stringResource(R.string.traxk_firmware_cached), style = Omb.text.meta, color = Omb.colors.textSecondary)
+                    }
                     Text(
                         stringResource(R.string.traxk_firmware_status),
                         style = Omb.text.rowSub,

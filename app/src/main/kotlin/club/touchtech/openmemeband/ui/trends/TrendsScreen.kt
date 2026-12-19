@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +66,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TabHeader
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -157,21 +157,21 @@ private fun TrendsPage(range: TrendRange, end: LocalDate, back: Int, syncLine: S
             item(key = "empty") { EmptyCard() }
             return@LazyColumn
         }
-        if (goals.isNotEmpty()) item(key = "goals") { GoalsCard(goalDays(goals, page), t.range) }
         val sleepGoalH = goals.firstOrNull { it.kind == GoalKind.SLEEP }?.target ?: 8
         item(key = "sleep") { SleepTrendCard(t, page.sleepScores, sleepGoalH) { navigator.push(Route.Sleep) } }
         item(key = "row1") {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StepsTile(t, stepGoal, Modifier.weight(1f)) { navigator.push(Route.MetricDetail(Metric.STEPS)) }
-                RestingTile(t, page.previousRestingHr, Modifier.weight(1f)) { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }
-            }
+            AdaptiveCards(
+                first = { StepsTile(t, stepGoal, it) { navigator.push(Route.MetricDetail(Metric.STEPS)) } },
+                second = { RestingTile(t, page.previousRestingHr, it) { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) } },
+            )
         }
         item(key = "row2") {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StressTile(t, Modifier.weight(1f)) { navigator.push(Route.MetricDetail(Metric.STRESS)) }
-                Spo2Tile(t, Modifier.weight(1f)) { navigator.push(Route.MetricDetail(Metric.SPO2)) }
-            }
+            AdaptiveCards(
+                first = { StressTile(t, it) { navigator.push(Route.MetricDetail(Metric.STRESS)) } },
+                second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2)) } },
+            )
         }
+        if (goals.isNotEmpty()) item(key = "goals") { GoalsCard(goalDays(goals, page), t.range) }
         trainingSection(t, page.training) { info = it }
     }
     info?.let { MetricInfoDialog(it) { info = null } }

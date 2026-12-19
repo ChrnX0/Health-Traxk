@@ -679,6 +679,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         val nap: Boolean,
         /** File subtype it came from: 3 night beats 2 nap beats 8 all-day. */
         val source: Int = 3,
+        val imported: Boolean = false,
     )
 
     data class Stage(val start: Long, val end: Long, val stage: SleepStage)
@@ -729,12 +730,13 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     fun sleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
-        "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source FROM sleep " +
+        "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file FROM sleep " +
             "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
         arrayOf(from.toString(), to.toString()),
     ).use { c ->
         c.map {
-            Sleep(it.getLong(0), it.getLong(1), it.getInt(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7), it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11))
+            Sleep(it.getLong(0), it.getLong(1), it.getInt(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7),
+                it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11), imported = it.getString(12) == IMPORT_FILE)
         }
     }
 

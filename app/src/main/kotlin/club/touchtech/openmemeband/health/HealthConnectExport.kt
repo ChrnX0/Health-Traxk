@@ -39,15 +39,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Writes synced band data to Health Connect (write-only; we never read other apps' data). Every
+ * Writes synced band data to Health Connect and optionally reads the latest weight. Every
  * record has a stable client ID, so exporting the same period again replaces rather than duplicates.
  * Steps, distance and active calories go in as 15-minute buckets from the per-minute data only, so
  * Health Connect never counts a day twice.
  */
 class HealthConnectExport(private val context: Context, private val store: HealthStore) {
     enum class Availability { AVAILABLE, NEEDS_UPDATE, UNAVAILABLE }
+    enum class Issue { PROVIDER_UNAVAILABLE, NO_WRITE_PERMISSION }
 
-    data class Status(val lastExportMillis: Long? = null, val lastResult: String? = null, val running: Boolean = false)
+    data class Status(
+        val lastExportMillis: Long? = null,
+        val lastResult: String? = null,
+        val running: Boolean = false,
+        val issue: Issue? = null,
+    )
     data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
@@ -93,10 +99,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     suspend fun export(full: Boolean = false): String = exportLock.withLock { exportRecent(full) }
 
     private suspend fun exportRecent(full: Boolean): String {
-        if (availability() != Availability.AVAILABLE) return "Health Connect isn't available"
+        if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
         val granted = granted()
-        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return "No Health Connect write permissions"
-        _status.value = _status.value.copy(running = true)
+        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
+        _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
         val last = prefs.getLong("last", 0L) / 1000
         val from = if (full || last == 0L) now - FIRST_EXPORT_DAYS * 86_400 else last - 86_400
@@ -111,10 +117,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     suspend fun exportAll(): String = exportLock.withLock { exportHistory() }
 
     private suspend fun exportHistory(): String {
-        if (availability() != Availability.AVAILABLE) return "Health Connect isn't available"
+        if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
         val granted = granted()
-        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return "No Health Connect write permissions"
-        _status.value = _status.value.copy(running = true)
+        if (granted.intersect(WRITE_PERMISSIONS).isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
+        _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
         return finishExport(now * 1000) {
             val total = linkedMapOf<String, Int>()
@@ -127,6 +133,11 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             }
             describe(total)
         }
+    }
+
+    private fun reportIssue(issue: Issue, message: String): String {
+        _status.value = _status.value.copy(issue = issue, lastResult = message, running = false)
+        return message
     }
 
     private suspend fun finishExport(watermark: Long, write: suspend () -> String): String {
