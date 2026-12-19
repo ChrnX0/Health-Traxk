@@ -32,7 +32,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 026 · Interrupções | Parcial | São distintos os estados estimados acordado e fora da cama e as lacunas. Falta sinal confiável de retirada da Band. |
 | 027 · Comparação de períodos | Em código | A comparação alinha o período selecionado a até quatro janelas anteriores e informa quantas noites sustentam os resultados. |
 | 028 · Frequência em repouso habitual | Em código | A tela de padrões mostra referência pessoal e quantidade de dias com dados. |
-| 029 · VFC em contexto | Em código | Tendências de RMSSD e janelas noturnas são exibidas quando os intervalos de pulso permitem. |
+| 029 · VFC em contexto | Em código | Tendências de RMSSD e janelas noturnas são exibidas quando os intervalos de pulso permitem. A tela consulta o arquivo associado ao registro de VFC; a apresentação ainda precisa ser verificada com dados da Band. |
 | 030 · Distribuição noturna de SpO₂ | Em código | O detalhe agrupa amostras por faixa e mostra contagem e fração dos intervalos com leitura. |
 | 031 · Frequência por estágio | Em código | A mediana usa amostras dentro dos limites de cada estágio. A contagem aparece junto ao valor. |
 | 032 · Recuperação após treino | Pendente | Confirmar se há amostras suficientes depois do fim do treino e parear com a série diária. |

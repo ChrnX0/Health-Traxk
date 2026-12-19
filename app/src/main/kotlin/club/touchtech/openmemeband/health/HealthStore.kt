@@ -872,6 +872,14 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
         .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
 
+    /** The source of the same overlapping HRV record selected by [hrvFor]. */
+    fun hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
+        "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
+        arrayOf(end.toString(), start.toString()),
+    ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
+        .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
+        ?.third?.let { ActivityFile.parse(it) }
+
     // --- workouts ---
 
     data class Workout(

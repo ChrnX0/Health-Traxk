@@ -159,7 +159,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val readingFiles = if (day.main.imported) emptyList() else store.allDaySleepRawFiles()
         val readingSources = store.sleepReadingSources(day.main, readingFiles)
         val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
-        val source = readingFiles.firstOrNull { it.id == readingFileId } ?: store.sleepRawFile(day.main.start)
+        val source = store.hrvRawFile(day.main.start, day.main.end)
+            ?: readingFiles.firstOrNull { it.id == readingFileId }
+            ?: store.sleepRawFile(day.main.start)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
             asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
