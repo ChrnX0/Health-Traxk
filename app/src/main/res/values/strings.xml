@@ -12,6 +12,10 @@
     <string name="traxk_sleep_reading_source">Readings: band all-day file, type %1$d, version %2$d.</string>
     <string name="traxk_sleep_evidence_missing">%1$s: no readings available for this night.</string>
     <string name="traxk_readings_single_hours">Hours with only one reading: %1$d. This describes coverage, not measurement accuracy.</string>
+    <string name="traxk_sleep_week_pattern">Typical times by wake day · last 2 weeks</string>
+    <string name="traxk_sleep_weekdays">Weekdays</string>
+    <string name="traxk_sleep_weekends">Weekends</string>
+    <string name="traxk_sleep_week_pattern_row">%1$s (%2$d nights): bed %3$s · midpoint %4$s · wake %5$s</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

@@ -27,7 +27,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
 | 022 · Ajuste de início e fim | Pendente | Adicionar anotação reversível de limites e tratar a relação com o que já foi exportado. |
 | 023 · Diário rápido | Parcial | O diário registra disposição ao acordar. Faltam campos independentes para qualidade e fatores do dia. |
-| 024 · Regularidade semanal | Parcial | A referência usa o horário típico das noites recentes. Falta comparar dias úteis e fins de semana. |
+| 024 · Regularidade semanal | Em código | Com pelo menos três noites em cada grupo, a tela compara horários típicos de início, ponto médio e despertar nas últimas duas semanas, agrupados pelo dia de despertar. Há teste sintético; falta revisão em aparelho. |
 | 025 · Rotina antes de dormir | Pendente | Adicionar lembrete optativo e medir mudança no início do sono. |
 | 026 · Interrupções | Parcial | São distintos os estados estimados acordado e fora da cama e as lacunas. Falta sinal confiável de retirada da Band. |
 | 027 · Comparação de períodos | Em código | A comparação alinha o período selecionado a até quatro janelas anteriores e informa quantas noites sustentam os resultados. |

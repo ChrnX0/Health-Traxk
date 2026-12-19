@@ -80,6 +80,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
+import club.touchtech.openmemeband.protocol.activity.SleepTimingSample
+import club.touchtech.openmemeband.protocol.activity.SleepWeekPattern
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -217,10 +219,13 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 val timing = remember(previous) {
                     SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
                 }
+                val weekPattern = remember(previous) {
+                    SleepWeekPattern.from(previous.map { SleepTimingSample(it.start, it.end, it.tz) })
+                }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
                     if (!mainNight.session.nap) {
-                        item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
+                        item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing, weekPattern) }
                         item(key = "diary") { SleepDiaryCard(sleepVm, day.date, previousDays) }
                     }
                     item(key = "assistant") {
@@ -459,7 +464,7 @@ private fun SleepDiaryCard(
 }
 
 @Composable
-private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?, timing: SleepTiming?) {
+private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?, timing: SleepTiming?, weekPattern: SleepWeekPattern?) {
     val c = Omb.colors
     val measured = sleep.recordedSleepMinutes
     val guidance = when {
@@ -495,6 +500,17 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, baseline: SleepBaseline?,
                 else -> stringResource(R.string.traxk_sleep_bedtime_earlier, hm(-difference))
             }
             Text(observation, style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        if (weekPattern != null) {
+            val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+            fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
+            Text(stringResource(R.string.traxk_sleep_week_pattern), style = Omb.text.rowTitle, color = c.text)
+            listOf(R.string.traxk_sleep_weekdays to weekPattern.weekdays, R.string.traxk_sleep_weekends to weekPattern.weekends)
+                .forEach { (label, pattern) ->
+                    Text(stringResource(R.string.traxk_sleep_week_pattern_row, stringResource(label), pattern.bedtime.nights,
+                        time(pattern.bedtime.typicalMinute), time(pattern.midpoint.typicalMinute), time(pattern.wake.typicalMinute)),
+                        style = Omb.text.rowSub, color = c.textSecondary)
+                }
         }
     }
 }
