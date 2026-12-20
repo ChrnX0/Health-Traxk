@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -177,6 +179,9 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
     if (showSync) {
+        val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
+            value = health.syncQueueSummary()
+        }
         OmbSheet(onDismiss = { showSync = false }) {
             Text(stringResource(R.string.traxk_sync_panel), style = Omb.text.sheetTitle, color = Omb.colors.text)
             if (connected) {
@@ -186,6 +191,30 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 sync.lastSyncMillis?.let {
                     Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.traxk_sync_queue_title), style = Omb.text.cardTitle, color = Omb.colors.text)
+                val bandQueueText = when {
+                    sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
+                    sync.running -> stringResource(R.string.trends_syncing)
+                    sync.interrupted -> stringResource(R.string.traxk_sync_interrupted)
+                    else -> stringResource(R.string.traxk_sync_queue_band_idle, queue?.unparsedFiles ?: 0)
+                }
+                Text(stringResource(R.string.traxk_sync_queue_band, bandQueueText), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                Text(
+                    stringResource(R.string.traxk_sync_queue_local, queue?.rawFiles ?: 0),
+                    style = Omb.text.rowSub,
+                    color = Omb.colors.textSecondary,
+                )
+                Text(
+                    stringResource(R.string.traxk_sync_queue_hc, queue?.pendingHealthConnect ?: 0),
+                    style = Omb.text.rowSub,
+                    color = Omb.colors.textSecondary,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.traxk_diag_title), style = Omb.text.cardTitle, color = Omb.colors.text)
+                Text(reconnectDiagnosticText(link), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -206,6 +235,35 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         }
     }
 }
+
+@Composable
+private fun reconnectDiagnosticText(link: LinkState): String = stringResource(
+    when (link) {
+        is LinkState.Connected -> R.string.traxk_diag_connected
+        LinkState.Connecting -> R.string.traxk_diag_connecting
+        is LinkState.LoggingIn -> R.string.traxk_diag_logging_in
+        LinkState.Idle -> R.string.traxk_diag_idle
+        is LinkState.Waiting -> when (link.lastError) {
+            LinkError.NO_PERMISSION -> R.string.traxk_diag_no_permission
+            LinkError.BLUETOOTH_OFF -> R.string.traxk_diag_bt_off
+            LinkError.WRONG_KEY -> R.string.traxk_diag_wrong_key
+            LinkError.NOT_BOUND -> R.string.traxk_diag_not_bound
+            LinkError.CANT_REACH, LinkError.TIMEOUT -> R.string.traxk_diag_cant_reach
+            LinkError.PROTOCOL, LinkError.REJECTED, LinkError.UNSUPPORTED -> R.string.traxk_diag_protocol
+            LinkError.DISCONNECTED -> R.string.traxk_diag_disconnected
+            null -> R.string.traxk_diag_idle
+        }
+        is LinkState.Failed -> when (link.error) {
+            LinkError.NO_PERMISSION -> R.string.traxk_diag_no_permission
+            LinkError.BLUETOOTH_OFF -> R.string.traxk_diag_bt_off
+            LinkError.WRONG_KEY -> R.string.traxk_diag_wrong_key
+            LinkError.NOT_BOUND -> R.string.traxk_diag_not_bound
+            LinkError.CANT_REACH, LinkError.TIMEOUT -> R.string.traxk_diag_cant_reach
+            LinkError.PROTOCOL, LinkError.REJECTED, LinkError.UNSUPPORTED -> R.string.traxk_diag_protocol
+            LinkError.DISCONNECTED -> R.string.traxk_diag_disconnected
+        }
+    },
+)
 
 @Composable
 private fun TodaySyncCard(

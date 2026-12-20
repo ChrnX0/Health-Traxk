@@ -1034,6 +1034,42 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
     }
 
+    fun pendingHealthExportCount(): Int = readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM health_export_pending",
+        null,
+    ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+    fun unparsedRawCount(): Int = readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM raw_files WHERE parsed != 1",
+        null,
+    ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+    /** Deletes sleep sessions (and their stages and HRV) starting within [fromSeconds, toSeconds]. */
+    fun deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
+        var deleted = 0
+        tx { db ->
+            val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
+            db.execSQL("DELETE FROM sleep_stages WHERE session IN (SELECT start FROM sleep WHERE start >= ? AND start <= ?)", args)
+            deleted = db.delete("sleep", "start >= ? AND start <= ?", args)
+            db.delete("hrv", "start >= ? AND start <= ?", args)
+        }
+        if (deleted > 0) notifyChanged()
+        return deleted
+    }
+
+    /** Deletes workouts (and their samples and routes) starting within [fromSeconds, toSeconds]. */
+    fun deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
+        var deleted = 0
+        tx { db ->
+            val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
+            db.execSQL("DELETE FROM workout_samples WHERE workout IN (SELECT start FROM workouts WHERE start >= ? AND start <= ?)", args)
+            db.execSQL("DELETE FROM route WHERE workout IN (SELECT start FROM workouts WHERE start >= ? AND start <= ?)", args)
+            deleted = db.delete("workouts", "start >= ? AND start <= ?", args)
+        }
+        if (deleted > 0) notifyChanged()
+        return deleted
+    }
+
     fun clearDerived() = tx { db ->
         listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workout_samples", "hrv").forEach { db.delete(it, null, null) }
         db.delete("route", "source = 0", null)

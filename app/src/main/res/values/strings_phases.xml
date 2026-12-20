@@ -155,4 +155,73 @@
     <string name="traxk_ai_strip_meta">Remove source metadata</string>
     <string name="traxk_ai_edit_preview_label">Payload to send (editable)</string>
     <string name="traxk_ai_reset_preview">Reset preview</string>
+
+    <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
+    <string name="traxk_sync_queue_title">Sync queue</string>
+    <string name="traxk_sync_queue_band">Band downloads: %1$s</string>
+    <string name="traxk_sync_queue_band_idle">Idle · %1$d unparsed</string>
+    <string name="traxk_sync_queue_local">Saved local files: %1$d</string>
+    <string name="traxk_sync_queue_hc">Pending Health Connect batches: %1$d</string>
+
+    <string name="traxk_diag_title">Connection diagnostic</string>
+    <string name="traxk_diag_connected">Connected and ready to sync.</string>
+    <string name="traxk_diag_connecting">Opening Bluetooth socket to the band…</string>
+    <string name="traxk_diag_logging_in">Authenticating with the saved key…</string>
+    <string name="traxk_diag_idle">Idle · waiting for the next connection attempt.</string>
+    <string name="traxk_diag_no_permission">Step: grant Nearby Devices (Bluetooth) permission in Android Settings.</string>
+    <string name="traxk_diag_bt_off">Step: turn Bluetooth on and keep the band nearby.</string>
+    <string name="traxk_diag_wrong_key">Step: the saved auth key was rejected. Re-import or update it in Setup.</string>
+    <string name="traxk_diag_not_bound">Step: pair the band in Mi Fitness or Android Bluetooth and import the key again.</string>
+    <string name="traxk_diag_cant_reach">Step: bring the band closer, close Mi Fitness if running, and retry.</string>
+    <string name="traxk_diag_protocol">Step: reconnect or check Diagnostics logs if the firmware replied unexpectedly.</string>
+    <string name="traxk_diag_disconnected">Link dropped · automatic reconnect will retry shortly.</string>
+
+    <string name="traxk_diary_factor_illness">Illness</string>
+    <string name="traxk_diary_factor_shift_work">Shift change</string>
+    <string name="traxk_diary_factor_atypical">Atypical night</string>
+
+    <string name="traxk_interruptions_title">Interruptions breakdown</string>
+    <string name="traxk_interruptions_awake">Estimated awakenings: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_off_wrist">Off-wrist / out of bed: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_gaps">Missing-sample gaps: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_note">Awakenings are estimated by the band and shown separately from missing data.</string>
+
+    <string name="traxk_spo2_hist_title">Overnight SpO₂ distribution</string>
+    <string name="traxk_spo2_hist_summary">Min %1$d%% · Median %2$d%% · %3$d%% night coverage (%4$d samples)</string>
+    <string name="traxk_spo2_hist_lt90">&lt;90%</string>
+    <string name="traxk_spo2_hist_90_94">90–94%</string>
+    <string name="traxk_spo2_hist_95_97">95–97%</string>
+    <string name="traxk_spo2_hist_98_100">98–100%</string>
+    <string name="traxk_spo2_hist_bucket_count">%1$d (%2$d%%)</string>
+
+    <string name="traxk_exp_title">Compare nights by factor</string>
+    <string name="traxk_exp_counts">With: %1$d · Without: %2$d · Evidence: %3$s</string>
+    <string name="traxk_exp_strength_low">insufficient</string>
+    <string name="traxk_exp_strength_prelim">preliminary</string>
+    <string name="traxk_exp_strength_mod">moderate</string>
+    <string name="traxk_exp_duration">Median sleep: %1$s vs %2$s (%3$s)</string>
+    <string name="traxk_exp_quality">Perceived quality change: %1$s</string>
+    <string name="traxk_exp_need_more">Log at least 3 nights with and 3 nights without this factor to compare.</string>
+
+    <string name="traxk_workout_cmp_title">vs. previous similar</string>
+    <string name="traxk_workout_cmp_distance">Distance</string>
+    <string name="traxk_workout_cmp_note">Matched by same sport and similar distance (or duration for indoor sessions).</string>
+
+    <string name="traxk_delete_title">Manage &amp; delete data</string>
+    <string name="traxk_delete_body">Remove a local category and date range from this phone.</string>
+    <string name="traxk_delete_cat_sleep">Sleep</string>
+    <string name="traxk_delete_cat_workouts">Workouts</string>
+    <string name="traxk_delete_cat_diary">Morning diary</string>
+    <string name="traxk_delete_cat_conn">Connection log</string>
+    <string name="traxk_delete_range_7d">Last 7d</string>
+    <string name="traxk_delete_range_30d">Last 30d</string>
+    <string name="traxk_delete_range_older90">Older than 90d</string>
+    <string name="traxk_delete_range_all">All</string>
+    <string name="traxk_delete_action">Delete selected data</string>
+    <string name="traxk_delete_confirm_title">Confirm local deletion</string>
+    <string name="traxk_delete_confirm_warning">This removes the selected records from this phone only. Copies already exported to Health Connect or encrypted Google Drive backups must be deleted separately there.</string>
+    <string name="traxk_delete_confirm_button">Delete locally</string>
+    <string name="traxk_delete_requested">Deletion started.</string>
+    <string name="traxk_delete_done_count">Removed %1$d local record(s).</string>
+    <string name="traxk_delete_conn_cleared">Connection log cleared.</string>
 </resources>

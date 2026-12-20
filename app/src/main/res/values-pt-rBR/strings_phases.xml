@@ -155,4 +155,73 @@
     <string name="traxk_ai_strip_meta">Remover metadados de origem</string>
     <string name="traxk_ai_edit_preview_label">Dados a enviar (editável)</string>
     <string name="traxk_ai_reset_preview">Restaurar prévia</string>
+
+    <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
+    <string name="traxk_sync_queue_title">Fila de sincronização</string>
+    <string name="traxk_sync_queue_band">Downloads da Band: %1$s</string>
+    <string name="traxk_sync_queue_band_idle">Parada · %1$d pendente(s) de leitura</string>
+    <string name="traxk_sync_queue_local">Arquivos locais salvos: %1$d</string>
+    <string name="traxk_sync_queue_hc">Lotes pendentes p/ Conexão Saúde: %1$d</string>
+
+    <string name="traxk_diag_title">Diagnóstico da conexão</string>
+    <string name="traxk_diag_connected">Conectada e pronta para sincronizar.</string>
+    <string name="traxk_diag_connecting">Abrindo conexão Bluetooth com a pulseira…</string>
+    <string name="traxk_diag_logging_in">Autenticando com a chave salva…</string>
+    <string name="traxk_diag_idle">Aguardando próxima tentativa de conexão.</string>
+    <string name="traxk_diag_no_permission">Passo: conceda a permissão de Dispositivos próximos (Bluetooth) no Android.</string>
+    <string name="traxk_diag_bt_off">Passo: ligue o Bluetooth e mantenha a pulseira por perto.</string>
+    <string name="traxk_diag_wrong_key">Passo: a chave salva foi rejeitada. Reimporte ou atualize na configuração.</string>
+    <string name="traxk_diag_not_bound">Passo: pareie a pulseira no Mi Fitness ou no Bluetooth do Android e importe a chave.</string>
+    <string name="traxk_diag_cant_reach">Passo: aproxime a pulseira, feche o Mi Fitness se estiver aberto e tente novamente.</string>
+    <string name="traxk_diag_protocol">Passo: reconecte ou confira os registros de Diagnóstico se a resposta for inesperada.</string>
+    <string name="traxk_diag_disconnected">Conexão caiu · nova tentativa automática em breve.</string>
+
+    <string name="traxk_diary_factor_illness">Doença</string>
+    <string name="traxk_diary_factor_shift_work">Mudança de turno</string>
+    <string name="traxk_diary_factor_atypical">Noite atípica</string>
+
+    <string name="traxk_interruptions_title">Resumo de interrupções</string>
+    <string name="traxk_interruptions_awake">Despertares estimados: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_off_wrist">Fora do pulso / cama: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_gaps">Lacunas sem amostras: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_note">Os despertares são estimados pela Band e ficam separados das lacunas de dados.</string>
+
+    <string name="traxk_spo2_hist_title">Distribuição de SpO₂ na noite</string>
+    <string name="traxk_spo2_hist_summary">Mín. %1$d%% · Mediana %2$d%% · %3$d%% de cobertura (%4$d amostras)</string>
+    <string name="traxk_spo2_hist_lt90">&lt;90%</string>
+    <string name="traxk_spo2_hist_90_94">90–94%</string>
+    <string name="traxk_spo2_hist_95_97">95–97%</string>
+    <string name="traxk_spo2_hist_98_100">98–100%</string>
+    <string name="traxk_spo2_hist_bucket_count">%1$d (%2$d%%)</string>
+
+    <string name="traxk_exp_title">Comparar noites por fator</string>
+    <string name="traxk_exp_counts">Com: %1$d · Sem: %2$d · Evidência: %3$s</string>
+    <string name="traxk_exp_strength_low">insuficiente</string>
+    <string name="traxk_exp_strength_prelim">preliminar</string>
+    <string name="traxk_exp_strength_mod">moderada</string>
+    <string name="traxk_exp_duration">Sono mediano: %1$s × %2$s (%3$s)</string>
+    <string name="traxk_exp_quality">Variação da qualidade percebida: %1$s</string>
+    <string name="traxk_exp_need_more">Registre ao menos 3 noites com e 3 noites sem este fator para comparar.</string>
+
+    <string name="traxk_workout_cmp_title">vs. similar anterior</string>
+    <string name="traxk_workout_cmp_distance">Distância</string>
+    <string name="traxk_workout_cmp_note">Comparado ao mesmo esporte com distância semelhante (ou duração em treinos internos).</string>
+
+    <string name="traxk_delete_title">Gerenciar e apagar dados</string>
+    <string name="traxk_delete_body">Remova uma categoria e intervalo local deste celular.</string>
+    <string name="traxk_delete_cat_sleep">Sono</string>
+    <string name="traxk_delete_cat_workouts">Treinos</string>
+    <string name="traxk_delete_cat_diary">Diário matinal</string>
+    <string name="traxk_delete_cat_conn">Log de conexão</string>
+    <string name="traxk_delete_range_7d">Últimos 7d</string>
+    <string name="traxk_delete_range_30d">Últimos 30d</string>
+    <string name="traxk_delete_range_older90">Mais de 90d</string>
+    <string name="traxk_delete_range_all">Tudo</string>
+    <string name="traxk_delete_action">Apagar dados selecionados</string>
+    <string name="traxk_delete_confirm_title">Confirmar exclusão local</string>
+    <string name="traxk_delete_confirm_warning">Isto apaga os registros selecionados apenas neste celular. Cópias já enviadas à Conexão Saúde ou ao backup cifrado no Google Drive precisam ser removidas lá separadamente.</string>
+    <string name="traxk_delete_confirm_button">Apagar localmente</string>
+    <string name="traxk_delete_requested">Exclusão iniciada.</string>
+    <string name="traxk_delete_done_count">%1$d registro(s) local(is) removido(s).</string>
+    <string name="traxk_delete_conn_cleared">Histórico de conexão limpo.</string>
 </resources>

@@ -226,7 +226,36 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         _toast.value = getApplication<Application>().getString(R.string.traxk_reparse_started)
     }
 
+    data class SyncQueueSummary(
+        val rawFiles: Int,
+        val unparsedFiles: Int,
+        val pendingHealthConnect: Int,
+    )
+
     suspend fun counts(): Map<String, Int> = withContext(Dispatchers.IO) { store.counts() }
+
+    suspend fun syncQueueSummary(): SyncQueueSummary = withContext(Dispatchers.IO) {
+        val rawCount = store.counts()["raw_files"] ?: 0
+        SyncQueueSummary(
+            rawFiles = rawCount,
+            unparsedFiles = store.unparsedRawCount(),
+            pendingHealthConnect = store.pendingHealthExportCount(),
+        )
+    }
+
+    fun deleteSleepData(fromSeconds: Long, toSeconds: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val count = store.deleteSleepRange(fromSeconds, toSeconds)
+            _toast.value = getApplication<Application>().getString(R.string.traxk_delete_done_count, count)
+        }
+    }
+
+    fun deleteWorkoutData(fromSeconds: Long, toSeconds: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val count = store.deleteWorkoutsRange(fromSeconds, toSeconds)
+            _toast.value = getApplication<Application>().getString(R.string.traxk_delete_done_count, count)
+        }
+    }
 
     private val _phoneGpsEnabled = MutableStateFlow(hub.gps.enabled)
     val phoneGpsEnabledFlow: StateFlow<Boolean> = _phoneGpsEnabled.asStateFlow()
