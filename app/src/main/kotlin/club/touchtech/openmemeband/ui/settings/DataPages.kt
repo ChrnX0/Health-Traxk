@@ -195,6 +195,36 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 }
             }
         }
+        item {
+            val typeStatuses = remember(status, granted, tick) { health.healthConnectTypeStatuses() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(stringResource(R.string.traxk_hc_matrix_title))
+                SettingsCard(null) {
+                    typeStatuses.forEach { metric ->
+                        val allowed = metric.permission in granted
+                        val mode = stringResource(if (metric.readOnly) R.string.traxk_hc_mode_read else R.string.traxk_hc_mode_write)
+                        val detail = buildString {
+                            append(mode)
+                            append(" · ")
+                            append(stringResource(if (allowed) R.string.traxk_hc_perm_granted else R.string.traxk_hc_perm_pending))
+                            if (!metric.readOnly && metric.lastExportMillis != null) {
+                                val whenSent = DateUtils.getRelativeTimeSpanString(
+                                    metric.lastExportMillis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS,
+                                ).toString()
+                                append(" · ")
+                                append(stringResource(R.string.traxk_hc_type_last, metric.lastCount ?: 0, whenSent))
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(healthMetricLabel(metric.key), style = Omb.text.rowTitle, color = Omb.colors.text)
+                                Text(detail, style = Omb.text.meta, color = if (allowed) Omb.colors.textSecondary else Omb.colors.error)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     if (asking) {
         PermissionSheet(
@@ -207,6 +237,26 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         )
     }
 }
+
+@Composable
+private fun healthMetricLabel(key: String): String = stringResource(
+    when (key) {
+        "steps" -> R.string.traxk_hc_type_steps
+        "distance" -> R.string.traxk_hc_type_distance
+        "active kcal" -> R.string.traxk_hc_type_active_kcal
+        "total kcal" -> R.string.traxk_hc_type_total_kcal
+        "heart rate" -> R.string.traxk_hc_type_hr
+        "resting HR" -> R.string.traxk_hc_type_rhr
+        "SpO2" -> R.string.traxk_hc_type_spo2
+        "sleep" -> R.string.traxk_hc_type_sleep
+        "workout" -> R.string.traxk_hc_type_workout
+        "route" -> R.string.traxk_hc_type_route
+        "VO₂ max" -> R.string.traxk_hc_type_vo2
+        "HRV" -> R.string.traxk_hc_type_hrv
+        "weight" -> R.string.traxk_hc_type_weight
+        else -> R.string.traxk_hc_matrix_title
+    },
+)
 
 // ------------------------------------------------------------------ Data & backups hub
 

@@ -57,12 +57,25 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val running: Boolean = false,
         val issue: Issue? = null,
     )
+    data class MetricStatus(
+        val key: String,
+        val permission: String,
+        val readOnly: Boolean,
+        val lastExportMillis: Long?,
+        val lastCount: Int?,
+    )
     data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
     val status: StateFlow<Status> = _status.asStateFlow()
     private val exportLock = Mutex()
+
+    fun typeStatuses(): List<MetricStatus> = METRIC_SPECS.map { spec ->
+        val at = prefs.getLong("type_at_${spec.key}", 0L).takeIf { it > 0L }
+        val count = if (prefs.contains("type_count_${spec.key}")) prefs.getInt("type_count_${spec.key}", 0) else null
+        MetricStatus(spec.key, spec.permission, spec.readOnly, at, count)
+    }
 
     suspend fun latestWeight(): ExternalWeight? {
         if (!enabled || HealthPermission.getReadPermission(WeightRecord::class) !in granted()) return null
@@ -162,7 +175,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         }
     }
 
-    private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long): String {
+    private suspend fun writeRanges(writes: Set<String>, ranges: List<LongRange>, sequence: Long): Pair<String, Map<String, Int>> {
         val total = linkedMapOf<String, Int>()
         for (range in ranges) {
             write(writes, range.first, range.last + 1).forEach { (kind, count) ->
@@ -171,7 +184,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         }
         // A file parsed mid-export has a higher sequence, even if it replaces the same file ID.
         store.acknowledgeHealthExport(sequence)
-        return describe(total)
+        return describe(total) to total
     }
 
     private fun reportIssue(issue: Issue, message: String): String {
@@ -179,10 +192,18 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         return message
     }
 
-    private suspend fun finishExport(watermark: Long, writes: Set<String>, write: suspend () -> String): String {
+    private suspend fun finishExport(watermark: Long, writes: Set<String>, write: suspend () -> Pair<String, Map<String, Int>>): String {
         try {
-            val result = write()
-            prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes).apply()
+            val (result, counts) = write()
+            val editor = prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes)
+            METRIC_SPECS.filterNot { it.readOnly }.forEach { spec ->
+                if (spec.permission in writes) {
+                    val sent = counts[spec.key] ?: 0
+                    editor.putInt("type_count_${spec.key}", sent)
+                    if (sent > 0) editor.putLong("type_at_${spec.key}", watermark)
+                }
+            }
+            editor.apply()
             _status.value = Status(watermark, result)
             return result
         } catch (error: CancellationException) {
@@ -307,7 +328,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
                         Instant.ofEpochSecond(w.start), zone, Instant.ofEpochSecond(end), zone,
                         meta("workout-${w.start}"), sport.healthConnect, sport.name, null, emptyList(), emptyList(), route,
                     )
-                }.onSuccess { add("workout", it) }.onFailure { LogBook.w("Health Connect: skipped a workout", it) }
+                }.onSuccess {
+                    add("workout", it)
+                    if (route != null) counts["route"] = (counts["route"] ?: 0) + 1
+                }.onFailure { LogBook.w("Health Connect: skipped a workout", it) }
             }
         }
         if (can(Vo2MaxRecord::class)) {
@@ -349,20 +373,25 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         private const val CHUNK = 1000
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
 
-        private val WRITE_PERMISSIONS: Set<String> = setOf(
-            HealthPermission.getWritePermission(StepsRecord::class),
-            HealthPermission.getWritePermission(DistanceRecord::class),
-            HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class),
-            HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class),
-            HealthPermission.getWritePermission(HeartRateRecord::class),
-            HealthPermission.getWritePermission(RestingHeartRateRecord::class),
-            HealthPermission.getWritePermission(OxygenSaturationRecord::class),
-            HealthPermission.getWritePermission(SleepSessionRecord::class),
-            HealthPermission.getWritePermission(ExerciseSessionRecord::class),
-            HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE,
-            HealthPermission.getWritePermission(Vo2MaxRecord::class),
-            HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
+        internal data class MetricSpec(val key: String, val permission: String, val readOnly: Boolean = false)
+
+        internal val METRIC_SPECS: List<MetricSpec> = listOf(
+            MetricSpec("steps", HealthPermission.getWritePermission(StepsRecord::class)),
+            MetricSpec("distance", HealthPermission.getWritePermission(DistanceRecord::class)),
+            MetricSpec("active kcal", HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class)),
+            MetricSpec("total kcal", HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class)),
+            MetricSpec("heart rate", HealthPermission.getWritePermission(HeartRateRecord::class)),
+            MetricSpec("resting HR", HealthPermission.getWritePermission(RestingHeartRateRecord::class)),
+            MetricSpec("SpO2", HealthPermission.getWritePermission(OxygenSaturationRecord::class)),
+            MetricSpec("sleep", HealthPermission.getWritePermission(SleepSessionRecord::class)),
+            MetricSpec("workout", HealthPermission.getWritePermission(ExerciseSessionRecord::class)),
+            MetricSpec("route", HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE),
+            MetricSpec("VO₂ max", HealthPermission.getWritePermission(Vo2MaxRecord::class)),
+            MetricSpec("HRV", HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class)),
+            MetricSpec("weight", HealthPermission.getReadPermission(WeightRecord::class), readOnly = true),
         )
+
+        private val WRITE_PERMISSIONS: Set<String> = METRIC_SPECS.filterNot { it.readOnly }.mapTo(linkedSetOf()) { it.permission }
         val PERMISSIONS: Set<String> = WRITE_PERMISSIONS + HealthPermission.getReadPermission(WeightRecord::class)
 
         fun permissionContract() = PermissionController.createRequestPermissionResultContract()

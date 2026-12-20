@@ -64,8 +64,12 @@ internal fun DriveBackupPage() {
                 message = if (failure.statusCode == 10) R.string.traxk_drive_oauth_missing else R.string.traxk_drive_authorize_failed
             } catch (_: DriveBackup.AuthorizationRequired) {
                 message = R.string.traxk_drive_issue_auth
-            } catch (_: net.lingala.zip4j.exception.ZipException) {
-                message = R.string.traxk_drive_password_wrong
+            } catch (failure: net.lingala.zip4j.exception.ZipException) {
+                message = if (failure.type == net.lingala.zip4j.exception.ZipException.Type.WRONG_PASSWORD) {
+                    R.string.traxk_drive_password_wrong
+                } else {
+                    R.string.traxk_drive_archive_corrupt
+                }
             } catch (_: Exception) {
                 message = R.string.traxk_drive_issue_connection
             } finally {

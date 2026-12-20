@@ -27,6 +27,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import android.text.format.DateUtils
+import club.touchtech.openmemeband.health.AssistantHistoryStore
+import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
@@ -45,7 +48,11 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
     var provider by remember { mutableStateOf(SleepAssistantProvider.CLAUDE) }
     var model by remember { mutableStateOf(provider.defaultModel) }
-    var key by remember { mutableStateOf("") }
+    var hasSavedKey by remember(provider) { mutableStateOf(AssistantVault.hasKey(context, provider)) }
+    var key by remember(provider) { mutableStateOf(AssistantVault.load(context, provider).orEmpty()) }
+    var saveKey by remember(provider) { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
+    var logEntries by remember { mutableStateOf(AssistantHistoryStore.list(context)) }
     val defaultQuestion = stringResource(R.string.traxk_ai_default_question)
     val generalQuestion = stringResource(R.string.traxk_ai_general_question)
     var question by remember { mutableStateOf(defaultQuestion) }
@@ -87,8 +94,40 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             visualTransformation = PasswordVisualTransformation())
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.traxk_ai_save_key), Modifier.weight(1f), style = Omb.text.rowSub)
+            Switch(checked = saveKey || hasSavedKey, onCheckedChange = { checked ->
+                saveKey = checked
+                if (!checked && hasSavedKey) {
+                    AssistantVault.remove(context, provider)
+                    hasSavedKey = false
+                }
+            }, enabled = !busy)
+        }
+        if (hasSavedKey) {
+            Text(stringResource(R.string.traxk_ai_saved_key), style = Omb.text.meta, color = Omb.colors.textSecondary)
+            TextButton(onClick = {
+                AssistantVault.remove(context, provider)
+                hasSavedKey = false
+                saveKey = false
+                key = ""
+            }, enabled = !busy) {
+                Text(stringResource(R.string.traxk_ai_remove_key))
+            }
+        }
         OutlinedTextField(model, { if (it.length <= 100) model = it }, label = { Text(stringResource(R.string.traxk_ai_model)) },
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+        val costEstimate = remember(model, question, data, provider) {
+            val promptLen = question.length + (if (provider.usesSleepReport) data?.length ?: 0 else 0)
+            club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate.estimate(model.trim(), promptLen)
+        }
+        costEstimate?.let { est ->
+            Text(
+                stringResource(R.string.traxk_ai_cost_estimate, est.estimatedUsd, est.inputTokens, est.maxOutputTokens),
+                style = Omb.text.meta,
+                color = Omb.colors.textSecondary,
+            )
+        }
         OutlinedTextField(question, { if (it.length <= 2000) question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth())
         if (data != null && provider.usesSleepReport) {
@@ -107,12 +146,20 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             onClick = {
                 val payload = data.takeIf { provider.usesSleepReport }
                 if (provider.usesSleepReport && payload == null) return@Button
+                val cleanKey = key.trim()
+                val cleanModel = model.trim()
+                if (saveKey) {
+                    runCatching { AssistantVault.save(context, provider, cleanKey) }
+                        .onSuccess { hasSavedKey = true }
+                }
                 busy = true
                 error = null
                 reply = null
                 scope.launch {
                     try {
-                        reply = SleepAssistant.ask(provider, key.trim(), model.trim(), question.trim(), payload)
+                        AssistantHistoryStore.record(context, provider, cleanModel, includeDates)
+                        logEntries = AssistantHistoryStore.list(context)
+                        reply = SleepAssistant.ask(provider, cleanKey, cleanModel, question.trim(), payload)
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: SleepAssistantHttpError) {
@@ -142,6 +189,38 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             }
         }, enabled = data != null && !busy) {
             Text(stringResource(R.string.traxk_ai_share_workspace))
+        }
+        TextButton(onClick = { showLog = !showLog }) {
+            Text(stringResource(R.string.traxk_ai_log_title))
+        }
+        if (showLog) {
+            if (logEntries.isEmpty()) {
+                Text(stringResource(R.string.traxk_ai_log_empty), style = Omb.text.meta, color = Omb.colors.textSecondary)
+            } else {
+                logEntries.take(10).forEach { entry ->
+                    val whenText = DateUtils.formatDateTime(
+                        context, entry.timestampMillis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                    )
+                    val category = stringResource(
+                        if (entry.category == "sleep_session") R.string.traxk_ai_log_cat_sleep
+                        else R.string.traxk_ai_log_cat_question,
+                    )
+                    val dates = stringResource(
+                        if (entry.includedDates) R.string.traxk_ai_log_dates_yes else R.string.traxk_ai_log_dates_no,
+                    )
+                    Text(
+                        stringResource(R.string.traxk_ai_log_entry, whenText, entry.provider, entry.model, "$category · $dates"),
+                        style = Omb.text.meta,
+                        color = Omb.colors.textSecondary,
+                    )
+                }
+                TextButton(onClick = {
+                    AssistantHistoryStore.clear(context)
+                    logEntries = emptyList()
+                }) {
+                    Text(stringResource(R.string.traxk_ai_log_clear))
+                }
+            }
         }
     }
 }

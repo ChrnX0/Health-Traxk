@@ -78,6 +78,13 @@ android {
             assets.directories.add("build/generated/bandapps")
         }
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+    }
 }
 
 dependencies {
@@ -100,4 +107,10 @@ dependencies {
     implementation(libs.google.auth)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
+
+    testImplementation(kotlin("test"))
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation("org.json:json:20250107")
 }

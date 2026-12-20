@@ -1,0 +1,27 @@
+package club.touchtech.openmemeband.backup
+
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class AppBackupPolicyTest {
+    @Test
+    fun `covered accepts allowed backup paths including sleep diary and adjustments`() {
+        assertTrue(AppBackup.covered("databases/health.db"))
+        assertTrue(AppBackup.covered("files/sleep_diary.json"))
+        assertTrue(AppBackup.covered("files/sleep_adjustments.json"))
+        assertTrue(AppBackup.covered("files/face-previews/face1.png"))
+        assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))
+    }
+
+    @Test
+    fun `covered rejects traversal, secrets, and assistant logs`() {
+        assertFalse(AppBackup.covered("../databases/health.db"))
+        assertFalse(AppBackup.covered("/databases/health.db"))
+        assertFalse(AppBackup.covered("files\\sleep_diary.json"))
+        assertFalse(AppBackup.covered("shared_prefs/drive_backup.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/assistant_vault.xml"))
+        assertFalse(AppBackup.covered("files/assistant_log.json"))
+        assertFalse(AppBackup.covered("files/face-previews/"))
+    }
+}

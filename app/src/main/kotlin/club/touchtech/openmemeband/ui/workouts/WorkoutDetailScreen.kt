@@ -21,10 +21,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -91,7 +96,11 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits) }
         item(key = "training") { TrainingCard(w) }
         item(key = "stats") { MoreStats(w) }
-        if (extras != null) item(key = "export") { ExportCard(w, hasRoute = route.size > 1, saved = extras.savedToHealthConnect, onShare = health::shareRoute) }
+        if (extras != null) item(key = "export") {
+            ExportCard(w, hasRoute = route.size > 1, saved = extras.savedToHealthConnect) { start, format, trim ->
+                health.shareRoute(start, format, if (trim) 250.0 else 0.0)
+            }
+        }
     }
 }
 
@@ -212,6 +221,20 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
             zoneColors = colors,
             workoutStart = w.start,
         )
+        val recovery = remember(hr) {
+            HeartRateRecovery.compute(hr.map { HeartRateRecovery.Sample(it.first, it.second) })
+        }
+        if (recovery != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.traxk_hr_recovery_title), style = Omb.text.chip, color = c.text)
+                recovery.drop1MinBpm?.let {
+                    Text(stringResource(R.string.traxk_hr_recovery_1m, it), style = Omb.text.meta, color = c.textSecondary)
+                }
+                recovery.drop2MinBpm?.let {
+                    Text(stringResource(R.string.traxk_hr_recovery_2m, it), style = Omb.text.meta, color = c.textSecondary)
+                }
+            }
+        }
         if (zones != null) ZoneRows(zones, colors, w.seconds())
     }
 }
@@ -338,9 +361,15 @@ private fun MoreStats(w: HealthStore.Workout) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExportCard(w: HealthStore.Workout, hasRoute: Boolean, saved: Boolean, onShare: (Long, RouteExport.Format) -> Unit) {
+private fun ExportCard(
+    w: HealthStore.Workout,
+    hasRoute: Boolean,
+    saved: Boolean,
+    onShare: (Long, RouteExport.Format, Boolean) -> Unit,
+) {
     val c = Omb.colors
     val shape = RoundedCornerShape(24.dp)
+    var hideEndpoints by remember(w.start) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(shape).border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.3f)), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -351,8 +380,23 @@ private fun ExportCard(w: HealthStore.Workout, hasRoute: Boolean, saved: Boolean
                 Text(stringResource(R.string.workouts_saved_hc), style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
             }
         }
+        if (hasRoute) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.traxk_route_privacy_toggle), style = Omb.text.rowSub, color = c.text)
+                    Text(stringResource(R.string.traxk_route_privacy_note), style = Omb.text.meta, color = c.textSecondary)
+                }
+                Switch(checked = hideEndpoints, onCheckedChange = { hideEndpoints = it })
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShareButtons(w.start, hasRoute, c.primary, onShare, horizontalPadding = 14.dp)
+            ShareButtons(
+                w.start,
+                hasRoute,
+                c.primary,
+                { start, format -> onShare(start, format, hideEndpoints) },
+                horizontalPadding = 14.dp,
+            )
         }
     }
 }

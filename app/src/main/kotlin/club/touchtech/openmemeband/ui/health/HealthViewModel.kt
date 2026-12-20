@@ -146,6 +146,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     suspend fun healthConnectGranted() = hub.healthConnect.granted()
 
+    fun healthConnectTypeStatuses() = hub.healthConnect.typeStatuses()
+
     suspend fun latestExternalWeight() = hub.healthConnect.latestWeight()
 
     fun exportAllHistory() {
@@ -156,9 +158,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.export(full)) }
     }
 
-    fun shareRoute(workout: Long, format: RouteExport.Format) {
+    fun shareRoute(workout: Long, format: RouteExport.Format, trimEndpointsMeters: Double = 0.0) {
         viewModelScope.launch {
-            runCatching { RouteExport.share(getApplication(), store, workout, format) }.onFailure {
+            runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters) }.onFailure {
                 LogBook.w("Route export failed", it)
                 _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }
