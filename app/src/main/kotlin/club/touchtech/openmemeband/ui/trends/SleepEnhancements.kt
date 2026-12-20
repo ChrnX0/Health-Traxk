@@ -2,12 +2,15 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -23,17 +26,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
+import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
+import club.touchtech.openmemeband.protocol.activity.Spo2Histogram
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -57,8 +65,12 @@ internal fun SleepConfidenceCard(confidence: SleepConfidence) {
         SleepConfidence.Level.LOW -> stringResource(R.string.traxk_sleep_conf_low, confidence.coveragePercent)
         SleepConfidence.Level.NONE -> stringResource(R.string.traxk_sleep_conf_none)
     }
+    val cardA11y = "$headline. " + if (confidence.gapCount > 0) {
+        stringResource(R.string.traxk_sleep_conf_gaps, confidence.gapCount, confidence.missingMinutes)
+    } else ""
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = cardA11y },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_conf_title), style = Omb.text.cardTitle, color = c.text)
@@ -231,6 +243,9 @@ private fun diaryFactorLabel(factor: SleepDiaryStore.Factor): Int = when (factor
     SleepDiaryStore.Factor.STRESS -> R.string.traxk_diary_factor_stress
     SleepDiaryStore.Factor.SCREEN -> R.string.traxk_diary_factor_screen
     SleepDiaryStore.Factor.TRAVEL -> R.string.traxk_diary_factor_travel
+    SleepDiaryStore.Factor.ILLNESS -> R.string.traxk_diary_factor_illness
+    SleepDiaryStore.Factor.SHIFT_WORK -> R.string.traxk_diary_factor_shift_work
+    SleepDiaryStore.Factor.ATYPICAL -> R.string.traxk_diary_factor_atypical
     SleepDiaryStore.Factor.ALCOHOL -> R.string.traxk_diary_factor_alcohol
     SleepDiaryStore.Factor.NOISE -> R.string.traxk_diary_factor_noise
     SleepDiaryStore.Factor.NAP -> R.string.traxk_diary_factor_nap
@@ -406,22 +421,20 @@ internal fun SleepPeriodComparisonCard(
     val c = Omb.colors
     val curMed = comparison.current.medianMinutes?.let { hm(it) } ?: "—"
     val prevMed = comparison.previous.medianMinutes?.let { hm(it) } ?: "—"
+    val summaryText = stringResource(
+        R.string.traxk_sleep_cmp_summary,
+        curMed,
+        comparison.current.nights,
+        prevMed,
+        comparison.previous.nights,
+    )
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
+            .semantics(mergeDescendants = false) { contentDescription = summaryText },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_cmp_title), style = Omb.text.cardTitle, color = c.text)
-        Text(
-            stringResource(
-                R.string.traxk_sleep_cmp_summary,
-                curMed,
-                comparison.current.nights,
-                prevMed,
-                comparison.previous.nights,
-            ),
-            style = Omb.text.rowSub,
-            color = c.textSecondary,
-        )
+        Text(summaryText, style = Omb.text.rowSub, color = c.textSecondary)
         val durDelta = comparison.durationDeltaMinutes
         if (durDelta != null) {
             val formatted = when {
@@ -457,6 +470,142 @@ internal fun SleepPeriodComparisonCard(
                     ),
                 )
             }
+        }
+    }
+}
+
+/** Idea 026: Separates awakenings, off-wrist segments, and missing-sample gaps. */
+@Composable
+internal fun SleepInterruptionsCard(interruptions: SleepInterruptions) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.traxk_interruptions_title), style = Omb.text.cardTitle, color = c.text)
+        if (interruptions.awakeCount > 0) {
+            Text(
+                stringResource(R.string.traxk_interruptions_awake, interruptions.awakeCount, interruptions.awakeMinutes),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        if (interruptions.offWristCount > 0) {
+            Text(
+                stringResource(R.string.traxk_interruptions_off_wrist, interruptions.offWristCount, interruptions.offWristMinutes),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        if (interruptions.gapCount > 0) {
+            Text(
+                stringResource(R.string.traxk_interruptions_gaps, interruptions.gapCount, interruptions.gapMinutes),
+                style = Omb.text.body,
+                color = c.textSecondary,
+            )
+        }
+        Text(stringResource(R.string.traxk_interruptions_note), style = Omb.text.meta, color = c.textSecondary)
+    }
+}
+
+/** Ideas 030 & 077: Overnight SpO₂ histogram with accessible TalkBack summary. */
+@Composable
+internal fun Spo2HistogramCard(histogram: Spo2Histogram) {
+    val c = Omb.colors
+    val summary = stringResource(
+        R.string.traxk_spo2_hist_summary,
+        histogram.min,
+        histogram.median,
+        histogram.coveragePercent,
+        histogram.sampleCount,
+    )
+    val buckets = listOf(
+        Triple(stringResource(R.string.traxk_spo2_hist_lt90), histogram.below90, c.error),
+        Triple(stringResource(R.string.traxk_spo2_hist_90_94), histogram.band90to94, c.onSunContainer),
+        Triple(stringResource(R.string.traxk_spo2_hist_95_97), histogram.band95to97, c.primary),
+        Triple(stringResource(R.string.traxk_spo2_hist_98_100), histogram.band98to100, c.onMintContainer),
+    )
+    val total = histogram.sampleCount.coerceAtLeast(1)
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = summary },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.traxk_spo2_hist_title), style = Omb.text.cardTitle, color = c.text)
+        Text(summary, style = Omb.text.rowSub, color = c.textSecondary)
+        buckets.forEach { (label, count, color) ->
+            val pct = (count * 100f / total)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(label, Modifier.fillMaxWidth(0.24f), style = Omb.text.meta, color = c.text)
+                Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.surface)) {
+                    if (count > 0) {
+                        Box(Modifier.fillMaxWidth((count.toFloat() / total).coerceIn(0.03f, 1f)).height(10.dp).clip(CircleShape).background(color))
+                    }
+                }
+                Text(
+                    stringResource(R.string.traxk_spo2_hist_bucket_count, count, pct.toInt()),
+                    style = Omb.text.meta,
+                    color = c.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** Ideas 038, 039 & 040: Local factor comparison (with vs without) with evidence strength. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
+    val c = Omb.colors
+    var selectedKey by remember { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
+    val experiment = remember(selectedKey, nights) { RoutineExperiment.evaluate(selectedKey, nights) }
+    val strengthLabel = stringResource(
+        when (experiment.strength) {
+            RoutineExperiment.Strength.INSUFFICIENT -> R.string.traxk_exp_strength_low
+            RoutineExperiment.Strength.PRELIMINARY -> R.string.traxk_exp_strength_prelim
+            RoutineExperiment.Strength.MODERATE -> R.string.traxk_exp_strength_mod
+        },
+    )
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.traxk_exp_title), style = Omb.text.cardTitle, color = c.text)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SleepDiaryStore.Factor.entries.forEach { factor ->
+                FilterChip(
+                    selected = selectedKey == factor.key,
+                    onClick = { selectedKey = factor.key },
+                    label = { Text(stringResource(diaryFactorLabel(factor))) },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.traxk_exp_counts, experiment.withCount, experiment.withoutCount, strengthLabel),
+            style = Omb.text.rowSub,
+            color = c.textSecondary,
+        )
+        val withDur = experiment.withMedianMinutes?.let { hm(it) } ?: "—"
+        val withoutDur = experiment.withoutMedianMinutes?.let { hm(it) } ?: "—"
+        if (experiment.durationDeltaMinutes != null) {
+            val delta = experiment.durationDeltaMinutes!!
+            val deltaText = when {
+                delta > 0 -> "+${hm(delta)}"
+                delta < 0 -> "−${hm(abs(delta))}"
+                else -> "0m"
+            }
+            Text(
+                stringResource(R.string.traxk_exp_duration, withDur, withoutDur, deltaText),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        if (experiment.qualityDelta != null) {
+            val qualText = String.format(Locale.getDefault(), "%+.1f/5", experiment.qualityDelta)
+            Text(stringResource(R.string.traxk_exp_quality, qualText), style = Omb.text.body, color = c.text)
+        }
+        if (experiment.strength == RoutineExperiment.Strength.INSUFFICIENT) {
+            Text(stringResource(R.string.traxk_exp_need_more), style = Omb.text.meta, color = c.textSecondary)
         }
     }
 }

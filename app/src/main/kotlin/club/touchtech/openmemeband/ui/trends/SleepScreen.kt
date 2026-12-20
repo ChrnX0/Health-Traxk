@@ -77,11 +77,15 @@ import club.touchtech.openmemeband.ui.components.InfoButton
 import androidx.compose.ui.platform.LocalContext
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
+import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
+import club.touchtech.openmemeband.protocol.activity.Spo2Histogram
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -148,6 +152,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     var adjustSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
     val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
     val adjustVersion by SleepAdjustmentsStore.changes.collectAsStateWithLifecycle()
+    var excludeAtypical by rememberSaveable { mutableStateOf(false) }
     val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     val firstDay = remember { Period.firstDayOfWeek() }
@@ -266,12 +271,42 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         }
                     SleepRegularity.compute(nights)
                 }
-                val periodComparison = remember(allDays, page, diaryVersion) {
-                    val allDiary = SleepDiaryStore.all(context)
+                val interruptions = remember(mainNight) {
+                    SleepInterruptions.analyze(
+                        sessionStart = mainNight.session.start,
+                        sessionEnd = mainNight.session.end,
+                        stages = mainNight.stages.map { SleepInterruptions.StageSpan(it.start, it.end, it.stage) },
+                    )
+                }
+                val spo2Histogram = remember(loaded?.readings?.oxygen, mainNight.session.start, mainNight.session.end) {
+                    Spo2Histogram.compute(loaded?.readings?.oxygen, mainNight.session.start, mainNight.session.end)
+                }
+                val allDiary = remember(context, diaryVersion) { SleepDiaryStore.all(context) }
+                val factorRows = remember(allDays, page, allDiary) {
+                    allDays.take(page + 1)
+                        .filter { !it.main.nap }
+                        .map {
+                            val entry = allDiary[it.date.toEpochDay()]
+                            RoutineExperiment.NightRow(
+                                recordedMinutes = it.main.recordedSleepMinutes,
+                                quality = entry?.quality,
+                                factors = entry?.factors ?: emptySet(),
+                            )
+                        }
+                }
+                val hasAtypicalInWindow = remember(allDays, page, allDiary) {
+                    val prevStart = day.date.minusDays(55)
+                    allDays.take(page + 1)
+                        .filter { !it.main.nap && !it.date.isBefore(prevStart) && !it.date.isAfter(day.date) }
+                        .any { allDiary[it.date.toEpochDay()]?.isAtypicalContext() == true }
+                }
+                val periodComparison = remember(allDays, page, allDiary, excludeAtypical) {
                     val curStart = day.date.minusDays(27)
                     val prevStart = day.date.minusDays(55)
+                    fun keep(date: LocalDate): Boolean =
+                        !excludeAtypical || allDiary[date.toEpochDay()]?.isAtypicalContext() != true
                     val currentNights = allDays.take(page + 1)
-                        .filter { !it.main.nap && !it.date.isBefore(curStart) && !it.date.isAfter(day.date) }
+                        .filter { !it.main.nap && !it.date.isBefore(curStart) && !it.date.isAfter(day.date) && keep(it.date) }
                         .map {
                             SleepPeriodComparison.NightEntry(
                                 recordedMinutes = it.main.recordedSleepMinutes,
@@ -280,7 +315,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             )
                         }
                     val previousNights = allDays.take(page + 1)
-                        .filter { !it.main.nap && !it.date.isBefore(prevStart) && it.date.isBefore(curStart) }
+                        .filter { !it.main.nap && !it.date.isBefore(prevStart) && it.date.isBefore(curStart) && keep(it.date) }
                         .map {
                             SleepPeriodComparison.NightEntry(
                                 recordedMinutes = it.main.recordedSleepMinutes,
@@ -308,14 +343,31 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
                     }
                     item(key = "confidence") { SleepConfidenceCard(confidence) }
+                    if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0) {
+                        item(key = "interruptions") { SleepInterruptionsCard(interruptions) }
+                    }
+                    spo2Histogram?.let { hist ->
+                        item(key = "spo2Histogram") { Spo2HistogramCard(hist) }
+                    }
                     if (stageHrStats.isNotEmpty()) {
                         item(key = "stageHr") { SleepStageHeartRateCard(stageHrStats) }
                     }
                     if (!mainNight.session.nap && (regularity.weekdayCount > 0 || regularity.weekendCount > 0)) {
                         item(key = "regularity") { SleepRegularityCard(regularity) }
                     }
-                    if (!mainNight.session.nap && periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3) {
-                        item(key = "periodComparison") { SleepPeriodComparisonCard(periodComparison) }
+                    if (!mainNight.session.nap && (hasAtypicalInWindow || (periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3))) {
+                        item(key = "periodComparison") {
+                            SleepPeriodComparisonCard(
+                                comparison = periodComparison,
+                                excludeAtypical = excludeAtypical,
+                                onToggleExcludeAtypical = if (hasAtypicalInWindow) {
+                                    { excludeAtypical = !excludeAtypical }
+                                } else null,
+                            )
+                        }
+                    }
+                    if (!mainNight.session.nap && allDiary.isNotEmpty()) {
+                        item(key = "factorComparison") { FactorComparisonCard(factorRows) }
                     }
                     item(key = "diary") {
                         SleepDiaryCard(day.date.toEpochDay(), diaryEntry) { diaryDay = day.date.toEpochDay() }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
@@ -37,8 +38,12 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.localizedHealthExport
+import java.time.LocalDate
+import java.time.ZoneId
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -376,6 +381,119 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
                     PillButton(stringResource(R.string.h_data_reparse), health::reparse, style = PillStyle.TONAL)
                     PillButton(stringResource(R.string.h_data_share), health::shareRawFiles, style = PillStyle.TONAL)
                 }
+            }
+        }
+        item { GranularDeleteCard(health) }
+    }
+}
+
+private enum class DeleteCategory { SLEEP, WORKOUTS, DIARY, CONNECTION_LOG }
+private enum class DeleteRange { LAST_7D, LAST_30D, OLDER_90D, ALL }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GranularDeleteCard(health: HealthViewModel) {
+    val context = LocalContext.current
+    var category by remember { mutableStateOf(DeleteCategory.SLEEP) }
+    var range by remember { mutableStateOf(DeleteRange.LAST_30D) }
+    var confirming by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    SettingsCard(stringResource(R.string.traxk_delete_title)) {
+        BodyNote(stringResource(R.string.traxk_delete_body))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            DeleteCategory.entries.forEach { cat ->
+                FilterChip(
+                    selected = category == cat,
+                    onClick = { category = cat; feedback = null },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (cat) {
+                                    DeleteCategory.SLEEP -> R.string.traxk_delete_cat_sleep
+                                    DeleteCategory.WORKOUTS -> R.string.traxk_delete_cat_workouts
+                                    DeleteCategory.DIARY -> R.string.traxk_delete_cat_diary
+                                    DeleteCategory.CONNECTION_LOG -> R.string.traxk_delete_cat_conn
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        if (category != DeleteCategory.CONNECTION_LOG) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DeleteRange.entries.forEach { r ->
+                    FilterChip(
+                        selected = range == r,
+                        onClick = { range = r; feedback = null },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (r) {
+                                        DeleteRange.LAST_7D -> R.string.traxk_delete_range_7d
+                                        DeleteRange.LAST_30D -> R.string.traxk_delete_range_30d
+                                        DeleteRange.OLDER_90D -> R.string.traxk_delete_range_older90
+                                        DeleteRange.ALL -> R.string.traxk_delete_range_all
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        PillButton(stringResource(R.string.traxk_delete_action), { confirming = true }, style = PillStyle.TONAL)
+        feedback?.let { BodyNote(it) }
+    }
+
+    if (confirming) {
+        OmbSheet(onDismiss = { confirming = false }) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.traxk_delete_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                BodyNote(stringResource(R.string.traxk_delete_confirm_warning))
+                PillButton(
+                    stringResource(R.string.traxk_delete_confirm_button),
+                    {
+                        confirming = false
+                        val now = System.currentTimeMillis() / 1000L
+                        val zone = ZoneId.systemDefault()
+                        val todayDay = LocalDate.now(zone).toEpochDay()
+                        val (fromSec, toSec) = when (range) {
+                            DeleteRange.LAST_7D -> (now - 7 * 86_400L) to (now + 86_400L)
+                            DeleteRange.LAST_30D -> (now - 30 * 86_400L) to (now + 86_400L)
+                            DeleteRange.OLDER_90D -> 0L to (now - 90 * 86_400L)
+                            DeleteRange.ALL -> 0L to (now + 86_400L)
+                        }
+                        val (fromDay, toDay) = when (range) {
+                            DeleteRange.LAST_7D -> (todayDay - 7L) to (todayDay + 1L)
+                            DeleteRange.LAST_30D -> (todayDay - 30L) to (todayDay + 1L)
+                            DeleteRange.OLDER_90D -> Long.MIN_VALUE to (todayDay - 90L)
+                            DeleteRange.ALL -> Long.MIN_VALUE to Long.MAX_VALUE
+                        }
+                        when (category) {
+                            DeleteCategory.SLEEP -> {
+                                health.deleteSleepData(fromSec, toSec)
+                                feedback = context.getString(R.string.traxk_delete_requested)
+                            }
+                            DeleteCategory.WORKOUTS -> {
+                                health.deleteWorkoutData(fromSec, toSec)
+                                feedback = context.getString(R.string.traxk_delete_requested)
+                            }
+                            DeleteCategory.DIARY -> {
+                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay)
+                                feedback = context.getString(R.string.traxk_delete_done_count, count)
+                            }
+                            DeleteCategory.CONNECTION_LOG -> {
+                                ConnectionHistoryStore.clear(context)
+                                feedback = context.getString(R.string.traxk_delete_conn_cleared)
+                            }
+                        }
+                    },
+                    Modifier.fillMaxWidth(),
+                    large = true,
+                )
+                PillButton(stringResource(R.string.cancel), { confirming = false }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }
         }
     }

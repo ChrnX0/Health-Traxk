@@ -19,10 +19,20 @@ internal object SleepDiaryStore {
         STRESS("stress"),
         SCREEN("screen"),
         TRAVEL("travel"),
+        ILLNESS("illness"),
+        SHIFT_WORK("shift_work"),
+        ATYPICAL("atypical"),
         ALCOHOL("alcohol"),
         NOISE("noise"),
         NAP("nap"),
     }
+
+    private val ATYPICAL_KEYS = setOf(
+        Factor.TRAVEL.key,
+        Factor.ILLNESS.key,
+        Factor.SHIFT_WORK.key,
+        Factor.ATYPICAL.key,
+    )
 
     data class Entry(
         val quality: Int,
@@ -31,6 +41,8 @@ internal object SleepDiaryStore {
         val note: String = "",
         val updatedAt: Long = System.currentTimeMillis(),
     )
+
+    fun Entry.isAtypicalContext(): Boolean = factors.any { it in ATYPICAL_KEYS }
 
     private const val FILE_NAME = "sleep_diary.json"
     private val _changes = MutableStateFlow(0L)
@@ -60,6 +72,15 @@ internal object SleepDiaryStore {
     fun delete(context: Context, epochDay: Long) {
         val all = loadAll(context).toMutableMap()
         if (all.remove(epochDay) != null) writeAll(context, all)
+    }
+
+    @Synchronized
+    fun deleteRange(context: Context, fromEpochDay: Long, toEpochDay: Long): Int {
+        val all = loadAll(context)
+        val kept = all.filterKeys { it !in fromEpochDay..toEpochDay }
+        val removed = all.size - kept.size
+        if (removed > 0) writeAll(context, kept)
+        return removed
     }
 
     private fun loadAll(context: Context): Map<Long, Entry> {

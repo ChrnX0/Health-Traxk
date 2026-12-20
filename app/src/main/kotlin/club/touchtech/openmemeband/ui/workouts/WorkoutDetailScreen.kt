@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -64,6 +65,7 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.effectLevelLabel
 import club.touchtech.openmemeband.ui.trends.loadLevelLabel
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the screen has read: the workout (null when it's gone) and, once loaded, its extras. */
@@ -88,6 +90,22 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
+    val comparison = remember(w, workouts) {
+        val history = workouts.orEmpty().map { item ->
+            WorkoutComparison.Entry(
+                start = item.start,
+                sport = item.sport,
+                durationSeconds = item.seconds(),
+                distanceMeters = item.distanceM,
+                avgPaceSecondsPerKm = item.avgPaceS,
+                avgHr = item.avgHr,
+            )
+        }
+        WorkoutComparison.compareWithPrevious(
+            WorkoutComparison.Entry(w.start, w.sport, w.seconds(), w.distanceM, w.avgPaceS, w.avgHr),
+            history,
+        )
+    }
     PushedScreen(
         title = stringResource(sport.nameRes),
         subtitle = stringResource(R.string.workouts_detail_when, dayName(w.start), timeOfDay(w.start), timeOfDay(w.end)),
@@ -101,6 +119,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits) }
         item(key = "training") { TrainingCard(w) }
+        comparison?.let { cmp -> item(key = "comparison") { ComparisonCard(cmp) } }
         item(key = "stats") { MoreStats(w) }
         if (extras != null) item(key = "export") {
             ExportCard(w, route = route, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
@@ -353,6 +372,42 @@ private fun TrainingCard(w: HealthStore.Workout) {
     Card {
         CardHead(stringResource(R.string.trends_training), null, R.drawable.ic_fitness_center, Omb.colors.primary)
         StatGrid(cells, columns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
+    }
+}
+
+/** Idea 058: Compares this workout against the most recent similar earlier workout of the same sport. */
+@Composable
+private fun ComparisonCard(cmp: WorkoutComparison) {
+    fun signedClock(seconds: Int): String = when {
+        seconds > 0 -> "+${clock(seconds)}"
+        seconds < 0 -> "−${clock(abs(seconds))}"
+        else -> "0:00"
+    }
+    fun signedMeters(meters: Int): String = when {
+        meters > 0 -> "+${meters} m"
+        meters < 0 -> "−${abs(meters)} m"
+        else -> "0 m"
+    }
+    fun signedPace(secondsPerKm: Int): String = when {
+        secondsPerKm > 0 -> "+${pace(secondsPerKm)}"
+        secondsPerKm < 0 -> "−${pace(abs(secondsPerKm))}"
+        else -> "0:00"
+    }
+    fun signedBpm(bpm: Int): String = when {
+        bpm > 0 -> "+$bpm bpm"
+        bpm < 0 -> "−${abs(bpm)} bpm"
+        else -> "0 bpm"
+    }
+    val cells = listOfNotNull(
+        stringResource(R.string.workouts_time) to signedClock(cmp.durationDeltaSeconds),
+        cmp.distanceDeltaMeters?.let { stringResource(R.string.traxk_workout_cmp_distance) to signedMeters(it) },
+        cmp.paceDeltaSecondsPerKm?.let { stringResource(R.string.workouts_avg_pace) to signedPace(it) },
+        cmp.avgHrDeltaBpm?.let { stringResource(R.string.workouts_avg_hr) to signedBpm(it) },
+    )
+    Card {
+        CardHead(stringResource(R.string.traxk_workout_cmp_title), dayName(cmp.previousStart))
+        StatGrid(cells, columns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 12.dp)
+        Text(stringResource(R.string.traxk_workout_cmp_note), style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
 
