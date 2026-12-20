@@ -298,7 +298,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val hrs = heartReadings.map { it.second to it.value }
         val stress = stressReadings.map { it.second to it.value }
         val spo2 = oxygenReadings.map { it.second to it.value }
-        val dayStarts = (6 downTo 0).map { date.minusDays(it.toLong()).atStartOfDay(zone).toEpochSecond() }
+        val dayBounds = (6 downTo 0).map {
+            val day = date.minusDays(it.toLong())
+            day.atStartOfDay(zone).toEpochSecond() to day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        }
         fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()
         val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
@@ -325,7 +328,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             stress = stress,
             spo2 = spo2,
             manual = manual,
-            week = store.dailySteps(dayStarts),
+            week = store.dailySteps(dayBounds),
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,

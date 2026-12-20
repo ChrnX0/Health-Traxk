@@ -183,7 +183,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val summaries = days.associateWith(::summary)
         val trendDays = days.map { date ->
             val start = startOf(date)
-            val a = store.aggregate(start, start + 86_400)
+            val a = store.aggregate(start, startOf(date.plusDays(1)))
             val sm = summaries[date]
             val sleep = nights[date].orEmpty()
             val activity = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, sm?.toSummaryCounters())
