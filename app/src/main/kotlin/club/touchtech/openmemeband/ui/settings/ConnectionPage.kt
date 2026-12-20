@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.CompanionLink
+import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -68,7 +69,37 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
             row { HideNotificationRow() }
         }
 
+        settingsSection(R.string.settings_conn_history_title) { row { ConnectionHistoryRow() } }
+
         item { Footnote(stringResource(R.string.settings_conn_footnote)) }
+    }
+}
+
+/** Last Bluetooth connect/disconnect transitions (idea 008); tap to clear. */
+@Composable
+private fun ConnectionHistoryRow() {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val events = remember(refresh) { ConnectionHistoryStore.list(context).take(6) }
+    val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM) }
+    val connectedLabel = stringResource(R.string.settings_conn_history_connected)
+    val disconnectedLabel = stringResource(R.string.settings_conn_history_disconnected)
+    val summary = if (events.isEmpty()) {
+        stringResource(R.string.settings_conn_history_empty)
+    } else {
+        events.joinToString("\n") { ev ->
+            val label = if (ev.connected) connectedLabel else disconnectedLabel
+            "${fmt.format(java.util.Date(ev.timestampMillis))} · $label" + if (ev.note.isNotBlank()) " (${ev.note})" else ""
+        } + "\n" + stringResource(R.string.settings_conn_history_clear_hint)
+    }
+    SettingsNavRow(
+        stringResource(R.string.settings_conn_history_row),
+        summary,
+        icon = R.drawable.ic_bluetooth,
+        enabled = events.isNotEmpty(),
+    ) {
+        ConnectionHistoryStore.clear(context)
+        refresh++
     }
 }
 
