@@ -114,6 +114,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
     var showSync by rememberSaveable { mutableStateOf(false) }
+    var showRestingSession by rememberSaveable { mutableStateOf(false) }
+    var showBedtimeRoutine by rememberSaveable { mutableStateOf(false) }
+    var showHealthReport by rememberSaveable { mutableStateOf(false) }
+    var showHealthTools by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
 
@@ -128,6 +132,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 )
                 Spacer14()
                 TodaySyncCard(link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true })
+                TextButton(onClick = { showHealthTools = true }) { Text(stringResource(R.string.phase9_tools_title)) }
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
             }
@@ -179,6 +184,16 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+    if (showRestingSession) RestingSessionSheet(health, connected && day == today, onDismiss = { showRestingSession = false })
+    if (showBedtimeRoutine) BedtimeRoutineSheet(health, onDismiss = { showBedtimeRoutine = false })
+    if (showHealthReport) HealthReportSheet(health, onDismiss = { showHealthReport = false })
+    if (showHealthTools) OmbSheet(onDismiss = { showHealthTools = false }) {
+        Text(stringResource(R.string.phase9_tools_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        Text(stringResource(R.string.phase9_tools_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
+        TextButton(onClick = { showHealthTools = false; showBedtimeRoutine = true }) { Text(stringResource(R.string.phase9_routine_title)) }
+        TextButton(onClick = { showHealthTools = false; showRestingSession = true }) { Text(stringResource(R.string.phase9_rest_title)) }
+        TextButton(onClick = { showHealthTools = false; showHealthReport = true }) { Text(stringResource(R.string.phase9_report_title)) }
+    }
     if (showSync) {
         val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
             value = health.syncQueueSummary()

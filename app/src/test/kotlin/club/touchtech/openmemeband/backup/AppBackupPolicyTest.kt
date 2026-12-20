@@ -26,6 +26,8 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("files/connection_history.json"))
         assertFalse(AppBackup.covered("files/route_privacy.json"))
         assertFalse(AppBackup.covered("shared_prefs/morning_notification.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/resting_session.xml"))
+        assertFalse(AppBackup.covered("shared_prefs/bedtime_reminder.xml"))
         assertFalse(AppBackup.covered("files/face-previews/"))
     }
 }

@@ -1,0 +1,18 @@
+package club.touchtech.openmemeband.protocol.activity
+
+import java.time.LocalDate
+
+/** Comparison of recorded sleep starts, grouped by their local start date. */
+public object SleepRoutineComparison {
+    public data class Start(public val day: LocalDate, public val localMinute: Int)
+    public data class Result(public val recentMinute: Int, public val earlierMinute: Int, public val differenceMinutes: Int, public val recentNights: Int, public val earlierNights: Int)
+
+    public fun compare(today: LocalDate, starts: List<Start>): Result? {
+        val unique = starts.filter { it.localMinute in 0 until 1440 }.distinctBy { it.day }
+        val recent = unique.filter { it.day >= today.minusDays(7) && it.day < today }.map { it.localMinute }
+        val earlier = unique.filter { it.day >= today.minusDays(14) && it.day < today.minusDays(7) }.map { it.localMinute }
+        val a = SleepTiming.from(recent) ?: return null
+        val b = SleepTiming.from(earlier) ?: return null
+        return Result(a.typicalMinute, b.typicalMinute, b.difference(a.typicalMinute), a.nights, b.nights)
+    }
+}
