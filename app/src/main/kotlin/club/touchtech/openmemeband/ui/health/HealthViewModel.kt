@@ -188,11 +188,40 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    val batteryAdaptiveSync: StateFlow<Boolean> = hub.syncer.batteryAdaptive
+
+    fun setBatteryAdaptiveSync(enabled: Boolean) {
+        hub.syncer.batteryAdaptiveEnabled = enabled
+    }
+
     val importState = hub.importer.state
+
+    /** Audits a Mi Fitness export without modifying local health data (item 018). */
+    fun auditMiFitness(uris: List<android.net.Uri>, password: CharArray) {
+        hub.importer.audit(uris, password)
+    }
+
+    /** Confirms a previously audited Mi Fitness import; then exports recent data to Health Connect if enabled. */
+    fun confirmMiFitnessImport() {
+        hub.importer.confirmImport { if (hub.healthConnect.enabled) hub.healthConnect.export() }
+    }
+
+    /** Cancels a pending Mi Fitness audit preview and wipes its transient password from memory. */
+    fun cancelMiFitnessAudit() {
+        hub.importer.cancelAudit()
+    }
 
     /** Imports a Mi Fitness export; then sends recent data to Health Connect if that is on. */
     fun importMiFitness(uris: List<android.net.Uri>, password: CharArray) {
         hub.importer.start(uris, password) { if (hub.healthConnect.enabled) hub.healthConnect.export() }
+    }
+
+    override fun onCleared() {
+        val st = hub.importer.state.value
+        if (st.audit != null && !st.running) {
+            hub.importer.cancelAudit()
+        }
+        super.onCleared()
     }
 
     fun shareCsv() {

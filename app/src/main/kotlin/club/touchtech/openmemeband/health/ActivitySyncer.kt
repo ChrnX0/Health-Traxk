@@ -1,9 +1,11 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.os.BatteryManager
 import android.os.SystemClock
 import androidx.core.content.edit
 import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
@@ -11,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityKind
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
+import club.touchtech.openmemeband.protocol.activity.SyncBatteryPolicy
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
@@ -45,9 +48,21 @@ class ActivitySyncer(
         val lastSyncMillis: Long? = null,
         val lastResult: String? = null,
         val interrupted: Boolean = false,
+        val batterySavingActive: Boolean = false,
+        val deferredCount: Int = 0,
     )
 
+    private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
+    private val _batteryAdaptive = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_ADAPTIVE, false))
+    val batteryAdaptive: StateFlow<Boolean> = _batteryAdaptive.asStateFlow()
+    var batteryAdaptiveEnabled: Boolean
+        get() = _batteryAdaptive.value
+        set(value) {
+            prefs.edit { putBoolean(KEY_BATTERY_ADAPTIVE, value) }
+            _batteryAdaptive.value = value
+        }
+
     private val _status = MutableStateFlow(
         Status(
             lastSyncMillis = prefs.getLong("last_success", 0L).takeIf { it > 0 },
@@ -195,6 +210,8 @@ class ActivitySyncer(
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0) }
         var stored = 0
         var complete = false
+        var batterySavingActive = false
+        var deferredCount = 0
         var result = "Interrupted"
         val resume = checkpoint?.takeIf {
             it.address == address && it.expiresAt > SystemClock.elapsedRealtime()
@@ -221,9 +238,31 @@ class ActivitySyncer(
             // Today can change under the same file ID. Only reuse completed earlier files
             // during a short reconnect, and only after confirming which IDs are current.
             val reusable = if (missingList) emptySet() else saved.intersect(earlier) - current
-            val queue = ((earlier - reusable) + current).sortedWith(FETCH_ORDER)
+            val bandBattery = (connection.state.value as? LinkState.Connected)?.battery?.levelPercent
+            val decision = SyncBatteryPolicy.plan(
+                enabled = batteryAdaptiveEnabled,
+                bandBatteryPercent = bandBattery,
+                phoneBatteryPercent = phoneBatteryPercent(),
+                currentIds = current,
+                earlierIds = earlier,
+                reusableEarlierIds = reusable,
+                defaultOrder = FETCH_ORDER,
+            )
+            batterySavingActive = decision.active
+            deferredCount = decision.deferred.size
+            val queue = decision.selected
             if (reusable.isNotEmpty()) LogBook.i("Activity: resuming transfer, ${reusable.size} earlier files already stored")
-            _status.update { it.copy(step = "Fetching", total = queue.size) }
+            if (decision.active) {
+                LogBook.i("Activity: battery-adaptive sync active (${decision.reason}), ${queue.size} prioritized, $deferredCount historical files deferred")
+            }
+            _status.update {
+                it.copy(
+                    step = "Fetching",
+                    total = queue.size,
+                    batterySavingActive = batterySavingActive,
+                    deferredCount = deferredCount,
+                )
+            }
             var missingFile = false
             for ((i, id) in queue.withIndex()) {
                 val received = fetch(id) { file ->
@@ -234,8 +273,12 @@ class ActivitySyncer(
                 _status.update { it.copy(done = i + 1) }
             }
             complete = !missingList && !missingFile
-            result = if (!complete) "Incomplete: $stored of ${queue.size} files"
-            else if (queue.isEmpty()) "Nothing new" else "$stored of ${queue.size} files"
+            result = when {
+                !complete -> "Incomplete: $stored of ${queue.size} files"
+                deferredCount > 0 -> "$stored of ${queue.size} files ($deferredCount deferred on low battery)"
+                queue.isEmpty() -> "Nothing new"
+                else -> "$stored of ${queue.size} files"
+            }
             LogBook.i("Activity: sync done, $result")
         } finally {
             // Cut short (the link dropped, or an error): what was stored before that still has to show.
@@ -252,8 +295,15 @@ class ActivitySyncer(
                 putBoolean("interrupted", !complete)
             }
             _status.update {
-                it.copy(running = false, step = null, lastSyncMillis = if (complete) now else it.lastSyncMillis,
-                    lastResult = result, interrupted = !complete)
+                it.copy(
+                    running = false,
+                    step = null,
+                    lastSyncMillis = if (complete) now else it.lastSyncMillis,
+                    lastResult = result,
+                    interrupted = !complete,
+                    batterySavingActive = batterySavingActive,
+                    deferredCount = deferredCount,
+                )
             }
         }
     }
@@ -313,14 +363,23 @@ class ActivitySyncer(
         }
     }
 
+    private fun phoneBatteryPercent(): Int? = runCatching {
+        appContext.getSystemService(BatteryManager::class.java)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            ?.takeIf { it in 0..100 }
+    }.getOrNull()
+
     fun report(): List<String> = listOf(
         "Activity sync: last ${status.value.lastSyncMillis?.let { java.text.DateFormat.getDateTimeInstance().format(it) } ?: "never"} " +
             "(${status.value.lastResult ?: "-"}); this run: $filesOk stored, $filesBad bad, $filesTimedOut timed out",
+        "Battery-adaptive sync: ${if (batteryAdaptiveEnabled) "on" else "off"}" +
+            if (status.value.deferredCount > 0) " (${status.value.deferredCount} deferred)" else "",
         "Activity files seen: ${versionsSeen.joinToString().ifEmpty { "none" }}",
         "Health store: ${store.counts().entries.joinToString { "${it.key} ${it.value}" }}",
     )
 
     private companion object {
+        const val KEY_BATTERY_ADAPTIVE = "battery_adaptive_sync"
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L

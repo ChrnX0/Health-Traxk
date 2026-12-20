@@ -95,13 +95,13 @@ internal fun oneDecimal(v: Double): String = String.format(locale, "%.1f", v)
 private fun timeFormat(context: Context): DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (DateFormat.is24HourFormat(context)) "Hm" else "hm"))
 
-private fun at(epoch: Long): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(ZoneId.systemDefault())
+private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(zone)
 
 /** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one). */
 @Composable
-internal fun dayName(epoch: Long): String {
-    val dt = at(epoch)
-    val today = LocalDate.now()
+internal fun dayName(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    val dt = at(epoch, zone)
+    val today = LocalDate.now(zone)
     return when (dt.toLocalDate()) {
         today -> stringResource(R.string.workouts_today)
         today.minusDays(1) -> stringResource(R.string.workouts_yesterday)
@@ -113,7 +113,7 @@ internal fun dayName(epoch: Long): String {
 }
 
 @Composable
-internal fun timeOfDay(epoch: Long): String = timeFormat(LocalContext.current).format(at(epoch))
+internal fun timeOfDay(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): String = timeFormat(LocalContext.current).format(at(epoch, zone))
 
 /** "Today, 13:10" */
 @Composable

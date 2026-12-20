@@ -256,17 +256,24 @@ private fun diaryFactorLabel(factor: SleepDiaryStore.Factor): Int = when (factor
 internal fun SleepAdjustSheet(
     session: HealthStore.Sleep,
     existing: SleepAdjustmentsStore.Adjustment?,
+    displayZone: java.time.ZoneId? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val locale = uiLocale()
-    val zone = ZoneOffset.ofTotalSeconds(session.tz)
+    val zone = displayZone ?: run {
+        val currentOffset = java.time.ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(session.start)).totalSeconds
+        ZoneOffset.ofTotalSeconds(
+            club.touchtech.openmemeband.protocol.activity.TimelineZone.resolve(session.tz, currentOffset)
+                .effectiveOffsetSeconds(club.touchtech.openmemeband.protocol.activity.TimelineZone.Mode.ORIGIN),
+        )
+    }
     val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     var startTs by remember(session.start) { mutableStateOf(existing?.start ?: session.start) }
     var endTs by remember(session.start) { mutableStateOf(existing?.end ?: session.end) }
     val valid = endTs - startTs >= 15 * 60L
 
-    fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atOffset(zone).toLocalTime())
+    fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atZone(zone).toLocalTime())
 
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

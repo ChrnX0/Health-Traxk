@@ -11,6 +11,7 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/sleep_diary.json"))
         assertTrue(AppBackup.covered("files/sleep_adjustments.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
+        assertTrue(AppBackup.covered("shared_prefs/activity_sync.xml"))
         assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))
     }
 
@@ -22,6 +23,7 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("shared_prefs/drive_backup.xml"))
         assertFalse(AppBackup.covered("shared_prefs/assistant_vault.xml"))
         assertFalse(AppBackup.covered("files/assistant_log.json"))
+        assertFalse(AppBackup.covered("files/connection_history.json"))
         assertFalse(AppBackup.covered("files/route_privacy.json"))
         assertFalse(AppBackup.covered("shared_prefs/morning_notification.xml"))
         assertFalse(AppBackup.covered("files/face-previews/"))

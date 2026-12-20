@@ -71,8 +71,10 @@ internal fun hm(minutes: Int): String =
 internal fun span(minutes: Int): String =
     if (minutes >= 60) stringResource(R.string.trends_span_hmin, minutes / 60, minutes % 60) else stringResource(R.string.trends_span_min, minutes)
 
-internal fun clock(seconds: Long, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()))
+internal fun clock(seconds: Long, locale: Locale): String = clock(seconds, locale, ZoneId.systemDefault())
+
+internal fun clock(seconds: Long, locale: Locale, zone: ZoneId): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochSecond(seconds).atZone(zone))
 
 /** "Synced 4 min ago" (or lower-case, to follow another phrase); ticks every minute. */
 @Composable
