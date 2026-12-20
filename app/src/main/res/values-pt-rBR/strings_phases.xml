@@ -269,7 +269,7 @@
     <string name="traxk_import_cat_manual">Medições manuais</string>
     <string name="traxk_import_cat_vo2">Estimativas de VO₂ máx.</string>
     <string name="phase9_rest_title">Medição guiada em repouso</string>
-    <string name="phase9_rest_explain">Descanse por um minuto. Só são contadas mudanças recebidas durante a sessão; atualizações iguais podem não aparecer. Isto não é uma medição médica.</string>
+    <string name="phase9_rest_explain">Descanse por um minuto com esta tela aberta. Só são contadas mudanças recebidas durante a sessão; atualizações iguais podem não aparecer. Isto não é uma medição médica.</string>
     <string name="phase9_rest_posture">Postura</string>
     <string name="phase9_rest_sitting">Sentado(a)</string>
     <string name="phase9_rest_lying">Deitado(a)</string>
@@ -331,4 +331,7 @@
     <string name="phase9_report_hide_nights">Ocultar seleção de noites</string>
     <string name="phase9_report_no_nights">Não há noites registradas neste período.</string>
     <string name="phase9_report_omitted">Omitida por escolha</string>
+    <string name="phase9_routine_same">O início habitual não mudou.</string>
+    <string name="phase9_routine_later">O início habitual foi %1$d min mais tarde.</string>
+    <string name="phase9_routine_earlier">O início habitual foi %1$d min mais cedo.</string>
 </resources>

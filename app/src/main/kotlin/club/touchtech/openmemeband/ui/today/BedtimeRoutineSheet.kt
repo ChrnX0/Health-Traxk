@@ -77,6 +77,9 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         else {
             fun clock(value: Int) = String.format(Locale.ROOT, "%02d:%02d", value / 60, value % 60)
             Text(stringResource(R.string.phase9_routine_comparison, clock(comparison.recentMinute), comparison.recentNights, clock(comparison.earlierMinute), comparison.earlierNights), color = Omb.colors.text)
+            val delta = comparison.differenceMinutes
+            Text(if (delta == 0) stringResource(R.string.phase9_routine_same)
+                else stringResource(if (delta > 0) R.string.phase9_routine_later else R.string.phase9_routine_earlier, kotlin.math.abs(delta)), color = Omb.colors.text)
             Text(stringResource(R.string.phase9_routine_caveat), color = Omb.colors.textSecondary)
         }
     }

@@ -269,7 +269,7 @@
     <string name="traxk_import_cat_manual">Manual readings</string>
     <string name="traxk_import_cat_vo2">VO₂ max estimates</string>
     <string name="phase9_rest_title">Guided resting measurement</string>
-    <string name="phase9_rest_explain">Rest for one minute. Only changes received during the session are counted; identical updates may be missed. This is not a medical measurement.</string>
+    <string name="phase9_rest_explain">Rest for one minute with this screen open. Only changes received during the session are counted; identical updates may be missed. This is not a medical measurement.</string>
     <string name="phase9_rest_posture">Posture</string>
     <string name="phase9_rest_sitting">Sitting</string>
     <string name="phase9_rest_lying">Lying down</string>
@@ -331,4 +331,7 @@
     <string name="phase9_report_hide_nights">Hide night selection</string>
     <string name="phase9_report_no_nights">There are no recorded nights in this period.</string>
     <string name="phase9_report_omitted">Omitted by choice</string>
+    <string name="phase9_routine_same">The typical start time was unchanged.</string>
+    <string name="phase9_routine_later">The typical start was %1$d min later.</string>
+    <string name="phase9_routine_earlier">The typical start was %1$d min earlier.</string>
 </resources>
