@@ -86,7 +86,7 @@ Ordem sugerida dentro das ideias restantes de [`docs/brainstorm.md`](brainstorm.
 
 ## 5. Pendências exclusivas do usuário (hardware / credenciais)
 
-- Configurar o secret `OMB_DEBUG_KEYSTORE_BASE64` no GitHub para manter SHA-1 estável no OAuth do Google Drive.
+- Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
 - Validar com a **Xiaomi Smart Band 10** real:
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
