@@ -39,7 +39,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 033 · Medição em repouso guiada | Pendente | Preparar cronômetro e registro da postura com controle explícito de salvamento. |
 | 034 · Alertas pessoais | Parcial | A Band oferece alertas conforme a variante. Falta uma regra local que confirme padrões e respeite janelas silenciosas. |
 | 035 · Recuperação multifatorial | Parcial | O app mostra recuperação e referências separadas. Falta editar as contribuições consideradas. |
-| 036 · PDF para consulta | Parcial | O PDF inclui sessões principais, lacunas, coberturas e médias. Falta seleção de contexto e séries para o documento. |
+| 036 · PDF para consulta | Parcial | O PDF inclui sessões principais, lacunas, coberturas e médias; na exportação por período, cada arquivo de leituras é interpretado uma vez para as noites selecionadas. Falta seleção de contexto e séries para o documento. |
 | 037 · Resumo matinal local | Em código | A notificação privada reúne duração, cobertura de estágios e mediana de noites anteriores quando disponíveis; a referência exclui noites atípicas e tem teste sintético. Falta conferir a notificação no aparelho. |
 | 038 · Perguntas sobre histórico local | Pendente | Criar consultas locais limitadas com resultados reproduzíveis e citar o conjunto de dados. |
 | 039 · Experimentos de rotina | Pendente | Anotar intervenção, período e observação de referência sem inferir causalidade. |
