@@ -514,7 +514,12 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val state by health.importState.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> picked = uris }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            health.cancelMiFitnessAudit()
+            picked = uris
+        }
+    }
     PushedScreen(stringResource(R.string.h_import_title), onBack = { navigator.back() }) {
         item {
             SettingsCard(null) {
@@ -522,12 +527,27 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
                 BodyNote(stringResource(R.string.h_import_body))
             }
         }
+        val report = state.audit
+        if (report != null && !state.running) {
+            item {
+                ImportAuditCard(
+                    report = report,
+                    onConfirm = health::confirmMiFitnessImport,
+                    onCancel = health::cancelMiFitnessAudit,
+                )
+            }
+        }
         item {
             SettingsCard(null) {
                 if (state.running) {
                     Text(state.step ?: stringResource(R.string.settings_import_running), style = Omb.text.rowTitle, color = Omb.colors.text)
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
-                    BodyNote(stringResource(R.string.h_import_progress, state.records))
+                    BodyNote(
+                        stringResource(
+                            if (state.auditing) R.string.traxk_import_audit_progress else R.string.h_import_progress,
+                            state.records,
+                        ),
+                    )
                 } else {
                     state.result?.let { Text(it, style = Omb.text.rowTitle, color = Omb.colors.text) }
                     state.error?.let { BodyNote(it, error = true) }
@@ -547,13 +567,92 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
     if (picked.isNotEmpty()) {
         ImportPasswordSheet(
             onStart = { password ->
-                health.importMiFitness(picked, password)
+                health.auditMiFitness(picked, password)
                 picked = emptyList()
             },
             onDismiss = { picked = emptyList() },
         )
     }
 }
+
+@Composable
+private fun ImportAuditCard(
+    report: club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Report,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    SettingsCard(stringResource(R.string.traxk_import_audit_title)) {
+        BodyNote(stringResource(R.string.traxk_import_audit_no_write))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CountTile(report.validRecords, stringResource(R.string.traxk_import_audit_valid), Modifier.weight(1f))
+            CountTile(report.pendingRecords, stringResource(R.string.traxk_import_audit_pending), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CountTile(report.duplicateRecords, stringResource(R.string.traxk_import_audit_duplicates), Modifier.weight(1f))
+            CountTile(report.incompatibleRecords, stringResource(R.string.traxk_import_audit_incompatible), Modifier.weight(1f))
+        }
+        if (report.categories.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                report.categories.forEach { cat ->
+                    Text(
+                        stringResource(
+                            R.string.traxk_import_audit_category_row,
+                            stringResource(importCategoryLabel(cat.category)),
+                            cat.pending,
+                            cat.duplicate,
+                        ),
+                        style = Omb.text.rowSub,
+                        color = Omb.colors.text,
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.traxk_import_audit_meta, report.tablesFound, report.ignoredFiles, report.totalRows),
+            style = Omb.text.meta,
+            color = Omb.colors.textSecondary,
+        )
+        if (report.unknownKeyCounts.isNotEmpty()) {
+            val topUnknown = report.unknownKeyCounts.entries
+                .sortedByDescending { it.value }
+                .take(5)
+                .joinToString(", ") { "${it.key} (${it.value})" }
+            Text(
+                stringResource(R.string.traxk_import_audit_unknown_keys, topUnknown),
+                style = Omb.text.meta,
+                color = Omb.colors.textSecondary,
+            )
+        }
+        when {
+            report.tablesFound == 0 -> BodyNote(stringResource(R.string.traxk_import_no_tables))
+            !report.hasPending -> BodyNote(stringResource(R.string.traxk_import_audit_nothing_pending))
+        }
+        PillButton(
+            text = stringResource(R.string.traxk_import_audit_confirm),
+            onClick = onConfirm,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = report.hasPending,
+            large = true,
+        )
+        PillButton(
+            text = stringResource(R.string.cancel),
+            onClick = onCancel,
+            modifier = Modifier.fillMaxWidth(),
+            style = PillStyle.TEXT,
+        )
+    }
+}
+
+private fun importCategoryLabel(category: club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category): Int =
+    when (category) {
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.MINUTES -> R.string.traxk_import_cat_minutes
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.DAILY_SUMMARIES -> R.string.traxk_import_cat_daily
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.SLEEP -> R.string.traxk_import_cat_sleep
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.SLEEP_SCORES -> R.string.traxk_import_cat_sleep_scores
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.WORKOUTS -> R.string.traxk_import_cat_workouts
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.MANUAL -> R.string.traxk_import_cat_manual
+        club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.Category.VO2_MAX -> R.string.traxk_import_cat_vo2
+    }
 
 /** The export's password: used for this one import, never stored or logged. */
 @Composable
@@ -574,7 +673,7 @@ private fun ImportPasswordSheet(onStart: (CharArray) -> Unit, onDismiss: () -> U
             modifier = Modifier.fillMaxWidth(),
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.h_import_start), {
+            PillButton(stringResource(R.string.traxk_import_audit_start), {
                 val chars = password.text.toString().toCharArray()
                 password.clearText()
                 onStart(chars)

@@ -368,6 +368,109 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         }
     }
 
+    data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean)
+
+    class ImportAuditSnapshot(
+        val summaryMasks: Map<Long, Int>,
+        val manualKeys: Set<Pair<Long, Int>>,
+        val vo2Times: Set<Long>,
+        val workoutIntervals: List<Pair<Long, Long>>,
+        val sleepSessions: List<ExistingSleep>,
+    ) {
+        fun toLookup(minuteMaskOf: (Long) -> Int): club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.ExistingLookup =
+            object : club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.ExistingLookup {
+                override fun minuteFieldMask(time: Long): Int = minuteMaskOf(time)
+                override fun summaryFieldMask(dayStart: Long): Int = summaryMasks[dayStart] ?: 0
+                override fun hasManual(time: Long, kindOrdinal: Int): Boolean = (time to kindOrdinal) in manualKeys
+                override fun hasVo2Max(time: Long): Boolean = time in vo2Times
+                override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
+                    workoutIntervals.any { it.first < end && it.second > start }
+                override fun hasCoveredSleep(start: Long, end: Long): Boolean =
+                    sleepSessions.any { s ->
+                        s.start < end && s.end > start && (s.rank > 0 || (s.start == start && s.end == end))
+                    }
+                override fun sleepScoreState(bedtime: Long): Boolean? =
+                    sleepSessions.firstOrNull { it.start == bedtime }?.hasScore
+            }
+    }
+
+    /** Reads existing keys and field bitmasks without mutating the database, for dry-run import audit (item 018). */
+    fun readImportAuditSnapshot(): ImportAuditSnapshot {
+        val db = readableDatabase
+        val summaryMasks = HashMap<Long, Int>()
+        db.rawQuery(
+            "SELECT ts, steps, active_kcal, resting_hr, avg_hr, min_hr, max_hr, avg_stress, min_stress, max_stress, " +
+                "avg_spo2, min_spo2, max_spo2, standing_mask, load_day, load_week, load_level, " +
+                "vitality_total, vitality_low, vitality_medium, vitality_high, vitality_suggest_type, vitality_suggest_min FROM summaries",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                var mask = 0
+                if (!c.isNull(1)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_STEPS
+                if (!c.isNull(2)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_KCAL
+                if (!c.isNull(3) || !c.isNull(4) || !c.isNull(5) || !c.isNull(6)) {
+                    mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_HR
+                }
+                if (!c.isNull(7) || !c.isNull(8) || !c.isNull(9)) {
+                    mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_STRESS
+                }
+                if (!c.isNull(10) || !c.isNull(11) || !c.isNull(12)) {
+                    mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_SPO2
+                }
+                if (!c.isNull(13)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_STAND
+                if (!c.isNull(14) || !c.isNull(15) || !c.isNull(16)) {
+                    mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_LOAD
+                }
+                if (!c.isNull(17) || !c.isNull(18) || !c.isNull(19) || !c.isNull(20) || !c.isNull(21) || !c.isNull(22)) {
+                    mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.SUMMARY_VITALITY
+                }
+                summaryMasks[c.getLong(0)] = mask
+            }
+        }
+        val manualKeys = HashSet<Pair<Long, Int>>()
+        db.rawQuery("SELECT ts, kind FROM manual", null).use { c ->
+            while (c.moveToNext()) manualKeys += c.getLong(0) to c.getInt(1)
+        }
+        val vo2Times = HashSet<Long>()
+        db.rawQuery("SELECT ts FROM vo2max", null).use { c ->
+            while (c.moveToNext()) vo2Times += c.getLong(0)
+        }
+        val workoutIntervals = db.rawQuery("SELECT start, end_ts FROM workouts", null).use { c ->
+            c.map { it.getLong(0) to it.getLong(1) }
+        }
+        val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score FROM sleep", null).use { c ->
+            c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3)) }
+        }
+        return ImportAuditSnapshot(summaryMasks, manualKeys, vo2Times, workoutIntervals, sleepSessions)
+    }
+
+    /** Looks up existing per-minute field masks in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */
+    fun minuteFieldMasks(times: Collection<Long>): Map<Long, Int> {
+        if (times.isEmpty()) return emptyMap()
+        val out = HashMap<Long, Int>(times.size)
+        val db = readableDatabase
+        for (chunk in times.distinct().chunked(500)) {
+            val placeholders = List(chunk.size) { "?" }.joinToString(",")
+            val args = Array(chunk.size) { chunk[it].toString() }
+            db.rawQuery(
+                "SELECT ts, steps, distance, active_kcal, hr, spo2, stress FROM minutes WHERE ts IN ($placeholders)",
+                args,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    var mask = 0
+                    if (!c.isNull(1)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_STEPS
+                    if (!c.isNull(2)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_DISTANCE
+                    if (!c.isNull(3)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_KCAL
+                    if (!c.isNull(4)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_HR
+                    if (!c.isNull(5)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_SPO2
+                    if (!c.isNull(6)) mask = mask or club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit.MINUTE_STRESS
+                    out[c.getLong(0)] = mask
+                }
+            }
+        }
+        return out
+    }
+
     /** Streams every row of a derived table, oldest first, for the CSV export. [header] runs even when the table is empty. */
     fun dump(table: String, orderBy: String, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
         require(table in EXPORT_TABLES)

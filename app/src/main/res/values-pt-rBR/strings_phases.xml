@@ -224,4 +224,48 @@
     <string name="traxk_delete_requested">Exclusão iniciada.</string>
     <string name="traxk_delete_done_count">%1$d registro(s) local(is) removido(s).</string>
     <string name="traxk_delete_conn_cleared">Histórico de conexão limpo.</string>
+
+    <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
+    <string name="traxk_battery_sync_title">Sincronização adaptada à bateria</string>
+    <string name="traxk_battery_sync_sub">Com bateria da pulseira ou do celular em 20% ou menos, prioriza sono e métricas de hoje e adia arquivos antigos que não sejam de sono.</string>
+    <string name="traxk_sync_battery_deferred">Modo bateria baixa: %1$d arquivo(s) antigo(s) adiado(s) na pulseira para a próxima sincronização normal.</string>
+    <string name="traxk_sync_battery_mode_on">Sincronização adaptada à bateria está ativada.</string>
+
+    <string name="traxk_quality_good">Qualidade das amostras: boa continuidade</string>
+    <string name="traxk_quality_sparse">Qualidade das amostras: cobertura esparsa</string>
+    <string name="traxk_quality_isolated">Qualidade das amostras: leituras majoritariamente isoladas</string>
+    <string name="traxk_quality_tag_sparse">esparsa</string>
+    <string name="traxk_quality_tag_isolated">isolada</string>
+    <string name="traxk_quality_isolated_count">%1$d leitura(s) isolada(s)</string>
+    <string name="traxk_quality_sparse_hours">%1$d hora(s) esparsa(s)</string>
+    <string name="traxk_quality_longest_gap">maior lacuna %1$dh %2$dm</string>
+    <string name="traxk_quality_unchanged_note">Os indicadores sinalizam apenas lacunas e períodos esparsos. Os valores recebidos não são alterados.</string>
+
+    <string name="traxk_tz_title">Fuso horário da sessão</string>
+    <string name="traxk_tz_body">Registrada em %1$s; seu celular está atualmente em %2$s.</string>
+    <string name="traxk_tz_origin">Horário de origem (%1$s)</string>
+    <string name="traxk_tz_local">Local atual (%1$s)</string>
+    <string name="traxk_tz_shown_in">Horários exibidos em %1$s</string>
+
+    <string name="traxk_import_auditing">Auditando exportação…</string>
+    <string name="traxk_import_audit_start">Prévia da importação</string>
+    <string name="traxk_import_audit_progress">%1$d registro(s) analisado(s) sem alterar dados locais…</string>
+    <string name="traxk_import_audit_title">Auditoria e prévia da importação</string>
+    <string name="traxk_import_audit_no_write">Nada foi importado ainda. Confira as contagens abaixo antes de confirmar.</string>
+    <string name="traxk_import_audit_valid">Válidos</string>
+    <string name="traxk_import_audit_pending">Pendentes</string>
+    <string name="traxk_import_audit_duplicates">Duplicados</string>
+    <string name="traxk_import_audit_incompatible">Incompatíveis</string>
+    <string name="traxk_import_audit_category_row">%1$s: %2$d pendente(s) · %3$d duplicado(s)</string>
+    <string name="traxk_import_audit_meta">Tabelas encontradas: %1$d · Arquivos ignorados: %2$d · Linhas lidas: %3$d</string>
+    <string name="traxk_import_audit_unknown_keys">Chaves ignoradas (apenas nomes): %1$s</string>
+    <string name="traxk_import_audit_nothing_pending">Todos os registros válidos já estão salvos localmente. Não há nada novo para importar.</string>
+    <string name="traxk_import_audit_confirm">Confirmar importação</string>
+    <string name="traxk_import_cat_minutes">Amostras por minuto</string>
+    <string name="traxk_import_cat_daily">Resumos diários</string>
+    <string name="traxk_import_cat_sleep">Sessões de sono</string>
+    <string name="traxk_import_cat_sleep_scores">Pontuações de sono</string>
+    <string name="traxk_import_cat_workouts">Treinos</string>
+    <string name="traxk_import_cat_manual">Medições manuais</string>
+    <string name="traxk_import_cat_vo2">Estimativas de VO₂ máx.</string>
 </resources>

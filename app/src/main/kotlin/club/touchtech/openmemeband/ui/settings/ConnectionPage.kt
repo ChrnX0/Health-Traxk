@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupUiState
@@ -47,7 +48,7 @@ internal fun bandConnectionSummary(state: SetupUiState): String {
 
 /** Band & connection: the paired band and key, and how the background link behaves. */
 @Composable
-internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
+internal fun ConnectionPage(setup: SetupViewModel = viewModel(), health: HealthViewModel = viewModel()) {
     val navigator = nav
     val setupState by setup.state.collectAsStateWithLifecycle()
 
@@ -67,12 +68,26 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel()) {
         settingsSection(R.string.settings_conn_section_background) {
             row { CompanionRow(setupState.band?.address) }
             row { HideNotificationRow() }
+            row { BatteryAdaptiveSyncRow(health) }
         }
 
         settingsSection(R.string.settings_conn_history_title) { row { ConnectionHistoryRow() } }
 
         item { Footnote(stringResource(R.string.settings_conn_footnote)) }
     }
+}
+
+@Composable
+private fun BatteryAdaptiveSyncRow(health: HealthViewModel) {
+    val enabled by health.batteryAdaptiveSync.collectAsStateWithLifecycle()
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_battery_sync_title),
+        stringResource(R.string.traxk_battery_sync_sub),
+        checked = enabled,
+        icon = R.drawable.ic_battery_charging,
+        iconContainer = Omb.colors.sunContainer,
+        iconContent = Omb.colors.onSunContainer,
+    ) { health.setBatteryAdaptiveSync(it) }
 }
 
 /** Last Bluetooth connect/disconnect transitions (idea 008); tap to clear. */

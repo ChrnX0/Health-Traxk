@@ -46,6 +46,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,7 @@ import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.SampleQuality
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
@@ -231,6 +234,9 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
     val hours = (day.daySeconds + 3599) / 3600
     val counts = remember(readings) { readings.groupingBy { it.second / 3600 }.eachCount() }
     val sources = remember(readings) { readings.groupingBy { it.origin }.eachCount() }
+    val quality = remember(readings, day.daySeconds) {
+        SampleQuality.evaluate(readings.map { it.second }, day.daySeconds)
+    }
     val latest = readings.last()
     DetailCard {
         Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text)
@@ -243,18 +249,59 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
             slots = hours,
             modifier = Modifier.fillMaxWidth(),
             tip = { hour ->
-                stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counts[hour] ?: 0)
+                val base = stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counts[hour] ?: 0)
+                when {
+                    quality != null && hour in quality.isolatedHourIndices ->
+                        "$base · ${stringResource(R.string.traxk_quality_tag_isolated)}"
+                    quality != null && hour in quality.sparseHourIndices ->
+                        "$base · ${stringResource(R.string.traxk_quality_tag_sparse)}"
+                    else -> base
+                }
             },
         ) { picked ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(hours) { hour ->
                     val color = when {
                         hour == picked -> c.onPrimaryContainer
+                        quality != null && (hour in quality.isolatedHourIndices || hour in quality.sparseHourIndices) ->
+                            c.primary.copy(alpha = 0.45f)
                         hour in counts -> c.primary
                         else -> c.textSecondary.copy(alpha = 0.18f)
                     }
                     Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
                 }
+            }
+        }
+        quality?.let { q ->
+            val levelText = stringResource(
+                when (q.level) {
+                    SampleQuality.Level.GOOD -> R.string.traxk_quality_good
+                    SampleQuality.Level.SPARSE -> R.string.traxk_quality_sparse
+                    SampleQuality.Level.ISOLATED -> R.string.traxk_quality_isolated
+                },
+            )
+            val details = buildList {
+                if (q.isolatedSamples > 0) add(stringResource(R.string.traxk_quality_isolated_count, q.isolatedSamples))
+                if (q.sparseHours > 0) add(stringResource(R.string.traxk_quality_sparse_hours, q.sparseHours))
+                if (q.longestGapMinutes >= 60) {
+                    add(stringResource(R.string.traxk_quality_longest_gap, q.longestGapMinutes / 60, q.longestGapMinutes % 60))
+                }
+            }.joinToString(" · ")
+            val noteText = stringResource(R.string.traxk_quality_unchanged_note)
+            val a11y = listOf(levelText, details, noteText).filter { it.isNotBlank() }.joinToString(". ")
+            Column(
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = a11y },
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    levelText,
+                    style = Omb.text.rowSub,
+                    color = if (q.level == SampleQuality.Level.ISOLATED) c.error else c.text,
+                )
+                if (details.isNotBlank()) {
+                    Text(details, style = Omb.text.meta, color = c.textSecondary)
+                }
+                Text(noteText, style = Omb.text.meta, color = c.textSecondary)
             }
         }
         Text(

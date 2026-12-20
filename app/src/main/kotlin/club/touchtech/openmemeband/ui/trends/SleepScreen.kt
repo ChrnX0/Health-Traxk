@@ -86,6 +86,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
 import club.touchtech.openmemeband.protocol.activity.Spo2Histogram
+import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -95,6 +96,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.components.dimmedUnless
@@ -153,6 +155,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
     val adjustVersion by SleepAdjustmentsStore.changes.collectAsStateWithLifecycle()
     var excludeAtypical by rememberSaveable { mutableStateOf(false) }
+    var timelineZoneMode by rememberSaveable { mutableStateOf(TimelineZone.Mode.ORIGIN) }
     val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
     val today = LocalDate.now()
     val firstDay = remember { Period.firstDayOfWeek() }
@@ -186,7 +189,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
             LaunchedEffect(allDays, currentIdx) {
                 listOf(currentIdx - 1, currentIdx + 1).forEach { i -> allDays.getOrNull(i)?.let { sleepVm.loadDay(it) } }
             }
-            val subtitle = sleepDaySubtitle(currentDay.main, isLatest = currentIdx == allDays.lastIndex)
+            val topTzContext = remember(currentDay.main.start, currentDay.main.tz) { currentDay.main.timelineZoneContext() }
+            val topZone: ZoneId = remember(topTzContext, timelineZoneMode) {
+                ZoneOffset.ofTotalSeconds(topTzContext.effectiveOffsetSeconds(timelineZoneMode))
+            }
+            val subtitle = sleepDaySubtitle(currentDay.main, isLatest = currentIdx == allDays.lastIndex, zone = topZone)
 
             OmbTopBar(
                 title = title,
@@ -325,8 +332,14 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         }
                     SleepPeriodComparison.compare(currentNights, previousNights)
                 }
+                val tzContext = remember(mainNight.session.start, mainNight.session.tz) {
+                    mainNight.session.timelineZoneContext()
+                }
+                val displayZone: ZoneId = remember(tzContext, timelineZoneMode) {
+                    ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
+                }
                 SleepPage(rememberLazyListState()) {
-                    item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
+                    item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours, displayZone) }
                     if (adjustment != null) {
                         item(key = "adjustedBadge") {
                             Text(
@@ -334,6 +347,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                                 style = Omb.text.meta,
                                 color = Omb.colors.primary,
                             )
+                        }
+                    }
+                    if (tzContext.differsFromCurrent) {
+                        item(key = "timezone") {
+                            TimelineZoneToggleCard(tzContext, timelineZoneMode) { timelineZoneMode = it }
                         }
                     }
                     if (!mainNight.session.nap && morningObservations.isNotEmpty()) {
@@ -382,7 +400,9 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             }
                         }
                     }
-                    item(key = "stages") { StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings) }
+                    item(key = "stages") {
+                        StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
+                    }
                     item(key = "stageTiles") { StageTiles(mainNight) }
                     val s = mainNight.session
                     if (s.avgHr != null || s.avgSpo2 != null) item(key = "vitals") { Vitals(s) }
@@ -408,7 +428,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                                 style = Omb.text.rowSub,
                                 color = Omb.colors.textSecondary,
                             )
-                            NapCards(extras)
+                            NapCards(extras, timelineZoneMode)
                         }
                     }
                 }
@@ -465,7 +485,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     }
     adjustSession?.let { session ->
         val existing = remember(context, session.start, adjustVersion) { SleepAdjustmentsStore.get(context, session.start) }
-        SleepAdjustSheet(session, existing, onDismiss = { adjustSession = null })
+        val tzContext = remember(session.start, session.tz) { session.timelineZoneContext() }
+        val adjustZone: ZoneId = remember(tzContext, timelineZoneMode) {
+            ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
+        }
+        SleepAdjustSheet(session, existing, displayZone = adjustZone, onDismiss = { adjustSession = null })
     }
 }
 
@@ -537,18 +561,21 @@ private fun sleepPeriodSubtitle(period: Period, start: LocalDate, today: LocalDa
 
 /** The day's naps and secondary sleep stretches as cards under the main sleep. */
 @Composable
-private fun NapCards(naps: List<SleepNight>) {
+private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode) {
     val c = Omb.colors
     val locale = uiLocale()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.sleep_naps))
         naps.forEach { nap ->
             val s = nap.session
+            val napZone = remember(s.start, s.tz, zoneMode) {
+                ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(zoneMode))
+            }
             var expanded by remember(s.start) { mutableStateOf(false) }
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap || s.asleepMin < 180) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {
-                add("${clock(s.start, locale)} → ${clock(s.end, locale)}")
+                add("${clock(s.start, locale, napZone)} → ${clock(s.end, locale, napZone)}")
                 s.avgHr?.let { add(stringResource(R.string.sleep_nap_hr, it)) }
             }.joinToString(" · ")
             Column(
@@ -621,10 +648,16 @@ private fun SleepPage(state: LazyListState, content: androidx.compose.foundation
 private val HealthStore.Sleep.asleepMin: Int
     get() = SleepViewModel.asleepMinutes(this)
 
-private fun zoned(seconds: Long): ZonedDateTime = Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault())
+private fun HealthStore.Sleep.timelineZoneContext(): TimelineZone.Context {
+    val currentOffset = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(start)).totalSeconds
+    return TimelineZone.resolve(tz, currentOffset)
+}
+
+private fun zoned(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(seconds).atZone(zone)
 
 /** A night is named after the evening it began (sleep that starts after midnight still counts). */
-private fun HealthStore.Sleep.nightDate(): LocalDate = if (nap) zoned(start).toLocalDate() else zoned(end).toLocalDate().minusDays(1)
+private fun HealthStore.Sleep.nightDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
+    if (nap) zoned(start, zone).toLocalDate() else zoned(end, zone).toLocalDate().minusDays(1)
 
 /** The page for [epochDay]; the latest when it's null or not present. */
 private fun List<SleepDays.Day<HealthStore.Sleep>>.indexOfDate(epochDay: Long?): Int {
@@ -656,22 +689,22 @@ private fun EmptySleep() {
 }
 
 @Composable
-private fun sleepDaySubtitle(s: HealthStore.Sleep, isLatest: Boolean): String {
+private fun sleepDaySubtitle(s: HealthStore.Sleep, isLatest: Boolean, zone: ZoneId = ZoneId.systemDefault()): String {
     val locale = uiLocale()
     val day = DateTimeFormatter.ofPattern("EEE", locale)
     return when {
         s.nap && isLatest -> stringResource(R.string.h_last_nap)
-        s.nap -> stringResource(R.string.sleep_nap_on, DateTimeFormatter.ofPattern("EEE d MMM", locale).format(s.nightDate()))
+        s.nap -> stringResource(R.string.sleep_nap_on, DateTimeFormatter.ofPattern("EEE d MMM", locale).format(s.nightDate(zone)))
         isLatest -> stringResource(
             R.string.today_sub,
             stringResource(R.string.sleep_last_night),
-            stringResource(R.string.sleep_night_of, day.format(s.nightDate()), day.format(zoned(s.end))),
+            stringResource(R.string.sleep_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone))),
         )
         else -> stringResource(
             R.string.sleep_night_of_dated,
-            day.format(s.nightDate()),
-            day.format(zoned(s.end)),
-            DateTimeFormatter.ofPattern("d MMM", locale).format(s.nightDate()),
+            day.format(s.nightDate(zone)),
+            day.format(zoned(s.end, zone)),
+            DateTimeFormatter.ofPattern("d MMM", locale).format(s.nightDate(zone)),
         )
     }
 }
@@ -680,7 +713,7 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, isLatest: Boolean): String {
 
 /** Time asleep (deep + light + REM) as the headline; time in bed, the goal and the score with it. */
 @Composable
-private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight>, goalHours: Int) {
+private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight>, goalHours: Int, displayZone: ZoneId) {
     val c = Omb.colors
     val on = c.onPrimaryContainer
     val locale = uiLocale()
@@ -701,7 +734,7 @@ private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight
             )
             Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-2.4).sp), color = on)
             Text(
-                stringResource(R.string.sleep_in_bed, clock(s.start, locale), clock(s.end, locale), hm(((s.end - s.start) / 60).toInt())),
+                stringResource(R.string.sleep_in_bed, clock(s.start, locale, displayZone), clock(s.end, locale, displayZone), hm(((s.end - s.start) / 60).toInt())),
                 style = Omb.text.button.copy(fontWeight = FontWeight.Bold),
                 color = on,
             )
@@ -777,7 +810,14 @@ private fun lane(stage: SleepStage): Int = when (stage) {
 }
 
 @Composable
-private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: SleepReadingSeries?) {
+private fun StageTimeline(
+    n: SleepNight,
+    readings: SleepReadings?,
+    hrvReadings: SleepReadingSeries?,
+    displayZone: ZoneId,
+    tzContext: TimelineZone.Context,
+    zoneMode: TimelineZone.Mode,
+) {
     val c = Omb.colors
     val locale = uiLocale()
     val looks = sleepStageLooks().associateBy { it.stage }
@@ -787,8 +827,7 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
         else -> looks.getValue(stage).color
     }
     val s = n.session
-    val zone = if (s.tz in -18 * 3600..18 * 3600) ZoneOffset.ofTotalSeconds(s.tz) else ZoneId.systemDefault()
-    val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
+    val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(displayZone)
     fun at(time: Long) = ((time - s.start).toFloat() / (s.end - s.start)).coerceIn(0f, 1f)
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
@@ -800,6 +839,13 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
+        if (tzContext.differsFromCurrent) {
+            Text(
+                stringResource(R.string.traxk_tz_shown_in, tzContext.activeLabel(zoneMode)),
+                style = Omb.text.meta,
+                color = c.primary,
+            )
+        }
         if (s.end <= s.start) return@Column
         if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)
@@ -820,7 +866,7 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
             SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.primary)
             Text(stringResource(R.string.traxk_sleep_hrv_source), style = Omb.text.rowSub, color = c.textSecondary)
         }
-        TimeAxis(s.start, s.end, zone, clockFormat, Modifier.fillMaxWidth().padding(start = 44.dp))
+        TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = 44.dp))
     }
 }
 

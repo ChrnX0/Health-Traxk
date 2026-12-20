@@ -53,11 +53,13 @@ import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
+import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
@@ -65,6 +67,10 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.effectLevelLabel
 import club.touchtech.openmemeband.ui.trends.loadLevelLabel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -90,6 +96,10 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
+    var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
+    val currentOffset = remember(w.start) { ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds }
+    val tzContext = remember(w.tz, currentOffset) { TimelineZone.resolve(w.tz, currentOffset) }
+    val displayZone: ZoneId = remember(tzContext, zoneMode) { ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(zoneMode)) }
     val comparison = remember(w, workouts) {
         val history = workouts.orEmpty().map { item ->
             WorkoutComparison.Entry(
@@ -106,12 +116,18 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             history,
         )
     }
+    val baseSubtitle = stringResource(R.string.workouts_detail_when, dayName(w.start, displayZone), timeOfDay(w.start, displayZone), timeOfDay(w.end, displayZone))
     PushedScreen(
         title = stringResource(sport.nameRes),
-        subtitle = stringResource(R.string.workouts_detail_when, dayName(w.start), timeOfDay(w.start), timeOfDay(w.end)),
+        subtitle = if (tzContext.differsFromCurrent) "$baseSubtitle · ${tzContext.activeLabel(zoneMode)}" else baseSubtitle,
         onBack = { n.back() },
     ) {
         item(key = "hero") { Hero(w, sport) }
+        if (tzContext.differsFromCurrent) {
+            item(key = "timezone") {
+                TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }
+            }
+        }
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()

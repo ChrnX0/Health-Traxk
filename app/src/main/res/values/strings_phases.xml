@@ -224,4 +224,48 @@
     <string name="traxk_delete_requested">Deletion started.</string>
     <string name="traxk_delete_done_count">Removed %1$d local record(s).</string>
     <string name="traxk_delete_conn_cleared">Connection log cleared.</string>
+
+    <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
+    <string name="traxk_battery_sync_title">Battery-adaptive sync</string>
+    <string name="traxk_battery_sync_sub">When band or phone battery is at or below 20%, prioritize sleep and today\'s metrics and defer older non-sleep files.</string>
+    <string name="traxk_sync_battery_deferred">Low-battery mode: %1$d older file(s) deferred on the band for the next normal-battery sync.</string>
+    <string name="traxk_sync_battery_mode_on">Battery-adaptive sync is enabled.</string>
+
+    <string name="traxk_quality_good">Sample quality: good continuity</string>
+    <string name="traxk_quality_sparse">Sample quality: sparse coverage</string>
+    <string name="traxk_quality_isolated">Sample quality: mostly isolated readings</string>
+    <string name="traxk_quality_tag_sparse">sparse</string>
+    <string name="traxk_quality_tag_isolated">isolated</string>
+    <string name="traxk_quality_isolated_count">%1$d isolated reading(s)</string>
+    <string name="traxk_quality_sparse_hours">%1$d sparse hour(s)</string>
+    <string name="traxk_quality_longest_gap">longest gap %1$dh %2$dm</string>
+    <string name="traxk_quality_unchanged_note">Indicators flag gaps and sparse periods only. Received sensor values are unchanged.</string>
+
+    <string name="traxk_tz_title">Session timezone</string>
+    <string name="traxk_tz_body">Recorded in %1$s, while your phone is currently in %2$s.</string>
+    <string name="traxk_tz_origin">Origin time (%1$s)</string>
+    <string name="traxk_tz_local">Current local (%1$s)</string>
+    <string name="traxk_tz_shown_in">Times shown in %1$s</string>
+
+    <string name="traxk_import_auditing">Auditing export…</string>
+    <string name="traxk_import_audit_start">Preview import</string>
+    <string name="traxk_import_audit_progress">Inspected %1$d record(s) without modifying local data…</string>
+    <string name="traxk_import_audit_title">Import audit &amp; preview</string>
+    <string name="traxk_import_audit_no_write">Nothing has been imported yet. Review the counts below before confirming.</string>
+    <string name="traxk_import_audit_valid">Valid</string>
+    <string name="traxk_import_audit_pending">Pending</string>
+    <string name="traxk_import_audit_duplicates">Duplicates</string>
+    <string name="traxk_import_audit_incompatible">Incompatible</string>
+    <string name="traxk_import_audit_category_row">%1$s: %2$d pending · %3$d duplicate</string>
+    <string name="traxk_import_audit_meta">Tables found: %1$d · Ignored files: %2$d · Rows scanned: %3$d</string>
+    <string name="traxk_import_audit_unknown_keys">Skipped keys (names only): %1$s</string>
+    <string name="traxk_import_audit_nothing_pending">All valid records are already present locally. Nothing new to import.</string>
+    <string name="traxk_import_audit_confirm">Confirm import</string>
+    <string name="traxk_import_cat_minutes">Minute samples</string>
+    <string name="traxk_import_cat_daily">Daily summaries</string>
+    <string name="traxk_import_cat_sleep">Sleep sessions</string>
+    <string name="traxk_import_cat_sleep_scores">Sleep scores</string>
+    <string name="traxk_import_cat_workouts">Workouts</string>
+    <string name="traxk_import_cat_manual">Manual readings</string>
+    <string name="traxk_import_cat_vo2">VO₂ max estimates</string>
 </resources>

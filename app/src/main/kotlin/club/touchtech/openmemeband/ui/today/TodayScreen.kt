@@ -93,6 +93,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val day by health.day.collectAsStateWithLifecycle()
     val live by health.live.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
+    val batteryAdaptive by health.batteryAdaptiveSync.collectAsStateWithLifecycle()
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     var externalWeight by remember { mutableStateOf<HealthConnectExport.ExternalWeight?>(null) }
@@ -211,6 +212,20 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                     style = Omb.text.rowSub,
                     color = Omb.colors.textSecondary,
                 )
+                if (sync.batterySavingActive || sync.deferredCount > 0) {
+                    Text(
+                        stringResource(R.string.traxk_sync_battery_deferred, sync.deferredCount),
+                        style = Omb.text.rowSub,
+                        color = Omb.colors.primary,
+                    )
+                }
+                if (batteryAdaptive) {
+                    Text(
+                        stringResource(R.string.traxk_sync_battery_mode_on),
+                        style = Omb.text.meta,
+                        color = Omb.colors.textSecondary,
+                    )
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.traxk_diag_title), style = Omb.text.cardTitle, color = Omb.colors.text)

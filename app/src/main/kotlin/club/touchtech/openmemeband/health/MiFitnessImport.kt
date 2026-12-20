@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.mifitness.ExportRecord
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 import java.io.BufferedInputStream
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -35,15 +36,26 @@ import net.lingala.zip4j.io.inputstream.ZipInputStream
 class MiFitnessImport(private val context: Context, private val store: HealthStore, private val scope: CoroutineScope) {
     data class State(
         val running: Boolean = false,
+        val auditing: Boolean = false,
         val step: String? = null,
         val records: Int = 0,
+        val audit: MiFitnessImportAudit.Report? = null,
         val result: String? = null,
         val error: String? = null,
     )
 
+    private class PendingImport(val uris: List<Uri>, val password: CharArray) {
+        fun wipe() {
+            password.fill(' ')
+        }
+    }
+
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
     private var job: Job? = null
+
+    @Volatile
+    private var pending: PendingImport? = null
 
     private class Counts {
         var minutes = 0
@@ -57,12 +69,99 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         var tables = 0
     }
 
+    /** Dry-run audit of [uris] without writing to [store]. Keeps a copy of [password] in memory only while preview awaits confirmation. */
+    fun audit(uris: List<Uri>, password: CharArray) {
+        if (job?.isActive == true) {
+            password.fill(' ')
+            return
+        }
+        clearPending()
+        job = scope.launch(Dispatchers.IO) {
+            _state.value = State(running = true, auditing = true, step = context.getString(R.string.traxk_import_auditing))
+            val stats = MiFitnessExport.Stats()
+            val zone = ZoneId.systemDefault()
+            try {
+                val snapshot = store.readImportAuditSnapshot()
+                val minuteMaskCache = HashMap<Long, Int>()
+                val accumulator = MiFitnessImportAudit.Accumulator(
+                    existing = snapshot.toLookup { minuteMaskCache[it] ?: 0 },
+                    dayStartResolver = { anchor -> dayStart(anchor, zone) },
+                )
+                for (uri in uris) {
+                    val name = displayName(uri) ?: "file"
+                    val table = MiFitnessExport.tableOf(name)
+                    if (name.lowercase().endsWith(".csv")) {
+                        if (table == null) {
+                            accumulator.recordIgnoredFile()
+                            LogBook.i("Import audit: skipped a CSV that isn't one of the health tables")
+                            continue
+                        }
+                        context.contentResolver.openInputStream(uri)?.use {
+                            auditTable(table, it, accumulator, stats, minuteMaskCache)
+                        }
+                    } else {
+                        context.contentResolver.openInputStream(uri)?.use {
+                            auditZip(it, password, accumulator, stats, minuteMaskCache)
+                        }
+                    }
+                }
+                val report = accumulator.build(stats)
+                LogBook.i(
+                    "Import audit: tables=${report.tablesFound}, ignored=${report.ignoredFiles}, rows=${report.totalRows}, " +
+                        "valid=${report.validRecords}, pending=${report.pendingRecords}, duplicates=${report.duplicateRecords}, " +
+                        "incompatible=${report.incompatibleRecords}",
+                )
+                if (report.tablesFound > 0 && report.hasPending) {
+                    synchronized(this@MiFitnessImport) {
+                        pending = PendingImport(uris, password.copyOf())
+                    }
+                }
+                _state.value = State(audit = report)
+            } catch (e: ZipException) {
+                clearPending()
+                val wrong = e.type == ZipException.Type.WRONG_PASSWORD || e.type == ZipException.Type.CHECKSUM_MISMATCH
+                LogBook.w("Import audit: zip error ${e.type}")
+                _state.value = State(
+                    error = context.getString(
+                        if (wrong) R.string.traxk_drive_password_wrong else R.string.traxk_import_failed,
+                    ),
+                )
+            } catch (e: Exception) {
+                clearPending()
+                LogBook.w("Import audit failed", e)
+                _state.value = State(error = context.getString(R.string.traxk_import_failed))
+            } finally {
+                password.fill(' ')
+            }
+        }
+    }
+
+    /** Executes the previously audited import and wipes its transient password afterwards. */
+    fun confirmImport(afterImport: suspend () -> Unit) {
+        val next = synchronized(this) { pending.also { pending = null } } ?: return
+        start(next.uris, next.password, afterImport)
+    }
+
+    /** Clears any pending audit preview and wipes its transient password from memory. */
+    fun cancelAudit() {
+        clearPending()
+        _state.update { if (it.running) it else State(result = it.result, error = it.error) }
+    }
+
+    private fun clearPending() {
+        synchronized(this) {
+            pending?.wipe()
+            pending = null
+        }
+    }
+
     /** Starts an import of [uris]. [password] is used for this run only and wiped afterwards. */
     fun start(uris: List<Uri>, password: CharArray, afterImport: suspend () -> Unit) {
         if (job?.isActive == true) {
             password.fill(' ')
             return
         }
+        clearPending()
         job = scope.launch(Dispatchers.IO) {
             _state.value = State(running = true, step = context.getString(R.string.traxk_import_opening))
             val counts = Counts()
@@ -98,17 +197,23 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                     else -> context.getString(R.string.traxk_import_done, summary.joinToString())
                 }
                 LogBook.i("Import: $result")
-                _state.value = State(result = if (counts.workoutsSkipped > 0) {
-                    "$result ${context.getString(R.string.traxk_import_duplicates, counts.workoutsSkipped)}"
-                } else result)
+                _state.value = State(
+                    result = if (counts.workoutsSkipped > 0) {
+                        "$result ${context.getString(R.string.traxk_import_duplicates, counts.workoutsSkipped)}"
+                    } else {
+                        result
+                    },
+                )
                 runCatching { afterImport() }.onFailure { LogBook.w("After-import step failed", it) }
             } catch (e: ZipException) {
                 val wrong = e.type == ZipException.Type.WRONG_PASSWORD || e.type == ZipException.Type.CHECKSUM_MISMATCH
                 LogBook.w("Import: zip error ${e.type}")
                 if (counts.tables > 0) store.notifyChanged()
-                _state.value = State(error = context.getString(
-                    if (wrong) R.string.traxk_drive_password_wrong else R.string.traxk_import_failed,
-                ))
+                _state.value = State(
+                    error = context.getString(
+                        if (wrong) R.string.traxk_drive_password_wrong else R.string.traxk_import_failed,
+                    ),
+                )
             } catch (e: Exception) {
                 LogBook.w("Import failed", e)
                 if (counts.tables > 0) store.notifyChanged()
@@ -123,6 +228,66 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
+
+    private fun auditZip(
+        input: InputStream,
+        password: CharArray,
+        accumulator: MiFitnessImportAudit.Accumulator,
+        stats: MiFitnessExport.Stats,
+        minuteMaskCache: MutableMap<Long, Int>,
+    ) {
+        ZipInputStream(BufferedInputStream(input, 1 shl 16), password.takeIf { it.isNotEmpty() }).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.isDirectory) continue
+                val table = MiFitnessExport.tableOf(entry.fileName)
+                if (table == null) {
+                    accumulator.recordIgnoredFile()
+                    continue
+                }
+                LogBook.i("Import audit: reading ${table.suffix} (encrypted ${entry.isEncrypted}, ${entry.encryptionMethod})")
+                auditTable(
+                    table,
+                    object : FilterInputStream(zip) { override fun close() = Unit },
+                    accumulator,
+                    stats,
+                    minuteMaskCache,
+                )
+            }
+        }
+    }
+
+    private fun auditTable(
+        table: MiFitnessExport.Table,
+        input: InputStream,
+        accumulator: MiFitnessImportAudit.Accumulator,
+        stats: MiFitnessExport.Stats,
+        minuteMaskCache: MutableMap<Long, Int>,
+    ) {
+        accumulator.recordTableFound()
+        _state.update { it.copy(step = context.getString(label(table))) }
+        val now = System.currentTimeMillis() / 1000
+        val batch = ArrayList<ExportRecord>(AUDIT_BATCH)
+        fun flush() {
+            if (batch.isEmpty()) return
+            val uncachedMinuteTimes = batch.mapNotNull { (it as? ExportRecord.Minute)?.time }
+                .filter { it !in minuteMaskCache }
+            if (uncachedMinuteTimes.isNotEmpty()) {
+                val fetched = store.minuteFieldMasks(uncachedMinuteTimes)
+                for (t in uncachedMinuteTimes) {
+                    minuteMaskCache[t] = fetched[t] ?: 0
+                }
+            }
+            batch.forEach(accumulator::inspect)
+            batch.clear()
+            _state.update { it.copy(records = stats.records) }
+        }
+        MiFitnessExport.read(table, input, now, stats) { r ->
+            batch += r
+            if (batch.size >= AUDIT_BATCH) flush()
+        }
+        flush()
+    }
 
     private fun readZip(input: InputStream, password: CharArray, zone: ZoneId, counts: Counts, stats: MiFitnessExport.Stats) {
         ZipInputStream(BufferedInputStream(input, 1 shl 16), password.takeIf { it.isNotEmpty() }).use { zip ->
@@ -269,5 +434,6 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
 
     private companion object {
         const val BATCH = 5_000
+        const val AUDIT_BATCH = 500
     }
 }
