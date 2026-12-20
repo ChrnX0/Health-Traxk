@@ -8,6 +8,9 @@ Este documento resume o estado atual do repositório após o ciclo de desenvolvi
 
 - **Branch principal (`main`):** limpa, sincronizada no commit `d8e66ab` e com todos os PRs **#1 a #9** mesclados e CI verde (`Android` e `Publish APK`).
 - **PR em aberto (Fase 8):** [`#10`](https://github.com/ChrnX0/Health-Traxk/pull/10) (`feat/phase-8-reliability-quality-tz-import` → `main`), CI verde (`2m40s` e `3m3s`), commits iniciais `767b4b1`, `020472f`, `125f182` (itens `006`, `013`, `015`, `018`).
+- **Fase 9 em desenvolvimento:** branch baseada no commit `14d28c2` do PR #10; a mesclagem do PR #10 continua pendente. A branch adiciona lembrete e comparação de início do sono (025), observação em repouso (033) e PDF com prévia (036/107). Nenhuma destas funções foi validada na pulseira.
+- **Conferência no emulador Android 15:** permissão, horário e desativação do lembrete; bloqueio da sessão de repouso sem conexão; seleção e prévia de relatórios vazios de 7 e 30 dias; geração do PDF e prévia de impressão de uma página, sem envio a destinatários. A execução efetiva agendada, a coleta real e PDFs com várias páginas permanecem pendentes.
+- **CI da Fase 9:** o workflow Android também confere paridade EN/PT-BR e executa lint, publicando o relatório de lint como artefato quando disponível. O resultado remoto deve ser conferido no PR.
 - **Download automático do APK:** [`.github/workflows/publish-apk.yml`](../.github/workflows/publish-apk.yml) publica automaticamente a prerelease móvel `latest-debug` a cada push na `main`:
   - APK: `https://github.com/ChrnX0/Health-Traxk/releases/download/latest-debug/Health-Traxk-debug.apk`
   - Release e checksums (`SHA256SUMS.txt`): `https://github.com/ChrnX0/Health-Traxk/releases/tag/latest-debug`
@@ -63,6 +66,8 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   - `files/connection_history.json`
   - `files/route_privacy.json`
   - `shared_prefs/morning_notification.xml`
+  - `shared_prefs/resting_session.xml`
+  - `shared_prefs/bedtime_reminder.xml`
   - (Somente `files/sleep_diary.json` e `files/sleep_adjustments.json` entram no backup junto com `health.db` e preferências permitidas, incluindo `shared_prefs/activity_sync.xml`.)
 - **Compose Material 3:** use `OutlinedSecureTextField` + `TextFieldState` + `TextObfuscationMode.Hidden` para senhas e chaves de API (`OutlinedSecureTextField` não aceita `singleLine` nem `value`/`onValueChange`).
 - **XML Android:** escape apóstrofo como `\'` e cifrão literal como `\$`. Use `%` simples em strings sem placeholders (ex.: `20%`) e `%%` apenas em strings formatadas com `%1$...`.
@@ -74,7 +79,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 Ordem sugerida dentro das ideias restantes de [`docs/brainstorm.md`](brainstorm.md):
 
 1. ~~**Confiabilidade e dados:** `006`, `013`, `015`, `018`~~ (implementados na Fase 8 — PR #10 aberto com CI verde; mesclar antes de iniciar o próximo bloco).
-2. **Sono e saúde:** `025` (lembrete de rotina antes de dormir), `033` (medição guiada em repouso), `036`/`107` (relatório PDF simples para consulta/treinador).
+2. **Sono e saúde (Fase 9 em desenvolvimento):** `025` oferece lembrete opcional sujeito aos atrasos do Android e compara duas janelas de sete dias; `033` guarda só a última observação e conta mudanças recebidas, não amostras independentes; `036`/`107` oferece 7 ou 30 dias, seções de sono e treinos, seleção de noites, contexto opcional, prévia e compartilhamento manual. O PDF considera até 100 treinos e não inclui seleção de amostras individuais de sensores; faltam testes em dispositivo, incluindo impressão, acessibilidade e cenários reais.
 3. **IA e privacidade:** `053` (comparação opcional entre dois provedores), `085` (bloqueio biométrico/credencial do Android).
 4. **Treinos e experiência diária:** `055` (fila de treinos sugeridos), `056` (zonas de FC configuráveis por esporte), `060`/`063` (calendário de treino e registro de força), `073` (tela Hoje personalizável), `080` (widgets de bateria/sono com privacidade).
 5. **Manutenção menor de CI:** atualizar `actions/setup-java@v4` → `v5` e actions ainda em Node 20 (`actions/checkout`, `actions/setup-node`, `gradle/actions/setup-gradle`) em `.github/workflows/android.yml` e `publish-apk.yml` quando conveniente.
@@ -93,3 +98,4 @@ Ordem sugerida dentro das ideias restantes de [`docs/brainstorm.md`](brainstorm.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
   - Revisão visual em temas claro/escuro, fonte ampliada e TalkBack em todas as telas novas.
+  - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.
