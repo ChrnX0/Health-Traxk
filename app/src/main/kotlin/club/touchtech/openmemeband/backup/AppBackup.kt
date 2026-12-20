@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.backup.RestoreFiles
+import club.touchtech.openmemeband.protocol.backup.BackupFormat
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterOutputStream
@@ -44,8 +45,6 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
  * An unconfirmed staging folder is thrown away at the next start.
  */
 object AppBackup {
-    private const val FORMAT = 2
-    private const val LEGACY_FORMAT = 1
     private const val MANIFEST = "openmemeband-backup.json"
 
     /** Paths under the app's data folder that a backup covers; entries ending in "/" are folders. */
@@ -57,6 +56,7 @@ object AppBackup {
         "files/cycle.json",
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",
+        "shared_prefs/band_sync_plan.xml",
         "shared_prefs/band_card.xml",
         "shared_prefs/band_support.xml",
         "shared_prefs/calendar_feed.xml",
@@ -64,6 +64,7 @@ object AppBackup {
         "shared_prefs/phone_gps.xml",
         "shared_prefs/star_nudge.xml",
         "shared_prefs/sleep_notes.xml",
+        "shared_prefs/sleep_briefing.xml",
     )
 
     /** What's in a backup, from its manifest. */
@@ -216,11 +217,11 @@ object AppBackup {
             val format = m.optInt("format")
             val dbVersion = m.optInt("databaseVersion")
             if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
-            if (format > FORMAT || dbVersion > HealthStore.SCHEMA_VERSION) return RestoreResult.TooNew
-            if (format !in LEGACY_FORMAT..FORMAT || dbVersion < 1 || m.optInt("files") != checksums.size) {
+            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION) return RestoreResult.TooNew
+            if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
                 return RestoreResult.NotABackup
             }
-            if (format == FORMAT) {
+            if (BackupFormat.requiresChecksums(format)) {
                 val expected = m.optJSONObject("sha256") ?: return RestoreResult.NotABackup
                 if (expected.length() != checksums.size || checksums.any { (name, hash) -> expected.optString(name) != hash }) {
                     return RestoreResult.NotABackup
@@ -319,7 +320,7 @@ object AppBackup {
 
     private fun manifest(files: Int, checksums: JSONObject) = JSONObject()
         .put("app", "OpenMemeBand")
-        .put("format", FORMAT)
+        .put("format", BackupFormat.CURRENT)
         .put("versionName", BuildConfig.VERSION_NAME)
         .put("versionCode", BuildConfig.VERSION_CODE)
         .put("databaseVersion", HealthStore.SCHEMA_VERSION)
