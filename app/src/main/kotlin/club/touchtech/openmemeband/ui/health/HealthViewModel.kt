@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import java.time.LocalDate
 import java.time.ZoneId
@@ -299,8 +300,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val stress = stressReadings.map { it.second to it.value }
         val spo2 = oxygenReadings.map { it.second to it.value }
         val dayBounds = (6 downTo 0).map {
-            val day = date.minusDays(it.toLong())
-            day.atStartOfDay(zone).toEpochSecond() to day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            LocalDayWindow.bounds(date.minusDays(it.toLong()), zone)
         }
         fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()

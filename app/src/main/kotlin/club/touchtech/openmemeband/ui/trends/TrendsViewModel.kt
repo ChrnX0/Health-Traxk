@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
+import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Training
 import java.time.Instant
@@ -182,8 +183,8 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             .eachCount()
         val summaries = days.associateWith(::summary)
         val trendDays = days.map { date ->
-            val start = startOf(date)
-            val a = store.aggregate(start, startOf(date.plusDays(1)))
+            val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
+            val a = store.aggregate(dayStart, dayEnd)
             val sm = summaries[date]
             val sleep = nights[date].orEmpty()
             val activity = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, sm?.toSummaryCounters())
