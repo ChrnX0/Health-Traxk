@@ -1,24 +1,28 @@
 # Health-Traxk
 
-**[Baixar o APK mais recente](https://raw.githubusercontent.com/ChrnX0/Health-Traxk/apk-downloads/latest/Health-Traxk.apk)** · [Versões e hashes](https://github.com/ChrnX0/Health-Traxk/tree/apk-downloads) · [Brainstorm com 108 ideias](docs/brainstorm.md) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
+**[Baixar o APK mais recente](https://github.com/ChrnX0/Health-Traxk/releases/download/latest-debug/Health-Traxk-debug.apk)** · [Versões e hashes (Releases)](https://github.com/ChrnX0/Health-Traxk/releases/tag/latest-debug) · [Brainstorm com 108 ideias](docs/brainstorm.md) · [Comparação com os concorrentes](docs/compatibilidade.md#meta-de-paridade)
 
 App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne as métricas e mostra separadamente o estado da pulseira e da Conexão Saúde (Health Connect). O app acompanha o idioma do Android. No Android 13 ou posterior, escolha **Português (Brasil)** em **Configurações → Apps → Health-Traxk → Idioma**. Os recursos de interface e os nomes dos treinos têm tradução em PT-BR. Conteúdo recebido da pulseira, de outros apps ou de serviços externos pode chegar no idioma da origem.
 
-Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincronização, com os estados do Bluetooth e da Conexão Saúde. **Tentar agora** continua disponível na faixa durante a reconexão. No resumo de saúde, uma pausa no gráfico indica um intervalo sem leituras. A pontuação do sono indica quando é estimada pelo app.
+Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincronização, com fila visível de sincronização (downloads da Band, arquivos locais e lotes pendentes da Conexão Saúde), diagnóstico passo a passo da reconexão e estados do Bluetooth e da Conexão Saúde. **Tentar agora** continua disponível na faixa durante a reconexão. No resumo de saúde, uma pausa no gráfico indica um intervalo sem leituras. A pontuação do sono indica quando é estimada pelo app.
 
 ## Sono e orientação
 
-Em **Hoje → Sono**, o app compara a duração e o horário de início com as noites anteriores de até 14 dias. A referência usa pelo menos três noites válidas e é recalculada com o histórico sincronizado. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API.
+Em **Hoje → Sono**, o app compara a duração e o horário de início com as noites anteriores de até 14 dias. A referência usa pelo menos três noites válidas e é recalculada com o histórico sincronizado. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API, e é possível ativar uma **notificação matinal opcional** em **Configurações** após sincronizar uma nova noite.
 
-Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes.
+Na linha do tempo, os estágios e as amostras com horário do arquivo da pulseira usam o mesmo eixo. A tela identifica o arquivo recebido da Band ou a importação do Mi Fitness, deixa lacunas visíveis e mostra as janelas de VFC calculadas a partir dos intervalos do pulso quando há dados suficientes. Também estão disponíveis cobertura/confiança por noite, resumo de interrupções (despertares, fora do pulso e lacunas), histograma de SpO₂ com resumo acessível (TalkBack), FC por estágio, regularidade entre dias úteis e fim de semana, comparação de 4 semanas com filtro de noites atípicas, diário matinal rápido (com tags de contexto como doença, viagem e mudança de turno), comparação local por fatores com força de evidência e ajuste manual reversível dos limites de sono (preservando o registro original).
 
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 
 Nos detalhes de **Frequência cardíaca**, **Estresse** e **SpO₂**, a cobertura mostra as horas com leituras e resume as origens registradas. Toque no gráfico para ver a contagem daquela hora. O histórico anterior à identificação de origem pode aparecer como **Origem indisponível** até que uma nova leitura substitua a antiga.
 
-Em **Perguntar sobre esta noite**, selecione Claude, Gemini, Grok ou OpenAI, informe uma chave de API e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** antes de consultar. O app envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite. A chave fica na memória durante o uso do painel e o provedor pode cobrar pela consulta.
+Nos **Treinos**, o detalhe exibe recuperação da frequência cardíaca após o pico, comparação com o treino anterior semelhante do mesmo esporte e exportação GPX/TCX/FIT com **privacidade de rota configurável** (raio de corte no início/fim e zonas salvas no aparelho, fora do backup).
+
+Em **Perguntar sobre esta noite**, selecione Claude, Gemini, Grok ou OpenAI, informe uma chave de API (opcionalmente salva com Android Keystore, fora do backup) e um modelo disponível na sua conta. Use **Conferir dados que serão enviados** para revisar ou editar a prévia, remover metadados de origem e conferir a estimativa de custo antes de consultar. O app registra apenas metadados locais de envio e envia a sessão selecionada e a pergunta quando você toca em **Enviar**. Por padrão, o relatório usa intervalos em segundos em relação ao início da noite.
 
 O Perplexity recebe somente a pergunta digitada, para consultar fontes sem anexar a sessão. **Exportar relatório para Codex ou Antigravity** gera um arquivo Markdown com o JSON para abrir no seu workspace. A opção de incluir datas vale para o envio da sessão e para a exportação desse relatório.
+
+Em **Configurações → Dados → Dados sincronizados**, há exclusão granular por categoria e período com aviso explícito de que cópias já enviadas à Conexão Saúde ou ao backup cifrado no Google Drive devem ser removidas separadamente. Em **Configurações → Conexão**, o histórico local registra as transições recentes de Bluetooth.
 
 ## Sincronização e conta Google
 
