@@ -37,7 +37,9 @@
     <string name="traxk_sleep_oxygen_day_average">Average of this day’s readings during sleep: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">In this day’s portion of sleep, %1$d of %2$d readings were below %3$d%%.</string>
     <string name="traxk_today_customize">Choose summary cards</string>
-    <string name="traxk_today_customize_note">Choose what appears in the summary. Data remains available in your history.</string>
+    <string name="traxk_today_customize_note">Choose and reorder the main cards. Patterns, recovery, external measurements and goals remain visible. Hiding does not delete data.</string>
+    <string name="traxk_today_move_up">Move %1$s up</string>
+    <string name="traxk_today_move_down">Move %1$s down</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

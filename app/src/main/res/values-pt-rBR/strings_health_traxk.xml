@@ -193,7 +193,9 @@
     <string name="traxk_sleep_oxygen_day_average">Média das leituras do dia durante o sono: %1$d%%.</string>
     <string name="traxk_sleep_oxygen_day_below">No trecho do sono neste dia, %1$d de %2$d leituras ficaram abaixo de %3$d%%.</string>
     <string name="traxk_today_customize">Escolher cartões do resumo</string>
-    <string name="traxk_today_customize_note">Escolha o que aparece no resumo. Os dados continuam disponíveis no histórico.</string>
+    <string name="traxk_today_customize_note">Escolha e ordene os cartões principais. Padrões, recuperação, medições externas e metas continuam visíveis. Ocultar não apaga dados.</string>
+    <string name="traxk_today_move_up">Mover %1$s para cima</string>
+    <string name="traxk_today_move_down">Mover %1$s para baixo</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>

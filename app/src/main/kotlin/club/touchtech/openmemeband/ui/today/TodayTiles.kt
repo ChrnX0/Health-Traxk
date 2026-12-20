@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.InfoChip
@@ -55,20 +57,40 @@ const val SPO2_LOW = 93
 
 /** The day's measurements, with the most recent sleep session above the other metrics. */
 @Composable
-fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>) {
-    if ("sleep" !in hidden) SleepSummary(extras?.night, extras?.nightScore)
-    if (listOf("heart", "oxygen", "stress").any { it !in hidden }) {
-        SectionTitle(stringResource(R.string.traxk_health_overview))
-        if ("heart" !in hidden) HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-        when {
-            "oxygen" !in hidden && "stress" !in hidden -> AdaptiveCards(first = { Spo2Tile(d, it) }, second = { StressTile(d, it) })
-            "oxygen" !in hidden -> Spo2Tile(d, Modifier.fillMaxWidth())
-            "stress" !in hidden -> StressTile(d, Modifier.fillMaxWidth())
+fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>, order: List<String>) {
+    val visible = TodayCardOrder.normalize(order).filterNot(hidden::contains)
+    var index = 0
+    var healthSection = false
+    while (index < visible.size) {
+        val card = visible[index]
+        val next = visible.getOrNull(index + 1)
+        val pair = (card == "oxygen" && next == "stress") || (card == "stress" && next == "oxygen")
+        val healthCard = card == "heart" || card == "oxygen" || card == "stress"
+        val showHealthTitle = healthCard && !healthSection
+        healthSection = healthCard
+        key(card) {
+            when (card) {
+                "sleep" -> SleepSummary(extras?.night, extras?.nightScore)
+                "activity" -> {
+                    SectionTitle(stringResource(R.string.traxk_activity_overview))
+                    StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
+                }
+                else -> {
+                    if (showHealthTitle) SectionTitle(stringResource(R.string.traxk_health_overview))
+                    if (pair) {
+                        AdaptiveCards(
+                            first = { if (card == "oxygen") Spo2Tile(d, it) else StressTile(d, it) },
+                            second = { if (card == "oxygen") StressTile(d, it) else Spo2Tile(d, it) },
+                        )
+                    } else when (card) {
+                        "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+                        "oxygen" -> Spo2Tile(d, Modifier.fillMaxWidth())
+                        "stress" -> StressTile(d, Modifier.fillMaxWidth())
+                    }
+                }
+            }
         }
-    }
-    if ("activity" !in hidden) {
-        SectionTitle(stringResource(R.string.traxk_activity_overview))
-        StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
+        index += if (pair) 2 else 1
     }
 }
 

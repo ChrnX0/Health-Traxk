@@ -138,8 +138,8 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
 
     val connected: Boolean get() = connection.isReady
 
-    fun setHiddenTodayCards(cards: Set<String>) {
-        hub.update { it.copy(hiddenTodayCards = cards) }
+    fun setTodayCards(hidden: Set<String>, order: List<String>) {
+        hub.update { it.copy(hiddenTodayCards = hidden, todayCardOrder = order) }
     }
 
     /** The band's "vibrate when a goal is reached" switch; null while unknown. */

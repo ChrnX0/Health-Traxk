@@ -76,7 +76,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
 | 071 · Importação de concorrentes | Parcial | A importação é compatível com exportações do Mi Fitness. Faltam os demais formatos aplicáveis. |
 | 072 · Preferências portáveis | Parcial | O backup de formato 3 inclui as agendas de coleta e do resumo matinal; versões 2 e 3 exigem verificação de integridade, com teste da política de versão. Falta testar a restauração no Android e oferecer exportação separada. |
-| 073 · Tela Hoje configurável | Parcial | É possível exibir ou ocultar os cartões de sono, coração, SpO₂, estresse e atividade; a preferência entra no backup de configurações. Faltam ordenação e revisão da tela no aparelho. |
+| 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos; falta revisão da tela no aparelho. |
 | 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
 | 075 · Tendências navegáveis | Parcial | Alternância por dia, semana e mês disponível. A janela trimestral ainda falta. |
 | 076 · Recursos em PT-BR | Em código | Os recursos cobrem PT-BR, incluindo nomes dos esportes. A linguagem e o layout precisam de revisão em aparelho para todas as telas. |

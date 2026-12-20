@@ -71,6 +71,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -156,7 +157,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                         when {
                             d == null -> Unit
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards)
+                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder)
                         }
                         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
@@ -184,8 +185,8 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
-    if (editingCards) TodayCardsSheet(settings.hiddenTodayCards, onSave = { hidden ->
-        vm.setHiddenTodayCards(hidden)
+    if (editingCards) TodayCardsSheet(settings.hiddenTodayCards, settings.todayCardOrder, onSave = { hidden, order ->
+        vm.setTodayCards(hidden, order)
         editingCards = false
     }, onDismiss = { editingCards = false })
     if (showSync) {
@@ -230,9 +231,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
 }
 
 @Composable
-private fun TodayCardsSheet(hidden: Set<String>, onSave: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (Set<String>, List<String>) -> Unit, onDismiss: () -> Unit) {
     var draft by remember { mutableStateOf(hidden) }
-    val cards = listOf(
+    var draftOrder by remember { mutableStateOf(TodayCardOrder.normalize(order)) }
+    val labels = mapOf(
         "sleep" to R.string.h_sleep,
         "heart" to R.string.h_heart_rate,
         "oxygen" to R.string.today_blood_oxygen,
@@ -242,16 +244,22 @@ private fun TodayCardsSheet(hidden: Set<String>, onSave: (Set<String>) -> Unit, 
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(R.string.traxk_today_customize_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        cards.forEach { (id, label) ->
-            val labelText = stringResource(label)
+        draftOrder.forEachIndexed { index, id ->
+            val labelText = stringResource(labels.getValue(id))
+            val moveUp = stringResource(R.string.traxk_today_move_up, labelText)
+            val moveDown = stringResource(R.string.traxk_today_move_down, labelText)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(labelText, modifier = Modifier.weight(1f), style = Omb.text.body, color = Omb.colors.text)
+                TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
+                    modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
+                TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
+                    modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓") }
                 Switch(checked = id !in draft, onCheckedChange = { visible ->
                     draft = if (visible) draft - id else draft + id
                 }, modifier = Modifier.semantics { contentDescription = labelText })
             }
         }
-        TextButton(onClick = { onSave(draft) }) { Text(stringResource(R.string.alarms_save)) }
+        TextButton(onClick = { onSave(draft, draftOrder) }) { Text(stringResource(R.string.alarms_save)) }
     }
 }
 

@@ -6,7 +6,7 @@ App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne
 
 Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincronização, com os estados do Bluetooth e da Conexão Saúde. **Tentar agora** continua disponível na faixa durante a reconexão. No resumo de saúde, uma pausa no gráfico indica um intervalo sem leituras. A pontuação do sono indica quando é estimada pelo app.
 
-Em **Hoje → Escolher cartões do resumo**, você pode ocultar ou voltar a mostrar os cartões principais de sono, coração, SpO₂, estresse e atividade. Isso altera a apresentação do resumo, mantendo os dados no histórico.
+Em **Hoje → Escolher cartões do resumo**, você pode ordenar, ocultar ou voltar a mostrar os cartões principais de sono, coração, SpO₂, estresse e atividade. Isso altera a apresentação do resumo, mantendo os dados no histórico. Os cartões de padrões, recuperação, medições externas e metas permanecem visíveis.
 
 ## Sono e orientação
 
