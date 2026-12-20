@@ -30,12 +30,16 @@ import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepRegularity
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -307,6 +311,84 @@ private fun AdjustTimeRow(label: String, value: String, onMinus: () -> Unit, onP
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("-5m", onMinus, style = PillStyle.TONAL)
             PillButton("+5m", onPlus, style = PillStyle.TONAL)
+        }
+    }
+}
+
+/** Idea 031: Median heart rate per sleep stage with explicit sample counts. */
+@Composable
+internal fun SleepStageHeartRateCard(stats: List<SleepStageHeartRate.StageStat>) {
+    if (stats.isEmpty()) return
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.traxk_stage_hr_title), style = Omb.text.cardTitle, color = c.text)
+        stats.forEach { stat ->
+            val label = stringResource(
+                when (stat.stage) {
+                    SleepStage.DEEP -> R.string.traxk_stage_deep
+                    SleepStage.LIGHT -> R.string.traxk_stage_light
+                    SleepStage.REM -> R.string.traxk_stage_rem
+                    SleepStage.AWAKE -> R.string.traxk_stage_awake
+                    SleepStage.SLEEPING, SleepStage.OUT_OF_BED -> R.string.traxk_stage_sleeping
+                },
+            )
+            Text(
+                stringResource(R.string.traxk_stage_hr_row, label, stat.medianBpm, stat.sampleCount),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        Text(stringResource(R.string.traxk_stage_hr_note), style = Omb.text.meta, color = c.textSecondary)
+    }
+}
+
+/** Idea 024: Weekday vs weekend bedtime, wake time, and midpoint shift. */
+@Composable
+internal fun SleepRegularityCard(regularity: SleepRegularity) {
+    val c = Omb.colors
+    val locale = uiLocale()
+    val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    fun fmt(minute: Int) = clockFmt.format(LocalTime.ofSecondOfDay(minute * 60L))
+
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.traxk_reg_title), style = Omb.text.cardTitle, color = c.text)
+        if (regularity.weekdayBedtimeMinute != null && regularity.weekdayWakeMinute != null) {
+            Text(
+                stringResource(
+                    R.string.traxk_reg_row,
+                    stringResource(R.string.traxk_reg_weekdays),
+                    fmt(regularity.weekdayBedtimeMinute!!),
+                    fmt(regularity.weekdayWakeMinute!!),
+                    regularity.weekdayCount,
+                ),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        if (regularity.weekendBedtimeMinute != null && regularity.weekendWakeMinute != null) {
+            Text(
+                stringResource(
+                    R.string.traxk_reg_row,
+                    stringResource(R.string.traxk_reg_weekends),
+                    fmt(regularity.weekendBedtimeMinute!!),
+                    fmt(regularity.weekendWakeMinute!!),
+                    regularity.weekendCount,
+                ),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        val shift = regularity.midpointShiftMinutes
+        if (shift != null) {
+            Text(stringResource(R.string.traxk_reg_shift, hm(shift)), style = Omb.text.rowSub, color = c.textSecondary)
+        } else {
+            Text(stringResource(R.string.traxk_reg_need_more), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
 }

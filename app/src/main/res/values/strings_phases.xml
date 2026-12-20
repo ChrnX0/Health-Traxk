@@ -89,4 +89,34 @@
     <string name="traxk_morning_coverage_low">Stage timeline covers only %1$d%% of the night (%2$d gap(s)).</string>
     <string name="traxk_morning_rest_high">Resting HR (%1$d bpm) is above your recent average (%2$d bpm).</string>
     <string name="traxk_morning_hrv_low">Overnight HRV (%1$d ms) is below your usual range (%2$d–%3$d ms).</string>
+
+    <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
+    <string name="traxk_stage_hr_title">Heart rate by stage</string>
+    <string name="traxk_stage_hr_row">%1$s · %2$d bpm (%3$d samples)</string>
+    <string name="traxk_stage_hr_note">Median from timestamped heart rate samples overlapping each stage.</string>
+    <string name="traxk_stage_deep">Deep</string>
+    <string name="traxk_stage_light">Light</string>
+    <string name="traxk_stage_rem">REM</string>
+    <string name="traxk_stage_awake">Awake</string>
+    <string name="traxk_stage_sleeping">Sleeping</string>
+
+    <string name="traxk_reg_title">Weekday vs. weekend</string>
+    <string name="traxk_reg_row">%1$s: %2$s → %3$s (%4$d nights)</string>
+    <string name="traxk_reg_weekdays">Weekdays</string>
+    <string name="traxk_reg_weekends">Weekends</string>
+    <string name="traxk_reg_shift">Midpoint shift between weekdays and weekends: %1$s</string>
+    <string name="traxk_reg_need_more">At least 3 weekday and 3 weekend nights are needed to compare schedules.</string>
+
+    <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
+    <string name="traxk_route_privacy_toggle">Hide 250 m near start and end</string>
+    <string name="traxk_route_privacy_note">Applies only to the exported GPX, TCX or FIT file. Stored route stays unchanged.</string>
+    <string name="traxk_hr_recovery_title">Heart rate recovery</string>
+    <string name="traxk_hr_recovery_1m">1 min after peak: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_2m">2 min after peak: −%1$d bpm</string>
+    <string name="traxk_sleep_24h_total">24h total (main + naps): %1$s</string>
+    <string name="traxk_sleep_cmp_title">4-week comparison</string>
+    <string name="traxk_sleep_cmp_duration">Median duration change: %1$s</string>
+    <string name="traxk_sleep_cmp_quality">Perceived quality change: %1$s</string>
+    <string name="traxk_ai_cost_estimate">Estimated request cost: ~US\$%1$.4f (%2$d input + up to %3$d output tokens)</string>
+    <string name="traxk_morning_notif_channel">Morning sleep summary</string>
 </resources>

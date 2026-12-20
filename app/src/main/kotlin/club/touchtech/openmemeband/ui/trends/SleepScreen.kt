@@ -79,6 +79,9 @@ import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepRegularity
+import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
+import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import androidx.compose.material3.TextButton
@@ -241,6 +244,27 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         confidence = confidence,
                     )
                 }
+                val stageHrStats = remember(mainNight.stages, loaded?.readings?.heartRate) {
+                    val samples = loaded?.readings?.heartRate?.samples.orEmpty()
+                    SleepStageHeartRate.compute(
+                        mainNight.stages.map { SleepStageHeartRate.StageSpan(it.start, it.end, it.stage) },
+                        samples,
+                    )
+                }
+                val regularity = remember(allDays, page) {
+                    val start = day.date.minusDays(28)
+                    val nights = allDays.take(page + 1)
+                        .filter { it.date >= start && !it.main.nap }
+                        .map {
+                            SleepRegularity.Night(
+                                startEpochSeconds = it.main.start,
+                                endEpochSeconds = it.main.end,
+                                tzOffsetSeconds = it.main.tz,
+                                isWeekendWake = it.date.dayOfWeek == DayOfWeek.SATURDAY || it.date.dayOfWeek == DayOfWeek.SUNDAY,
+                            )
+                        }
+                    SleepRegularity.compute(nights)
+                }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
                     if (adjustment != null) {
@@ -259,6 +283,12 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing) }
                     }
                     item(key = "confidence") { SleepConfidenceCard(confidence) }
+                    if (stageHrStats.isNotEmpty()) {
+                        item(key = "stageHr") { SleepStageHeartRateCard(stageHrStats) }
+                    }
+                    if (!mainNight.session.nap && (regularity.weekdayCount > 0 || regularity.weekendCount > 0)) {
+                        item(key = "regularity") { SleepRegularityCard(regularity) }
+                    }
                     item(key = "diary") {
                         SleepDiaryCard(day.date.toEpochDay(), diaryEntry) { diaryDay = day.date.toEpochDay() }
                     }
@@ -290,7 +320,17 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             )
                         }
                     }
-                    if (extras.isNotEmpty()) item(key = "naps") { NapCards(extras) }
+                    if (extras.isNotEmpty()) item(key = "naps") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val total24h = mainNight.session.asleepMin + extras.sumOf { it.session.asleepMin }
+                            Text(
+                                stringResource(R.string.traxk_sleep_24h_total, hm(total24h)),
+                                style = Omb.text.rowSub,
+                                color = Omb.colors.textSecondary,
+                            )
+                            NapCards(extras)
+                        }
+                    }
                 }
             }
         } else {
