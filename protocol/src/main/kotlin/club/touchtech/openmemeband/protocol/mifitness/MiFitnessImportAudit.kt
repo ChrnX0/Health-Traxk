@@ -1,0 +1,251 @@
+package club.touchtech.openmemeband.protocol.mifitness
+
+/**
+ * Pure dry-run audit & preview aggregator for Mi Fitness exports (roadmap item 018).
+ *
+ * Tracks valid, pending (new / filling missing fields), duplicate, and incompatible records
+ * without mutating local storage or exposing record values.
+ */
+public object MiFitnessImportAudit {
+    public const val MINUTE_STEPS: Int = 1 shl 0
+    public const val MINUTE_DISTANCE: Int = 1 shl 1
+    public const val MINUTE_KCAL: Int = 1 shl 2
+    public const val MINUTE_HR: Int = 1 shl 3
+    public const val MINUTE_SPO2: Int = 1 shl 4
+    public const val MINUTE_STRESS: Int = 1 shl 5
+
+    public const val SUMMARY_STEPS: Int = 1 shl 0
+    public const val SUMMARY_KCAL: Int = 1 shl 1
+    public const val SUMMARY_HR: Int = 1 shl 2
+    public const val SUMMARY_STRESS: Int = 1 shl 3
+    public const val SUMMARY_SPO2: Int = 1 shl 4
+    public const val SUMMARY_STAND: Int = 1 shl 5
+    public const val SUMMARY_LOAD: Int = 1 shl 6
+    public const val SUMMARY_VITALITY: Int = 1 shl 7
+
+    public fun minuteFieldMask(r: ExportRecord.Minute): Int {
+        var mask = 0
+        if (r.steps != null) mask = mask or MINUTE_STEPS
+        if (r.distanceM != null) mask = mask or MINUTE_DISTANCE
+        if (r.kcal != null) mask = mask or MINUTE_KCAL
+        if (r.heartRate != null) mask = mask or MINUTE_HR
+        if (r.spo2 != null) mask = mask or MINUTE_SPO2
+        if (r.stress != null) mask = mask or MINUTE_STRESS
+        return mask
+    }
+
+    public fun summaryFieldMask(r: ExportRecord.Daily): Int {
+        var mask = 0
+        if (r.steps != null) mask = mask or SUMMARY_STEPS
+        if (r.kcal != null) mask = mask or SUMMARY_KCAL
+        if (r.restingHr != null || r.avgHr != null || r.minHr != null || r.maxHr != null) mask = mask or SUMMARY_HR
+        if (r.avgStress != null || r.minStress != null || r.maxStress != null) mask = mask or SUMMARY_STRESS
+        if (r.avgSpo2 != null || r.minSpo2 != null || r.maxSpo2 != null) mask = mask or SUMMARY_SPO2
+        if (r.standHours != null) mask = mask or SUMMARY_STAND
+        if (r.loadDay != null || r.loadWeek != null || r.loadLevel != null) mask = mask or SUMMARY_LOAD
+        if (r.vitalityTotal != null || r.vitalityLow != null || r.vitalityMedium != null || r.vitalityHigh != null ||
+            r.vitalitySuggestedType != null || r.vitalitySuggestedMin != null
+        ) {
+            mask = mask or SUMMARY_VITALITY
+        }
+        return mask
+    }
+
+    public enum class Category {
+        MINUTES,
+        DAILY_SUMMARIES,
+        SLEEP,
+        SLEEP_SCORES,
+        WORKOUTS,
+        MANUAL,
+        VO2_MAX,
+    }
+
+    public data class CategoryCount(
+        public val category: Category,
+        public val pending: Int,
+        public val duplicate: Int,
+    ) {
+        public val valid: Int get() = pending + duplicate
+    }
+
+    public data class Report(
+        public val tablesFound: Int,
+        public val ignoredFiles: Int,
+        public val totalRows: Int,
+        public val validRecords: Int,
+        public val pendingRecords: Int,
+        public val duplicateRecords: Int,
+        public val incompatibleRecords: Int,
+        public val categories: List<CategoryCount>,
+        public val unknownKeyCounts: Map<String, Int>,
+    ) {
+        public val hasPending: Boolean get() = pendingRecords > 0
+    }
+
+    public interface ExistingLookup {
+        public fun minuteFieldMask(time: Long): Int
+        public fun summaryFieldMask(dayStart: Long): Int
+        public fun hasManual(time: Long, kindOrdinal: Int): Boolean
+        public fun hasVo2Max(time: Long): Boolean
+        public fun hasOverlappingWorkout(start: Long, end: Long): Boolean
+        public fun hasCoveredSleep(start: Long, end: Long): Boolean
+
+        /** `true` if sleep exists and has a score, `false` if sleep exists without score, `null` if missing. */
+        public fun sleepScoreState(bedtime: Long): Boolean?
+    }
+
+    public class Accumulator(
+        private val existing: ExistingLookup,
+        private val dayStartResolver: (Long) -> Long,
+    ) {
+        private var tablesFound = 0
+        private var ignoredFiles = 0
+        private var emptyRecords = 0
+        private var unmatchedScores = 0
+
+        private val pendingByCategory = IntArray(Category.entries.size)
+        private val duplicateByCategory = IntArray(Category.entries.size)
+
+        private val pendingMinutes = HashMap<Long, Int>()
+        private val pendingSummaries = HashMap<Long, Int>()
+        private val pendingManual = HashSet<Pair<Long, Int>>()
+        private val pendingVo2 = HashSet<Long>()
+        private val pendingWorkouts = ArrayList<Pair<Long, Long>>()
+        private val pendingSleeps = ArrayList<Pair<Long, Long>>()
+        private val pendingSleepNullScores = HashSet<Long>()
+        private val pendingSleepScored = HashSet<Long>()
+        private val seenSleepScores = ArrayList<Long>()
+
+        public fun recordTableFound() {
+            tablesFound++
+        }
+
+        public fun recordIgnoredFile() {
+            ignoredFiles++
+        }
+
+        public fun inspect(record: ExportRecord) {
+            when (record) {
+                is ExportRecord.Minute -> {
+                    val mask = minuteFieldMask(record)
+                    if (mask == 0) {
+                        emptyRecords++
+                        return
+                    }
+                    val known = existing.minuteFieldMask(record.time) or (pendingMinutes[record.time] ?: 0)
+                    if ((mask and known) == mask) {
+                        duplicateByCategory[Category.MINUTES.ordinal]++
+                    } else {
+                        pendingByCategory[Category.MINUTES.ordinal]++
+                        pendingMinutes[record.time] = known or mask
+                    }
+                }
+
+                is ExportRecord.Daily -> {
+                    val mask = summaryFieldMask(record)
+                    if (mask == 0) {
+                        emptyRecords++
+                        return
+                    }
+                    val dayStart = dayStartResolver(record.dayAnchor)
+                    val known = existing.summaryFieldMask(dayStart) or (pendingSummaries[dayStart] ?: 0)
+                    if ((mask and known) == mask) {
+                        duplicateByCategory[Category.DAILY_SUMMARIES.ordinal]++
+                    } else {
+                        pendingByCategory[Category.DAILY_SUMMARIES.ordinal]++
+                        pendingSummaries[dayStart] = known or mask
+                    }
+                }
+
+                is ExportRecord.Manual -> {
+                    val key = record.time to record.kind.ordinal
+                    if (existing.hasManual(record.time, record.kind.ordinal) || !pendingManual.add(key)) {
+                        duplicateByCategory[Category.MANUAL.ordinal]++
+                    } else {
+                        pendingByCategory[Category.MANUAL.ordinal]++
+                    }
+                }
+
+                is ExportRecord.Vo2Max -> {
+                    if (existing.hasVo2Max(record.time) || !pendingVo2.add(record.time)) {
+                        duplicateByCategory[Category.VO2_MAX.ordinal]++
+                    } else {
+                        pendingByCategory[Category.VO2_MAX.ordinal]++
+                    }
+                }
+
+                is ExportRecord.Workout -> {
+                    val overlapsPending = pendingWorkouts.any { it.first < record.end && it.second > record.start }
+                    if (existing.hasOverlappingWorkout(record.start, record.end) || overlapsPending) {
+                        duplicateByCategory[Category.WORKOUTS.ordinal]++
+                    } else {
+                        pendingByCategory[Category.WORKOUTS.ordinal]++
+                        pendingWorkouts += record.start to record.end
+                    }
+                }
+
+                is ExportRecord.Sleep -> {
+                    val s = record.session
+                    val overlapsPending = pendingSleeps.any { it.first < s.end && it.second > s.start }
+                    if (existing.hasCoveredSleep(s.start, s.end) || overlapsPending) {
+                        duplicateByCategory[Category.SLEEP.ordinal]++
+                    } else {
+                        pendingByCategory[Category.SLEEP.ordinal]++
+                        pendingSleeps += s.start to s.end
+                        if (s.score == null) {
+                            pendingSleepNullScores += s.start
+                        } else {
+                            pendingSleepScored += s.start
+                        }
+                    }
+                }
+
+                is ExportRecord.SleepScore -> {
+                    // Defer score matching until all files are read so zip entry order never hides a matching sleep.
+                    seenSleepScores += record.bedtime
+                }
+            }
+        }
+
+        public fun build(stats: MiFitnessExport.Stats): Report {
+            val resolvedScored = HashSet(pendingSleepScored)
+            for (bedtime in seenSleepScores) {
+                val existingState = existing.sleepScoreState(bedtime)
+                when {
+                    existingState == true || bedtime in resolvedScored -> {
+                        duplicateByCategory[Category.SLEEP_SCORES.ordinal]++
+                    }
+                    existingState == false || bedtime in pendingSleepNullScores -> {
+                        pendingByCategory[Category.SLEEP_SCORES.ordinal]++
+                        resolvedScored += bedtime
+                    }
+                    else -> {
+                        unmatchedScores++
+                    }
+                }
+            }
+
+            val categories = Category.entries.mapNotNull { cat ->
+                val p = pendingByCategory[cat.ordinal]
+                val d = duplicateByCategory[cat.ordinal]
+                if (p + d > 0) CategoryCount(cat, pending = p, duplicate = d) else null
+            }
+            val pendingRecords = categories.sumOf { it.pending }
+            val duplicateRecords = categories.sumOf { it.duplicate }
+            val incompatibleRecords = stats.badRows + stats.dropped + stats.unknownKeys.values.sum() + emptyRecords + unmatchedScores
+
+            return Report(
+                tablesFound = tablesFound,
+                ignoredFiles = ignoredFiles,
+                totalRows = stats.rows,
+                validRecords = pendingRecords + duplicateRecords,
+                pendingRecords = pendingRecords,
+                duplicateRecords = duplicateRecords,
+                incompatibleRecords = incompatibleRecords,
+                categories = categories,
+                unknownKeyCounts = stats.unknownKeys.toMap(),
+            )
+        }
+    }
+}
