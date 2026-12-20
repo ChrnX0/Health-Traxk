@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.fit.FitActivity
 import java.io.File
 import java.io.FileOutputStream
@@ -23,11 +24,22 @@ object RouteExport {
         FIT("fit", "application/vnd.ant.fit"),
     }
 
-    suspend fun share(context: Context, store: HealthStore, workoutStart: Long, format: Format) {
+    suspend fun share(
+        context: Context,
+        store: HealthStore,
+        workoutStart: Long,
+        format: Format,
+        trimEndpointsMeters: Double = 0.0,
+    ) {
         val file = withContext(Dispatchers.IO) {
             val w = store.workout(workoutStart) ?: return@withContext null
             // Indoor and strength workouts never carry a route, even if points were recorded.
-            val route = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
+            val rawRoute = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
+            val route = if (trimEndpointsMeters > 0.0) {
+                RoutePrivacy.maskEndpoints(rawRoute, trimEndpointsMeters, lat = { it.lat }, lon = { it.lon })
+            } else {
+                rawRoute
+            }
             val samples = store.samples(w.start)
             val bytes = when (format) {
                 Format.GPX -> gpx(w, route, samples).toByteArray()

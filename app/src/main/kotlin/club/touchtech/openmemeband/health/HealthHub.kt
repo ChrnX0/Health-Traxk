@@ -53,6 +53,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         gps.start()
         scope.launch {
             connection.ready.collectLatest {
+                club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
@@ -94,6 +95,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
     }
 
     fun onDisconnected() {
+        club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
         syncer.onDisconnected()
         gps.onDisconnected()
         _live.value = null

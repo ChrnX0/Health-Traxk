@@ -1,0 +1,66 @@
+package club.touchtech.openmemeband.diagnostics
+
+import android.content.Context
+import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Local ring-buffer of Bluetooth connection state transitions (connected / disconnected / reason)
+ * to help diagnose drop patterns across screen-off, distance, or workouts.
+ * Idea 008: Connection history. Excluded from backups.
+ */
+internal object ConnectionHistoryStore {
+    data class Event(
+        val timestampMillis: Long,
+        val connected: Boolean,
+        val note: String = "",
+    )
+
+    private const val FILE_NAME = "connection_history.json"
+    private const val MAX_EVENTS = 120
+
+    private fun file(context: Context): File = File(context.filesDir, FILE_NAME)
+
+    @Synchronized
+    fun list(context: Context): List<Event> {
+        val target = file(context)
+        if (!target.isFile) return emptyList()
+        return runCatching {
+            val arr = JSONArray(target.readText())
+            (0 until arr.length()).mapNotNull { index ->
+                val obj = arr.optJSONObject(index) ?: return@mapNotNull null
+                Event(
+                    timestampMillis = obj.optLong("ts", 0L),
+                    connected = obj.optBoolean("connected", false),
+                    note = obj.optString("note", ""),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    @Synchronized
+    fun record(context: Context, connected: Boolean, note: String = "") {
+        val entry = Event(System.currentTimeMillis(), connected, note.take(120))
+        val updated = (listOf(entry) + list(context)).take(MAX_EVENTS)
+        val arr = JSONArray()
+        updated.forEach { ev ->
+            arr.put(
+                JSONObject()
+                    .put("ts", ev.timestampMillis)
+                    .put("connected", ev.connected)
+                    .put("note", ev.note),
+            )
+        }
+        val target = file(context)
+        val tmp = File(target.parentFile, "$FILE_NAME.tmp")
+        tmp.writeText(arr.toString(2))
+        tmp.renameTo(target)
+    }
+
+    @Synchronized
+    fun clear(context: Context) {
+        val target = file(context)
+        if (target.exists()) target.delete()
+    }
+}
