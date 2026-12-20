@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -62,5 +63,17 @@ class HealthReportPeriodTest {
         assertEquals(3, result.workouts)
         assertEquals(2L, result.totalMinutes)
         assertEquals(1, result.withDuration)
+    }
+
+    @Test
+    fun `sleep query includes extreme saved offsets at period boundaries`() {
+        val end = LocalDate.of(2026, 12, 20)
+        val first = end.minusDays(29)
+        val (from, to) = HealthReportPeriod.sleepQueryBounds(end, 30)
+        val earliest = first.atStartOfDay().toEpochSecond(ZoneOffset.MAX)
+        val latest = end.plusDays(1).atStartOfDay().toEpochSecond(ZoneOffset.MIN) - 1
+        assertTrue(earliest > from)
+        assertTrue(latest < to)
+        assertFailsWith<IllegalArgumentException> { HealthReportPeriod.sleepQueryBounds(end, 0) }
     }
 }

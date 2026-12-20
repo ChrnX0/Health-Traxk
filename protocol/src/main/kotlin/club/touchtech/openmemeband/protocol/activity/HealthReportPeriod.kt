@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** Aggregates selected records without treating an absent night as zero sleep. */
 public object HealthReportPeriod {
@@ -11,6 +12,15 @@ public object HealthReportPeriod {
     public data class Summary(public val days: List<Day>, public val averageMinutes: Int?, public val nightsWithDuration: Int, public val earlier: Average?, public val recent: Average?)
     public data class Workout(public val day: LocalDate, public val durationSeconds: Int?)
     public data class WorkoutSummary(public val workouts: Int, public val totalMinutes: Long, public val withDuration: Int)
+
+    /** Bounds for an overlap query that must include every possible saved offset (±18 hours). */
+    public fun sleepQueryBounds(end: LocalDate, days: Int): Pair<Long, Long> {
+        require(days in 1..31)
+        val first = end.minusDays(days - 1L)
+        val from = first.atStartOfDay().toEpochSecond(ZoneOffset.MAX) - 1
+        val to = end.plusDays(1).atStartOfDay().toEpochSecond(ZoneOffset.MIN)
+        return from to to
+    }
 
     public fun sleep(end: LocalDate, days: Int, nights: List<Night>, excludedDays: Set<LocalDate> = emptySet()): Summary {
         require(days in 1..31)

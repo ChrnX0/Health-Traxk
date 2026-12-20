@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import java.time.LocalDate
@@ -104,10 +105,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private var warming: Job? = null
 
     val nights: StateFlow<List<SleepNight>?> = store.changes.map {
-        val now = System.currentTimeMillis() / 1000
-        // The report groups by each session's saved offset. Read a margin around 30 local dates
-        // so a night near the boundary is not lost after travel or a large offset change.
-        store.sleeps(now - 33 * 86_400L, now + 2 * 86_400L).map {
+        // Include all supported saved offsets around the 30 local dates shown in reports.
+        val (from, to) = HealthReportPeriod.sleepQueryBounds(LocalDate.now(zone), 30)
+        store.sleeps(from, to).map {
             SleepNight(it, store.stages(it.start), if (it.nap) null else store.hrvFor(it.start, it.end))
         }
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
