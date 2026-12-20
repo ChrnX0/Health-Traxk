@@ -853,7 +853,7 @@
     <string name="today_celsius">%1$s °C</string>
     <string name="today_date_range">%1$s – %2$s</string>
     <string name="today_day_range">%1$s – %2$s</string>
-    <string name="today_goals_send_later">Metas salvas. Eles vão para a pulseira quando ela se conectar.</string>
+    <string name="today_goals_send_later">Metas salvas. Elas serão enviadas à pulseira quando ela se conectar.</string>
     <plurals name="today_hr_every">
         <item quantity="one">A cada %d min</item>
         <item quantity="other">Cada %d min</item>

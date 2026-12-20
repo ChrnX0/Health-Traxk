@@ -191,7 +191,7 @@
     <string name="traxk_sleep_oxygen_series">Oxigenação do sangue (%)</string>
     <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
     <string name="traxk_sleep_hrv_source">RMSSD calculado a partir dos intervalos do pulso da Band em janelas de cinco minutos com dados suficientes.</string>
-    <string name="traxk_sleep_no_series">Este registro de sono não tem amostras de frequência cardíaca ou SpO₂ com horário.</string>
+    <string name="traxk_sleep_no_series">Não há amostras de frequência cardíaca ou SpO₂ com horário disponíveis para esta noite.</string>
     <string name="traxk_sleep_sample_range">%1$d leituras · %2$d–%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s · %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
@@ -290,7 +290,7 @@
     <string name="tab_today">Hoje</string>
     <string name="tab_trends">Histórico</string>
     <string name="tab_workouts">Treinos</string>
-    <string name="hc_privacy_body">O Health-Traxk salva passos, distância, calorias, frequência cardíaca, oxigênio no sangue, sono, treinos e rotas da sua Xiaomi Smart Band neste celular. Também pode calcular a variabilidade cardíaca noturna. Com a sua permissão e a Conexão Saúde ativada, o app compartilha os registros autorizados.\n\nCom uma permissão separada, o app lê o peso mais recente da Conexão Saúde e mostra a origem. Esse peso não é reenviado. Os dados de saúde não são enviados a servidores pelo app. Você pode revogar o acesso na Conexão Saúde e apagar o histórico local nas configurações do app.</string>
+    <string name="hc_privacy_body">O Health-Traxk salva passos, distância, calorias, frequência cardíaca, oxigênio no sangue, sono, treinos e rotas da sua Xiaomi Smart Band neste celular. Também pode calcular a variabilidade cardíaca noturna. Com a sua permissão e a Conexão Saúde ativada, o app compartilha os registros autorizados.\n\nCom permissões separadas, o app pode ler peso e pressão arterial recentes da Conexão Saúde e mostrar suas origens, sem reenviar essas medições. O backup no Drive e as consultas a serviços de IA são opcionais e enviam dados somente quando você os configura ou solicita. Você pode revogar o acesso na Conexão Saúde e apagar o histórico local nas configurações do app.</string>
     <string name="traxk_hc_syncing">Conexão Saúde em sincronização</string>
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>

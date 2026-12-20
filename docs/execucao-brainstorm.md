@@ -93,7 +93,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 087 · Diagnóstico revisável | Parcial | O histórico de Bluetooth usa fases e tempos. Falta escolha de campos no relatório exportável. |
 | 088 · Apagamento seletivo | Pendente | Definir remoção de dados brutos, derivados e associações de exportação por período. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
-| 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização. Faltam testes de compreensão e revisão de superfícies adicionais. |
+| 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
 | 091 · Recursos por variante | Parcial | Ajustes verificam capacidades anunciadas. Falta comparar a compatibilidade real das variantes. |
 | 092 · Perfis de sensores | Pendente | Agrupar ajustes confirmados por variante e oferecer restauração dos valores anteriores. |
 | 093 · Saúde da pulseira | Parcial | A aba Pulseira tem versão e bateria. O diagnóstico de sincronização está no painel de conexão. |
