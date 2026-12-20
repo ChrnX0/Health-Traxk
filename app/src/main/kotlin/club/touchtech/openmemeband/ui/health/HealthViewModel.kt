@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
+import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import java.time.LocalDate
@@ -300,8 +301,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val phoneGpsEnabled: Boolean get() = hub.gps.enabled
 
     private fun load(date: LocalDate): DayData {
-        val start = date.atStartOfDay(zone).toEpochSecond()
-        val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        val (start, end) = LocalDayWindow.bounds(date, zone)
         val minutes = store.minutes(start, end)
         // The band dates its summary at local midnight in its own zone; allow some slack.
         val summary = store.summary(start - 3 * 3600, start + 3 * 3600)
@@ -330,7 +330,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val hrs = heartReadings.map { it.second to it.value }
         val stress = stressReadings.map { it.second to it.value }
         val spo2 = oxygenReadings.map { it.second to it.value }
-        val dayStarts = (6 downTo 0).map { date.minusDays(it.toLong()).atStartOfDay(zone).toEpochSecond() }
+        val dayWindows = (6 downTo 0).map { LocalDayWindow.bounds(date.minusDays(it.toLong()), zone) }
         fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()
         val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
@@ -357,7 +357,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             stress = stress,
             spo2 = spo2,
             manual = manual,
-            week = store.dailySteps(dayStarts),
+            week = store.dailySteps(dayWindows),
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,
