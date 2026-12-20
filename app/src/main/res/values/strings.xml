@@ -33,6 +33,9 @@
     <string name="traxk_sleep_zone_recorded">Saved offset (%1$s)</string>
     <string name="traxk_sleep_zone_phone">Phone time zone</string>
     <string name="traxk_sleep_zone_import_note">If the import did not specify an offset, the phone time zone at import was used.</string>
+    <string name="traxk_sleep_oxygen_night_average">Recorded overnight average: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_average">Average of this day’s readings during sleep: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_below">In this day’s portion of sleep, %1$d of %2$d readings were below %3$d%%.</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

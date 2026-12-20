@@ -189,6 +189,9 @@
     <string name="traxk_sleep_zone_recorded">Fuso salvo (%1$s)</string>
     <string name="traxk_sleep_zone_phone">Fuso do celular</string>
     <string name="traxk_sleep_zone_import_note">Se a importação não informou o fuso, foi usado o fuso do celular no momento da importação.</string>
+    <string name="traxk_sleep_oxygen_night_average">Média noturna registrada: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_average">Média das leituras do dia durante o sono: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_below">No trecho do sono neste dia, %1$d de %2$d leituras ficaram abaixo de %3$d%%.</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>

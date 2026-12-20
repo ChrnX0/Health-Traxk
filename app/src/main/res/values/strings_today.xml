@@ -173,7 +173,6 @@
     <string name="today_asleep_range">Asleep %1$s–%2$s</string>
     <string name="today_below_percent">Below %1$d%%</string>
     <string name="today_during_sleep">During sleep</string>
-    <string name="today_during_sleep_sub">Average %1$d%% · %2$d min below %3$d%%</string>
     <string name="today_spo2_spot">SpO₂ check on the band</string>
     <string name="today_spo2_settings">Blood oxygen measuring</string>
     <string name="today_kcal_left">%1$s left to hit your goal</string>

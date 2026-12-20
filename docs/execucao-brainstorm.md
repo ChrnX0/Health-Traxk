@@ -82,7 +82,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 076 · Recursos em PT-BR | Em código | Os recursos cobrem PT-BR, incluindo nomes dos esportes. A linguagem e o layout precisam de revisão em aparelho para todas as telas. |
 | 077 · Gráficos acessíveis | Parcial | Há semântica e leitura de valores nos gráficos. Faltam tabelas alternativas e validação integral com TalkBack. |
 | 078 · Contraste e movimento | Parcial | Temas claro e escuro estão disponíveis. Faltam ajustes independentes e testes dos estados de baixa visão e movimento reduzido. |
-| 079 · Detalhe explicável | Parcial | Os fluxos de sono e principais sinais mostram origem e lacunas. A cobertura ainda varia por tela. |
+| 079 · Detalhe explicável | Parcial | Sono e sinais principais mostram origem e lacunas. A tela de SpO₂ diferencia média noturna da média da parte do dia e mostra contagem de leituras abaixo do limite, sem estimar minutos sem amostragem. A cobertura ainda varia por tela. |
 | 080 · Widgets | Pendente | Adicionar widgets opcionais com ocultação das medições em superfícies públicas do Android. |
 | 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
 | 082 · Histórico de permissões | Pendente | Registrar mudanças observadas nas permissões e expor atalhos de revisão. |
