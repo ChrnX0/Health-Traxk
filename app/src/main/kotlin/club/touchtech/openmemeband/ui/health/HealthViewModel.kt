@@ -105,7 +105,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     val nights: StateFlow<List<SleepNight>?> = store.changes.map {
         val now = System.currentTimeMillis() / 1000
-        store.sleeps(now - 30 * 86_400L, now + 86_400).map {
+        // The report groups by each session's saved offset. Read a margin around 30 local dates
+        // so a night near the boundary is not lost after travel or a large offset change.
+        store.sleeps(now - 33 * 86_400L, now + 2 * 86_400L).map {
             SleepNight(it, store.stages(it.start), if (it.nap) null else store.hrvFor(it.start, it.end))
         }
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
