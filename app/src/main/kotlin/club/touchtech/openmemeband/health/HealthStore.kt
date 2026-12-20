@@ -832,8 +832,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     /** Daily step totals for the last days, from per-minute data (falls back to summaries). */
-    fun dailySteps(dayStarts: List<Long>): List<Int?> = dayStarts.map { start ->
-        val end = start + 86_400
+    fun dailySteps(dayWindows: List<Pair<Long, Long>>): List<Int?> = dayWindows.map { (start, end) ->
         val fromMinutes = readableDatabase.rawQuery(
             "SELECT SUM(steps), COUNT(steps) FROM minutes WHERE ts >= ? AND ts < ?",
             arrayOf(start.toString(), end.toString()),
