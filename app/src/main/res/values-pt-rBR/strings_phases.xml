@@ -89,4 +89,21 @@
     <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite (%2$d lacuna(s)).</string>
     <string name="traxk_morning_rest_high">A FC em repouso (%1$d bpm) está acima da sua média recente (%2$d bpm).</string>
     <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa habitual (%2$d–%3$d ms).</string>
+
+    <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
+    <string name="traxk_stage_hr_title">Frequência cardíaca por estágio</string>
+    <string name="traxk_stage_hr_row">%1$s · %2$d bpm (%3$d amostras)</string>
+    <string name="traxk_stage_hr_note">Mediana das amostras de FC com horário sobrepostas a cada estágio.</string>
+    <string name="traxk_stage_deep">Profundo</string>
+    <string name="traxk_stage_light">Leve</string>
+    <string name="traxk_stage_rem">REM</string>
+    <string name="traxk_stage_awake">Acordado</string>
+    <string name="traxk_stage_sleeping">Dormindo</string>
+
+    <string name="traxk_reg_title">Dias úteis × fim de semana</string>
+    <string name="traxk_reg_row">%1$s: %2$s → %3$s (%4$d noites)</string>
+    <string name="traxk_reg_weekdays">Dias úteis</string>
+    <string name="traxk_reg_weekends">Fim de semana</string>
+    <string name="traxk_reg_shift">Deslocamento do ponto médio entre dias úteis e fim de semana: %1$s</string>
+    <string name="traxk_reg_need_more">São necessárias ao menos 3 noites úteis e 3 de fim de semana para comparar os horários.</string>
 </resources>
