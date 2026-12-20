@@ -29,6 +29,10 @@
     <string name="traxk_sleep_complete_stages">Averages use %1$d nights with all stages recorded.</string>
     <string name="traxk_sleep_missing_dates">Days without a local sleep record</string>
     <string name="traxk_sleep_missing_dates_note">The band may not have been worn, may not have detected sleep, or may not have synced yet.</string>
+    <string name="traxk_sleep_time_zone">Timeline times</string>
+    <string name="traxk_sleep_zone_recorded">Saved offset (%1$s)</string>
+    <string name="traxk_sleep_zone_phone">Phone time zone</string>
+    <string name="traxk_sleep_zone_import_note">If the import did not specify an offset, the phone time zone at import was used.</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>

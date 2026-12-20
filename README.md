@@ -12,6 +12,8 @@ Em **Hoje → Sono**, o app compara a duração e o horário de início com as n
 
 Na linha do tempo, os estágios e as amostras com horário usam o mesmo eixo. Quando estão em arquivos diferentes da Band, o app procura as leituras no período da sessão e identifica a origem de cada série. Para cada métrica, seleciona o arquivo com maior cobertura, sem juntar arquivos sobrepostos. A tela mostra lacunas e informa quando não há leituras; as janelas de VFC aparecem quando há intervalos do pulso suficientes. Sessões importadas do Mi Fitness continuam identificadas como importação.
 
+Na linha do tempo, escolha entre o fuso salvo com a sessão e o fuso atual do celular. Se uma importação não informar o fuso, o app usa o do celular no momento da importação. O PDF continua usando o fuso salvo.
+
 Use a comparação por período para consultar até quatro janelas anteriores e exportar um PDF da noite, da semana ou do mês selecionado. No diário, use etiquetas para registrar hábitos e marque noites atípicas para excluí-las das comparações e da referência de sono.
 
 Em **Como você se sentiu ao acordar?**, registre a disposição naquela manhã e avalie separadamente a qualidade da noite. O app compara a duração mediana de noites anteriores marcadas com cansaço e com disposição quando houver ao menos três noites válidas em cada grupo. Para receber uma notificação depois que o sono sincronizar, ative **Resumo matinal do sono** em **Configurações → Acompanhamento do sono** e escolha os dias desejados. Quando houver dados suficientes, o resumo inclui cobertura de estágios e mediana anterior; os valores permanecem ocultos na versão pública da notificação.

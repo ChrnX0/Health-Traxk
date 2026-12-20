@@ -185,6 +185,10 @@
     <string name="traxk_sleep_complete_stages">Médias calculadas em %1$d noites com todos os estágios registrados.</string>
     <string name="traxk_sleep_missing_dates">Dias sem registro local de sono</string>
     <string name="traxk_sleep_missing_dates_note">A pulseira pode não ter sido usada, não ter detectado o sono ou ainda não ter sincronizado esses dados.</string>
+    <string name="traxk_sleep_time_zone">Horários da linha do tempo</string>
+    <string name="traxk_sleep_zone_recorded">Fuso salvo (%1$s)</string>
+    <string name="traxk_sleep_zone_phone">Fuso do celular</string>
+    <string name="traxk_sleep_zone_import_note">Se a importação não informou o fuso, foi usado o fuso do celular no momento da importação.</string>
     <string name="traxk_sleep_source_import">Origem: importação do Mi Fitness.</string>
     <string name="traxk_sleep_stage_gaps">Trechos em branco indicam períodos sem dados de estágio.</string>
     <string name="traxk_sleep_stage_missing">Sem dados de estágio</string>

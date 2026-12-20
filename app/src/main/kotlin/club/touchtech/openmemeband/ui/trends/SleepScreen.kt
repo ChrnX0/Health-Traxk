@@ -805,7 +805,9 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
         else -> looks.getValue(stage).color
     }
     val s = n.session
-    val zone = if (s.tz in -18 * 3600..18 * 3600) ZoneOffset.ofTotalSeconds(s.tz) else ZoneId.systemDefault()
+    var usePhoneZone by rememberSaveable(s.start) { mutableStateOf(false) }
+    val recordedZone = s.tz.takeIf { it in -18 * 3600..18 * 3600 }?.let(ZoneOffset::ofTotalSeconds)
+    val zone = if (usePhoneZone) ZoneId.systemDefault() else recordedZone ?: ZoneId.systemDefault()
     val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(zone)
     fun at(time: Long) = ((time - s.start).toFloat() / (s.end - s.start)).coerceIn(0f, 1f)
     Column(
@@ -818,6 +820,18 @@ private fun StageTimeline(n: SleepNight, readings: SleepReadings?, hrvReadings: 
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
+        if (recordedZone != null) {
+            val offsetLabel = if (recordedZone == ZoneOffset.UTC) "UTC" else "UTC${recordedZone.id}"
+            Text(stringResource(R.string.traxk_sleep_time_zone), style = Omb.text.rowSub, color = c.textSecondary)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !usePhoneZone, onClick = { usePhoneZone = false },
+                    label = { Text(stringResource(R.string.traxk_sleep_zone_recorded, offsetLabel)) })
+                FilterChip(selected = usePhoneZone, onClick = { usePhoneZone = true },
+                    label = { Text(stringResource(R.string.traxk_sleep_zone_phone)) })
+            }
+            if (s.imported) Text(stringResource(R.string.traxk_sleep_zone_import_note),
+                style = Omb.text.rowSub, color = c.textSecondary)
+        }
         if (s.end <= s.start) return@Column
         if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)

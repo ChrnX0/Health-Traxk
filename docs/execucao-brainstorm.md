@@ -18,7 +18,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
 | 013 · Indicadores de qualidade | Parcial | Lacunas e frações de cobertura estão visíveis; frequência cardíaca, estresse e SpO₂ destacam horas com uma única leitura. Faltam indicadores equivalentes nas outras séries. |
 | 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
-| 015 · Fuso do registro | Parcial | A linha do tempo e o PDF usam o fuso registrado. Falta a alternância para o fuso vigente no celular. |
+| 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. Falta validar o fluxo em viagens e no aparelho. |
 | 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário; no sono, origem e intervalo aparecem junto à cobertura. A apresentação ainda precisa ser padronizada nas outras métricas. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
