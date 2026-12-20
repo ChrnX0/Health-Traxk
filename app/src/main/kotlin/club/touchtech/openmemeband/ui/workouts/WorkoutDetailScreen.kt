@@ -20,11 +20,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -33,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -45,8 +49,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
+import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -97,8 +103,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         item(key = "training") { TrainingCard(w) }
         item(key = "stats") { MoreStats(w) }
         if (extras != null) item(key = "export") {
-            ExportCard(w, hasRoute = route.size > 1, saved = extras.savedToHealthConnect) { start, format, trim ->
-                health.shareRoute(start, format, if (trim) 250.0 else 0.0)
+            ExportCard(w, route = route, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+                health.shareRoute(workoutStart, format, trimMeters, zones)
             }
         }
     }
@@ -363,13 +369,29 @@ private fun MoreStats(w: HealthStore.Workout) {
 @Composable
 private fun ExportCard(
     w: HealthStore.Workout,
-    hasRoute: Boolean,
+    route: List<HealthStore.Point>,
     saved: Boolean,
-    onShare: (Long, RouteExport.Format, Boolean) -> Unit,
+    onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
 ) {
     val c = Omb.colors
+    val context = LocalContext.current
     val shape = RoundedCornerShape(24.dp)
-    var hideEndpoints by remember(w.start) { mutableStateOf(false) }
+    val hasRoute = route.size > 1
+    val privacyVersion by RoutePrivacyStore.changes.collectAsStateWithLifecycle()
+    val config = remember(privacyVersion) { RoutePrivacyStore.load(context) }
+    var trimMeters by remember(w.start, config.defaultTrimMeters) { mutableDoubleStateOf(config.defaultTrimMeters) }
+    var applyZones by remember(w.start) { mutableStateOf(true) }
+    val activeZones = if (hasRoute && applyZones) {
+        config.zones.map { RoutePrivacy.Zone(it.lat, it.lon, it.radiusMeters) }
+    } else {
+        emptyList()
+    }
+    val radiusOptions = listOf(
+        0.0 to stringResource(R.string.traxk_route_privacy_off),
+        250.0 to stringResource(R.string.traxk_route_privacy_250),
+        500.0 to stringResource(R.string.traxk_route_privacy_500),
+        1000.0 to stringResource(R.string.traxk_route_privacy_1000),
+    )
     Column(
         Modifier.fillMaxWidth().clip(shape).border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.3f)), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -381,12 +403,62 @@ private fun ExportCard(
             }
         }
         if (hasRoute) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.traxk_route_privacy_toggle), style = Omb.text.rowSub, color = c.text)
-                    Text(stringResource(R.string.traxk_route_privacy_note), style = Omb.text.meta, color = c.textSecondary)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.traxk_route_privacy_title), style = Omb.text.rowSub, color = c.text)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    radiusOptions.forEach { (meters, label) ->
+                        FilterChip(
+                            selected = trimMeters == meters,
+                            onClick = {
+                                trimMeters = meters
+                                RoutePrivacyStore.setDefaultTrimMeters(context, meters)
+                            },
+                            label = { Text(label) },
+                        )
+                    }
                 }
-                Switch(checked = hideEndpoints, onCheckedChange = { hideEndpoints = it })
+                if (config.zones.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.traxk_route_zones_apply, config.zones.size),
+                            Modifier.weight(1f),
+                            style = Omb.text.rowSub,
+                            color = c.text,
+                        )
+                        Switch(checked = applyZones, onCheckedChange = { applyZones = it })
+                    }
+                    config.zones.forEach { zone ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(R.string.traxk_route_zone_item, zone.label, zone.radiusMeters.toInt()),
+                                Modifier.weight(1f),
+                                style = Omb.text.meta,
+                                color = c.textSecondary,
+                            )
+                            TextButton(onClick = { RoutePrivacyStore.removeZone(context, zone.id) }) {
+                                Text(stringResource(R.string.traxk_route_zone_remove))
+                            }
+                        }
+                    }
+                }
+                val startLabel = stringResource(R.string.traxk_route_zone_start_label)
+                val endLabel = stringResource(R.string.traxk_route_zone_end_label)
+                val newRadius = trimMeters.takeIf { it > 0.0 } ?: 300.0
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = {
+                        val first = route.first()
+                        RoutePrivacyStore.addZone(context, startLabel, first.lat, first.lon, newRadius)
+                    }) {
+                        Text(stringResource(R.string.traxk_route_zone_add_start))
+                    }
+                    TextButton(onClick = {
+                        val last = route.last()
+                        RoutePrivacyStore.addZone(context, endLabel, last.lat, last.lon, newRadius)
+                    }) {
+                        Text(stringResource(R.string.traxk_route_zone_add_end))
+                    }
+                }
+                Text(stringResource(R.string.traxk_route_privacy_note), style = Omb.text.meta, color = c.textSecondary)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -394,7 +466,7 @@ private fun ExportCard(
                 w.start,
                 hasRoute,
                 c.primary,
-                { start, format -> onShare(start, format, hideEndpoints) },
+                { start, format -> onShare(start, format, trimMeters, activeZones) },
                 horizontalPadding = 14.dp,
             )
         }

@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +46,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
+                scope.launch(Dispatchers.IO) { runCatching { MorningNotification.maybeNotifyLatestNight(context, store) } }
             }
         }
         syncer.start()

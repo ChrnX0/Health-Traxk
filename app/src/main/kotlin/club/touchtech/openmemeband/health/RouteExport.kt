@@ -24,22 +24,36 @@ object RouteExport {
         FIT("fit", "application/vnd.ant.fit"),
     }
 
+    internal fun applyPrivacy(
+        rawRoute: List<HealthStore.Point>,
+        trimEndpointsMeters: Double,
+        zones: List<RoutePrivacy.Zone>,
+    ): List<HealthStore.Point> {
+        val trimmed = if (trimEndpointsMeters > 0.0) {
+            RoutePrivacy.maskEndpoints(rawRoute, trimEndpointsMeters, lat = { it.lat }, lon = { it.lon })
+        } else {
+            rawRoute
+        }
+        return if (zones.isNotEmpty()) {
+            RoutePrivacy.maskZones(trimmed, zones, lat = { it.lat }, lon = { it.lon })
+        } else {
+            trimmed
+        }
+    }
+
     suspend fun share(
         context: Context,
         store: HealthStore,
         workoutStart: Long,
         format: Format,
         trimEndpointsMeters: Double = 0.0,
+        zones: List<RoutePrivacy.Zone> = emptyList(),
     ) {
         val file = withContext(Dispatchers.IO) {
             val w = store.workout(workoutStart) ?: return@withContext null
             // Indoor and strength workouts never carry a route, even if points were recorded.
             val rawRoute = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
-            val route = if (trimEndpointsMeters > 0.0) {
-                RoutePrivacy.maskEndpoints(rawRoute, trimEndpointsMeters, lat = { it.lat }, lon = { it.lon })
-            } else {
-                rawRoute
-            }
+            val route = applyPrivacy(rawRoute, trimEndpointsMeters, zones)
             val samples = store.samples(w.start)
             val bytes = when (format) {
                 Format.GPX -> gpx(w, route, samples).toByteArray()

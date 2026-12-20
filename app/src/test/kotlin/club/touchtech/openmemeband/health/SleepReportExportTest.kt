@@ -44,4 +44,21 @@ class SleepReportExportTest {
         assertEquals(5400L, stages.getJSONObject(1).getLong("start_offset_seconds"))
         assertEquals(10800L, stages.getJSONObject(1).getLong("end_offset_seconds"))
     }
+
+    @Test
+    fun `stripMetadata removes source fields and keeps measurements`() {
+        val raw = JSONObject()
+            .put("schema", "health-traxk/sleep/v1")
+            .put("source", "band_sync")
+            .put("band_file_subtype", 3)
+            .put("score_source", "health_traxk_estimate")
+            .put("deep_minutes", 90)
+            .toString()
+
+        val stripped = JSONObject(SleepReportExport.stripMetadata(raw))
+        assertFalse(stripped.has("source"))
+        assertFalse(stripped.has("band_file_subtype"))
+        assertFalse(stripped.has("score_source"))
+        assertEquals(90, stripped.getInt("deep_minutes"))
+    }
 }

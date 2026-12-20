@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -197,36 +199,53 @@ internal fun DriveBackupPage() {
 
 @Composable
 private fun DrivePasswordSheet(action: PasswordAction, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var password by remember { mutableStateOf("") }
-    var repeated by remember { mutableStateOf("") }
+    val password = remember { TextFieldState() }
+    val repeated = remember { TextFieldState() }
     val creating = action == PasswordAction.ENABLE
-    val valid = if (creating) password.trim().length >= DriveBackup.MIN_PASSWORD && repeated == password else password.isNotEmpty()
-    OmbSheet(onDismiss = onDismiss) {
+    val pwText = password.text.toString()
+    val repText = repeated.text.toString()
+    val valid = if (creating) {
+        pwText.length <= 256 && pwText.trim().length >= DriveBackup.MIN_PASSWORD && repText == pwText
+    } else {
+        pwText.isNotEmpty() && pwText.length <= 256
+    }
+    val dismiss = {
+        password.clearText()
+        repeated.clearText()
+        onDismiss()
+    }
+    OmbSheet(onDismiss = dismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_restore),
                 style = Omb.text.sheetTitle, color = Omb.colors.text,
             )
             if (creating) BodyNote(stringResource(R.string.traxk_drive_password_help, DriveBackup.MIN_PASSWORD))
-            PasswordField(password, { password = it }, stringResource(R.string.traxk_drive_password))
-            if (creating) PasswordField(repeated, { repeated = it }, stringResource(R.string.traxk_drive_password_repeat))
+            PasswordField(password, stringResource(R.string.traxk_drive_password))
+            if (creating) PasswordField(repeated, stringResource(R.string.traxk_drive_password_repeat))
             PillButton(
                 stringResource(if (creating) R.string.traxk_drive_turn_on else R.string.traxk_drive_check_copy),
-                { onConfirm(password) }, Modifier.fillMaxWidth(), enabled = valid, large = true,
+                {
+                    val chosen = password.text.toString()
+                    password.clearText()
+                    repeated.clearText()
+                    onConfirm(chosen)
+                },
+                Modifier.fillMaxWidth(),
+                enabled = valid,
+                large = true,
             )
         }
     }
 }
 
 @Composable
-private fun PasswordField(value: String, onChange: (String) -> Unit, label: String) {
-    OutlinedTextField(
-        value,
-        { if (it.length <= 256) onChange(it) },
+private fun PasswordField(state: TextFieldState, label: String) {
+    OutlinedSecureTextField(
+        state = state,
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth(),
-        visualTransformation = PasswordVisualTransformation(),
+        textObfuscationMode = TextObfuscationMode.Hidden,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-        singleLine = true,
     )
 }
