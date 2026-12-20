@@ -37,4 +37,14 @@ class RestingMeasurementTest {
         val samples = listOf(RestingMeasurement.Sample(1, Int.MAX_VALUE - 2), RestingMeasurement.Sample(2, Int.MAX_VALUE))
         assertEquals(Int.MAX_VALUE - 1, RestingMeasurement.summarize(0, 10, samples)?.medianBpm)
     }
+
+    @Test
+    fun `equal received values in different seconds remain observable`() {
+        val result = RestingMeasurement.summarize(0, 10, listOf(
+            RestingMeasurement.Sample(1, 70), RestingMeasurement.Sample(2, 70),
+        ))!!
+        assertEquals(2, result.samples)
+        assertEquals(70, result.medianBpm)
+        assertEquals(1L, result.observedSeconds)
+    }
 }

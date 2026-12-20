@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -37,14 +36,12 @@ import java.util.Date
 internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val live by health.live.collectAsStateWithLifecycle()
     val prefs = remember { context.getSharedPreferences("resting_session", Context.MODE_PRIVATE) }
     var posture by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(false) }
     var startedWall by remember { mutableLongStateOf(0L) }
     var startedElapsed by remember { mutableLongStateOf(0L) }
     var seconds by remember { mutableIntStateOf(0) }
-    var lastHeart by remember { mutableStateOf<Int?>(null) }
     val samples = remember { mutableStateListOf<RestingMeasurement.Sample>() }
     var savedAt by remember { mutableLongStateOf(prefs.getLong("started", 0L)) }
 
@@ -54,12 +51,14 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
             if (seconds >= 60) running = false else delay(250)
         }
     }
-    LaunchedEffect(live?.heartRate, running, connected) {
-        val bpm = live?.heartRate
-        if (running && connected && bpm != null && bpm != lastHeart) {
+    LaunchedEffect(running, connected) {
+        if (running && connected) health.liveUpdates.collect { packet ->
+            val bpm = packet.heartRate
             val elapsed = (SystemClock.elapsedRealtime() - startedElapsed) / 1000
-            if (elapsed in 0 until 60) samples.add(RestingMeasurement.Sample(startedWall / 1000 + elapsed, bpm))
-            lastHeart = bpm
+            val timestamp = startedWall / 1000 + elapsed
+            if (bpm != null && elapsed in 0 until 60 && samples.lastOrNull()?.epochSeconds != timestamp) {
+                samples.add(RestingMeasurement.Sample(timestamp, bpm))
+            }
         }
     }
 
@@ -81,7 +80,6 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         if (!running && seconds == 0) {
             TextButton(enabled = connected, onClick = {
                 samples.clear()
-                lastHeart = live?.heartRate
                 startedWall = System.currentTimeMillis()
                 startedElapsed = SystemClock.elapsedRealtime()
                 running = true

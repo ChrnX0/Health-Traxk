@@ -11,8 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
@@ -30,9 +32,12 @@ class HealthHub(private val context: Context, private val connection: BandConnec
     val importer = MiFitnessImport(context, store, scope)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)
+    private val _liveUpdates = MutableSharedFlow<RealtimeStats>(extraBufferCapacity = 64)
 
     /** Latest 8/47 update while a screen is watching; null otherwise. */
     val live: StateFlow<RealtimeStats?> = _live.asStateFlow()
+    /** Individual received packets, including equal values; these are not independent sensor samples. */
+    val liveUpdates = _liveUpdates.asSharedFlow()
 
     @Volatile
     private var liveWatchers = 0
@@ -108,6 +113,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
             is Incoming.ActivityFileIds -> syncer.onBand(event)
             is Incoming.Realtime -> if (liveWatchers > 0) {
                 _live.value = event.stats
+                _liveUpdates.tryEmit(event.stats)
             } else {
                 connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
             }

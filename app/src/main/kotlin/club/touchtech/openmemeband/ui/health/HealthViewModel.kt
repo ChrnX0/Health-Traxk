@@ -74,6 +74,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val store = hub.store
     val sync = hub.syncer.status
     val live = hub.live
+    val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
     val gps = hub.gps.state
 

@@ -3,7 +3,7 @@
 ## Fase 9 em desenvolvimento
 
 - **025:** lembrete opcional com verificação periódica e janela de 30 minutos; o Android pode atrasar ou omitir a entrega. A comparação usa noites registradas e não atribui causalidade. No emulador Android 15 foram conferidos permissão, gravação do horário e desativação. Pendente: entrega agendada, fuso e permissões em dispositivo físico.
-- **033:** a sessão não altera os dados brutos. A pulseira não fornece identificador ou horário independente por leitura em tempo real: contam-se apenas mudanças observadas, que podem omitir atualizações iguais. O resumo da última sessão fica fora de `AppBackup.PATHS`. No emulador, o início ficou desabilitado sem pulseira. Pendente: validar leituras com pulseira e interrupções.
+- **033:** a sessão não altera os dados brutos. A pulseira não fornece identificador ou horário independente por leitura em tempo real: o app registra até uma atualização recebida por segundo, inclusive valores iguais, sem presumir que sejam amostras independentes. O resumo da última sessão fica fora de `AppBackup.PATHS`. No emulador, o início ficou desabilitado sem pulseira. Pendente: validar leituras com pulseira e interrupções.
 - **036/107:** PDF criado localmente a partir do texto revisado, com escolha entre 7/30 dias, seções de sono/treinos e noites individuais. Noites omitidas não são lacunas; lacunas não equivalem a zero. O relatório considera até 100 treinos e ainda não permite escolher amostras individuais de sensores. No emulador foram conferidos o estado vazio, a prévia de 7 e 30 dias e o PDF sintético de uma página no seletor de impressão, sem compartilhamento externo. Pendente: validar paginação em várias páginas, acessibilidade e dados reais.
 
 | Área | Achado | Ação e verificação |
