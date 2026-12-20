@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,6 +20,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthReportPdf
@@ -58,11 +65,18 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             Text(stringResource(R.string.phase9_report_intro), color = Omb.colors.textSecondary)
             if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), color = Omb.colors.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(7, 30).forEach { value -> TextButton(onClick = { days = value; excludedNights = emptySet() }) {
+                listOf(7, 30).forEach { value -> TextButton(modifier = Modifier.semantics { selected = days == value }, onClick = { days = value; excludedNights = emptySet() }) {
                     Text((if (days == value) "✓ " else "") + stringResource(R.string.phase9_report_days, value))
                 } }
             }
-            Row { Checkbox(checked = includeSleep, onCheckedChange = { includeSleep = it }); Text(stringResource(R.string.phase9_report_sleep)) }
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = includeSleep, role = Role.Checkbox, onValueChange = { includeSleep = it })
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = includeSleep, onCheckedChange = null)
+                Text(stringResource(R.string.phase9_report_sleep))
+            }
             if (includeSleep && nights != null) {
                 TextButton(onClick = { selectingNights = !selectingNights }) {
                     Text(stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights))
@@ -76,16 +90,26 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                     if (dates.isEmpty()) Text(stringResource(R.string.phase9_report_no_nights), color = Omb.colors.textSecondary)
                     dates.forEach { date ->
-                        Row {
-                            Checkbox(checked = date !in excludedNights, onCheckedChange = { checked ->
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(value = date !in excludedNights, role = Role.Checkbox, onValueChange = { checked ->
                                 excludedNights = if (checked) excludedNights - date else excludedNights + date
-                            })
+                            }).semantics(mergeDescendants = true) {},
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = date !in excludedNights, onCheckedChange = null)
                             Text(format.format(date), color = Omb.colors.text)
                         }
                     }
                 }
             }
-            Row { Checkbox(checked = includeWorkouts, onCheckedChange = { includeWorkouts = it }); Text(stringResource(R.string.phase9_report_workouts)) }
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = includeWorkouts, role = Role.Checkbox, onValueChange = { includeWorkouts = it })
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = includeWorkouts, onCheckedChange = null)
+                Text(stringResource(R.string.phase9_report_workouts))
+            }
             OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) })
             Text(stringResource(R.string.phase9_report_privacy), color = Omb.colors.textSecondary)
             TextButton(enabled = (includeSleep || includeWorkouts) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null), onClick = {

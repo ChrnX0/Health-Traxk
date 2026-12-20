@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
@@ -66,7 +69,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         Text(stringResource(R.string.phase9_rest_posture), style = Omb.text.cardTitle, color = Omb.colors.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(R.string.phase9_rest_sitting, R.string.phase9_rest_lying).forEachIndexed { index, label ->
-                TextButton(enabled = !running && seconds == 0, onClick = { posture = index }) {
+                TextButton(modifier = Modifier.semantics { selected = posture == index }, enabled = !running && seconds == 0, onClick = { posture = index }) {
                     Text((if (posture == index) "✓ " else "") + stringResource(label))
                 }
             }
