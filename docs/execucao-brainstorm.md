@@ -18,7 +18,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
 | 013 · Indicadores de qualidade | Parcial | Lacunas e frações de cobertura estão visíveis; frequência cardíaca, estresse e SpO₂ destacam horas com uma única leitura. Faltam indicadores equivalentes nas outras séries. |
 | 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
-| 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. Falta validar o fluxo em viagens e no aparelho. |
+| 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
 | 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário; no sono, origem e intervalo aparecem junto à cobertura. A apresentação ainda precisa ser padronizada nas outras métricas. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
@@ -76,7 +76,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
 | 071 · Importação de concorrentes | Parcial | A importação é compatível com exportações do Mi Fitness. Faltam os demais formatos aplicáveis. |
 | 072 · Preferências portáveis | Parcial | O backup de formato 3 inclui as agendas de coleta e do resumo matinal; versões 2 e 3 exigem verificação de integridade, com teste da política de versão. Falta testar a restauração no Android e oferecer exportação separada. |
-| 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos; falta revisão da tela no aparelho. |
+| 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
 | 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
 | 075 · Tendências navegáveis | Parcial | Alternância por dia, semana e mês disponível. A janela trimestral ainda falta. |
 | 076 · Recursos em PT-BR | Em código | Os recursos cobrem PT-BR, incluindo nomes dos esportes. A linguagem e o layout precisam de revisão em aparelho para todas as telas. |
