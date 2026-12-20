@@ -86,6 +86,7 @@ Ordem sugerida dentro das ideias restantes de [`docs/brainstorm.md`](brainstorm.
 
 ## 5. Pendências exclusivas do usuário (hardware / credenciais)
 
+- Os APKs publicados recebem um `versionCode` crescente do workflow e mostram o commit curto no nome da versão. Para validar a instalação, confira a versão nas informações do app no Android e compare com a release.
 - Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
 - Validar com a **Xiaomi Smart Band 10** real:
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
