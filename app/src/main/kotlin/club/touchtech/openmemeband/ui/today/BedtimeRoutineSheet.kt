@@ -48,10 +48,10 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
     }
     val comparison = remember(nights) {
         val entries = nights.orEmpty().map { it.session }.filter { !it.nap && it.tz in -64_800..64_800 }
-            .groupBy { sleep -> Instant.ofEpochSecond(sleep.start).atOffset(ZoneOffset.ofTotalSeconds(sleep.tz)).toLocalDate() }
-            .map { (date, sessions) ->
-                val main = sessions.maxBy { it.recordedSleepMinutes?.toLong() ?: ((it.end - it.start) / 60).coerceAtLeast(0) }
-                SleepRoutineComparison.Start(date, SleepTiming.localMinute(main.start, main.tz))
+            .map { sleep ->
+                val date = Instant.ofEpochSecond(sleep.start).atOffset(ZoneOffset.ofTotalSeconds(sleep.tz)).toLocalDate()
+                val duration = sleep.recordedSleepMinutes?.toLong() ?: ((sleep.end - sleep.start) / 60).coerceAtLeast(0)
+                SleepRoutineComparison.Start(date, SleepTiming.localMinute(sleep.start, sleep.tz), duration)
             }
         SleepRoutineComparison.compare(LocalDate.now(), entries)
     }

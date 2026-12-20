@@ -73,7 +73,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         }
         if (!connected) Text(stringResource(R.string.phase9_rest_disconnected), color = Omb.colors.textSecondary)
         Text(stringResource(R.string.phase9_rest_timer, seconds), style = Omb.text.cardTitle, color = Omb.colors.text)
-        val validCount = samples.filter { it.bpm > 10 }.distinctBy { it.epochSeconds }.size
+        val validCount = if (startedWall > 0L) RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples)?.samples ?: 0 else 0
         Text(stringResource(R.string.phase9_rest_updates, validCount), style = Omb.text.body, color = Omb.colors.textSecondary)
         if (!running && seconds == 0) {
             TextButton(enabled = connected, onClick = {

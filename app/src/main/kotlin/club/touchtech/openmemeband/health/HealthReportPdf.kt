@@ -15,7 +15,11 @@ import kotlinx.coroutines.withContext
 internal object HealthReportPdf {
     suspend fun share(context: Context, text: String) {
         val file = withContext(Dispatchers.IO) {
-            val dir = File(context.cacheDir, "shared").apply { mkdirs() }
+            // Other exports clear files directly under shared; keep reports available to the
+            // chosen recipient in their own cache subdirectory while Android grants URI access.
+            val dir = File(context.cacheDir, "shared/health-reports").apply {
+                check(isDirectory || mkdirs()) { "Unable to create report cache directory" }
+            }
             val output = File.createTempFile("health-traxk-report-", ".pdf", dir)
             try {
                 val document = PdfDocument()

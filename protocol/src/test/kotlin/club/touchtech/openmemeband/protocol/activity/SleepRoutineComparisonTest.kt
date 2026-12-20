@@ -17,4 +17,13 @@ class SleepRoutineComparisonTest {
         assertEquals(3, result.earlierNights)
         assertNull(SleepRoutineComparison.compare(today, starts.drop(1)))
     }
+
+    @Test
+    fun `the longest session supplies the start for a duplicated day`() {
+        val today = LocalDate.of(2026, 12, 20)
+        val starts = (1L..3L).map { SleepRoutineComparison.Start(today.minusDays(it), 120, 60) } +
+            (1L..3L).map { SleepRoutineComparison.Start(today.minusDays(it), 60, 420) } +
+            (8L..10L).map { SleepRoutineComparison.Start(today.minusDays(it), 60, 420) }
+        assertEquals(0, SleepRoutineComparison.compare(today, starts)?.differenceMinutes)
+    }
 }

@@ -293,7 +293,7 @@
     <string name="phase9_routine_update">Save reminder time</string>
     <string name="phase9_routine_disable">Turn off reminder</string>
     <string name="phase9_routine_insufficient">At least three recorded nights in each of the previous two weeks are needed to compare sleep starts.</string>
-    <string name="phase9_routine_comparison">Typical sleep start: %1$s (%2$d nights) in the last seven days; %3$s (%4$d nights) in the previous seven days.</string>
+    <string name="phase9_routine_comparison">Typical sleep start: %1$s (%2$d nights) in the last seven complete days; %3$s (%4$d nights) in the seven days before that.</string>
     <string name="phase9_routine_caveat">Recorded start times use each session’s saved offset. Changes do not establish that the reminder caused them.</string>
     <string name="phase9_report_title">Health report PDF</string>
     <string name="phase9_report_intro">Choose a period and sections, then review the exact text before sharing.</string>
@@ -301,7 +301,7 @@
     <string name="phase9_report_sleep">Sleep</string>
     <string name="phase9_report_workouts">Workouts</string>
     <string name="phase9_report_context">Optional context to share</string>
-    <string name="phase9_report_privacy">The PDF is created on this phone and opens the Android share chooser. Recipients may keep copies.</string>
+    <string name="phase9_report_privacy">The PDF is created in the app cache on this phone and opens the Android share chooser. Recipients may keep copies.</string>
     <string name="phase9_report_review">Review report</string>
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
     <string name="phase9_report_limits">Local records may be incomplete. The longest recorded main sleep per wake date is shown; naps are excluded. A gap does not establish its cause. This is not a diagnosis.</string>

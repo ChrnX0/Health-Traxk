@@ -293,7 +293,7 @@
     <string name="phase9_routine_update">Salvar horário do lembrete</string>
     <string name="phase9_routine_disable">Desativar lembrete</string>
     <string name="phase9_routine_insufficient">São necessárias pelo menos três noites registradas em cada uma das duas semanas anteriores para comparar o início do sono.</string>
-    <string name="phase9_routine_comparison">Início habitual do sono: %1$s (%2$d noites) nos últimos sete dias; %3$s (%4$d noites) nos sete dias anteriores.</string>
+    <string name="phase9_routine_comparison">Início habitual do sono: %1$s (%2$d noites) nos últimos sete dias completos; %3$s (%4$d noites) nos sete dias anteriores.</string>
     <string name="phase9_routine_caveat">Os horários registrados usam o fuso salvo em cada sessão. Mudanças não demonstram que o lembrete as causou.</string>
     <string name="phase9_report_title">Relatório de saúde em PDF</string>
     <string name="phase9_report_intro">Escolha o período e as seções e revise o texto antes de compartilhar.</string>
@@ -301,7 +301,7 @@
     <string name="phase9_report_sleep">Sono</string>
     <string name="phase9_report_workouts">Treinos</string>
     <string name="phase9_report_context">Contexto opcional para compartilhar</string>
-    <string name="phase9_report_privacy">O PDF é criado neste celular e abre o compartilhador do Android. Destinatários podem guardar cópias.</string>
+    <string name="phase9_report_privacy">O PDF é criado no cache do aplicativo neste celular e abre o compartilhador do Android. Destinatários podem guardar cópias.</string>
     <string name="phase9_report_review">Revisar relatório</string>
     <string name="phase9_report_range">Período: %1$s a %2$s</string>
     <string name="phase9_report_limits">Os registros locais podem estar incompletos. É exibido o sono principal de maior duração registrada por data de despertar; cochilos ficam de fora. Uma lacuna não revela sua causa. Isto não é diagnóstico.</string>

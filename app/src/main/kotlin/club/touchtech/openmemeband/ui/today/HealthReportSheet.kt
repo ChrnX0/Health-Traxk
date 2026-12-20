@@ -98,21 +98,17 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                         val zone = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else ZoneId.systemDefault()
                         Instant.ofEpochSecond(sleep.end).atZone(zone).toLocalDate() to sleep
                     }
-                    val report = HealthReportPeriod.sleep(today, days, selected.map { (day, sleep) -> HealthReportPeriod.Night(day, sleep.recordedSleepMinutes) }, excludedNights)
-                    val sourceByDay = selected.groupBy({ it.first }, { it.second }).mapValues { (_, sessions) ->
-                        sessions.maxByOrNull { it.recordedSleepMinutes ?: -1 }?.imported == true
-                    }
+                    val report = HealthReportPeriod.sleep(today, days, selected.map { (day, sleep) ->
+                        HealthReportPeriod.Night(day, sleep.recordedSleepMinutes, if (sleep.imported) HealthReportPeriod.Origin.IMPORT else HealthReportPeriod.Origin.BAND)
+                    }, excludedNights)
                     sections += "\n" + resources.getString(R.string.phase9_report_sleep)
                     sections += report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, average / 60, average % 60, report.nightsWithDuration) }
                         ?: resources.getString(R.string.phase9_report_no_average)
-                    val split = report.days.size / 2
-                    val earlier = report.days.take(split).mapNotNull { it.recordedMinutes }
-                    val recent = report.days.drop(split).mapNotNull { it.recordedMinutes }
-                    if (earlier.isNotEmpty() && recent.isNotEmpty()) {
-                        val firstAverage = Math.round(earlier.average()).toInt()
-                        val lastAverage = Math.round(recent.average()).toInt()
-                        sections += resources.getString(R.string.phase9_report_trend, firstAverage / 60, firstAverage % 60, earlier.size,
-                            lastAverage / 60, lastAverage % 60, recent.size)
+                    val earlier = report.earlier
+                    val recent = report.recent
+                    if (earlier != null && recent != null) {
+                        sections += resources.getString(R.string.phase9_report_trend, earlier.minutes / 60, earlier.minutes % 60, earlier.nights,
+                            recent.minutes / 60, recent.minutes % 60, recent.nights)
                     }
                     report.days.forEach { row ->
                         val duration = row.recordedMinutes
@@ -123,20 +119,19 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                             else -> resources.getString(R.string.phase9_report_duration, duration / 60, duration % 60)
                         }
                         val rendered = if (row.hasNight) resources.getString(R.string.phase9_report_with_source, value,
-                            resources.getString(if (sourceByDay[row.day] == true) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
+                            resources.getString(if (row.origin == HealthReportPeriod.Origin.IMPORT) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
                         sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.day), rendered)
                     }
                 }
                 if (includeWorkouts) {
-                    val chosen = workouts.orEmpty().filter { workout ->
+                    val entries = workouts.orEmpty().map { workout ->
                         val zone = if (workout.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(workout.tz) else ZoneId.systemDefault()
                         val date = Instant.ofEpochSecond(workout.start).atZone(zone).toLocalDate()
-                        date >= first && date <= today
+                        HealthReportPeriod.Workout(date, workout.durationS)
                     }
-                    val durations = chosen.mapNotNull { it.durationS?.takeIf { value -> value >= 0 } }
-                    val seconds = durations.sumOf { it.toLong() }
+                    val summary = HealthReportPeriod.workouts(today, days, entries)
                     sections += "\n" + resources.getString(R.string.phase9_report_workouts)
-                    sections += resources.getString(R.string.phase9_report_workout_summary, chosen.size, seconds / 60, durations.size)
+                    sections += resources.getString(R.string.phase9_report_workout_summary, summary.workouts, summary.totalMinutes, summary.withDuration)
                     sections += resources.getString(R.string.phase9_report_workout_limit)
                 }
                 if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())
