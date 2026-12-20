@@ -512,7 +512,7 @@
     <string name="cycle_period_length">Comprimento do período</string>
     <string name="cycle_predictions">Predições</string>
     <string name="cycle_predictions_sub">Mostrar o seu próximo período, janela fértil e ovulação</string>
-    <string name="cycle_privacy_note">Mantido no armazenamento privado deste aplicativo, nunca fez backup, registrou ou exportou. Desligar o rastreamento para de enviar; o que já está na pulseira fica lá até que você mude na pulseira.</string>
+    <string name="cycle_privacy_note">Os registros ficam no armazenamento privado do app e são incluídos nas cópias de backup: o ZIP local não tem senha e o backup opcional no Drive é criptografado. Com o acompanhamento ativado, dados podem ser enviados à pulseira. Desativá-lo interrompe novos envios, mas não apaga os dados já guardados na pulseira.</string>
     <string name="cycle_row_on">No · enviado para o aplicativo Ciclos da pulseira</string>
     <string name="cycle_started">Período iniciado</string>
     <string name="cycle_switch">Acompanhamento do ciclo</string>

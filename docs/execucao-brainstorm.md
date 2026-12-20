@@ -105,7 +105,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 099 · Atualizações compatíveis | Externo | Validar instalação e recuperação autorizadas antes de oferecer gravação ao celular. |
 | 100 · Etiquetas de hábitos | Em código | O diário de sono permite escolher etiquetas de hábitos e cadastrar etiquetas próprias para as noites. |
 | 101 · Lembretes por contexto | Parcial | A tentativa de coleta ao despertar permite escolher dias da semana; a janela que cruza a meia-noite tem teste sintético. O resumo matinal é optativo e ainda não tem seleção própria de dias. |
-| 102 · Ciclo opcional | Parcial | Há rastreador local e controles compatíveis. Faltam importação autorizada e validação na variante. |
+| 102 · Ciclo opcional | Parcial | Há rastreador local e controles compatíveis. A tela informa que os registros entram nos backups e podem ser enviados à Band. Faltam importação autorizada e validação na variante. |
 | 103 · Diário de sintomas | Pendente | Registrar sintoma, intensidade e duração e permitir comparação local com medições. |
 | 104 · Metas sustentáveis | Parcial | Há metas e consistência nas tendências. Falta programar pausas e recalcular a meta do intervalo. |
 | 105 · Respiração guiada | Pendente | Implementar sessões e registrar a avaliação do usuário. |

@@ -189,4 +189,4 @@ How the phone computes the forecast (OpenMemeBand's `CycleForecast`):
 
 ### 3.5 Privacy
 
-Logged periods and settings stay in app storage (`cycle.json`; the app doesn't allow backup). Nothing is sent while the saved profile says male; the stored data is kept. Logs and the diagnostics report carry on/off, counts and status codes only. Health Connect's `MenstruationPeriodRecord` is not read: the app only writes to Health Connect.
+Logged periods and settings are stored in `cycle.json`, which is included in the app's local ZIP and optional encrypted Drive backup. Nothing is sent to the band while the saved profile says male; the stored data is kept. Logs and the diagnostics report carry on/off, counts and status codes only. The app does not currently read or export Health Connect's `MenstruationPeriodRecord`.
