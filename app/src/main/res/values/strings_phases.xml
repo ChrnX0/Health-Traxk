@@ -119,4 +119,10 @@
     <string name="traxk_sleep_cmp_quality">Perceived quality change: %1$s</string>
     <string name="traxk_ai_cost_estimate">Estimated request cost: ~US\$%1$.4f (%2$d input + up to %3$d output tokens)</string>
     <string name="traxk_morning_notif_channel">Morning sleep summary</string>
+    <string name="settings_conn_history_title">Connection history</string>
+    <string name="settings_conn_history_row">Recent connections</string>
+    <string name="settings_conn_history_connected">Connected</string>
+    <string name="settings_conn_history_disconnected">Disconnected</string>
+    <string name="settings_conn_history_empty">No connection events recorded yet.</string>
+    <string name="settings_conn_history_clear_hint">Tap to clear history.</string>
 </resources>

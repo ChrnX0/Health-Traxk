@@ -119,4 +119,10 @@
     <string name="traxk_sleep_cmp_quality">Variação da qualidade percebida: %1$s</string>
     <string name="traxk_ai_cost_estimate">Custo estimado da consulta: ~US\$%1$.4f (%2$d tokens entrada + até %3$d saída)</string>
     <string name="traxk_morning_notif_channel">Resumo matinal do sono</string>
+    <string name="settings_conn_history_title">Histórico de conexão</string>
+    <string name="settings_conn_history_row">Conexões recentes</string>
+    <string name="settings_conn_history_connected">Conectado</string>
+    <string name="settings_conn_history_disconnected">Desconectado</string>
+    <string name="settings_conn_history_empty">Nenhum evento de conexão registrado ainda.</string>
+    <string name="settings_conn_history_clear_hint">Toque para limpar o histórico.</string>
 </resources>
