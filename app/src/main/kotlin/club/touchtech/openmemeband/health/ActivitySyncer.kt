@@ -49,7 +49,6 @@ class ActivitySyncer(
         val done: Int = 0,
         val total: Int = 0,
         val savedFiles: Int = 0,
-        val deferredFiles: Int = 0,
         val lastSyncMillis: Long? = null,
         val lastResult: String? = null,
         val interrupted: Boolean = false,
@@ -59,7 +58,9 @@ class ActivitySyncer(
 
     private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE)
-    private val _batteryAdaptive = MutableStateFlow(prefs.getBoolean(KEY_BATTERY_ADAPTIVE, false))
+    private val _batteryAdaptive = MutableStateFlow(
+        prefs.getBoolean(KEY_BATTERY_ADAPTIVE, BandSyncPlan.reduceOnLowBattery(context)),
+    )
     val batteryAdaptive: StateFlow<Boolean> = _batteryAdaptive.asStateFlow()
     var batteryAdaptiveEnabled: Boolean
         get() = _batteryAdaptive.value
@@ -135,7 +136,7 @@ class ActivitySyncer(
 
     /** Syncs unless one ran within [minGapMillis]. Returns false when nothing was started. */
     @Synchronized
-    fun sync(background: Boolean, minGapMillis: Long = 0L, recentSince: Long? = null): Boolean {
+    fun sync(background: Boolean, minGapMillis: Long = 0L): Boolean {
         val address = connection.readyAddress ?: return false
         if (job?.isCompleted == false) return false
         val now = System.currentTimeMillis()
@@ -143,7 +144,7 @@ class ActivitySyncer(
         lastAuto = now
         job = scope.launch(Dispatchers.IO) {
             recoverSavedFiles.join()
-            if (connection.readyAddress == address) run(background, address, recentSince)
+            if (connection.readyAddress == address) run(background, address)
         }
         return true
     }
@@ -232,9 +233,9 @@ class ActivitySyncer(
         }
     }
 
-    private suspend fun run(background: Boolean, address: String, recentSince: Long?) {
+    private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
-        _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredFiles = 0) }
+        _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
         var stored = 0
         var complete = false
         var batterySavingActive = false
@@ -274,11 +275,8 @@ class ActivitySyncer(
                 defaultOrder = FETCH_ORDER,
             )
             batterySavingActive = decision.active
-            val queue = if (recentSince == null) decision.selected else decision.selected.filter { id ->
-                id in current || id.timestamp >= recentSince ||
-                    id.kind == ActivityKind.SLEEP_STAGES || id.kind == ActivityKind.SLEEP_DETAILS
-            }
-            deferredCount = decision.deferred.size + decision.selected.size - queue.size
+            val queue = decision.selected
+            deferredCount = decision.deferred.size
             if (reusable.isNotEmpty()) LogBook.i("Activity: resuming transfer, ${reusable.size} earlier files already stored")
             if (decision.active) {
                 LogBook.i("Activity: battery-adaptive sync active (${decision.reason}), ${queue.size} prioritized, $deferredCount historical files deferred")
@@ -287,7 +285,6 @@ class ActivitySyncer(
                 it.copy(
                     step = "Fetching",
                     total = queue.size,
-                    deferredFiles = deferredCount,
                     batterySavingActive = batterySavingActive,
                     deferredCount = deferredCount,
                 )

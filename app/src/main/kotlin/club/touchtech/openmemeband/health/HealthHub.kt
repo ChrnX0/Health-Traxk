@@ -166,13 +166,8 @@ class HealthHub(private val context: Context, private val connection: BandConnec
 
     internal fun syncNearWake() = syncAutomatically(minGapMillis = 10 * 60_000L)
 
-    private fun syncAutomatically(minGapMillis: Long = 0L): Boolean {
-        val battery = (connection.state.value as? LinkState.Connected)?.battery
-        val recentOnly = BandSyncPlan.reduceOnLowBattery(context) && battery != null &&
-            battery.charging != true && battery.levelPercent in 0..20
-        val since = if (recentOnly) System.currentTimeMillis() / 1000 - 2 * 86_400L else null
-        return syncer.sync(background = true, minGapMillis = minGapMillis, recentSince = since)
-    }
+    private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
+        syncer.sync(background = true, minGapMillis = minGapMillis)
 
     fun report(): List<String> = syncer.report() + gps.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}")

@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.ui.settings
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SyncIntegrations
@@ -68,17 +69,19 @@ internal fun SyncIntegrationsPage() {
         }
     }
     if (editing) {
-        var url by remember { mutableStateOf("") }
-        var invalid by remember { mutableStateOf(false) }
+        val url = remember { TextFieldState() }
+        var rejectedUrl by remember { mutableStateOf<String?>(null) }
         var saving by remember { mutableStateOf(false) }
+        val currentUrl = url.text.toString()
+        val invalid = currentUrl == rejectedUrl || currentUrl.length > 2048
         OmbSheet(onDismiss = { if (!saving) editing = false }) {
             Text(stringResource(R.string.traxk_integrations_webhook), style = Omb.text.sheetTitle, color = Omb.colors.text)
             BodyNote(stringResource(R.string.traxk_integrations_privacy))
-            OutlinedTextField(
-                value = url, onValueChange = { if (it.length <= 2048) url = it; invalid = false },
-                enabled = !saving, isError = invalid, modifier = Modifier.fillMaxWidth(), singleLine = true,
+            OutlinedSecureTextField(
+                state = url,
+                enabled = !saving, isError = invalid, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                visualTransformation = PasswordVisualTransformation(),
+                textObfuscationMode = TextObfuscationMode.Hidden,
                 label = { Text(stringResource(R.string.traxk_integrations_url)) },
             )
             if (invalid) BodyNote(stringResource(R.string.traxk_integrations_invalid), error = true)
@@ -86,17 +89,17 @@ internal fun SyncIntegrationsPage() {
                 saving = true
                 scope.launch {
                     try {
-                        withContext(Dispatchers.IO) { integrations.setWebhook(url) }
+                        withContext(Dispatchers.IO) { integrations.setWebhook(currentUrl) }
                         editing = false
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (_: Exception) {
-                        invalid = true
+                        rejectedUrl = currentUrl
                     } finally {
                         saving = false
                     }
                 }
-            }, Modifier.fillMaxWidth(), enabled = !saving && url.isNotBlank(), large = true)
+            }, Modifier.fillMaxWidth(), enabled = !saving && !invalid && currentUrl.isNotBlank(), large = true)
         }
     }
 }

@@ -227,12 +227,6 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                     style = Omb.text.rowSub, color = Omb.colors.textSecondary,
                 )
             }
-            if (sync.deferredFiles > 0) {
-                Text(
-                    pluralStringResource(R.plurals.traxk_band_deferred_files, sync.deferredFiles, sync.deferredFiles),
-                    style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                )
-            }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.traxk_sync_queue_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                 val bandQueueText = when {
