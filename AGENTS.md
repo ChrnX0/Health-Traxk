@@ -5,7 +5,7 @@ This file keeps Codex, Antigravity, and human contributors aligned on convention
 
 ## Modules
 
-- `:protocol` — Pure Kotlin/JVM module (`explicitApi()`, JVM toolchain 17). Bluetooth framing, crypto, activity/sleep/workout parsers, pure analytics (`SleepBaseline`, `SleepTiming`, `SleepConfidence`, `MorningSummary`, `HealthExportWindow`), and unit tests (JUnit 6).
+- `:protocol` — Pure Kotlin/JVM module (`explicitApi()`, JVM toolchain 17). Bluetooth framing, crypto, activity/sleep/workout parsers, pure analytics (`SleepBaseline`, `SleepTiming`, `SleepConfidence`, `MorningSummary`, `SleepStageHeartRate`, `SleepRegularity`, `SleepPeriodComparison`, `SleepInterruptions`, `Spo2Histogram`, `RoutineExperiment`, `HeartRateRecovery`, `WorkoutComparison`, `RoutePrivacy`, `AssistantCostEstimate`, `HealthExportWindow`), and unit tests (JUnit 6).
 - `:app` — Android app (Kotlin + Jetpack Compose + Material 3 Expressive, `minSdk = 29`, `compileSdk = 37.1`, `targetSdk = 37`). Local SQLite (`HealthStore`), WorkManager workers (`HealthConnectWorker`, `DriveBackupWorker`), encrypted Google Drive backup (`DriveBackup`), AI sleep assistant (`SleepAssistant`), and UI.
 - `bandapp/` — QuickApp packages for Smart Band 10 (`nav` and `qr`), bundled into the APK by `tools/build-band-apps.sh`.
 
@@ -36,6 +36,7 @@ bash tools/build-band-apps.sh
 
 ## Current Product Context
 
+- **Start here when resuming in Codex:** see `docs/handoff-codex.md` for the full state, backup exclusion list, test conventions, next priorities, and hardware-only checklist.
 - See `docs/brainstorm.md` for the 108-item roadmap.
 - See `docs/compatibilidade.md` for competitor parity targets and hardware validation checklists.
 - See `docs/auditoria.md` for known audit findings and verification status.
