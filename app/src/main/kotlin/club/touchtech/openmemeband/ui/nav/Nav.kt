@@ -20,6 +20,7 @@ enum class SettingsPage {
     CONNECTION,
     DATA_BACKUPS,
     DRIVE_BACKUP,
+    SYNC_INTEGRATIONS,
     UPDATES,
     DEVELOPER,
     HEART_RATE,

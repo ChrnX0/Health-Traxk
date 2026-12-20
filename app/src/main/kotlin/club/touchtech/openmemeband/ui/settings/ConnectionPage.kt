@@ -1,5 +1,28 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.app.TimePickerDialog
+import club.touchtech.openmemeband.health.BandSyncPlan
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
@@ -69,6 +92,8 @@ internal fun ConnectionPage(setup: SetupViewModel = viewModel(), health: HealthV
             row { CompanionRow(setupState.band?.address) }
             row { HideNotificationRow() }
             row { BatteryAdaptiveSyncRow(health) }
+            row { MorningSyncRow() }
+            row { MorningDaysRow() }
         }
 
         settingsSection(R.string.settings_conn_history_title) { row { ConnectionHistoryRow() } }
@@ -196,4 +221,86 @@ private fun HideNotificationRow() {
         iconContent = Omb.colors.onPrimaryContainer,
         onRowClick = open,
     ) { open() }
+}
+
+@Composable
+internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (Int) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    var draft by remember { mutableIntStateOf(days) }
+    var editing by remember { mutableStateOf(false) }
+    SettingsNavRow(
+        title,
+        stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
+        icon = R.drawable.ic_sync,
+    ) { draft = days; editing = true }
+    if (editing) {
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(title) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(hint)
+                    DayOfWeek.values().forEach { day ->
+                        val bit = 1 shl (day.value - 1)
+                        Row(Modifier.fillMaxWidth().toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
+                                draft = if (selected) draft or bit else draft and bit.inv()
+                            }), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = draft and bit != 0, onCheckedChange = null)
+                            Text(day.getDisplayName(TextStyle.FULL_STANDALONE, locale), Modifier.padding(start = 4.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = draft != 0, onClick = {
+                    onSave(draft)
+                    editing = false
+                }) { Text(stringResource(R.string.alarms_save)) }
+            },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.perm_not_now)) } },
+        )
+    }
+}
+
+
+@Composable
+private fun MorningSyncRow() {
+    val context = LocalContext.current
+    var wake by remember(context) { mutableStateOf(BandSyncPlan.wakeAt(context)) }
+    val locale = LocalConfiguration.current.locales[0]
+    val time = wake
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_band_morning_sync),
+        if (time != null) stringResource(
+            R.string.traxk_band_morning_time,
+            time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
+        ) else stringResource(R.string.traxk_band_morning_off),
+        checked = time != null,
+        icon = R.drawable.ic_sync,
+        onRowClick = {
+            val initial = time ?: BandSyncPlan.defaultWake()
+            TimePickerDialog(
+                context, { _, hour, minute ->
+                    val selected = LocalTime.of(hour, minute)
+                    BandSyncPlan.setWakeAt(context, selected)
+                    wake = selected
+                }, initial.hour, initial.minute, android.text.format.DateFormat.is24HourFormat(context),
+            ).show()
+        },
+    ) { enabled ->
+        val selected = if (enabled) BandSyncPlan.defaultWake() else null
+        BandSyncPlan.setWakeAt(context, selected)
+        wake = selected
+    }
+}
+
+@Composable
+private fun MorningDaysRow() {
+    val context = LocalContext.current
+    var days by remember(context) { mutableIntStateOf(BandSyncPlan.wakeDays(context)) }
+    ScheduleDaysRow(
+        title = stringResource(R.string.traxk_band_morning_days),
+        hint = stringResource(R.string.traxk_band_morning_days_hint),
+        days = days,
+    ) { selected -> BandSyncPlan.setWakeDays(context, selected); days = selected }
 }

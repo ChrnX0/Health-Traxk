@@ -136,7 +136,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
 
     fun putRaw(file: ActivityFile) {
         val id = file.id
-        writableDatabase.insertWithOnConflict(
+        val row = writableDatabase.insertWithOnConflict(
             "raw_files",
             null,
             ContentValues().apply {
@@ -153,6 +153,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             },
             SQLiteDatabase.CONFLICT_REPLACE,
         )
+        check(row != -1L) { "Could not save activity file ${id.key()}" }
     }
 
     fun markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx { db ->
@@ -174,6 +175,10 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
+
+    internal fun pendingHealthFileCount(): Int = readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM health_export_pending", null,
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
 
     internal fun pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(
         "SELECT seq, file_time FROM health_export_pending ORDER BY seq",
@@ -968,6 +973,14 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         arrayOf(end.toString(), start.toString()),
     ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
         .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
+
+    /** The source of the same overlapping HRV record selected by [hrvFor]. */
+    fun hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
+        "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
+        arrayOf(end.toString(), start.toString()),
+    ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
+        .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
+        ?.third?.let { ActivityFile.parse(it) }
 
     // --- workouts ---
 

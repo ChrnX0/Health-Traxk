@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -71,12 +73,14 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 
@@ -95,15 +99,18 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val sync by health.sync.collectAsStateWithLifecycle()
     val batteryAdaptive by health.batteryAdaptiveSync.collectAsStateWithLifecycle()
     val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
+    val pendingHealth by health.pendingHealthFiles.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
-    var externalWeight by remember { mutableStateOf<HealthConnectExport.ExternalWeight?>(null) }
-    LaunchedEffect(healthConnectEnabled, healthConnect.lastExportMillis) {
-        externalWeight = try {
-            health.latestExternalWeight()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var external by remember { mutableStateOf(HealthConnectExport.ExternalVitals()) }
+    LaunchedEffect(lifecycle, healthConnectEnabled, healthConnect.lastExportMillis) {
+        if (!lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        external = try {
+            health.latestExternalVitals()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            null
+            HealthConnectExport.ExternalVitals()
         }
     }
     val strip by vm.strip.collectAsStateWithLifecycle()
@@ -118,6 +125,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     var showBedtimeRoutine by rememberSaveable { mutableStateOf(false) }
     var showHealthReport by rememberSaveable { mutableStateOf(false) }
     var showHealthTools by rememberSaveable { mutableStateOf(false) }
+    var editingCards by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
 
@@ -135,6 +143,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 TextButton(onClick = { showHealthTools = true }) { Text(stringResource(R.string.phase9_tools_title)) }
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
+                TextButton(onClick = { editingCards = true }) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
         item(key = "days") {
@@ -156,24 +165,24 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                         when {
                             d == null -> Unit
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm)
+                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder)
                         }
                         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
-                        externalWeight?.takeIf { isToday && healthConnectEnabled }?.let { weight ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(OmbShapes.tile).background(Omb.colors.surfaceContainer)
-                                    .clickable { showSync = true }.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.traxk_weight), style = Omb.text.rowTitle, color = Omb.colors.text)
-                                    Text(
-                                        java.text.DateFormat.getDateInstance().format(java.util.Date.from(weight.time)),
-                                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                                    )
-                                }
-                                Text(stringResource(R.string.traxk_weight_kg, weight.kilograms), style = Omb.text.figureM, color = Omb.colors.text)
+                        if (isToday && healthConnectEnabled) {
+                            external.weight?.let { weight ->
+                                ExternalVitalCard(
+                                    stringResource(R.string.traxk_weight),
+                                    stringResource(R.string.traxk_weight_kg, weight.kilograms),
+                                    weight.time, weight.sourcePackage,
+                                ) { showSync = true }
+                            }
+                            external.pressure?.let { pressure ->
+                                ExternalVitalCard(
+                                    stringResource(R.string.traxk_pressure),
+                                    stringResource(R.string.traxk_pressure_mm_hg, pressure.systolic.roundToInt(), pressure.diastolic.roundToInt()),
+                                    pressure.time, pressure.sourcePackage,
+                                ) { showSync = true }
                             }
                         }
                         SectionTitle(stringResource(R.string.traxk_daily_goals))
@@ -194,6 +203,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         TextButton(onClick = { showHealthTools = false; showRestingSession = true }) { Text(stringResource(R.string.phase9_rest_title)) }
         TextButton(onClick = { showHealthTools = false; showHealthReport = true }) { Text(stringResource(R.string.phase9_report_title)) }
     }
+    if (editingCards) TodayCardsSheet(settings.hiddenTodayCards, settings.todayCardOrder, onSave = { hidden, order ->
+        vm.setTodayCards(hidden, order)
+        editingCards = false
+    }, onDismiss = { editingCards = false })
     if (showSync) {
         val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
             value = health.syncQueueSummary()
@@ -207,6 +220,18 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 sync.lastSyncMillis?.let {
                     Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
+            }
+            if (sync.savedFiles > 0) {
+                Text(
+                    pluralStringResource(R.plurals.traxk_band_saved_files, sync.savedFiles, sync.savedFiles),
+                    style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                )
+            }
+            if (sync.deferredFiles > 0) {
+                Text(
+                    pluralStringResource(R.plurals.traxk_band_deferred_files, sync.deferredFiles, sync.deferredFiles),
+                    style = Omb.text.rowSub, color = Omb.colors.textSecondary,
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.traxk_sync_queue_title), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -249,11 +274,9 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)
                 Text(healthConnectLine(healthConnectEnabled, healthConnect), style = Omb.text.body, color = Omb.colors.textSecondary)
-                externalWeight?.takeIf { healthConnectEnabled }?.let { weight ->
-                    Text(
-                        stringResource(R.string.traxk_weight_origin, weight.sourcePackage),
-                        style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                    )
+                pendingHealth?.takeIf { it > 0 && healthConnectEnabled }?.let {
+                    Text(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it),
+                        style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
                 TextButton(onClick = {
                     showSync = false
@@ -294,6 +317,61 @@ private fun reconnectDiagnosticText(link: LinkState): String = stringResource(
         }
     },
 )
+
+@Composable
+private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (Set<String>, List<String>) -> Unit, onDismiss: () -> Unit) {
+    var draft by remember { mutableStateOf(hidden) }
+    var draftOrder by remember { mutableStateOf(TodayCardOrder.normalize(order)) }
+    val labels = mapOf(
+        "sleep" to R.string.h_sleep,
+        "heart" to R.string.h_heart_rate,
+        "oxygen" to R.string.today_blood_oxygen,
+        "stress" to R.string.h_stress,
+        "activity" to R.string.traxk_activity_overview,
+    )
+    OmbSheet(onDismiss) {
+        Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        Text(stringResource(R.string.traxk_today_customize_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        draftOrder.forEachIndexed { index, id ->
+            val labelText = stringResource(labels.getValue(id))
+            val moveUp = stringResource(R.string.traxk_today_move_up, labelText)
+            val moveDown = stringResource(R.string.traxk_today_move_down, labelText)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(labelText, modifier = Modifier.weight(1f), style = Omb.text.body, color = Omb.colors.text)
+                TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
+                    modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
+                TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
+                    modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓") }
+                Switch(checked = id !in draft, onCheckedChange = { visible ->
+                    draft = if (visible) draft - id else draft + id
+                }, modifier = Modifier.semantics { contentDescription = labelText })
+            }
+        }
+        TextButton(onClick = { onSave(draft, draftOrder) }) { Text(stringResource(R.string.alarms_save)) }
+    }
+}
+
+@Composable
+private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val name = remember(context, source) {
+        runCatching {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(source, 0)).toString()
+        }.getOrDefault(source)
+    }
+    val date = java.text.DateFormat.getDateInstance().format(java.util.Date.from(time))
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer)
+            .clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(title, style = Omb.text.rowTitle, color = c.text)
+        Text(measurement, style = Omb.text.figureM, color = c.text)
+        Text(stringResource(R.string.today_sub, name, date), style = Omb.text.rowSub, color = c.textSecondary)
+    }
+}
 
 @Composable
 private fun TodaySyncCard(

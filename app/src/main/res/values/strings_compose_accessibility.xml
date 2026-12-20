@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Defaults for the Compose accessibility strings overridden in Brazilian Portuguese. -->
+    <string name="close_sheet">Close sheet</string>
+    <string name="m3c_bottom_sheet_dismiss_description">Dismiss bottom sheet</string>
+</resources>

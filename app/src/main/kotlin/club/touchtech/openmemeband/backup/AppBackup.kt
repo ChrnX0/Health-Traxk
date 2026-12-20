@@ -2,16 +2,24 @@ package club.touchtech.openmemeband.backup
 
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.protocol.backup.RestoreFiles
+import club.touchtech.openmemeband.protocol.backup.BackupFormat
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
+import java.security.DigestInputStream
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -37,7 +45,6 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
  * An unconfirmed staging folder is thrown away at the next start.
  */
 object AppBackup {
-    private const val FORMAT = 1
     private const val MANIFEST = "openmemeband-backup.json"
 
     /** Paths under the app's data folder that a backup covers; entries ending in "/" are folders. */
@@ -51,12 +58,15 @@ object AppBackup {
         "files/sleep_adjustments.json",
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",
+        "shared_prefs/band_sync_plan.xml",
         "shared_prefs/band_card.xml",
         "shared_prefs/band_support.xml",
         "shared_prefs/calendar_feed.xml",
         "shared_prefs/health_connect.xml",
         "shared_prefs/phone_gps.xml",
         "shared_prefs/star_nudge.xml",
+        "shared_prefs/sleep_notes.xml",
+        "shared_prefs/sleep_briefing.xml",
     )
 
     /** What's in a backup, from its manifest. */
@@ -105,15 +115,18 @@ object AppBackup {
             val files = PATHS.filterNot { it.startsWith("databases/") }.flatMap { expand(base, it) } +
                 listOf("databases/health.db", "databases/health.db-wal").filter { File(tmp, it).isFile }
             ZipOutputStream(openOutput().buffered()).use { zip ->
-                zip.putNextEntry(ZipEntry(MANIFEST))
-                zip.write(manifest(files.size).toString(2).toByteArray())
-                zip.closeEntry()
+                val checksums = JSONObject()
                 for (path in files) {
                     val source = if (path.startsWith("databases/")) File(tmp, path) else File(base, path)
+                    val digest = MessageDigest.getInstance("SHA-256")
                     zip.putNextEntry(ZipEntry(path))
-                    source.inputStream().use { it.copyTo(zip) }
+                    DigestInputStream(source.inputStream(), digest).use { it.copyTo(zip) }
                     zip.closeEntry()
+                    checksums.put(path, digest.hex())
                 }
+                zip.putNextEntry(ZipEntry(MANIFEST))
+                zip.write(manifest(files.size, checksums).toString(2).toByteArray())
+                zip.closeEntry()
             }
             LogBook.i("Backup written: ${files.size} files")
             return files.size
@@ -123,10 +136,12 @@ object AppBackup {
     }
 
     /** Checks the backup at [uri] and unpacks it to the staging folder; nothing changes until [confirmAndRestart]. */
+    @Synchronized
     fun stageRestore(context: Context, uri: Uri): RestoreResult = readBackup(context) {
         context.contentResolver.openInputStream(uri)
     }
 
+    @Synchronized
     internal fun stageRestoreEncrypted(context: Context, file: File, password: CharArray): RestoreResult {
         ZipFile(file, password).use { zip ->
             val header = zip.fileHeaders.singleOrNull()?.takeIf {
@@ -146,86 +161,119 @@ object AppBackup {
     }
 
     internal fun copyRestoreArchive(input: InputStream, output: OutputStream) {
+        copyBounded(input, output, RESTORE_LIMIT)
+    }
+
+    private fun copyBounded(input: InputStream, output: OutputStream, remaining: Long): Long {
         val buffer = ByteArray(32 * 1024)
         var total = 0L
         while (true) {
             val size = input.read(buffer)
             if (size < 0) break
             total += size
-            if (total > RESTORE_LIMIT) throw IOException("Archive exceeds size limit")
+            if (total > remaining) throw IOException("Archive exceeds size limit")
             output.write(buffer, 0, size)
         }
+        return total
     }
 
     private fun readBackup(context: Context, openInput: () -> InputStream?): RestoreResult {
-        val staging = staging(context).apply {
-            deleteRecursively()
-            mkdirs()
+        val staging = staging(context)
+        if (File(staging, READY).exists() || (staging.exists() && !staging.deleteRecursively()) || !staging.mkdirs()) {
+            return RestoreResult.NotABackup
         }
         var manifest: JSONObject? = null
-        var count = 0
+        val checksums = linkedMapOf<String, String>()
+        var remaining = RESTORE_LIMIT
+        var keep = false
         try {
-            val input = openInput() ?: run {
-                staging.deleteRecursively()
-                return RestoreResult.NotABackup
-            }
+            val input = openInput() ?: return RestoreResult.NotABackup
             ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = entry.name
                     when {
-                        entry.isDirectory -> Unit
-                        name == MANIFEST -> manifest = runCatching { JSONObject(zip.readBytes().toString(Charsets.UTF_8)) }.getOrNull()
+                        name == MANIFEST -> {
+                            if (manifest != null) return RestoreResult.NotABackup
+                            val bytes = ByteArrayOutputStream()
+                            remaining -= copyBounded(zip, bytes, minOf(remaining, MAX_MANIFEST_BYTES))
+                            manifest = JSONObject(bytes.toString(Charsets.UTF_8.name()))
+                        }
                         // Only the known paths, so a crafted file can't write anywhere else.
-                        covered(name) -> {
+                        !entry.isDirectory && covered(name) -> {
+                            if (checksums.size >= MAX_FILES || checksums.containsKey(name)) return RestoreResult.NotABackup
                             val target = File(staging, name)
                             target.parentFile?.mkdirs()
-                            target.outputStream().use { zip.copyTo(it) }
-                            count++
+                            val digest = MessageDigest.getInstance("SHA-256")
+                            remaining -= DigestOutputStream(target.outputStream().buffered(), digest).use {
+                                copyBounded(zip, it, remaining)
+                            }
+                            checksums[name] = digest.hex()
                         }
+                        else -> remaining -= copyBounded(zip, DISCARD, remaining)
                     }
+                    zip.closeEntry()
                 }
             }
+            val m = manifest ?: return RestoreResult.NotABackup
+            val format = m.optInt("format")
+            val dbVersion = m.optInt("databaseVersion")
+            if (m.optString("app") != "OpenMemeBand") return RestoreResult.NotABackup
+            if (format > BackupFormat.CURRENT || dbVersion > HealthStore.SCHEMA_VERSION) return RestoreResult.TooNew
+            if (!BackupFormat.supports(format) || dbVersion < 1 || m.optInt("files") != checksums.size) {
+                return RestoreResult.NotABackup
+            }
+            if (BackupFormat.requiresChecksums(format)) {
+                val expected = m.optJSONObject("sha256") ?: return RestoreResult.NotABackup
+                if (expected.length() != checksums.size || checksums.any { (name, hash) -> expected.optString(name) != hash }) {
+                    return RestoreResult.NotABackup
+                }
+            }
+            if (!verifyHealthDatabase(staging, dbVersion)) return RestoreResult.NotABackup
+            keep = true
+            LogBook.i("Restore staged: ${checksums.size} files")
+            return RestoreResult.Staged(Summary(m.optLong("createdAt"), m.optString("versionName"), checksums.size))
         } catch (e: IOException) {
             LogBook.w("Restore: unreadable file", e)
-            staging.deleteRecursively()
             return RestoreResult.NotABackup
-        }
-        val m = manifest
-        if (m == null || m.optString("app") != "OpenMemeBand" || m.optInt("format") != FORMAT || count == 0) {
-            staging.deleteRecursively()
+        } catch (_: org.json.JSONException) {
             return RestoreResult.NotABackup
+        } finally {
+            if (!keep) staging.deleteRecursively()
         }
-        if (m.optInt("databaseVersion") > HealthStore.SCHEMA_VERSION) {
-            staging.deleteRecursively()
-            return RestoreResult.TooNew
+    }
+
+    private fun verifyHealthDatabase(staging: File, declaredVersion: Int): Boolean {
+        val dbFile = File(staging, "databases/health.db")
+        if (!dbFile.isFile) return false
+        return try {
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                val healthy = db.rawQuery("PRAGMA quick_check", null).use { it.moveToFirst() && it.getString(0) == "ok" && !it.moveToNext() }
+                val tables = db.rawQuery(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('sleep', 'minutes', 'workouts', 'raw_files')", null,
+                ).use { it.moveToFirst() && it.getInt(0) == 4 }
+                healthy && tables && db.version == declaredVersion
+            }
+        } catch (e: SQLiteException) {
+            LogBook.w("Restore: health database failed verification", e)
+            false
+        } finally {
+            File(staging, "databases/health.db-shm").delete()
         }
-        LogBook.i("Restore staged: $count files")
-        return RestoreResult.Staged(Summary(m.optLong("createdAt"), m.optString("versionName"), count))
     }
 
     /** Puts a staged restore in place. Call first thing at startup, before any data is opened. */
     fun applyPending(context: Context) {
-        val staging = staging(context)
-        if (!File(staging, READY).isFile) {
-            if (staging.exists()) staging.deleteRecursively()
-            return
+        val restore = RestoreFiles(
+            context.dataDir, staging(context), File(context.noBackupFilesDir, "restore-rollback"),
+            PATHS + PATHS.filter { it.startsWith("shared_prefs/") }.map { "$it.bak" } +
+                listOf("databases/health.db-shm", "databases/health.db-journal"),
+        )
+        when (restore.applyPending()) {
+            RestoreFiles.Result.INSTALLED -> LogBook.i("Restore applied")
+            RestoreFiles.Result.ROLLED_BACK -> LogBook.w("Restore rolled back; previous files recovered")
+            RestoreFiles.Result.NONE -> Unit
         }
-        val base = context.dataDir
-        // Everything a backup covers is replaced, so data the backup didn't have doesn't linger.
-        for (path in PATHS) File(base, path.trimEnd('/')).deleteRecursively()
-        File(base, "databases/health.db-shm").delete()
-        File(base, "databases/health.db-journal").delete()
-        var moved = 0
-        staging.walkTopDown().filter { it.isFile && it.name != READY }.forEach { file ->
-            val path = file.relativeTo(staging).invariantSeparatorsPath
-            if (!covered(path)) return@forEach
-            val target = File(base, path)
-            target.parentFile?.mkdirs()
-            if (file.renameTo(target) || runCatching { file.copyTo(target, overwrite = true) }.isSuccess) moved++
-        }
-        staging.deleteRecursively()
-        LogBook.i("Restore applied: $moved files")
     }
 
     /** Drops a staged restore the user decided against. */
@@ -246,6 +294,12 @@ object AppBackup {
     private const val READY = ".ready"
     private const val ENCRYPTED_PAYLOAD = "health-traxk-backup.zip"
     private const val RESTORE_LIMIT = 512L * 1024 * 1024
+    private const val MAX_MANIFEST_BYTES = 256L * 1024
+    private const val MAX_FILES = 1_024
+    private val DISCARD = object : OutputStream() {
+        override fun write(value: Int) = Unit
+        override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
+    }
 
     private fun staging(context: Context) = File(context.noBackupFilesDir, "restore")
 
@@ -264,12 +318,15 @@ object AppBackup {
         }
     }
 
-    private fun manifest(files: Int) = JSONObject()
+    private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun manifest(files: Int, checksums: JSONObject) = JSONObject()
         .put("app", "OpenMemeBand")
-        .put("format", FORMAT)
+        .put("format", BackupFormat.CURRENT)
         .put("versionName", BuildConfig.VERSION_NAME)
         .put("versionCode", BuildConfig.VERSION_CODE)
         .put("databaseVersion", HealthStore.SCHEMA_VERSION)
         .put("createdAt", System.currentTimeMillis())
         .put("files", files)
+        .put("sha256", checksums)
 }

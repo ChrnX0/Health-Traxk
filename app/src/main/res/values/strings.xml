@@ -9,6 +9,36 @@
     <string name="traxk_readings_source_import">Mi Fitness import</string>
     <string name="traxk_readings_source_unknown">Origin unavailable</string>
     <string name="traxk_sleep_source_band">Source: band sleep file. The band estimates the stages.</string>
+    <string name="traxk_sleep_reading_source">Readings: band all-day file, type %1$d, version %2$d; %3$d s interval.</string>
+    <string name="traxk_sleep_evidence_missing">%1$s: no readings available for this night.</string>
+    <string name="traxk_readings_single_hours">Hours with only one reading: %1$d. This describes coverage, not measurement accuracy.</string>
+    <string name="traxk_sleep_week_pattern">Typical times by wake day · last 2 weeks</string>
+    <string name="traxk_sleep_weekdays">Monday to Friday</string>
+    <string name="traxk_sleep_weekends">Saturday and Sunday</string>
+    <string name="traxk_sleep_week_pattern_row">%1$s (%2$d nights): bed %3$s · midpoint %4$s · wake %5$s</string>
+    <string name="traxk_band_morning_days">Days for wake-up sync</string>
+    <string name="traxk_band_morning_days_selected">%1$d of 7 days selected</string>
+    <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
+    <string name="traxk_sleep_briefing_days">Days for the morning summary</string>
+    <string name="traxk_sleep_briefing_days_hint">Choose the days when you want a summary if sleep has synced.</string>
+    <string name="traxk_diary_quality_poor">Poor</string>
+    <string name="traxk_diary_quality_fair">Fair</string>
+    <string name="traxk_diary_quality_good">Good</string>
+    <string name="traxk_sleep_briefing_reference">Previous median: %1$d h %2$02d min across %3$d nights.</string>
+    <string name="traxk_sleep_complete_stages">Averages use %1$d nights with all stages recorded.</string>
+    <string name="traxk_sleep_missing_dates">Days without a local sleep record</string>
+    <string name="traxk_sleep_missing_dates_note">The band may not have been worn, may not have detected sleep, or may not have synced yet.</string>
+    <string name="traxk_sleep_time_zone">Timeline times</string>
+    <string name="traxk_sleep_zone_recorded">Saved offset (%1$s)</string>
+    <string name="traxk_sleep_zone_phone">Phone time zone</string>
+    <string name="traxk_sleep_zone_import_note">If the import did not specify an offset, the phone time zone at import was used.</string>
+    <string name="traxk_sleep_oxygen_night_average">Recorded overnight average: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_average">Average of this day’s readings during sleep: %1$d%%.</string>
+    <string name="traxk_sleep_oxygen_day_below">In this day’s portion of sleep, %1$d of %2$d readings were below %3$d%%.</string>
+    <string name="traxk_today_customize">Choose summary cards</string>
+    <string name="traxk_today_customize_note">Choose and reorder the main cards. Patterns, recovery, external measurements and goals remain visible. Hiding does not delete data.</string>
+    <string name="traxk_today_move_up">Move %1$s up</string>
+    <string name="traxk_today_move_down">Move %1$s down</string>
     <string name="traxk_sleep_source_import">Source: Mi Fitness import.</string>
     <string name="traxk_sleep_stage_gaps">Blank stretches have no stage data.</string>
     <string name="traxk_sleep_stage_missing">No stage data</string>
@@ -17,7 +47,7 @@
     <string name="traxk_sleep_oxygen_series">Blood oxygen (%)</string>
     <string name="traxk_sleep_hrv_series">Heart rate variability (ms)</string>
     <string name="traxk_sleep_hrv_source">RMSSD calculated from the band’s pulse intervals in usable five-minute windows.</string>
-    <string name="traxk_sleep_no_series">No timed heart rate or oxygen samples in this sleep record.</string>
+    <string name="traxk_sleep_no_series">No timed heart rate or oxygen samples are available for this night.</string>
     <string name="traxk_sleep_sample_range">%1$d readings · %2$d–%3$d</string>
     <string name="traxk_sleep_sample_at">%1$s · %2$d at %3$s</string>
     <string name="app_name">Health-Traxk</string>
@@ -196,7 +226,7 @@
 
     <!-- Health Connect privacy page -->
     <string name="hc_privacy_title">How OpenMemeBand uses health data</string>
-    <string name="hc_privacy_body">Health-Traxk saves steps, distance, calories, heart rate, blood oxygen, sleep, workouts and routes from your Xiaomi Smart Band on this phone. It can also calculate overnight heart rate variability. With your permission and Health Connect enabled, the app shares allowed records with Health Connect.\n\nWith separate permission, the app reads your latest weight from Health Connect and displays its source. It does not copy that weight back to Health Connect or upload health records to a server. You can revoke access in Health Connect and delete local history in the app settings.</string>
+    <string name="hc_privacy_body">Health-Traxk saves steps, distance, calories, heart rate, blood oxygen, sleep, workouts and routes from your Xiaomi Smart Band on this phone. It can also calculate overnight heart rate variability. With your permission and Health Connect enabled, the app shares allowed records with Health Connect.\n\nWith separate permissions, the app can read recent weight and blood pressure from Health Connect and display their sources without sending those measurements back. Drive backup and AI queries are optional and send data only when you configure or request them. You can revoke access in Health Connect and clear local app data in Android settings. Backups and data already shared must be managed separately.</string>
     <!-- Health tab: synced data -->
     <string name="h_today">Today</string>
     <string name="h_yesterday">Yesterday</string>
@@ -245,7 +275,7 @@
     <string name="h_data_csv_note">A zip with one spreadsheet per kind of data: daily totals, every minute, sleep, workouts and routes.</string>
     <string name="h_hc_title">Health Connect</string>
     <string name="h_hc_switch">Export to Health Connect</string>
-    <string name="h_hc_switch_sub">Sends authorized records in the background. With permission, also reads your latest weight.</string>
+    <string name="h_hc_switch_sub">Sends authorized records in the background. With permission, shows your latest weight and blood pressure.</string>
     <string name="h_hc_partial">%1$d of %2$d kinds allowed; the others are skipped.</string>
     <string name="h_hc_export">Export now</string>
     <string name="h_hc_export_all">Send all history</string>

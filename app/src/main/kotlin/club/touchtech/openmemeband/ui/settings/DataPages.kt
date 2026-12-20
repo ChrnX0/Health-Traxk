@@ -22,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
@@ -98,6 +100,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     val status by health.healthConnect.collectAsStateWithLifecycle()
+    val pending by health.pendingHealthFiles.collectAsStateWithLifecycle()
     val tick = rememberSettingsResumeTick()
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val availability = remember(tick) { health.healthConnectAvailability() }
@@ -181,6 +184,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 SectionTitle(stringResource(R.string.settings_hc_section_export))
                 SettingsCard(null) {
                     Text(lastExportLine(status.lastExportMillis), style = Omb.text.rowTitle, color = Omb.colors.text)
+                    pending?.takeIf { it > 0 && enabled }?.let { BodyNote(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it)) }
                     when (status.issue) {
                         HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions))
                         HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing))
@@ -225,6 +229,11 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                             Column(Modifier.weight(1f)) {
                                 Text(healthMetricLabel(metric.key), style = Omb.text.rowTitle, color = Omb.colors.text)
                                 Text(detail, style = Omb.text.meta, color = if (allowed) Omb.colors.textSecondary else Omb.colors.error)
+                                if (enabled && allowed && !metric.readOnly && metric.key != "route") {
+                                    TextButton(onClick = { health.exportCategory(metric.permission) }, enabled = !status.running) {
+                                        Text(stringResource(R.string.traxk_hc_export_category))
+                                    }
+                                }
                             }
                         }
                     }
@@ -260,6 +269,7 @@ private fun healthMetricLabel(key: String): String = stringResource(
         "VO₂ max" -> R.string.traxk_hc_type_vo2
         "HRV" -> R.string.traxk_hc_type_hrv
         "weight" -> R.string.traxk_hc_type_weight
+        "pressure" -> R.string.traxk_pressure
         else -> R.string.traxk_hc_matrix_title
     },
 )
@@ -319,6 +329,13 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             row { RestoreRow() }
         }
         settingsSection(R.string.settings_data_section_transfer) {
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_integrations_title),
+                    stringResource(R.string.traxk_integrations_sub),
+                    icon = R.drawable.ic_sync,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.SYNC_INTEGRATIONS)) }
+            }
             row {
                 SettingsNavRow(
                     stringResource(R.string.h_data_csv),

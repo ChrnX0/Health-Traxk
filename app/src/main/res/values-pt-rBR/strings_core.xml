@@ -255,7 +255,7 @@
     <string name="h_trend_month">Mês</string>
     <string name="h_hc_title">Conexão Saúde</string>
     <string name="h_hc_switch">Sincronizar com a Conexão Saúde</string>
-    <string name="h_hc_switch_sub">Envia os dados autorizados em segundo plano. Com permissão, consulta também o peso mais recente.</string>
+    <string name="h_hc_switch_sub">Envia os dados autorizados em segundo plano. Com permissão, mostra as últimas medições de peso e pressão arterial.</string>
     <string name="h_hc_partial">%1$d de %2$d tipos permitidos.</string>
     <string name="h_hc_export">Enviar agora</string>
     <string name="h_hc_export_all">Enviar todo o histórico</string>

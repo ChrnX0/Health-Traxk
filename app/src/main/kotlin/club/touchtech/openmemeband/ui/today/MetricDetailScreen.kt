@@ -245,6 +245,11 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
+        val singleReadingHours = counts.values.count { it == 1 }
+        if (singleReadingHours > 0) {
+            Text(stringResource(R.string.traxk_readings_single_hours, singleReadingHours),
+                style = Omb.text.rowSub, color = c.textSecondary)
+        }
         ChartScrub(
             slots = hours,
             modifier = Modifier.fillMaxWidth(),
@@ -835,7 +840,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                     }
                     if (lowest != null) {
                         val time = clock.ofDay(d.date, lowest.first)
-                        val asleep = sleepSpan != null && lowest.first in sleepSpan.first..sleepSpan.second
+                        val asleep = sleepSpan != null && lowest.first in sleepSpan.first until sleepSpan.second
                         Column(
                             Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.End,
@@ -850,8 +855,9 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan) }
         }
         if (night != null && sleepSpan != null) {
-            val during = d.spo2.filter { it.first in sleepSpan.first..sleepSpan.second }
-            val avg = night.session.avgSpo2 ?: during.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
+            val during = d.spo2.filter { it.first in sleepSpan.first until sleepSpan.second }
+            val recordedAverage = night.session.avgSpo2
+            val avg = recordedAverage ?: during.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
             if (avg != null) {
                 item(key = "sleep") {
                     val c = Omb.colors
@@ -863,7 +869,12 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                         Disc(R.drawable.ic_bedtime, c.primaryContainer, c.onPrimaryContainer, size = 44.dp, radius = 14.dp, iconSize = 22.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.today_during_sleep), style = Omb.text.rowTitle, color = c.text)
-                            Text(stringResource(R.string.today_during_sleep_sub, avg, minutesBelow(during, SPO2_LOW), SPO2_LOW), style = Omb.text.rowSub, color = c.textSecondary)
+                            Text(stringResource(if (recordedAverage != null) R.string.traxk_sleep_oxygen_night_average else R.string.traxk_sleep_oxygen_day_average, avg),
+                                style = Omb.text.rowSub, color = c.textSecondary)
+                            if (during.isNotEmpty()) Text(
+                                stringResource(R.string.traxk_sleep_oxygen_day_below, during.count { it.second < SPO2_LOW }, during.size, SPO2_LOW),
+                                style = Omb.text.rowSub, color = c.textSecondary,
+                            )
                         }
                     }
                 }
@@ -894,19 +905,6 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
         SettingsLink(R.drawable.ic_settings, stringResource(R.string.today_spo2_settings), line) {
             navigator.push(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
         }
-    }
-}
-
-/**
- * Roughly how long the readings sat below [threshold]: each low reading counts until the next
- * reading, at most 15 minutes, since the band samples SpO₂ unevenly.
- */
-private fun minutesBelow(readings: List<Pair<Int, Int>>, threshold: Int): Int {
-    val sorted = readings.sortedBy { it.first }
-    return sorted.withIndex().sumOf { (i, r) ->
-        if (r.second >= threshold) return@sumOf 0
-        val next = sorted.getOrNull(i + 1)?.first ?: (r.first + 60)
-        ((next - r.first).coerceIn(60, 15 * 60)) / 60
     }
 }
 

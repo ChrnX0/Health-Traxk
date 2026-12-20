@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
@@ -117,12 +118,14 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setQuickReplies(replies: List<String>) {
-        _toast.value = if (hub.calls.setQuickReplies(replies)) "Quick replies saved on the band." else "Not connected."
+        _toast.value = getApplication<Application>().getString(
+            if (hub.calls.setQuickReplies(replies)) R.string.traxk_quick_replies_saved else R.string.band_not_connected,
+        )
     }
 
     /** [raw] is the band's setting with the user's change patched in. */
     fun writeSetting(kind: SettingKind, raw: ByteArray) {
-        if (!hub.bandSettings.write(kind, raw)) _toast.value = "Not connected."
+        if (!hub.bandSettings.write(kind, raw)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
     }
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
@@ -130,12 +133,16 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun matchPhoneLanguage() {
         val code = hub.bandSettings.matchPhoneLanguage()
         if (code != null) update { it.copy(bandLanguage = code) }
-        _toast.value = if (code != null) "Language sent to the band." else "Not connected."
+        _toast.value = getApplication<Application>().getString(
+            if (code != null) R.string.traxk_language_sent else R.string.band_not_connected,
+        )
     }
 
     fun saveProfile(profile: UserProfile) {
         update { it.copy(profile = profile) }
-        _toast.value = if (connection.isReady) "Profile and goals sent to the band." else "Saved; sent when the band connects."
+        _toast.value = getApplication<Application>().getString(
+            if (connection.isReady) R.string.traxk_profile_sent else R.string.traxk_profile_waiting,
+        )
     }
 
     fun toastShown() {
