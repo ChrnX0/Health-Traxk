@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -158,9 +159,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { _toast.value = localizedHealthExport(getApplication(), hub.healthConnect.export(full)) }
     }
 
-    fun shareRoute(workout: Long, format: RouteExport.Format, trimEndpointsMeters: Double = 0.0) {
+    fun shareRoute(
+        workout: Long,
+        format: RouteExport.Format,
+        trimEndpointsMeters: Double = 0.0,
+        zones: List<RoutePrivacy.Zone> = emptyList(),
+    ) {
         viewModelScope.launch {
-            runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters) }.onFailure {
+            runCatching { RouteExport.share(getApplication(), store, workout, format, trimEndpointsMeters, zones) }.onFailure {
                 LogBook.w("Route export failed", it)
                 _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }

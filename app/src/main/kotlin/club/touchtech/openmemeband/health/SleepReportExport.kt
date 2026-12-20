@@ -75,6 +75,15 @@ internal object SleepReportExport {
         return payload.put("schema", "health-traxk/sleep-relative/v1").toString(2)
     }
 
+    /** Removes device/import source metadata while preserving measurements and stage timings. */
+    fun stripMetadata(report: String): String {
+        val payload = JSONObject(report)
+        payload.remove("source")
+        payload.remove("band_file_subtype")
+        payload.remove("score_source")
+        return payload.toString(2)
+    }
+
     suspend fun shareWorkspace(context: Context, report: String) {
         val file = withContext(Dispatchers.IO) {
             File(RouteExport.sharedDir(context), "health-traxk-sono.md").apply {

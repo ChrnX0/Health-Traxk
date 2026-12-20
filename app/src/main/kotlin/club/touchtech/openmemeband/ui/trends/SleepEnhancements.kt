@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
@@ -43,6 +44,8 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.math.abs
 
 /** Idea 020: Coverage/confidence summary for one sleep night. */
 @Composable
@@ -389,6 +392,71 @@ internal fun SleepRegularityCard(regularity: SleepRegularity) {
             Text(stringResource(R.string.traxk_reg_shift, hm(shift)), style = Omb.text.rowSub, color = c.textSecondary)
         } else {
             Text(stringResource(R.string.traxk_reg_need_more), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+    }
+}
+
+/** Idea 027: 4-week vs previous 4-week comparison across duration, regularity, and diary quality. */
+@Composable
+internal fun SleepPeriodComparisonCard(
+    comparison: SleepPeriodComparison,
+    excludeAtypical: Boolean = false,
+    onToggleExcludeAtypical: (() -> Unit)? = null,
+) {
+    val c = Omb.colors
+    val curMed = comparison.current.medianMinutes?.let { hm(it) } ?: "—"
+    val prevMed = comparison.previous.medianMinutes?.let { hm(it) } ?: "—"
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.traxk_sleep_cmp_title), style = Omb.text.cardTitle, color = c.text)
+        Text(
+            stringResource(
+                R.string.traxk_sleep_cmp_summary,
+                curMed,
+                comparison.current.nights,
+                prevMed,
+                comparison.previous.nights,
+            ),
+            style = Omb.text.rowSub,
+            color = c.textSecondary,
+        )
+        val durDelta = comparison.durationDeltaMinutes
+        if (durDelta != null) {
+            val formatted = when {
+                durDelta > 0 -> "+${hm(durDelta)}"
+                durDelta < 0 -> "−${hm(abs(durDelta))}"
+                else -> "0m"
+            }
+            Text(stringResource(R.string.traxk_sleep_cmp_duration, formatted), style = Omb.text.body, color = c.text)
+        }
+        val curDev = comparison.current.bedtimeDeviationMinutes
+        val prevDev = comparison.previous.bedtimeDeviationMinutes
+        if (curDev != null && prevDev != null) {
+            Text(
+                stringResource(R.string.traxk_sleep_cmp_regularity, hm(curDev), hm(prevDev)),
+                style = Omb.text.body,
+                color = c.text,
+            )
+        }
+        val qualDelta = comparison.qualityDelta
+        if (qualDelta != null) {
+            val formatted = String.format(Locale.getDefault(), "%+.1f/5", qualDelta)
+            Text(stringResource(R.string.traxk_sleep_cmp_quality, formatted), style = Omb.text.body, color = c.text)
+        }
+        if (durDelta == null && qualDelta == null) {
+            Text(stringResource(R.string.traxk_sleep_cmp_need_more), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        if (onToggleExcludeAtypical != null) {
+            TextButton(onClick = onToggleExcludeAtypical) {
+                Text(
+                    stringResource(
+                        if (excludeAtypical) R.string.traxk_sleep_cmp_include_atypical
+                        else R.string.traxk_sleep_cmp_exclude_atypical,
+                    ),
+                )
+            }
         }
     }
 }

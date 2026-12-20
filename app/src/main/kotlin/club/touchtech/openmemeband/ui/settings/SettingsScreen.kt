@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -40,6 +41,7 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -82,6 +84,7 @@ fun SettingsScreen(
                 ) { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_TRACKING)) }
             }
             row { PhoneGpsRow(health) }
+            row { MorningNotificationRow() }
         }
 
         settingsSection(R.string.settings_section_goals) {
@@ -311,5 +314,51 @@ private fun PhoneGpsRow(health: HealthViewModel) {
             },
             onDismiss = { asking = false },
         )
+    }
+}
+
+@Composable
+private fun MorningNotificationRow() {
+    val context = LocalContext.current
+    val tick = rememberSettingsResumeTick()
+    var enabled by remember { mutableStateOf(MorningNotification.isEnabled(context)) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val notifPermission = Manifest.permission.POST_NOTIFICATIONS
+    val hasPerm = remember(tick, refresh) {
+        Build.VERSION.SDK_INT < 33 || context.hasPermission(notifPermission)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            MorningNotification.setEnabled(context, true)
+            enabled = true
+        } else {
+            enabled = false
+        }
+        refresh++
+    }
+    val sub = when {
+        enabled && hasPerm -> stringResource(R.string.traxk_morning_notif_on)
+        enabled && !hasPerm -> stringResource(R.string.traxk_morning_notif_need_perm)
+        else -> stringResource(R.string.traxk_morning_notif_off)
+    }
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_morning_notif_title),
+        sub,
+        checked = enabled && hasPerm,
+        icon = R.drawable.ic_bedtime,
+        iconContainer = Omb.colors.primaryContainer,
+        iconContent = Omb.colors.onPrimaryContainer,
+    ) { on ->
+        if (on) {
+            if (Build.VERSION.SDK_INT >= 33 && !hasPerm) {
+                launcher.launch(notifPermission)
+            } else {
+                MorningNotification.setEnabled(context, true)
+                enabled = true
+            }
+        } else {
+            MorningNotification.setEnabled(context, false)
+            enabled = false
+        }
     }
 }

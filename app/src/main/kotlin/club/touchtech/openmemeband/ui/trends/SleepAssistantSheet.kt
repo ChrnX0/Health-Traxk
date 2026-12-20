@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
@@ -49,7 +52,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     var provider by remember { mutableStateOf(SleepAssistantProvider.CLAUDE) }
     var model by remember { mutableStateOf(provider.defaultModel) }
     var hasSavedKey by remember(provider) { mutableStateOf(AssistantVault.hasKey(context, provider)) }
-    var key by remember(provider) { mutableStateOf(AssistantVault.load(context, provider).orEmpty()) }
+    val keyState = remember(provider) { TextFieldState(AssistantVault.load(context, provider).orEmpty()) }
     var saveKey by remember(provider) { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var logEntries by remember { mutableStateOf(AssistantHistoryStore.list(context)) }
@@ -61,9 +64,15 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     var reply by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var includeDates by remember { mutableStateOf(false) }
-    val data = remember(report, includeDates) {
-        report?.let { if (includeDates) it else SleepReportExport.withoutDates(it) }
+    var stripSourceMeta by remember { mutableStateOf(false) }
+    val baseData = remember(report, includeDates, stripSourceMeta) {
+        report?.let { raw ->
+            val dated = if (includeDates) raw else SleepReportExport.withoutDates(raw)
+            if (stripSourceMeta) SleepReportExport.stripMetadata(dated) else dated
+        }
     }
+    var editablePayload by remember(baseData) { mutableStateOf(baseData.orEmpty()) }
+    val currentPayload = editablePayload.takeIf { it.isNotBlank() && baseData != null }
 
     OmbSheet(onDismiss = onDismiss) {
         Text(stringResource(R.string.traxk_ai_sleep), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -82,7 +91,6 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                         }
                         provider = option
                         model = option.defaultModel
-                        key = ""
                         reply = null
                         error = null
                         expanded = false
@@ -90,10 +98,14 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 )
             }
         }
-        OutlinedTextField(key, { if (it.length <= 512) key = it }, label = { Text(stringResource(R.string.traxk_ai_key)) },
-            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+        OutlinedSecureTextField(
+            state = keyState,
+            label = { Text(stringResource(R.string.traxk_ai_key)) },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+            textObfuscationMode = TextObfuscationMode.Hidden,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            visualTransformation = PasswordVisualTransformation())
+        )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.traxk_ai_save_key), Modifier.weight(1f), style = Omb.text.rowSub)
             Switch(checked = saveKey || hasSavedKey, onCheckedChange = { checked ->
@@ -110,15 +122,15 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 AssistantVault.remove(context, provider)
                 hasSavedKey = false
                 saveKey = false
-                key = ""
+                keyState.clearText()
             }, enabled = !busy) {
                 Text(stringResource(R.string.traxk_ai_remove_key))
             }
         }
         OutlinedTextField(model, { if (it.length <= 100) model = it }, label = { Text(stringResource(R.string.traxk_ai_model)) },
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-        val costEstimate = remember(model, question, data, provider) {
-            val promptLen = question.length + (if (provider.usesSleepReport) data?.length ?: 0 else 0)
+        val costEstimate = remember(model, question, editablePayload, provider) {
+            val promptLen = question.length + (if (provider.usesSleepReport) editablePayload.length else 0)
             club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate.estimate(model.trim(), promptLen)
         }
         costEstimate?.let { est ->
@@ -130,23 +142,42 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
         }
         OutlinedTextField(question, { if (it.length <= 2000) question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth())
-        if (data != null && provider.usesSleepReport) {
+        if (baseData != null && provider.usesSleepReport) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.traxk_ai_include_dates), Modifier.weight(1f), style = Omb.text.body)
                 Switch(checked = includeDates, onCheckedChange = { includeDates = it }, enabled = !busy)
             }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.traxk_ai_strip_meta), Modifier.weight(1f), style = Omb.text.body)
+                Switch(checked = stripSourceMeta, onCheckedChange = { stripSourceMeta = it }, enabled = !busy)
+            }
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
             }
-            if (expanded) SelectionContainer { Text(data, style = Omb.text.meta, color = Omb.colors.textSecondary) }
+            if (expanded) {
+                OutlinedTextField(
+                    value = editablePayload,
+                    onValueChange = { if (it.length <= 32_000) editablePayload = it },
+                    label = { Text(stringResource(R.string.traxk_ai_edit_preview_label)) },
+                    enabled = !busy,
+                    minLines = 4,
+                    maxLines = 10,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (editablePayload != baseData) {
+                    TextButton(onClick = { editablePayload = baseData }, enabled = !busy) {
+                        Text(stringResource(R.string.traxk_ai_reset_preview))
+                    }
+                }
+            }
         }
+        val cleanKey = keyState.text.toString().trim()
         Button(
-            enabled = (!provider.usesSleepReport || data != null) && !busy && question.isNotBlank() &&
-                SleepAssistant.valid(key.trim(), model.trim()),
+            enabled = (!provider.usesSleepReport || currentPayload != null) && !busy && question.isNotBlank() &&
+                cleanKey.length <= 512 && SleepAssistant.valid(cleanKey, model.trim()),
             onClick = {
-                val payload = data.takeIf { provider.usesSleepReport }
+                val payload = currentPayload.takeIf { provider.usesSleepReport }
                 if (provider.usesSleepReport && payload == null) return@Button
-                val cleanKey = key.trim()
                 val cleanModel = model.trim()
                 if (saveKey) {
                     runCatching { AssistantVault.save(context, provider, cleanKey) }
@@ -177,7 +208,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
         error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
         reply?.let { SelectionContainer { Text(it, style = Omb.text.body, color = Omb.colors.text) } }
         TextButton(onClick = {
-            val payload = data ?: return@TextButton
+            val payload = currentPayload ?: return@TextButton
             scope.launch {
                 try {
                     SleepReportExport.shareWorkspace(context, payload)
@@ -187,7 +218,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                     error = context.getString(R.string.traxk_ai_failed)
                 }
             }
-        }, enabled = data != null && !busy) {
+        }, enabled = currentPayload != null && !busy) {
             Text(stringResource(R.string.traxk_ai_share_workspace))
         }
         TextButton(onClick = { showLog = !showLog }) {

@@ -125,4 +125,34 @@
     <string name="settings_conn_history_disconnected">Desconectado</string>
     <string name="settings_conn_history_empty">Nenhum evento de conexão registrado ainda.</string>
     <string name="settings_conn_history_clear_hint">Toque para limpar o histórico.</string>
+
+    <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
+    <string name="traxk_morning_notif_title">Notificação matinal do sono</string>
+    <string name="traxk_morning_notif_on">Exibe um resumo local uma vez após sincronizar uma nova noite.</string>
+    <string name="traxk_morning_notif_need_perm">É necessária permissão de notificações para exibir o resumo.</string>
+    <string name="traxk_morning_notif_off">Desativada · ative para receber um resumo breve ao sincronizar.</string>
+    <string name="traxk_morning_notif_fallback">Sono principal registrado: %1$s.</string>
+
+    <string name="traxk_sleep_cmp_summary">Últimos 28d: %1$s (%2$d noites) · Ant. 28d: %3$s (%4$d noites)</string>
+    <string name="traxk_sleep_cmp_regularity">Desvio do horário de dormir: %1$s × %2$s</string>
+    <string name="traxk_sleep_cmp_need_more">Faltam mais noites completas ou diários para calcular a variação.</string>
+    <string name="traxk_sleep_cmp_exclude_atypical">Excluir noites atípicas</string>
+    <string name="traxk_sleep_cmp_include_atypical">Incluir noites atípicas</string>
+
+    <string name="traxk_route_privacy_title">Ocultar início e fim</string>
+    <string name="traxk_route_privacy_off">Desligado</string>
+    <string name="traxk_route_privacy_250">250 m</string>
+    <string name="traxk_route_privacy_500">500 m</string>
+    <string name="traxk_route_privacy_1000">1 km</string>
+    <string name="traxk_route_zones_apply">Aplicar zonas salvas (%1$d)</string>
+    <string name="traxk_route_zone_item">%1$s · raio de %2$d m</string>
+    <string name="traxk_route_zone_remove">Remover</string>
+    <string name="traxk_route_zone_start_label">Área inicial</string>
+    <string name="traxk_route_zone_end_label">Área final</string>
+    <string name="traxk_route_zone_add_start">Ocultar área inicial</string>
+    <string name="traxk_route_zone_add_end">Ocultar área final</string>
+
+    <string name="traxk_ai_strip_meta">Remover metadados de origem</string>
+    <string name="traxk_ai_edit_preview_label">Dados a enviar (editável)</string>
+    <string name="traxk_ai_reset_preview">Restaurar prévia</string>
 </resources>

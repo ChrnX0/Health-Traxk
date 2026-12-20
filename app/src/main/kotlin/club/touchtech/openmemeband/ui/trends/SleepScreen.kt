@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
 import java.time.DayOfWeek
@@ -265,6 +266,30 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         }
                     SleepRegularity.compute(nights)
                 }
+                val periodComparison = remember(allDays, page, diaryVersion) {
+                    val allDiary = SleepDiaryStore.all(context)
+                    val curStart = day.date.minusDays(27)
+                    val prevStart = day.date.minusDays(55)
+                    val currentNights = allDays.take(page + 1)
+                        .filter { !it.main.nap && !it.date.isBefore(curStart) && !it.date.isAfter(day.date) }
+                        .map {
+                            SleepPeriodComparison.NightEntry(
+                                recordedMinutes = it.main.recordedSleepMinutes,
+                                bedtimeLocalMinute = SleepTiming.localMinute(it.main.start, it.main.tz),
+                                perceivedQuality = allDiary[it.date.toEpochDay()]?.quality,
+                            )
+                        }
+                    val previousNights = allDays.take(page + 1)
+                        .filter { !it.main.nap && !it.date.isBefore(prevStart) && it.date.isBefore(curStart) }
+                        .map {
+                            SleepPeriodComparison.NightEntry(
+                                recordedMinutes = it.main.recordedSleepMinutes,
+                                bedtimeLocalMinute = SleepTiming.localMinute(it.main.start, it.main.tz),
+                                perceivedQuality = allDiary[it.date.toEpochDay()]?.quality,
+                            )
+                        }
+                    SleepPeriodComparison.compare(currentNights, previousNights)
+                }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours) }
                     if (adjustment != null) {
@@ -288,6 +313,9 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     }
                     if (!mainNight.session.nap && (regularity.weekdayCount > 0 || regularity.weekendCount > 0)) {
                         item(key = "regularity") { SleepRegularityCard(regularity) }
+                    }
+                    if (!mainNight.session.nap && periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3) {
+                        item(key = "periodComparison") { SleepPeriodComparisonCard(periodComparison) }
                     }
                     item(key = "diary") {
                         SleepDiaryCard(day.date.toEpochDay(), diaryEntry) { diaryDay = day.date.toEpochDay() }

@@ -42,6 +42,9 @@ internal object SleepDiaryStore {
     fun get(context: Context, epochDay: Long): Entry? = loadAll(context)[epochDay]
 
     @Synchronized
+    fun all(context: Context): Map<Long, Entry> = loadAll(context)
+
+    @Synchronized
     fun save(context: Context, epochDay: Long, entry: Entry) {
         val all = loadAll(context).toMutableMap()
         all[epochDay] = entry.copy(

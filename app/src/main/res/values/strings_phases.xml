@@ -125,4 +125,34 @@
     <string name="settings_conn_history_disconnected">Disconnected</string>
     <string name="settings_conn_history_empty">No connection events recorded yet.</string>
     <string name="settings_conn_history_clear_hint">Tap to clear history.</string>
+
+    <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
+    <string name="traxk_morning_notif_title">Morning sleep notification</string>
+    <string name="traxk_morning_notif_on">Posts a local summary once after a new night syncs.</string>
+    <string name="traxk_morning_notif_need_perm">Notification permission is required to post summaries.</string>
+    <string name="traxk_morning_notif_off">Off · enable to receive a brief summary after syncing.</string>
+    <string name="traxk_morning_notif_fallback">Main sleep recorded: %1$s.</string>
+
+    <string name="traxk_sleep_cmp_summary">Last 28d: %1$s (%2$d nights) · Prev 28d: %3$s (%4$d nights)</string>
+    <string name="traxk_sleep_cmp_regularity">Bedtime deviation: %1$s vs %2$s</string>
+    <string name="traxk_sleep_cmp_need_more">More complete nights or diary logs are needed to compute deltas.</string>
+    <string name="traxk_sleep_cmp_exclude_atypical">Exclude atypical nights</string>
+    <string name="traxk_sleep_cmp_include_atypical">Include atypical nights</string>
+
+    <string name="traxk_route_privacy_title">Hide start and end</string>
+    <string name="traxk_route_privacy_off">Off</string>
+    <string name="traxk_route_privacy_250">250 m</string>
+    <string name="traxk_route_privacy_500">500 m</string>
+    <string name="traxk_route_privacy_1000">1 km</string>
+    <string name="traxk_route_zones_apply">Apply saved zones (%1$d)</string>
+    <string name="traxk_route_zone_item">%1$s · %2$d m radius</string>
+    <string name="traxk_route_zone_remove">Remove</string>
+    <string name="traxk_route_zone_start_label">Start area</string>
+    <string name="traxk_route_zone_end_label">End area</string>
+    <string name="traxk_route_zone_add_start">Hide start area</string>
+    <string name="traxk_route_zone_add_end">Hide end area</string>
+
+    <string name="traxk_ai_strip_meta">Remove source metadata</string>
+    <string name="traxk_ai_edit_preview_label">Payload to send (editable)</string>
+    <string name="traxk_ai_reset_preview">Reset preview</string>
 </resources>
