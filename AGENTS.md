@@ -39,7 +39,12 @@ bash tools/build-band-apps.sh
 - See `docs/brainstorm.md` for the 108-item roadmap.
 - See `docs/compatibilidade.md` for competitor parity targets and hardware validation checklists.
 - See `docs/auditoria.md` for known audit findings and verification status.
-- Active feature areas:
+- Completed feature areas on `main`:
   - Phase 1: Reliability, `AGENTS.md`, `:app` unit tests, Drive backup hardening, Health Connect per-type status matrix (009, 064).
   - Phase 2: Sleep confidence/coverage (020), 10-second morning diary (023), reversible manual sleep boundary adjustment (022).
   - Phase 3: Optional Keystore vault for AI API keys (046), local AI send audit log (054), verifiable local morning summary (037, 045).
+  - Phase 4: HR by sleep stage (031), weekday vs. weekend sleep regularity (024), route endpoint masking helper (061).
+  - Phase 5: Route privacy toggle (061), HR recovery after workouts (032), 24h sleep total (021), period comparison logic (027), AI cost estimate (048), connection history store (008), morning notification helper (081).
+  - Phase 6: Connection history UI (008), opt-in morning notification + Settings toggle (081), 4-week sleep comparison card (027), configurable route trim radius & saved privacy zones (061), `OutlinedSecureTextField` migration, editable AI payload preview & metadata stripping (049).
+  - Phase 7: Pure analytics (`SleepInterruptions`, `Spo2Histogram`, `RoutineExperiment`, `WorkoutComparison`), visible sync queue & reconnect diagnostics (001, 004), interruptions/SpO₂ histogram/factor comparison/atypical filter/TalkBack summaries (026, 030, 038–041, 077), workout comparison card (058), granular local deletion (088).
+- Releases: `.github/workflows/publish-apk.yml` publishes rolling prerelease `latest-debug` (`Health-Traxk-debug.apk` + `SHA256SUMS.txt`) on pushes to `main`.
