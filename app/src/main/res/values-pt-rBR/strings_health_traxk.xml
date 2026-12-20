@@ -175,6 +175,8 @@
     <string name="traxk_band_morning_days">Dias da tentativa ao despertar</string>
     <string name="traxk_band_morning_days_selected">%1$d de 7 dias selecionados</string>
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
+    <string name="traxk_sleep_briefing_days">Dias do resumo matinal</string>
+    <string name="traxk_sleep_briefing_days_hint">Escolha os dias em que deseja receber o resumo quando houver sono sincronizado.</string>
     <string name="traxk_diary_quality">Como você avalia a qualidade desta noite?</string>
     <string name="traxk_diary_quality_poor">Ruim</string>
     <string name="traxk_diary_quality_fair">Regular</string>

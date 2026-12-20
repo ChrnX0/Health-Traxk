@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -260,6 +261,7 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
     var briefing by remember { mutableStateOf(SleepBriefing.enabled(context)) }
+    var briefingDays by remember { mutableIntStateOf(SleepBriefing.days(context)) }
     var permissionDenied by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionDenied = !granted
@@ -312,6 +314,13 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                         permissionDenied = false
                     }
                 }
+            }
+            row {
+                ScheduleDaysRow(
+                    title = stringResource(R.string.traxk_sleep_briefing_days),
+                    hint = stringResource(R.string.traxk_sleep_briefing_days_hint),
+                    days = briefingDays,
+                ) { selected -> SleepBriefing.setDays(context, selected); briefingDays = selected }
             }
         }
     }

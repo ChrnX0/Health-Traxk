@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
 import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
@@ -40,6 +41,13 @@ internal object SleepBriefing {
     private val to = LocalTime.of(14, 0)
 
     fun enabled(context: Context): Boolean = settings(context).getBoolean("enabled", false)
+
+    fun days(context: Context): Int = settings(context).getInt("days", WakeSchedule.ALL_DAYS) and WakeSchedule.ALL_DAYS
+
+    fun setDays(context: Context, days: Int) {
+        settings(context).edit().putInt("days", days and WakeSchedule.ALL_DAYS).apply()
+        onNewData(context)
+    }
 
     fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -75,7 +83,7 @@ internal object SleepBriefing {
 
     fun onNewData(context: Context) {
         val now = ZonedDateTime.now()
-        if (!enabled(context) || !hasPermission(context) || !inMorning(now)) return
+        if (!enabled(context) || !hasPermission(context) || !inMorning(now) || !WakeSchedule.includes(now.dayOfWeek, days(context))) return
         if (settings(context).getLong("delivered_day", Long.MIN_VALUE) == now.toLocalDate().toEpochDay()) return
         WorkManager.getInstance(context).enqueueUniqueWork(
             ON_CHANGE, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SleepBriefingWorker>().build(),
@@ -85,7 +93,7 @@ internal object SleepBriefing {
     @Synchronized
     fun deliver(context: Context) {
         val now = ZonedDateTime.now()
-        if (!enabled(context) || !hasPermission(context) || !inMorning(now)) return
+        if (!enabled(context) || !hasPermission(context) || !inMorning(now) || !WakeSchedule.includes(now.dayOfWeek, days(context))) return
         val prefs = settings(context)
         val day = now.toLocalDate()
         if (prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()) return

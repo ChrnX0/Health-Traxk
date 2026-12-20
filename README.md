@@ -14,7 +14,7 @@ Na linha do tempo, os estágios e as amostras com horário usam o mesmo eixo. Qu
 
 Use a comparação por período para consultar até quatro janelas anteriores e exportar um PDF da noite, da semana ou do mês selecionado. No diário, use etiquetas para registrar hábitos e marque noites atípicas para excluí-las das comparações e da referência de sono.
 
-Em **Como você se sentiu ao acordar?**, registre a disposição naquela manhã e avalie separadamente a qualidade da noite. O app compara a duração mediana de noites anteriores marcadas com cansaço e com disposição quando houver ao menos três noites válidas em cada grupo. Para receber uma notificação depois que o sono sincronizar, ative **Resumo matinal do sono** em **Configurações → Acompanhamento do sono**. Quando houver dados suficientes, o resumo inclui cobertura de estágios e mediana anterior; os valores permanecem ocultos na versão pública da notificação.
+Em **Como você se sentiu ao acordar?**, registre a disposição naquela manhã e avalie separadamente a qualidade da noite. O app compara a duração mediana de noites anteriores marcadas com cansaço e com disposição quando houver ao menos três noites válidas em cada grupo. Para receber uma notificação depois que o sono sincronizar, ative **Resumo matinal do sono** em **Configurações → Acompanhamento do sono** e escolha os dias desejados. Quando houver dados suficientes, o resumo inclui cobertura de estágios e mediana anterior; os valores permanecem ocultos na versão pública da notificação.
 
 Em **Hoje → Seu padrão**, compare o sono com as noites anteriores e a frequência cardíaca em repouso e a VFC com suas referências recentes. **Ver medições e referências** mostra os valores usados, a quantidade de dias e quando ainda faltam dados.
 

@@ -196,22 +196,31 @@ private fun MorningSyncRow() {
 @Composable
 private fun MorningDaysRow() {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
     var days by remember(context) { mutableIntStateOf(BandSyncPlan.wakeDays(context)) }
+    ScheduleDaysRow(
+        title = stringResource(R.string.traxk_band_morning_days),
+        hint = stringResource(R.string.traxk_band_morning_days_hint),
+        days = days,
+    ) { selected -> BandSyncPlan.setWakeDays(context, selected); days = selected }
+}
+
+@Composable
+internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (Int) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
     var draft by remember { mutableIntStateOf(days) }
     var editing by remember { mutableStateOf(false) }
     SettingsNavRow(
-        stringResource(R.string.traxk_band_morning_days),
+        title,
         stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
         icon = R.drawable.ic_sync,
     ) { draft = days; editing = true }
     if (editing) {
         AlertDialog(
             onDismissRequest = { editing = false },
-            title = { Text(stringResource(R.string.traxk_band_morning_days)) },
+            title = { Text(title) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.traxk_band_morning_days_hint))
+                    Text(hint)
                     DayOfWeek.values().forEach { day ->
                         val bit = 1 shl (day.value - 1)
                         Row(Modifier.fillMaxWidth().toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
@@ -225,8 +234,7 @@ private fun MorningDaysRow() {
             },
             confirmButton = {
                 TextButton(enabled = draft != 0, onClick = {
-                    BandSyncPlan.setWakeDays(context, draft)
-                    days = draft
+                    onSave(draft)
                     editing = false
                 }) { Text(stringResource(R.string.alarms_save)) }
             },
