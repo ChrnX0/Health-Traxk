@@ -320,7 +320,17 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             )
                         }
                     }
-                    if (extras.isNotEmpty()) item(key = "naps") { NapCards(extras) }
+                    if (extras.isNotEmpty()) item(key = "naps") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val total24h = mainNight.session.asleepMin + extras.sumOf { it.session.asleepMin }
+                            Text(
+                                stringResource(R.string.traxk_sleep_24h_total, hm(total24h)),
+                                style = Omb.text.rowSub,
+                                color = Omb.colors.textSecondary,
+                            )
+                            NapCards(extras)
+                        }
+                    }
                 }
             }
         } else {

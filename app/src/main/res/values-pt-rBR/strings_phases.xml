@@ -106,4 +106,17 @@
     <string name="traxk_reg_weekends">Fim de semana</string>
     <string name="traxk_reg_shift">Deslocamento do ponto médio entre dias úteis e fim de semana: %1$s</string>
     <string name="traxk_reg_need_more">São necessárias ao menos 3 noites úteis e 3 de fim de semana para comparar os horários.</string>
+
+    <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
+    <string name="traxk_route_privacy_toggle">Ocultar 250 m no início e no fim</string>
+    <string name="traxk_route_privacy_note">Vale apenas para o arquivo GPX, TCX ou FIT exportado. A rota salva continua intacta.</string>
+    <string name="traxk_hr_recovery_title">Recuperação da frequência cardíaca</string>
+    <string name="traxk_hr_recovery_1m">1 min após o pico: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_2m">2 min após o pico: −%1$d bpm</string>
+    <string name="traxk_sleep_24h_total">Total em 24h (principal + cochilos): %1$s</string>
+    <string name="traxk_sleep_cmp_title">Comparação de 4 semanas</string>
+    <string name="traxk_sleep_cmp_duration">Variação da duração mediana: %1$s</string>
+    <string name="traxk_sleep_cmp_quality">Variação da qualidade percebida: %1$s</string>
+    <string name="traxk_ai_cost_estimate">Custo estimado da consulta: ~US\$%1$.4f (%2$d tokens entrada + até %3$d saída)</string>
+    <string name="traxk_morning_notif_channel">Resumo matinal do sono</string>
 </resources>

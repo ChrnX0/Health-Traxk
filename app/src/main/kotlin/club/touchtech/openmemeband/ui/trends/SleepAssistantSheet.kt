@@ -117,6 +117,17 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
         }
         OutlinedTextField(model, { if (it.length <= 100) model = it }, label = { Text(stringResource(R.string.traxk_ai_model)) },
             singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+        val costEstimate = remember(model, question, data, provider) {
+            val promptLen = question.length + (if (provider.usesSleepReport) data?.length ?: 0 else 0)
+            club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate.estimate(model.trim(), promptLen)
+        }
+        costEstimate?.let { est ->
+            Text(
+                stringResource(R.string.traxk_ai_cost_estimate, est.estimatedUsd, est.inputTokens, est.maxOutputTokens),
+                style = Omb.text.meta,
+                color = Omb.colors.textSecondary,
+            )
+        }
         OutlinedTextField(question, { if (it.length <= 2000) question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth())
         if (data != null && provider.usesSleepReport) {
