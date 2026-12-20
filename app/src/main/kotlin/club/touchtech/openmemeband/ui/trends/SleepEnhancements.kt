@@ -426,6 +426,7 @@ internal fun SleepPeriodComparisonCard(
     onToggleExcludeAtypical: (() -> Unit)? = null,
 ) {
     val c = Omb.colors
+    val locale = uiLocale()
     val curMed = comparison.current.medianMinutes?.let { hm(it) } ?: "—"
     val prevMed = comparison.previous.medianMinutes?.let { hm(it) } ?: "—"
     val summaryText = stringResource(
@@ -462,7 +463,7 @@ internal fun SleepPeriodComparisonCard(
         }
         val qualDelta = comparison.qualityDelta
         if (qualDelta != null) {
-            val formatted = String.format(Locale.getDefault(), "%+.1f/5", qualDelta)
+            val formatted = String.format(locale, "%+.1f/5", qualDelta)
             Text(stringResource(R.string.traxk_sleep_cmp_quality, formatted), style = Omb.text.body, color = c.text)
         }
         if (durDelta == null && qualDelta == null) {
@@ -564,6 +565,7 @@ internal fun Spo2HistogramCard(histogram: Spo2Histogram) {
 @Composable
 internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
     val c = Omb.colors
+    val locale = uiLocale()
     var selectedKey by remember { mutableStateOf(SleepDiaryStore.Factor.CAFFEINE.key) }
     val experiment = remember(selectedKey, nights) { RoutineExperiment.evaluate(selectedKey, nights) }
     val strengthLabel = stringResource(
@@ -608,7 +610,7 @@ internal fun FactorComparisonCard(nights: List<RoutineExperiment.NightRow>) {
             )
         }
         if (experiment.qualityDelta != null) {
-            val qualText = String.format(Locale.getDefault(), "%+.1f/5", experiment.qualityDelta)
+            val qualText = String.format(locale, "%+.1f/5", experiment.qualityDelta)
             Text(stringResource(R.string.traxk_exp_quality, qualText), style = Omb.text.body, color = c.text)
         }
         if (experiment.strength == RoutineExperiment.Strength.INSUFFICIENT) {

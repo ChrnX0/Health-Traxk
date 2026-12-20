@@ -1,5 +1,11 @@
 # Auditoria do Health-Traxk
 
+## Fase 9 em desenvolvimento
+
+- **025:** lembrete opcional com verificação periódica e janela de 30 minutos; o Android pode atrasar ou omitir a entrega. A comparação usa noites registradas e não atribui causalidade. No emulador Android 15 foram conferidos permissão, gravação do horário e desativação. Pendente: entrega agendada, fuso e permissões em dispositivo físico.
+- **033:** a sessão não altera os dados brutos. A pulseira não fornece identificador ou horário independente por leitura em tempo real: o app registra até uma atualização recebida por segundo, inclusive valores iguais, sem presumir que sejam amostras independentes. O resumo da última sessão fica fora de `AppBackup.PATHS`. No emulador, o início ficou desabilitado sem pulseira. Pendente: validar leituras com pulseira e interrupções.
+- **036/107:** PDF criado localmente a partir do texto revisado, com escolha entre 7/30 dias, seções de sono/treinos e noites individuais. Noites omitidas não são lacunas; lacunas não equivalem a zero. O relatório considera até 100 treinos e ainda não permite escolher amostras individuais de sensores. No emulador foram conferidos o estado vazio, a prévia de 7 e 30 dias e o PDF sintético de uma página no seletor de impressão, sem compartilhamento externo. Pendente: validar paginação em várias páginas, acessibilidade e dados reais.
+
 | Área | Achado | Ação e verificação |
 | --- | --- | --- |
 | Sono | O firmware pode colocar várias sessões e suas séries no mesmo arquivo. As médias eram agregadas no arquivo inteiro e reutilizadas por sessão. | Usar o primeiro timestamp e o intervalo da série para atribuir amostras à sessão correta. Adicionados cobertura/confiança (020), interrupções separadas de lacunas (026), histograma de SpO₂ (030), FC por estágio (031), regularidade semanal (024), comparação de 4 semanas com filtro de noites atípicas (027, 041), comparação local por fatores com força de evidência (038–040), diário matinal (023), ajuste manual reversível (022), resumo matinal local (037, 045), notificação matinal opcional (081) e linha do tempo com alternância fuso de origem × local atual (015). Pendente em hardware: validar viagens com fuso diferente. |

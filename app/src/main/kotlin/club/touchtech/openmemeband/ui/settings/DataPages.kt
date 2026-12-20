@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -394,6 +395,7 @@ private enum class DeleteRange { LAST_7D, LAST_30D, OLDER_90D, ALL }
 @Composable
 private fun GranularDeleteCard(health: HealthViewModel) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var category by remember { mutableStateOf(DeleteCategory.SLEEP) }
     var range by remember { mutableStateOf(DeleteRange.LAST_30D) }
     var confirming by remember { mutableStateOf(false) }
@@ -474,19 +476,19 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                         when (category) {
                             DeleteCategory.SLEEP -> {
                                 health.deleteSleepData(fromSec, toSec)
-                                feedback = context.getString(R.string.traxk_delete_requested)
+                                feedback = resources.getString(R.string.traxk_delete_requested)
                             }
                             DeleteCategory.WORKOUTS -> {
                                 health.deleteWorkoutData(fromSec, toSec)
-                                feedback = context.getString(R.string.traxk_delete_requested)
+                                feedback = resources.getString(R.string.traxk_delete_requested)
                             }
                             DeleteCategory.DIARY -> {
                                 val count = SleepDiaryStore.deleteRange(context, fromDay, toDay)
-                                feedback = context.getString(R.string.traxk_delete_done_count, count)
+                                feedback = resources.getString(R.string.traxk_delete_done_count, count)
                             }
                             DeleteCategory.CONNECTION_LOG -> {
                                 ConnectionHistoryStore.clear(context)
-                                feedback = context.getString(R.string.traxk_delete_conn_cleared)
+                                feedback = resources.getString(R.string.traxk_delete_conn_cleared)
                             }
                         }
                     },

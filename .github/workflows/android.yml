@@ -2,6 +2,7 @@ name: Android
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -33,8 +34,34 @@ jobs:
         run: echo "$OMB_DEBUG_KEYSTORE_BASE64" | base64 -d > app/debug.keystore
       - name: Bundle navigation and QR apps
         run: bash tools/build-band-apps.sh
+      - name: Verify English and Brazilian Portuguese resource parity
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          def keys(pattern):
+              return {(item.tag, item.attrib['name']) for path in glob.glob(pattern)
+                      for item in ET.parse(path).getroot()
+                      if item.tag in ('string', 'plurals', 'string-array') and 'name' in item.attrib}
+          en = keys('app/src/main/res/values/strings*.xml')
+          pt = keys('app/src/main/res/values-pt-rBR/strings*.xml')
+          print(f'EN={len(en)} PT={len(pt)} missing={len(en - pt)} extra={len(pt - en)}')
+          if en != pt:
+              print('Missing:', sorted(en - pt))
+              print('Extra:', sorted(pt - en))
+              raise SystemExit(1)
+          PY
       - name: Test protocol, app unit tests, and assemble APK
         run: ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
+      - name: Android lint
+        run: ./gradlew :app:lintDebug
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: health-traxk-debug

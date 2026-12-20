@@ -43,8 +43,23 @@ jobs:
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/Health-Traxk-debug.apk
+          cp app/build/generated/bandapps/bandapps/omb-{nav,qr}.rpk dist/
+          (cd dist && sha256sum Health-Traxk-debug.apk omb-nav.rpk omb-qr.rpk > SHA256SUMS-release.txt)
           (cd dist && sha256sum Health-Traxk-debug.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
+      - name: Archive build by commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="debug-$GITHUB_SHA"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            exit 0
+          fi
+          cp dist/SHA256SUMS-release.txt SHA256SUMS.txt
+          gh release create "$TAG" dist/Health-Traxk-debug.apk dist/omb-nav.rpk dist/omb-qr.rpk SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Health-Traxk Debug (${GITHUB_SHA::7})" \
+            --notes "Debug build from commit `$GITHUB_SHA`. Includes the Android APK, the navigation and QR miniapps, and their SHA-256 checksums."
       - name: Publish rolling prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

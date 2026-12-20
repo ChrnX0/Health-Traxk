@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
     var provider by remember { mutableStateOf(SleepAssistantProvider.CLAUDE) }
@@ -194,9 +196,9 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                     } catch (failure: CancellationException) {
                         throw failure
                     } catch (failure: SleepAssistantHttpError) {
-                        error = context.getString(R.string.traxk_ai_http, failure.status)
+                        error = resources.getString(R.string.traxk_ai_http, failure.status)
                     } catch (_: Exception) {
-                        error = context.getString(R.string.traxk_ai_failed)
+                        error = resources.getString(R.string.traxk_ai_failed)
                     } finally {
                         busy = false
                     }
@@ -215,7 +217,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (_: Exception) {
-                    error = context.getString(R.string.traxk_ai_failed)
+                    error = resources.getString(R.string.traxk_ai_failed)
                 }
             }
         }, enabled = currentPayload != null && !busy) {
