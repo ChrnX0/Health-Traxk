@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -116,6 +117,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
     var showSync by rememberSaveable { mutableStateOf(false) }
+    var editingCards by rememberSaveable { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
 
@@ -132,6 +134,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 TodaySyncCard(link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true })
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
+                TextButton(onClick = { editingCards = true }) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
         item(key = "days") {
@@ -153,7 +156,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                         when {
                             d == null -> Unit
                             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm)
+                            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards)
                         }
                         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
                         dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
@@ -181,6 +184,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+    if (editingCards) TodayCardsSheet(settings.hiddenTodayCards, onSave = { hidden ->
+        vm.setHiddenTodayCards(hidden)
+        editingCards = false
+    }, onDismiss = { editingCards = false })
     if (showSync) {
         OmbSheet(onDismiss = { showSync = false }) {
             Text(stringResource(R.string.traxk_sync_panel), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -219,6 +226,32 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TodayCardsSheet(hidden: Set<String>, onSave: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    var draft by remember { mutableStateOf(hidden) }
+    val cards = listOf(
+        "sleep" to R.string.h_sleep,
+        "heart" to R.string.h_heart_rate,
+        "oxygen" to R.string.today_blood_oxygen,
+        "stress" to R.string.h_stress,
+        "activity" to R.string.traxk_activity_overview,
+    )
+    OmbSheet(onDismiss) {
+        Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        Text(stringResource(R.string.traxk_today_customize_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        cards.forEach { (id, label) ->
+            val labelText = stringResource(label)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(labelText, modifier = Modifier.weight(1f), style = Omb.text.body, color = Omb.colors.text)
+                Switch(checked = id !in draft, onCheckedChange = { visible ->
+                    draft = if (visible) draft - id else draft + id
+                }, modifier = Modifier.semantics { contentDescription = labelText })
+            }
+        }
+        TextButton(onClick = { onSave(draft) }) { Text(stringResource(R.string.alarms_save)) }
     }
 }
 

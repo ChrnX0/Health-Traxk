@@ -55,13 +55,21 @@ const val SPO2_LOW = 93
 
 /** The day's measurements, with the most recent sleep session above the other metrics. */
 @Composable
-fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel) {
-    SleepSummary(extras?.night, extras?.nightScore)
-    SectionTitle(stringResource(R.string.traxk_health_overview))
-    HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-    AdaptiveCards(first = { Spo2Tile(d, it) }, second = { StressTile(d, it) })
-    SectionTitle(stringResource(R.string.traxk_activity_overview))
-    StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
+fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>) {
+    if ("sleep" !in hidden) SleepSummary(extras?.night, extras?.nightScore)
+    if (listOf("heart", "oxygen", "stress").any { it !in hidden }) {
+        SectionTitle(stringResource(R.string.traxk_health_overview))
+        if ("heart" !in hidden) HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+        when {
+            "oxygen" !in hidden && "stress" !in hidden -> AdaptiveCards(first = { Spo2Tile(d, it) }, second = { StressTile(d, it) })
+            "oxygen" !in hidden -> Spo2Tile(d, Modifier.fillMaxWidth())
+            "stress" !in hidden -> StressTile(d, Modifier.fillMaxWidth())
+        }
+    }
+    if ("activity" !in hidden) {
+        SectionTitle(stringResource(R.string.traxk_activity_overview))
+        StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
+    }
 }
 
 /**

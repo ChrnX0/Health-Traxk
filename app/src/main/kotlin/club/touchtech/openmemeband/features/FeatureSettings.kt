@@ -65,6 +65,7 @@ data class FeatureState(
     val dailyGoals: List<DailyGoal> = DailyGoal.DEFAULTS,
     /** Steps, calories, standing and moving goals also go to the band (inside the saved profile). */
     val sendGoalsToBand: Boolean = true,
+    val hiddenTodayCards: Set<String> = emptySet(),
 ) {
     fun ruleFor(packageName: String): AppRule = appRules[packageName] ?: AppRule()
 
@@ -110,6 +111,7 @@ class FeatureSettings(private val context: Context) {
             p[THEME_MODE] = new.themeMode.name
             p[DAILY_GOALS] = DailyGoal.encode(new.dailyGoals)
             p[SEND_GOALS] = new.sendGoalsToBand
+            p[HIDDEN_TODAY_CARDS] = new.hiddenTodayCards
         }
     }
 
@@ -139,6 +141,7 @@ class FeatureSettings(private val context: Context) {
         themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         dailyGoals = p[DAILY_GOALS]?.let(DailyGoal::decode) ?: DailyGoal.DEFAULTS,
         sendGoalsToBand = p[SEND_GOALS] != false,
+        hiddenTodayCards = p[HIDDEN_TODAY_CARDS].orEmpty(),
     )
 
     private fun encodeProfile(u: UserProfile) = listOf(
@@ -197,5 +200,6 @@ class FeatureSettings(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DAILY_GOALS = stringPreferencesKey("daily_goals")
         val SEND_GOALS = booleanPreferencesKey("send_goals_to_band")
+        val HIDDEN_TODAY_CARDS = stringSetPreferencesKey("hidden_today_cards")
     }
 }
