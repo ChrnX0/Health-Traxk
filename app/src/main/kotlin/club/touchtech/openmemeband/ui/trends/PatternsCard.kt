@@ -9,7 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -103,20 +103,20 @@ internal fun trendRows(page: TrendPage): List<TableRow> {
     val locale = uiLocale()
     val numbers = NumberFormat.getIntegerInstance(locale)
     val date = DateTimeFormatter.ofPattern("EEE d MMM", locale)
-    val context = LocalContext.current
+    val resources = LocalResources.current
     return page.trends.days.mapIndexed { i, d ->
         val parts = listOfNotNull(
             d.sleepMin?.let { R.string.traxk_patterns_sleep to hm(it) },
             page.sleepScores.getOrNull(i)?.let { R.string.traxk_table_sleep_score to it.value.toString() },
             d.steps?.let { R.string.trends_steps to numbers.format(it) },
-            d.activeKcal?.let { R.string.today_calories to context.getString(R.string.today_kcal, numbers.format(it)) },
-            d.restingHr?.let { R.string.trends_resting_hr to context.getString(R.string.today_bpm_value, it) },
+            d.activeKcal?.let { R.string.today_calories to resources.getString(R.string.today_kcal, numbers.format(it)) },
+            d.restingHr?.let { R.string.trends_resting_hr to resources.getString(R.string.today_bpm_value, it) },
             d.avgStress?.let { R.string.trends_stress to it.toString() },
-            d.avgSpo2?.let { R.string.trends_spo2 to context.getString(R.string.trends_percent, it) },
+            d.avgSpo2?.let { R.string.trends_spo2 to resources.getString(R.string.trends_percent, it) },
             page.training.loadDays.getOrNull(i)?.let { R.string.trends_load_title to it.toString() },
             page.training.readiness?.days?.getOrNull(i)?.let { R.string.readiness_title to it.toString() },
-            page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it ${context.getString(R.string.trends_hrv_unit)}" },
+            page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it ${resources.getString(R.string.trends_hrv_unit)}" },
         )
-        TableRow(date.format(d.date), if (parts.isEmpty()) context.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ") { (l, v) -> "${context.getString(l)}: $v" })
+        TableRow(date.format(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ") { (l, v) -> "${resources.getString(l)}: $v" })
     }
 }
