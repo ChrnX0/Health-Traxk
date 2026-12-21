@@ -1,0 +1,62 @@
+package club.touchtech.openmemeband.protocol.activity
+
+/** A strength session written down on the phone: exercises, sets, load and rest (idea 063). */
+public object StrengthLog {
+    /** One set. [kg] null is body weight only, which is not the same as 0 kg; [at] is when it was logged (Unix s). */
+    public data class Entry(public val reps: Int, public val kg: Double?, public val at: Long)
+
+    public data class Exercise(public val name: String, public val sets: List<Entry>)
+
+    public data class Session(
+        public val id: String,
+        public val start: Long,
+        public val exercises: List<Exercise>,
+        public val note: String = "",
+    ) {
+        /** When the last set was logged, or [start] with none yet. */
+        public val end: Long get() = exercises.flatMap { it.sets }.maxOfOrNull { it.at }?.coerceAtLeast(start) ?: start
+        public val setCount: Int get() = exercises.sumOf { it.sets.size }
+    }
+
+    /** Longer than this between two sets isn't rest any more. */
+    public const val MAX_REST_S: Long = 15 * 60L
+
+    /** Seconds from the set before (of any exercise) to each set of [session], by the set's time. */
+    public fun rests(session: Session): Map<Long, Int> = session.exercises.flatMap { it.sets }.map { it.at }.sorted()
+        .zipWithNext().mapNotNull { (a, b) -> (b - a).takeIf { it in 1..MAX_REST_S }?.let { b to it.toInt() } }.toMap()
+
+    /** Reps times load over the sets that have a load, or null when none has. */
+    public fun volumeKg(sets: List<Entry>): Double? {
+        val loaded = sets.mapNotNull { s -> s.kg?.let { it * s.reps } }
+        return if (loaded.isEmpty()) null else loaded.sum()
+    }
+
+    /** The last time [exercise] was done before [before]. Names are compared without case or outer spaces. */
+    public fun previous(sessions: List<Session>, exercise: String, before: Long): Exercise? = sessions
+        .filter { it.start < before }.sortedByDescending { it.start }
+        .firstNotNullOfOrNull { s -> s.exercises.firstOrNull { it.sets.isNotEmpty() && same(it.name, exercise) } }
+
+    /** Adds [set] to [exercise], creating it when the session doesn't have it yet. */
+    public fun add(session: Session, exercise: String, set: Entry): Session {
+        val name = exercise.trim()
+        val i = session.exercises.indexOfFirst { same(it.name, name) }
+        val exercises = if (i < 0) {
+            session.exercises + Exercise(name, listOf(set))
+        } else {
+            session.exercises.mapIndexed { n, e -> if (n == i) e.copy(sets = e.sets + set) else e }
+        }
+        return session.copy(exercises = exercises)
+    }
+
+    /** Takes out one set; an exercise left with none goes too. */
+    public fun remove(session: Session, exercise: Int, set: Int): Session = session.copy(
+        exercises = session.exercises.mapIndexedNotNull { n, e ->
+            if (n != exercise) e else e.copy(sets = e.sets.filterIndexed { k, _ -> k != set }).takeIf { it.sets.isNotEmpty() }
+        },
+    )
+
+    /** "12,5" or "12.5" as kilograms; null for an empty or impossible load. */
+    public fun parseKg(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it <= 1000 }
+
+    private fun same(a: String, b: String) = a.trim().equals(b.trim(), ignoreCase = true)
+}

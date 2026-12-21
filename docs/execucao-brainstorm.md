@@ -62,11 +62,11 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 056 · Zonas por esporte | Em código | É possível definir as zonas por esporte ou para todos (pela máxima, pela reserva ou à mão). Cada alteração vira uma versão, e o treino continua lido com a que valia na data dele. Sem zonas próprias, seguem as da pulseira. |
 | 057 · Voltas e parciais | Parcial | Há divisões e gráficos de treino. Falta comprovar o alinhamento por modalidade e variável. |
 | 058 · Mesmo percurso | Pendente | Comparar duas rotas escolhidas, duração e esforço preservando os limites de precisão. |
-| 059 · Carga progressiva | Parcial | Há histórico de carga e recuperação. Falta planejamento com metas e dias de descanso. |
-| 060 · Calendário de treino | Pendente | Programar sessões e vinculá-las aos treinos efetivamente gravados. |
+| 059 · Carga progressiva | Em código | O calendário de treino soma minutos planejados e registrados por semana, compara com a média das quatro semanas anteriores e mostra dias sem treino ao lado das metas escolhidas pelo usuário. |
+| 060 · Calendário de treino | Em código | Sessões com dia, horário opcional, esporte, duração, distância, anotação e repetição semanal. Um treino do mesmo esporte no mesmo dia é vinculado sozinho; o usuário pode escolher outro, marcar como feito ou pulado. |
 | 061 · Privacidade da rota | Parcial | A prévia permite ocultar as coordenadas iniciais e finais ou a rota inteira. Ainda faltam zonas livres salvas pelo usuário. |
 | 062 · FIT, TCX e GPX | Parcial | Os três formatos oferecem prévia do percurso filtrado e contagem de pontos. Falta detalhar todos os campos de cada formato. |
-| 063 · Registro de força | Pendente | Criar séries, repetições, carga e descanso sem confundir batimentos ausentes com zero. |
+| 063 · Registro de força | Em código | Exercícios, séries, repetições, carga e descanso, gravados a cada série. Série sem batimentos mostra "sem leitura"; carga vazia é peso do corpo, e não zero. |
 | 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
 | 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
 | 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |

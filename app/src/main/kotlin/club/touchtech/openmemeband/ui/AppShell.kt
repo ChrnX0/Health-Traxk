@@ -104,6 +104,9 @@ import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
 import club.touchtech.openmemeband.ui.workouts.SportZonesScreen
+import club.touchtech.openmemeband.ui.workouts.StrengthLogScreen
+import club.touchtech.openmemeband.ui.workouts.StrengthSessionScreen
+import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
@@ -376,6 +379,9 @@ private fun RouteScreen(route: Route) {
         is Route.MetricDetail -> MetricDetailScreen(route.metric)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         Route.SportZones -> SportZonesScreen()
+        Route.TrainingCalendar -> TrainingCalendarScreen()
+        Route.StrengthLog -> StrengthLogScreen()
+        is Route.StrengthSession -> StrengthSessionScreen(route.start)
         Route.Alarms -> AlarmsScreen()
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()

@@ -41,6 +41,9 @@ sealed interface Route {
     data class MetricDetail(val metric: Metric) : Route
     data class Workout(val start: Long) : Route
     data object SportZones : Route
+    data object TrainingCalendar : Route
+    data object StrengthLog : Route
+    data class StrengthSession(val start: Long) : Route
 
     // Band
     data object Alarms : Route
