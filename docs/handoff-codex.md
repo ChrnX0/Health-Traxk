@@ -1,26 +1,17 @@
-# Nota de passagem para o Codex — Health-Traxk
+# Passagem para o Claude Code — Health-Traxk
 
-Última atualização: 20/12/2026 (base `main` no commit `d8e66ab`, PRs #1–#9 mesclados; Fase 8 no **PR #10**, aberto com CI verde).
+Última atualização: 20/12/2026. Comece pela `main` atualizada e leia [AGENTS.md](../AGENTS.md) antes de alterar código. Use os IDs do [roadmap](brainstorm.md) nos commits e PRs.
 
-Este documento resume o estado atual do repositório após o ciclo de desenvolvimento das Fases 1–8 (Fase 8 no PR #10) para facilitar a retomada contínua no **Codex**.
+## 1. Estado atual e como retomar
 
-## 1. Resumo executivo e estado atual
+- A base de código da integração é `dc29ac8` na `main`, pelo [PR #15](https://github.com/ChrnX0/Health-Traxk/pull/15). A branch local `work` já faz parte desse histórico. Não repita a mesclagem nem reaplique os commits em bloco.
+- Os PRs #10 e #11 já foram mesclados. A fase 8 trouxe sincronização adaptada à bateria, qualidade das leituras, fusos e prévia do Mi Fitness. A fase 9 reuniu lembrete, repouso guiado e PDF com prévia em **Hoje → Ferramentas de saúde**.
+- O #15 integrou a personalização de cartões na tela Hoje, o agendamento de coleta, a retomada de transferências, a origem e a cobertura das leituras de sono, a exportação por categoria na Conexão Saúde e a evolução do backup. Os conflitos preservaram a prévia editável da IA, a matriz da Conexão Saúde e as zonas de privacidade de rotas já publicadas. O [acompanhamento histórico da work](execucao-brainstorm.md) deve ser comparado com esta nota e o código antes de alterar o estado de uma ideia.
+- O [CI Android do #15](https://github.com/ChrnX0/Health-Traxk/actions/runs/50685987904) passou em testes, build e lint. A revisão local encontrou 2.473 recursos em cada idioma sem duplicatas. Em builds anteriores, o emulador Android 15 confirmou a atualização por cima com a chave fixa, o formulário do lembrete, o bloqueio da medição sem pulseira e um PDF sintético de uma página. O merge de integração ainda precisa de conferência em hardware.
+- A publicação do Actions cria uma pré-release `debug-<sha completo>` com APK, miniapps de navegação e QR e checksums. O [APK mais recente](https://github.com/ChrnX0/Health-Traxk/releases/download/latest-debug/Health-Traxk-debug.apk) é o distribuído pelo workflow [Publish APK](../.github/workflows/publish-apk.yml). Confirme o commit nas notas da release e no nome da versão Android. Nenhuma chave de assinatura deve entrar em Git, no handoff ou em artefatos.
+- Abra uma branch para cada mudança, valide pelo PR, mescle na `main` com o CI verde e verifique o APK publicado. Se o terminal do Dell encerrar o Gradle por falta de memória, use o runner do Actions e confirme a conclusão do job.
 
-- **Branch principal (`main`):** limpa, sincronizada no commit `d8e66ab` e com todos os PRs **#1 a #9** mesclados e CI verde (`Android` e `Publish APK`).
-- **PR em aberto (Fase 8):** [`#10`](https://github.com/ChrnX0/Health-Traxk/pull/10) (`feat/phase-8-reliability-quality-tz-import` → `main`), CI verde (`2m40s` e `3m3s`), commits iniciais `767b4b1`, `020472f`, `125f182` (itens `006`, `013`, `015`, `018`).
-- **Fase 9 em desenvolvimento:** branch baseada no commit `14d28c2` do PR #10; a mesclagem do PR #10 continua pendente. A branch adiciona lembrete e comparação de início do sono (025), observação em repouso (033) e PDF com prévia (036/107). Nenhuma destas funções foi validada na pulseira.
-- **Conferência no emulador Android 15:** permissão, horário e desativação do lembrete; bloqueio da sessão de repouso sem conexão; seleção e prévia de relatórios vazios de 7 e 30 dias; geração do PDF e prévia de impressão de uma página, sem envio a destinatários. A execução efetiva agendada, a coleta real e PDFs com várias páginas permanecem pendentes.
-- **CI da Fase 9:** o workflow Android também confere paridade EN/PT-BR e executa lint, publicando o relatório de lint como artefato quando disponível. Ele roda em PRs e em pushes para `main`, evitando duplicar execuções em branches com PR. O resultado remoto deve ser conferido no PR.
-- **Download automático do APK:** [`.github/workflows/publish-apk.yml`](../.github/workflows/publish-apk.yml) publica automaticamente a prerelease móvel `latest-debug` a cada push na `main`:
-  - APK: `https://github.com/ChrnX0/Health-Traxk/releases/download/latest-debug/Health-Traxk-debug.apk`
-  - Release e checksums (`SHA256SUMS.txt`): `https://github.com/ChrnX0/Health-Traxk/releases/tag/latest-debug`
-  - Última publicação validada em `main` (`d8e66ab`): run `50611169912` (o merge do PR `#10` publicará automaticamente um novo APK `latest-debug`).
-- **Testes base (no PR #10):** `:protocol:test` (`339` testes, `0` falhas/erros/ignorados) e `:app:testDebugUnitTest` (`11` testes, `0` falhas/erros/ignorados).
-- **Localização (EN + PT-BR):** `2255/2255` chaves em paridade (`0` faltando, `0` sobrando).
-- **Segurança de campos de senha:** `0` ocorrências restantes de `PasswordVisualTransformation` (migrado para `OutlinedSecureTextField` + `TextFieldState`).
-- **Branch antiga `apk-downloads`:** mantida apenas como histórico de referência; os links do `README.md` já apontam para o GitHub Releases.
-
-## 2. O que foi implementado (Fases 1 a 8)
+## 2. Histórico das fases
 
 IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 
@@ -33,7 +24,9 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | 5 | #4 | 008, 021, 027, 032, 048, 061, 081 | Toggle inicial de privacidade de rota (250 m), recuperação de FC em 1 e 2 min pós-pico (`HeartRateRecovery`), total de sono 24 h (principal + cochilos), base de comparação de 4 semanas (`SleepPeriodComparison`), estimativa de custo de IA (`AssistantCostEstimate`), stores/helpers `ConnectionHistoryStore` e `MorningNotification`. |
 | 6 | #5, #6 | 008, 027, 049, 061, 081 | Histórico de conexão em `ConnectionPage.kt`; notificação matinal opcional (`MorningNotification.maybeNotifyLatestNight`, `HealthHub.kt`, toggle + `POST_NOTIFICATIONS` no Android 13+ em `SettingsScreen.kt`); cartão `SleepPeriodComparisonCard` (`SleepDiaryStore.all()`); raio configurável (`Desligado / 250 m / 500 m / 1 km`) e zonas customizadas (`RoutePrivacyStore`, fora do backup) em `WorkoutDetailScreen.kt` e `RouteExport.applyPrivacy`; migração de `DriveBackupPage.kt` e `SleepAssistantSheet.kt` para `OutlinedSecureTextField`; prévia editável + remoção de metadados (`SleepReportExport.stripMetadata`). |
 | 7 | #7 | 001, 004, 026, 030, 038–041, 058, 077, 088 | Analíticos puros + testes em `:protocol`: `SleepInterruptions`, `Spo2Histogram`, `RoutineExperiment`, `WorkoutComparison`. Em `:app`: fila visível de sincronização e diagnóstico passo a passo (`HealthStore`, `HealthViewModel`, `TodayScreen.kt`); cartões de interrupções, histograma de SpO₂, comparação por fatores com força de evidência, tags atípicas (`illness`, `shift_work`, `atypical` + `isAtypicalContext()`), filtro na comparação de 4 semanas e `contentDescription` TalkBack (`SleepEnhancements.kt`, `SleepScreen.kt`); `ComparisonCard` em `WorkoutDetailScreen.kt`; exclusão granular transacional (`deleteSleepRange`, `deleteWorkoutsRange`, `SleepDiaryStore.deleteRange`) em `DataPages.kt` com aviso sobre cópias no Health Connect e Google Drive. |
-| 8 | #10 (aberto) | 006, 013, 015, 018 | Política e analíticos puros + testes em `:protocol`: `SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`. Em `:app`: sincronização adaptada à bateria com toggle em `ConnectionPage.kt` e aviso de adiados em `TodayScreen.kt` (`ActivitySyncer.kt`, `HealthViewModel.kt`); indicadores não destrutivos de leituras isoladas/horas esparsas e maior lacuna em `ReadingCoverageCard` (`MetricDetailScreen.kt`); alternância entre fuso de origem (padrão em viagens) e horário local atual via `TimelineZoneToggleCard` em `SleepScreen.kt`, `SleepAdjustSheet` e `WorkoutDetailScreen.kt`; auditoria/prévia sem escrita (`HealthStore.readImportAuditSnapshot`, `minuteFieldMasks`, `MiFitnessImport.audit`/`confirmImport`/`cancelAudit`) e cartão `ImportAuditCard` em `DataPages.kt`. |
+| 8 | #10 | 006, 013, 015, 018 | Política e analíticos puros + testes em `:protocol`: `SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`. Em `:app`: sincronização adaptada à bateria com toggle em `ConnectionPage.kt` e aviso de adiados em `TodayScreen.kt` (`ActivitySyncer.kt`, `HealthViewModel.kt`); indicadores não destrutivos de leituras isoladas/horas esparsas e maior lacuna em `ReadingCoverageCard` (`MetricDetailScreen.kt`); alternância entre fuso de origem (padrão em viagens) e horário local atual via `TimelineZoneToggleCard` em `SleepScreen.kt`, `SleepAdjustSheet` e `WorkoutDetailScreen.kt`; auditoria/prévia sem escrita (`HealthStore.readImportAuditSnapshot`, `minuteFieldMasks`, `MiFitnessImport.audit`/`confirmImport`/`cancelAudit`) e cartão `ImportAuditCard` em `DataPages.kt`. |
+| 9 | #11 | 025, 033, 036, 107 | Lembrete opcional, observação guiada e relatório PDF revisável. |
+| Integração | #12–#15 | 002, 005, 010–016, 064–065, 073 e outros | Assinatura fixa, versões crescentes, janela do dia local e integração da work. |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -42,7 +35,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 - **Comandos de verificação obrigatórios antes de PR:**
   ```bash
   bash tools/build-band-apps.sh
-  ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug --console=plain
+  ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain
   ```
 - **Checagem de paridade EN/PT-BR (deve dar `missing=0 extra=0`):**
   ```bash
@@ -68,21 +61,17 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   - `shared_prefs/morning_notification.xml`
   - `shared_prefs/resting_session.xml`
   - `shared_prefs/bedtime_reminder.xml`
-  - (Somente `files/sleep_diary.json` e `files/sleep_adjustments.json` entram no backup junto com `health.db` e preferências permitidas, incluindo `shared_prefs/activity_sync.xml`.)
+  - Use `AppBackup.PATHS` como lista de referência. Ela inclui o banco, registros locais de diário e ajustes e preferências autorizadas. Preserve as exclusões de segredos e zonas de rota.
 - **Compose Material 3:** use `OutlinedSecureTextField` + `TextFieldState` + `TextObfuscationMode.Hidden` para senhas e chaves de API (`OutlinedSecureTextField` não aceita `singleLine` nem `value`/`onValueChange`).
 - **XML Android:** escape apóstrofo como `\'` e cifrão literal como `\$`. Use `%` simples em strings sem placeholders (ex.: `20%`) e `%%` apenas em strings formatadas com `%1$...`.
 - **Dependências npm em `bandapp/`:** após PR #1 e PR #8, tanto `bandapp/nav` quanto `bandapp/qr` têm `26` alertas transitivos (`2` críticos, `11` altos, `10` moderados, `3` baixos) vindos de `devDependencies` do `aiot-toolkit` usadas apenas em tempo de build para gerar `omb-nav.rpk` (24K) e `omb-qr.rpk` (19K) — não entram no APK. Não rode `npm audit fix --force` sem revalidar `bash tools/build-band-apps.sh`.
 - **Fluxo Git:** trabalhe sempre em branch dedicada + PR para `main`, mantenha strings de fase em `strings_phases.xml` (EN + PT-BR) e preserve `SleepReportExport.withoutDates()` como padrão para envios de IA.
 
-## 4. Próximos passos recomendados para o Codex (sem hardware)
+## 4. Próximo bloco, quando autorizado
 
-Ordem sugerida dentro das ideias restantes de [`docs/brainstorm.md`](brainstorm.md):
+As fases 8 e 9 estão na `main`. O próximo bloco sugerido é IA e privacidade, com comparação opcional de provedores (053) e bloqueio com credencial ou biometria (085). A ordem depois disso é fila de treinos sugeridos (055), zonas de frequência cardíaca por esporte (056), calendário e registro de força (060/063), e widgets (080). A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
 
-1. ~~**Confiabilidade e dados:** `006`, `013`, `015`, `018`~~ (implementados na Fase 8 — PR #10 aberto com CI verde; mesclar antes de iniciar o próximo bloco).
-2. **Sono e saúde (Fase 9 em desenvolvimento):** `025` oferece lembrete opcional sujeito aos atrasos do Android e compara duas janelas de sete dias; `033` guarda só a última observação e conta até uma atualização recebida por segundo, não amostras independentes; `036`/`107` oferece 7 ou 30 dias, seções de sono e treinos, seleção de noites, contexto opcional, prévia e compartilhamento manual. O PDF considera até 100 treinos e não inclui seleção de amostras individuais de sensores; faltam testes em dispositivo, incluindo impressão, acessibilidade e cenários reais.
-3. **IA e privacidade:** `053` (comparação opcional entre dois provedores), `085` (bloqueio biométrico/credencial do Android).
-4. **Treinos e experiência diária:** `055` (fila de treinos sugeridos), `056` (zonas de FC configuráveis por esporte), `060`/`063` (calendário de treino e registro de força), `073` (tela Hoje personalizável), `080` (widgets de bateria/sono com privacidade).
-5. **Manutenção menor de CI:** atualizar `actions/setup-java@v4` → `v5` e actions ainda em Node 20 (`actions/checkout`, `actions/setup-node`, `gradle/actions/setup-gradle`) em `.github/workflows/android.yml` e `publish-apk.yml` quando conveniente.
+Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions, além das atualizações de dependências dos miniapps que o Dependabot não conseguiu aplicar. Atualize os lockfiles com testes de geração de ambos os RPKs.
 
 ## 5. Pendências exclusivas do usuário (hardware / credenciais)
 
