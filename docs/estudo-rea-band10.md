@@ -231,6 +231,9 @@ no código deles, sem prova na pulseira do Paulo):
   instalados** na Band 10 do Paulo (aparecem em "Apps da pulseira", que só lista o
   que está na pulseira). Instalação de `.rpk` confirmada no 3.2.7. O teste de
   instalação deixou de ser pendência.
+- **[verifiquei em hardware — ponta a ponta]** O Paulo enviou um código pelo
+  "QR codes" do app e ele **abriu na tela da pulseira**. O miniapp não só instala,
+  **funciona** no 3.2.7.
 - **[verifiquei]** No login, o app oficial declara capacidades `0x58056e2`; o nosso
   declara `0xe0`. A pulseira pode liberar funções conforme esse valor **(hipótese;
   não mexer sem saber o que cada bit faz)**. Capability V2 = `0x80`, que não lemos.
