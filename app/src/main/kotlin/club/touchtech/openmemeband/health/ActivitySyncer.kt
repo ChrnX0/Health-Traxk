@@ -158,13 +158,14 @@ class ActivitySyncer(
         job?.takeIf { it.isCancelled }?.join()
     }
 
-    /** Re-parses every stored raw file, e.g. after a parser fix. */
-    fun reparseAll() = scope.launch {
-        store.clearDerived()
-        val files = store.rawFiles()
-        files.forEach(ingest::ingest)
-        store.notifyChanged()
-        LogBook.i("Activity: re-parsed ${files.size} files")
+    /** Re-parses every stored raw file, e.g. after a parser fix. Imported history stays. */
+    fun reparseAll() = scope.launch(Dispatchers.IO) {
+        runCatching { store.rebuild(ingest::ingest) }
+            .onSuccess {
+                store.notifyChanged()
+                LogBook.i("Activity: re-parsed $it files")
+            }
+            .onFailure { LogBook.w("Activity: re-parsing failed, the data is unchanged", it) }
     }
 
     /**

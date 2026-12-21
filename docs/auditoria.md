@@ -1,5 +1,12 @@
 # Auditoria do Health-Traxk
 
+## Correção de dados: releitura e exclusão (088)
+
+- **Releitura:** "Ler arquivos novamente" apagava minutos, resumos, sono e leituras manuais importados do Mi Fitness, que não têm arquivo bruto para refazê-los. Agora a releitura é uma única transação: se falhar ou for interrompida, nada muda. O que nenhum arquivo bruto repõe volta da cópia anterior, com a origem preservada. Limite conhecido: passos, distância e calorias ficam com o maior valor, então uma releitura não reduz um total antigo inflado.
+- **Sincronização:** um campo vazio enviado pela pulseira não apaga mais a leitura importada do mesmo minuto.
+- **Exclusão:** apagar sono ou treinos também remove os arquivos brutos e a fila da Conexão Saúde. Um arquivo que ainda guarda outra noite fica, e a tabela `deleted_records` (só horários) impede que a noite apagada volte na releitura ou se a pulseira reenviar o arquivo. Uma nova importação do Mi Fitness pode trazê-la de volta. Itens apagados em versões anteriores deixaram o arquivo bruto: apagar o mesmo período de novo os remove.
+- **Verificação:** 19 testes em `HealthStoreTest`, incluindo a migração do schema 6 para o 7. Pendente no aparelho: atualização sobre dados reais e tempo da releitura.
+
 ## Fase 10: IA e privacidade (053, 085)
 
 - **053:** a comparação só aparece quando o primeiro provedor recebe os dados do sono (Perplexity fica de fora). Os dois envios usam a mesma string já revisada, sem datas e sem metadados por padrão, e a mesma pergunta; a referência SHA-256 curta é exibida antes e depois. Cada provedor exige uma caixa de autorização própria e mantém chave, cofre e modelo separados. O log local registra os dois envios como "comparação", só com metadados. A comparação local usa sobreposição de palavras e marcadores de incerteza em PT/EN, rotulada como incapaz de verificar fatos. Validado: testes de `:protocol` e build pelo Actions. Pendente: chaves reais, erros e limites por provedor, revisão visual com TalkBack.

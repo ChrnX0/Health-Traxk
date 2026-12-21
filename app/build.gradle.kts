@@ -85,6 +85,8 @@ android {
         unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.useJUnitPlatform()
+            // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
+            it.testLogging.events("passed", "failed", "skipped")
         }
     }
 }
@@ -125,5 +127,8 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit4)
+    testRuntimeOnly(libs.junit.vintage.engine)
     testImplementation("org.json:json:20250107")
 }
