@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.health.SleepBandWriter
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -63,6 +64,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
     val health = HealthHub(context, connection, scope)
+    private val sleepToBand = SleepBandWriter(connection, health.store)
     val calendar = CalendarFeed(context, connection, scope, current)
     val contacts = BandContacts(context, connection, scope, current)
     val sos = EmergencyContacts(connection, scope, support)
@@ -160,6 +162,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     bandSettings.onDisconnected()
                     icons.reset()
                     health.onDisconnected()
+                    sleepToBand.onDisconnected()
                     calendar.onDisconnected()
                     contacts.onDisconnected()
                     sos.onDisconnected()
@@ -194,6 +197,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         scope.launch {
             state.distinctUntilChangedBy { it.favouritesOn }.drop(1).collect { contacts.refresh() }
+        }
+        scope.launch {
+            health.syncer.completedWithData.collect { if (state.value.sendSleepToBand) sleepToBand.send() }
+        }
+        scope.launch {
+            state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { if (it.sendSleepToBand) sleepToBand.send() }
         }
         scope.launch {
             // Profile edited in the app: send it right away.

@@ -298,6 +298,17 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                 }
             }
         }
+        settingsSection(R.string.sleep_to_band_section) {
+            row {
+                val state by features.settings.collectAsStateWithLifecycle()
+                SettingsSwitchRow(
+                    stringResource(R.string.sleep_to_band_title),
+                    stringResource(R.string.sleep_to_band_sub),
+                    checked = state.sendSleepToBand,
+                    icon = R.drawable.ic_bedtime,
+                ) { on -> features.update { it.copy(sendSleepToBand = on) } }
+            }
+        }
         settingsSection(R.string.traxk_sleep_briefing_section) {
             row {
                 SettingsSwitchRow(

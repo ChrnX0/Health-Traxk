@@ -463,3 +463,20 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 7. Does the band push anything when new daily data exists that could replace polling?
 8. The RealTimeStats update rate, and the meaning of fields 3 and 5.
 9. Whether 8/1 with reason 1 (background) changes what the band returns.
+
+---
+
+## 9. Sleep back to the band (8/41)
+
+From a static reading of the official app; **not yet confirmed on hardware**. The phone sends `Health.37`:
+
+```
+37 {1: repeated night, 2: animal?}
+night  {1: {1: sint32 zone in quarter hours}, 2: seconds asleep, 3: start, 4: end (epoch seconds),
+        5: average heart rate, 6: average SpO2, 7: detail}
+detail {1: seconds in bed, 2: seconds to fall asleep, 3: score, 4: efficiency, 5: breathing rate}
+```
+
+0 means "no data". Sleep stages are not part of it. The official app sends it after each sync: the current day, or the last seven days when the band has a certain capability.
+
+Health-Traxk sends only the longest night that ended today, and only when the user turns on "Send last night to the band" (off by default). It leaves out the animal and writes 0 for the values it doesn't work out. Unknown: whether the Band 10 shows any of it, and whether it replaces the band's own sleep record.
