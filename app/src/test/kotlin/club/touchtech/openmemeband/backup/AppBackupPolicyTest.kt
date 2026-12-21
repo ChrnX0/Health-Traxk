@@ -31,5 +31,14 @@ class AppBackupPolicyTest {
         // Lock of sensitive data (085): a restored backup must never lock out a phone without a screen lock.
         assertFalse(AppBackup.covered("shared_prefs/sensitive_lock.xml"))
         assertFalse(AppBackup.covered("files/face-previews/"))
+        // About this phone (082), and a restore must not start deleting (083).
+        assertFalse(AppBackup.covered("files/permission_history.json"))
+        assertFalse(AppBackup.covered("shared_prefs/retention.xml"))
+    }
+
+    @Test
+    fun `settings on their own are part of a full backup and hold no data`() {
+        assertTrue(PreferencesTransfer.PATHS.all(AppBackup::covered))
+        assertTrue(PreferencesTransfer.PATHS.none { it.startsWith("databases/") || "health_connect" in it || "activity_sync" in it })
     }
 }

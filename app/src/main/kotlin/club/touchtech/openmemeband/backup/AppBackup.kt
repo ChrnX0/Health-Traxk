@@ -61,6 +61,7 @@ object AppBackup {
         "files/training_plan.json",
         "files/strength_log.json",
         "files/wellbeing.json",
+        "files/guidance.json",
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",
         "shared_prefs/band_sync_plan.xml",

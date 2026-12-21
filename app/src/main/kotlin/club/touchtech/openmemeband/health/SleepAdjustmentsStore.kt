@@ -28,6 +28,8 @@ internal object SleepAdjustmentsStore {
     @Synchronized
     fun get(context: Context, sessionStart: Long): Adjustment? = loadAll(context)[sessionStart]
 
+    fun count(context: Context): Int = synchronized(this) { loadAll(context).size }
+
     @Synchronized
     fun save(context: Context, sessionStart: Long, adjustedStart: Long, adjustedEnd: Long): Boolean {
         if (adjustedEnd - adjustedStart < MIN_DURATION_SECONDS) return false

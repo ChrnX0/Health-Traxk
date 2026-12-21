@@ -40,6 +40,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Roadmap, bloco 9 | #29 | 059, 060, 063 | Calendário de treino com metas semanais e registro de força (`training_plan.json` e `strength_log.json`, ambos no backup) |
 | Roadmap, bloco 10 | #30 | 080 | Widgets nativos de bateria e de último sono, com o sono oculto por padrão |
 | Roadmap, bloco 11 | #31 | 044, 103, 104, 105 | Bem-estar em Hoje > Ferramentas de saúde: diário de sintomas, respiração guiada, acompanhamento de dicas e pausas nas metas (`wellbeing.json`, no backup) |
+| Roadmap, bloco 12 | #32 | 042, 043, 047, 072, 082, 083, 087 | Histórico de permissões com atalhos, prazos de retenção (desligados por padrão), relatório de diagnóstico por partes, exportação só dos ajustes, preferências de orientação e provedor por tarefa |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -116,4 +117,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Bloco 9: planejar um treino para hoje, gravar o mesmo esporte na pulseira e ver se ele aparece vinculado; anotar uma sessão de força durante um treino gravado e conferir os batimentos de cada série depois de sincronizar
   - Bloco 10: pôr os dois widgets na tela inicial, conferir que o sono começa oculto, ligar "Mostrar o sono no widget", ativar o bloqueio do app e ver o sono se ocultar; conferir também que ele não é oferecido na tela de bloqueio
   - Bloco 11: fazer uma respiração guiada de 1 min com a pulseira conectada e ver se a frequência antes/depois aparece; anotar um sintoma; pausar um dia e conferir Tendências.
+  - Bloco 12: revogar e devolver a localização e conferir as duas entradas em "O que o app pode acessar"; exportar só os ajustes, mudar uma meta, restaurar e conferir que a meta volta e o histórico continua; escolher um prazo curto para diagnóstico e conferir o relatório
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

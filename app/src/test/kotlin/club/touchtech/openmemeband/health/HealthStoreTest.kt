@@ -176,6 +176,23 @@ class HealthStoreTest {
     }
 
     @Test
+    fun `only exported minute files expire and their readings stay`() {
+        sync(night, workoutSummary, details)
+        val before = derived.associateWith(::rows)
+        val later = minute + 400 * 86_400L
+
+        assertEquals("still to be exported", 0, store.deleteSpentRawFiles(later))
+        store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
+        assertEquals("newer than the period", 0, store.countSpentRawFiles(details.id.timestamp))
+        assertEquals(1, store.countSpentRawFiles(later))
+        assertEquals(1, store.deleteSpentRawFiles(later))
+        assertEquals(2, store.counts()["raw_files"])
+
+        reread()
+        derived.forEach { assertEquals(it, before[it], rows(it)) }
+    }
+
+    @Test
     fun `reading again twice changes nothing more`() {
         store.importBatch { it.sleep(importedSleep(nightStart - 86_400 * 3), emptyList()) }
         sync(night, workoutSummary, details)

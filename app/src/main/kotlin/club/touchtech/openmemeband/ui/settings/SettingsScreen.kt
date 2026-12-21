@@ -89,6 +89,13 @@ fun SettingsScreen(
             }
             row { PhoneGpsRow(health) }
             row { MorningNotificationRow() }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_guide_title),
+                    stringResource(R.string.traxk_guide_sub),
+                    icon = R.drawable.ic_tune,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.GUIDANCE)) }
+            }
             row { SensitiveLockRow() }
             row { SleepWidgetRow() }
         }

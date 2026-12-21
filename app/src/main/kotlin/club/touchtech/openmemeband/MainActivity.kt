@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.AppShell
@@ -12,9 +13,11 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
 import club.touchtech.openmemeband.data.PairedDevices
+import club.touchtech.openmemeband.data.PermissionHistory
 import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.ui.components.SensitiveLockGate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
@@ -31,6 +34,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (PairedDevices.hasPermission(this)) bandManager.resumeIfEnabled()
+        // Android doesn't say when a permission changes, so the app looks each time it opens (082).
+        lifecycleScope.launch { runCatching { PermissionHistory.observe(this@MainActivity) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

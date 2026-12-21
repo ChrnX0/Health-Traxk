@@ -73,6 +73,13 @@ internal object AssistantHistoryStore {
     }
 
     @Synchronized
+    fun prune(context: Context, oldest: Long) {
+        val all = list(context)
+        val kept = all.filter { it.timestampMillis >= oldest }
+        if (kept.size < all.size) write(context, kept)
+    }
+
+    @Synchronized
     fun clear(context: Context) {
         val target = file(context)
         if (target.exists()) target.delete()

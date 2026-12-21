@@ -329,6 +329,24 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                 ) { navigator.push(Route.SettingsSub(SettingsPage.DRIVE_BACKUP)) }
             }
             row { RestoreRow() }
+            row { PreferencesExportRow() }
+            row { PreferencesImportRow() }
+        }
+        settingsSection(R.string.traxk_control_section) {
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_perm_title),
+                    stringResource(R.string.traxk_perm_sub),
+                    icon = R.drawable.ic_shield_check,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.PERMISSION_HISTORY)) }
+            }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_keep_title),
+                    stringResource(R.string.traxk_keep_sub),
+                    icon = R.drawable.ic_schedule,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.RETENTION)) }
+            }
         }
         settingsSection(R.string.settings_data_section_transfer) {
             row {

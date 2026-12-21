@@ -45,12 +45,12 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 039 · Experimentos de rotina | Pendente | Anotar intervenção, período e observação de referência sem inferir causalidade. |
 | 040 · Força da evidência | Parcial | O app mostra contagens e cobertura. As médias de estágios usam o mesmo conjunto de noites completas e informam quantas foram consideradas; há teste sintético. Faltam indicadores consistentes de variabilidade e fatores de confusão. |
 | 041 · Contexto atípico | Em código | As noites marcadas como atípicas permanecem no diário e ficam fora das referências e comparações de sono. |
-| 042 · Memória revisável | Parcial | É possível ver referências e revisar a avaliação do diário. Falta gerenciar as preferências aprendidas num só lugar. |
-| 043 · Preferências de orientação | Parcial | O resumo matinal é optativo. Faltam tema, frequência e tom por tipo de orientação. |
+| 042 · Memória revisável | Em código | Uma página reúne as referências aprendidas (sono, horário, VFC e repouso), as zonas, as correções e as dicas, e permite esquecer as escolhas de provedor. |
+| 043 · Preferências de orientação | Em código | O resumo matinal tem temas, frequência e versão curta; as respostas da IA têm quatro tons. |
 | 044 · Acompanhar conselho | Em código | A dica escolhida (digitada ou trazida da resposta da IA) recebe um dia de revisão; a pergunta aparece em Hoje e a resposta fica salva. |
 | 045 · Orientação verificável | Parcial | O app mostra as bases dos padrões e seleciona uma noite por relatório. Faltam vínculos entre cada afirmação e as amostras exatas. |
 | 046 · Cofre de APIs | Em código | É possível guardar ou remover a chave de cada provedor no armazenamento protegido pelo Android Keystore. |
-| 047 · Provedor por tarefa | Parcial | O usuário escolhe o provedor antes da consulta. Falta salvar essa escolha por tarefa. |
+| 047 · Provedor por tarefa | Em código | O app guarda provedor e modelo da pergunta sobre o sono e da segunda opinião, sem guardar chaves junto. |
 | 048 · Estimativa de custo | Pendente | Exibir somente estimativas apoiadas na tarifa atual do modelo e no volume efetivo. |
 | 049 · Prévia editável | Parcial | O relatório de IA permite ocultar datas e horários. Faltam seleção de categorias e remoção de outros campos. |
 | 050 · Codex e Antigravity | Em código | O app compartilha um Markdown com o relatório estruturado escolhido pelo usuário. |
@@ -75,7 +75,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 069 · Restauração verificável | Em código | A validação confere os arquivos e o banco antes de aplicar a cópia. A troca guarda originais para recuperar uma interrupção. |
 | 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
 | 071 · Importação de concorrentes | Parcial | A importação é compatível com exportações do Mi Fitness. Faltam os demais formatos aplicáveis. |
-| 072 · Preferências portáveis | Parcial | O backup de formato 3 inclui as agendas de coleta e do resumo matinal; versões 2 e 3 exigem verificação de integridade, com teste da política de versão. Falta testar a restauração no Android e oferecer exportação separada. |
+| 072 · Preferências portáveis | Em código | Além do backup completo, há exportação e restauração só dos ajustes, com verificação de integridade e sem tocar no banco. Falta testar a restauração no aparelho. |
 | 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
 | 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
 | 075 · Tendências navegáveis | Parcial | Alternância por dia, semana e mês disponível. A janela trimestral ainda falta. |
@@ -85,12 +85,12 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 079 · Detalhe explicável | Parcial | Sono e sinais principais mostram origem e lacunas. A tela de SpO₂ diferencia média noturna da média da parte do dia e mostra contagem de leituras abaixo do limite, sem estimar minutos sem amostragem. A cobertura ainda varia por tela. |
 | 080 · Widgets | Em código | Widgets opcionais de bateria e de último sono. O sono começa oculto, só aparece se o usuário ligar em Ajustes, some com o bloqueio do app ligado e pede para não ser oferecido na tela de bloqueio (Android 16 ou mais novo). Falta conferir na One UI. |
 | 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
-| 082 · Histórico de permissões | Pendente | Registrar mudanças observadas nas permissões e expor atalhos de revisão. |
-| 083 · Retenção ajustável | Pendente | Adicionar prazos por classe, com preservação de exportações pendentes e de dados derivados necessários. |
+| 082 · Histórico de permissões | Em código | O app registra as mudanças percebidas ao abrir e oferece atalhos para revogar. |
+| 083 · Retenção ajustável | Em código | Prazos separados para diagnóstico, consultas à IA, cópias exportadas e arquivos brutos de minutos, todos desligados por padrão. Nada importado, pendente de exportação ou necessário para cálculos é apagado. |
 | 084 · Uso offline | Parcial | A coleta, o histórico e referências locais funcionam no aparelho. Falta teste de ponta a ponta sem rede. |
 | 085 · Bloqueio de informações | Em código | Bloqueio opcional com `BiometricPrompt` (biometria ou credencial Android) ao abrir o app, após 30 s em segundo plano e antes de exportações, envios à IA e backup local. Falta validar biometria e credencial em aparelho. |
 | 086 · Compartilhamento com prazo | Pendente | Implementar concessão temporária e revogação num destino que ofereça esse controle. |
-| 087 · Diagnóstico revisável | Parcial | O histórico de Bluetooth usa fases e tempos. Falta escolha de campos no relatório exportável. |
+| 087 · Diagnóstico revisável | Em código | O relatório mostra cada parte antes do envio e permite escolher quais entram. |
 | 088 · Apagamento seletivo | Em código | Sono e treinos por período, incluindo arquivos brutos e fila da Conexão Saúde; cópias já enviadas exigem remoção no destino. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
 | 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
