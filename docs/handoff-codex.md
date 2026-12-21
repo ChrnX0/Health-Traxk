@@ -1,6 +1,6 @@
 # Passagem para o Claude Code — Health-Traxk
 
-Última atualização: 20/12/2026. Comece pela `main` atualizada e leia [AGENTS.md](../AGENTS.md) antes de alterar código. Use os IDs do [roadmap](brainstorm.md) nos commits e PRs.
+Última atualização: 21/12/2026. Comece pela `main` atualizada e leia [AGENTS.md](../AGENTS.md) antes de alterar código. Use os IDs do [roadmap](brainstorm.md) nos commits e PRs.
 
 ## 1. Estado atual e como retomar
 
@@ -27,6 +27,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | 8 | #10 | 006, 013, 015, 018 | Política e analíticos puros + testes em `:protocol`: `SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`. Em `:app`: sincronização adaptada à bateria com toggle em `ConnectionPage.kt` e aviso de adiados em `TodayScreen.kt` (`ActivitySyncer.kt`, `HealthViewModel.kt`); indicadores não destrutivos de leituras isoladas/horas esparsas e maior lacuna em `ReadingCoverageCard` (`MetricDetailScreen.kt`); alternância entre fuso de origem (padrão em viagens) e horário local atual via `TimelineZoneToggleCard` em `SleepScreen.kt`, `SleepAdjustSheet` e `WorkoutDetailScreen.kt`; auditoria/prévia sem escrita (`HealthStore.readImportAuditSnapshot`, `minuteFieldMasks`, `MiFitnessImport.audit`/`confirmImport`/`cancelAudit`) e cartão `ImportAuditCard` em `DataPages.kt`. |
 | 9 | #11 | 025, 033, 036, 107 | Lembrete opcional, observação guiada e relatório PDF revisável. |
 | Integração | #12–#15 | 002, 005, 010–016, 064–065, 073 e outros | Assinatura fixa, versões crescentes, janela do dia local e integração da work. |
+| 10 | #17 | 053, 085 | Comparação opcional entre dois provedores de IA com a mesma pergunta e a mesma prévia revisada, autorização por provedor e comparação local (`AssistantAnswerComparison`, `SleepAssistantSheet.kt`). Bloqueio opcional por biometria ou credencial ao abrir e antes de exportar (`SensitiveLock`, `SensitiveLockPolicy`, `SensitiveLockUi.kt`, linha em Configurações → Saúde). |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -61,6 +62,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   - `shared_prefs/morning_notification.xml`
   - `shared_prefs/resting_session.xml`
   - `shared_prefs/bedtime_reminder.xml`
+  - `shared_prefs/sensitive_lock.xml`
   - Use `AppBackup.PATHS` como lista de referência. Ela inclui o banco, registros locais de diário e ajustes e preferências autorizadas. Preserve as exclusões de segredos e zonas de rota.
 - **Compose Material 3:** use `OutlinedSecureTextField` + `TextFieldState` + `TextObfuscationMode.Hidden` para senhas e chaves de API (`OutlinedSecureTextField` não aceita `singleLine` nem `value`/`onValueChange`).
 - **XML Android:** escape apóstrofo como `\'` e cifrão literal como `\$`. Use `%` simples em strings sem placeholders (ex.: `20%`) e `%%` apenas em strings formatadas com `%1$...`.
@@ -69,7 +71,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 
 ## 4. Próximo bloco, quando autorizado
 
-As fases 8 e 9 estão na `main`. O próximo bloco sugerido é IA e privacidade, com comparação opcional de provedores (053) e bloqueio com credencial ou biometria (085). A ordem depois disso é fila de treinos sugeridos (055), zonas de frequência cardíaca por esporte (056), calendário e registro de força (060/063), e widgets (080). A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
+As fases 8, 9 e 10 estão na `main`. A fase 10 (#17) entregou a comparação opcional de provedores (053) e o bloqueio com credencial ou biometria (085). O próximo bloco é a fila de treinos sugeridos (055), zonas de frequência cardíaca por esporte (056), calendário e registro de força (060/063), e widgets (080). A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
 
 Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions, além das atualizações de dependências dos miniapps que o Dependabot não conseguiu aplicar. Atualize os lockfiles com testes de geração de ambos os RPKs.
 
@@ -88,4 +90,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
   - Revisão visual em temas claro/escuro, fonte ampliada e TalkBack em todas as telas novas.
+  - Fase 10: comparar dois provedores com chaves reais (erro em um só, limites, custos); ligar e desligar o bloqueio em Android 10 e 11+, com e sem biometria; conferir o novo bloqueio após 30 s fora do app, o retorno do seletor de compartilhamento e da tela de PIN, e a tela de bloqueio com TalkBack.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.
