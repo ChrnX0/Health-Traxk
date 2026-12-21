@@ -32,5 +32,7 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.FIRMWARE_MAP -> FirmwareMapPage()
         SettingsPage.IMPORT_TRACKS -> ImportTracksPage()
         SettingsPage.COMPARE_SOURCES -> CompareSourcesPage()
+        SettingsPage.MOVE_PHONE -> MovePhonePage()
+        SettingsPage.SHARED_ACCESS -> SharedAccessPage()
     }
 }

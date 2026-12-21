@@ -344,6 +344,13 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                 ) { navigator.push(Route.SettingsSub(SettingsPage.DRIVE_BACKUP)) }
             }
             row { RestoreRow() }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_move_title),
+                    stringResource(R.string.traxk_move_sub),
+                    icon = R.drawable.ic_phone_android,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.MOVE_PHONE)) }
+            }
             row { PreferencesExportRow() }
             row { PreferencesImportRow() }
         }
@@ -361,6 +368,13 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                     stringResource(R.string.traxk_keep_sub),
                     icon = R.drawable.ic_schedule,
                 ) { navigator.push(Route.SettingsSub(SettingsPage.RETENTION)) }
+            }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_share_title),
+                    stringResource(R.string.traxk_share_sub),
+                    icon = R.drawable.ic_lock,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.SHARED_ACCESS)) }
             }
         }
         settingsSection(R.string.settings_data_section_transfer) {

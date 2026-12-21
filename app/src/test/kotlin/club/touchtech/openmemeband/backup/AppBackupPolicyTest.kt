@@ -34,6 +34,8 @@ class AppBackupPolicyTest {
         // About this phone (082), and a restore must not start deleting (083).
         assertFalse(AppBackup.covered("files/permission_history.json"))
         assertFalse(AppBackup.covered("shared_prefs/retention.xml"))
+        // Keys other apps hold for this phone (051).
+        assertFalse(AppBackup.covered("files/shared_access.json"))
     }
 
     @Test

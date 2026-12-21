@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- Weather from Open-Meteo. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17: moving the data to another phone on the same Wi-Fi. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- In-app updates from the project's GitHub releases (CI builds only); the system still asks. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Calls on the band: ringing state, caller number and name, reject from the band. -->
@@ -177,6 +179,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Only on while the user has given some app a key; every read is checked against it. -->
+        <provider
+            android:name=".data.SharedDataProvider"
+            android:authorities="${applicationId}.shared"
+            android:enabled="false"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
 
         <receiver
             android:name=".update.InstallResultReceiver"

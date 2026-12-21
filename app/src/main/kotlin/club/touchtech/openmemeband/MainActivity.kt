@@ -14,9 +14,11 @@ import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.PermissionHistory
+import club.touchtech.openmemeband.data.SharedAccess
 import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.ui.components.SensitiveLockGate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
         if (PairedDevices.hasPermission(this)) bandManager.resumeIfEnabled()
         // Android doesn't say when a permission changes, so the app looks each time it opens (082).
         lifecycleScope.launch { runCatching { PermissionHistory.observe(this@MainActivity) } }
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { SharedAccess.refresh(applicationContext) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

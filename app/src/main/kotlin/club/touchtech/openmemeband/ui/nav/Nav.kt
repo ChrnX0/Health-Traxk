@@ -41,6 +41,8 @@ enum class SettingsPage {
     FIRMWARE_MAP,
     IMPORT_TRACKS,
     COMPARE_SOURCES,
+    MOVE_PHONE,
+    SHARED_ACCESS,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */
