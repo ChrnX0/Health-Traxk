@@ -1,6 +1,6 @@
 # Health-Traxk — Guide for AI Agents (Codex & Antigravity)
 
-Android companion app for the **Xiaomi Smart Band 10** built on top of OpenMemeBand (MIT).
+Android companion app for the **Xiaomi Smart Band 10** built on top of OpenMemeBand (MIT). Health-Traxk is GPL-3.0-only with a Google Play services exception; see `NOTICE` before adding a dependency or third-party code, and keep `docs/licenses/openmemeband-MIT.txt`.
 This file keeps Codex, Antigravity, and human contributors aligned on conventions, architecture, and verification.
 
 ## Modules

@@ -2,7 +2,7 @@
 <!-- Strings for Settings, its sub-pages and Setup. -->
 <resources>
     <string name="settings_title">Settings</string>
-    <string name="settings_footer">OpenMemeBand %1$s · open source</string>
+    <string name="settings_footer">Health-Traxk %1$s · open source (GPLv3)</string>
     <string name="settings_off">Off</string>
     <string name="settings_time_range">%1$s – %2$s</string>
 

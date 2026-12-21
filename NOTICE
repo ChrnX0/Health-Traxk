@@ -1,0 +1,56 @@
+Health-Traxk
+Copyright (C) 2026 Paulo Eduardo (ChrnX0) and Health-Traxk contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details. The
+full text is in the LICENSE file (GPL-3.0.txt inside the APK).
+
+SPDX-License-Identifier: GPL-3.0-only
+
+Source code: https://github.com/ChrnX0/Health-Traxk
+
+
+Additional permission under GNU GPL version 3 section 7
+-------------------------------------------------------
+
+If you modify this Program, or any covered work, by linking or combining it
+with the Google Play services client libraries (com.google.android.gms, or a
+modified version of those libraries), containing parts covered by the terms of
+the Android Software Development Kit License Agreement, the licensors of this
+Program grant you additional permission to convey the resulting work.
+
+
+Based on OpenMemeBand
+---------------------
+
+Health-Traxk is a modified version of OpenMemeBand
+(https://github.com/TouchTechClub/openmemeband), started on 2026-12-18 from
+commit 84c1ec429bb6f1fe155006b85915438c65a2af3b.
+Copyright (c) 2026 TouchTechClub and OpenMemeBand contributors.
+The OpenMemeBand code was received under the MIT License, whose notice is kept
+in docs/licenses/openmemeband-MIT.txt.
+
+
+Third-party components
+----------------------
+
+These keep their own licences. In the repository the texts are in
+docs/licenses/; in the APK they are next to this file.
+
+Component                               Licence             Text
+Nunito and Bricolage Grotesque fonts    OFL-1.1             fonts-OFL.txt
+Material Symbols and Icons              Apache-2.0          material-symbols-Apache-2.0.txt
+GeoNames data (world clock cities)      CC-BY-4.0           geonames-CC-BY-4.0.txt
+AndroidX, Jetpack Compose, Health       Apache-2.0          material-symbols-Apache-2.0.txt
+  Connect client, WorkManager                                 (same licence text)
+Kotlin standard library                 Apache-2.0          same
+OkHttp and Okio                         Apache-2.0          same
+ZXing core                              Apache-2.0          same
+Zip4j                                   Apache-2.0          same
+Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
+                                        License (not free)
