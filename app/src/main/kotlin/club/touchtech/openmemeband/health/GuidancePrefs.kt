@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.Guidance
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,6 +60,16 @@ internal object GuidancePrefs {
             val providers = root.optJSONObject("providers") ?: JSONObject().also { root.put("providers", it) }
             providers.put(task.name, JSONObject().put("provider", choice.provider.name).put("model", choice.model))
         }
+    }
+
+    /** The readiness inputs the user left out (035). HRV can't be: without it there is no score. */
+    fun leftOut(context: Context): Set<Readiness.Factor> {
+        val names = file.read(context).optJSONArray("readinessWithout") ?: return emptySet()
+        return (0 until names.length()).mapNotNull { named<Readiness.Factor>(names.optString(it)) }.toSet() - Readiness.Factor.HRV
+    }
+
+    fun setLeftOut(context: Context, factors: Set<Readiness.Factor>) = file.edit(context) {
+        it.put("readinessWithout", JSONArray((factors - Readiness.Factor.HRV).map(Readiness.Factor::name)))
     }
 
     fun forgetChoices(context: Context) = file.edit(context) { it.remove("providers") }

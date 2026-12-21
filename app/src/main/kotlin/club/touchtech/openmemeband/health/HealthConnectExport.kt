@@ -345,7 +345,11 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         if (can(SleepSessionRecord::class)) {
             store.sleeps(from, to).forEach { sl ->
                 val zone = offset(sl.tz)
-                val stages = boundedSleepStages(sl.start, sl.end, store.stages(sl.start).map {
+                // The user's corrected times, under the id of the recorded session, so they replace what was sent before.
+                val adjusted = SleepAdjustmentsStore.get(context, sl.start)
+                val start = adjusted?.start ?: sl.start
+                val end = adjusted?.end ?: sl.end
+                val stages = boundedSleepStages(start, end, store.stages(sl.start).map {
                     SleepSegment(it.start, it.end, it.stage)
                 }).map {
                     SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
@@ -353,7 +357,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
                 add(
                     "sleep",
                     SleepSessionRecord(
-                        Instant.ofEpochSecond(sl.start), zone, Instant.ofEpochSecond(sl.end), zone,
+                        Instant.ofEpochSecond(start), zone, Instant.ofEpochSecond(end), zone,
                         meta("sleep-${sl.start}"), if (sl.nap) "Nap" else null, null, stages,
                     ),
                 )
@@ -408,7 +412,47 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         }
         val client = client()
         records.chunked(CHUNK).forEach { client.insertRecords(it) }
+        // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
+        if (can(SleepSessionRecord::class)) {
+            withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
+        }
+        if (can(HeartRateVariabilityRmssdRecord::class)) {
+            withdraw(client, HeartRateVariabilityRmssdRecord::class, store.hiddenHrv(from, to).map { "health-traxk-hrv-${it.start}" })
+        }
         return counts
+    }
+
+    /** One by one: a record that was never sent must not keep the others. */
+    private suspend fun withdraw(client: HealthConnectClient, type: KClass<out Record>, ids: List<String>) = ids.forEach { id ->
+        try {
+            client.deleteRecords(type, recordIdsList = emptyList(), clientRecordIdsList = listOf(id))
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: a hidden sleep wasn't withdrawn (${failure.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * Sends one corrected sleep again, or takes it back if it was hidden. The normal export only looks at
+     * recent days, so a correction to an old night would never get there. Does nothing with the export off.
+     */
+    internal suspend fun correctSleep(start: Long, end: Long) = exportLock.withLock {
+        if (!enabled || availability() != Availability.AVAILABLE) return@withLock
+        val writes = granted().intersect(
+            setOf(
+                HealthPermission.getWritePermission(SleepSessionRecord::class),
+                HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
+            ),
+        )
+        if (writes.isEmpty()) return@withLock
+        try {
+            write(writes, start, end + 1)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: a corrected sleep wasn't sent (${failure.javaClass.simpleName})")
+        }
     }
 
     private fun SleepStage.hc() = when (this) {

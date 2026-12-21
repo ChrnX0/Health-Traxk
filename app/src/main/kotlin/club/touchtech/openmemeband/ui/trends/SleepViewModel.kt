@@ -8,11 +8,13 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
@@ -129,6 +131,26 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val all = store.sleeps(0L, now + 86_400L)
         groupSleeps(all, zone)
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Sessions the user hid, newest first, to be brought back. */
+    val hidden: StateFlow<List<HealthStore.Sleep>> = store.changes.map { store.hiddenSleeps() }
+        .flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Says what [session] really is, or takes that back with null. The recorded session stays as it is. */
+    fun mark(session: HealthStore.Sleep, kind: SleepMarks.Kind?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            SleepMarksStore.set(getApplication(), session.start, session.end, kind)
+            store.notifyChanged()
+            getApplication<Application>().features.health.healthConnect.correctSleep(session.start, session.end)
+        }
+    }
+
+    /** After the user changed or restored the times of [session]: what Health Connect holds follows. */
+    fun timesCorrected(session: HealthStore.Sleep) {
+        viewModelScope.launch(Dispatchers.IO) {
+            getApplication<Application>().features.health.healthConnect.correctSleep(session.start, session.end)
+        }
+    }
 
     /** Loaded days by the day as it was grouped, so a day already seen (or read ahead) shows at once. */
     private val dayCache = object : LinkedHashMap<SleepDays.Day<HealthStore.Sleep>, LoadedSleepDay>(16, 0.75f, true) {

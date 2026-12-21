@@ -42,6 +42,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Roadmap, bloco 11 | #31 | 044, 103, 104, 105 | Bem-estar em Hoje > Ferramentas de saúde: diário de sintomas, respiração guiada, acompanhamento de dicas e pausas nas metas (`wellbeing.json`, no backup) |
 | Roadmap, bloco 12 | #32 | 042, 043, 047, 072, 082, 083, 087 | Histórico de permissões com atalhos, prazos de retenção (desligados por padrão), relatório de diagnóstico por partes, exportação só dos ajustes, preferências de orientação e provedor por tarefa |
 | Roadmap, bloco 13 | #33 | 013, 016, 075, 077, 078, 079, 106 | Trimestre em Tendências, versão em texto dos gráficos, alto contraste e menos movimento, painel "Sua rotina" e cobertura em todos os detalhes |
+| Roadmap, bloco 14 | #34 | 014, 022, 034, 035 | Correção reversível do tipo de sono (`sleep_marks.json`) com efeito na Conexão Saúde, alertas pessoais locais (desligados por padrão) e escolha do que entra na recuperação |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -120,4 +121,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Bloco 11: fazer uma respiração guiada de 1 min com a pulseira conectada e ver se a frequência antes/depois aparece; anotar um sintoma; pausar um dia e conferir Tendências.
   - Bloco 12: revogar e devolver a localização e conferir as duas entradas em "O que o app pode acessar"; exportar só os ajustes, mudar uma meta, restaurar e conferir que a meta volta e o histórico continua; escolher um prazo curto para diagnóstico e conferir o relatório
   - Bloco 13: em Tendências, abrir Trimestre e medir a espera com o histórico real; ler "Ver em texto" com o TalkBack; ligar alto contraste e menos movimento e percorrer as abas
+  - Bloco 14: com a Conexão Saúde ligada, ocultar um cochilo falso, conferir que ele some do Sono e da Conexão Saúde e trazê-lo de volta em Registros ocultos; ligar um alerta pessoal e conferir a permissão de notificação
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -29,7 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * The app shares one instance, from [get]; the constructor is open to the tests only.
  */
-class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(context, "health.db", null, VERSION) {
+class HealthStore internal constructor(internal val context: Context) : SQLiteOpenHelper(context, "health.db", null, VERSION) {
     private val _changes = MutableStateFlow(0L)
 
     /** Bumps whenever data changes, so screens can reload. */
@@ -870,6 +871,8 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         /** File subtype it came from: 3 night beats 2 nap beats 8 all-day. */
         val source: Int = 3,
         val imported: Boolean = false,
+        /** What the user said this session is, when they corrected it. */
+        val mark: SleepMarks.Kind? = null,
     )
 
     data class Stage(val start: Long, val end: Long, val stage: SleepStage)
@@ -923,7 +926,31 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         }
     }
 
-    fun sleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
+    /** Sleep sessions touching [from]–[to], newest first, with the user's corrections ([SleepMarksStore]) applied. */
+    fun sleeps(from: Long, to: Long): List<Sleep> {
+        val marks = SleepMarksStore.all(context)
+        val rows = recordedSleeps(from, to)
+        if (marks.isEmpty()) return rows
+        return rows.mapNotNull { s ->
+            when (val kind = SleepMarks.find(marks, s.start, s.end)?.kind) {
+                null -> s
+                SleepMarks.Kind.HIDDEN -> null
+                else -> s.copy(nap = kind == SleepMarks.Kind.NAP, mark = kind)
+            }
+        }
+    }
+
+    /** The sessions the user hid, as recorded, newest first. */
+    fun hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<Sleep> {
+        val marks = SleepMarksStore.all(context)
+        if (marks.none { it.kind == SleepMarks.Kind.HIDDEN }) return emptyList()
+        return recordedSleeps(from, to)
+            .filter { SleepMarks.find(marks, it.start, it.end)?.kind == SleepMarks.Kind.HIDDEN }
+            .map { it.copy(mark = SleepMarks.Kind.HIDDEN) }
+    }
+
+    /** The sessions exactly as the band or an import recorded them. */
+    private fun recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
         "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file FROM sleep " +
             "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
         arrayOf(from.toString(), to.toString()),
@@ -974,7 +1001,18 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
     }
 
     /** Nights whose sleep ended in [from, to), oldest first. */
-    fun hrv(from: Long, to: Long): List<Hrv> = readableDatabase.rawQuery(
+    fun hrv(from: Long, to: Long): List<Hrv> {
+        val rows = recordedHrv(from, to)
+        val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
+        if (hidden.isEmpty()) return rows
+        // A value belongs to the hidden sleep unless one that still counts covers it too.
+        return rows.filter { h -> hidden.none { it.start < h.end && it.end > h.start } || sleeps(h.start, h.end).isNotEmpty() }
+    }
+
+    /** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
+    fun hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
+
+    private fun recordedHrv(from: Long, to: Long): List<Hrv> = readableDatabase.rawQuery(
         "SELECT start, end_ts, tz, rmssd, windows, used FROM hrv WHERE end_ts >= ? AND end_ts < ? ORDER BY end_ts",
         arrayOf(from.toString(), to.toString()),
     ).use { c -> c.map { Hrv(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5)) } }

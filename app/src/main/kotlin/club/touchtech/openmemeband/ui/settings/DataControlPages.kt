@@ -1,7 +1,9 @@
 package club.touchtech.openmemeband.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -36,6 +39,7 @@ import club.touchtech.openmemeband.diagnostics.LogExport
 import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
@@ -43,6 +47,8 @@ import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.activity.Guidance
+import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.data.PermissionLog
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Access
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Level
@@ -391,6 +397,8 @@ internal fun GuidancePage() {
                 }
             }
         }
+        item { ReadinessChoiceCard() }
+        item { PersonalAlertsCard() }
         settingsSection(R.string.traxk_learned_title) {
             row {
                 val base = learned?.sleep?.baseline
@@ -440,6 +448,92 @@ internal fun GuidancePage() {
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
         item { PillButton(stringResource(R.string.traxk_guide_reset), { GuidancePrefs.resetGuidance(context) }, style = PillStyle.TEXT) }
+    }
+}
+
+/** Which inputs make up the recovery score (035). */
+@Composable
+private fun ReadinessChoiceCard() {
+    val context = LocalContext.current
+    val changes by GuidancePrefs.changes.collectAsStateWithLifecycle()
+    val leftOut = remember(changes) { GuidancePrefs.leftOut(context) }
+    val total = Readiness.Factor.entries.filter { it !in leftOut }.sumOf(::readinessWeight)
+    SettingsCard(stringResource(R.string.traxk_ready_choose)) {
+        BodyNote(stringResource(R.string.traxk_ready_choose_sub))
+        Readiness.Factor.entries.forEach { factor ->
+            val on = factor !in leftOut
+            InnerSwitch(
+                stringResource(
+                    when (factor) {
+                        Readiness.Factor.HRV -> R.string.traxk_ready_hrv
+                        Readiness.Factor.SLEEP -> R.string.traxk_ready_sleep
+                        Readiness.Factor.RESTING_HR -> R.string.traxk_ready_resting
+                        Readiness.Factor.LOAD -> R.string.traxk_ready_load
+                    },
+                ),
+                if (on) stringResource(R.string.traxk_ready_weight, (readinessWeight(factor) * 100f / total).roundToInt())
+                else stringResource(R.string.traxk_ready_out),
+                checked = on,
+                enabled = factor != Readiness.Factor.HRV,
+            ) {
+                GuidancePrefs.setLeftOut(context, if (it) leftOut - factor else leftOut + factor)
+                HealthStore.get(context).notifyChanged()
+            }
+        }
+    }
+}
+
+private fun readinessWeight(factor: Readiness.Factor): Int = when (factor) {
+    Readiness.Factor.HRV -> Readiness.WEIGHT_HRV
+    Readiness.Factor.SLEEP -> Readiness.WEIGHT_SLEEP
+    Readiness.Factor.RESTING_HR -> Readiness.WEIGHT_RESTING_HR
+    Readiness.Factor.LOAD -> Readiness.WEIGHT_LOAD
+}
+
+/** Alerts about repeated patterns, with the days they take and the quiet hours (034). */
+@Composable
+private fun PersonalAlertsCard() {
+    val context = LocalContext.current
+    val tick = rememberSettingsResumeTick()
+    val changes by PersonalAlertNotifier.changes.collectAsStateWithLifecycle()
+    val choices = remember(changes) { PersonalAlertNotifier.choices(context) }
+    var answered by remember { mutableIntStateOf(0) }
+    val allowed = remember(tick, answered) { PersonalAlertNotifier.allowed(context) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answered++ }
+    fun save(value: PersonalAlertNotifier.Choices) = PersonalAlertNotifier.set(context, value)
+
+    SettingsCard(stringResource(R.string.traxk_alert_title)) {
+        BodyNote(stringResource(R.string.traxk_alert_sub))
+        PersonalAlerts.Kind.entries.forEach { kind ->
+            InnerSwitch(
+                stringResource(
+                    when (kind) {
+                        PersonalAlerts.Kind.RESTING_HR_UP -> R.string.traxk_alert_resting
+                        PersonalAlerts.Kind.HRV_DOWN -> R.string.traxk_alert_hrv
+                        PersonalAlerts.Kind.SHORT_SLEEP -> R.string.traxk_alert_sleep
+                    },
+                ),
+                null,
+                checked = kind in choices.kinds,
+            ) { on ->
+                save(choices.copy(kinds = if (on) choices.kinds + kind else choices.kinds - kind))
+                if (on && !allowed && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (choices.kinds.isNotEmpty()) {
+            if (!allowed) BodyNote(stringResource(R.string.traxk_alert_need_perm))
+            ChoiceLabel(stringResource(R.string.traxk_alert_days))
+            ChoicePills(PersonalAlerts.DAY_CHOICES.map { it to stringResource(R.string.traxk_alert_days_n, it) }, choices.days) {
+                save(choices.copy(days = it))
+            }
+            ChoiceLabel(stringResource(R.string.traxk_alert_quiet))
+            TimePickRow(stringResource(R.string.traxk_alert_quiet_from), DayTime(choices.quietFrom / 60, choices.quietFrom % 60)) {
+                save(choices.copy(quietFrom = it.hour * 60 + it.minute))
+            }
+            TimePickRow(stringResource(R.string.traxk_alert_quiet_until), DayTime(choices.quietUntil / 60, choices.quietUntil % 60)) {
+                save(choices.copy(quietUntil = it.hour * 60 + it.minute))
+            }
+        }
     }
 }
 
