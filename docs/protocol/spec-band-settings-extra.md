@@ -106,3 +106,18 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
 
 Read-only. The app asks once after the settings reads and again when the Band tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Nothing is stored. **Not yet confirmed on hardware.**
+
+## 9. Smaller health settings
+
+From a static read of the Mi Fitness 3.60.0i APK. Field numbers and types come from its code; the names marked *deduced* do not. **Not yet confirmed on hardware.**
+
+| Setting | Message | Field | Offered when |
+|---|---|---|---|
+| Irregular rhythm (*deduced name*) | Health.8 (8/10, 8/11) | 10: 0 not offered, 1 on, 2 off | field 10 isn't 0 |
+| SpO₂ frequency, in minutes (*deduced unit*) | Health.7 (8/8, 8/9) | 3: Mi Fitness offers 10 and 30 | field 3 isn't 0 |
+| Stand-up pause | Health.9 (8/12, 8/13) | 4 on; 6 start, 7 end `{1 hour, 2 minute}` | the band sent both 6 and 7 |
+
+- The pause ends the same day and lasts at least an hour. Mi Fitness refuses anything else; the app moves the other end (`StandingPause`).
+- Health.7 field 1 says whether the band has SpO₂ mode 2. The app doesn't act on it.
+- Health.9 field 5 is a "stretch" switch (0 hidden, 1 on, 2 off). What the band does with it isn't known, so the app doesn't offer it.
+- Each write patches only its own fields in the bytes the band sent. Code: `IrregularRhythmSettings`, `SpO2Frequency`, `StandingPause`.

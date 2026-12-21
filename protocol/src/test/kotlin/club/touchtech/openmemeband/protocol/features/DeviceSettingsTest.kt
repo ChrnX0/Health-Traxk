@@ -59,6 +59,50 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun `irregular rhythm is offered only when the band sends field 10`() {
+        assertNull(IrregularRhythmSettings.read(hrRaw))
+        assertNull(IrregularRhythmSettings.read(ProtoPatch(hrRaw).uint(10, 0).toByteArray()))
+        val off = ProtoPatch(hrRaw).uint(10, 2).toByteArray()
+        assertEquals(IrregularRhythmSettings(false), IrregularRhythmSettings.read(off))
+        val on = IrregularRhythmSettings(true).applyTo(off)
+        assertContentEquals(ProtoPatch(hrRaw).uint(10, 1).toByteArray(), on, "only field 10 changes")
+        // The other heart-rate switches write the same message and must keep it.
+        assertEquals(IrregularRhythmSettings(true), IrregularRhythmSettings.read(HeartRateSettings.read(on).copy(enabled = false).applyTo(on)))
+    }
+
+    @Test
+    fun `blood oxygen frequency is offered only when the band sends one`() {
+        val raw = ProtoWriter().bool(1, true).uint(2, 2).uint(3, 30).string(99, "keep me").toByteArray()
+        assertNull(SpO2Frequency.read(ByteArray(0)))
+        assertNull(SpO2Frequency.read(ProtoWriter().uint(3, 0).toByteArray()))
+        assertEquals(SpO2Frequency(30), SpO2Frequency.read(raw))
+        val out = ProtoMessage.parse(SpO2Frequency(10).applyTo(raw))
+        assertEquals(10, out.int(3))
+        assertEquals(2, out.int(2))
+        assertEquals(true, out.bool(1))
+        assertEquals("keep me", out.string(99))
+    }
+
+    @Test
+    fun `the stand-up pause needs both times and lasts at least an hour`() {
+        fun time(h: Int, m: Int) = ProtoWriter().uint(1, h).uint(2, m)
+        val base = ProtoWriter().bool(1, true).message(2, time(8, 0)).message(3, time(22, 0)).bool(4, false).uint(5, 2).message(6, time(12, 0))
+        assertNull(StandingPause.read(base.toByteArray()), "no end time: not offered")
+        val raw = base.message(7, time(14, 0)).toByteArray()
+        val pause = StandingPause.read(raw)!!
+        assertEquals(StandingPause(false, DayTime(12, 0), DayTime(14, 0)), pause)
+
+        val written = pause.copy(enabled = true).withStart(DayTime(13, 30)).applyTo(raw)
+        assertEquals(StandingPause(true, DayTime(13, 30), DayTime(14, 30)), StandingPause.read(written))
+        assertEquals(StandingSettings.read(raw), StandingSettings.read(written), "the reminder's own times stay")
+        assertEquals(2, ProtoMessage.parse(written).int(5))
+
+        assertEquals(StandingPause(false, DayTime(10, 15), DayTime(11, 15)), pause.withEnd(DayTime(11, 15)))
+        assertEquals(StandingPause(false, DayTime(22, 59), DayTime(23, 59)), pause.withStart(DayTime(23, 40)))
+        assertEquals(StandingPause(false, DayTime(0, 0), DayTime(1, 0)), pause.withEnd(DayTime(0, 10)))
+    }
+
+    @Test
     fun `missing fields get sensible defaults and are created on write`() {
         val sleep = SleepModeSettings.read(ByteArray(0))
         assertEquals(SleepModeSettings(false, DayTime(23, 0), DayTime(7, 0)), sleep)

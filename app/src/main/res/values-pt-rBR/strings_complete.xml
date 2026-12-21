@@ -666,9 +666,9 @@
     <string name="set_raise_title">Levanta-te para acordar</string>
     <string name="set_sleep_on">Programar modo Sono</string>
     <string name="set_sleep_on_sub">Reduz o brilho e silencia a pulseira no horário escolhido.</string>
-    <string name="set_stand_on">Lembra-me de me mexer.</string>
-    <string name="set_stand_on_sub">Depois de uma hora parada, entre estes tempos.</string>
-    <string name="set_stand_title">Chamadas de atenção stand-up</string>
+    <string name="set_stand_on">Lembrar de me mexer</string>
+    <string name="set_stand_on_sub">Depois de uma hora sem se mexer, entre estes horários.</string>
+    <string name="set_stand_title">Lembretes para levantar</string>
     <string name="set_try_again">Tenta outra vez.</string>
     <string name="set_until">Até</string>
     <string name="settings_band_and_key">Tecla de pulseira e autenticação</string>
