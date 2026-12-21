@@ -90,20 +90,25 @@ internal object WorkoutIngest {
 
     fun ingest(store: HealthStore, file: ActivityFile): Parsed<*>? {
         val key = file.id.timestamp
+        // The band can send a workout again after the user deleted it here.
+        val deleted = store.isWorkoutDeleted(key)
         return when (file.id.kind) {
             ActivityKind.WORKOUT_SUMMARY -> WorkoutParsers.summary(file)?.also { (w, _) ->
+                if (deleted) return@also
                 store.putWorkout(w.toStore(key), file.id.key())
                 // A phone-recorded route made while the band ran this workout belongs to it, but
                 // only if it is a GPS sport: a strength workout overlapping a walk gets nothing.
                 if (Sports.hasRoute(w.fileSubtype, w.sport)) store.attachPhoneRoute(key, w.end)
             }
             ActivityKind.WORKOUT_DETAILS -> WorkoutParsers.details(file)?.also { (d, _) ->
+                if (deleted) return@also
                 store.putSamples(
                     key,
                     d.segments.flatten().map { HealthStore.Sample(it.time, it.heartRate, it.speed, it.cadence) },
                 )
             }
             ActivityKind.WORKOUT_GPS -> WorkoutParsers.gps(file)?.also { (points, _) ->
+                if (deleted) return@also
                 store.putRoute(
                     key,
                     points.map { HealthStore.Point(it.time, it.lat, it.lon, it.altitudeM?.toDouble(), it.accuracyM?.toDouble()) },

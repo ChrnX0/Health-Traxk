@@ -28,6 +28,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | 9 | #11 | 025, 033, 036, 107 | Lembrete opcional, observação guiada e relatório PDF revisável. |
 | Integração | #12–#15 | 002, 005, 010–016, 064–065, 073 e outros | Assinatura fixa, versões crescentes, janela do dia local e integração da work. |
 | 10 | #17 | 053, 085 | Comparação opcional entre dois provedores de IA com a mesma pergunta e a mesma prévia revisada, autorização por provedor e comparação local (`AssistantAnswerComparison`, `SleepAssistantSheet.kt`). Bloqueio opcional por biometria ou credencial ao abrir e antes de exportar (`SensitiveLock`, `SensitiveLockPolicy`, `SensitiveLockUi.kt`, linha em Configurações → Saúde). |
+| Correção de dados | #20 | 088 | "Ler arquivos novamente" preserva o histórico importado (`HealthStore.rebuild`, `HealthRebuild`), exclusão de sono e treinos inclui os arquivos brutos e não volta (`deleted_records`, schema 7), notas das releases por commit com versão e SHA, testes do banco com Robolectric (`HealthStoreTest`). |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -52,7 +53,8 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   EOF
   ```
 - **`:protocol` usa `explicitApi()`:** toda classe, propriedade, enum e função pública exige o modificador `public`. Testes em `:protocol` usam `kotlin.test.*`.
-- **`:app` unit tests usam JUnit Jupiter:** importe `org.junit.jupiter.api.Test` e `org.junit.jupiter.api.Assertions.*` (não `kotlin.test.Test`). Testes existentes: `AppBackupPolicyTest`, `MiFitnessAuditFlowTest`, `SleepAssistantTest`, `SleepReportExportTest`, `RouteExportPrivacyTest`.
+- **`:app` unit tests usam JUnit Jupiter:** importe `org.junit.jupiter.api.Test` e `org.junit.jupiter.api.Assertions.*` (não `kotlin.test.Test`). Testes existentes: `AppBackupPolicyTest`, `MiFitnessAuditFlowTest`, `SleepAssistantTest`, `SleepReportExportTest`, `RouteExportPrivacyTest`. Exceção: `HealthStoreTest` usa JUnit 4 porque o Robolectric exige; ele roda o banco num SQLite real, pelo motor `junit-vintage`.
+- **Banco (`HealthStore`):** toda tabela nova ou mudança de coluna sobe `VERSION`, ganha um passo em `onUpgrade` e um teste de migração. Uma tabela derivada nova que possa receber dados importados também precisa entrar em `HealthRebuild`.
 - **Arquivos que DEVEM ficar fora de `AppBackup.PATHS` (privacidade/segredos):**
   - `shared_prefs/drive_backup.xml`
   - `shared_prefs/assistant_vault.xml`
@@ -90,5 +92,6 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
   - Revisão visual em temas claro/escuro, fonte ampliada e TalkBack em todas as telas novas.
+  - Correção de dados: atualizar por cima da instalação com o histórico do Mi Fitness já importado e conferir as contagens; tocar em "Ler arquivos novamente" e conferir que as noites importadas continuam e quanto tempo leva; excluir uma noite e um treino, sincronizar e reler, confirmando que não voltam.
   - Fase 10: comparar dois provedores com chaves reais (erro em um só, limites, custos); ligar e desligar o bloqueio em Android 10 e 11+, com e sem biometria; conferir o novo bloqueio após 30 s fora do app, o retorno do seletor de compartilhamento e da tela de PIN, e a tela de bloqueio com TalkBack.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

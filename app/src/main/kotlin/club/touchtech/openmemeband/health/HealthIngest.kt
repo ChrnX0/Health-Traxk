@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyDetailsParser
 import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
 import club.touchtech.openmemeband.protocol.activity.ManualSamplesParser
 import club.touchtech.openmemeband.protocol.activity.Parsed
+import club.touchtech.openmemeband.protocol.activity.SleepSession
 
 /** Turns a stored raw file into table rows. Failures are recorded on the raw file, never thrown. */
 class HealthIngest(private val store: HealthStore) {
@@ -31,6 +32,10 @@ class HealthIngest(private val store: HealthStore) {
         if (result == null) {
             LogBook.i("Activity: no parser for ${id.kind.label} v${id.version} (subtype ${id.subtype}); kept raw")
             store.markParsed(id, ok = false, note = "no parser")
+            return
+        }
+        if (store.discardIfDeleted(file, (result.value as? List<*>)?.filterIsInstance<SleepSession>().orEmpty())) {
+            LogBook.i("Activity: ${id.kind.label} v${id.version} only holds deleted records; not kept")
             return
         }
         result.notes.forEach { LogBook.w("Activity: $it") }

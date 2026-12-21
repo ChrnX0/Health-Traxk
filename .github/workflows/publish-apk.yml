@@ -78,7 +78,7 @@ jobs:
           gh release create "$TAG" dist/Health-Traxk-debug.apk dist/omb-nav.rpk dist/omb-qr.rpk SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Health-Traxk Debug (${GITHUB_SHA::7})" \
-            --notes "Debug build `$OMB_VERSION_NAME` (Android version code `$OMB_VERSION_CODE`) from commit `$GITHUB_SHA`. Includes the Android APK, the navigation and QR miniapps, and their SHA-256 checksums."
+            --notes "Debug build \`$OMB_VERSION_NAME\` (Android version code \`$OMB_VERSION_CODE\`) from commit \`$GITHUB_SHA\`. Includes the Android APK, the navigation and QR miniapps, and their SHA-256 checksums."
       - name: Publish rolling prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

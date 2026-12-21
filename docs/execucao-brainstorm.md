@@ -91,7 +91,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 085 · Bloqueio de informações | Em código | Bloqueio opcional com `BiometricPrompt` (biometria ou credencial Android) ao abrir o app, após 30 s em segundo plano e antes de exportações, envios à IA e backup local. Falta validar biometria e credencial em aparelho. |
 | 086 · Compartilhamento com prazo | Pendente | Implementar concessão temporária e revogação num destino que ofereça esse controle. |
 | 087 · Diagnóstico revisável | Parcial | O histórico de Bluetooth usa fases e tempos. Falta escolha de campos no relatório exportável. |
-| 088 · Apagamento seletivo | Pendente | Definir remoção de dados brutos, derivados e associações de exportação por período. |
+| 088 · Apagamento seletivo | Em código | Sono e treinos por período, incluindo arquivos brutos e fila da Conexão Saúde; cópias já enviadas exigem remoção no destino. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
 | 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
 | 091 · Recursos por variante | Parcial | Ajustes verificam capacidades anunciadas. Falta comparar a compatibilidade real das variantes. |
