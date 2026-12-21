@@ -71,6 +71,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val bandState = BandStateFeed(connection, scope)
     val misc = MiscSettingsFeed(connection, scope)
     val vibrations = VibrationPatterns(connection, scope)
+    val widgets = WidgetsFeed(connection, scope)
 
     private var holidayAsks = 0
 
@@ -167,6 +168,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     bandState.onDisconnected()
                     misc.onDisconnected()
                     vibrations.onDisconnected()
+                    widgets.onDisconnected()
                 }
             }
         }
@@ -245,6 +247,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.CycleRecords -> cycle.onBand(event)
             is Incoming.Ignored -> Unit // read and left unanswered on purpose, see the specs
             is Incoming.VibrationList, is Incoming.VibrationPlayed, is Incoming.VibrationChanged -> vibrations.onBand(event)
+            is Incoming.WidgetList, is Incoming.WidgetCatalogue -> widgets.onBand(event)
             is Incoming.Setting -> bandSettings.onBand(event)
             is Incoming.Ack -> {
                 bandSettings.onBand(event)
@@ -263,7 +266,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + support.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + support.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
                 "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",

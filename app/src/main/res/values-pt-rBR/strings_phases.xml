@@ -407,4 +407,16 @@
     <string name="vib_event_goal">Meta atingida</string>
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outro (%1$d)</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_row_sub">Ordem e conteúdo das telas de widgets</string>
+    <string name="widgets_intro">Toque em um widget para trocá-lo por outro do mesmo tamanho.</string>
+    <string name="widgets_screen">Tela %1$d</string>
+    <string name="widgets_unnamed">Widget %1$d-%2$d</string>
+    <string name="widgets_choose">Escolha um widget</string>
+    <string name="widgets_up">Subir</string>
+    <string name="widgets_down">Descer</string>
+    <string name="widgets_remove">Remover</string>
+    <string name="widgets_restore">Voltar como estava</string>
+    <string name="widgets_no_answer_sub">Talvez ela não ofereça widgets ao celular</string>
+    <string name="widgets_not_offered_sub">Ela respondeu sem uma lista de widgets</string>
 </resources>
