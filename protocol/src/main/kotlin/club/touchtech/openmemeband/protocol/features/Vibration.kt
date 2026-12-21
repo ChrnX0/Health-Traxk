@@ -32,9 +32,9 @@ public data class VibrationSettings(
 }
 
 /**
- * Vibration patterns (System commands, type 2). Only the read (2/46) and "play now, store nothing"
- * (2/59) are encoded here; assignment, create, rename and delete (2/47, 2/58, 2/60, 2/61) change
- * band settings and are deliberately left out. See docs/protocol/spec-vibration.md.
+ * Vibration patterns (System commands, type 2): read (2/46), play now without storing (2/59),
+ * store a pattern (2/58) and pick the pattern for an event type (2/47). Rename and delete (2/60,
+ * 2/61) are deliberately left out. See docs/protocol/spec-vibration.md.
  */
 public object Vibration {
     /** 2/46: an empty request; the band answers 2/46 with System.38. */
@@ -49,20 +49,50 @@ public object Vibration {
      * band, so shorter or odd durations are sent as given.
      */
     public fun play(durationsMs: List<Int>): ByteArray {
+        val play = ProtoWriter()
+        addSegments(play, F_SEGMENTS, durationsMs)
+        return command(SUB_PLAY, F_PLAY, play)
+    }
+
+    /** 2/47: the band uses stored pattern [patternId] for [eventType]; 0 is its default. */
+    public fun assign(eventType: Int, patternId: Int): ByteArray {
+        require(patternId >= 0) { "Bad pattern id $patternId" }
+        // Both fields are written even when 0.
+        return command(SUB_ASSIGN, F_ASSIGN, ProtoWriter().uint(1, eventType).uint(2, patternId))
+    }
+
+    /** 2/58: stores a pattern under [id], which must be free ([freeId]). [durationsMs] is as in [play]. */
+    public fun create(id: Int, name: String, durationsMs: List<Int>, eventType: Int): ByteArray {
+        require(id in 1 until BUILT_IN_IDS.first) { "Pattern id $id is reserved" }
+        require(name.isNotBlank()) { "No name" }
+        val pattern = ProtoWriter().uint(1, id).string(2, name)
+        addSegments(pattern, 3, durationsMs)
+        return command(SUB_CREATE, F_CREATE, pattern.uint(4, eventType))
+    }
+
+    /** An id no stored pattern uses, below the built-in ones; null when the band is full. */
+    public fun freeId(settings: VibrationSettings): Int? {
+        if (settings.customIds.size >= (settings.maxPatterns ?: DEFAULT_MAX_PATTERNS)) return null
+        val used = settings.patterns.map { it.id }.toSet() + settings.assignments.map { it.patternId }
+        val next = (used.filter { it < BUILT_IN_IDS.first }.maxOrNull() ?: 0) + 1
+        return next.takeIf { it < BUILT_IN_IDS.first } ?: (1 until BUILT_IN_IDS.first).firstOrNull { it !in used }
+    }
+
+    private fun command(subtype: Int, field: Int, body: ProtoWriter): ByteArray = ProtoWriter()
+        .uint(1, Alerts.TYPE_SYSTEM)
+        .uint(2, subtype)
+        .message(Alerts.F_COMMAND_SYSTEM, ProtoWriter().message(field, body))
+        .toByteArray()
+
+    private fun addSegments(to: ProtoWriter, field: Int, durationsMs: List<Int>) {
         require(durationsMs.isNotEmpty()) { "No segments" }
         require(durationsMs.size <= MAX_SEGMENTS) { "More than $MAX_SEGMENTS segments" }
         require(durationsMs.all { it in 1..MAX_SEGMENT_MS }) { "Segment outside 1..$MAX_SEGMENT_MS ms" }
         require(durationsMs.sum() <= MAX_TOTAL_MS) { "Longer than $MAX_TOTAL_MS ms" }
-        val play = ProtoWriter()
         durationsMs.forEachIndexed { i, ms ->
             // The bool is written for pauses too.
-            play.message(F_SEGMENTS, ProtoWriter().bool(F_SEGMENT_ON, i % 2 == 0).uint(F_SEGMENT_MS, ms))
+            to.message(field, ProtoWriter().bool(F_SEGMENT_ON, i % 2 == 0).uint(F_SEGMENT_MS, ms))
         }
-        return ProtoWriter()
-            .uint(1, Alerts.TYPE_SYSTEM)
-            .uint(2, SUB_PLAY)
-            .message(Alerts.F_COMMAND_SYSTEM, ProtoWriter().message(F_PLAY, play))
-            .toByteArray()
     }
 
     /** System.38 from a 2/46 answer, or null when the System message carries none. */
@@ -91,9 +121,15 @@ public object Vibration {
     public const val MAX_SEGMENT_MS: Int = 5_000
     public const val MAX_TOTAL_MS: Int = 10_000
 
+    private const val DEFAULT_MAX_PATTERNS = 50
+
     internal const val SUB_LIST = 46
+    internal const val SUB_ASSIGN = 47
+    internal const val SUB_CREATE = 58
     internal const val SUB_PLAY = 59
     private const val F_LIST = 38
+    private const val F_ASSIGN = 39
+    private const val F_CREATE = 40
     private const val F_PLAY = 41
     private const val F_ACK = 43
     private const val F_ASSIGNMENTS = 1

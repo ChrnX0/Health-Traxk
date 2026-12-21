@@ -59,6 +59,7 @@ sealed interface Route {
     data object AppRulesList : Route
     data class AppRules(val packageName: String) : Route
     data object QuickReplies : Route
+    data object Vibrations : Route
     data object FavouriteContacts : Route
     data object SosContacts : Route
 

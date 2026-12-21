@@ -190,7 +190,7 @@ The band's own setting is global per category. The only way to get a per-app (or
 
 Keep unknown fields of the 2/46 answer (2.1 field 4, 2.2 field 3) if you ever echo an entry back.
 
-OpenMemeBand encodes only 2/46 and 2/59 (`protocol/features/Vibration.kt`). Assignment, create, rename and delete change band settings and are left out.
+Health-Traxk encodes 2/46, 2/47, 2/58 and 2/59 (`protocol/features/Vibration.kt`); rename and delete are left out. `VibrationPatterns` writes only when the user picks a vibration: it reads the list, stores the preset under a free id if the band doesn't have it, reads the list again, assigns the id, and reads once more to check. **2/47 and 2/58 are not yet confirmed on hardware.**
 
 ## 9. Open questions for the band
 

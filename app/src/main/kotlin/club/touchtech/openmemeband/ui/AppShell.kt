@@ -69,6 +69,7 @@ import club.touchtech.openmemeband.ui.alerts.AppRulesListScreen
 import club.touchtech.openmemeband.ui.alerts.AppRulesScreen
 import club.touchtech.openmemeband.ui.alerts.FavouriteContactsScreen
 import club.touchtech.openmemeband.ui.alerts.QuickRepliesScreen
+import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
 import club.touchtech.openmemeband.ui.band.BandTab
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
@@ -387,6 +388,7 @@ private fun RouteScreen(route: Route) {
         Route.AppRulesList -> AppRulesListScreen()
         is Route.AppRules -> AppRulesScreen(route.packageName)
         Route.QuickReplies -> QuickRepliesScreen()
+        Route.Vibrations -> VibrationScreen()
         Route.FavouriteContacts -> FavouriteContactsScreen()
         Route.SosContacts -> SosContactsScreen()
         Route.Settings -> SettingsScreen()
