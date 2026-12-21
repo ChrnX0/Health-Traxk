@@ -36,6 +36,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Recursos da pulseira, bloco 5 | #25 | — | Envio opcional da última noite à pulseira (8/41), desligado por padrão, em **Configurações → Monitoramento do sono**. `SleepToBand.kt`, `SleepBandWriter.kt`. Não se sabe se a Band 10 mostra o que recebe. |
 | Recursos da pulseira, bloco 6 | #26 | — | Ajustes finos que só aparecem se a pulseira os informar: ritmo irregular (FC), frequência do oxigênio e pausa nos lembretes para levantar. `DeviceSettings.kt`, `BandHealthPages.kt`. |
 | Recursos da pulseira, bloco 7 | #27 | — | Capturas de tela feitas na pulseira (2/108), salvas na galeria. Desligado por padrão, em **Tela e bloqueio**. `Screenshots.kt`, `BandScreenshots.kt`, `spec-screenshots.md`. Não se sabe se a Band 10 faz capturas. |
+| Roadmap, bloco 8 | #28 | 055, 056 | Treinos sugeridos a partir das leituras diárias, com motivo e confirmação (`WorkoutSuggestions.kt`, `SuggestionCard.kt`, `HealthStore.addConfirmedWorkout`), e zonas de batimentos por esporte com todas as versões guardadas (`SportZones.kt`, `SportZonesStore.kt`, `SportZonesScreen.kt`). Os dados digitados ficam em JSON por `JsonFile.kt`, dentro do backup. |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -80,7 +81,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 
 ## 4. Próximo bloco, quando autorizado
 
-As fases 8, 9 e 10 estão na `main`. A fase 10 (#17) entregou a comparação opcional de provedores (053) e o bloqueio com credencial ou biometria (085). O próximo bloco é a fila de treinos sugeridos (055), zonas de frequência cardíaca por esporte (056), calendário e registro de força (060/063), e widgets (080). A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
+As fases 8, 9 e 10 estão na `main`. A fase 10 (#17) entregou a comparação opcional de provedores (053) e o bloqueio com credencial ou biometria (085). Os treinos sugeridos (055) e as zonas por esporte (056) entraram no #28. O próximo bloco é o calendário e o registro de força (060/063), e depois os widgets (080). A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
 
 Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions, além das atualizações de dependências dos miniapps que o Dependabot não conseguiu aplicar. Atualize os lockfiles com testes de geração de ambos os RPKs.
 
@@ -108,4 +109,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Recursos da pulseira, bloco 5: anotar o sono que a pulseira mostra, sincronizar e exportar um backup; ligar **Enviar a última noite à pulseira**; conferir o que mudou na tela de sono da pulseira e se a próxima sincronização traz o mesmo sono de antes.
   - Recursos da pulseira, bloco 6: anotar quais aparecem (Frequência cardíaca → Verificar ritmo irregular; Oxigênio no sangue → Frequência; Lembretes para levantar → Pausar os lembretes); mudar cada um, conferir na pulseira e após reconectar, e confirmar que os outros ajustes da mesma tela não mudaram.
   - Recursos da pulseira, bloco 7: em Tela e bloqueio, ligar **Salvar as capturas da pulseira**; descobrir se a pulseira tem como capturar a tela; tocar em **Buscar agora** e ver se algo chega à galeria. No diagnóstico, procurar `Band screenshots`. Depois desligar, reconectar e confirmar que a conexão continua normal.
+  - Treinos sugeridos (055): caminhar rápido por 15 min sem iniciar treino na pulseira, sincronizar e ver se a sugestão aparece em **Treinos** depois de uns 15 min; adicionar, abrir, remover; ignorar outra e conferir que não volta. Zonas (056): em **Treinos → Zonas de batimentos**, definir as de um esporte e conferir que um treino antigo continua com as zonas de antes.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

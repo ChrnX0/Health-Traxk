@@ -41,6 +41,34 @@ class HealthStoreTest {
     @After
     fun close() = store.close()
 
+    // --- workouts confirmed from a suggestion ---
+
+    private fun confirmed(start: Long, end: Long) = HealthStore.Workout(
+        start = start, end = end, tz = 0, sport = 2, fileSubtype = 8, durationS = (end - start).toInt(), distanceM = 1500, kcal = 90,
+        avgHr = 104, maxHr = 121, minHr = 88, steps = 2100, avgPaceS = 800, avgCadence = 110, ascentM = null, descentM = null, load = null, effect = null,
+    )
+
+    @Test
+    fun `a confirmed workout survives a rebuild and can be taken back`() {
+        assertTrue(store.addConfirmedWorkout(confirmed(1000, 2200)))
+        assertFalse("overlaps the first", store.addConfirmedWorkout(confirmed(2000, 3000)))
+        store.rebuild { }
+        assertTrue(store.workout(1000)!!.confirmed)
+        assertEquals(listOf(1000L..2200L), store.recordedSpans(0, 5000))
+        assertTrue(store.removeConfirmedWorkout(1000))
+        assertNull(store.workout(1000))
+    }
+
+    @Test
+    fun `taking back a confirmed workout never touches one from the band`() {
+        sync(workoutSummary)
+        val band = store.workouts().single()
+        assertFalse(band.confirmed)
+        assertFalse(store.removeConfirmedWorkout(band.start))
+        assertFalse(store.addConfirmedWorkout(confirmed(band.start + 60, band.end)))
+        assertEquals(band, store.workouts().single())
+    }
+
     // --- the band's files (synthetic, from the :protocol parser tests) ---
 
     private fun hex(s: String) = s.split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.toInt(16).toByte() }.toByteArray()

@@ -46,7 +46,8 @@ OpenMemeBand's own grouping for the Workouts tab is outdoor distance, indoor car
 
 ### 4.2 What OpenMemeBand shows
 
-- **Band zones first.** When the summary has zone times, the app shows them as they are and does not recount them. When it also has the five lower limits (rising), they set each zone's range.
+- **The user's own zones, if set** (Workouts → Heart rate zones), come before everything below, as long as the workout has readings to count. They can be set per sport or for all sports; each change is a new version, and a workout uses the one in force at its start (`SportZones` in `:protocol`). They are never sent to the band.
+- **Band zones next.** When the summary has zone times, the app shows them as they are and does not recount them. When it also has the five lower limits (rising), they set each zone's range.
 - **Otherwise the app counts zones from the per-second HR** in the details file:
   - with the band's lower limits when the summary has them;
   - else by **% of max HR**, where max HR is the profile's override, or else **220 − age** (kept within 100–220).

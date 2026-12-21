@@ -58,8 +58,8 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 052 · Pesquisa geral no Perplexity | Em código | Somente a pergunta digitada segue para a pesquisa, com referências na resposta. |
 | 053 · Comparação de respostas | Em código | Interruptor opcional na folha de IA envia a mesma pergunta e a mesma prévia revisada a dois provedores, com autorização por provedor e referência SHA-256 dos dados. A comparação local por palavras em comum (`AssistantAnswerComparison`) não verifica fatos. Falta validar com chaves reais. |
 | 054 · Registro local de envios | Em código | O registro local guarda horário, provedor e modelo dos envios autorizados. Pode ser apagado pelo usuário. |
-| 055 · Treinos sugeridos | Pendente | Detectar janelas prováveis, explicar o motivo e pedir confirmação. |
-| 056 · Zonas por esporte | Parcial | O app exibe zonas quando o treino entrega os dados. Falta configurar e preservar a versão da faixa usada. |
+| 055 · Treinos sugeridos | Em código | O app procura nas leituras dos últimos 14 dias trechos com ritmo de caminhada ou corrida, ou batimentos altos sem passos, e mostra o motivo. Só entra na lista depois da confirmação, com o esporte escolhido, e pode ser removido. Os limites (100 e 140 passos por minuto, 64 % da máxima) são regras práticas do app. Falta conferir com dias reais. |
+| 056 · Zonas por esporte | Em código | É possível definir as zonas por esporte ou para todos (pela máxima, pela reserva ou à mão). Cada alteração vira uma versão, e o treino continua lido com a que valia na data dele. Sem zonas próprias, seguem as da pulseira. |
 | 057 · Voltas e parciais | Parcial | Há divisões e gráficos de treino. Falta comprovar o alinhamento por modalidade e variável. |
 | 058 · Mesmo percurso | Pendente | Comparar duas rotas escolhidas, duração e esforço preservando os limites de precisão. |
 | 059 · Carga progressiva | Parcial | Há histórico de carga e recuperação. Falta planejamento com metas e dias de descanso. |
