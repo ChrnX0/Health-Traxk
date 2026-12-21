@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.CycleImportButton
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -167,6 +168,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                 ),
             )
         }
+        item { CycleImportButton { found -> vm.import(found) } }
         item { Footnote(stringResource(R.string.cycle_privacy_note)) }
         item { PillButton(stringResource(R.string.cycle_clear), { clearing = true }, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
     }

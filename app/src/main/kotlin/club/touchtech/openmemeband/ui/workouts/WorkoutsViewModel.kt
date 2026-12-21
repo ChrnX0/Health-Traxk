@@ -158,6 +158,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     private suspend fun inHealthConnect(w: HealthStore.Workout): Boolean {
         val hc = health.healthConnect
+        if (w.fromFile || w.start in hc.leftOut) return false
         if (!hc.enabled || hc.availability() != HealthConnectExport.Availability.AVAILABLE) return false
         val status = hc.status.value
         val last = status.lastExportMillis ?: return false

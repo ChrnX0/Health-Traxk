@@ -22,6 +22,8 @@ import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.WeightRecord
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
+import club.touchtech.openmemeband.protocol.data.SessionOverlap
+import club.touchtech.openmemeband.protocol.data.Span
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.records.metadata.Device
@@ -120,6 +122,32 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
         set(value) = prefs.edit().putBoolean("enabled", value).apply()
+
+    /** Leave out a workout another app already wrote to Health Connect (item 067). */
+    var skipShared: Boolean
+        get() = prefs.getBoolean("skip_shared_workouts", false)
+        set(value) = prefs.edit().putBoolean("skip_shared_workouts", value).apply()
+
+    /** Starts of the workouts left out because another app has them. */
+    val leftOut: Set<Long> get() = prefs.getStringSet("skipped_starts", emptySet()).orEmpty().mapNotNullTo(HashSet()) { it.toLongOrNull() }
+
+    /**
+     * Workouts other apps wrote around [from]..[to]. Null when that can't be read: then nothing is held back,
+     * because a missing workout is worse than a repeated one.
+     */
+    private suspend fun othersWorkouts(from: Long, to: Long): List<Span>? {
+        if (!skipShared || HealthPermission.getReadPermission(ExerciseSessionRecord::class) !in granted()) return null
+        return try {
+            HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, from - 86_400, to + 86_400)
+                .filter { it.metadata.dataOrigin.packageName != context.packageName }
+                .map { Span(it.startTime.epochSecond, it.endTime.epochSecond) }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: other apps' workouts couldn't be read (${failure.javaClass.simpleName})")
+            null
+        }
+    }
 
     fun availability(): Availability = when (HealthConnectClient.getSdkStatus(context)) {
         HealthConnectClient.SDK_AVAILABLE -> Availability.AVAILABLE
@@ -363,10 +391,17 @@ class HealthConnectExport(private val context: Context, private val store: Healt
                 )
             }
         }
-        val workouts = store.workouts().filter { it.end > from && it.start < to }
+        // What came from another app's file isn't the band's to report.
+        val workouts = store.workouts().filter { it.end > from && it.start < to && !it.fromFile }
+        var shared = emptyList<HealthStore.Workout>()
         if (can(ExerciseSessionRecord::class)) {
+            val others = othersWorkouts(from, to)
+            if (others != null) shared = workouts.filter { w -> others.any { SessionOverlap.same(Span(w.start, w.end), it) } }
+            val before = leftOut
+            val after = before - workouts.map { it.start }.toSet() + shared.map { it.start }
+            if (after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
             val routeOk = HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE in granted
-            workouts.forEach { w ->
+            (workouts - shared.toSet()).forEach { w ->
                 val zone = offset(w.tz)
                 val end = w.end.coerceAtLeast(w.start + 1)
                 // Health Connect refuses a route with a point before the start or at/after the end.
@@ -412,6 +447,8 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         }
         val client = client()
         records.chunked(CHUNK).forEach { client.insertRecords(it) }
+        // Sent before the other app's copy showed up.
+        if (shared.isNotEmpty()) withdraw(client, ExerciseSessionRecord::class, shared.map { "health-traxk-workout-${it.start}" })
         // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
         if (can(SleepSessionRecord::class)) {
             withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
@@ -429,7 +466,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            LogBook.w("Health Connect: a hidden sleep wasn't withdrawn (${failure.javaClass.simpleName})")
+            LogBook.w("Health Connect: a record wasn't withdrawn (${failure.javaClass.simpleName})")
         }
     }
 
