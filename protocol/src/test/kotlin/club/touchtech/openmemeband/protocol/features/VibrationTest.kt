@@ -42,6 +42,39 @@ class VibrationTest {
     }
 
     @Test
+    fun `assign writes both fields, the default too`() {
+        // System{39: {1: 4, 2: 0}}; field 39 length-delimited is tag ba 02.
+        assertEquals("0802102f" + "2207" + "ba0204" + "08041000", Vibration.assign(4, 0).toHex())
+        assertFailsWith<IllegalArgumentException> { Vibration.assign(4, -1) }
+    }
+
+    @Test
+    fun `create carries id, name, segments and event type`() {
+        // System{40: {1: 3, 2: "A", 3: {1: on, 2: 80}, 4: 1}}; field 40 length-delimited is tag c2 02.
+        assertEquals("0802103a" + "2210" + "c2020d" + "0803" + "120141" + "1a0408011050" + "2001", Vibration.create(3, "A", listOf(80), 1).toHex())
+        for (id in listOf(0, 250, 255)) assertFailsWith<IllegalArgumentException> { Vibration.create(id, "A", listOf(80), 1) }
+        assertFailsWith<IllegalArgumentException> { Vibration.create(3, "A", emptyList(), 1) }
+        assertFailsWith<IllegalArgumentException> { Vibration.create(3, " ", listOf(80), 1) }
+    }
+
+    @Test
+    fun `a new pattern never takes an id in use`() {
+        fun list(vararg ids: Int, max: Int? = 50, assigned: Int = 0) =
+            VibrationSettings(listOf(VibrationAssignment(4, assigned)), max, ids.map { StoredVibration(it, "p$it", null) }, null)
+        assertEquals(1, Vibration.freeId(list()))
+        assertEquals(8, Vibration.freeId(list(2, 7, 251)))
+        assertEquals(10, Vibration.freeId(list(2, assigned = 9)))
+        assertEquals(1, Vibration.freeId(list(249)))
+        assertNull(Vibration.freeId(list(1, 2, max = 2)))
+    }
+
+    @Test
+    fun `change answers carry the status or the vibration ack`() {
+        assertEquals(Incoming.VibrationChanged(47, 0, null), Incoming.parse(2, 47, systemCmd(47, null, status = 0)))
+        assertEquals(Incoming.VibrationChanged(58, null, 1), Incoming.parse(2, 58, systemCmd(58, ProtoWriter().message(43, ProtoWriter().uint(1, 1)))))
+    }
+
+    @Test
     fun `parses the list answer, unknown fields included`() {
         val list = ProtoWriter()
             .message(1, ProtoWriter().uint(1, 1).uint(2, 0))

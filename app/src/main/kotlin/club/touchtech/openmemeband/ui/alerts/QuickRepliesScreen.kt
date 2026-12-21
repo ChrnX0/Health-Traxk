@@ -102,7 +102,7 @@ fun QuickRepliesScreen() {
 }
 
 @Composable
-private fun StateCard(content: @Composable () -> Unit) {
+internal fun StateCard(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp)) { content() }
 }
 

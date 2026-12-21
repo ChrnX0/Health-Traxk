@@ -68,6 +68,7 @@ fun AlertsScreen() {
     val recent by viewModel.recentApps.collectAsStateWithLifecycle()
     val bandSettings by viewModel.bandSettings.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
+    val capabilities by viewModel.capabilities.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
     val perms = rememberPermissionFlow()
@@ -186,6 +187,13 @@ fun AlertsScreen() {
             row {
                 SwitchListRow(stringResource(R.string.alerts_follow_dnd), stringResource(R.string.alerts_follow_dnd_sub), checked = s.followPhoneDnd, icon = R.drawable.ic_notifications) { on ->
                     viewModel.update { it.copy(followPhoneDnd = on) }
+                }
+            }
+            if (capabilities?.vibrationPatterns == true) {
+                row {
+                    NavRow(stringResource(R.string.vib_title), stringResource(R.string.vib_row_sub), icon = R.drawable.ic_vibration) {
+                        navigator.push(Route.Vibrations)
+                    }
                 }
             }
             val rulePackages = (s.allowedApps + s.appRules.keys).toList()
