@@ -78,6 +78,10 @@ No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no 
 
 Faça dois testes com o Mi Fitness parado, primeiro com o Health-Traxk em Hoje e depois com a tela bloqueada. Observe se a conexão volta sozinha, se o último horário de sincronização é preservado e se a queda coincide com um treino, a tela bloqueada ou a distância. Se persistir, os registros de **Configurações → Diagnóstico e desenvolvedor** permitem localizar o ponto da queda. Compartilhe apenas o trecho da conexão e evite incluir a chave ou o ZIP do Mi Fitness.
 
+## Licença
+
+O Health-Traxk é distribuído sob a [GNU GPL versão 3](LICENSE) (`GPL-3.0-only`), com uma permissão adicional para a biblioteca do Google Play usada no backup do Drive. Quem distribuir o app, modificado ou não, precisa oferecer o código-fonte sob a mesma licença. O [NOTICE](NOTICE) traz a permissão adicional e as licenças de terceiros. As versões publicadas antes dessa mudança continuam sob a licença MIT.
+
 ## Créditos
 
-Baseado no OpenMemeBand, sob licença MIT, no commit `84c1ec429bb6f1fe155006b85915438c65a2af3b`. O código reutilizado inclui protocolo Bluetooth, parsers, armazenamento local, interface Android e a integração original de exportação. [Projeto original](https://github.com/TouchTechClub/openmemeband/tree/84c1ec429bb6f1fe155006b85915438c65a2af3b)
+Baseado no OpenMemeBand, sob [licença MIT](docs/licenses/openmemeband-MIT.txt), no commit `84c1ec429bb6f1fe155006b85915438c65a2af3b`. O código reutilizado inclui protocolo Bluetooth, parsers, armazenamento local, interface Android e a integração original de exportação. [Projeto original](https://github.com/TouchTechClub/openmemeband/tree/84c1ec429bb6f1fe155006b85915438c65a2af3b)

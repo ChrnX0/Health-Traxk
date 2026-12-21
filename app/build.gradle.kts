@@ -76,6 +76,8 @@ android {
         // without them just don't offer the bundled install.
         getByName("main") {
             assets.directories.add("build/generated/bandapps")
+            // Filled by bundleLicenses below.
+            assets.directories.add("build/generated/licenses")
         }
     }
 
@@ -86,6 +88,17 @@ android {
         }
     }
 }
+
+// The licences ask for their texts to travel with every copy, so the APK carries them in assets/licenses.
+val bundleLicenses = tasks.register<Sync>("bundleLicenses") {
+    from(rootProject.file("LICENSE")) { rename { "GPL-3.0.txt" } }
+    from(rootProject.file("NOTICE"))
+    from(rootProject.file("docs/licenses"))
+    // Sync empties its target first; the extra level keeps "licenses/" as the folder inside assets.
+    into(layout.buildDirectory.dir("generated/licenses/licenses"))
+}
+
+tasks.named("preBuild") { dependsOn(bundleLicenses) }
 
 dependencies {
     implementation(project(":protocol"))

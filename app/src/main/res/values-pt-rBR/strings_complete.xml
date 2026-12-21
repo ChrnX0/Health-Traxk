@@ -691,7 +691,7 @@
         <item quantity="one">Share logs · %1$d mensagem não manuseada</item>
         <item quantity="other">Partilhar os registos · Mensagens %1$d não manipuladas</item>
     </plurals>
-    <string name="settings_footer">Health-Traxk %1$s · código aberto</string>
+    <string name="settings_footer">Health-Traxk %1$s · código aberto (GPLv3)</string>
     <string name="settings_goal_calories">calorias %1$d</string>
     <string name="settings_goal_distance">%1$d km</string>
     <string name="settings_goal_sleep">sono %1$d h</string>
