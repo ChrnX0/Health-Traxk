@@ -16,10 +16,10 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 010 · Origem por valor | Parcial | As séries principais e as medições externas identificam a origem disponível. Outras categorias ainda precisam de rastreabilidade. |
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
 | 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
-| 013 · Indicadores de qualidade | Parcial | Lacunas e frações de cobertura estão visíveis; frequência cardíaca, estresse e SpO₂ destacam horas com uma única leitura. Faltam indicadores equivalentes nas outras séries. |
+| 013 · Indicadores de qualidade | Em código | Lacunas e frações de cobertura aparecem em FC, estresse e SpO₂ por hora, em passos e calorias por hora lida e nas visões de semana e mês por dia com dados. |
 | 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
 | 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
-| 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário; no sono, origem e intervalo aparecem junto à cobertura. A apresentação ainda precisa ser padronizada nas outras métricas. |
+| 016 · Inspeção de amostras | Em código | Séries com valor e horário no toque, lista em texto por hora, dia ou estágio, e origem das leituras nos sinais vitais. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
 | 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
@@ -78,11 +78,11 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 072 · Preferências portáveis | Em código | Além do backup completo, há exportação e restauração só dos ajustes, com verificação de integridade e sem tocar no banco. Falta testar a restauração no aparelho. |
 | 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
 | 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
-| 075 · Tendências navegáveis | Parcial | Alternância por dia, semana e mês disponível. A janela trimestral ainda falta. |
+| 075 · Tendências navegáveis | Em código | Tendências por semana, mês e trimestre (13 semanas, uma barra por semana). |
 | 076 · Recursos em PT-BR | Em código | Os recursos cobrem PT-BR, incluindo nomes dos esportes. A linguagem e o layout precisam de revisão em aparelho para todas as telas. |
-| 077 · Gráficos acessíveis | Parcial | Há semântica e leitura de valores nos gráficos. Faltam tabelas alternativas e validação integral com TalkBack. |
-| 078 · Contraste e movimento | Parcial | Temas claro e escuro estão disponíveis. Faltam ajustes independentes e testes dos estados de baixa visão e movimento reduzido. |
-| 079 · Detalhe explicável | Parcial | Sono e sinais principais mostram origem e lacunas. A tela de SpO₂ diferencia média noturna da média da parte do dia e mostra contagem de leituras abaixo do limite, sem estimar minutos sem amostragem. A cobertura ainda varia por tela. |
+| 077 · Gráficos acessíveis | Em código | As tendências, os detalhes por dia, semana e mês e os estágios do sono têm versão em texto, lida linha a linha. Falta a validação com TalkBack no aparelho. |
+| 078 · Contraste e movimento | Em código | Alto contraste (7:1, com teste automático) e menos movimento são ajustes independentes; o contraste do Android 14 ou posterior também é respeitado. Falta conferir no aparelho. |
+| 079 · Detalhe explicável | Em código | Todas as telas de detalhe mostram a cobertura usada nas médias; sono e sinais vitais mostram também a origem. |
 | 080 · Widgets | Em código | Widgets opcionais de bateria e de último sono. O sono começa oculto, só aparece se o usuário ligar em Ajustes, some com o bloqueio do app ligado e pede para não ser oferecido na tela de bloqueio (Android 16 ou mais novo). Falta conferir na One UI. |
 | 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
 | 082 · Histórico de permissões | Em código | O app registra as mudanças percebidas ao abrir e oferece atalhos para revogar. |
@@ -109,6 +109,6 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 103 · Diário de sintomas | Em código | Diário com intensidade, horário, duração e nota; compara medianas de sono, repouso e treino em dias com e sem o sintoma, com mínimo de 3 e 7 dias. |
 | 104 · Metas sustentáveis | Em código | Pausas por período; os dias em pausa saem do numerador e do denominador das metas em Tendências. |
 | 105 · Respiração guiada | Em código | Três ritmos, avaliação antes e depois e frequência ao vivo quando a pulseira envia. |
-| 106 · Padrões mensais | Parcial | O histórico mensal está disponível. Falta resumir mudanças de rotina e cobertura no mesmo painel. |
+| 106 · Padrões mensais | Em código | Um painel no mês e no trimestre reúne mudanças de rotina, diferença entre dias úteis e fins de semana e cobertura. |
 | 107 · Relatório para consulta ou treino | Parcial | O usuário escolhe a noite, semana ou mês para o PDF de sono. Faltam seções de treino, seleção de campos e prévia do documento. |
 | 108 · Experiência comparada | Externo | Medir as mesmas tarefas na Band e nos apps concorrentes usando o roteiro documentado. |

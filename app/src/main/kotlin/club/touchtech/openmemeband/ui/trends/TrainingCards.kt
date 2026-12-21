@@ -149,7 +149,7 @@ private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): St
 private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.range == TrendRange.WEEK
+    val week = t.roomy
     val score = r.latest.score ?: return
     val title = stringResource(R.string.readiness_title)
     Card(c.surfaceContainer) {
@@ -166,14 +166,14 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
         if (r.days.count { it != null } > 1) {
             DayBars(
-                values = r.days,
+                values = t.bars(r.days),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / 100f },
                 color = { colors.getValue(Readiness.level(it)) },
                 stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> dayTip(t, i, r.days.getOrNull(i)?.toString()) }
+            ) { i -> barTip(t, i, t.bars(r.days).getOrNull(i)?.toString()) }
         }
         Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { " · " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
         Meta(readinessReason(score.reason), c.text)
@@ -185,8 +185,8 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
 private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.range == TrendRange.WEEK
-    val max = (days.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+    val week = t.roomy
+    val max = (t.bars(days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val infoTitle = stringResource(R.string.trends_load_info_title)
     Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -201,14 +201,14 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
         }
         if (days.any { it != null }) {
             DayBars(
-                values = days,
+                values = t.bars(days),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / max },
                 color = { c.primary },
                 stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> dayTip(t, i, days.getOrNull(i)?.toString()) }
+            ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
         }
         load.day?.let { Meta(stringResource(R.string.trends_load_day, dayWord(load.date, locale), it), c.textSecondary) }
     }
@@ -323,9 +323,9 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
     val c = Omb.colors
     val on = c.onMintContainer
     val locale = uiLocale()
-    val week = t.range == TrendRange.WEEK
+    val week = t.roomy
     // The band's goal is 100 over 7 days.
-    val max = maxOf(100, days.filterNotNull().maxOrNull() ?: 0).toFloat()
+    val max = maxOf(100, t.bars(days).filterNotNull().maxOrNull() ?: 0).toFloat()
     val infoTitle = stringResource(R.string.trends_vitality_info_title)
     Card(c.mintContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -337,14 +337,14 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
         }
         if (days.any { it != null }) {
             DayBars(
-                values = days,
+                values = t.bars(days),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / max },
                 color = { if (it >= 100) on else on.copy(alpha = 0.55f) },
                 stub = on.copy(alpha = 0.15f),
-            ) { i -> dayTip(t, i, days.getOrNull(i)?.toString()) }
+            ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
         }
         v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, it, dayWord(v.date, locale), it), on) }
         if (v.low != null || v.medium != null || v.high != null) {
@@ -357,8 +357,8 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
 private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
-    val week = t.range == TrendRange.WEEK
-    val max = (h.days.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+    val week = t.roomy
+    val max = (t.bars(h.days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val title = stringResource(R.string.trends_hrv_title)
     Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -386,14 +386,14 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         }
         if (h.days.count { it != null } > 1) {
             DayBars(
-                values = h.days,
+                values = t.bars(h.days),
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / max },
                 color = { c.primary },
                 stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> dayTip(t, i, h.days.getOrNull(i)?.let { "$it " + stringResource(R.string.trends_hrv_unit) }) }
+            ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it " + stringResource(R.string.trends_hrv_unit) }) }
         }
         val night = if (h.date == LocalDate.now()) {
             stringResource(R.string.sleep_last_night)

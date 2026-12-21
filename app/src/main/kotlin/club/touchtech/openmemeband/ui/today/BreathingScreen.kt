@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -87,7 +88,7 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
     var elapsedMs by remember { mutableLongStateOf(0L) }
     val beats = remember { mutableStateListOf<Pair<Int, Int>>() } // second of the session to bpm
     val total = pattern.sessionSeconds(minutes * 60)
-    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val still = LocalReduceMotion.current || remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 
     LaunchedEffect(stage) {
         if (stage != Stage.RUNNING) return@LaunchedEffect

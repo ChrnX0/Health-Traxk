@@ -147,6 +147,12 @@ fun SettingsScreen(
 
         settingsSection(R.string.settings_section_app) {
             row { ThemeRow(s.themeMode) { mode -> features.update { it.copy(themeMode = mode) } } }
+            row {
+                SettingsSwitchRow(stringResource(R.string.traxk_contrast), stringResource(R.string.traxk_contrast_sub), s.highContrast) { on -> features.update { it.copy(highContrast = on) } }
+            }
+            row {
+                SettingsSwitchRow(stringResource(R.string.traxk_motion), stringResource(R.string.traxk_motion_sub), s.reduceMotion) { on -> features.update { it.copy(reduceMotion = on) } }
+            }
             if (updater.enabled) {
                 row {
                     val state by updater.state.collectAsStateWithLifecycle()

@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
-            OpenMemeBandTheme(darkTheme = isAppDark(settings.themeMode)) {
+            OpenMemeBandTheme(isAppDark(settings.themeMode), settings.highContrast, settings.reduceMotion) {
                 SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
             }
         }

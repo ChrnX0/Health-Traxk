@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -193,7 +194,7 @@ private class ScreenSlide(start: PushedEntry?) {
     suspend fun swipeTo(fraction: Float) = progress.snapTo(swipeFrom + (1f - swipeFrom) * fraction.coerceIn(0f, 1f))
 
     /** Moves to [entry], the screen the navigator now has on top, from wherever things are. */
-    suspend fun settle(entry: PushedEntry?) {
+    suspend fun settle(entry: PushedEntry?, still: Boolean) {
         when {
             // Already there, or on the way (a back swipe that went through).
             entry == to -> if (!moving) return
@@ -217,7 +218,7 @@ private class ScreenSlide(start: PushedEntry?) {
             forward -> tween(PUSH_MS, easing = Emphasized)
             else -> tween<Float>(POP_MS, easing = FastOutSlowInEasing)
         }
-        progress.animateTo(1f, spec)
+        if (still) progress.snapTo(1f) else progress.animateTo(1f, spec)
         moving = false
         from = null
     }
@@ -272,6 +273,7 @@ fun AppShell(startOnSetup: Boolean) {
     }
     // Read through this, so the shell isn't recomposed for every step of the swipe.
     val swiping by remember { derivedStateOf { backSwipe >= 0f } }
+    val still = LocalReduceMotion.current
     LaunchedEffect(entry, swiping) {
         if (swiping) {
             // The screen follows the swipe, showing what Back would return to.
@@ -279,7 +281,7 @@ fun AppShell(startOnSetup: Boolean) {
             slide.startSwipe(entry, below)
             snapshotFlow { backSwipe }.collect { if (it >= 0f) slide.swipeTo(it) }
         } else {
-            slide.settle(entry)
+            slide.settle(entry, still)
         }
     }
 

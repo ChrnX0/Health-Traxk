@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.components
 
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -422,7 +424,7 @@ fun Modifier.chartCard(shape: Shape): Modifier = composed {
     }
     val lift = animateFloatAsState(
         if (focus.lifted(card)) 1f else 0f,
-        spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+        if (LocalReduceMotion.current) snap() else spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
         label = "chartCardLift",
     )
     card.lift = lift
@@ -439,7 +441,7 @@ fun Modifier.chartCard(shape: Shape): Modifier = composed {
  */
 @Composable
 fun ChartBackdrop(focus: ChartFocus, modifier: Modifier = Modifier) {
-    val dim by animateFloatAsState(if (focus.holder != null) 1f else 0f, tween(if (focus.holder != null) 150 else 220), label = "chartBackdrop")
+    val dim by animateFloatAsState(if (focus.holder != null) 1f else 0f, if (LocalReduceMotion.current) snap() else tween(if (focus.holder != null) 150 else 220), label = "chartBackdrop")
     if (dim == 0f) {
         SideEffect { focus.forget() }
         return

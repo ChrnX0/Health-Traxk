@@ -62,6 +62,9 @@ data class FeatureState(
     val appRules: Map<String, AppRule> = emptyMap(),
     /** App theme: follow the system, or always light / dark. */
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Stronger colours and no screen movement, each on its own (idea 078). */
+    val highContrast: Boolean = false,
+    val reduceMotion: Boolean = false,
     /** Up to three daily goals shown on Today (the goal card and the dots under each day). */
     val dailyGoals: List<DailyGoal> = DailyGoal.DEFAULTS,
     /** Steps, calories, standing and moving goals also go to the band (inside the saved profile). */
@@ -115,6 +118,8 @@ class FeatureSettings(private val context: Context) {
             p[FOLLOW_DND] = new.followPhoneDnd
             p[APP_RULES] = NotificationRules.encode(new.appRules)
             p[THEME_MODE] = new.themeMode.name
+            p[HIGH_CONTRAST] = new.highContrast
+            p[REDUCE_MOTION] = new.reduceMotion
             p[DAILY_GOALS] = DailyGoal.encode(new.dailyGoals)
             p[SEND_GOALS] = new.sendGoalsToBand
             p[SEND_SLEEP] = new.sendSleepToBand
@@ -148,6 +153,8 @@ class FeatureSettings(private val context: Context) {
         followPhoneDnd = p[FOLLOW_DND] == true,
         appRules = NotificationRules.decode(p[APP_RULES]),
         themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+        highContrast = p[HIGH_CONTRAST] == true,
+        reduceMotion = p[REDUCE_MOTION] == true,
         dailyGoals = p[DAILY_GOALS]?.let(DailyGoal::decode) ?: DailyGoal.DEFAULTS,
         sendGoalsToBand = p[SEND_GOALS] != false,
         sendSleepToBand = p[SEND_SLEEP] == true,
@@ -210,6 +217,8 @@ class FeatureSettings(private val context: Context) {
         val FOLLOW_DND = booleanPreferencesKey("follow_dnd")
         val APP_RULES = stringPreferencesKey("app_rules")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val DAILY_GOALS = stringPreferencesKey("daily_goals")
         val SEND_GOALS = booleanPreferencesKey("send_goals_to_band")
         val SEND_SLEEP = booleanPreferencesKey("send_sleep_to_band")
