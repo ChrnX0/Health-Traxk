@@ -324,6 +324,40 @@ public data class SleepTrackingSettings(val advanced: Boolean?, val breathingQua
     }
 }
 
+/**
+ * The irregular-rhythm check, Health.8 field 10 (0 = not offered, 1 on, 2 off). [read] returns
+ * null when the band doesn't offer it, and the switch is hidden then.
+ */
+public data class IrregularRhythmSettings(val enabled: Boolean) {
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).uint(FIELD, if (enabled) 1 else 2).toByteArray()
+
+    public companion object {
+        private const val FIELD = 10
+
+        public fun read(raw: ByteArray): IrregularRhythmSettings? = when (ProtoMessage.parse(raw).int(FIELD) ?: 0) {
+            0 -> null
+            1 -> IrregularRhythmSettings(true)
+            else -> IrregularRhythmSettings(false)
+        }
+    }
+}
+
+/**
+ * How often blood oxygen is measured, Health.7 field 3, in minutes (the unit is deduced).
+ * [read] returns null when the field is missing or 0: the band has no such choice.
+ */
+public data class SpO2Frequency(val minutes: Int) {
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).uint(FIELD, minutes).toByteArray()
+
+    public companion object {
+        private const val FIELD = 3
+        public val OPTIONS: List<Int> = listOf(10, 30)
+
+        public fun read(raw: ByteArray): SpO2Frequency? =
+            ProtoMessage.parse(raw).int(FIELD)?.takeIf { it > 0 }?.let(::SpO2Frequency)
+    }
+}
+
 /** Health.7. [mode] 0 off, 1 during sleep, 2 all day. */
 public data class SpO2Settings(val mode: Int, val lowAlert: Boolean, val lowThreshold: Int) {
     public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw)
@@ -353,6 +387,40 @@ public data class StressSettings(val allDay: Boolean, val relaxReminder: Boolean
         public fun read(raw: ByteArray): StressSettings {
             val m = ProtoMessage.parse(raw)
             return StressSettings(allDay = m.bool(1) ?: false, relaxReminder = m.message(2)?.bool(1) ?: false)
+        }
+    }
+}
+
+/**
+ * The daily pause in the stand-up reminders (lunch, say), Health.9 fields 4 on, 6 start, 7 end.
+ * [read] returns null unless the band sent both times: it has no pause then. The pause ends the
+ * same day and lasts at least an hour; [withStart] and [withEnd] move the other end to keep that.
+ */
+public data class StandingPause(val enabled: Boolean, val start: DayTime, val end: DayTime) {
+    public fun withStart(t: DayTime): StandingPause {
+        val from = t.minutes().coerceAtMost(LAST_MINUTE - MIN_LENGTH)
+        return copy(start = dayTime(from), end = dayTime(end.minutes().coerceAtLeast(from + MIN_LENGTH)))
+    }
+
+    public fun withEnd(t: DayTime): StandingPause {
+        val until = t.minutes().coerceAtLeast(MIN_LENGTH)
+        return copy(start = dayTime(start.minutes().coerceAtMost(until - MIN_LENGTH)), end = dayTime(until))
+    }
+
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).bool(4, enabled).time(6, start).time(7, end).toByteArray()
+
+    public companion object {
+        private const val MIN_LENGTH = 60
+        private const val LAST_MINUTE = 23 * 60 + 59
+
+        private fun DayTime.minutes() = hour * 60 + minute
+        private fun dayTime(minutes: Int) = DayTime(minutes / 60, minutes % 60)
+
+        public fun read(raw: ByteArray): StandingPause? {
+            val m = ProtoMessage.parse(raw)
+            val start = m.message(6) ?: return null
+            val end = m.message(7) ?: return null
+            return StandingPause(m.bool(4) ?: false, DayTime.of(start, DayTime(12, 0)), DayTime.of(end, DayTime(14, 0)))
         }
     }
 }

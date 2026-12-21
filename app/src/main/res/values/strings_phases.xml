@@ -422,4 +422,9 @@
     <string name="sleep_to_band_section">Sleep on the band</string>
     <string name="sleep_to_band_title">Send last night to the band</string>
     <string name="sleep_to_band_sub">Experimental. After a sync, the app sends the times, average heart rate, oxygen and sleep score.</string>
+    <string name="set_hr_irregular">Check for irregular rhythm</string>
+    <string name="set_hr_irregular_sub">The band does the check. It isn’t a diagnosis.</string>
+    <string name="set_spo2_frequency">How often</string>
+    <string name="set_stand_pause">Pause the reminders</string>
+    <string name="set_stand_pause_sub">Every day between these times, for at least an hour.</string>
 </resources>

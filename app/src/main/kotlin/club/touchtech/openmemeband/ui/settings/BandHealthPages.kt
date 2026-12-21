@@ -31,10 +31,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
+import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
 import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
+import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
+import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.ui.components.BandState
@@ -251,6 +254,14 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                     val options = (HeartRateSettings.LOW_THRESHOLDS + hr.lowThreshold).distinct().sorted()
                     ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { save(hr.copy(lowThreshold = it)) }
                 }
+                // Shown only on a band that offers the check.
+                IrregularRhythmSettings.read(raw)?.let { rhythm ->
+                    InnerGroup {
+                        InnerSwitch(stringResource(R.string.set_hr_irregular), stringResource(R.string.set_hr_irregular_sub), checked = rhythm.enabled) {
+                            features.writeSetting(SettingKind.HEART_RATE, IrregularRhythmSettings(it).applyTo(raw))
+                        }
+                    }
+                }
             }
         }
     }
@@ -347,6 +358,14 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
                 fun save(v: SpO2Settings) = features.writeSetting(SettingKind.SPO2, v.applyTo(raw))
                 ChoiceLabel(stringResource(R.string.settings_spo2_when))
                 ChoicePills(listOf(0, 1, 2).map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { save(spo2.copy(mode = it)) }
+                val frequency = SpO2Frequency.read(raw)
+                if (spo2.mode != 0 && frequency != null) {
+                    ChoiceLabel(stringResource(R.string.set_spo2_frequency))
+                    val options = (SpO2Frequency.OPTIONS + frequency.minutes).distinct().sorted()
+                    ChoicePills(options.map { it to stringResource(R.string.set_minutes, it) }, frequency.minutes) {
+                        features.writeSetting(SettingKind.SPO2, SpO2Frequency(it).applyTo(raw))
+                    }
+                }
                 InnerGroup {
                     InnerSwitch(stringResource(R.string.set_spo2_low), null, checked = spo2.lowAlert) { save(spo2.copy(lowAlert = it)) }
                 }
@@ -425,6 +444,22 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
                 TimePickRow(stringResource(R.string.set_from), stand.start, enabled = stand.enabled) { save(stand.copy(start = it)) }
                 InnerDivider()
                 TimePickRow(stringResource(R.string.set_until), stand.end, enabled = stand.enabled) { save(stand.copy(end = it)) }
+            }
+            // Shown only on a band that sent the pause times.
+            StandingPause.read(raw)?.let { pause ->
+                fun savePause(v: StandingPause) = features.writeSetting(kind, v.applyTo(raw))
+                InnerGroupOnSheet {
+                    InnerSwitch(
+                        stringResource(R.string.set_stand_pause),
+                        stringResource(R.string.set_stand_pause_sub),
+                        checked = pause.enabled,
+                        enabled = stand.enabled,
+                    ) { savePause(pause.copy(enabled = it)) }
+                    InnerDivider()
+                    TimePickRow(stringResource(R.string.set_from), pause.start, enabled = stand.enabled && pause.enabled) { savePause(pause.withStart(it)) }
+                    InnerDivider()
+                    TimePickRow(stringResource(R.string.set_until), pause.end, enabled = stand.enabled && pause.enabled) { savePause(pause.withEnd(it)) }
+                }
             }
         } else {
             val sleep = SleepModeSettings.read(raw)
