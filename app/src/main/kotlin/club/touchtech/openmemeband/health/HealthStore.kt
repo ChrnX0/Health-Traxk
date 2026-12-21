@@ -1024,7 +1024,41 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         val anaerobicLevel: Int? = null,
         val loadLevel: Int? = null,
         val vitalityGain: Int? = null,
+        /** The user confirmed it from the all-day readings; the band never recorded it as a workout. */
+        val confirmed: Boolean = false,
     )
+
+    /**
+     * Adds a workout the user confirmed from a suggestion, unless something already covers that time.
+     * Returns whether it was added. No raw file holds it, so [rebuild] leaves it alone.
+     */
+    fun addConfirmedWorkout(w: Workout): Boolean {
+        var added = false
+        tx { db ->
+            val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString()))
+                .use { it.moveToFirst() }
+            if (!taken) putWorkout(w, CONFIRMED_FILE)
+            added = !taken
+        }
+        if (added) notifyChanged()
+        return added
+    }
+
+    /** Takes back a workout added by [addConfirmedWorkout]; never touches one the band or an import gave. */
+    fun removeConfirmedWorkout(start: Long): Boolean {
+        val removed = writableDatabase.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
+        if (removed) notifyChanged()
+        return removed
+    }
+
+    /** Times that hold a workout, a sleep or a workout the user deleted, overlapping [from, to). */
+    fun recordedSpans(from: Long, to: Long): List<LongRange> = spans(
+        readableDatabase,
+        "SELECT start, end_ts FROM workouts WHERE start < ?1 AND end_ts > ?2 UNION SELECT start, end_ts FROM sleep WHERE start < ?1 AND end_ts > ?2 " +
+            "UNION SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_WORKOUT AND start < ?1 AND end_ts > ?2",
+        to.toString(),
+        from.toString(),
+    ).map { it.start..it.end }
 
     fun putWorkout(w: Workout, file: String?) {
         val phoneGps = workout(w.start)?.phoneGps ?: w.phoneGps
@@ -1088,6 +1122,7 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.int(5), c.int(6), c.int(7), c.int(8), c.int(9), c.int(10),
         c.int(11), c.int(12), c.int(13), c.int(14), c.int(15), c.int(16), c.dbl(17), c.getInt(18) == 1,
         c.int(19), c.int(20), c.int(21), c.dbl(22), c.int(23), c.int(24), c.int(25), c.int(26),
+        confirmed = c.getString(27) == CONFIRMED_FILE,
     )
 
     data class Sample(val time: Long, val hr: Int?, val speed: Double?, val cadence: Int?)
@@ -1387,7 +1422,7 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         const val SCHEMA_VERSION = VERSION
         private const val WORKOUT_COLUMNS = "start, end_ts, tz, sport, file_subtype, duration_s, distance_m, kcal, avg_hr, max_hr, " +
             "min_hr, steps, avg_pace_s, avg_cadence, ascent_m, descent_m, load, effect, phone_gps, vo2_max, vo2_max_level, " +
-            "recovery_hours, anaerobic_effect, aerobic_level, anaerobic_level, load_level, vitality_gain"
+            "recovery_hours, anaerobic_effect, aerobic_level, anaerobic_level, load_level, vitality_gain, file"
 
         /** Columns added in schema 2 (spec-hrv-vo2-load.md §8.1). */
         private const val SUMMARY_V2 = "recovery_hours INTEGER, updated_at INTEGER, load_level INTEGER, vitality_low INTEGER, " +
@@ -1410,6 +1445,9 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
 
         /** The `file` value on sleeps and workouts that came from a Mi Fitness export. */
         const val IMPORT_FILE = "mifitness-export"
+
+        /** The `file` value on workouts the user confirmed from a suggestion. */
+        const val CONFIRMED_FILE = "confirmed-suggestion"
 
         val EXPORT_TABLES = setOf("summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv")
 

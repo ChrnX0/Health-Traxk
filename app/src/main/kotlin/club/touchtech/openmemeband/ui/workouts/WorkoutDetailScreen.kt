@@ -59,6 +59,8 @@ import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
@@ -124,6 +126,17 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         onBack = { n.back() },
     ) {
         item(key = "hero") { Hero(w, sport) }
+        if (w.confirmed) {
+            item(key = "confirmed") {
+                Card {
+                    Text(stringResource(R.string.traxk_suggest_origin), style = Omb.text.body, color = Omb.colors.textSecondary)
+                    PillButton(stringResource(R.string.traxk_suggest_undo), {
+                        vm.removeConfirmed(w.start)
+                        n.back()
+                    }, style = PillStyle.TONAL)
+                }
+            }
+        }
         if (tzContext.differsFromCurrent) {
             item(key = "timezone") {
                 TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }
@@ -291,7 +304,11 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
     val whole = (if (workoutSeconds > 0) workoutSeconds else zones.totalSeconds).coerceAtLeast(1)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            if (zones.fromBand) stringResource(R.string.workouts_zones_by_band) else stringResource(R.string.workouts_zones_by_max, zones.maxHr ?: 0),
+            when {
+                zones.own != null -> stringResource(R.string.traxk_zones_counted_own, dayName(zones.own.savedAt / 1000))
+                zones.fromBand -> stringResource(R.string.workouts_zones_by_band)
+                else -> stringResource(R.string.workouts_zones_by_max, zones.maxHr ?: 0)
+            },
             style = Omb.text.meta,
             color = c.textSecondary,
         )

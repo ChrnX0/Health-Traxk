@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** How the band set its heart-rate zones (summary field 91). */
@@ -39,6 +40,8 @@ data class HeartZones(
     /** Bpm where each zone above the lowest starts, for colouring the chart. */
     val thresholds: List<Int>?,
     val maxHr: Int?,
+    /** The user's own zones these were counted with, if any. */
+    val own: SportZones.Version? = null,
 ) {
     val totalSeconds: Int get() = zones.sumOf { it.seconds }
 }
@@ -47,7 +50,8 @@ data class HeartZones(
  * Heart-rate zones. Zones are by % of max heart rate, max HR being the user's own
  * or 220 − age: warm-up ≥ 50 %, fat burning > 60 %, aerobic > 70 %, anaerobic > 80 %, extreme
  * > 90 %. When the band's summary carries its own zone times and limits (it may use heart-rate
- * reserve, custom or lactate-threshold zones), those win.
+ * reserve, custom or lactate-threshold zones), those win. Zones the user set for the sport come before
+ * both, as long as there are readings to count.
  * See docs/protocol/sport-types-and-hr-zones.md.
  */
 object HeartZoneMath {
@@ -108,7 +112,23 @@ object HeartZoneMath {
         hr: List<Pair<Long, Int>>,
         maxHr: Int?,
         maxGapS: Long = MAX_GAP_S,
+        own: SportZones.Version? = null,
     ): HeartZones? {
+        own?.limits?.takeIf { hr.size >= 2 }?.let { limits ->
+            return HeartZones(
+                method = when (own.method) {
+                    SportZones.Method.MAX_HR -> ZoneMethod.MAX_HR
+                    SportZones.Method.RESERVE -> ZoneMethod.RESERVE
+                    SportZones.Method.CUSTOM -> ZoneMethod.CUSTOM
+                },
+                zones = seconds(hr, maxGapS) { zoneOf(it, limits) }
+                    .mapIndexed { i, s -> HeartZone(i, s, limits[i], limits.getOrNull(i + 1)?.minus(1)) },
+                fromBand = false,
+                thresholds = limits.drop(1),
+                maxHr = own.maxHr,
+                own = own,
+            )
+        }
         val method = ZoneMethod.of(methodCode)
         val limits = bandLimits?.takeIf { it.size == COUNT }?.reversed()?.takeIf { l -> l.zipWithNext().all { (a, b) -> a < b } }
         val band = bandSeconds?.takeIf { it.size == COUNT && it.sum() > 0 }?.reversed()

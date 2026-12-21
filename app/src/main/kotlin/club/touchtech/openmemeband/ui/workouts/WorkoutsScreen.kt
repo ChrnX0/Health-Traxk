@@ -82,8 +82,10 @@ import kotlinx.coroutines.delay
 /** No card open (the user closed it). */
 private const val NONE = -1L
 
-/** The default: the newest workout in the list is open. */
+/** More than this at once would push the workouts themselves off the screen. */
+private const val MAX_SUGGESTIONS = 3
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
     val n = nav
@@ -91,6 +93,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val workouts by health.workouts.collectAsStateWithLifecycle()
     val gps by health.gps.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
+    val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
@@ -116,6 +119,20 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
             )
         }
         if (gps.active) item(key = "live") { LiveCard(gps) }
+        item(key = "tools") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(
+                    stringResource(R.string.traxk_zones_title),
+                    { n.push(Route.SportZones) },
+                    icon = R.drawable.ic_monitor_heart,
+                    style = PillStyle.TONAL,
+                    container = Omb.colors.surfaceContainer,
+                )
+            }
+        }
+        suggestions.take(MAX_SUGGESTIONS).forEach { s ->
+            item(key = "suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
+        }
         if (!shown.isNullOrEmpty()) {
             item(key = "filters") {
                 Row(

@@ -4,16 +4,32 @@ import android.app.Application
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.SportCodes
+import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.WorkoutSuggestionStore
+import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
+import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One kilometre (or the last, shorter stretch) of a route. */
@@ -64,10 +80,80 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 hr = hr,
                 maxHr = hub.state.value.profile?.maxHeartRate,
                 maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
+                own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
             ),
             splits = if (Sports.of(w).distance) splits(route) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
         )
+    }
+
+    // --- suggested workouts (idea 055) ---
+
+    /** Stretches of the last [SUGGEST_DAYS] days that look like a workout nobody recorded. */
+    val suggestions: StateFlow<List<WorkoutSuggestions.Suggestion>> = combine(
+        health.store.changes,
+        WorkoutSuggestionStore.changes,
+        hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged(),
+    ) { _, _, maxHr ->
+        val now = System.currentTimeMillis() / 1000
+        val from = now - SUGGEST_DAYS * 86_400
+        val readings = health.store.minutes(from, now).map { WorkoutSuggestions.Reading(it.time, it.steps, it.hr, it.distance, it.activeKcal) }
+        val dismissed = WorkoutSuggestionStore.dismissed(getApplication())
+        WorkoutSuggestions.detect(readings, health.store.recordedSpans(from, now), maxHr)
+            // One still going on would only be half a workout.
+            .filter { it.end <= now - SETTLED_S }
+            .filter { s -> dismissed.none { it.first < s.end && it.last > s.start } }
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Adds [s] as a workout of [sportCode], from the readings the band already sent. */
+    fun confirm(s: WorkoutSuggestions.Suggestion, sportCode: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val sport = SportCodes.byCode(sportCode)
+            val distance = s.distanceM?.takeIf { it > 0 && sport?.distance == true }
+            health.store.addConfirmedWorkout(
+                HealthStore.Workout(
+                    start = s.start,
+                    end = s.end,
+                    tz = ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(s.start)).totalSeconds,
+                    sport = sportCode,
+                    // Freestyle: the family without a route, whatever the sport.
+                    fileSubtype = 8,
+                    durationS = (s.end - s.start).toInt(),
+                    distanceM = distance,
+                    kcal = s.activeKcal,
+                    avgHr = s.avgHeartRate,
+                    maxHr = s.maxHeartRate,
+                    minHr = s.minHeartRate,
+                    steps = s.steps,
+                    avgPaceS = distance?.takeIf { sport?.pace == true }?.let { ((s.end - s.start) * 1000 / it).toInt() },
+                    avgCadence = s.cadence,
+                    ascentM = null,
+                    descentM = null,
+                    load = null,
+                    effect = null,
+                ),
+            )
+        }
+    }
+
+    fun dismiss(s: WorkoutSuggestions.Suggestion) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val keepAfter = System.currentTimeMillis() / 1000 - 2 * SUGGEST_DAYS * 86_400
+            WorkoutSuggestionStore.dismiss(getApplication(), s.start..s.end, keepAfter)
+        }
+    }
+
+    fun removeConfirmed(start: Long) {
+        viewModelScope.launch(Dispatchers.IO) { health.store.removeConfirmedWorkout(start) }
+    }
+
+    // --- zones per sport (idea 056) ---
+
+    /** What the zone editor starts from: the profile's max heart rate and the usual resting one. */
+    suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis() / 1000
+        val resting = health.store.restingHrs(now - 30 * 86_400L, now).map { it.second }.sorted()
+        hub.state.value.profile?.maxHeartRate to resting.getOrNull(resting.size / 2)
     }
 
     private suspend fun inHealthConnect(w: HealthStore.Workout): Boolean {
@@ -82,6 +168,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
+        private const val SUGGEST_DAYS = 14L
+        private const val SETTLED_S = 15 * 60L
+
         fun splits(route: List<HealthStore.Point>): List<Split> {
             if (route.size < 2) return emptyList()
             val out = mutableListOf<Split>()
