@@ -7,6 +7,9 @@ import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.data.BatteryDrain
+import club.touchtech.openmemeband.protocol.features.SensorField
+import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -105,5 +108,33 @@ class UserFilesTest {
         assertEquals(choices, PersonalAlertNotifier.choices(context))
         GuidancePrefs.setLeftOut(context, setOf(Readiness.Factor.HRV, Readiness.Factor.LOAD))
         assertEquals(setOf(Readiness.Factor.LOAD), GuidancePrefs.leftOut(context))
+    }
+
+    @Test
+    fun `battery samples are kept per band and tagged with its profile`() {
+        BatteryLogStore.record(context, "A|…1111", 80, false, now = 1_000)
+        BatteryLogStore.record(context, "A|…1111", 80, false, now = 2_000)
+        val applied = SensorProfileStore.Applied(SensorProfile.ENDURANCE, mapOf(SensorField.HEART_RATE_INTERVAL to SensorField.OFF, SensorField.STRESS to 1), 2_500)
+        SensorProfileStore.save(context, "A|…1111", applied)
+        BatteryLogStore.record(context, "A|…1111", 79, false, now = 3_000)
+        BatteryLogStore.record(context, "B|…2222", 50, true, now = 3_000)
+        assertEquals(
+            listOf(BatteryDrain.Sample(1_000, 80, false), BatteryDrain.Sample(3_000, 79, false, "ENDURANCE")),
+            BatteryLogStore.list(context, "A|…1111"),
+        )
+        assertEquals(1, BatteryLogStore.list(context, "B|…2222").size)
+        assertEquals(applied, SensorProfileStore.read(context, "A|…1111"))
+        SensorProfileStore.save(context, "A|…1111", null)
+        assertEquals(null, SensorProfileStore.read(context, "A|…1111"))
+    }
+
+    @Test
+    fun `answers are kept apart for each firmware`() {
+        FirmwareAnswersStore.record(context, "M2459", "3.2.7", mapOf("sos" to false, "setting_spo2" to true), now = 1_000)
+        FirmwareAnswersStore.record(context, "M2459", "3.2.7", mapOf("sos" to false), now = 2_000)
+        FirmwareAnswersStore.record(context, "M2459", "3.3.0", mapOf("sos" to true), now = 3_000)
+        val (new, old) = FirmwareAnswersStore.list(context)
+        assertEquals("3.3.0" to listOf(FirmwareAnswersStore.Answer("sos", true, 3_000)), new.version to new.answers)
+        assertEquals(listOf(true to 1_000L, false to 1_000L), old.answers.map { it.offered to it.at })
     }
 }

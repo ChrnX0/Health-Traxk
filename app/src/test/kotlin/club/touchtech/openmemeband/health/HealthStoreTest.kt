@@ -469,4 +469,12 @@ class HealthStoreTest {
         assertEquals(before, store.sleeps(0, 100_000))
         assertTrue(store.hiddenSleeps().isEmpty())
     }
+
+    @Test
+    fun `the last measurement of each kind is found, and an empty store has none`() {
+        assertTrue(store.lastMeasured().isEmpty())
+        store.putSleep(HealthStore.Sleep(1000, 9000, 0, 10, 20, 5, 0, null, 60, null, nap = false), emptyList(), "a")
+        store.putHrv(HealthStore.Hrv(1000, 9000, 0, 40.0, 10, 9), "a")
+        assertEquals(mapOf(HealthStore.Measured.SLEEP to 9000L, HealthStore.Measured.HRV to 9000L), store.lastMeasured())
+    }
 }

@@ -20,7 +20,14 @@ import kotlinx.coroutines.launch
  * quiet for a while after login. Every connection still asks once, so a band that answers later
  * shows the feature from then on.
  */
-class BandSupport(context: Context, scope: CoroutineScope, address: Flow<String?>, model: Flow<String?>) {
+class BandSupport(
+    context: Context,
+    scope: CoroutineScope,
+    address: Flow<String?>,
+    model: Flow<String?>,
+    /** Told about every answer, repeated or not. */
+    private val onAnswer: (key: String, offered: Boolean) -> Unit = { _, _ -> },
+) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _known = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
@@ -51,6 +58,7 @@ class BandSupport(context: Context, scope: CoroutineScope, address: Flow<String?
 
     /** Stores what the band just said about [key]. Logs the feature and the answer only. */
     fun record(key: String, offered: Boolean) {
+        onAnswer(key, offered)
         if (never(key)) return
         val a = band ?: return
         if (_known.value[key] == offered) return

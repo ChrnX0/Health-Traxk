@@ -170,7 +170,7 @@ private fun levelLabel(level: Level) = stringResource(
     },
 )
 
-private fun dateTime(context: Context, millis: Long): String =
+internal fun dateTime(context: Context, millis: Long): String =
     DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
 
 /** Asks before something that can't be taken back. */

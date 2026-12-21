@@ -9,8 +9,10 @@ import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -43,12 +45,16 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private val connection = manager.connection
 
+    /** Answers that came before the band told its firmware; flushed once it has. */
+    private val answers = mutableMapOf<String, Boolean>()
+
     /** What the saved band has answered before, so features it doesn't offer stay hidden. */
     val support = BandSupport(
         context,
         scope,
         manager.settings.settings.map { it.band?.address },
         context.lastSeen.value.map { it.model },
+        onAnswer = ::rememberAnswer,
     )
     val notifications = NotificationForwarder(context, connection, scope, current)
     val calls = CallAlerts(context, connection, current)
@@ -58,6 +64,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val alarms = BandAlarms(connection)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val bandSettings = BandSettingsSync(connection, scope, support) { connection.capabilities.value }
+    val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope) { icons.busy }
     val bandApps = BandAppLink(connection, scope, files.apps)
@@ -77,6 +84,21 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
     private var holidayAsks = 0
+
+    private fun rememberAnswer(key: String, offered: Boolean) {
+        synchronized(answers) { answers[key] = offered }
+        saveAnswers()
+    }
+
+    /** Files the answers under this connection's firmware. A stored version could be from before an update. */
+    private fun saveAnswers() {
+        val info = (manager.link.value as? LinkState.Connected)?.info ?: return
+        val model = info.model ?: return
+        val firmware = info.firmware ?: return
+        val batch = synchronized(answers) { answers.toMap().also { answers.clear() } }
+        if (batch.isEmpty()) return
+        scope.launch(Dispatchers.IO) { FirmwareAnswersStore.record(context, model, firmware, batch) }
+    }
 
     private val ringerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -157,7 +179,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { connection.ready.collect { launch { screenshots.onReady() } } }
         scope.launch {
             manager.link.collect {
-                if (it !is LinkState.Connected) {
+                if (it is LinkState.Connected) {
+                    saveAnswers()
+                } else {
+                    synchronized(answers) { answers.clear() }
                     alarms.onDisconnected()
                     schedule.onDisconnected()
                     files.onDisconnected()

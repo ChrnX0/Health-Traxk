@@ -68,6 +68,7 @@ import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.lists.CycleBandRow
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -290,6 +291,38 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
+                }
+            }
+            item {
+                val c = Omb.colors
+                RowGroup {
+                    row {
+                        NavRow(
+                            stringResource(R.string.traxk_sensor_title),
+                            stringResource(R.string.traxk_sensor_row_sub),
+                            R.drawable.ic_tune,
+                            c.mintContainer,
+                            c.onMintContainer,
+                        ) { navigator.push(Route.SettingsSub(SettingsPage.SENSOR_PROFILES)) }
+                    }
+                    row {
+                        NavRow(
+                            stringResource(R.string.traxk_band_state_title),
+                            stringResource(R.string.traxk_band_state_row_sub),
+                            R.drawable.ic_battery_charging,
+                            c.sunContainer,
+                            c.onSunContainer,
+                        ) { navigator.push(Route.SettingsSub(SettingsPage.BAND_CONDITION)) }
+                    }
+                    row {
+                        NavRow(
+                            stringResource(R.string.traxk_fwmap_title),
+                            stringResource(R.string.traxk_fwmap_row_sub),
+                            R.drawable.ic_check_circle,
+                            c.primaryContainer,
+                            c.onPrimaryContainer,
+                        ) { navigator.push(Route.SettingsSub(SettingsPage.FIRMWARE_MAP)) }
+                    }
                 }
             }
             item { EraseBandGroup(connected, vm::eraseAndUnpair) }

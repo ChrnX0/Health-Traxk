@@ -80,7 +80,7 @@ internal fun spo2Summary(raw: ByteArray): String {
     return if (s.mode != 0 && s.lowAlert) stringResource(R.string.settings_spo2_summary_alert, mode, s.lowThreshold) else mode
 }
 
-private fun spo2ModeLabel(mode: Int) = when (mode) {
+internal fun spo2ModeLabel(mode: Int) = when (mode) {
     1 -> R.string.set_spo2_sleep
     2 -> R.string.set_spo2_all_day
     else -> R.string.set_spo2_off

@@ -36,6 +36,9 @@ enum class SettingsPage {
     RETENTION,
     DIAGNOSTICS,
     GUIDANCE,
+    SENSOR_PROFILES,
+    BAND_CONDITION,
+    FIRMWARE_MAP,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */
