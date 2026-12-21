@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.features.CallAlerts
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.features.QuickReplies
+import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.NavRow
@@ -66,6 +67,7 @@ fun AlertsScreen() {
     val replies by viewModel.quickReplies.collectAsStateWithLifecycle()
     val recent by viewModel.recentApps.collectAsStateWithLifecycle()
     val bandSettings by viewModel.bandSettings.collectAsStateWithLifecycle()
+    val misc by viewModel.misc.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
     val perms = rememberPermissionFlow()
@@ -123,17 +125,33 @@ fun AlertsScreen() {
                     viewModel.update { it.copy(skipWhenScreenOn = on) }
                 }
             }
-            // The band keeps this one; the row is there once it has answered.
-            bandSettings[SettingKind.SCREEN_ON_NOTIFICATIONS]?.let { raw ->
+            // The band keeps these; each row is there once the band has sent its value. The screen
+            // switch can come from either of two commands, and is written with the one that answered.
+            val screenRaw = bandSettings[SettingKind.SCREEN_ON_NOTIFICATIONS]
+            val screenOn = screenRaw?.let { ScreenOnSettings.read(it).enabled } ?: misc.wakeScreen
+            if (screenOn != null) {
                 row {
-                    SwitchListRow(
-                        stringResource(R.string.gaps_screen_on),
-                        stringResource(R.string.gaps_screen_on_sub),
-                        checked = ScreenOnSettings.read(raw).enabled,
-                        icon = R.drawable.ic_notifications_active,
-                        iconContainer = Omb.colors.sunContainer,
-                        iconContent = Omb.colors.onSunContainer,
-                    ) { on -> viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(raw)) }
+                    BandScreenRow(R.string.gaps_screen_on, R.string.gaps_screen_on_sub, screenOn) { on ->
+                        if (screenRaw != null) {
+                            viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(screenRaw))
+                        } else {
+                            viewModel.writeScreenOptions(MiscSettings(wakeScreen = on))
+                        }
+                    }
+                }
+            }
+            misc.onlyWhenLocked?.let { locked ->
+                row {
+                    BandScreenRow(R.string.gaps_only_locked, R.string.gaps_only_locked_sub, locked) { on ->
+                        viewModel.writeScreenOptions(MiscSettings(onlyWhenLocked = on))
+                    }
+                }
+            }
+            misc.onlyWhenWorn?.let { worn ->
+                row {
+                    BandScreenRow(R.string.gaps_only_worn, R.string.gaps_only_worn_sub, worn) { on ->
+                        viewModel.writeScreenOptions(MiscSettings(onlyWhenWorn = on))
+                    }
                 }
             }
             row {
@@ -298,6 +316,20 @@ fun AlertsScreen() {
             onDismiss = { picking = null },
         )
     }
+}
+
+/** A switch the band itself stores, about alerts on its screen. */
+@Composable
+private fun BandScreenRow(title: Int, subtitle: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchListRow(
+        stringResource(title),
+        stringResource(subtitle),
+        checked = checked,
+        icon = R.drawable.ic_watch,
+        iconContainer = Omb.colors.sunContainer,
+        iconContent = Omb.colors.onSunContainer,
+        onChange = onChange,
+    )
 }
 
 /** An eyebrow over a rounded group; the eyebrow's own top padding makes the 20 dp gap between sections. */

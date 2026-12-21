@@ -98,7 +98,7 @@ OpenMemeBand: Band tab → last row "Erase and unpair band". It opens a sheet th
 
 `{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids 3 (moving time) and 4 (standing time) are known; 1 and 2 are probably steps and calories.
 
-The app only swaps 3 and 4, and only when the band shows exactly one of them and lists both as supported. Order, other goals and the supported list go back byte for byte (`GoalsShown.choose`). The goal **values** are a separate command (8/0). **Not yet confirmed on hardware.**
+The app only swaps 3 and 4, and only when the band shows exactly one of them and lists both as supported. Order, other goals and the supported list go back byte for byte (`GoalsShown.choose`). The Mi Fitness 3.60.0i APK has the same messages, names id 3 "intensity" and always writes 3 in the third place, so writing 4 is known only from Gadgetbridge. The goal **values** are a separate command (8/0). **Not yet confirmed on hardware.**
 
 ## 8. Device state (2/78 read, 2/79 change)
 

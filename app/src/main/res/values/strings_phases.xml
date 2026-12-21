@@ -379,4 +379,8 @@
     <string name="gaps_vitality_week_sub">Alert when the 7-day score reaches a milestone</string>
     <string name="gaps_vitality_day">Daily progress</string>
     <string name="gaps_vitality_day_sub">Alert when the day\'s points reach the maximum</string>
+    <string name="gaps_only_locked">Only while the phone is locked</string>
+    <string name="gaps_only_locked_sub">The band shows alerts only when you aren\'t using the phone</string>
+    <string name="gaps_only_worn">Only while the band is worn</string>
+    <string name="gaps_only_worn_sub">No alerts on the band when it\'s off your body</string>
 </resources>

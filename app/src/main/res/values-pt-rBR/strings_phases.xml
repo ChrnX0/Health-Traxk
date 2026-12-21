@@ -379,4 +379,8 @@
     <string name="gaps_vitality_week_sub">Avisar quando a pontuação de 7 dias atinge um marco</string>
     <string name="gaps_vitality_day">Progresso do dia</string>
     <string name="gaps_vitality_day_sub">Avisar quando os pontos do dia chegam ao máximo</string>
+    <string name="gaps_only_locked">Só com o celular bloqueado</string>
+    <string name="gaps_only_locked_sub">A pulseira mostra avisos só quando você não está usando o celular</string>
+    <string name="gaps_only_worn">Só com a pulseira no corpo</string>
+    <string name="gaps_only_worn_sub">Sem avisos na pulseira quando ela está fora do corpo</string>
 </resources>

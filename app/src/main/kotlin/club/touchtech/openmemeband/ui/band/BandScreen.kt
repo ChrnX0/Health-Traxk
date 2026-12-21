@@ -128,7 +128,7 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
     val state by setup.state.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val lastSeen by vm.lastSeen.collectAsStateWithLifecycle()
-    val wearing by vm.wearingMode.collectAsStateWithLifecycle()
+    val misc by vm.misc.collectAsStateWithLifecycle()
     val bandState by vm.bandState.collectAsStateWithLifecycle()
     val finding by vm.findingBand.collectAsStateWithLifecycle()
     val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
@@ -171,7 +171,7 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                 mode = mode,
                 state = state,
                 lastSeen = lastSeen,
-                wearing = wearing,
+                wearing = misc.wearingMode,
                 bandState = bandState,
                 now = now,
                 finding = finding,

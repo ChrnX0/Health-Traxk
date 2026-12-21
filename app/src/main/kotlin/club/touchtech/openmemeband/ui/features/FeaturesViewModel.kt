@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     val settings: StateFlow<FeatureState> = hub.state
     val recentApps = hub.notifications.recentApps
-    val wearingMode = hub.find.wearingMode
+    val misc = hub.misc.values
     val weather = hub.weather.snapshot
     val weatherError = hub.weather.lastError
     val bandApps = hub.files.apps
@@ -126,6 +127,15 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** [raw] is the band's setting with the user's change patched in. */
     fun writeSetting(kind: SettingKind, raw: ByteArray) {
         if (!hub.bandSettings.write(kind, raw)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+    }
+
+    /** Sends the screen options set in [change]; the band leaves the others alone. */
+    fun writeScreenOptions(change: MiscSettings) {
+        if (!hub.misc.writeNotifications(change)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+    }
+
+    fun writeWearingMode(mode: Int) {
+        if (!hub.misc.writeWearingMode(mode)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
     }
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)

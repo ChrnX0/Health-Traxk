@@ -465,8 +465,6 @@
     <string name="bandsettings_weather_temp">%1$d °</string>
     <string name="bandsettings_weather_waiting">A ir buscar o tempo...</string>
     <string name="bandsettings_worn_as">Usado como</string>
-    <string name="bandsettings_worn_sub">%1$s · ler da pulseira</string>
-    <string name="bandsettings_worn_unknown">Ainda não li da pulseira.</string>
     <string name="camera_remote">Remoto da câmera</string>
     <string name="camera_remote_open">Câmera de telefone aberta</string>
     <string name="camera_remote_open_sub">Em seguida, pressione o obturador na pulseira</string>
@@ -531,9 +529,9 @@
     <string name="feat_choose_apps">Escolher apps</string>
     <string name="feat_done">Feito</string>
     <string name="feat_find_band">Procurar a pulseira</string>
-    <string name="feat_wearing_clip">Clip</string>
+    <string name="feat_wearing_clip">Clipe</string>
     <string name="feat_wearing_necklace">Colar</string>
-    <string name="feat_wearing_wrist">Faixa de pulsos</string>
+    <string name="feat_wearing_wrist">Pulso</string>
     <string name="feat_weather_no_place">Não definido</string>
     <string name="feat_weather_no_results">Nenhum lugar encontrado.</string>
     <string name="feat_weather_search_button">Procurar</string>
