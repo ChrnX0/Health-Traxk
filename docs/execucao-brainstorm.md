@@ -17,7 +17,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
 | 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
 | 013 · Indicadores de qualidade | Em código | Lacunas e frações de cobertura aparecem em FC, estresse e SpO₂ por hora, em passos e calorias por hora lida e nas visões de semana e mês por dia com dados. |
-| 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
+| 014 · Correções reversíveis | Em código | O usuário marca um registro como sono principal, cochilo ou “não era sono”; a linha da pulseira não muda, as contas do app seguem a marca e um registro já enviado à Conexão Saúde é atualizado ou retirado. Falta conferir a retirada no aparelho. |
 | 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
 | 016 · Inspeção de amostras | Em código | Séries com valor e horário no toque, lista em texto por hora, dia ou estágio, e origem das leituras nos sinais vitais. |
 | 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
@@ -25,7 +25,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
 | 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
 | 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
-| 022 · Ajuste de início e fim | Pendente | Adicionar anotação reversível de limites e tratar a relação com o que já foi exportado. |
+| 022 · Ajuste de início e fim | Em código | Início e fim ajustáveis em passos de 5 minutos, com o original preservado; o envio à Conexão Saúde usa o horário ajustado sob o mesmo identificador, e restaurar envia o original de volta. |
 | 023 · Diário rápido | Parcial | O diário registra disposição, qualidade percebida independente e etiquetas de fatores. O APK compilou; faltam conferir o fluxo e o tempo de preenchimento no aparelho. |
 | 024 · Regularidade semanal | Em código | Com pelo menos três noites em cada grupo, a tela compara horários típicos de início, ponto médio e despertar nas últimas duas semanas, agrupados pelo dia de despertar. Há teste sintético; falta revisão em aparelho. |
 | 025 · Rotina antes de dormir | Pendente | Adicionar lembrete optativo e medir mudança no início do sono. |
@@ -37,8 +37,8 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 031 · Frequência por estágio | Em código | A mediana usa amostras dentro dos limites de cada estágio. A contagem aparece junto ao valor. |
 | 032 · Recuperação após treino | Pendente | Confirmar se há amostras suficientes depois do fim do treino e parear com a série diária. |
 | 033 · Medição em repouso guiada | Pendente | Preparar cronômetro e registro da postura com controle explícito de salvamento. |
-| 034 · Alertas pessoais | Parcial | A Band oferece alertas conforme a variante. Falta uma regra local que confirme padrões e respeite janelas silenciosas. |
-| 035 · Recuperação multifatorial | Parcial | O app mostra recuperação e referências separadas. Falta editar as contribuições consideradas. |
+| 034 · Alertas pessoais | Em código | Alertas locais opcionais de repouso alto, VFC baixa e noites curtas, só depois de 2, 3 ou 5 dias seguidos, uma vez por sequência e fora do horário silencioso. Os alertas da Band continuam separados. |
+| 035 · Recuperação multifatorial | Em código | O usuário escolhe quais partes entram na nota de recuperação (sono, repouso e treino); a VFC é obrigatória e os pesos são redistribuídos. |
 | 036 · PDF para consulta | Parcial | O PDF inclui sessões principais, lacunas, coberturas e médias; na exportação por período, cada arquivo de leituras é interpretado uma vez para as noites selecionadas. Falta seleção de contexto e séries para o documento. |
 | 037 · Resumo matinal local | Em código | A notificação privada reúne duração, cobertura de estágios e mediana de noites anteriores quando disponíveis; a referência exclui noites atípicas e tem teste sintético. Falta conferir a notificação no aparelho. |
 | 038 · Perguntas sobre histórico local | Pendente | Criar consultas locais limitadas com resultados reproduzíveis e citar o conjunto de dados. |

@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import java.io.ByteArrayOutputStream
@@ -33,6 +34,8 @@ class HealthStoreTest {
 
     @Before
     fun open() {
+        java.io.File(RuntimeEnvironment.getApplication().filesDir, "sleep_marks.json").delete()
+        SleepMarksStore.forgetCache()
         RuntimeEnvironment.getApplication().deleteDatabase("health.db")
         store = HealthStore(RuntimeEnvironment.getApplication())
         ingest = HealthIngest(store)
@@ -437,5 +440,33 @@ class HealthStoreTest {
         assertFalse(store.isWorkoutDeleted(workoutStart))
         assertEquals(1, store.deleteWorkoutsRange(workoutStart, workoutStart))
         assertTrue(store.isWorkoutDeleted(workoutStart))
+    }
+
+    // --- the user's corrections ---
+
+    @Test
+    fun `a hidden sleep leaves every reading and comes back as it was`() {
+        val nap = HealthStore.Sleep(1000, 9000, 0, 10, 20, 5, 0, null, 60, null, nap = false)
+        val night = nap.copy(start = 50_000, end = 80_000)
+        store.putSleep(nap, emptyList(), "a")
+        store.putSleep(night, emptyList(), "b")
+        store.putHrv(HealthStore.Hrv(1000, 9000, 0, 40.0, 10, 9), "a")
+        val before = store.sleeps(0, 100_000)
+        assertEquals(2, before.size)
+
+        val app = RuntimeEnvironment.getApplication()
+        SleepMarksStore.set(app, 1000, 9000, SleepMarks.Kind.HIDDEN)
+        assertEquals(listOf(50_000L), store.sleeps(0, 100_000).map { it.start })
+        assertEquals(listOf(1000L), store.hiddenSleeps().map { it.start })
+        assertTrue(store.hrv(0, 100_000).isEmpty())
+        assertEquals(1, store.hiddenHrv(0, 100_000).size)
+
+        SleepMarksStore.set(app, 1000, 9000, SleepMarks.Kind.NAP)
+        assertTrue(store.sleeps(0, 10_000).single().nap)
+        assertEquals(1, store.hrv(0, 100_000).size)
+
+        SleepMarksStore.set(app, 1000, 9000, null)
+        assertEquals(before, store.sleeps(0, 100_000))
+        assertTrue(store.hiddenSleeps().isEmpty())
     }
 }

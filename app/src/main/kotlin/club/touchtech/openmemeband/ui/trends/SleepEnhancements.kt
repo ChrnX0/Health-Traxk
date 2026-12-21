@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
@@ -257,6 +258,7 @@ internal fun SleepAdjustSheet(
     session: HealthStore.Sleep,
     existing: SleepAdjustmentsStore.Adjustment?,
     displayZone: java.time.ZoneId? = null,
+    onChanged: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -301,7 +303,10 @@ internal fun SleepAdjustSheet(
             PillButton(
                 text = stringResource(R.string.traxk_adjust_save),
                 onClick = {
-                    if (SleepAdjustmentsStore.save(context, session.start, startTs, endTs)) onDismiss()
+                    if (SleepAdjustmentsStore.save(context, session.start, startTs, endTs)) {
+                        onChanged()
+                        onDismiss()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = valid,
@@ -312,11 +317,71 @@ internal fun SleepAdjustSheet(
                     text = stringResource(R.string.traxk_adjust_restore),
                     onClick = {
                         SleepAdjustmentsStore.remove(context, session.start)
+                        onChanged()
                         onDismiss()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     style = PillStyle.TEXT,
                 )
+            }
+        }
+    }
+}
+
+/** Idea 014: says what a recorded session really was. The band's record is kept, so it can be taken back. */
+@Composable
+internal fun SleepMarkSheet(session: HealthStore.Sleep, whenText: String, onPick: (SleepMarks.Kind?) -> Unit, onDismiss: () -> Unit) {
+    OmbSheet(onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.traxk_mark_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            Text(whenText, style = Omb.text.rowTitle, color = Omb.colors.text)
+            Text(stringResource(R.string.traxk_mark_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            listOf(
+                SleepMarks.Kind.NIGHT to R.string.traxk_mark_night,
+                SleepMarks.Kind.NAP to R.string.traxk_mark_nap,
+                SleepMarks.Kind.HIDDEN to R.string.traxk_mark_hidden,
+            ).forEach { (kind, label) ->
+                PillButton(
+                    stringResource(label),
+                    {
+                        onPick(kind)
+                        onDismiss()
+                    },
+                    Modifier.fillMaxWidth(),
+                    style = if (session.mark == kind) PillStyle.FILLED else PillStyle.TONAL,
+                )
+            }
+            if (session.mark != null) {
+                PillButton(
+                    stringResource(R.string.traxk_mark_clear),
+                    {
+                        onPick(null)
+                        onDismiss()
+                    },
+                    Modifier.fillMaxWidth(),
+                    style = PillStyle.TEXT,
+                )
+            }
+        }
+    }
+}
+
+/** Sessions hidden with [SleepMarkSheet], each with a way back. */
+@Composable
+internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (HealthStore.Sleep) -> String, onRestore: (HealthStore.Sleep) -> Unit, onDismiss: () -> Unit) {
+    OmbSheet(onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.traxk_mark_hidden_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            Text(stringResource(R.string.traxk_mark_hidden_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            hidden.forEach { session ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(whenText(session), style = Omb.text.rowTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
+                    PillButton(stringResource(R.string.traxk_mark_restore), { onRestore(session) }, style = PillStyle.TONAL)
+                }
             }
         }
     }

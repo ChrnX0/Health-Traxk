@@ -172,6 +172,10 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     var assistantSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
     var diaryDay by remember { mutableStateOf<Long?>(null) }
     var adjustSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
+    var markSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
+    var showHidden by rememberSaveable { mutableStateOf(false) }
+    val hidden by sleepVm.hidden.collectAsStateWithLifecycle()
+    LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) showHidden = false }
     val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
     val adjustVersion by SleepAdjustmentsStore.changes.collectAsStateWithLifecycle()
     var excludeAtypical by rememberSaveable { mutableStateOf(false) }
@@ -184,7 +188,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
         val allDays = days
         if (allDays.isNullOrEmpty()) {
             OmbTopBar(title, onBack = { navigator.back() }, subtitle = syncSubtitle)
-            if (allDays != null) SleepPage(rememberLazyListState()) { item(key = "empty") { EmptySleep() } }
+            if (allDays != null) SleepPage(rememberLazyListState()) {
+                item(key = "empty") { EmptySleep() }
+                if (hidden.isNotEmpty()) item(key = "hidden") { HiddenButton(hidden.size) { showHidden = true } }
+            }
+            if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it) }, { sleepVm.mark(it, null) }) { showHidden = false }
             return@Column
         }
 
@@ -367,6 +375,11 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 }
                 SleepPage(rememberLazyListState()) {
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours, displayZone) }
+                    if (mainNight.session.mark != null) {
+                        item(key = "markedBadge") {
+                            Text(stringResource(R.string.traxk_mark_badge), style = Omb.text.meta, color = Omb.colors.primary)
+                        }
+                    }
                     if (adjustment != null) {
                         item(key = "adjustedBadge") {
                             Text(
@@ -427,6 +440,12 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                                 Text(stringResource(R.string.traxk_adjust_action))
                             }
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { markSession = mainNight.session }) {
+                                Text(stringResource(R.string.traxk_mark_action))
+                            }
+                            if (hidden.isNotEmpty()) HiddenButton(hidden.size) { showHidden = true }
+                        }
                     }
                     item(key = "stages") {
                         StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
@@ -463,7 +482,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                                 style = Omb.text.rowSub,
                                 color = Omb.colors.textSecondary,
                             )
-                            NapCards(extras, timelineZoneMode)
+                            NapCards(extras, timelineZoneMode) { markSession = it }
                         }
                     }
                 }
@@ -534,8 +553,25 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
         val adjustZone: ZoneId = remember(tzContext, timelineZoneMode) {
             ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
         }
-        SleepAdjustSheet(session, existing, displayZone = adjustZone, onDismiss = { adjustSession = null })
+        SleepAdjustSheet(session, existing, displayZone = adjustZone, onChanged = { sleepVm.timesCorrected(session) }, onDismiss = { adjustSession = null })
     }
+    markSession?.let { session ->
+        SleepMarkSheet(session, sessionText(session), { sleepVm.mark(session, it) }) { markSession = null }
+    }
+    if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it) }, { sleepVm.mark(it, null) }) { showHidden = false }
+}
+
+@Composable
+private fun HiddenButton(count: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text(stringResource(R.string.traxk_mark_hidden_action, count)) }
+}
+
+/** "21 Dec 2026 · 23:10 → 06:40", in the time zone the session was recorded in. */
+private fun sessionText(s: HealthStore.Sleep): String {
+    val zone = ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
+    val locale = java.util.Locale.getDefault()
+    val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(Instant.ofEpochSecond(s.end).atZone(zone))
+    return "$date · ${clock(s.start, locale, zone)} → ${clock(s.end, locale, zone)}"
 }
 
 @Composable
@@ -775,7 +811,7 @@ private fun sleepPeriodSubtitle(period: Period, start: LocalDate, today: LocalDa
 
 /** The day's naps and secondary sleep stretches as cards under the main sleep. */
 @Composable
-private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode) {
+private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorrect: (HealthStore.Sleep) -> Unit) {
     val c = Omb.colors
     val locale = uiLocale()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -836,6 +872,9 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode) {
                             }
                         }
                     }
+                }
+                TextButton(onClick = { onCorrect(s) }) {
+                    Text(stringResource(if (s.mark == null) R.string.traxk_mark_action else R.string.traxk_mark_badge))
                 }
             }
         }

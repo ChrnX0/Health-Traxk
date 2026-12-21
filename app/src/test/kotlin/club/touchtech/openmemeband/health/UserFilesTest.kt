@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -93,5 +95,15 @@ class UserFilesTest {
         SportZonesStore.add(context, SportZones.Version(0, 0, 1, SportZones.Method.CUSTOM, listOf(90, 110, 130, 150, 170)))
         assertEquals(1, SportZonesStore.all(context).size)
         assertTrue(File(context.filesDir, "sport_zones.json.damaged").readText().startsWith("{ half"))
+    }
+
+    @Test
+    fun `alert choices come back and HRV can't be left out of the recovery score`() {
+        assertEquals(PersonalAlertNotifier.Choices(), PersonalAlertNotifier.choices(context))
+        val choices = PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.HRV_DOWN), 5, 1380, 420)
+        PersonalAlertNotifier.set(context, choices)
+        assertEquals(choices, PersonalAlertNotifier.choices(context))
+        GuidancePrefs.setLeftOut(context, setOf(Readiness.Factor.HRV, Readiness.Factor.LOAD))
+        assertEquals(setOf(Readiness.Factor.LOAD), GuidancePrefs.leftOut(context))
     }
 }

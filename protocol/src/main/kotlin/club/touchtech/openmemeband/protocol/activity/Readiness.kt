@@ -66,7 +66,15 @@ public object Readiness {
         val restingBaseline: RestingBaseline? = null,
         val formShare: Double? = null,
         val recoveryHours: Double? = null,
-    )
+    ) {
+        /** These inputs with [factors] left out by the user; [Factor.HRV] always stays, as there is no score without it. */
+        public fun without(factors: Set<Factor>): Inputs = copy(
+            sleepScore = sleepScore.takeUnless { Factor.SLEEP in factors },
+            restingHr = restingHr.takeUnless { Factor.RESTING_HR in factors },
+            formShare = formShare.takeUnless { Factor.LOAD in factors },
+            recoveryHours = recoveryHours.takeUnless { Factor.LOAD in factors },
+        )
+    }
 
     /** One input's 0–100 part and its weight. */
     public data class Part(val factor: Factor, val score: Int, val weight: Int)

@@ -62,6 +62,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
+                scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
                 if (SleepBriefing.enabled(context)) {
                     SleepBriefing.onNewData(context)
                 } else {

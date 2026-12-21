@@ -56,6 +56,8 @@ object AppBackup {
         "files/cycle.json",
         "files/sleep_diary.json",
         "files/sleep_adjustments.json",
+        "files/sleep_marks.json",
+        "files/personal_alerts.json",
         "files/sport_zones.json",
         "files/workout_suggestions.json",
         "files/training_plan.json",
