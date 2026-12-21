@@ -181,6 +181,7 @@ How to implement:
 
 - 7/6 with an empty Notification field: the band answers 7/6 with field 7 (bool).
 - 7/7 with field 7 sets it.
+- In the app: `SettingKind.SCREEN_ON_NOTIFICATIONS`, a switch in Alerts that shows once the band has answered 7/6. **Not yet confirmed on hardware.**
 
 Related misc settings are in §5.
 

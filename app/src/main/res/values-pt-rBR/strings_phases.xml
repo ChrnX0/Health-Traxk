@@ -365,4 +365,18 @@
     <string name="phase10_ai_compare_uncertain">Incertezas apontadas pelo %1$s</string>
     <string name="phase10_ai_compare_none">Nenhum encontrado.</string>
     <string name="phase10_ai_log_cat_comparison">sessão de sono, comparação</string>
+    <string name="band_state_on">No corpo agora</string>
+    <string name="band_state_off">Fora do corpo</string>
+    <string name="band_state_asleep">A pulseira detecta que você está dormindo</string>
+    <string name="gaps_screen_on">Acender a tela da pulseira</string>
+    <string name="gaps_screen_on_sub">Liga a tela quando chega um aviso.</string>
+    <string name="gaps_goal_shown_title">Meta na tela da pulseira</string>
+    <string name="gaps_goal_shown_sub">Escolha qual meta a pulseira mostra junto com as outras</string>
+    <string name="gaps_goal_moving">Tempo em movimento</string>
+    <string name="gaps_goal_standing">Tempo em pé</string>
+    <string name="gaps_vitality_title">Pontuação de vitalidade</string>
+    <string name="gaps_vitality_week">Progresso de 7 dias</string>
+    <string name="gaps_vitality_week_sub">Avisar quando a pontuação de 7 dias atinge um marco</string>
+    <string name="gaps_vitality_day">Progresso do dia</string>
+    <string name="gaps_vitality_day_sub">Avisar quando os pontos do dia chegam ao máximo</string>
 </resources>

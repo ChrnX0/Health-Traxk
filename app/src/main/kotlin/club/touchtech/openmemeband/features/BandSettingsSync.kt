@@ -7,16 +7,19 @@ import club.touchtech.openmemeband.protocol.features.BandCapabilities
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
+import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.NightModeSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
+import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SleepModeSettings
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
+import club.touchtech.openmemeband.protocol.features.VitalitySettings
 import club.touchtech.openmemeband.protocol.features.WorkoutList
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -232,6 +235,9 @@ class BandSettingsSync(
             SettingKind.APP_MENU -> BandMenu.read(raw)
             SettingKind.WORKOUT_LIST -> WorkoutList.read(raw)
             SettingKind.NIGHT_MODE -> NightModeSettings.read(raw)
+            SettingKind.VITALITY -> VitalitySettings.read(raw)
+            SettingKind.GOALS_SHOWN -> GoalsShown.read(raw)
+            SettingKind.SCREEN_ON_NOTIFICATIONS -> ScreenOnSettings.read(raw)
         }
     }.isSuccess
 

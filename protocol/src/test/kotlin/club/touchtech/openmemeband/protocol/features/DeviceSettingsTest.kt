@@ -225,4 +225,89 @@ class DeviceSettingsTest {
         assertEquals(true, out.bool(1))
         assertEquals(1, out.int(2))
     }
+
+    @Test
+    fun `vitality alerts keep fields we don't model`() {
+        val raw = ProtoWriter().bool(1, true).bool(2, false).uint(9, 5).toByteArray()
+        assertEquals(VitalitySettings(sevenDay = true, daily = false), VitalitySettings.read(raw))
+        val set = ProtoMessage.parse(DeviceSettings.write(SettingKind.VITALITY, VitalitySettings(false, true).applyTo(raw)))
+        assertEquals(8, set.int(1))
+        assertEquals(36, set.int(2))
+        val body = set.message(10)!!.message(14)!!
+        assertEquals(false, body.bool(1))
+        assertEquals(true, body.bool(2))
+        assertEquals(5, body.int(9))
+    }
+
+    private fun goals(current: List<Int>, supported: List<Int>): ByteArray {
+        val w = ProtoWriter()
+        current.forEach { w.message(1, ProtoWriter().uint(1, it).uint(7, it * 10)) }
+        supported.forEach { w.message(2, ProtoWriter().uint(1, it)) }
+        return w.toByteArray()
+    }
+
+    @Test
+    fun `choosing a goal changes only its own place`() {
+        val raw = goals(listOf(2, 3, 1), listOf(1, 2, 3, 4))
+        val shown = GoalsShown.read(raw)
+        assertEquals(GoalsShown.MOVING, shown.chosen)
+        assertEquals(true, shown.canChoose)
+        val out = shown.choose(GoalsShown.STANDING, raw)
+        assertEquals(GoalsShown(listOf(2, 4, 1), listOf(1, 2, 3, 4)), GoalsShown.read(out))
+        assertEquals(listOf(20, 30, 10), ProtoMessage.parse(out).messages(1).map { it.int(7) }, "unknown fields survive")
+        assertContentEquals(raw, shown.choose(1, raw), "steps can't take that place")
+        val set = ProtoMessage.parse(DeviceSettings.write(SettingKind.GOALS_SHOWN, out))
+        assertEquals(43, set.int(2))
+        assertContentEquals(out, set.message(10)!!.bytes(38))
+    }
+
+    @Test
+    fun `no goal choice when the band doesn't offer one`() {
+        for (raw in listOf(
+            goals(listOf(1, 2), listOf(1, 2, 3, 4)),
+            goals(listOf(1, 3, 4), listOf(1, 2, 3, 4)),
+            goals(listOf(1, 2, 3), listOf(1, 2, 3)),
+            ByteArray(0),
+        )) {
+            val shown = GoalsShown.read(raw)
+            assertEquals(false, shown.canChoose)
+            assertContentEquals(raw, shown.choose(GoalsShown.STANDING, raw))
+        }
+    }
+
+    @Test
+    fun `screen on for notifications is a bare bool`() {
+        val kind = SettingKind.SCREEN_ON_NOTIFICATIONS
+        val get = ProtoMessage.parse(DeviceSettings.request(kind))
+        assertEquals(7, get.int(1))
+        assertEquals(6, get.int(2))
+        assertEquals(0, get.bytes(9)!!.size)
+
+        fun reply(body: ProtoWriter) = ProtoWriter().uint(1, 7).uint(2, 6).message(9, body).toByteArray()
+        val on = Incoming.parse(7, 6, reply(ProtoWriter().bool(7, true))) as Incoming.Setting
+        assertEquals(kind, on.kind)
+        assertEquals(true, ScreenOnSettings.read(on.raw).enabled)
+        val off = Incoming.parse(7, 6, reply(ProtoWriter())) as Incoming.Setting
+        assertEquals(false, ScreenOnSettings.read(off.raw).enabled)
+
+        val set = ProtoMessage.parse(DeviceSettings.write(kind, ScreenOnSettings(false).applyTo(on.raw)))
+        assertEquals(7, set.int(2))
+        assertEquals(0, set.message(9)!!.int(7))
+        assertEquals(Incoming.Ack(7, 6, 1), Incoming.parse(7, 6, ProtoWriter().uint(1, 7).uint(2, 6).uint(100, 1).toByteArray()))
+    }
+
+    @Test
+    fun `device state reply and changes`() {
+        assertEquals(78, ProtoMessage.parse(DeviceState.request()).int(2))
+        val full = ProtoWriter().bool(1, false).uint(2, 80).bool(3, true).bool(4, false)
+        val reply = ProtoWriter().uint(1, 2).uint(2, 78).message(4, ProtoWriter().message(48, full)).toByteArray()
+        val first = (Incoming.parse(2, 78, reply) as Incoming.BandState).state
+        assertEquals(DeviceState(charging = false, worn = true, asleep = false), first)
+
+        // 1 yes, 2 no; what a change leaves out stays as it was.
+        val change = ProtoWriter().uint(1, 2).uint(2, 79).message(4, ProtoWriter().message(49, ProtoWriter().uint(2, 2).uint(3, 0))).toByteArray()
+        val next = (Incoming.parse(2, 79, change) as Incoming.BandState).state
+        assertEquals(DeviceState(null, false, null), next)
+        assertEquals(DeviceState(charging = false, worn = false, asleep = false), first.with(next))
+    }
 }
