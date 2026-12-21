@@ -427,4 +427,11 @@
     <string name="set_spo2_frequency">Frequência</string>
     <string name="set_stand_pause">Pausar os lembretes</string>
     <string name="set_stand_pause_sub">Todos os dias entre estes horários, por pelo menos uma hora.</string>
+    <string name="band_shots_section">Capturas de tela</string>
+    <string name="band_shots_title">Salvar as capturas da pulseira</string>
+    <string name="band_shots_sub">Experimental. Busca as capturas de tela feitas na pulseira e salva na galeria, em Pictures/Health-Traxk.</string>
+    <string name="band_shots_fetch">Buscar agora</string>
+    <string name="band_shots_saved">Salvas desde a conexão: %1$d</string>
+    <string name="band_shots_failed">Uma captura chegou com defeito ou não pôde ser salva</string>
+    <string name="band_shots_none">Pedido enviado. Nada chegou até agora.</string>
 </resources>

@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
+import club.touchtech.openmemeband.ui.settings.settingsSection
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -66,6 +67,8 @@ fun DisplayLockScreen() {
     val unsupported by viewModel.unsupportedSettings.collectAsStateWithLifecycle()
     val noAnswer by viewModel.noAnswerSettings.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
+    val features by viewModel.settings.collectAsStateWithLifecycle()
+    val screenshots by viewModel.screenshots.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
@@ -150,6 +153,32 @@ fun DisplayLockScreen() {
                 LockCard(OffWristLock.read(raw)) { on -> viewModel.writeSetting(SettingKind.OFF_WRIST_LOCK, OffWristLock.read(raw).withEnabled(on)) }
             } else {
                 BandCard(stringResource(R.string.set_lock)) { StateRow(SettingKind.OFF_WRIST_LOCK) }
+            }
+        }
+        settingsSection(R.string.band_shots_section) {
+            row {
+                val on = features.bandScreenshots
+                ListRow(
+                    title = stringResource(R.string.band_shots_title),
+                    subtitle = stringResource(R.string.band_shots_sub),
+                    onClick = { viewModel.update { it.copy(bandScreenshots = !on) } },
+                    leading = { RowIcon(R.drawable.ic_image) },
+                    trailing = { OmbSwitch(on, { next -> viewModel.update { it.copy(bandScreenshots = next) } }) },
+                )
+            }
+            if (features.bandScreenshots) row {
+                ListRow(
+                    title = stringResource(R.string.band_shots_fetch),
+                    subtitle = when {
+                        !connected -> stringResource(R.string.alerts_state_connect)
+                        screenshots.saved > 0 -> stringResource(R.string.band_shots_saved, screenshots.saved)
+                        screenshots.failed > 0 -> stringResource(R.string.band_shots_failed)
+                        screenshots.asked -> stringResource(R.string.band_shots_none)
+                        else -> null
+                    },
+                    enabled = connected,
+                    onClick = viewModel::fetchScreenshots,
+                )
             }
         }
     }

@@ -116,6 +116,15 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
     val activity: SharedFlow<BandEvent> = _activity.asSharedFlow()
 
+    private val _bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 1024)
+
+    /** Segments the band pushed on the bulk channel. */
+    val bulk: SharedFlow<ByteArray> = _bulk.asSharedFlow()
+
+    /** Whether the login tells the band that this phone takes its screenshots. */
+    @Volatile
+    var takesScreenshots: Boolean = false
+
     private val _ready = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
 
     /** Fires each time a login completes, after the clock sync, so features can push their state. */
@@ -318,6 +327,17 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         return true
     }
 
+    /** Tells a connected band about a change in [takesScreenshots]. */
+    fun sendCapabilities() {
+        val s = session?.takeIf { it.stage == Stage.READY } ?: return
+        writer.execute {
+            if (!isCurrent(s)) return@execute
+            runCatching { s.sendCapabilities(takesScreenshots) }
+                .onSuccess { note("Sent phone capabilities") }
+                .onFailure { note("Sending phone capabilities failed: ${it.message}") }
+        }
+    }
+
     /** Sends upload parts on the bulk channel, in order, after the band accepted the upload. */
     fun sendBulk(parts: List<ByteArray>, label: String): Boolean {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
@@ -452,6 +472,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             is BandEvent.ActivityFileReceived, is BandEvent.ActivityChunk, is BandEvent.ActivityFileError -> {
                 if (!_activity.tryEmit(event)) note("Activity event dropped: $event")
             }
+            is BandEvent.Bulk -> if (!_bulk.tryEmit(event.segment)) note("Bulk segment dropped")
             is BandEvent.Capabilities -> {
                 note("Band capabilities: ${event.device?.let { "0x" + it.toString(16) } ?: "none"}, v2 ${event.v2?.let { "0x" + it.toString(16) } ?: "none"}")
                 _capabilities.value = event.device?.let(::BandCapabilities)
@@ -475,6 +496,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         apiLevel = Build.VERSION.SDK_INT,
         model = Build.MODEL,
         region = Locale.getDefault().language.take(2).uppercase(Locale.ROOT).ifEmpty { "EN" },
+        takesScreenshots = takesScreenshots,
     )
 
     private companion object {

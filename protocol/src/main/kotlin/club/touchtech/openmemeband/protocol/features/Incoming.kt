@@ -179,6 +179,9 @@ public sealed interface Incoming {
     /** 2/14 reply, or a change made on the band (2/42). */
     public data class Misc(val settings: MiscSettings) : Incoming
 
+    /** 2/112: the band asks whether the phone can save its screenshots. */
+    public data object ScreenshotPermissionQuery : Incoming
+
     /** 2/78 reply or 2/79 change: charging, worn, asleep. */
     public data class BandState(val state: DeviceState) : Incoming
 
@@ -361,6 +364,7 @@ public sealed interface Incoming {
                 s?.message(Alerts.SYS_SILENT_SET)?.message(1)?.let { SilentModeSet(it.bool(1) ?: false) }
             MiscSettings.SUB_GET, MiscSettings.SUB_FROM_BAND -> MiscSettings.parse(s)?.let(::Misc)
             CameraRemote.SUB_GET -> CameraRemote.enabled(s)?.let(::CameraRemoteState)
+            Screenshots.SUB_PERMISSION_QUERY -> ScreenshotPermissionQuery.takeIf { Screenshots.asksToSave(s) }
             DeviceState.SUB_GET, DeviceState.SUB_CHANGED -> DeviceState.parse(subtype, s)?.let(::BandState)
             else -> null
         }

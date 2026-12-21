@@ -105,6 +105,33 @@ class BandSessionTest {
     }
 
     @Test
+    fun `screenshots are announced only when asked for, at login and later`() {
+        val off = Harness(bandKey = key)
+        off.session.start()
+        off.pump()
+        assertEquals(listOf(0xE0L), off.band.capabilities, "the default login is unchanged")
+
+        val h = Harness(bandKey = key, phone = phone.copy(takesScreenshots = true))
+        h.session.start()
+        h.pump()
+        assertEquals(phone.copy(takesScreenshots = true), h.band.phoneSeen)
+        h.session.sendCapabilities(false)
+        h.pump()
+        assertEquals(listOf(0x10000E0L, 0xE0L), h.band.capabilities)
+    }
+
+    @Test
+    fun `bulk data from the band is handed over and acknowledged`() {
+        val h = Harness(bandKey = key)
+        h.session.start()
+        h.pump()
+        h.band.pushBulk(hex("00 85 0100 0100 07"))
+        h.pump()
+        assertContentEquals(hex("00 85 0100 0100 07"), h.events.filterIsInstance<BandEvent.Bulk>().single().segment)
+        assertEquals(h.band.dataSent, h.band.acksReceived)
+    }
+
+    @Test
     fun `v1-only band is reported as unsupported`() {
         val h = Harness(bandKey = key, transportVersion = 1)
         h.session.start()
@@ -124,7 +151,7 @@ class BandSessionTest {
         assertEquals(1, h.events.filterIsInstance<BandEvent.Battery>().size)
     }
 
-    private inner class Harness(bandKey: ByteArray, bound: Boolean = true, transportVersion: Int = 2, val chunkSize: Int = 1 shl 20) {
+    private inner class Harness(bandKey: ByteArray, bound: Boolean = true, transportVersion: Int = 2, val chunkSize: Int = 1 shl 20, phone: PhoneInfo = this@BandSessionTest.phone) {
         val band = FakeBand(bandKey, bound, transportVersion)
         val events = mutableListOf<BandEvent>()
         val stages get() = events.filterIsInstance<BandEvent.StageChanged>().map { it.stage }
@@ -164,6 +191,13 @@ private class FakeBand(private val authKey: ByteArray, private val bound: Boolea
     var dataSent = 0
     var acksReceived = 0
     var dropNextFromPhone = false
+    val capabilities = mutableListOf<Long>()
+
+    fun pushBulk(segment: ByteArray) {
+        out += SppV2Frame(FrameType.DATA, seq, byteArrayOf(2, 1) + segment).encode()
+        seq = (seq + 1) and 0xFF
+        dataSent++
+    }
 
     fun takeOutput(): ByteArray? = out.removeFirstOrNull()
 
@@ -235,9 +269,12 @@ private class FakeBand(private val authKey: ByteArray, private val bound: Boolea
                     apiLevel = Float.fromBits(info.bytes(2)!!.leInt()).toInt(),
                     model = info.string(3)!!,
                     region = info.string(5)!!,
+                    takesScreenshots = info.uint(4)!! and 0x1000000L != 0L,
                 )
+                capabilities += info.uint(4)!!
                 reply(1, 27, encrypt = false) { message(3, ProtoWriter().message(33, ProtoWriter().bool(1, true).uint(2, 0x30040).uint(3, 5))) }
             }
+            1 to 31 -> capabilities += cmd.message(3)!!.message(37)!!.uint(1)!!
             2 to 3 -> {
                 val c = cmd.message(4)!!.message(4)!!
                 val date = c.message(1)!!
