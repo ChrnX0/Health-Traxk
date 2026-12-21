@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +92,7 @@ private data class ComparisonOutcome(val first: ProviderOutcome, val second: Pro
 internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val navigator = nav
     val scope = rememberCoroutineScope()
     val guardExport = rememberSensitiveExport()
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
@@ -258,7 +261,14 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             })
         }
         error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
-        reply?.let { SelectionContainer { Text(it, style = Omb.text.body, color = Omb.colors.text) } }
+        reply?.let { answer ->
+            SelectionContainer { Text(answer, style = Omb.text.body, color = Omb.colors.text) }
+            // Idea 044: the answer goes to the field to be cut down to the one thing worth trying.
+            TextButton(onClick = {
+                onDismiss()
+                navigator.push(Route.Tips(answer.trim().take(500)))
+            }) { Text(stringResource(R.string.traxk_tip_add)) }
+        }
         comparison?.let { ComparisonResults(it, currentReference = reference) }
         TextButton(onClick = {
             val payload = currentPayload ?: return@TextButton

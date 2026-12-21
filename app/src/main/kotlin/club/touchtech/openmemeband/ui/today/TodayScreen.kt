@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.health.WellbeingStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,6 +128,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     var showHealthReport by rememberSaveable { mutableStateOf(false) }
     var showHealthTools by rememberSaveable { mutableStateOf(false) }
     var editingCards by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val wellbeing by WellbeingStore.changes.collectAsStateWithLifecycle()
+    val dueTips = remember(wellbeing, today) { Wellbeing.due(WellbeingStore.tips(context), today.toEpochDay()) }
+    val pauses = remember(wellbeing) { WellbeingStore.pauses(context) }
     val locale = LocalConfiguration.current.locales[0]
     val dateLabel = remember(day, locale) { day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)) }
 
@@ -185,7 +191,11 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                                 ) { showSync = true }
                             }
                         }
+                        if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
                         SectionTitle(stringResource(R.string.traxk_daily_goals))
+                        if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
+                            Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                        }
                         GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                     }
                 }
@@ -202,6 +212,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         TextButton(onClick = { showHealthTools = false; showBedtimeRoutine = true }) { Text(stringResource(R.string.phase9_routine_title)) }
         TextButton(onClick = { showHealthTools = false; showRestingSession = true }) { Text(stringResource(R.string.phase9_rest_title)) }
         TextButton(onClick = { showHealthTools = false; showHealthReport = true }) { Text(stringResource(R.string.phase9_report_title)) }
+        TextButton(onClick = { showHealthTools = false; navigator.push(Route.Breathing) }) { Text(stringResource(R.string.traxk_breath_title)) }
+        TextButton(onClick = { showHealthTools = false; navigator.push(Route.Symptoms) }) { Text(stringResource(R.string.traxk_symptom_title)) }
+        TextButton(onClick = { showHealthTools = false; navigator.push(Route.Tips()) }) { Text(stringResource(R.string.traxk_tip_title)) }
+        TextButton(onClick = { showHealthTools = false; navigator.push(Route.GoalPauses) }) { Text(stringResource(R.string.traxk_pause_title)) }
     }
     if (editingCards) TodayCardsSheet(settings.hiddenTodayCards, settings.todayCardOrder, onSave = { hidden, order ->
         vm.setTodayCards(hidden, order)

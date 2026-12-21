@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -299,12 +300,14 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
 }
 
 /** One goal across the period: [met] per day, or null when the app can't measure that kind. */
-data class GoalDays(val goal: DailyGoal, val met: List<Boolean>?, val hasData: List<Boolean>) {
-    val count: Int get() = met?.count { it } ?: 0
+data class GoalDays(val goal: DailyGoal, val met: List<Boolean>?, val hasData: List<Boolean>, val paused: List<Boolean> = hasData.map { false }) {
+    /** Days met and days that count; a paused day is in neither (idea 104). */
+    val count: Int get() = met?.filterIndexed { i, m -> m && !paused[i] }?.size ?: 0
+    val days: Int get() = paused.count { !it }
 }
 
 /** Met / not met per day for each goal, from what the store has. */
-fun goalDays(goals: List<DailyGoal>, page: TrendPage): List<GoalDays> {
+fun goalDays(goals: List<DailyGoal>, page: TrendPage, pauses: List<Wellbeing.Pause> = emptyList()): List<GoalDays> {
     val days = page.trends.days
     return goals.map { g ->
         val values: List<Int?> = when (g.kind) {
@@ -324,6 +327,7 @@ fun goalDays(goals: List<DailyGoal>, page: TrendPage): List<GoalDays> {
             goal = g,
             met = values.map { (it ?: -1) >= target },
             hasData = values.map { it != null },
+            paused = days.map { Wellbeing.isPaused(pauses, it.date.toEpochDay()) },
         )
     }
 }
@@ -337,7 +341,7 @@ enum class GoalVerdict { ON_TRACK, SHORT, MIXED, UNKNOWN }
  */
 fun GoalDays.verdict(): GoalVerdict {
     val m = met ?: return GoalVerdict.UNKNOWN
-    val counted = if (goal.kind == GoalKind.WORKOUT) m.size else hasData.count { it }
+    val counted = if (goal.kind == GoalKind.WORKOUT) days else hasData.filterIndexed { i, has -> has && !paused[i] }.size
     if (counted == 0) return GoalVerdict.UNKNOWN
     val ratio = count / counted.toFloat()
     return when {

@@ -39,6 +39,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Roadmap, bloco 8 | #28 | 055, 056 | Treinos sugeridos a partir das leituras diárias, com motivo e confirmação (`WorkoutSuggestions.kt`, `SuggestionCard.kt`, `HealthStore.addConfirmedWorkout`), e zonas de batimentos por esporte com todas as versões guardadas (`SportZones.kt`, `SportZonesStore.kt`, `SportZonesScreen.kt`). Os dados digitados ficam em JSON por `JsonFile.kt`, dentro do backup. |
 | Roadmap, bloco 9 | #29 | 059, 060, 063 | Calendário de treino com metas semanais e registro de força (`training_plan.json` e `strength_log.json`, ambos no backup) |
 | Roadmap, bloco 10 | #30 | 080 | Widgets nativos de bateria e de último sono, com o sono oculto por padrão |
+| Roadmap, bloco 11 | #31 | 044, 103, 104, 105 | Bem-estar em Hoje > Ferramentas de saúde: diário de sintomas, respiração guiada, acompanhamento de dicas e pausas nas metas (`wellbeing.json`, no backup) |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -114,4 +115,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Treinos sugeridos (055): caminhar rápido por 15 min sem iniciar treino na pulseira, sincronizar e ver se a sugestão aparece em **Treinos** depois de uns 15 min; adicionar, abrir, remover; ignorar outra e conferir que não volta. Zonas (056): em **Treinos → Zonas de batimentos**, definir as de um esporte e conferir que um treino antigo continua com as zonas de antes.
   - Bloco 9: planejar um treino para hoje, gravar o mesmo esporte na pulseira e ver se ele aparece vinculado; anotar uma sessão de força durante um treino gravado e conferir os batimentos de cada série depois de sincronizar
   - Bloco 10: pôr os dois widgets na tela inicial, conferir que o sono começa oculto, ligar "Mostrar o sono no widget", ativar o bloqueio do app e ver o sono se ocultar; conferir também que ele não é oferecido na tela de bloqueio
+  - Bloco 11: fazer uma respiração guiada de 1 min com a pulseira conectada e ver se a frequência antes/depois aparece; anotar um sintoma; pausar um dia e conferir Tendências.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.
