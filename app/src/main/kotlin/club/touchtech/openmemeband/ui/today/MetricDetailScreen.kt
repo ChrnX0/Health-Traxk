@@ -1,5 +1,10 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.TableButton
+import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -130,6 +135,8 @@ fun MetricDetailScreen(
     var editing by rememberSaveable { mutableStateOf(false) }
     val today = LocalDate.now()
     val firstDay = remember { Period.firstDayOfWeek() }
+    val still = LocalReduceMotion.current
+    var table by remember { mutableStateOf<List<TableRow>?>(null) }
 
     val title = stringResource(
         when (metric) {
@@ -165,7 +172,7 @@ fun MetricDetailScreen(
                         if (period == Period.DAY) {
                             health.shiftDay(step.toLong())
                         } else {
-                            scope.launch { pager.animateScrollToPage((pager.currentPage + step).coerceIn(0, period.last)) }
+                            scope.launch { pager.goTo((pager.currentPage + step).coerceIn(0, period.last), still) }
                         }
                     }
                 },
@@ -204,6 +211,12 @@ fun MetricDetailScreen(
                             Metric.STEPS, Metric.CALORIES -> emptyList()
                         }
                         if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(d, readings) }
+                        val counters = metric == Metric.STEPS || metric == Metric.CALORIES
+                        if (counters && d.hourlySteps.any { it != null }) item(key = "hour-coverage") { HourCoverageCard(d, isToday) }
+                        if (readings.isNotEmpty() || (metric == Metric.STEPS && d.hourlySteps.any { it != null })) item(key = "table") {
+                            val rows = hourRows(metric, d, readings)
+                            TableButton({ table = rows })
+                        }
                     }
                 } else {
                     val flow = remember(period, start) { periods.data(period, start) }
@@ -219,12 +232,85 @@ fun MetricDetailScreen(
                             Metric.SPO2 -> spo2Period(x)
                             Metric.CALORIES -> caloriesPeriod(x)
                         }
+                        val known = p.past.count { it.of(metric) != null }
+                        if (known > 0) {
+                            item(key = "day-coverage") {
+                                DetailCard {
+                                    Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
+                                    Text(stringResource(R.string.traxk_cover_days, known, p.past.size), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                                }
+                            }
+                            item(key = "table") {
+                                val rows = dayRows(metric, p)
+                                TableButton({ table = rows })
+                            }
+                        }
                     }
                 }
             }
         }
     }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
+    table?.let { DataTableSheet(title, it) { table = null } }
+}
+
+/** How much of the day the counters cover: an hour with no reading isn't an hour of zero steps. */
+@Composable
+private fun HourCoverageCard(d: DayData, isToday: Boolean) {
+    val hours = if (isToday) minOf(LocalTime.now().hour + 1, d.hourlySteps.size) else d.hourlySteps.size
+    val known = d.hourlySteps.take(hours).count { it != null }
+    DetailCard {
+        Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
+        Text(stringResource(R.string.traxk_cover_hours, known, hours), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}
+
+private fun PeriodDay.of(metric: Metric): Int? = when (metric) {
+    Metric.STEPS -> steps
+    Metric.HEART_RATE -> avgHr
+    Metric.STRESS -> avgStress
+    Metric.SPO2 -> avgSpo2
+    Metric.CALORIES -> activeKcal
+}
+
+@Composable
+private fun written(metric: Metric, value: Int): String = when (metric) {
+    Metric.STEPS -> formatInt(value)
+    Metric.HEART_RATE -> stringResource(R.string.today_bpm_value, value)
+    Metric.STRESS -> value.toString()
+    Metric.SPO2 -> stringResource(R.string.today_percent, value)
+    Metric.CALORIES -> stringResource(R.string.today_kcal, formatInt(value))
+}
+
+/** The day's chart, one line per hour that has something. */
+@Composable
+private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): List<TableRow> {
+    val clock = rememberClock()
+    if (metric == Metric.STEPS) {
+        return d.hourlySteps.mapIndexedNotNull { h, v -> v?.let { TableRow(clock.ofDay(d.date, h * 3600), formatInt(it)) } }
+    }
+    return readings.groupBy { it.second / 3600 }.toSortedMap().map { (h, list) ->
+        val values = list.map { it.value }
+        val average = written(metric, values.average().roundToInt())
+        TableRow(
+            clock.ofDay(d.date, h * 3600),
+            if (values.size == 1) average else stringResource(R.string.traxk_table_hour, average, written(metric, values.min()), written(metric, values.max()), values.size),
+        )
+    }
+}
+
+/** The week's or month's chart, one line per day up to today. */
+@Composable
+private fun dayRows(metric: Metric, p: PeriodData): List<TableRow> = p.past.map { day ->
+    val value = day.of(metric)
+    val low = if (metric == Metric.HEART_RATE) day.minHr else if (metric == Metric.SPO2) day.minSpo2 else null
+    val high = if (metric == Metric.HEART_RATE) day.maxHr else null
+    val parts = listOfNotNull(
+        value?.let { written(metric, it) },
+        low?.let { stringResource(R.string.traxk_table_low, written(metric, it)) },
+        high?.let { stringResource(R.string.traxk_table_high, written(metric, it)) },
+    )
+    TableRow(dayName(day.date), if (parts.isEmpty()) stringResource(R.string.traxk_table_nothing) else parts.joinToString(" · "))
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
+import java.time.DayOfWeek
+import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,7 +31,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-enum class TrendRange(val days: Int) { WEEK(7), MONTH(30) }
+/** [QUARTER] is 13 whole weeks, so its bars can each stand for one week (idea 075). */
+enum class TrendRange(val days: Int) { WEEK(7), MONTH(30), QUARTER(91) }
 
 /** One day in the trends view. Sleep is the night that ended that morning. */
 data class TrendDay(
@@ -47,6 +50,12 @@ data class TrendDay(
 
 data class Trends(val range: TrendRange, val end: LocalDate, val days: List<TrendDay>) {
     val start: LocalDate get() = days.firstOrNull()?.date ?: end
+
+    /** Few enough bars for wide ones: seven days or thirteen weeks. */
+    val roomy: Boolean get() = range != TrendRange.MONTH
+
+    /** What a bar chart draws: one value per day, or for a quarter each week's daily average. */
+    fun bars(values: List<Int?>): List<Int?> = if (range == TrendRange.QUARTER) MonthlyPatterns.weekly(values) else values
 
     fun average(pick: (TrendDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 
@@ -66,6 +75,8 @@ data class TrendPage(
     /** Average resting heart rate over the period just before this one. */
     val previousRestingHr: Int?,
     val training: TrainingPage = TrainingPage(),
+    /** Routine changes and coverage (idea 106); null for a week, which is too short. */
+    val patterns: MonthlyPatterns.Result? = null,
 )
 
 /**
@@ -144,7 +155,7 @@ data class Vo2Snapshot(val value: Int, val time: Long, val rating: Training.Vo2R
 /**
  * Loads Trends pages. Each swipeable page asks for its own window, so the pages either side of
  * the one on screen are ready while you drag. Windows end on [TrendPage.trends] `end` and run back
- * one whole range (7 or 30 days).
+ * one whole range (7, 30 or 91 days).
  */
 class TrendsViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
@@ -205,7 +216,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val scores = days.map { date ->
             nights[date]?.maxByOrNull { it.end - it.start }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
         }
-        val previous = (1..range.days).mapNotNull { summary(first.minusDays(it.toLong()))?.restingHr }
+        val before = (1..range.days).map { first.minusDays(it.toLong()) }
+        val previousResting = before.associateWith { summary(it)?.restingHr }
+        val previous = previousResting.values.filterNotNull()
         val loads = ReadinessCalc.dailyLoads(store, zone)
         val readiness = ReadinessCalc.days(store, days, zone, loads, sleepScores = days.zip(scores).toMap())
         val training = training(days, summaries, to, zone)
@@ -217,7 +230,39 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             sleepScores = scores,
             previousRestingHr = previous.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() },
             training = training,
+            patterns = if (range == TrendRange.WEEK) null else patterns(trendDays, nights, before, previousResting, zone),
         )
+    }
+
+    private fun patterns(
+        days: List<TrendDay>,
+        nights: Map<LocalDate, List<HealthStore.Sleep>>,
+        before: List<LocalDate>,
+        previousResting: Map<LocalDate, Int?>,
+        zone: ZoneId,
+    ): MonthlyPatterns.Result {
+        fun day(date: LocalDate, sleeps: List<HealthStore.Sleep>, steps: Int?, resting: Int?): MonthlyPatterns.Day {
+            val main = sleeps.maxByOrNull { it.end - it.start }
+            fun minute(t: Long) = Instant.ofEpochSecond(t).atZone(zone).let { it.hour * 60 + it.minute }
+            return MonthlyPatterns.Day(
+                weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY,
+                steps = steps,
+                sleepMinutes = sleeps.takeIf { it.isNotEmpty() }?.sumOf(::asleep),
+                bedtime = main?.let { minute(it.start) },
+                wake = main?.let { minute(it.end) },
+                restingHr = resting,
+            )
+        }
+        val earlier = store.sleeps(before.last().minusDays(1).atStartOfDay(zone).toEpochSecond(), days.first().date.atStartOfDay(zone).toEpochSecond())
+            .filter { !it.nap }.groupBy { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() }
+        // The day still under way would pass for a lazy one.
+        val current = days.filter { it.date < LocalDate.now() }.map { day(it.date, nights[it.date].orEmpty(), it.steps, it.restingHr) }
+        val previous = before.map { date ->
+            val (start, end) = LocalDayWindow.bounds(date, zone)
+            val a = store.aggregate(start, end)
+            day(date, earlier[date].orEmpty(), a.steps, previousResting[date])
+        }
+        return MonthlyPatterns.of(current, previous)
     }
 
     private fun training(days: List<LocalDate>, summaries: Map<LocalDate, HealthStore.Summary?>, to: Long, zone: ZoneId): TrainingPage {

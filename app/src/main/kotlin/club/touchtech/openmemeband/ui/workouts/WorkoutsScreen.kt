@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColor
@@ -333,16 +336,19 @@ private fun WorkoutCard(
     onShare: (Long, RouteExport.Format) -> Unit,
 ) {
     val c = Omb.colors
+    val still = LocalReduceMotion.current
+    val fold = if (still) 0 else FOLD_MS
+    val fade = if (still) 0 else FADE_OUT_MS
     val transition = updateTransition(open, label = "workout")
-    val corner by transition.animateDp(transitionSpec = { tween(FOLD_MS) }, label = "corner") { if (it) 32.dp else 20.dp }
-    val container by transition.animateColor(transitionSpec = { tween(FOLD_MS) }, label = "container") { if (it) c.sunContainer else c.surfaceContainer }
-    val pull by animateDpAsState(if (tight) 4.dp else 0.dp, tween(FOLD_MS), label = "pull")
+    val corner by transition.animateDp(transitionSpec = { tween(fold) }, label = "corner") { if (it) 32.dp else 20.dp }
+    val container by transition.animateColor(transitionSpec = { tween(fold) }, label = "container") { if (it) c.sunContainer else c.surfaceContainer }
+    val pull by animateDpAsState(if (tight) 4.dp else 0.dp, tween(fold), label = "pull")
     Box(Modifier.pullUp(pull).fillMaxWidth().clip(RoundedCornerShape(corner)).background(container)) {
         transition.AnimatedContent(
             transitionSpec = {
                 // The card grows or shrinks to the new content while the old fades out and the new fades in.
-                (fadeIn(tween(FOLD_MS - FADE_OUT_MS, delayMillis = FADE_OUT_MS)) togetherWith fadeOut(tween(FADE_OUT_MS)))
-                    .using(SizeTransform(clip = false) { _, _ -> tween(FOLD_MS, easing = FastOutSlowInEasing) })
+                (fadeIn(tween(fold - fade, delayMillis = fade)) togetherWith fadeOut(tween(fade)))
+                    .using(SizeTransform(clip = false) { _, _ -> tween(fold, easing = FastOutSlowInEasing) })
             },
         ) { isOpen ->
             if (isOpen) {
@@ -397,7 +403,7 @@ private fun ExpandedCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .animateContentSize()
+            .animateContentSize(if (LocalReduceMotion.current) snap() else spring())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

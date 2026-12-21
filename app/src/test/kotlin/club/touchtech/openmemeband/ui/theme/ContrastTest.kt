@@ -1,0 +1,38 @@
+package club.touchtech.openmemeband.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/** WCAG contrast of the high-contrast palettes (078): 7:1 for every text on its own background. */
+class ContrastTest {
+    private fun ratio(a: Color, b: Color): Float {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
+    @Test
+    fun `text stays at seven to one`() {
+        for (c in listOf(LightContrastColors, DarkContrastColors)) {
+            val pairs = mapOf(
+                "text" to (c.text to c.surface),
+                "text on card" to (c.text to c.surfaceContainer),
+                "secondary" to (c.textSecondary to c.surface),
+                "secondary on card" to (c.textSecondary to c.surfaceContainer),
+                "primary" to (c.primary to c.surface),
+                "primary on card" to (c.primary to c.surfaceContainer),
+                "on primary" to (c.onPrimary to c.primary),
+                "primary container" to (c.onPrimaryContainer to c.primaryContainer),
+                "sun" to (c.onSunContainer to c.sunContainer),
+                "mint" to (c.onMintContainer to c.mintContainer),
+                "rose" to (c.onRoseContainer to c.roseContainer),
+                "error" to (c.error to c.surface),
+                "error on card" to (c.error to c.surfaceContainer),
+                "inverse" to (c.inverseOnSurface to c.inverseSurface),
+                "inverse action" to (c.inversePrimary to c.inverseSurface),
+            )
+            pairs.forEach { (name, p) -> assertTrue(ratio(p.first, p.second) >= 7f, "$name, dark=${c.isDark}: ${ratio(p.first, p.second)}") }
+        }
+    }
+}

@@ -1,5 +1,12 @@
 package club.touchtech.openmemeband.ui.theme
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.FiniteAnimationSpec
+import android.os.Build
+import android.app.UiModeManager
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -95,7 +102,70 @@ val DarkOmbColors = OmbColors(
     isDark = true,
 )
 
+/** High contrast (idea 078): every text pair at 7:1 or more, black or white behind it, nothing in mid-grey. */
+val LightContrastColors = LightOmbColors.copy(
+    surface = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFEDF0EB),
+    primary = Color(0xFF0B4A38),
+    onPrimaryContainer = Color(0xFF062A20),
+    text = Color(0xFF000000),
+    textSecondary = Color(0xFF29312C),
+    inverseSurface = Color(0xFF000000),
+    inverseOnSurface = Color(0xFFFFFFFF),
+    inversePrimary = Color(0xFFB9EBD3),
+    onSunContainer = Color(0xFF1A1400),
+    onMintContainer = Color(0xFF001A12),
+    onRoseContainer = Color(0xFF2E0012),
+    error = Color(0xFF8C0009),
+)
+
+val DarkContrastColors = DarkOmbColors.copy(
+    surface = Color(0xFF000000),
+    surfaceContainer = Color(0xFF1A1F1C),
+    primary = Color(0xFFB9EBD3),
+    onPrimary = Color(0xFF06251A),
+    primaryContainer = Color(0xFF1F3B30),
+    onPrimaryContainer = Color(0xFFE8FFF4),
+    text = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFDDE6E0),
+    inverseSurface = Color(0xFFFFFFFF),
+    inverseOnSurface = Color(0xFF000000),
+    inversePrimary = Color(0xFF0B4A38),
+    sunContainer = Color(0xFF3A3020),
+    onSunContainer = Color(0xFFFFEFCF),
+    mintContainer = Color(0xFF1C3028),
+    onMintContainer = Color(0xFFE6FFF3),
+    roseContainer = Color(0xFF3A272B),
+    onRoseContainer = Color(0xFFFFECF0),
+    error = Color(0xFFFFC9C3),
+)
+
 val LocalOmbColors = staticCompositionLocalOf { LightOmbColors }
+
+/** The app's own "less motion" choice, apart from the phone's animation setting (which always counts). */
+val LocalReduceMotion = staticCompositionLocalOf { false }
+
+/** To [page], sliding there unless motion is reduced ([still]). */
+suspend fun PagerState.goTo(page: Int, still: Boolean) = if (still) scrollToPage(page) else animateScrollToPage(page)
+
+/** Material's components jump to their end state. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private object StillMotion : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
+}
+
+/** The phone's own contrast setting (Android 14+) at medium or more also asks for high contrast. */
+@Composable
+private fun phoneWantsContrast(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+    val manager = LocalContext.current.getSystemService(UiModeManager::class.java) ?: return false
+    return manager.contrast >= 0.5f
+}
 
 /** Shorthand: `Omb.colors.primary`, `Omb.text.title`. */
 object Omb {
@@ -252,14 +322,21 @@ fun isAppDark(mode: ThemeMode): Boolean = when (mode) {
 @Composable
 fun OpenMemeBandTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    highContrast: Boolean = false,
+    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkOmbColors else LightOmbColors
-    CompositionLocalProvider(LocalOmbColors provides colors) {
+    val strong = highContrast || phoneWantsContrast()
+    val colors = when {
+        strong -> if (darkTheme) DarkContrastColors else LightContrastColors
+        darkTheme -> DarkOmbColors
+        else -> LightOmbColors
+    }
+    CompositionLocalProvider(LocalOmbColors provides colors, LocalReduceMotion provides reduceMotion) {
         MaterialExpressiveTheme(
             colorScheme = colors.toMaterial(),
             typography = AppTypography,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = if (reduceMotion) StillMotion else MotionScheme.expressive(),
             content = content,
         )
     }

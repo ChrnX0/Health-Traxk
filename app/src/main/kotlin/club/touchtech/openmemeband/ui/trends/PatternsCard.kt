@@ -1,0 +1,122 @@
+package club.touchtech.openmemeband.ui.trends
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.theme.Omb
+import java.text.NumberFormat
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.abs
+
+/** Routine changes against the period before and how much was recorded, in one panel (idea 106). */
+@Composable
+internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(stringResource(R.string.traxk_patterns_title), style = Omb.text.cardTitle, color = c.text, modifier = Modifier.semantics { heading() })
+        val none = when {
+            p.compared.isEmpty() -> stringResource(R.string.traxk_patterns_thin, days)
+            p.changes.isEmpty() -> stringResource(R.string.traxk_patterns_steady, days)
+            else -> null
+        }
+        if (none != null) {
+            Text(none, style = Omb.text.rowSub, color = c.textSecondary)
+        } else {
+            Text(stringResource(R.string.traxk_patterns_against, days), style = Omb.text.rowSub, color = c.textSecondary)
+            p.changes.forEach { ChangeLine(it) }
+        }
+        if (p.weekend.isNotEmpty()) {
+            Text(stringResource(R.string.traxk_patterns_weekend), style = Omb.text.tileLabel, color = c.text)
+            p.weekend.forEach { ChangeLine(it) }
+        }
+        Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
+        val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }
+            .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, it.of) }
+        Text(parts.joinToString("\n"), style = Omb.text.rowSub, color = c.textSecondary)
+        Text(stringResource(R.string.traxk_patterns_note), style = Omb.text.meta, color = c.textSecondary)
+    }
+}
+
+@Composable
+private fun ChangeLine(change: MonthlyPatterns.Change) {
+    val kind = change.kind
+    val by = when (kind) {
+        MonthlyPatterns.Kind.STEPS -> NumberFormat.getIntegerInstance(uiLocale()).format(abs(change.delta))
+        MonthlyPatterns.Kind.RESTING_HR -> stringResource(R.string.today_bpm_value, abs(change.delta))
+        else -> hm(abs(change.delta))
+    }
+    val up = change.delta > 0
+    val phrase = when (kind) {
+        MonthlyPatterns.Kind.BEDTIME, MonthlyPatterns.Kind.WAKE -> if (up) R.string.traxk_patterns_later else R.string.traxk_patterns_earlier
+        else -> if (up) R.string.traxk_patterns_more else R.string.traxk_patterns_less
+    }
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text(stringResource(phrase, stringResource(kind.label()), by), style = Omb.text.body, color = Omb.colors.text)
+        Text(
+            stringResource(R.string.traxk_patterns_from_to, written(kind, change.before), written(kind, change.now)),
+            style = Omb.text.meta,
+            color = Omb.colors.textSecondary,
+        )
+    }
+}
+
+private fun MonthlyPatterns.Kind.label(): Int = when (this) {
+    MonthlyPatterns.Kind.STEPS -> R.string.trends_steps
+    MonthlyPatterns.Kind.SLEEP -> R.string.traxk_patterns_sleep
+    MonthlyPatterns.Kind.BEDTIME -> R.string.traxk_patterns_bedtime
+    MonthlyPatterns.Kind.WAKE -> R.string.traxk_patterns_wake
+    MonthlyPatterns.Kind.RESTING_HR -> R.string.trends_resting_hr
+}
+
+@Composable
+private fun written(kind: MonthlyPatterns.Kind, value: Int): String = when (kind) {
+    MonthlyPatterns.Kind.STEPS -> NumberFormat.getIntegerInstance(uiLocale()).format(value)
+    MonthlyPatterns.Kind.SLEEP -> hm(value)
+    MonthlyPatterns.Kind.BEDTIME, MonthlyPatterns.Kind.WAKE ->
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale()).format(LocalTime.of(value / 60, value % 60))
+    MonthlyPatterns.Kind.RESTING_HR -> stringResource(R.string.today_bpm_value, value)
+}
+
+/** The page's charts, one line per day. */
+@Composable
+internal fun trendRows(page: TrendPage): List<TableRow> {
+    val locale = uiLocale()
+    val numbers = NumberFormat.getIntegerInstance(locale)
+    val date = DateTimeFormatter.ofPattern("EEE d MMM", locale)
+    val resources = LocalResources.current
+    return page.trends.days.mapIndexed { i, d ->
+        val parts = listOfNotNull(
+            d.sleepMin?.let { R.string.traxk_patterns_sleep to hm(it) },
+            page.sleepScores.getOrNull(i)?.let { R.string.traxk_table_sleep_score to it.value.toString() },
+            d.steps?.let { R.string.trends_steps to numbers.format(it) },
+            d.activeKcal?.let { R.string.today_calories to resources.getString(R.string.today_kcal, numbers.format(it)) },
+            d.restingHr?.let { R.string.trends_resting_hr to resources.getString(R.string.today_bpm_value, it) },
+            d.avgStress?.let { R.string.trends_stress to it.toString() },
+            d.avgSpo2?.let { R.string.trends_spo2 to resources.getString(R.string.trends_percent, it) },
+            page.training.loadDays.getOrNull(i)?.let { R.string.trends_load_title to it.toString() },
+            page.training.readiness?.days?.getOrNull(i)?.let { R.string.readiness_title to it.toString() },
+            page.training.hrv?.days?.getOrNull(i)?.let { R.string.trends_hrv_title to "$it ${resources.getString(R.string.trends_hrv_unit)}" },
+        )
+        TableRow(date.format(d.date), if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ") { (l, v) -> "${resources.getString(l)}: $v" })
+    }
+}

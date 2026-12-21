@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import kotlin.math.abs
 @Composable
 fun SyncDayPager(pager: PagerState, day: LocalDate, today: LocalDate, onDay: (LocalDate) -> Unit) {
     val report by rememberUpdatedState(onDay)
+    val still = LocalReduceMotion.current
     val swiped = remember { booleanArrayOf(false) }
     LaunchedEffect(pager) {
         pager.interactionSource.interactions.collect { if (it is DragInteraction.Start) swiped[0] = true }
@@ -38,7 +40,7 @@ fun SyncDayPager(pager: PagerState, day: LocalDate, today: LocalDate, onDay: (Lo
     LaunchedEffect(pager, day, today) {
         val target = Period.DAY.pageOf(day, today)
         if (pager.currentPage != target) {
-            if (abs(target - pager.currentPage) <= 7) pager.animateScrollToPage(target) else pager.scrollToPage(target)
+            if (!still && abs(target - pager.currentPage) <= 7) pager.animateScrollToPage(target) else pager.scrollToPage(target)
         }
     }
 }

@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.theme.goTo
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import club.touchtech.openmemeband.ui.components.TableButton
+import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.health.WellbeingStore
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
@@ -86,8 +90,12 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-/** How far back the pager goes: about ten years of weeks or 30-day periods. */
-private fun pageCount(range: TrendRange) = if (range == TrendRange.WEEK) 520 else 120
+/** How far back the pager goes: about ten years. */
+private fun pageCount(range: TrendRange) = when (range) {
+    TrendRange.WEEK -> 520
+    TrendRange.MONTH -> 120
+    TrendRange.QUARTER -> 40
+}
 
 /**
  * Week or month trends, one period per page: swipe right for earlier periods, left for later
@@ -104,6 +112,8 @@ fun TrendsTab() {
     val syncLine = syncText(sync, lower = true)
     val week = stringResource(R.string.h_trend_week)
     val month = stringResource(R.string.h_trend_month)
+    val quarter = stringResource(R.string.traxk_trend_quarter)
+    val still = LocalReduceMotion.current
     var range by rememberSaveable { mutableStateOf(TrendRange.WEEK) }
     val today = LocalDate.now()
     val goals = settings.dailyGoals
@@ -111,8 +121,10 @@ fun TrendsTab() {
 
     Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
-            TabHeader(stringResource(R.string.tab_trends), subtitle = null) {
-                Segmented(options = listOf(TrendRange.WEEK to week, TrendRange.MONTH to month), selected = range, onSelect = { range = it })
+            // Three choices don't fit beside the title on a narrow phone.
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TabHeader(stringResource(R.string.tab_trends), subtitle = null)
+                Segmented(options = listOf(TrendRange.WEEK to week, TrendRange.MONTH to month, TrendRange.QUARTER to quarter), selected = range, onSelect = { range = it })
             }
         }
         // A new range starts again on the period ending today.
@@ -134,7 +146,7 @@ fun TrendsTab() {
                     syncLine = syncLine,
                     goals = goals,
                     stepGoal = stepGoal,
-                    onShift = { d -> scope.launch { pager.animateScrollToPage((p + d).coerceIn(0, count - 1)) } },
+                    onShift = { d -> scope.launch { pager.goTo((p + d).coerceIn(0, count - 1), still) } },
                 )
             }
         }
@@ -147,6 +159,7 @@ private fun TrendsPage(range: TrendRange, end: LocalDate, back: Int, syncLine: S
     val navigator = nav
     val data by remember(range, end) { vm.page(range, end) }.collectAsStateWithLifecycle()
     var info by remember { mutableStateOf<MetricInfo?>(null) }
+    var table by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -180,8 +193,12 @@ private fun TrendsPage(range: TrendRange, end: LocalDate, back: Int, syncLine: S
             val pauses = remember(changed) { WellbeingStore.pauses(context) }
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
+        page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, t.range.days) } }
         trainingSection(t, page.training) { info = it }
+        item(key = "table") { TableButton({ table = true }) }
     }
+    val shown = data
+    if (table && shown != null) DataTableSheet(stringResource(R.string.traxk_table_title), trendRows(shown)) { table = false }
     info?.let { MetricInfoDialog(it) { info = null } }
 }
 
@@ -194,7 +211,13 @@ private fun PeriodRow(range: TrendRange, end: LocalDate, back: Int, syncLine: St
     val today = LocalDate.now()
     val start = end.minusDays(range.days - 1L)
     val periodWhen = when {
-        back <= 0 -> stringResource(if (range == TrendRange.WEEK) R.string.trends_last_7_days else R.string.trends_last_30_days)
+        back <= 0 -> stringResource(
+            when (range) {
+                TrendRange.WEEK -> R.string.trends_last_7_days
+                TrendRange.MONTH -> R.string.trends_last_30_days
+                TrendRange.QUARTER -> R.string.traxk_trend_last_quarter
+            },
+        )
         range == TrendRange.WEEK -> pluralStringResource(R.plurals.trends_weeks_back, back, back)
         else -> stringResource(R.string.trends_days_back, ChronoUnit.DAYS.between(end, today).toInt())
     }
@@ -296,7 +319,8 @@ private fun goalSentence(rows: List<GoalDays>, range: TrendRange): String {
         parts += when {
             verdicts.all { it.second == GoalVerdict.UNKNOWN } -> stringResource(R.string.trends_no_goal_data)
             range == TrendRange.WEEK -> stringResource(R.string.trends_mixed_week)
-            else -> stringResource(R.string.trends_mixed_month)
+            range == TrendRange.MONTH -> stringResource(R.string.trends_mixed_month)
+            else -> stringResource(R.string.traxk_trend_mixed_quarter)
         }
     }
     return parts.joinToString(" ") { p -> p.replaceFirstChar { it.titlecase(locale) } }
@@ -350,6 +374,15 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
         if (range == TrendRange.WEEK) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
                 met.indices.forEach { Box(Modifier.size(22.dp).square(it, RoundedCornerShape(8.dp))) }
+            }
+        } else if (range == TrendRange.QUARTER) {
+            // One mark per week, as strong as the share of its counted days that met the goal.
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                met.indices.chunked(7).forEach { w ->
+                    val counted = w.filter { !row.paused[it] }
+                    val share = if (counted.isEmpty()) 0f else counted.count { met[it] } / counted.size.toFloat()
+                    Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(4.dp)).background(faint).background(hit.copy(alpha = share)))
+                }
             }
         } else {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -425,22 +458,23 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val goalMin = goalHours * 60
     val barMax = 76.dp
     // The goal sits at 80 % of the bar height unless a night was longer.
-    val scaleMin = maxOf(goalMin / 0.8f, (t.days.mapNotNull { it.sleepMin }.maxOrNull() ?: 0).toFloat())
+    val nights = t.bars(t.days.map { it.sleepMin })
+    val scaleMin = maxOf(goalMin / 0.8f, (nights.filterNotNull().maxOrNull() ?: 0).toFloat())
     val goalH = barMax * (goalMin / scaleMin)
     val labelStyle = Omb.text.meta.copy(lineHeight = 16.sp)
     val dim = on.copy(alpha = if (c.isDark) 0.5f else 0.7f)
     Box(Modifier.fillMaxWidth().height(100.dp)) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
-                values = t.days.map { it.sleepMin },
+                values = nights,
                 height = barMax,
-                gap = if (week) 10.dp else 2.dp,
-                corner = if (week) 10.dp else 3.dp,
+                gap = if (week) 10.dp else if (t.roomy) 6.dp else 2.dp,
+                corner = if (week) 10.dp else if (t.roomy) 6.dp else 3.dp,
                 scale = { it / scaleMin },
                 color = { if (it >= goalMin) c.primary else dim },
                 stub = on.copy(alpha = 0.15f),
                 tapToPick = false,
-            ) { i -> dayTip(t, i, t.days.getOrNull(i)?.sleepMin?.let { hm(it) }) }
+            ) { i -> barTip(t, i, nights.getOrNull(i)?.let { hm(it) }) }
             AxisLabels(t, week, locale, labelStyle, on, gap = 10.dp)
         }
         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp, bottom = 20.dp + goalH).height(2.dp)) {
@@ -510,13 +544,14 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val on = c.onMintContainer
     val locale = uiLocale()
     val numbers = NumberFormat.getIntegerInstance(locale)
-    val week = t.range == TrendRange.WEEK
-    val max = maxOf(goal, t.days.mapNotNull { it.steps }.maxOrNull() ?: 0).toFloat()
+    val week = t.roomy
+    val bars = t.bars(t.days.map { it.steps })
+    val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(corners(32.dp, 32.dp, 64.dp, 32.dp), c.mintContainer, end = false, modifier, onClick) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), on)
         Text(t.average { it.steps }?.let { numbers.format(it) } ?: stringResource(R.string.trends_none), style = tileFigure, color = on)
         DayBars(
-            values = t.days.map { it.steps },
+            values = bars,
             height = 56.dp,
             gap = if (week) 4.dp else 1.5.dp,
             corner = if (week) 6.dp else 2.dp,
@@ -524,7 +559,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
             color = { if (it >= goal) on else on.copy(alpha = 0.4f) },
             stub = on.copy(alpha = 0.15f),
             tapToPick = false,
-        ) { i -> dayTip(t, i, t.days.getOrNull(i)?.steps?.let { numbers.format(it) }) }
+        ) { i -> barTip(t, i, bars.getOrNull(i)?.let { numbers.format(it) }) }
         val total = t.total { it.steps }
         if (total != null) {
             val km = t.total { it.distanceM }?.let { stringResource(R.string.trends_km, String.format(locale, "%.1f", it / 1000.0)) }
@@ -567,12 +602,16 @@ private fun RestingTile(t: Trends, previous: Int?, modifier: Modifier, onClick: 
             TileMeta(stringResource(R.string.trends_lowest_on, lowest.restingHr!!, dayName(lowest, t.range, locale)), on, end = true)
             if (previous != null) {
                 val diff = avg - previous
-                val week = t.range == TrendRange.WEEK
+                val (below, above, same) = when (t.range) {
+                    TrendRange.WEEK -> Triple(R.string.trends_below_last_week, R.string.trends_above_last_week, R.string.trends_same_last_week)
+                    TrendRange.MONTH -> Triple(R.string.trends_below_last_month, R.string.trends_above_last_month, R.string.trends_same_last_month)
+                    TrendRange.QUARTER -> Triple(R.string.traxk_trend_below_quarter, R.string.traxk_trend_above_quarter, R.string.traxk_trend_same_quarter)
+                }
                 TileMeta(
                     when {
-                        diff < 0 -> stringResource(if (week) R.string.trends_below_last_week else R.string.trends_below_last_month, -diff)
-                        diff > 0 -> stringResource(if (week) R.string.trends_above_last_week else R.string.trends_above_last_month, diff)
-                        else -> stringResource(if (week) R.string.trends_same_last_week else R.string.trends_same_last_month)
+                        diff < 0 -> stringResource(below, -diff)
+                        diff > 0 -> stringResource(above, diff)
+                        else -> stringResource(same)
                     },
                     on,
                     end = true,
@@ -608,13 +647,14 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val on = c.onSunContainer
     val locale = uiLocale()
-    val week = t.range == TrendRange.WEEK
-    val max = maxOf(1, t.days.mapNotNull { it.avgStress }.maxOrNull() ?: 0).toFloat()
+    val week = t.roomy
+    val bars = t.bars(t.days.map { it.avgStress })
+    val max = maxOf(1, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(corners(32.dp, 64.dp, 32.dp, 32.dp), c.sunContainer, end = false, modifier, onClick) {
         TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_stress), on)
         Text(t.average { it.avgStress }?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = on)
         DayBars(
-            values = t.days.map { it.avgStress },
+            values = bars,
             height = 40.dp,
             gap = if (week) 4.dp else 1.5.dp,
             corner = if (week) 6.dp else 2.dp,
@@ -622,7 +662,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
             color = { on.copy(alpha = 0.7f) },
             stub = on.copy(alpha = 0.15f),
             tapToPick = false,
-        ) { i -> dayTip(t, i, t.days.getOrNull(i)?.avgStress?.toString()) }
+        ) { i -> barTip(t, i, bars.getOrNull(i)?.toString()) }
         Spacer(Modifier.weight(1f))
         val highest = t.days.filter { it.avgStress != null }.maxByOrNull { it.avgStress!! }
         TileMeta(highest?.let { stringResource(R.string.trends_highest_on, dayName(it, t.range, locale)) } ?: stringResource(R.string.trends_no_data), on)
@@ -632,9 +672,9 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
-    val week = t.range == TrendRange.WEEK
-    val values = t.days.map { it.avgSpo2 }
-    val present = values.filterNotNull()
+    val week = t.roomy
+    val values = t.bars(t.days.map { it.avgSpo2 })
+    val present = t.days.mapNotNull { it.avgSpo2 }
     val lo = minOf(90, present.minOrNull() ?: 90)
     Tile(corners(64.dp, 32.dp, 32.dp, 32.dp), c.surfaceContainer, end = true, modifier, onClick) {
         TileTitle(R.drawable.ic_water_drop, stringResource(R.string.trends_spo2), iconTint = c.primary, labelColor = c.text)
@@ -642,18 +682,24 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
         DayBars(
             values = values,
             height = 40.dp,
-            gap = if (week) 6.dp else 2.dp,
+            gap = if (t.range == TrendRange.WEEK) 6.dp else 2.dp,
             corner = 6.dp,
             scale = { 0.2f + 0.8f * (it - lo) / (100f - lo).coerceAtLeast(1f) },
             color = { c.primary },
             stub = c.primary.copy(alpha = 0.15f),
-            barWidth = if (week) 12.dp else null,
+            barWidth = if (t.range == TrendRange.WEEK) 12.dp else null,
             tapToPick = false,
-        ) { i -> dayTip(t, i, values.getOrNull(i)?.let { stringResource(R.string.trends_percent, it) }) }
+        ) { i -> barTip(t, i, values.getOrNull(i)?.let { stringResource(R.string.trends_percent, it) }) }
         Spacer(Modifier.weight(1f))
         val text = when {
             present.isEmpty() -> stringResource(R.string.trends_no_data)
-            present.max() - present.min() <= 2 -> stringResource(if (week) R.string.trends_steady_week else R.string.trends_steady_month)
+            present.max() - present.min() <= 2 -> stringResource(
+                when (t.range) {
+                    TrendRange.WEEK -> R.string.trends_steady_week
+                    TrendRange.MONTH -> R.string.trends_steady_month
+                    TrendRange.QUARTER -> R.string.traxk_trend_steady_quarter
+                },
+            )
             else -> stringResource(R.string.trends_spo2_range, present.min(), present.max())
         }
         TileMeta(text, c.textSecondary, end = true)

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.today.dateRange
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -148,6 +149,15 @@ internal fun DayBars(
         // Nothing to read on any day: no hold either (it would dim the app over an empty chart).
         ChartScrub(slots = if (values.all { it == null }) 0 else values.size, tip = tip, modifier = modifier.then(width), tapToPick = tapToPick, mirrorInRtl = true) { picked -> bars(Modifier, picked) }
     }
+}
+
+/** What a touched bar says: its day, or for a quarter the week it averages ("3 – 9 Dec · 8,412 a day"). */
+@Composable
+internal fun barTip(t: Trends, index: Int, value: String?): String? {
+    if (t.range != TrendRange.QUARTER) return dayTip(t, index, value)
+    val first = t.days.getOrNull(index * 7)?.date ?: return null
+    if (value == null) return null
+    return stringResource(R.string.today_sub, dateRange(first, first.plusDays(6)), stringResource(R.string.traxk_trend_week_avg, value))
 }
 
 /** "Wed · 8,412" (a week) or "3 Dec · 8,412" (a month): what a touched day of a trends chart says. */

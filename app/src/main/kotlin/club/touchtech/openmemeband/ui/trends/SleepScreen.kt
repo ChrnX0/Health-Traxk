@@ -1,5 +1,12 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.TableButton
+import club.touchtech.openmemeband.ui.components.DataTableSheet
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -159,7 +166,9 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     // The wake-up date shown in Day view (as epochDay); null follows the latest day.
     var shownDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
+    val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
+    var stageTable by remember { mutableStateOf<List<TableRow>?>(null) }
     var assistantSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
     var diaryDay by remember { mutableStateOf<Long?>(null) }
     var adjustSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
@@ -216,7 +225,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         canPrevious = currentIdx > 0,
                         canNext = currentIdx < allDays.lastIndex,
                     ) { step ->
-                        scope.launch { pager.animateScrollToPage((currentIdx + step).coerceIn(0, allDays.lastIndex)) }
+                        scope.launch { pager.goTo((currentIdx + step).coerceIn(0, allDays.lastIndex), still) }
                     }
                 },
             )
@@ -426,6 +435,10 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         item(key = "evidence") { SleepEvidenceCard(details.main, details.readings, details.readingSources) }
                     }
                     item(key = "stageTiles") { StageTiles(mainNight) }
+                    if (mainNight.stages.isNotEmpty()) item(key = "stageTable") {
+                        val rows = stageRows(mainNight, displayZone)
+                        TableButton({ stageTable = rows })
+                    }
                     val s = mainNight.session
                     if (s.avgHr != null || s.avgSpo2 != null) item(key = "vitals") { Vitals(s) }
                     mainNight.hrv?.let { hrv -> item(key = "hrv") { HrvStat(hrv) { showHrvInfo = true } } }
@@ -468,7 +481,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     subtitle = subtitle,
                     actions = {
                         PeriodArrows(period, canPrevious = pager.currentPage > 0, canNext = pager.currentPage < period.last) { step ->
-                            scope.launch { pager.animateScrollToPage((pager.currentPage + step).coerceIn(0, period.last)) }
+                            scope.launch { pager.goTo((pager.currentPage + step).coerceIn(0, period.last), still) }
                         }
                     },
                 )
@@ -504,6 +517,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
         }
     }
 
+    stageTable?.let { DataTableSheet(title, it) { stageTable = null } }
     if (showHrvInfo) {
         MetricInfoDialog(MetricInfo.HRV) { showHrvInfo = false }
     }
@@ -784,7 +798,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode) {
                     .clip(OmbShapes.group)
                     .background(c.surfaceContainer)
                     .then(if (hasDetails) Modifier.clickable { expanded = !expanded } else Modifier)
-                    .animateContentSize()
+                    .animateContentSize(if (LocalReduceMotion.current) snap() else spring())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -1312,6 +1326,19 @@ private fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTime
         }
         if (ticks.size > 1) shownIdx += ticks.lastIndex
         layout(width, height) { shownIdx.forEach { placeables[it].place(xs[it], 0) } }
+    }
+}
+
+/** The night, one line per stage as recorded. */
+@Composable
+private fun stageRows(n: SleepNight, zone: ZoneId): List<TableRow> {
+    val locale = uiLocale()
+    val names = sleepStageLooks().associate { it.stage to stringResource(it.label) }
+    return n.stages.sortedBy { it.start }.map {
+        TableRow(
+            stringResource(R.string.traxk_table_span, clock(it.start, locale, zone), clock(it.end, locale, zone)),
+            stringResource(R.string.today_sub, names[it.stage] ?: stringResource(if (it.stage == SleepStage.OUT_OF_BED) R.string.traxk_table_stage_out else R.string.traxk_table_stage_unknown), hm(((it.end - it.start) / 60).toInt())),
+        )
     }
 }
 
