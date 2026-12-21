@@ -525,4 +525,17 @@
     <string name="traxk_strength_rest">Rest: %1$s</string>
     <string name="traxk_strength_rest_over">Ready: %1$s of rest</string>
     <string name="traxk_strength_heart_note">Heart rate is the band’s reading around each set, once it has synced. A set without one says so.</string>
+    <string name="traxk_widget_battery">Band battery</string>
+    <string name="traxk_widget_battery_about">The battery level last read from the band</string>
+    <string name="traxk_widget_sleep">Last sleep</string>
+    <string name="traxk_widget_sleep_about">Last night’s sleep. Values stay hidden until you turn them on in Settings.</string>
+    <string name="traxk_widget_none">No reading</string>
+    <string name="traxk_widget_percent">%1$d%%</string>
+    <string name="traxk_widget_charging">Charging</string>
+    <string name="traxk_widget_read_at">Read %1$s</string>
+    <string name="traxk_widget_woke">Woke %1$s</string>
+    <string name="traxk_widget_hidden">Hidden</string>
+    <string name="traxk_widget_hidden_sub">Open the app to see it</string>
+    <string name="traxk_widget_setting">Show sleep in the widget</string>
+    <string name="traxk_widget_setting_sub">Anyone who sees your home screen can read it. Stays hidden while the app lock is on.</string>
 </resources>

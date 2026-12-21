@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
 import club.touchtech.openmemeband.protocol.activity.SensitiveLockPolicy
+import club.touchtech.openmemeband.widget.HomeWidgets
+import club.touchtech.openmemeband.widget.SleepWidget
 import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +63,7 @@ internal object SensitiveLock {
     fun setEnabled(activity: Activity, enabled: Boolean) {
         prefs(activity).edit().putBoolean(KEY_ENABLED, enabled).apply()
         if (!enabled) _locked.value = false
+        HomeWidgets.refresh(activity, SleepWidget::class.java)
         applyWindowPolicy(activity)
     }
 

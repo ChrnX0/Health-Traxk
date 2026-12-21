@@ -83,7 +83,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 077 · Gráficos acessíveis | Parcial | Há semântica e leitura de valores nos gráficos. Faltam tabelas alternativas e validação integral com TalkBack. |
 | 078 · Contraste e movimento | Parcial | Temas claro e escuro estão disponíveis. Faltam ajustes independentes e testes dos estados de baixa visão e movimento reduzido. |
 | 079 · Detalhe explicável | Parcial | Sono e sinais principais mostram origem e lacunas. A tela de SpO₂ diferencia média noturna da média da parte do dia e mostra contagem de leituras abaixo do limite, sem estimar minutos sem amostragem. A cobertura ainda varia por tela. |
-| 080 · Widgets | Pendente | Adicionar widgets opcionais com ocultação das medições em superfícies públicas do Android. |
+| 080 · Widgets | Em código | Widgets opcionais de bateria e de último sono. O sono começa oculto, só aparece se o usuário ligar em Ajustes, some com o bloqueio do app ligado e pede para não ser oferecido na tela de bloqueio (Android 16 ou mais novo). Falta conferir na One UI. |
 | 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
 | 082 · Histórico de permissões | Pendente | Registrar mudanças observadas nas permissões e expor atalhos de revisão. |
 | 083 · Retenção ajustável | Pendente | Adicionar prazos por classe, com preservação de exportações pendentes e de dados derivados necessários. |

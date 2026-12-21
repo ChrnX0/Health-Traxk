@@ -525,4 +525,17 @@
     <string name="traxk_strength_rest">Descanso: %1$s</string>
     <string name="traxk_strength_rest_over">Pronto: %1$s de descanso</string>
     <string name="traxk_strength_heart_note">Os batimentos são a leitura da pulseira perto de cada série, depois de sincronizar. Série sem leitura aparece assim.</string>
+    <string name="traxk_widget_battery">Bateria da pulseira</string>
+    <string name="traxk_widget_battery_about">O último nível de bateria lido da pulseira</string>
+    <string name="traxk_widget_sleep">Último sono</string>
+    <string name="traxk_widget_sleep_about">O sono da última noite. Os valores ficam ocultos até você ligar em Ajustes.</string>
+    <string name="traxk_widget_none">Sem leitura</string>
+    <string name="traxk_widget_percent">%1$d%%</string>
+    <string name="traxk_widget_charging">Carregando</string>
+    <string name="traxk_widget_read_at">Lida em %1$s</string>
+    <string name="traxk_widget_woke">Acordou em %1$s</string>
+    <string name="traxk_widget_hidden">Oculto</string>
+    <string name="traxk_widget_hidden_sub">Abra o app para ver</string>
+    <string name="traxk_widget_setting">Mostrar o sono no widget</string>
+    <string name="traxk_widget_setting_sub">Quem vê sua tela inicial consegue ler. Continua oculto com o bloqueio do app ligado.</string>
 </resources>
