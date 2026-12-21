@@ -63,8 +63,10 @@ import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.RouteExport
+import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -164,7 +166,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                         onExpand = { openKey = w.start },
                         onCollapse = { openKey = NONE },
                         onOpen = { n.push(Route.Workout(w.start)) },
-                        onShare = { start, format -> guardExport { health.shareRoute(start, format) } },
+                        onShare = { start, format, trim, zones -> guardExport { health.shareRoute(start, format, trim, zones) } },
                     )
                 }
             }
@@ -333,7 +335,7 @@ private fun WorkoutCard(
     onExpand: () -> Unit,
     onCollapse: () -> Unit,
     onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format) -> Unit,
+    onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
 ) {
     val c = Omb.colors
     val still = LocalReduceMotion.current
@@ -393,13 +395,28 @@ private fun ExpandedCard(
     vm: WorkoutsViewModel,
     onCollapse: () -> Unit,
     onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format) -> Unit,
+    onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
 ) {
     val c = Omb.colors
     val fg = c.onSunContainer
     val wash = c.surface.copy(alpha = if (c.isDark) 0.4f else 0.6f)
     val sport = Sports.of(w)
     val extras by produceState<WorkoutExtras?>(null, w) { value = vm.extras(w) }
+    var previewing by remember(w.start) { mutableStateOf<RouteExport.Format?>(null) }
+    previewing?.let { format ->
+        // The trim and zones chosen before hold here too; the details page is where they change.
+        val context = LocalContext.current
+        val privacy = remember(format) { RoutePrivacyStore.load(context) }
+        val zones = privacy.zones.map { RoutePrivacy.Zone(it.lat, it.lon, it.radiusMeters) }
+        ExportPreviewSheet(
+            w,
+            RouteExport.applyPrivacy(extras?.route.orEmpty(), privacy.defaultTrimMeters, zones),
+            extras?.samples.orEmpty(),
+            format,
+            onShare = { onShare(w.start, format, privacy.defaultTrimMeters, zones) },
+            onDismiss = { previewing = null },
+        )
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -495,7 +512,7 @@ private fun ExpandedCard(
                         color = fg,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ShareButtons(w.start, hasRoute = true, color = fg, onShare = onShare)
+                        ShareButtons(w.start, hasRoute = true, color = fg, onShare = { _, format -> previewing = format })
                     }
                 }
             }
@@ -511,7 +528,7 @@ private fun ExpandedCard(
                 Box(Modifier.weight(1f)) {
                     if (extras != null) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ShareButtons(w.start, hasRoute = false, color = fg, onShare = onShare)
+                            ShareButtons(w.start, hasRoute = false, color = fg, onShare = { _, format -> previewing = format })
                         }
                     }
                 }

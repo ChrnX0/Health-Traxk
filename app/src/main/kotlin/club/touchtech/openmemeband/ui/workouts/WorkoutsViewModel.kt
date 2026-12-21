@@ -12,11 +12,14 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
+import club.touchtech.openmemeband.protocol.activity.RouteMatch
+import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -33,7 +36,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One kilometre (or the last, shorter stretch) of a route. */
-data class Split(val km: Double, val seconds: Int) {
+data class Split(
+    val km: Double,
+    val seconds: Int,
+    /** Averages of the readings between the split's own start and end; null when less than half of it has them. */
+    val avgHr: Int? = null,
+    val cadence: Int? = null,
+    /** Metres climbed; null unless every point has a height. */
+    val ascentM: Int? = null,
+) {
     val paceS: Int get() = (seconds / km).toInt()
     val full: Boolean get() = km >= 0.999
 }
@@ -47,6 +58,8 @@ data class WorkoutExtras(
     val zones: HeartZones?,
     val splits: List<Split>,
     val savedToHealthConnect: Boolean,
+    /** The workout's own readings, which are what a shared file holds. */
+    val samples: List<HealthStore.Sample> = emptyList(),
 )
 
 /**
@@ -82,9 +95,23 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
                 own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
             ),
-            splits = if (Sports.of(w).distance) splits(route) else emptyList(),
+            splits = if (Sports.of(w).distance) splits(route, hr, samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
+            samples = samples,
         )
+    }
+
+    /** Other workouts of the same sport that went the same way, newest first (idea 058). */
+    suspend fun sameRoute(w: HealthStore.Workout, route: List<HealthStore.Point>): List<HealthStore.Workout> = withContext(Dispatchers.IO) {
+        val mine = route.map { RouteMatch.Point(it.lat, it.lon) }
+        val distance = w.distanceM?.takeIf { it > 0 }
+        if (mine.size < 2 || distance == null) return@withContext emptyList()
+        health.store.workouts(MAX_HISTORY).asSequence()
+            .filter { it.start != w.start && it.sport == w.sport && Sports.hasRoute(it) }
+            .filter { other -> other.distanceM?.let { abs(it - distance) <= distance * 0.15 } == true }
+            .take(MAX_ROUTES)
+            .filter { other -> RouteMatch.same(mine, health.store.route(other.start).map { RouteMatch.Point(it.lat, it.lon) }) }
+            .toList()
     }
 
     // --- suggested workouts (idea 055) ---
@@ -172,8 +199,28 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         private const val SUGGEST_DAYS = 14L
         private const val SETTLED_S = 15 * 60L
 
-        fun splits(route: List<HealthStore.Point>): List<Split> {
+        private const val MAX_HISTORY = 500
+        private const val MAX_ROUTES = 40
+
+        /** How long one reading stands for: the band's workout samples, or the all-day ones a minute apart. */
+        private const val SAMPLE_HOLD_S = 30
+        private const val MINUTE_HOLD_S = 90
+
+        fun splits(
+            route: List<HealthStore.Point>,
+            heartRate: List<Pair<Long, Int>> = emptyList(),
+            samples: List<HealthStore.Sample> = emptyList(),
+            heartHoldS: Int = SAMPLE_HOLD_S,
+        ): List<Split> {
             if (route.size < 2) return emptyList()
+            val cadence = samples.mapNotNull { s -> s.cadence?.takeIf { it > 0 }?.let { s.time to it } }
+            fun split(km: Double, from: Double, to: Double) = Split(
+                km = km,
+                seconds = (to - from).toInt(),
+                avgHr = SplitReadings.average(heartRate, from, to, heartHoldS)?.value,
+                cadence = SplitReadings.average(cadence, from, to, SAMPLE_HOLD_S)?.value,
+                ascentM = SplitReadings.ascent(route.filter { it.time >= from && it.time <= to }.map { it.alt }),
+            )
             val out = mutableListOf<Split>()
             var total = 0.0
             var splitStartT = route.first().time.toDouble()
@@ -186,7 +233,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 while (total + d >= nextMark) {
                     val f = (nextMark - total) / d
                     val t = a.time + f * (b.time - a.time)
-                    out += Split(1.0, (t - splitStartT).toInt())
+                    out += split(1.0, splitStartT, t)
                     splitStartT = t
                     nextMark += 1000.0
                 }
@@ -195,7 +242,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             if (out.isEmpty()) return emptyList()
             val rest = total - (nextMark - 1000.0)
             val restT = route.last().time - splitStartT
-            if (rest >= 50 && restT > 0) out += Split(rest / 1000.0, restT.toInt())
+            if (rest >= 50 && restT > 0) out += split(rest / 1000.0, splitStartT, route.last().time.toDouble())
             return out
         }
 

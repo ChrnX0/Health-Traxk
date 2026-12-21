@@ -46,6 +46,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Roadmap, bloco 15 | #35 | 012, 091, 092, 093 | Perfis de sensores com volta aos valores anteriores (`sensor_profile.json`), saúde da pulseira com consumo medido (`battery_log.json`) e mapa de respostas por firmware (`firmware_answers.json`) |
 | Roadmap, bloco 16 | #36 | 010, 017, 067, 071, 102 | Importação de GPX, TCX e FIT com prévia, comparação de duas fontes da Conexão Saúde, opção de não repetir treinos e importação do histórico de ciclo |
 | Roadmap, bloco 17 | #37 | 051, 070, 086 | Mudança direta entre celulares e chaves temporárias de leitura para outros apps |
+| Roadmap, bloco 18 | #38 | 026, 036, 038, 040, 045, 049, 057, 058, 061, 062, 084, 107 | Prévia de exportação, mesmo percurso, parciais alinhadas, retirada do pulso, evidência por dia, categorias da IA e relatório com treinos e leituras. O compartilhamento pela lista de treinos passa a respeitar corte e zonas privadas. |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -90,7 +91,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 
 ## 4. Próximo bloco, quando autorizado
 
-As fases 8, 9 e 10 estão na `main`. A fase 10 (#17) entregou a comparação opcional de provedores (053) e o bloqueio com credencial ou biometria (085). Os treinos sugeridos (055) e as zonas por esporte (056) entraram no #28. O calendário de treino e o registro de força (059/060/063) entraram no #29. Os widgets (080) entraram no #30. Depois vêm os demais itens pendentes e parciais do roteiro. A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
+As fases 8, 9 e 10 estão na `main`. A fase 10 (#17) entregou a comparação opcional de provedores (053) e o bloqueio com credencial ou biometria (085). Os treinos sugeridos (055) e as zonas por esporte (056) entraram no #28. O calendário de treino e o registro de força (059/060/063) entraram no #29. Os widgets (080) entraram no #30. Os demais itens pendentes e parciais do roteiro entraram nos PRs #31 a #38. Continuam parciais 010, 038 e 045, com o motivo em [execução do brainstorm](execucao-brainstorm.md), e o que depende de serviço externo está marcado como Externo. O próximo passo é o teste no aparelho (seção 5); a ROM fica por último. A personalização da tela Hoje (073) já entrou no #15. Use o [roadmap](brainstorm.md) e as pendências abaixo para separar implementação de validação real.
 
 Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions, além das atualizações de dependências dos miniapps que o Dependabot não conseguiu aplicar. Atualize os lockfiles com testes de geração de ambos os RPKs.
 
@@ -128,4 +129,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Bloco 15: aplicar cada perfil de sensores, conferir os valores na pulseira e em Ajustes, voltar aos ajustes anteriores e comparar o consumo após alguns dias em cada perfil.
   - Bloco 16: importar um arquivo exportado do Strava ou do Samsung Health e conferir data, distância e rota; importar o mesmo arquivo de novo e conferir que nada se repete; comparar passos com o Samsung Health; ligar Não repetir treinos e conferir a Conexão Saúde após um treino gravado pelos dois apps.
   - Bloco 17: com dois celulares no mesmo Wi-Fi, passar os dados com o código e confirmar a restauração; repetir com um no roteador Wi-Fi do outro. Criar uma chave de passos, ler por um app como o Tasker, cancelar a chave e conferir a recusa na lista.
+  - Bloco 18: tirar a Band do pulso por alguns minutos à noite, conectada, e ver o horário em Sono; comparar dois treinos no mesmo percurso; abrir a prévia de GPX, TCX e FIT e conferir o arquivo; gerar o relatório com todas as seções; usar o app um dia em modo avião com Bluetooth ligado; pedir a alguém que leia os avisos de privacidade.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

@@ -13,9 +13,14 @@ import kotlinx.coroutines.launch
 /**
  * Whether the band is on the body and whether it thinks the wearer is asleep. Read-only: asked
  * after login and when the Band tab opens, and updated when the band reports a change. A band that
- * doesn't answer leaves [state] null, and nothing is shown. Kept in memory only.
+ * doesn't answer leaves [state] null, and nothing is shown.
  */
-class BandStateFeed(private val connection: BandConnection, private val scope: CoroutineScope) {
+class BandStateFeed(
+    private val connection: BandConnection,
+    private val scope: CoroutineScope,
+    /** Called with every reading of whether the band is worn, and with null when the connection ends. */
+    private val onWorn: (Boolean?) -> Unit = {},
+) {
     private val _state = MutableStateFlow<DeviceState?>(null)
     val state: StateFlow<DeviceState?> = _state.asStateFlow()
 
@@ -45,12 +50,14 @@ class BandStateFeed(private val connection: BandConnection, private val scope: C
         val before = _state.value
         val now = before?.with(event.state) ?: event.state
         _state.value = now
+        now.worn?.let(onWorn)
         if (before != null && before != now) changes++
         // The battery reading owns the charging icon; ask for a new one when the charger comes or goes.
         if (before?.charging != null && before.charging != now.charging) connection.refreshBattery()
     }
 
     fun onDisconnected() {
+        if (_state.value != null) onWorn(null)
         _state.value = null
     }
 

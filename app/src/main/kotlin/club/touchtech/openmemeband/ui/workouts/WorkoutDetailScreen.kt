@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -99,6 +100,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
+    val sameRoute by produceState(emptyList<HealthStore.Workout>(), w, extras?.route) {
+        value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
+    }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
     val currentOffset = remember(w.start) { ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds }
     val tzContext = remember(w.tz, currentOffset) { TimelineZone.resolve(w.tz, currentOffset) }
@@ -153,13 +157,14 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val hr = extras?.heartRate.orEmpty()
         if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
         val splits = extras?.splits.orEmpty()
-        if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits) }
+        if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport.pace) }
         item(key = "training") { TrainingCard(w) }
+        if (sameRoute.isNotEmpty()) item(key = "same-route") { SameRouteCard(w, sameRoute) }
         comparison?.let { cmp -> item(key = "comparison") { ComparisonCard(cmp) } }
         item(key = "stats") { MoreStats(w) }
         if (extras != null) item(key = "export") {
             val guardExport = rememberSensitiveExport()
-            ExportCard(w, route = route, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+            ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
                 guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
             }
         }
@@ -358,7 +363,9 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
 }
 
 @Composable
-private fun SplitsCard(splits: List<Split>) {
+private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
+    @Composable
+    fun speed(split: Split) = if (asPace) pace(split.paceS) else stringResource(R.string.traxk_splits_kmh, oneDecimal(3600.0 / split.paceS.coerceAtLeast(1)))
     val c = Omb.colors
     val full = splits.filter { it.full }
     val fastest = full.minByOrNull { it.paceS }
@@ -366,7 +373,7 @@ private fun SplitsCard(splits: List<Split>) {
     val fastestPace = fastest?.paceS ?: slowestPace
     fun fraction(p: Int): Float = if (slowestPace == fastestPace) 1f else (0.6f + 0.4f * (slowestPace - p) / (slowestPace - fastestPace).toFloat()).coerceIn(0.3f, 1f)
     Card {
-        val note = fastest?.let { stringResource(R.string.workouts_fastest_km, splits.indexOf(it) + 1, pace(it.paceS)) }
+        val note = fastest?.let { stringResource(R.string.workouts_fastest_km, splits.indexOf(it) + 1, speed(it)) }
         CardHead(stringResource(R.string.workouts_splits), note)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             splits.forEachIndexed { i, split ->
@@ -386,15 +393,69 @@ private fun SplitsCard(splits: List<Split>) {
                         Box(Modifier.fillMaxWidth(fraction(split.paceS)).fillMaxHeight().clip(RoundedCornerShape(6.dp)).background(color))
                     }
                     Text(
-                        pace(split.paceS),
+                        speed(split),
                         style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight),
                         color = c.text,
                         textAlign = TextAlign.End,
                         modifier = Modifier.widthIn(min = 40.dp),
                     )
                 }
+                val readings = listOfNotNull(
+                    split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) },
+                    split.cadence?.let { stringResource(R.string.workouts_value_spm, it) },
+                    split.ascentM?.takeIf { it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
+                )
+                if (readings.isNotEmpty()) {
+                    Text(readings.joinToString(" · "), Modifier.padding(start = 40.dp), style = Omb.text.meta, color = c.textSecondary)
+                }
             }
         }
+        if (splits.any { it.avgHr != null || it.cadence != null }) {
+            Text(stringResource(R.string.traxk_splits_note), style = Omb.text.meta, color = c.textSecondary)
+        }
+    }
+}
+
+/** Idea 058: this workout and another one along the same route, side by side. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Workout>) {
+    val c = Omb.colors
+    var picked by remember(w.start, others) { mutableStateOf(others.first()) }
+    Card {
+        CardHead(stringResource(R.string.traxk_same_route_title), null)
+        Text(stringResource(R.string.traxk_same_route_pick), style = Omb.text.rowSub, color = c.textSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            others.take(6).forEach { other ->
+                FilterChip(selected = other.start == picked.start, onClick = { picked = other }, label = { Text(dayName(other.start)) })
+            }
+        }
+
+        @Composable
+        fun distance(x: HealthStore.Workout) = x.shownDistance()?.let { "${km(it, 2)} ${stringResource(R.string.workouts_unit_km)}" }
+
+        @Composable
+        fun bpm(value: Int?) = value?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) }
+        val rows = listOf(
+            Triple(stringResource(R.string.workouts_time), clock(w.seconds()), clock(picked.seconds())),
+            Triple(stringResource(R.string.traxk_workout_cmp_distance), distance(w), distance(picked)),
+            Triple(stringResource(R.string.workouts_avg_pace), w.shownPace()?.let { pace(it) }, picked.shownPace()?.let { pace(it) }),
+            Triple(stringResource(R.string.workouts_avg_hr), bpm(w.avgHr), bpm(picked.avgHr)),
+            Triple(stringResource(R.string.traxk_same_route_max_hr), bpm(w.maxHr), bpm(picked.maxHr)),
+            Triple(stringResource(R.string.h_load), w.load?.takeIf { it > 0 }?.let { count(it) }, picked.load?.takeIf { it > 0 }?.let { count(it) }),
+        ).filter { it.second != null && it.third != null }
+
+        @Composable
+        fun line(label: String, mine: String, theirs: String, style: TextStyle, color: Color) {
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(label, Modifier.weight(1f), style = Omb.text.meta, color = c.textSecondary)
+                Text(mine, Modifier.weight(1f), style = style, color = color, textAlign = TextAlign.End)
+                Text(theirs, Modifier.weight(1f), style = style, color = color, textAlign = TextAlign.End)
+            }
+        }
+        line("", dayName(w.start), dayName(picked.start), Omb.text.meta, c.textSecondary)
+        rows.forEach { (label, mine, theirs) -> line(label, mine.orEmpty(), theirs.orEmpty(), Omb.text.rowSub, c.text) }
+        Text(stringResource(R.string.traxk_same_route_note), style = Omb.text.meta, color = c.textSecondary)
     }
 }
 
@@ -472,6 +533,7 @@ private fun MoreStats(w: HealthStore.Workout) {
 private fun ExportCard(
     w: HealthStore.Workout,
     route: List<HealthStore.Point>,
+    samples: List<HealthStore.Sample>,
     saved: Boolean,
     onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
 ) {
@@ -483,6 +545,7 @@ private fun ExportCard(
     val config = remember(privacyVersion) { RoutePrivacyStore.load(context) }
     var trimMeters by remember(w.start, config.defaultTrimMeters) { mutableDoubleStateOf(config.defaultTrimMeters) }
     var applyZones by remember(w.start) { mutableStateOf(true) }
+    var previewing by remember(w.start) { mutableStateOf<RouteExport.Format?>(null) }
     val activeZones = if (hasRoute && applyZones) {
         config.zones.map { RoutePrivacy.Zone(it.lat, it.lon, it.radiusMeters) }
     } else {
@@ -568,9 +631,19 @@ private fun ExportCard(
                 w.start,
                 hasRoute,
                 c.primary,
-                { start, format -> onShare(start, format, trimMeters, activeZones) },
+                { _, format -> previewing = format },
                 horizontalPadding = 14.dp,
             )
         }
+    }
+    previewing?.let { format ->
+        ExportPreviewSheet(
+            w,
+            RouteExport.applyPrivacy(route, trimMeters, activeZones),
+            samples,
+            format,
+            onShare = { onShare(w.start, format, trimMeters, activeZones) },
+            onDismiss = { previewing = null },
+        )
     }
 }

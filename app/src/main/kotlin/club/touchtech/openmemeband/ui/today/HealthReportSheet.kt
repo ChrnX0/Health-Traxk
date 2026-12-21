@@ -1,10 +1,13 @@
 package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -29,17 +33,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthReportPdf
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
+import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
@@ -54,6 +67,15 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     var days by remember { mutableIntStateOf(7) }
     var includeSleep by remember { mutableStateOf(true) }
     var includeWorkouts by remember { mutableStateOf(true) }
+    var includeReadings by remember { mutableStateOf(false) }
+    var includeDiary by remember { mutableStateOf(false) }
+    var workoutFields by remember { mutableStateOf(ReportWorkoutField.entries.toSet()) }
+    var readingFields by remember { mutableStateOf(ReportReading.entries.toSet()) }
+    val readings by produceState<List<ReportDay>?>(null, days, includeReadings) {
+        value = null
+        if (includeReadings) value = withContext(Dispatchers.IO) { reportDays(health.store, days) }
+    }
+    val diary = remember(includeDiary) { if (includeDiary) SleepDiaryStore.all(context) else emptyMap() }
     var selectingNights by remember { mutableStateOf(false) }
     var excludedNights by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
     var note by remember { mutableStateOf("") }
@@ -111,9 +133,13 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 Checkbox(checked = includeWorkouts, onCheckedChange = null)
                 Text(stringResource(R.string.phase9_report_workouts))
             }
+            if (includeWorkouts) FieldChips(ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
+            SectionToggle(stringResource(R.string.traxk_report_readings), includeReadings) { includeReadings = it }
+            if (includeReadings) FieldChips(ReportReading.entries, readingFields, { it.label }) { readingFields = it }
+            SectionToggle(stringResource(R.string.traxk_report_diary), includeDiary) { includeDiary = it }
             OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) })
             Text(stringResource(R.string.phase9_report_privacy), color = Omb.colors.textSecondary)
-            TextButton(enabled = (includeSleep || includeWorkouts) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null), onClick = {
+            TextButton(enabled = (includeSleep || includeWorkouts || includeReadings || includeDiary) && (!includeReadings || readings != null) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null), onClick = {
                 val today = LocalDate.now()
                 val first = today.minusDays(days - 1L)
                 val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
@@ -157,7 +183,53 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     val summary = HealthReportPeriod.workouts(today, days, entries)
                     sections += "\n" + resources.getString(R.string.phase9_report_workouts)
                     sections += resources.getString(R.string.phase9_report_workout_summary, summary.workouts, summary.totalMinutes, summary.withDuration)
+                    workouts.orEmpty().map { it to it.localDate() }.filter { (_, date) -> date in first..today }.sortedBy { it.first.start }.forEach { (workout, date) ->
+                        val parts = listOfNotNull(
+                            resources.getString(Sports.of(workout).nameRes),
+                            workout.durationS?.let { resources.getString(R.string.traxk_report_minutes, it / 60) },
+                            workout.distanceM?.takeIf { it > 0 && ReportWorkoutField.DISTANCE in workoutFields }
+                                ?.let { resources.getString(R.string.traxk_report_km, String.format(locale, "%.2f", it / 1000.0)) },
+                            workout.avgHr?.takeIf { it > 0 && ReportWorkoutField.HEART_RATE in workoutFields }
+                                ?.let { resources.getString(R.string.traxk_report_avg_hr, it) },
+                            workout.maxHr?.takeIf { it > 0 && ReportWorkoutField.HEART_RATE in workoutFields }
+                                ?.let { resources.getString(R.string.traxk_report_max_hr, it) },
+                            workout.kcal?.takeIf { it > 0 && ReportWorkoutField.CALORIES in workoutFields }
+                                ?.let { resources.getString(R.string.today_kcal, it.toString()) },
+                        )
+                        sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString(" · "))
+                    }
                     sections += resources.getString(R.string.phase9_report_workout_limit)
+                }
+                if (includeReadings) {
+                    val rows = readings.orEmpty()
+                    val fields = ReportReading.entries.filter { it in readingFields }
+                    sections += "\n" + resources.getString(R.string.traxk_report_readings)
+                    fields.forEach { field ->
+                        val values = rows.mapNotNull { it.values[field] }
+                        val name = resources.getString(field.label)
+                        sections += if (values.isEmpty()) {
+                            resources.getString(R.string.traxk_report_reading_none, name)
+                        } else {
+                            resources.getString(R.string.traxk_report_reading_average, name, values.average().roundToInt(), values.min(), values.max(), values.size, days)
+                        }
+                    }
+                    rows.forEach { row ->
+                        val parts = fields.mapNotNull { field -> row.values[field]?.let { "${resources.getString(field.label)} $it" } }
+                        val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString(" · ")
+                        sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.date), text)
+                    }
+                    sections += resources.getString(R.string.traxk_report_reading_note)
+                }
+                if (includeDiary) {
+                    sections += "\n" + resources.getString(R.string.traxk_report_diary)
+                    val entries = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= today }
+                        .mapNotNull { date -> diary[date.toEpochDay()]?.let { date to it } }.toList()
+                    if (entries.isEmpty()) sections += resources.getString(R.string.traxk_report_diary_none)
+                    entries.forEach { (date, entry) ->
+                        val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
+                        val quality = resources.getString(R.string.traxk_report_quality, entry.quality)
+                        sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOf(quality) + factors).joinToString(" · "))
+                    }
                 }
                 if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())
                 preview = sections.joinToString("\n")
@@ -180,6 +252,71 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     }
                 }) { Text(stringResource(R.string.phase9_report_share)) }
             }
+        }
+    }
+}
+
+/** What a workout's line may carry besides its date, sport and duration. */
+private enum class ReportWorkoutField(val label: Int) {
+    DISTANCE(R.string.traxk_field_distance),
+    HEART_RATE(R.string.traxk_field_hr_summary),
+    CALORIES(R.string.traxk_field_calories),
+}
+
+private enum class ReportReading(val label: Int) {
+    RESTING_HR(R.string.trends_resting_hr),
+    SPO2(R.string.trends_spo2),
+    STRESS(R.string.trends_stress),
+    STEPS(R.string.trends_steps),
+}
+
+private class ReportDay(val date: LocalDate, val values: Map<ReportReading, Int>)
+
+/** The last [days] days, oldest first, with whatever each one has. */
+private fun reportDays(store: HealthStore, days: Int): List<ReportDay> {
+    val today = LocalDate.now()
+    return (days - 1 downTo 0).map { back ->
+        val date = today.minusDays(back.toLong())
+        val (start, end) = LocalDayWindow.bounds(date, ZoneId.systemDefault())
+        val summary = store.summary(start, end)
+        val day = store.aggregate(start, end)
+        val steps = DailyTotals.resolve(day.steps, day.activeKcal, day.activeKcalFloor, summary?.toSummaryCounters()).steps
+        val values = listOf(
+            ReportReading.RESTING_HR to summary?.restingHr,
+            ReportReading.SPO2 to (summary?.avgSpo2 ?: day.avgSpo2),
+            ReportReading.STRESS to (summary?.avgStress ?: day.avgStress),
+            ReportReading.STEPS to steps,
+        )
+        ReportDay(date, values.mapNotNull { (kind, value) -> value?.takeIf { it > 0 }?.let { kind to it } }.toMap())
+    }
+}
+
+private fun HealthStore.Workout.localDate(): LocalDate {
+    val zone = if (tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(tz) else ZoneId.systemDefault()
+    return Instant.ofEpochSecond(start).atZone(zone).toLocalDate()
+}
+
+@Composable
+private fun SectionToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> FieldChips(options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option in chosen,
+                onClick = { onChange(if (option in chosen) chosen - option else chosen + option) },
+                label = { Text(stringResource(label(option))) },
+            )
         }
     }
 }

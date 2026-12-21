@@ -5,54 +5,54 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | Ideia | Estado | Evidência ou critério que ainda falta |
 | --- | --- | --- |
 | 001 · Fila de sincronização | Em código | O painel distingue arquivos processados, arquivos salvos localmente e arquivos da Band com envio pendente. A confirmação à Band depende da gravação do arquivo bruto. |
-| 002 · Retomada por arquivo | Parcial | O ponto de retomada é persistido por arquivo anterior, com limite de 15 minutos, mesma pulseira e arquivo ainda presente no banco. Arquivos atuais são novamente solicitados. Falta validar a interrupção real no Android e na Band. |
-| 003 · Reconciliação periódica | Parcial | A coleta automática observa o estado conectado e há checagem periódica e reenvio de arquivos atrasados. A tela semanal e mensal lista dias anteriores sem registro local, sem presumir a causa. Falta conferir noites esperadas com a Band e validar o ciclo físico. |
+| 002 · Retomada por arquivo | Em código | O ponto de retomada é persistido por arquivo anterior, com limite de 15 minutos, mesma pulseira e arquivo ainda presente no banco. Arquivos atuais são novamente solicitados. Falta validar a interrupção real no Android e na Band. |
+| 003 · Reconciliação periódica | Em código | A coleta automática observa o estado conectado e há checagem periódica e reenvio de arquivos atrasados. A tela semanal e mensal lista dias anteriores sem registro local, sem presumir a causa. Falta validar o ciclo físico com a Band. |
 | 004 · Diagnóstico da reconexão | Em código | O histórico distingue abertura do link, autenticação e queda após conectar. |
 | 005 · Sincronização ao despertar | Em código | O Android agenda uma tentativa adicional no horário de despertar escolhido. A coleta depende da disponibilidade da pulseira. |
 | 006 · Envio adaptado à bateria | Em código | A opção de bateria baixa limita a transferência automática aos arquivos recentes. A sincronização manual pode buscar o histórico. |
 | 007 · Perfil de autonomia | Externo | Medir ciclos de carga equivalentes por perfil de sensores na Band física. |
 | 008 · Histórico de conexão | Em código | O celular guarda a hora, a etapa e a duração de até vinte tentativas terminadas. |
-| 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. As ações de conexão respeitam a diferença de permissões entre Android 10–11 e 12+. Faltam testes de reinício e revogação no aparelho. |
+| 009 · Recuperação automatizada | Em código | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. As ações de conexão respeitam a diferença de permissões entre Android 10–11 e 12+. Falta testar reinício e revogação no aparelho. |
 | 010 · Origem por valor | Parcial | As séries principais, o sono, as medições externas e os treinos identificam a origem: pulseira, exportação do Mi Fitness, arquivo de outro app ou sugestão confirmada. Medições avulsas e VO₂ máx. importados ainda não guardam a origem, porque isso exige mudar o banco. |
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
 | 012 · Mapa por firmware | Em código | A página “O que a pulseira responde” registra, por modelo e firmware, cada recurso que respondeu ou recusou, com data, e o último registro de cada medida. Falta coletar em outras variantes. |
 | 013 · Indicadores de qualidade | Em código | Lacunas e frações de cobertura aparecem em FC, estresse e SpO₂ por hora, em passos e calorias por hora lida e nas visões de semana e mês por dia com dados. |
 | 014 · Correções reversíveis | Em código | O usuário marca um registro como sono principal, cochilo ou “não era sono”; a linha da pulseira não muda, as contas do app seguem a marca e um registro já enviado à Conexão Saúde é atualizado ou retirado. Falta conferir a retirada no aparelho. |
-| 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
+| 015 · Fuso do registro | Em código | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar em viagem. |
 | 016 · Inspeção de amostras | Em código | Séries com valor e horário no toque, lista em texto por hora, dia ou estágio, e origem das leituras nos sinais vitais. |
 | 017 · Comparação de fontes | Em código | Compara passos, frequência cardíaca ou sono de duas fontes no mesmo dia, hora a hora, e separa as horas com as duas, só com uma e sem nenhuma. As permissões de leitura são pedidas na própria tela, e nada do que é lido fica salvo. Falta validar no aparelho com outro app gravando na Conexão Saúde. |
-| 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
+| 018 · Auditoria de importação | Em código | Antes de gravar, a importação mostra registros válidos, pendentes, duplicados e incompatíveis por categoria, e só continua com confirmação. |
 | 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
 | 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
 | 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
 | 022 · Ajuste de início e fim | Em código | Início e fim ajustáveis em passos de 5 minutos, com o original preservado; o envio à Conexão Saúde usa o horário ajustado sob o mesmo identificador, e restaurar envia o original de volta. |
-| 023 · Diário rápido | Parcial | O diário registra disposição, qualidade percebida independente e etiquetas de fatores. O APK compilou; faltam conferir o fluxo e o tempo de preenchimento no aparelho. |
+| 023 · Diário rápido | Em código | O diário registra disposição, qualidade percebida independente e etiquetas de fatores. Falta conferir o tempo de preenchimento no aparelho. |
 | 024 · Regularidade semanal | Em código | Com pelo menos três noites em cada grupo, a tela compara horários típicos de início, ponto médio e despertar nas últimas duas semanas, agrupados pelo dia de despertar. Há teste sintético; falta revisão em aparelho. |
-| 025 · Rotina antes de dormir | Pendente | Adicionar lembrete optativo e medir mudança no início do sono. |
-| 026 · Interrupções | Parcial | São distintos os estados estimados acordado e fora da cama e as lacunas. Falta sinal confiável de retirada da Band. |
+| 025 · Rotina antes de dormir | Em código | Há lembrete optativo antes de dormir e comparação do horário em que o sono começou nos últimos 7 dias com os 7 anteriores. |
+| 026 · Interrupções | Em código | São distintos os despertares, a saída da cama estimada, as lacunas e a retirada do pulso informada pela Band (2/78 e 2/79). A retirada só é conhecida com a Band conectada. Falta confirmar no aparelho que ela avisa durante a noite. |
 | 027 · Comparação de períodos | Em código | A comparação alinha o período selecionado a até quatro janelas anteriores e informa quantas noites sustentam os resultados. |
 | 028 · Frequência em repouso habitual | Em código | A tela de padrões mostra referência pessoal e quantidade de dias com dados. |
 | 029 · VFC em contexto | Em código | Tendências de RMSSD e janelas noturnas são exibidas quando os intervalos de pulso permitem. A tela consulta o arquivo associado ao registro de VFC; a apresentação ainda precisa ser verificada com dados da Band. |
 | 030 · Distribuição noturna de SpO₂ | Em código | O detalhe agrupa amostras por faixa e mostra contagem e fração dos intervalos com leitura. |
 | 031 · Frequência por estágio | Em código | A mediana usa amostras dentro dos limites de cada estágio. A contagem aparece junto ao valor. |
-| 032 · Recuperação após treino | Pendente | Confirmar se há amostras suficientes depois do fim do treino e parear com a série diária. |
-| 033 · Medição em repouso guiada | Pendente | Preparar cronômetro e registro da postura com controle explícito de salvamento. |
+| 032 · Recuperação após treino | Em código | O treino mostra a queda da frequência cardíaca no primeiro e no segundo minuto quando há leituras depois do esforço. |
+| 033 · Medição em repouso guiada | Em código | Há sessão guiada com cronômetro, postura e consistência das leituras, salva só com confirmação. |
 | 034 · Alertas pessoais | Em código | Alertas locais opcionais de repouso alto, VFC baixa e noites curtas, só depois de 2, 3 ou 5 dias seguidos, uma vez por sequência e fora do horário silencioso. Os alertas da Band continuam separados. |
 | 035 · Recuperação multifatorial | Em código | O usuário escolhe quais partes entram na nota de recuperação (sono, repouso e treino); a VFC é obrigatória e os pesos são redistribuídos. |
-| 036 · PDF para consulta | Parcial | O PDF inclui sessões principais, lacunas, coberturas e médias; na exportação por período, cada arquivo de leituras é interpretado uma vez para as noites selecionadas. Falta seleção de contexto e séries para o documento. |
+| 036 · PDF para consulta | Em código | O PDF tem sono, treinos um a um, leituras diárias, diário e contexto digitado; seções, campos e noites são escolhidos e o texto exato aparece antes de compartilhar. O documento é de texto, sem gráficos. |
 | 037 · Resumo matinal local | Em código | A notificação privada reúne duração, cobertura de estágios e mediana de noites anteriores quando disponíveis; a referência exclui noites atípicas e tem teste sintético. Falta conferir a notificação no aparelho. |
-| 038 · Perguntas sobre histórico local | Pendente | Criar consultas locais limitadas com resultados reproduzíveis e citar o conjunto de dados. |
-| 039 · Experimentos de rotina | Pendente | Anotar intervenção, período e observação de referência sem inferir causalidade. |
-| 040 · Força da evidência | Parcial | O app mostra contagens e cobertura. As médias de estágios usam o mesmo conjunto de noites completas e informam quantas foram consideradas; há teste sintético. Faltam indicadores consistentes de variabilidade e fatores de confusão. |
+| 038 · Perguntas sobre histórico local | Parcial | Comparação local do sono em dias com e sem cada fator do diário, com treino e com caminhada registrada, com as noites usadas. São perguntas prontas; não há pergunta em linguagem natural respondida só no aparelho. |
+| 039 · Experimentos de rotina | Em código | Um fator por vez é comparado com as noites de referência sem ele. Noites sem diário ficam fora, porque nelas o fator é desconhecido. O app não afirma causa. |
+| 040 · Força da evidência | Em código | A comparação mostra contagens, variação das noites de cada grupo, avisa quando a diferença cabe nessa variação e lista outros fatores e fins de semana que também mudam entre os grupos. |
 | 041 · Contexto atípico | Em código | As noites marcadas como atípicas permanecem no diário e ficam fora das referências e comparações de sono. |
 | 042 · Memória revisável | Em código | Uma página reúne as referências aprendidas (sono, horário, VFC e repouso), as zonas, as correções e as dicas, e permite esquecer as escolhas de provedor. |
 | 043 · Preferências de orientação | Em código | O resumo matinal tem temas, frequência e versão curta; as respostas da IA têm quatro tons. |
 | 044 · Acompanhar conselho | Em código | A dica escolhida (digitada ou trazida da resposta da IA) recebe um dia de revisão; a pergunta aparece em Hoje e a resposta fica salva. |
-| 045 · Orientação verificável | Parcial | O app mostra as bases dos padrões e seleciona uma noite por relatório. Faltam vínculos entre cada afirmação e as amostras exatas. |
+| 045 · Orientação verificável | Parcial | Cada mudança de padrão e cada comparação de fator abre a lista de dias ou noites usados, com o valor de cada um. As respostas livres da IA não são ligadas automaticamente às amostras. |
 | 046 · Cofre de APIs | Em código | É possível guardar ou remover a chave de cada provedor no armazenamento protegido pelo Android Keystore. |
 | 047 · Provedor por tarefa | Em código | O app guarda provedor e modelo da pergunta sobre o sono e da segunda opinião, sem guardar chaves junto. |
-| 048 · Estimativa de custo | Pendente | Exibir somente estimativas apoiadas na tarifa atual do modelo e no volume efetivo. |
-| 049 · Prévia editável | Parcial | O relatório de IA permite ocultar datas e horários. Faltam seleção de categorias e remoção de outros campos. |
+| 048 · Estimativa de custo | Em código | O custo aproximado aparece antes do envio, conforme o modelo e o tamanho do texto, quando há tabela para o modelo. |
+| 049 · Prévia editável | Em código | Antes de enviar é possível ocultar datas, origem e categorias (frequência, VFC, oxigênio, nota e estágios) e editar o texto final. |
 | 050 · Codex e Antigravity | Em código | O app compartilha um Markdown com o relatório estruturado escolhido pelo usuário. |
 | 051 · Leitura com escopo temporário | Em código | Uma chave por app, com dados escolhidos, prazo, cancelamento e registro de cada leitura. O provedor só fica ligado enquanto existe chave válida. Falta ler com um app real (por exemplo, Tasker) no celular. |
 | 052 · Pesquisa geral no Perplexity | Em código | Somente a pergunta digitada segue para a pesquisa, com referências na resposta. |
@@ -60,12 +60,12 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 054 · Registro local de envios | Em código | O registro local guarda horário, provedor e modelo dos envios autorizados. Pode ser apagado pelo usuário. |
 | 055 · Treinos sugeridos | Em código | O app procura nas leituras dos últimos 14 dias trechos com ritmo de caminhada ou corrida, ou batimentos altos sem passos, e mostra o motivo. Só entra na lista depois da confirmação, com o esporte escolhido, e pode ser removido. Os limites (100 e 140 passos por minuto, 64 % da máxima) são regras práticas do app. Falta conferir com dias reais. |
 | 056 · Zonas por esporte | Em código | É possível definir as zonas por esporte ou para todos (pela máxima, pela reserva ou à mão). Cada alteração vira uma versão, e o treino continua lido com a que valia na data dele. Sem zonas próprias, seguem as da pulseira. |
-| 057 · Voltas e parciais | Parcial | Há divisões e gráficos de treino. Falta comprovar o alinhamento por modalidade e variável. |
-| 058 · Mesmo percurso | Pendente | Comparar duas rotas escolhidas, duração e esforço preservando os limites de precisão. |
+| 057 · Voltas e parciais | Em código | Cada parcial traz ritmo ou velocidade, frequência cardíaca, cadência e subida entre o próprio início e fim. Parcial com leituras em menos da metade do tempo fica sem o valor. |
+| 058 · Mesmo percurso | Em código | O detalhe do treino lista outros no mesmo percurso, em qualquer sentido, e mostra dois lado a lado. Também há a comparação com o treino anterior parecido. |
 | 059 · Carga progressiva | Em código | O calendário de treino soma minutos planejados e registrados por semana, compara com a média das quatro semanas anteriores e mostra dias sem treino ao lado das metas escolhidas pelo usuário. |
 | 060 · Calendário de treino | Em código | Sessões com dia, horário opcional, esporte, duração, distância, anotação e repetição semanal. Um treino do mesmo esporte no mesmo dia é vinculado sozinho; o usuário pode escolher outro, marcar como feito ou pulado. |
-| 061 · Privacidade da rota | Parcial | A prévia permite ocultar as coordenadas iniciais e finais ou a rota inteira. Ainda faltam zonas livres salvas pelo usuário. |
-| 062 · FIT, TCX e GPX | Parcial | Os três formatos oferecem prévia do percurso filtrado e contagem de pontos. Falta detalhar todos os campos de cada formato. |
+| 061 · Privacidade da rota | Em código | O corte das pontas e as zonas salvas pelo usuário valem ao compartilhar pelo detalhe e, desde este bloco, também pela lista de treinos. |
+| 062 · FIT, TCX e GPX | Em código | Antes de compartilhar, o app mostra o percurso já filtrado, a contagem de pontos e os campos que estarão ou não no GPX, TCX ou FIT. |
 | 063 · Registro de força | Em código | Exercícios, séries, repetições, carga e descanso, gravados a cada série. Série sem batimentos mostra "sem leitura"; carga vazia é peso do corpo, e não zero. |
 | 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
 | 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
@@ -87,28 +87,28 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
 | 082 · Histórico de permissões | Em código | O app registra as mudanças percebidas ao abrir e oferece atalhos para revogar. |
 | 083 · Retenção ajustável | Em código | Prazos separados para diagnóstico, consultas à IA, cópias exportadas e arquivos brutos de minutos, todos desligados por padrão. Nada importado, pendente de exportação ou necessário para cálculos é apagado. |
-| 084 · Uso offline | Parcial | A coleta, o histórico e referências locais funcionam no aparelho. Falta teste de ponta a ponta sem rede. |
+| 084 · Uso offline | Em código | A coleta, o histórico e as referências locais não usam a rede; um teste limita os arquivos que podem abrir conexão. Falta usar o app por um dia em modo avião com Bluetooth. |
 | 085 · Bloqueio de informações | Em código | Bloqueio opcional com `BiometricPrompt` (biometria ou credencial Android) ao abrir o app, após 30 s em segundo plano e antes de exportações, envios à IA e backup local. Falta validar biometria e credencial em aparelho. |
 | 086 · Compartilhamento com prazo | Em código | Coberto pelas chaves temporárias da ideia 051: prazo de 1 a 90 dias, limite do histórico e cancelamento imediato. |
 | 087 · Diagnóstico revisável | Em código | O relatório mostra cada parte antes do envio e permite escolher quais entram. |
 | 088 · Apagamento seletivo | Em código | Sono e treinos por período, incluindo arquivos brutos e fila da Conexão Saúde; cópias já enviadas exigem remoção no destino. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
-| 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
+| 090 · Política no fluxo | Em código | Há avisos de Drive, IA, automações, Conexão Saúde, outro celular e chaves de leitura no momento da autorização. Falta alguém ler os textos e dizer se entendeu. |
 | 091 · Recursos por variante | Em código | O mesmo registro separa modelos e versões e lista o que nunca é perguntado na M2459 com firmware 3.2.7. A comparação cresce quando outra variante se conecta. |
 | 092 · Perfis de sensores | Em código | Sono, Treino e Autonomia mostram cada mudança antes do envio e só tocam nos campos que a pulseira informou. Os valores anteriores ficam salvos e podem voltar. Falta confirmar na Band. |
 | 093 · Saúde da pulseira | Em código | A página reúne modelo, firmware, bateria, última sincronização, desconexões e consumo medido em % por dia, também por perfil. A pulseira não informa desgaste da bateria. |
-| 094 · Miniapps compatíveis | Parcial | Instalação e remoção de pacotes compatíveis existem. Falta validar tamanhos, versões e falhas nas variantes. |
+| 094 · Miniapps compatíveis | Em código | Instalação e remoção de pacotes compatíveis existem. Falta validar tamanhos, versões e falhas em outras variantes. |
 | 095 · Mostrador noturno | Externo | Depende do formato binário dos mostradores e de medir brilho, alarmes e consumo na Band. Fica junto da etapa de ROM. |
 | 096 · Formatos sintéticos | Em código | Os testes do protocolo usam amostras fictícias de sono, atividade, treino e transporte. |
 | 097 · Comparação de firmware | Externo | Registrar cobertura e consumo de versões oficiais usando a mesma variante. |
 | 098 · Firmware autorizado | Externo | Identificar revisão da placa, ambiente autorizado e recuperação demonstrada em bancada. |
 | 099 · Atualizações compatíveis | Externo | Validar instalação e recuperação autorizadas antes de oferecer gravação ao celular. |
 | 100 · Etiquetas de hábitos | Em código | O diário de sono permite escolher etiquetas de hábitos e cadastrar etiquetas próprias para as noites. |
-| 101 · Lembretes por contexto | Parcial | A tentativa de coleta ao despertar e o resumo matinal têm seleções independentes de dias. A janela que cruza a meia-noite tem teste sintético; falta validar os agendamentos e as notificações no aparelho. |
+| 101 · Lembretes por contexto | Em código | A tentativa de coleta ao despertar e o resumo matinal têm seleções independentes de dias. A janela que cruza a meia-noite tem teste sintético. Falta validar os agendamentos no aparelho. |
 | 102 · Ciclo opcional | Em código | Há rastreador local, controles compatíveis e importação autorizada de menstruações já encerradas da Conexão Saúde, sem alterar as registradas no app. Falta validar o envio na variante da Band. |
 | 103 · Diário de sintomas | Em código | Diário com intensidade, horário, duração e nota; compara medianas de sono, repouso e treino em dias com e sem o sintoma, com mínimo de 3 e 7 dias. |
 | 104 · Metas sustentáveis | Em código | Pausas por período; os dias em pausa saem do numerador e do denominador das metas em Tendências. |
 | 105 · Respiração guiada | Em código | Três ritmos, avaliação antes e depois e frequência ao vivo quando a pulseira envia. |
 | 106 · Padrões mensais | Em código | Um painel no mês e no trimestre reúne mudanças de rotina, diferença entre dias úteis e fins de semana e cobertura. |
-| 107 · Relatório para consulta ou treino | Parcial | O usuário escolhe a noite, semana ou mês para o PDF de sono. Faltam seções de treino, seleção de campos e prévia do documento. |
+| 107 · Relatório para consulta ou treino | Em código | O relatório aceita 7 ou 30 dias, com seções de sono, treinos, leituras e diário, campos à escolha e revisão antes de compartilhar. |
 | 108 · Experiência comparada | Externo | Medir as mesmas tarefas na Band e nos apps concorrentes usando o roteiro documentado. |

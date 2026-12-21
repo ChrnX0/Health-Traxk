@@ -84,6 +84,23 @@ internal object SleepReportExport {
         return payload.toString(2)
     }
 
+    /** Groups of fields the user can leave out before sending (idea 049). */
+    enum class Category(val keys: List<String>) {
+        HEART_RATE(listOf("mean_heart_rate_bpm")),
+        HRV(listOf("hrv_rmssd_ms_from_band_rr")),
+        OXYGEN(listOf("mean_spo2_percent")),
+        SCORE(listOf("score", "score_source")),
+        STAGES(listOf("reported_stage_minutes_sum", "deep_minutes", "light_minutes", "rem_minutes", "awake_minutes", "stages")),
+    }
+
+    /** Drops [categories] from the report. Run it after [withoutDates], which needs the stages. */
+    fun without(report: String, categories: Set<Category>): String {
+        if (categories.isEmpty()) return report
+        val payload = JSONObject(report)
+        categories.flatMap { it.keys }.forEach(payload::remove)
+        return payload.toString(2)
+    }
+
     suspend fun shareWorkspace(context: Context, report: String) {
         val file = withContext(Dispatchers.IO) {
             File(RouteExport.sharedDir(context), "health-traxk-sono.md").apply {

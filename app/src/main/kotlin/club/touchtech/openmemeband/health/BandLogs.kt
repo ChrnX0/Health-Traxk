@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.LastSeen
+import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
@@ -94,5 +96,48 @@ internal object FirmwareAnswersStore {
             val o = root.optJSONObject(id) ?: JSONObject().also { root.put(id, it) }
             new.forEach { (key, offered) -> o.put(key, JSONObject().put("offered", offered).put("at", now)) }
         }
+    }
+}
+
+/** When the band came off the wrist and went back on (idea 026), one list per band. */
+internal object WearLogStore {
+    private const val KEEP_S = 90 * 86_400L
+    private val file = JsonFile("wear_log.json")
+    val changes: StateFlow<Long> = file.changes
+
+    private fun list(context: Context, band: String): List<WearLog.Entry> = file.read(context).objects(band) { o ->
+        WearLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { WearLog.Entry(o.getLong("at"), it) }
+    }
+
+    /** Stretches off the wrist between two Unix times, for the band seen last. */
+    fun offWrist(context: Context, from: Long, to: Long): List<WearLog.Span> {
+        val band = context.lastSeen.value.value.bandKey ?: return emptyList()
+        return WearLog.offSpans(list(context, band), from, to)
+    }
+
+    @Synchronized
+    fun record(context: Context, band: String, event: WearLog.Event, now: Long = System.currentTimeMillis() / 1000) {
+        val log = list(context, band)
+        val entry = WearLog.next(log, event, now) ?: return
+        save(context, band, log.filter { it.at >= now - KEEP_S } + entry)
+    }
+
+    /**
+     * Called when the app starts. A log that still says on or off was cut by the app being closed at some
+     * unknown time, so what followed its last entry is unknown.
+     */
+    @Synchronized
+    fun closeOpen(context: Context) {
+        file.read(context).keys().asSequence().toList().forEach { band ->
+            val log = list(context, band)
+            val last = log.maxByOrNull { it.at } ?: return@forEach
+            WearLog.next(log, WearLog.Event.UNKNOWN, last.at + 1)?.let { save(context, band, log + it) }
+        }
+    }
+
+    private fun save(context: Context, band: String, log: List<WearLog.Entry>) = file.edit(context) { root ->
+        val array = JSONArray()
+        log.forEach { array.put(JSONObject().put("at", it.at).put("event", it.event.name)) }
+        root.put(band, array)
     }
 }
