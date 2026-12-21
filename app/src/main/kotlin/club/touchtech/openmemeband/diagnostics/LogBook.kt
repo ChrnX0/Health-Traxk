@@ -2,7 +2,9 @@ package club.touchtech.openmemeband.diagnostics
 
 import android.content.Context
 import android.util.Log
+import club.touchtech.openmemeband.protocol.data.Retention
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -55,6 +57,20 @@ object LogBook {
                     target.writeText("")
                 }
                 target.appendText(stamped)
+            }
+        }
+    }
+
+    /** Drops what was logged before [oldest] (083). */
+    fun prune(oldest: LocalDate) {
+        val dir = file?.parentFile ?: return
+        writer.execute {
+            listOf("app.1.log", "app.log").map { File(dir, it) }.filter { it.isFile }.forEach { log ->
+                runCatching {
+                    val before = log.readText()
+                    val after = Retention.pruneLog(before, oldest)
+                    if (after.length < before.length) log.writeText(after)
+                }
             }
         }
     }

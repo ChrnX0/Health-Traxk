@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import java.io.File
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -19,8 +20,47 @@ import kotlinx.coroutines.withContext
  */
 object LogExport {
 
-    suspend fun share(context: Context) {
-        val file = withContext(Dispatchers.IO) { write(context) }
+    /** The parts of a report; each can be left out before sharing (087). */
+    enum class Part { PHONE, LINK, FEATURES, MESSAGES, LOG, SYSTEM, CONNECTIONS }
+
+    /** What a report holds unless the user picks: everything but the connection history. */
+    val DEFAULT: Set<Part> = Part.entries.toSet() - Part.CONNECTIONS
+
+    /** Each part as it would be shared, to look at first. */
+    suspend fun collect(context: Context): Map<Part, String> = withContext(Dispatchers.IO) {
+        val manager = context.bandManager
+        Part.entries.associateWith { part ->
+            when (part) {
+                Part.PHONE -> "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                Part.LINK -> "Link: ${describe(manager.link.value)}"
+                Part.FEATURES -> manager.featureReport().joinToString("\n", "== Feature status ==\n")
+                Part.MESSAGES -> manager.connection.inbox.value.joinToString(
+                    "\n", "== Band messages not handled yet (newest first; text replaced by its length) ==\n",
+                ) { "${it.time}  ${it.type}/${it.subtype}\n${it.redactedDump.prependIndent("    ")}" }
+                Part.LOG -> "== Log ==\n" + LogBook.fileContents()
+                Part.SYSTEM -> "== logcat warnings and errors (this process) ==\n" + ownLogcat()
+                Part.CONNECTIONS -> ConnectionHistoryStore.list(context).joinToString("\n", "== Connection history (newest first) ==\n") {
+                    "${Instant.ofEpochMilli(it.timestampMillis)}  ${if (it.connected) "connected" else "disconnected"}  ${it.note}"
+                }
+            }
+        }
+    }
+
+    /** The usual report, without looking at it first. */
+    suspend fun share(context: Context) = share(context, collect(context).filterKeys { it in DEFAULT }.values.toList())
+
+    /** Shares exactly the text of [parts], in order, under the app version and the time. */
+    suspend fun share(context: Context, parts: List<String>) {
+        val file = withContext(Dispatchers.IO) {
+            val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).format(LocalDateTime.now())
+            val dir = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            File(dir, "openmemeband-log-$stamp.txt").apply {
+                writeText(
+                    "OpenMemeBand ${info.versionName} (${info.longVersionCode})\nExported: $stamp\n\n" + parts.joinToString("\n\n") + "\n",
+                )
+            }
+        }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
@@ -28,38 +68,6 @@ object LogExport {
             .putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-
-    private suspend fun write(context: Context): File {
-        val manager = context.bandManager
-        val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).format(LocalDateTime.now())
-        val dir = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-        val file = File(dir, "openmemeband-log-$stamp.txt")
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        val features = manager.featureReport()
-        val text = buildString {
-            appendLine("OpenMemeBand ${info.versionName} (${info.longVersionCode})")
-            appendLine("Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            appendLine("Exported: $stamp")
-            appendLine("Link: ${describe(manager.link.value)}")
-            appendLine()
-            appendLine("== Feature status ==")
-            features.forEach { appendLine(it) }
-            appendLine()
-            appendLine("== Band messages not handled yet (newest first; text replaced by its length) ==")
-            manager.connection.inbox.value.forEach {
-                appendLine("${it.time}  ${it.type}/${it.subtype}")
-                appendLine(it.redactedDump.prependIndent("    "))
-            }
-            appendLine()
-            appendLine("== Log ==")
-            append(LogBook.fileContents())
-            appendLine()
-            appendLine("== logcat warnings and errors (this process) ==")
-            append(ownLogcat())
-        }
-        file.writeText(text)
-        return file
     }
 
     private fun describe(state: LinkState): String = when (state) {

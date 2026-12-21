@@ -32,6 +32,10 @@ enum class SettingsPage {
     SYNCED_DATA,
     IMPORT_MI_FITNESS,
     INSPECTOR,
+    PERMISSION_HISTORY,
+    RETENTION,
+    DIAGNOSTICS,
+    GUIDANCE,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

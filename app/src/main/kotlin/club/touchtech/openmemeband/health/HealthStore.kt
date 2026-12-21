@@ -1332,6 +1332,23 @@ class HealthStore internal constructor(context: Context) : SQLiteOpenHelper(cont
         return deleted
     }
 
+    /**
+     * The band's minute files from before [beforeSeconds] whose readings are all in the tables and already
+     * exported. Sleep, workout, spot-reading and summary files are never among them: heart-rate variability, zones and
+     * training figures are still worked out from those.
+     */
+    private fun spentRawFiles(beforeSeconds: Long) =
+        "type = 0 AND subtype = 0 AND detail = 0 AND parsed = 1 AND ts < $beforeSeconds " +
+            "AND key NOT IN (SELECT file_key FROM health_export_pending)"
+
+    fun countSpentRawFiles(beforeSeconds: Long): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM raw_files WHERE ${spentRawFiles(beforeSeconds)}", null)
+            .use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+    /** Drops those files (083); the minutes read from them stay, also when the rest is read again. */
+    fun deleteSpentRawFiles(beforeSeconds: Long): Int =
+        writableDatabase.delete("raw_files", spentRawFiles(beforeSeconds), null)
+
     // --- rebuilding ---
 
     /**

@@ -10,12 +10,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
-import club.touchtech.openmemeband.protocol.activity.SleepDays
-import club.touchtech.openmemeband.protocol.activity.SleepTiming
-import java.time.ZoneId
 
 /**
  * Optional local morning summary notification posted once per main night when enabled by the user.
@@ -39,36 +36,27 @@ internal object MorningNotification {
     fun maybeNotifyLatestNight(context: Context, store: HealthStore) {
         if (!isEnabled(context)) return
         val now = System.currentTimeMillis() / 1000L
-        val sleeps = store.sleeps(now - 16 * 86_400L, now + 86_400L)
-        val entries = sleeps.map { session ->
-            SleepDays.Entry(session, session.start, session.end, session.recordedSleepMinutes ?: 0, session.nap)
-        }
-        val nights = SleepDays.group(entries, ZoneId.systemDefault()).filter { !it.main.nap }
-        val latest = nights.maxByOrNull { it.main.start } ?: return
-        if (now - latest.main.end > 86_400L) return
-        if (prefs(context).getLong(KEY_LAST_NIGHT, 0L) == latest.main.start) return
-
-        val start = latest.date.minusDays(14)
-        val previous = nights.filter { !it.date.isBefore(start) && it.date.isBefore(latest.date) }.map { it.main }
-        val baseline = SleepBaseline.from(previous.map { it.recordedSleepMinutes })
-        val timing = SleepTiming.from(previous.map { SleepTiming.localMinute(it.start, it.tz) })
-        val stages = store.stages(latest.main.start).map { SleepConfidence.Span(it.start, it.end) }
-        val confidence = SleepConfidence.evaluate(latest.main.start, latest.main.end, stages)
+        val latest = SleepReferences.latest(store, now) ?: return
+        val night = latest.night
+        if (now - night.end > 86_400L) return
+        if (prefs(context).getLong(KEY_LAST_NIGHT, 0L) == night.start) return
+        val stages = store.stages(night.start).map { SleepConfidence.Span(it.start, it.end) }
+        val confidence = SleepConfidence.evaluate(night.start, night.end, stages)
         val observations = MorningSummary.build(
-            recordedSleepMinutes = latest.main.recordedSleepMinutes,
-            sleepBaseline = baseline,
-            sleepStartEpochSeconds = latest.main.start,
-            tzOffsetSeconds = latest.main.tz,
-            timing = timing,
+            recordedSleepMinutes = night.recordedSleepMinutes,
+            sleepBaseline = latest.baseline,
+            sleepStartEpochSeconds = night.start,
+            tzOffsetSeconds = night.tz,
+            timing = latest.timing,
             confidence = confidence,
-        )
+        ).let { Guidance.morning(it, GuidancePrefs.morning(context), latest.date.dayOfWeek) } ?: return
         val body = if (observations.isNotEmpty()) {
             observations.joinToString(" · ") { formatObservation(context, it) }
         } else {
-            val minutes = latest.main.recordedSleepMinutes ?: return
+            val minutes = night.recordedSleepMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
         }
-        postIfNew(context, latest.main.start, body)
+        postIfNew(context, night.start, body)
     }
 
     private fun formatHm(context: Context, minutes: Int): String =

@@ -2,14 +2,17 @@ package club.touchtech.openmemeband
 
 import android.app.Application
 import club.touchtech.openmemeband.backup.AppBackup
+import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.data.LastSeenStore
+import club.touchtech.openmemeband.data.RetentionPrefs
 import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.HomeWidgets
+import kotlin.concurrent.thread
 
 class OpenMemeBandApp : Application() {
     val manager: BandManager by lazy { BandManager(this) }
@@ -23,12 +26,14 @@ class OpenMemeBandApp : Application() {
         LogBook.init(this)
         // Before anything opens the database or reads settings.
         AppBackup.applyPending(this)
+        PreferencesTransfer.applyPending(this)
         features.start()
         lastSeen
         starNudge
         HomeWidgets.start(this)
         CompanionLink.observeAll(this)
         manager.resumeIfEnabled()
+        thread(name = "retention", isDaemon = true) { RetentionPrefs.apply(this) }
     }
 }
 

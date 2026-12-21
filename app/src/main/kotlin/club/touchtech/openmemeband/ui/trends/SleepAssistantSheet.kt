@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantVault
+import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
@@ -61,11 +62,11 @@ import kotlinx.coroutines.launch
 
 /** Key, model and save choice for one provider; a fresh one per provider, loaded from the vault. */
 @Stable
-private class ProviderCredentials(context: Context, val provider: SleepAssistantProvider) {
+private class ProviderCredentials(context: Context, val provider: SleepAssistantProvider, task: GuidancePrefs.Task) {
     val keyState = TextFieldState(AssistantVault.load(context, provider).orEmpty())
     var hasSavedKey by mutableStateOf(AssistantVault.hasKey(context, provider))
     var saveKey by mutableStateOf(false)
-    var model by mutableStateOf(provider.defaultModel)
+    var model by mutableStateOf(GuidancePrefs.choice(context, task)?.takeIf { it.provider == provider }?.model ?: provider.defaultModel)
 
     val cleanKey: String get() = keyState.text.toString().trim()
     val cleanModel: String get() = model.trim()
@@ -77,9 +78,9 @@ private class ProviderCredentials(context: Context, val provider: SleepAssistant
 }
 
 @Composable
-private fun rememberCredentials(provider: SleepAssistantProvider): ProviderCredentials {
+private fun rememberCredentials(provider: SleepAssistantProvider, task: GuidancePrefs.Task): ProviderCredentials {
     val context = LocalContext.current
-    return remember(provider) { ProviderCredentials(context, provider) }
+    return remember(provider) { ProviderCredentials(context, provider, task) }
 }
 
 /** One provider's answer to a comparison, or the reason it failed. */
@@ -96,13 +97,13 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     val scope = rememberCoroutineScope()
     val guardExport = rememberSensitiveExport()
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
-    var provider by remember { mutableStateOf(SleepAssistantProvider.CLAUDE) }
-    val primary = rememberCredentials(provider)
+    var provider by remember { mutableStateOf(GuidancePrefs.choice(context, GuidancePrefs.Task.SLEEP)?.provider ?: SleepAssistantProvider.CLAUDE) }
+    val primary = rememberCredentials(provider, GuidancePrefs.Task.SLEEP)
     var showLog by remember { mutableStateOf(false) }
     var logEntries by remember { mutableStateOf(AssistantHistoryStore.list(context)) }
     val defaultQuestion = stringResource(R.string.traxk_ai_default_question)
     val generalQuestion = stringResource(R.string.traxk_ai_general_question)
-    var question by remember { mutableStateOf(defaultQuestion) }
+    var question by remember { mutableStateOf(if (provider.usesSleepReport) defaultQuestion else generalQuestion) }
     var expanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf<String?>(null) }
@@ -111,8 +112,11 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     var stripSourceMeta by remember { mutableStateOf(false) }
     // Comparison (053): off by default; only between providers that receive the same sleep data.
     var compare by remember { mutableStateOf(false) }
-    var secondProvider by remember { mutableStateOf(SleepAssistantProvider.GEMINI) }
-    val second = rememberCredentials(secondProvider)
+    var secondProvider by remember {
+        val saved = GuidancePrefs.choice(context, GuidancePrefs.Task.SECOND_OPINION)?.provider ?: SleepAssistantProvider.GEMINI
+        mutableStateOf(saved.takeIf { it.usesSleepReport && it != provider } ?: SleepAssistantProvider.entries.first { it.usesSleepReport && it != provider })
+    }
+    val second = rememberCredentials(secondProvider, GuidancePrefs.Task.SECOND_OPINION)
     var consentFirst by remember(provider) { mutableStateOf(false) }
     var consentSecond by remember(secondProvider) { mutableStateOf(false) }
     var comparison by remember { mutableStateOf<ComparisonOutcome?>(null) }
@@ -127,6 +131,8 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     val canCompare = provider.usesSleepReport && baseData != null
     val comparing = compare && canCompare
 
+    val tone = remember { GuidancePrefs.tone(context) }
+
     fun recordAndRefresh(target: SleepAssistantProvider, model: String, asComparison: Boolean) {
         AssistantHistoryStore.record(context, target, model, includeDates, asComparison)
         logEntries = AssistantHistoryStore.list(context)
@@ -134,7 +140,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
 
     // Same question, same payload string, two providers at once; each failure stays with its provider.
     suspend fun ask(target: ProviderCredentials, payload: String, text: String): ProviderOutcome = try {
-        ProviderOutcome(target.provider, target.cleanModel, SleepAssistant.ask(target.provider, target.cleanKey, target.cleanModel, text, payload), null)
+        ProviderOutcome(target.provider, target.cleanModel, SleepAssistant.ask(target.provider, target.cleanKey, target.cleanModel, text, payload, tone), null)
     } catch (failure: CancellationException) {
         throw failure
     } catch (failure: SleepAssistantHttpError) {
@@ -215,12 +221,15 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 val send: (() -> Unit) -> Unit = if (payload != null) guardExport else { action -> action() }
                 send {
                     primary.persistIfRequested(context)
+                    // The next question of this kind starts from the same choice (047).
+                    GuidancePrefs.setChoice(context, GuidancePrefs.Task.SLEEP, GuidancePrefs.Choice(provider, primary.cleanModel))
                     busy = true
                     error = null
                     reply = null
                     comparison = null
                     if (comparing && payload != null) {
                         second.persistIfRequested(context)
+                        GuidancePrefs.setChoice(context, GuidancePrefs.Task.SECOND_OPINION, GuidancePrefs.Choice(secondProvider, second.cleanModel))
                         val sentReference = AssistantAnswerComparison.fingerprint(text, payload)
                         scope.launch {
                             try {
@@ -239,7 +248,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                         scope.launch {
                             try {
                                 recordAndRefresh(primary.provider, primary.cleanModel, asComparison = false)
-                                reply = SleepAssistant.ask(primary.provider, primary.cleanKey, primary.cleanModel, text, payload)
+                                reply = SleepAssistant.ask(primary.provider, primary.cleanKey, primary.cleanModel, text, payload, tone)
                             } catch (failure: CancellationException) {
                                 throw failure
                             } catch (failure: SleepAssistantHttpError) {

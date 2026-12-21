@@ -42,7 +42,17 @@ internal object ConnectionHistoryStore {
     @Synchronized
     fun record(context: Context, connected: Boolean, note: String = "") {
         val entry = Event(System.currentTimeMillis(), connected, note.take(120))
-        val updated = (listOf(entry) + list(context)).take(MAX_EVENTS)
+        write(context, (listOf(entry) + list(context)).take(MAX_EVENTS))
+    }
+
+    @Synchronized
+    fun prune(context: Context, oldest: Long) {
+        val all = list(context)
+        val kept = all.filter { it.timestampMillis >= oldest }
+        if (kept.size < all.size) write(context, kept)
+    }
+
+    private fun write(context: Context, updated: List<Event>) {
         val arr = JSONArray()
         updated.forEach { ev ->
             arr.put(

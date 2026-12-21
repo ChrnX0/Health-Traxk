@@ -1,0 +1,505 @@
+package club.touchtech.openmemeband.ui.settings
+
+import android.content.Context
+import android.content.Intent
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.backup.PreferencesTransfer
+import club.touchtech.openmemeband.data.PermissionHistory
+import club.touchtech.openmemeband.data.RetentionPrefs
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.diagnostics.LogExport
+import club.touchtech.openmemeband.health.AssistantVault
+import club.touchtech.openmemeband.health.GuidancePrefs
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.ReadinessCalc
+import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.health.SleepAssistantProvider
+import club.touchtech.openmemeband.health.SleepReferences
+import club.touchtech.openmemeband.health.SportZonesStore
+import club.touchtech.openmemeband.protocol.activity.Guidance
+import club.touchtech.openmemeband.protocol.data.PermissionLog
+import club.touchtech.openmemeband.protocol.data.PermissionLog.Access
+import club.touchtech.openmemeband.protocol.data.PermissionLog.Level
+import club.touchtech.openmemeband.protocol.data.Retention
+import club.touchtech.openmemeband.protocol.features.DayTime
+import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+// ------------------------------------------------------------------ Permission history (082)
+
+/** What the app may reach now, a shortcut to take each back, and the changes it noticed. */
+@Composable
+internal fun PermissionHistoryPage() {
+    val navigator = nav
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tick = rememberSettingsResumeTick()
+    val changes by PermissionHistory.changes.collectAsStateWithLifecycle()
+    var refresh by remember { mutableStateOf(0) }
+    val now by produceState<Map<Access, Level>>(emptyMap(), tick, refresh) {
+        value = withContext(Dispatchers.IO) { PermissionHistory.current(context) }
+    }
+    LaunchedEffect(tick) { PermissionHistory.observe(context) }
+    val log by produceState<List<PermissionLog.Entry>>(emptyList(), changes) {
+        value = withContext(Dispatchers.IO) { PermissionHistory.list(context) }
+    }
+    var removingKeys by remember { mutableStateOf(false) }
+
+    PushedScreen(stringResource(R.string.traxk_perm_title), onBack = { navigator.back() }) {
+        settingsSection(R.string.traxk_perm_now) {
+            Access.entries.forEach { access ->
+                row {
+                    val level = now[access]
+                    SettingsNavRow(
+                        accessLabel(access),
+                        level?.let { levelLabel(it) } ?: stringResource(R.string.traxk_perm_unknown),
+                        icon = accessIcon(access),
+                        enabled = access != Access.EXTERNAL_AI || level == Level.ON,
+                    ) {
+                        when (access) {
+                            Access.HEALTH_CONNECT -> context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+                            Access.EXTERNAL_AI -> removingKeys = true
+                            else -> context.openAppDetails()
+                        }
+                    }
+                }
+            }
+        }
+        item { Footnote(stringResource(R.string.traxk_perm_note)) }
+        if (log.isNotEmpty()) {
+            settingsSection(R.string.traxk_perm_changes) {
+                log.take(60).forEach { entry ->
+                    row {
+                        val level = levelLabel(entry.level)
+                        ListRow(
+                            title = accessLabel(entry.access),
+                            subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level} · ${dateTime(context, entry.at)}",
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (removingKeys) {
+        ConfirmSheet(
+            title = stringResource(R.string.traxk_perm_ai_remove),
+            body = stringResource(R.string.traxk_perm_ai_remove_body),
+            action = stringResource(R.string.traxk_perm_ai_remove),
+            onDismiss = { removingKeys = false },
+        ) {
+            SleepAssistantProvider.entries.forEach { AssistantVault.remove(context, it) }
+            refresh++
+            scope.launch { PermissionHistory.observe(context) }
+        }
+    }
+}
+
+@Composable
+private fun accessLabel(access: Access) = stringResource(
+    when (access) {
+        Access.BLUETOOTH -> R.string.traxk_perm_bluetooth
+        Access.LOCATION -> R.string.traxk_perm_location
+        Access.NOTIFICATIONS -> R.string.traxk_perm_notifications
+        Access.HEALTH_CONNECT -> R.string.h_hc_title
+        Access.EXTERNAL_AI -> R.string.traxk_perm_ai
+    },
+)
+
+private fun accessIcon(access: Access) = when (access) {
+    Access.BLUETOOTH -> R.drawable.ic_bluetooth
+    Access.LOCATION -> R.drawable.ic_gps_fixed
+    Access.NOTIFICATIONS -> R.drawable.ic_notifications
+    Access.HEALTH_CONNECT -> R.drawable.ic_sync
+    Access.EXTERNAL_AI -> R.drawable.ic_public
+}
+
+@Composable
+private fun levelLabel(level: Level) = stringResource(
+    when (level) {
+        Level.OFF -> R.string.traxk_perm_off
+        Level.PARTIAL -> R.string.traxk_perm_partial
+        Level.ON -> R.string.traxk_perm_on
+    },
+)
+
+private fun dateTime(context: Context, millis: Long): String =
+    DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+
+/** Asks before something that can't be taken back. */
+@Composable
+private fun ConfirmSheet(title: String, body: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    OmbSheet(onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = Omb.text.sheetTitle, color = Omb.colors.text)
+            BodyNote(body)
+            PillButton(action, { onDismiss(); onConfirm() }, Modifier.fillMaxWidth(), large = true)
+            PillButton(stringResource(R.string.cancel), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Retention (083)
+
+@Composable
+internal fun RetentionPage() {
+    val navigator = nav
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var days by remember { mutableStateOf(Retention.Kind.entries.associateWith { RetentionPrefs.days(context, it) }) }
+    var asking by remember { mutableStateOf<Pair<Retention.Kind, Int>?>(null) }
+    fun set(kind: Retention.Kind, value: Int) {
+        RetentionPrefs.setDays(context, kind, value)
+        days = days + (kind to value)
+        if (value > 0) scope.launch(Dispatchers.IO) { RetentionPrefs.apply(context, force = true) }
+    }
+
+    PushedScreen(stringResource(R.string.traxk_keep_title), onBack = { navigator.back() }) {
+        item { Footnote(stringResource(R.string.traxk_keep_intro)) }
+        Retention.Kind.entries.forEach { kind ->
+            item {
+                val (title, body) = when (kind) {
+                    Retention.Kind.DIAGNOSTICS -> R.string.traxk_keep_diag to R.string.traxk_keep_diag_sub
+                    Retention.Kind.ASSISTANT -> R.string.traxk_keep_ai to R.string.traxk_keep_ai_sub
+                    Retention.Kind.EXPORTS -> R.string.traxk_keep_exports to R.string.traxk_keep_exports_sub
+                    Retention.Kind.RAW_FILES -> R.string.traxk_keep_raw to R.string.traxk_keep_raw_sub
+                }
+                SettingsCard(stringResource(title)) {
+                    BodyNote(stringResource(body))
+                    ChoicePills(
+                        Retention.options(kind).map {
+                            it to if (it == 0) stringResource(R.string.traxk_keep_all) else stringResource(R.string.traxk_keep_days, it)
+                        },
+                        days.getValue(kind),
+                    ) { choice -> if (choice == 0) set(kind, 0) else asking = kind to choice }
+                }
+            }
+        }
+        item { Footnote(stringResource(R.string.traxk_keep_backups)) }
+    }
+    asking?.let { (kind, picked) ->
+        val spent by produceState<Int?>(null, kind, picked) {
+            val cutoff = System.currentTimeMillis() / 1000 - picked * 86_400L
+            value = if (kind == Retention.Kind.RAW_FILES) withContext(Dispatchers.IO) { HealthStore.get(context).countSpentRawFiles(cutoff) } else null
+        }
+        val body = stringResource(R.string.traxk_keep_confirm_body, picked)
+        ConfirmSheet(
+            title = stringResource(R.string.traxk_keep_confirm),
+            body = spent?.let { "$body ${stringResource(R.string.traxk_keep_raw_count, it)}" } ?: body,
+            action = stringResource(R.string.traxk_keep_confirm_button),
+            onDismiss = { asking = null },
+        ) { set(kind, picked) }
+    }
+}
+
+// ------------------------------------------------------------------ Diagnostic report (087)
+
+/** Every part of the report as it will be shared, each with its own switch. */
+@Composable
+internal fun DiagnosticsPage() {
+    val navigator = nav
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val guard = rememberSensitiveExport()
+    val parts by produceState<Map<LogExport.Part, String>?>(null) { value = LogExport.collect(context) }
+    var chosen by remember { mutableStateOf(LogExport.DEFAULT) }
+    var open by rememberSaveable { mutableStateOf<LogExport.Part?>(null) }
+    val mono = Omb.text.meta.copy(fontFamily = FontFamily.Monospace)
+
+    PushedScreen(stringResource(R.string.traxk_report_title), onBack = { navigator.back() }) {
+        item { Footnote(stringResource(R.string.traxk_report_intro)) }
+        LogExport.Part.entries.forEach { part ->
+            item {
+                val text = parts?.get(part)
+                SettingsCard(null) {
+                    InnerSwitch(
+                        partLabel(part),
+                        text?.let { stringResource(R.string.traxk_report_lines, it.lines().size) },
+                        checked = part in chosen,
+                    ) { on -> chosen = if (on) chosen + part else chosen - part }
+                    if (text != null) {
+                        PillButton(
+                            stringResource(if (open == part) R.string.traxk_report_hide else R.string.traxk_report_show),
+                            { open = if (open == part) null else part },
+                            style = PillStyle.TEXT,
+                        )
+                        if (open == part) {
+                            if (text.length > PREVIEW) BodyNote(stringResource(R.string.traxk_report_tail))
+                            SelectionContainer { Text(text.takeLast(PREVIEW), style = mono, color = Omb.colors.text) }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            PillButton(
+                stringResource(R.string.share_logs),
+                {
+                    val picked = parts?.let { all -> LogExport.Part.entries.filter { it in chosen }.mapNotNull(all::get) }.orEmpty()
+                    guard {
+                        scope.launch { runCatching { LogExport.share(context, picked) }.onFailure { LogBook.w("Log export failed", it) } }
+                    }
+                },
+                Modifier.fillMaxWidth(),
+                enabled = parts != null && chosen.isNotEmpty(),
+                large = true,
+            )
+        }
+    }
+}
+
+private const val PREVIEW = 6_000
+
+@Composable
+private fun partLabel(part: LogExport.Part) = stringResource(
+    when (part) {
+        LogExport.Part.PHONE -> R.string.traxk_report_phone
+        LogExport.Part.LINK -> R.string.traxk_report_link
+        LogExport.Part.FEATURES -> R.string.traxk_report_features
+        LogExport.Part.MESSAGES -> R.string.traxk_report_messages
+        LogExport.Part.LOG -> R.string.traxk_report_log
+        LogExport.Part.SYSTEM -> R.string.traxk_report_system
+        LogExport.Part.CONNECTIONS -> R.string.traxk_report_connections
+    },
+)
+
+// ------------------------------------------------------------------ Guidance and what the app learned (042, 043, 047)
+
+private data class Learned(val sleep: SleepReferences?, val day: ReadinessDay?, val zones: Int, val adjusted: Int)
+
+@Composable
+internal fun GuidancePage() {
+    val navigator = nav
+    val context = LocalContext.current
+    val changes by GuidancePrefs.changes.collectAsStateWithLifecycle()
+    val morning = remember(changes) { GuidancePrefs.morning(context) }
+    val tone = remember(changes) { GuidancePrefs.tone(context) }
+    val choices = remember(changes) { GuidancePrefs.Task.entries.mapNotNull { t -> GuidancePrefs.choice(context, t)?.let { t to it } } }
+    val learned by produceState<Learned?>(null) {
+        value = withContext(Dispatchers.IO) {
+            val store = HealthStore.get(context)
+            val zone = ZoneId.systemDefault()
+            Learned(
+                SleepReferences.latest(store),
+                ReadinessCalc.days(store, listOf(LocalDate.now(zone)), zone).firstOrNull(),
+                SportZonesStore.all(context).map { it.sport }.distinct().size,
+                SleepAdjustmentsStore.count(context),
+            )
+        }
+    }
+
+    PushedScreen(stringResource(R.string.traxk_guide_title), onBack = { navigator.back() }) {
+        item {
+            SettingsCard(stringResource(R.string.traxk_guide_morning)) {
+                BodyNote(stringResource(R.string.traxk_guide_morning_sub))
+                ChoiceLabel(stringResource(R.string.traxk_guide_topics))
+                Guidance.Topic.entries.forEach { topic ->
+                    val on = topic in morning.topics
+                    InnerSwitch(
+                        stringResource(
+                            when (topic) {
+                                Guidance.Topic.DURATION -> R.string.traxk_guide_duration
+                                Guidance.Topic.BEDTIME -> R.string.traxk_guide_bedtime
+                                Guidance.Topic.COVERAGE -> R.string.traxk_guide_coverage
+                            },
+                        ),
+                        null,
+                        checked = on,
+                        // One topic always stays: with none, the switch for the whole notification is the way.
+                        enabled = !on || morning.topics.size > 1,
+                    ) { GuidancePrefs.setMorning(context, morning.copy(topics = if (it) morning.topics + topic else morning.topics - topic)) }
+                }
+                ChoiceLabel(stringResource(R.string.traxk_guide_frequency))
+                ChoicePills(
+                    listOf(
+                        Guidance.Frequency.DAILY to stringResource(R.string.traxk_guide_daily),
+                        Guidance.Frequency.WEEKDAYS to stringResource(R.string.traxk_guide_weekdays),
+                        Guidance.Frequency.CHANGES to stringResource(R.string.traxk_guide_changes),
+                    ),
+                    morning.frequency,
+                ) { GuidancePrefs.setMorning(context, morning.copy(frequency = it)) }
+                InnerSwitch(stringResource(R.string.traxk_guide_short), null, morning.short) {
+                    GuidancePrefs.setMorning(context, morning.copy(short = it))
+                }
+            }
+        }
+        item {
+            SettingsCard(stringResource(R.string.traxk_guide_ai)) {
+                BodyNote(stringResource(R.string.traxk_guide_ai_sub))
+                ChoicePills(
+                    listOf(
+                        Guidance.Tone.NEUTRAL to stringResource(R.string.traxk_guide_tone_neutral),
+                        Guidance.Tone.SHORT to stringResource(R.string.traxk_guide_tone_short),
+                        Guidance.Tone.ENCOURAGING to stringResource(R.string.traxk_guide_tone_encouraging),
+                        Guidance.Tone.DETAILED to stringResource(R.string.traxk_guide_tone_detailed),
+                    ),
+                    tone,
+                ) { GuidancePrefs.setTone(context, it) }
+                ChoiceLabel(stringResource(R.string.traxk_guide_providers))
+                if (choices.isEmpty()) BodyNote(stringResource(R.string.traxk_guide_providers_none))
+                choices.forEach { (task, choice) ->
+                    BodyNote(
+                        stringResource(
+                            if (task == GuidancePrefs.Task.SLEEP) R.string.traxk_guide_task_sleep else R.string.traxk_guide_task_second,
+                            choice.provider.label, choice.model,
+                        ),
+                    )
+                }
+                if (choices.isNotEmpty()) {
+                    PillButton(stringResource(R.string.traxk_guide_forget), { GuidancePrefs.forgetChoices(context) }, style = PillStyle.TEXT)
+                }
+            }
+        }
+        settingsSection(R.string.traxk_learned_title) {
+            row {
+                val base = learned?.sleep?.baseline
+                ListRow(
+                    title = stringResource(R.string.traxk_learned_sleep),
+                    subtitle = base?.let { stringResource(R.string.traxk_learned_value, formatMinutes(it.medianMinutes), it.nights) }
+                        ?: stringResource(R.string.traxk_learned_none),
+                )
+            }
+            row {
+                val timing = learned?.sleep?.timing
+                ListRow(
+                    title = stringResource(R.string.traxk_learned_bedtime),
+                    subtitle = timing?.let {
+                        stringResource(R.string.traxk_learned_value, formatDayTime(DayTime(it.typicalMinute / 60, it.typicalMinute % 60)), it.nights)
+                    } ?: stringResource(R.string.traxk_learned_none),
+                )
+            }
+            row {
+                val hrv = learned?.day?.hrvBaseline
+                ListRow(
+                    title = stringResource(R.string.traxk_learned_hrv),
+                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()} ms", it.nights) }
+                        ?: stringResource(R.string.traxk_learned_none),
+                )
+            }
+            row {
+                val resting = learned?.day?.restingBaseline
+                ListRow(
+                    title = stringResource(R.string.traxk_learned_resting),
+                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()} bpm", it.days) }
+                        ?: stringResource(R.string.traxk_learned_none),
+                )
+            }
+            row {
+                SettingsNavRow(stringResource(R.string.traxk_learned_zones), learned?.let { stringResource(R.string.traxk_learned_zones_sub, it.zones) }) {
+                    navigator.push(Route.SportZones)
+                }
+            }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_learned_adjusted),
+                    learned?.let { stringResource(R.string.traxk_learned_adjusted_sub, it.adjusted) },
+                ) { navigator.push(Route.Sleep) }
+            }
+            row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
+        }
+        item { Footnote(stringResource(R.string.traxk_learned_note)) }
+        item { PillButton(stringResource(R.string.traxk_guide_reset), { GuidancePrefs.resetGuidance(context) }, style = PillStyle.TEXT) }
+    }
+}
+
+// ------------------------------------------------------------------ Settings on their own (072)
+
+@Composable
+internal fun PreferencesExportRow() {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val guard = rememberSensitiveExport()
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val files = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.export(context, uri) }.getOrNull() }
+            snackbar.showSnackbar(resources.getString(if (files != null) R.string.traxk_prefs_saved else R.string.backup_failed))
+        }
+    }
+    SettingsNavRow(
+        stringResource(R.string.traxk_prefs_export),
+        stringResource(R.string.traxk_prefs_export_sub),
+        icon = R.drawable.ic_settings,
+    ) { guard { create.launch("health-traxk-settings-${LocalDate.now()}.zip") } }
+}
+
+@Composable
+internal fun PreferencesImportRow() {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    var staged by remember { mutableStateOf<PreferencesTransfer.Summary?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val summary = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.stage(context, uri) }.getOrNull() }
+            if (summary != null) staged = summary else snackbar.showSnackbar(resources.getString(R.string.traxk_prefs_invalid))
+        }
+    }
+    SettingsNavRow(
+        stringResource(R.string.traxk_prefs_import),
+        stringResource(R.string.traxk_prefs_import_sub),
+        icon = R.drawable.ic_refresh,
+        iconContainer = Omb.colors.sunContainer,
+        iconContent = Omb.colors.onSunContainer,
+    ) { pick.launch(arrayOf("application/zip", "application/octet-stream")) }
+    staged?.let { summary ->
+        val cancel = {
+            staged = null
+            PreferencesTransfer.cancel(context)
+        }
+        OmbSheet(onDismiss = cancel) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.traxk_prefs_import), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                BodyNote(stringResource(R.string.restore_confirm_from, dateTime(context, summary.createdAt), summary.versionName))
+                BodyNote(stringResource(R.string.traxk_prefs_confirm))
+                PillButton(stringResource(R.string.restore_confirm_button), { PreferencesTransfer.confirmAndRestart(context) }, Modifier.fillMaxWidth(), large = true)
+                PillButton(stringResource(R.string.cancel), cancel, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+            }
+        }
+    }
+}
