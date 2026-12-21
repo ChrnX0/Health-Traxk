@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
+import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -52,6 +53,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -63,7 +65,7 @@ fun DisplayLockScreen() {
     val values by viewModel.bandSettings.collectAsStateWithLifecycle()
     val unsupported by viewModel.unsupportedSettings.collectAsStateWithLifecycle()
     val noAnswer by viewModel.noAnswerSettings.collectAsStateWithLifecycle()
-    val wearing by viewModel.wearingMode.collectAsStateWithLifecycle()
+    val misc by viewModel.misc.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
@@ -128,27 +130,17 @@ fun DisplayLockScreen() {
                         leading = { RowIcon(R.drawable.ic_translate) },
                     )
                 }
-                row {
-                    val w = wearing
-                    ListRow(
-                        title = stringResource(R.string.bandsettings_worn_as),
-                        subtitle = if (w == null) {
-                            stringResource(R.string.bandsettings_worn_unknown)
-                        } else {
-                            stringResource(
-                                R.string.bandsettings_worn_sub,
-                                stringResource(
-                                    when (w) {
-                                        0 -> R.string.feat_wearing_wrist
-                                        1 -> R.string.feat_wearing_clip
-                                        2 -> R.string.feat_wearing_necklace
-                                        else -> R.string.feat_wearing_other
-                                    },
-                                ),
-                            )
-                        },
-                        leading = { RowIcon(R.drawable.ic_watch) },
-                    )
+            }
+        }
+        // Shown once the band has said how it's worn.
+        misc.wearingMode?.let { mode ->
+            item {
+                BandCard(stringResource(R.string.bandsettings_worn_as)) {
+                    ChoicePills(
+                        MiscSettings.WEARING_MODES.map { it to stringResource(wearingLabel(it)) },
+                        mode,
+                    ) { viewModel.writeWearingMode(it) }
+                    if (mode !in MiscSettings.WEARING_MODES) Text(stringResource(R.string.feat_wearing_other), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
             }
         }
@@ -180,6 +172,12 @@ fun DisplayLockScreen() {
             onDismiss = { picking = null },
         )
     }
+}
+
+private fun wearingLabel(mode: Int): Int = when (mode) {
+    0 -> R.string.feat_wearing_wrist
+    1 -> R.string.feat_wearing_clip
+    else -> R.string.feat_wearing_necklace
 }
 
 @Composable

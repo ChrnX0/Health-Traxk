@@ -47,9 +47,6 @@ class FindAndSilent(
     private val _phoneRinging = MutableStateFlow(false)
     val phoneRinging: StateFlow<Boolean> = _phoneRinging.asStateFlow()
 
-    private val _wearingMode = MutableStateFlow<Int?>(null)
-    val wearingMode: StateFlow<Int?> = _wearingMode.asStateFlow()
-
     private var player: MediaPlayer? = null
     private var savedAlarmVolume: Int? = null
     private var ringTimeout: Job? = null
@@ -88,7 +85,6 @@ class FindAndSilent(
             is Incoming.FindPhone -> if (event.start) startRinging() else stopRinging(tellBand = false)
             Incoming.SilentModeQuery -> sendSilentMode(force = true)
             is Incoming.SilentModeSet -> applySilentMode(event.silent)
-            is Incoming.WearingMode -> _wearingMode.value = event.mode
             else -> Unit
         }
     }
@@ -228,7 +224,7 @@ class FindAndSilent(
         val nm = context.getSystemService(NotificationManager::class.java)
         return listOf(
             "Find phone on: ${settings().findPhoneOn}; notifications allowed: ${nm.areNotificationsEnabled()}",
-            "Silent sync on: ${settings().silentSyncOn}; DND access: ${nm.isNotificationPolicyAccessGranted}; wearing mode: ${_wearingMode.value}",
+            "Silent sync on: ${settings().silentSyncOn}; DND access: ${nm.isNotificationPolicyAccessGranted}",
         )
     }
 

@@ -176,8 +176,8 @@ public sealed interface Incoming {
     /** Reply to 8/20: the band's period history, or null when the reply had none (with [status] if it sent one). */
     public data class CycleRecords(val periods: List<BandPeriod>?, val status: Int?) : Incoming
 
-    /** 2/42: 0 wrist, 1 clip, 2 necklace. */
-    public data class WearingMode(val mode: Int) : Incoming
+    /** 2/14 reply, or a change made on the band (2/42). */
+    public data class Misc(val settings: MiscSettings) : Incoming
 
     /** 2/78 reply or 2/79 change: charging, worn, asleep. */
     public data class BandState(val state: DeviceState) : Incoming
@@ -207,8 +207,8 @@ public sealed interface Incoming {
             ) {
                 return Ack(type, subtype, cmd.int(STATUS) ?: 0)
             }
-            // Camera remote write: answered with a status, maybe with an echo of the body.
-            if (type == Alerts.TYPE_SYSTEM && subtype == CameraRemote.SUB_SET) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
+            // Camera remote and general settings writes: answered with a status, maybe with an echo of the body.
+            if (type == Alerts.TYPE_SYSTEM && (subtype == CameraRemote.SUB_SET || subtype == MiscSettings.SUB_SET)) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
             // Find band: the band echoes our start (SYS_FIND_DEVICE = 0) straight back.
             if (type == Alerts.TYPE_SYSTEM && subtype == Alerts.SYS_FIND_BAND &&
                 cmd.message(Alerts.F_COMMAND_SYSTEM)?.int(Alerts.SYS_FIND_DEVICE) == 0
@@ -344,7 +344,7 @@ public sealed interface Incoming {
             Alerts.SYS_SILENT_FROM_BAND ->
                 // proto2 may leave out a false bool, so a present mode without the field means "not silent".
                 s?.message(Alerts.SYS_SILENT_SET)?.message(1)?.let { SilentModeSet(it.bool(1) ?: false) }
-            SYS_MISC_FROM_BAND -> s?.message(SYS_MISC)?.message(3)?.let { WearingMode(it.int(1) ?: 0) }
+            MiscSettings.SUB_GET, MiscSettings.SUB_FROM_BAND -> MiscSettings.parse(s)?.let(::Misc)
             CameraRemote.SUB_GET -> CameraRemote.enabled(s)?.let(::CameraRemoteState)
             DeviceState.SUB_GET, DeviceState.SUB_CHANGED -> DeviceState.parse(subtype, s)?.let(::BandState)
             else -> null
@@ -372,8 +372,6 @@ public sealed interface Incoming {
         private const val SUB_TODO_REQUEST = 21
         private const val F_SCHEDULE = 19
         private const val F_HOLIDAY = 7
-        private const val SYS_MISC_FROM_BAND = 42
-        private const val SYS_MISC = 35
 
         private fun ref(m: ProtoMessage) =
             NotificationRef(id = m.int(1) ?: -1, packageName = m.string(2).orEmpty(), key = m.string(4)?.takeIf { it.isNotEmpty() })

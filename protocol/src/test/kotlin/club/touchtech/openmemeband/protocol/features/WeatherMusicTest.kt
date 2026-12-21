@@ -89,7 +89,7 @@ class WeatherMusicTest {
 
         val wearing = ProtoWriter().uint(1, 2).uint(2, 42)
             .message(4, ProtoWriter().message(35, ProtoWriter().message(3, ProtoWriter().uint(1, 0)))).toByteArray()
-        assertEquals(Incoming.WearingMode(0), Incoming.parse(2, 42, wearing))
+        assertEquals(Incoming.Misc(MiscSettings(wearingMode = 0)), Incoming.parse(2, 42, wearing))
 
         assertEquals(Incoming.MusicRequest, Incoming.parse(18, 0, ProtoWriter().uint(1, 18).uint(2, 0).toByteArray()))
     }

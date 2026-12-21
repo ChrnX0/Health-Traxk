@@ -69,6 +69,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
     val bandState = BandStateFeed(connection, scope)
+    val misc = MiscSettingsFeed(connection, scope)
 
     private var holidayAsks = 0
 
@@ -135,6 +136,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     bandSettings.refreshAll {
                         runCatching { camera.onReady() }
                         runCatching { bandState.onReady() }
+                        runCatching { misc.onReady() }
                     }
                 }
                 runCatching { calls.onReady() }
@@ -162,6 +164,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     cycle.onDisconnected()
                     camera.onDisconnected()
                     bandState.onDisconnected()
+                    misc.onDisconnected()
                 }
             }
         }
@@ -229,7 +232,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.AppPrepared, is Incoming.AppChanged -> files.onBand(event)
             is Incoming.AppStatusRequest, is Incoming.AppMessage -> bandApps.onBand(event)
             Incoming.RejectCall, Incoming.MuteCall, is Incoming.SmsReply, is Incoming.CannedReplies -> calls.onBand(event)
-            Incoming.BandFound, is Incoming.FindPhone, Incoming.SilentModeQuery, is Incoming.SilentModeSet, is Incoming.WearingMode ->
+            Incoming.BandFound, is Incoming.FindPhone, Incoming.SilentModeQuery, is Incoming.SilentModeSet ->
                 find.onBand(event)
             is Incoming.WeatherRequest, is Incoming.WeatherLocations -> weather.onBand(event)
             Incoming.MusicRequest, is Incoming.MediaButton -> music.onBand(event)
@@ -244,10 +247,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.Ack -> {
                 bandSettings.onBand(event)
                 camera.onBand(event)
+                misc.onBand(event)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
             is Incoming.HolidayCalendarRequest -> holidayAsks++ // deliberately unanswered, see the spec
             is Incoming.BandState -> bandState.onBand(event)
+            is Incoming.Misc -> misc.onBand(event)
             is Incoming.ActivityFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
             is Incoming.ContactLookup -> contacts.onBand(event)
             is Incoming.CameraRemoteState -> camera.onBand(event)
@@ -256,7 +261,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + support.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + support.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
                 "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",

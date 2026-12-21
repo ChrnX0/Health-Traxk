@@ -302,6 +302,12 @@ Status: not yet confirmed on hardware.
 | Misc notification settings | 2/15 | `MiscSettingSet{1: MiscNotificationSettings{1: wakeScreen, 2: onlyWhenPhoneLocked, 3: onlyWhenWorn}}`, each 0 = leave unchanged, 1 = enable, 2 = disable (field 3 uses only 1 and 2) | |
 | Misc change made on the band | 2/42 | `System{35: MiscSettingSet{…}}` | The band reports a change it made (seen: wearing mode). Read it and update local preferences. |
 
+**From the Mi Fitness 3.60.0i APK** (static reading, [PR 18](https://github.com/ChrnX0/Health-Traxk/pull/18), §8 of the study, not tried on a band): 2/14 field 1 is 1 for the notification settings, 2 for DND sync and 4 for the wearing mode. The answer's shape isn't confirmed; the app expects System.35, the same message as 2/15 and 2/42.
+
+In the app: `MiscSettings` and `MiscSettingsFeed` read groups 1, 2 and 4 after login. The notification switches and the wearing mode show only once the band has sent a value. A write carries only the changed group. An answer in another shape is logged as an unhandled command.
+
+DND sync is read but not offered. With it on, the phone probably has to report its own DND state, and the command for that isn't confirmed.
+
 Recommendation: don't send any DND command. Accept 2/23 and 2/42 and log them. Do phone-side filtering ("don't forward while the phone is in DND") instead.
 
 ## 6. Things the band sends unprompted

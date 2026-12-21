@@ -121,7 +121,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val settings = hub.state
     val findingBand = hub.find.findingBand
     val phoneRinging = hub.find.phoneRinging
-    val wearingMode = hub.find.wearingMode
+    val misc = hub.misc.values
     val bandState = hub.bandState.state
     val weather = hub.weather.snapshot
     val bandSettings = hub.bandSettings.values
