@@ -249,6 +249,15 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                         c.onPrimaryContainer,
                     ) { navigator.push(Route.BandLayout) }
                 }
+                row {
+                    NavRow(
+                        stringResource(R.string.widgets_title),
+                        stringResource(R.string.widgets_row_sub),
+                        R.drawable.ic_apps,
+                        c.primaryContainer,
+                        c.onPrimaryContainer,
+                    ) { navigator.push(Route.BandWidgets) }
+                }
             }
         }
         if (mode != CardMode.NotSetUp) {

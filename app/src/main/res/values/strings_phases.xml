@@ -407,4 +407,16 @@
     <string name="vib_event_goal">Goal reached</string>
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other (%1$d)</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_row_sub">Order and contents of the widget screens</string>
+    <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
+    <string name="widgets_screen">Screen %1$d</string>
+    <string name="widgets_unnamed">Widget %1$d-%2$d</string>
+    <string name="widgets_choose">Choose a widget</string>
+    <string name="widgets_up">Move up</string>
+    <string name="widgets_down">Move down</string>
+    <string name="widgets_remove">Remove</string>
+    <string name="widgets_restore">Put back as it was</string>
+    <string name="widgets_no_answer_sub">It may not offer widgets to the phone</string>
+    <string name="widgets_not_offered_sub">It answered without a widget list</string>
 </resources>

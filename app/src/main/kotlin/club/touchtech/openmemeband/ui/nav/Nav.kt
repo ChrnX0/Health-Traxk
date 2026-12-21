@@ -50,6 +50,7 @@ sealed interface Route {
     data object QrCodes : Route
     data object DisplayLock : Route
     data object BandLayout : Route
+    data object BandWidgets : Route
     data object WeatherMusic : Route
     data object Cycle : Route
 
