@@ -98,7 +98,11 @@ import club.touchtech.openmemeband.ui.settings.SettingsScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.BreathingScreen
+import club.touchtech.openmemeband.ui.today.GoalPausesScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
+import club.touchtech.openmemeband.ui.today.SymptomsScreen
+import club.touchtech.openmemeband.ui.today.TipsScreen
 import club.touchtech.openmemeband.ui.today.TodayTab
 import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
@@ -382,6 +386,10 @@ private fun RouteScreen(route: Route) {
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
         is Route.StrengthSession -> StrengthSessionScreen(route.start)
+        Route.Symptoms -> SymptomsScreen()
+        Route.Breathing -> BreathingScreen()
+        is Route.Tips -> TipsScreen(route.suggested)
+        Route.GoalPauses -> GoalPausesScreen()
         Route.Alarms -> AlarmsScreen()
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()

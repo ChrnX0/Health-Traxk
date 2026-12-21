@@ -47,7 +47,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 041 · Contexto atípico | Em código | As noites marcadas como atípicas permanecem no diário e ficam fora das referências e comparações de sono. |
 | 042 · Memória revisável | Parcial | É possível ver referências e revisar a avaliação do diário. Falta gerenciar as preferências aprendidas num só lugar. |
 | 043 · Preferências de orientação | Parcial | O resumo matinal é optativo. Faltam tema, frequência e tom por tipo de orientação. |
-| 044 · Acompanhar conselho | Pendente | Salvar uma orientação escolhida, propor revisão e registrar se ajudou. |
+| 044 · Acompanhar conselho | Em código | A dica escolhida (digitada ou trazida da resposta da IA) recebe um dia de revisão; a pergunta aparece em Hoje e a resposta fica salva. |
 | 045 · Orientação verificável | Parcial | O app mostra as bases dos padrões e seleciona uma noite por relatório. Faltam vínculos entre cada afirmação e as amostras exatas. |
 | 046 · Cofre de APIs | Em código | É possível guardar ou remover a chave de cada provedor no armazenamento protegido pelo Android Keystore. |
 | 047 · Provedor por tarefa | Parcial | O usuário escolhe o provedor antes da consulta. Falta salvar essa escolha por tarefa. |
@@ -106,9 +106,9 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 100 · Etiquetas de hábitos | Em código | O diário de sono permite escolher etiquetas de hábitos e cadastrar etiquetas próprias para as noites. |
 | 101 · Lembretes por contexto | Parcial | A tentativa de coleta ao despertar e o resumo matinal têm seleções independentes de dias. A janela que cruza a meia-noite tem teste sintético; falta validar os agendamentos e as notificações no aparelho. |
 | 102 · Ciclo opcional | Parcial | Há rastreador local e controles compatíveis. A tela informa que os registros entram nos backups e podem ser enviados à Band. Faltam importação autorizada e validação na variante. |
-| 103 · Diário de sintomas | Pendente | Registrar sintoma, intensidade e duração e permitir comparação local com medições. |
-| 104 · Metas sustentáveis | Parcial | Há metas e consistência nas tendências. Falta programar pausas e recalcular a meta do intervalo. |
-| 105 · Respiração guiada | Pendente | Implementar sessões e registrar a avaliação do usuário. |
+| 103 · Diário de sintomas | Em código | Diário com intensidade, horário, duração e nota; compara medianas de sono, repouso e treino em dias com e sem o sintoma, com mínimo de 3 e 7 dias. |
+| 104 · Metas sustentáveis | Em código | Pausas por período; os dias em pausa saem do numerador e do denominador das metas em Tendências. |
+| 105 · Respiração guiada | Em código | Três ritmos, avaliação antes e depois e frequência ao vivo quando a pulseira envia. |
 | 106 · Padrões mensais | Parcial | O histórico mensal está disponível. Falta resumir mudanças de rotina e cobertura no mesmo painel. |
 | 107 · Relatório para consulta ou treino | Parcial | O usuário escolhe a noite, semana ou mês para o PDF de sono. Faltam seções de treino, seleção de campos e prévia do documento. |
 | 108 · Experiência comparada | Externo | Medir as mesmas tarefas na Band e nos apps concorrentes usando o roteiro documentado. |

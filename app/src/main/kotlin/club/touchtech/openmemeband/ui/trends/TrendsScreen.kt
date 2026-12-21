@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.WellbeingStore
+import androidx.compose.foundation.border
+import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -171,7 +174,12 @@ private fun TrendsPage(range: TrendRange, end: LocalDate, back: Int, syncLine: S
                 second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2)) } },
             )
         }
-        if (goals.isNotEmpty()) item(key = "goals") { GoalsCard(goalDays(goals, page), t.range) }
+        if (goals.isNotEmpty()) item(key = "goals") {
+            val context = LocalContext.current
+            val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
+            val pauses = remember(changed) { WellbeingStore.pauses(context) }
+            GoalsCard(goalDays(goals, page, pauses), t.range)
+        }
         trainingSection(t, page.training) { info = it }
     }
     info?.let { MetricInfoDialog(it) { info = null } }
@@ -309,6 +317,8 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             rows.forEach { GoalRow(it, range) }
         }
+        val paused = rows.firstOrNull()?.paused?.count { it } ?: 0
+        if (paused > 0) Text(stringResource(R.string.traxk_pause_trend, paused), style = Omb.text.meta, color = c.onPrimary)
     }
 }
 
@@ -318,7 +328,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
     val faint = c.onPrimary.copy(alpha = 0.15f)
     val hit = if (c.isDark) c.onPrimary else c.sunContainer
     val name = stringResource(row.goal.kind.label())
-    val days = row.hasData.size
+    val days = row.days
     val description = if (row.met == null) {
         stringResource(R.string.trends_goal_row_unknown_desc, name)
     } else {
@@ -333,14 +343,17 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
             Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.onPrimary)
         }
         Text(name, style = Omb.text.chip, color = c.onPrimary, maxLines = 1, modifier = Modifier.width(72.dp))
-        val met = row.met ?: List(days) { false }
+        val met = row.met ?: row.hasData.map { false }
+        val outline = c.onPrimary.copy(alpha = 0.3f)
+        fun Modifier.square(i: Int, shape: RoundedCornerShape) =
+            clip(shape).then(if (row.paused[i]) Modifier.border(1.dp, outline, shape) else Modifier.background(if (met[i]) hit else faint))
         if (range == TrendRange.WEEK) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
-                met.forEach { Box(Modifier.size(22.dp).clip(RoundedCornerShape(8.dp)).background(if (it) hit else faint)) }
+                met.indices.forEach { Box(Modifier.size(22.dp).square(it, RoundedCornerShape(8.dp))) }
             }
         } else {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                met.forEach { Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(3.dp)).background(if (it) hit else faint)) }
+                met.indices.forEach { Box(Modifier.weight(1f).height(22.dp).square(it, RoundedCornerShape(3.dp))) }
             }
         }
         Text(

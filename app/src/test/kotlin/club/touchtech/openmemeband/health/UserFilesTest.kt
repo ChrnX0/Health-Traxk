@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +65,25 @@ class UserFilesTest {
         assertEquals(listOf(s, s.copy(id = "2")), StrengthLogStore.sessions(context))
         StrengthLogStore.delete(context, "1")
         assertEquals(listOf("2"), StrengthLogStore.sessions(context).map { it.id })
+    }
+
+    @Test
+    fun `wellbeing notes share a file without touching each other`() {
+        val symptom = Wellbeing.Symptom("s", "Headache", 100, 4, null, "after lunch")
+        val breath = Wellbeing.Breathing(200, 180, "BOX", 4, null, 72, null)
+        val tip = Wellbeing.Tip("t", "Walk", 20_000, 20_007)
+        val pause = Wellbeing.Pause("p", 20_000, 20_002, "trip")
+        WellbeingStore.save(context, symptom)
+        WellbeingStore.save(context, breath)
+        WellbeingStore.save(context, tip)
+        WellbeingStore.save(context, pause)
+        WellbeingStore.save(context, tip.copy(outcome = Wellbeing.Outcome.HELPED))
+        assertEquals(listOf(symptom), WellbeingStore.symptoms(context))
+        assertEquals(listOf(breath), WellbeingStore.breathing(context))
+        assertEquals(listOf(tip.copy(outcome = Wellbeing.Outcome.HELPED)), WellbeingStore.tips(context))
+        WellbeingStore.deleteSymptom(context, "s")
+        assertEquals(emptyList<Wellbeing.Symptom>(), WellbeingStore.symptoms(context))
+        assertEquals(listOf(pause), WellbeingStore.pauses(context))
     }
 
     @Test
