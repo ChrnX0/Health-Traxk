@@ -215,8 +215,13 @@ que vira a lista de pendências do roadmap.
 
 ## 7. Resultados da passada do REA no Dell (21/12)
 
-A leitura profunda planejada (jadx/Ghidra sobre a APK e a imagem) **não** aconteceu:
-**a APK do Mi Fitness e a imagem do firmware 3.2.7 não estão no Dell**. No lugar,
+> Atualização: a APK **foi obtida depois** (o Paulo instalou o Mi Fitness no
+> ambiente Android do Dell) e **analisada a fundo** — ver **§8**. Esta §7 ficou
+> sendo o que o log já tinha dado antes disso.
+
+A leitura profunda planejada (jadx/Ghidra sobre a APK e a imagem) não aconteceu
+nesta primeira passada: **a APK do Mi Fitness e a imagem do firmware 3.2.7 não
+estavam no Dell** naquele momento. No lugar,
 a sessão leu um **log exportado do Mi Fitness** da própria pulseira do Paulo (do
 espelho do S25+) — leitura só, sem copiar chave nem dados de saúde para as notas.
 Logo, ficaram **sem fazer**: contagem de strings do `vela_ap.bin`, os `.proto`, o
@@ -254,6 +259,76 @@ no código deles, sem prova na pulseira do Paulo):
 
 Notas detalhadas (tamanhos, campos, tipos de comando vistos) ficaram em
 `C:\Users\rockx\re-scratch\rea-findings.md` no Dell — fora do repositório.
+
+## 8. Análise do APK do Mi Fitness 3.60.0i (Dell, 21/12)
+
+APK instalado pelo Paulo no ambiente Android do Dell e puxado por adb; análise
+estática com jadx/REA, **só leitura do código** (não tocou a pulseira, não mexeu
+no repositório). Os nomes originais dos campos foram apagados na ofuscação, então
+tudo recebe nome neutro por posição (ex.: `health.38`). O app atende muitos
+modelos — um comando existir nele **não prova** que a Band 10 aceite.
+
+**[verifiquei]** Reconstruídas **691 mensagens / 2.444 campos** (número, tipo,
+enums; 80 campos com tipo desconhecido). No pacote raiz, o campo da carga é sempre
+`tipo + 2` (tipo 8 → campo 10; 20 → 22; 23 → 25).
+
+**Autenticação — igual à nossa [verifiquei].** HKDF-SHA256 com "miwear-auth",
+mesma divisão de chaves e HMACs, AES-CCM (tag de 4 bytes) e AES-CTR nos comandos.
+Única diferença: o `1/26` aceita um texto opcional que entra no HMAC da pulseira
+quando presente. (Nosso HKDF+AES-CCM está certo.)
+
+**Capability word [verifiquei, nomes do próprio código].** O app reenvia a palavra
+sem refazer login via `1/31` (`account.37 {1: capacidades}`).
+- Já declaramos: `0x20` licença WeChat, `0x40` casa inteligente, `0x80` grade de aulas.
+- O oficial declara e nós não: `0x2` notificação de chamada, `0x200` NFC, `0x400`
+  proxy de rede, `0x1000` plano de treino, `0x4000` AFlash, `0x800000` tela
+  secundária do treino, `0x1000000` captura de tela, `0x4000000` carteira Google.
+- A pulseira também declara bits com nome; no LOG da Band 10 faltam SOS, grade de
+  aulas e navegação por trilha.
+
+**Comandos (~360 pares tipo/subtipo).** Alguns antes sem sentido, agora
+identificados [verifiquei]: `2/80` pedir log/arquivos; `2/92` rede do celular
+(0 sem rede, 1 outra, 2 Wi-Fi); `2/108` pedir captura de tela; `5/10` ler NFC;
+`8/51` atividade do dia; `8/52` lista de esportes; `8/97`/`8/98` carga de treino e
+perfil; tipo `23` ligação com o celular (tela, modo jogo, apps de terceiros,
+resumo diário — subtipos **inferidos** pelo nome da classe).
+
+**Escrita de ajustes (formato) [verifiquei, salvo onde digo inferi]:**
+- **Metas exibidas:** `8/42` lê, `8/43` grava `health.38 {1: atuais, 2: suportadas}`,
+  cada item `{1: enum}`. Enum: 1 passos, 2 calorias, 3 intensidade, 4 ficar em pé
+  (o sentido do 4 foi **inferido**). O oficial sempre grava 3 na terceira posição.
+- **Ajustes gerais:** `2/14` lê (`system.34 {1: valor}`: 1 notificação, 2 Não
+  Perturbe, 4 modo de uso; ser máscara foi **inferido**); `2/15` grava `system.35`:
+  campo 1 notificação (acender tela / só com tela bloqueada / só usando a pulseira /
+  gesto do pulso; 1 liga, 2 desliga), campo 2 Não Perturbe `{1: sincronizar com o
+  celular}`, campo 3 modo de uso (enum 0–3; sentido de cada valor não extraído).
+- **Sono:** `8/41` envia à pulseira fuso, duração, deitar/acordar, nota, eficiência,
+  respiração e o "animal do sono".
+
+**Limites:** subtipos calculados em runtime ou que só chegam como resposta podem
+faltar; o descompilador parou em 14 de 17.584 classes (4 de 12 arquivos não
+descompilados, nenhum citando o pacote do protocolo). Notas completas no Dell:
+`C:\Users\rockx\re-scratch\mifitness\notas\` (`esquema-protocolo.txt`, `comandos.tsv`).
+
+## 9. Lista priorizada do que falta no app
+
+Da maior relação valor/risco para a menor. A implementação vai para outra tarefa.
+
+1. **Sondar (só leitura, risco zero) na Band 10 real:** `8/42` (metas exibidas) e
+   `2/14` (ajustes gerais). Confirma o formato contra o hardware do Paulo.
+2. **Se responderem, gravar:** `8/43` (quais metas a pulseira mostra) e `2/15`
+   (acender tela em notificação, sincronizar Não Perturbe, modo de uso). É a maior
+   lacuna de paridade com o Mi Fitness que já temos o formato.
+3. **Estado e sono:** `2/79` estado do aparelho (carregando/no pulso/dormindo) e
+   `8/41` enviar o sono calculado para a tela.
+4. **Respostas de notificação** além de SMS (mapear o formato).
+5. **Bits de capacidade:** ligar um bit novo **só junto com a função** que ele
+   libera. Começar por `0x1000000` + `2/108` (captura de tela da pulseira).
+6. **Lacunas já conhecidas (Gadgetbridge):** widgets (`2/51–53`), vitalidade
+   (`8/35–36`), criar/remover vibração (`2/58`/`2/61`), unidade do clima (`10/9`),
+   adicionar contatos (`21/5`), `7/7` acender tela em notificação.
+
+Nada disso mexe em firmware: é tudo dentro do que a pulseira já aceita por Bluetooth.
 
 ### Fontes
 
