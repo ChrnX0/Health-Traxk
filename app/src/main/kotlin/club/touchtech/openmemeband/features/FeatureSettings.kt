@@ -66,6 +66,8 @@ data class FeatureState(
     val dailyGoals: List<DailyGoal> = DailyGoal.DEFAULTS,
     /** Steps, calories, standing and moving goals also go to the band (inside the saved profile). */
     val sendGoalsToBand: Boolean = true,
+    /** Last night's sleep, as the app worked it out, goes to the band after a sync. */
+    val sendSleepToBand: Boolean = false,
     val hiddenTodayCards: Set<String> = emptySet(),
     val todayCardOrder: List<String> = TodayCardOrder.defaults,
 ) {
@@ -113,6 +115,7 @@ class FeatureSettings(private val context: Context) {
             p[THEME_MODE] = new.themeMode.name
             p[DAILY_GOALS] = DailyGoal.encode(new.dailyGoals)
             p[SEND_GOALS] = new.sendGoalsToBand
+            p[SEND_SLEEP] = new.sendSleepToBand
             p[HIDDEN_TODAY_CARDS] = new.hiddenTodayCards
             p[TODAY_CARD_ORDER] = TodayCardOrder.normalize(new.todayCardOrder).joinToString(",")
         }
@@ -144,6 +147,7 @@ class FeatureSettings(private val context: Context) {
         themeMode = p[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         dailyGoals = p[DAILY_GOALS]?.let(DailyGoal::decode) ?: DailyGoal.DEFAULTS,
         sendGoalsToBand = p[SEND_GOALS] != false,
+        sendSleepToBand = p[SEND_SLEEP] == true,
         hiddenTodayCards = p[HIDDEN_TODAY_CARDS].orEmpty(),
         todayCardOrder = TodayCardOrder.normalize(p[TODAY_CARD_ORDER]?.split(',').orEmpty()),
     )
@@ -204,6 +208,7 @@ class FeatureSettings(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DAILY_GOALS = stringPreferencesKey("daily_goals")
         val SEND_GOALS = booleanPreferencesKey("send_goals_to_band")
+        val SEND_SLEEP = booleanPreferencesKey("send_sleep_to_band")
         val HIDDEN_TODAY_CARDS = stringSetPreferencesKey("hidden_today_cards")
         val TODAY_CARD_ORDER = stringPreferencesKey("today_card_order")
     }

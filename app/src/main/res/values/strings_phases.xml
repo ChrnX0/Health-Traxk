@@ -419,4 +419,7 @@
     <string name="widgets_restore">Put back as it was</string>
     <string name="widgets_no_answer_sub">It may not offer widgets to the phone</string>
     <string name="widgets_not_offered_sub">It answered without a widget list</string>
+    <string name="sleep_to_band_section">Sleep on the band</string>
+    <string name="sleep_to_band_title">Send last night to the band</string>
+    <string name="sleep_to_band_sub">Experimental. After a sync, the app sends the times, average heart rate, oxygen and sleep score.</string>
 </resources>
