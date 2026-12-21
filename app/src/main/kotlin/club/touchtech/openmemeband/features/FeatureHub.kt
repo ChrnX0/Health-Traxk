@@ -74,6 +74,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val misc = MiscSettingsFeed(connection, scope)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
+    val screenshots = BandScreenshots(context, connection, scope, state)
 
     private var holidayAsks = 0
 
@@ -116,6 +117,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         ContextCompat.registerReceiver(context, localeReceiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
         manager.addReporter(::report)
         health.start()
+        screenshots.start()
         calendar.start()
         contacts.start()
         // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
@@ -152,6 +154,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { cycle.onReady() }.onFailure { LogBook.w("Cycle sync failed", it) }
             }
         }
+        scope.launch { connection.ready.collect { launch { screenshots.onReady() } } }
         scope.launch {
             manager.link.collect {
                 if (it !is LinkState.Connected) {
@@ -172,6 +175,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     misc.onDisconnected()
                     vibrations.onDisconnected()
                     widgets.onDisconnected()
+                    screenshots.onDisconnected()
                 }
             }
         }
@@ -201,6 +205,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             health.syncer.completedWithData.collect { if (state.value.sendSleepToBand) sleepToBand.send() }
         }
+        scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { if (it.sendSleepToBand) sleepToBand.send() }
         }
@@ -267,6 +272,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.HolidayCalendarRequest -> holidayAsks++ // deliberately unanswered, see the spec
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
+            Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
             is Incoming.ActivityFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
             is Incoming.ContactLookup -> contacts.onBand(event)
             is Incoming.CameraRemoteState -> camera.onBand(event)
@@ -275,7 +281,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + support.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
                 "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",

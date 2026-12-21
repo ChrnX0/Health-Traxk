@@ -427,4 +427,11 @@
     <string name="set_spo2_frequency">How often</string>
     <string name="set_stand_pause">Pause the reminders</string>
     <string name="set_stand_pause_sub">Every day between these times, for at least an hour.</string>
+    <string name="band_shots_section">Screenshots</string>
+    <string name="band_shots_title">Save the band’s screenshots</string>
+    <string name="band_shots_sub">Experimental. Fetches screenshots taken on the band and saves them in the gallery, under Pictures/Health-Traxk.</string>
+    <string name="band_shots_fetch">Fetch now</string>
+    <string name="band_shots_saved">Saved since connecting: %1$d</string>
+    <string name="band_shots_failed">A screenshot arrived damaged or couldn’t be saved</string>
+    <string name="band_shots_none">Asked. Nothing has arrived so far.</string>
 </resources>

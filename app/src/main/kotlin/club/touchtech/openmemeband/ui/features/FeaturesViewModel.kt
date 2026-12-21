@@ -38,6 +38,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val misc = hub.misc.values
     val vibrations = hub.vibrations
     val widgets = hub.widgets
+    val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities
     val weather = hub.weather.snapshot
     val weatherError = hub.weather.lastError
@@ -62,6 +63,10 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
     fun update(change: (FeatureState) -> FeatureState) = hub.update(change)
+
+    fun fetchScreenshots() {
+        viewModelScope.launch { hub.screenshots.request() }
+    }
 
     /** Starred contacts with a number: what "favourite contacts" would send. */
     suspend fun starredCount(): Int = withContext(Dispatchers.IO) { hub.contacts.starredCount() }

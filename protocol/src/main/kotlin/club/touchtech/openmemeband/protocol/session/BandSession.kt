@@ -80,6 +80,11 @@ public sealed interface BandEvent {
     /** An activity file was dropped: bad CRC, broken chunk order or too short. */
     public data class ActivityFileError(val reason: String) : BandEvent
 
+    /** Data the band pushed on the bulk channel, one segment at a time (screenshots). */
+    public class Bulk(public val segment: ByteArray) : BandEvent {
+        override fun toString(): String = "Bulk(${segment.size} bytes)"
+    }
+
     /** A command we don't handle yet. [command] is the whole decrypted `Command` protobuf. */
     public class Unhandled(public val type: Int, public val subtype: Int, public val command: ByteArray) : BandEvent {
         override fun toString(): String = "Unhandled($type/$subtype, ${command.size} bytes)"
@@ -162,6 +167,10 @@ public class BandSession(
         sendData(part, encrypt = false, channel = DataPayload.CHANNEL_DATA)
     }
 
+    /** Repeats the phone's capability bits after login, when the user changes what the app takes. */
+    @Synchronized
+    public fun sendCapabilities(takesScreenshots: Boolean): Unit = sendCommand(Messages.capabilities(takesScreenshots))
+
     /** DATA frames sent and not yet acknowledged, for pacing long uploads. */
     @Synchronized
     public fun inFlight(): Int = unacked.size
@@ -221,13 +230,15 @@ public class BandSession(
     }
 
     private fun onData(data: DataPayload) {
-        if (data.channel != DataPayload.CHANNEL_COMMAND && data.channel != DataPayload.CHANNEL_ACTIVITY) return
+        if (data.channel != DataPayload.CHANNEL_COMMAND && data.channel != DataPayload.CHANNEL_ACTIVITY && data.channel != DataPayload.CHANNEL_DATA) return
+        if (data.channel == DataPayload.CHANNEL_DATA && stage != Stage.READY) return
         val body = if (data.encrypted) {
             (keys ?: throw FrameException("Encrypted data before login")).decryptStream(data.body)
         } else {
             data.body
         }
         if (data.channel == DataPayload.CHANNEL_ACTIVITY) return onActivityChunk(body)
+        if (data.channel == DataPayload.CHANNEL_DATA) return onEvent(BandEvent.Bulk(body))
         onCommand(Command.parse(body), body)
     }
 

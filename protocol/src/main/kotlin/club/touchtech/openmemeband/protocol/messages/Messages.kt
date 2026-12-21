@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.messages
 
+import club.touchtech.openmemeband.protocol.features.Screenshots
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.time.ZonedDateTime
@@ -21,6 +22,7 @@ internal object Wire {
     const val APP_VERIFY = 30
     const val DEVICE_VERIFY = 31
     const val APP_CONFIRM = 32
+    const val APP_CAPABILITIES = 37
     const val DEVICE_CONFIRM = 33
 
     // System (Command.SYSTEM)
@@ -34,6 +36,7 @@ internal object Cmd {
     const val TYPE_AUTH = 1
     const val AUTH_NONCE = 26
     const val AUTH_CONFIRM = 27
+    const val AUTH_CAPABILITIES = 31
 
     const val TYPE_SYSTEM = 2
     const val SYSTEM_BATTERY = 1
@@ -42,7 +45,13 @@ internal object Cmd {
 }
 
 /** Identifies the phone to the band during auth (the band shows it in its "connected phone" info). */
-public data class PhoneInfo(val apiLevel: Int, val model: String, val region: String)
+public data class PhoneInfo(
+    val apiLevel: Int,
+    val model: String,
+    val region: String,
+    /** Tells the band this phone takes screenshots from it. */
+    val takesScreenshots: Boolean = false,
+)
 
 public data class DeviceInfo(val model: String, val firmware: String, val serialNumber: String)
 
@@ -70,7 +79,7 @@ internal object Messages {
         .uint(1, 0) // device type: phone. Must be present even though it is zero.
         .float(2, phone.apiLevel.toFloat())
         .string(3, phone.model)
-        .uint(4, APP_CAPABILITY)
+        .uint(4, capability(phone.takesScreenshots))
         .string(5, phone.region)
         .toByteArray()
 
@@ -99,8 +108,16 @@ internal object Messages {
     private inline fun command(type: Int, subtype: Int, body: ProtoWriter.() -> Unit): ByteArray =
         ProtoWriter().uint(Wire.TYPE, type).uint(Wire.SUBTYPE, subtype).apply(body).toByteArray()
 
+    /** 1/31: the capability bits again, on a link that is already logged in. */
+    fun capabilities(takesScreenshots: Boolean): ByteArray = command(Cmd.TYPE_AUTH, Cmd.AUTH_CAPABILITIES) {
+        message(Wire.ACCOUNT, ProtoWriter().message(Wire.APP_CAPABILITIES, ProtoWriter().uint(1, capability(takesScreenshots))))
+    }
+
+    private fun capability(takesScreenshots: Boolean): Long =
+        if (takesScreenshots) APP_CAPABILITY or Screenshots.CAPABILITY else APP_CAPABILITY
+
     /** Capability bits the phone app reports; the band may gate features on them. */
-    private const val APP_CAPABILITY = 224
+    private const val APP_CAPABILITY = 224L
     private const val QUARTER_HOUR = 15 * 60
 }
 
