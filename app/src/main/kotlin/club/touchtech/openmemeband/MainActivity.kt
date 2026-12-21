@@ -12,10 +12,22 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
 import club.touchtech.openmemeband.ui.theme.isAppDark
 import club.touchtech.openmemeband.data.PairedDevices
+import club.touchtech.openmemeband.data.SensitiveLock
+import club.touchtech.openmemeband.ui.components.SensitiveLockGate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        SensitiveLock.onStart(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        SensitiveLock.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         if (PairedDevices.hasPermission(this)) bandManager.resumeIfEnabled()
@@ -24,6 +36,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Optional lock of sensitive data (085): a cold start with it on opens locked.
+        SensitiveLock.onCreate(this)
         // "Add to band QR codes" from another app's share sheet; only once, not again after rotation.
         if (savedInstanceState == null) SharedToApp.take(intent)
         // First run (no band or key yet) opens on Setup; afterwards on Today.
@@ -35,7 +49,7 @@ class MainActivity : ComponentActivity() {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
             OpenMemeBandTheme(darkTheme = isAppDark(settings.themeMode)) {
-                AppShell(startOnSetup = needsSetup)
+                SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
             }
         }
     }

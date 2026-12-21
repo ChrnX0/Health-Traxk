@@ -28,6 +28,8 @@ class AppBackupPolicyTest {
         assertFalse(AppBackup.covered("shared_prefs/morning_notification.xml"))
         assertFalse(AppBackup.covered("shared_prefs/resting_session.xml"))
         assertFalse(AppBackup.covered("shared_prefs/bedtime_reminder.xml"))
+        // Lock of sensitive data (085): a restored backup must never lock out a phone without a screen lock.
+        assertFalse(AppBackup.covered("shared_prefs/sensitive_lock.xml"))
         assertFalse(AppBackup.covered("files/face-previews/"))
     }
 }

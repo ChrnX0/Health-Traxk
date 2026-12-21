@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.ui.LocalSnackbar
@@ -38,6 +39,7 @@ internal fun BackupRow() {
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    val guardExport = rememberSensitiveExport()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
@@ -56,7 +58,7 @@ internal fun BackupRow() {
         iconContainer = Omb.colors.mintContainer,
         iconContent = Omb.colors.onMintContainer,
         enabled = !busy,
-    ) { create.launch("health-traxk-backup-${LocalDate.now()}.zip") }
+    ) { guardExport { create.launch("health-traxk-backup-${LocalDate.now()}.zip") } }
 }
 
 /** Settings → Data: pick a backup, see what's in it, then restart into it. */

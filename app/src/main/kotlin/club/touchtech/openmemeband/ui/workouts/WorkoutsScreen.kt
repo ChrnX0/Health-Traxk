@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
@@ -93,6 +94,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
+    val guardExport = rememberSensitiveExport()
 
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var openKey by rememberSaveable { mutableLongStateOf(NONE) }
@@ -146,7 +148,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                         onExpand = { openKey = w.start },
                         onCollapse = { openKey = NONE },
                         onOpen = { n.push(Route.Workout(w.start)) },
-                        onShare = health::shareRoute,
+                        onShare = { start, format -> guardExport { health.shareRoute(start, format) } },
                     )
                 }
             }

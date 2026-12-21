@@ -1,37 +1,43 @@
 package club.touchtech.openmemeband.ui.trends
 
-import androidx.compose.foundation.layout.fillMaxWidth
+import android.content.Context
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Switch
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
-import android.text.format.DateUtils
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.HealthStore
@@ -39,23 +45,56 @@ import club.touchtech.openmemeband.health.SleepAssistant
 import club.touchtech.openmemeband.health.SleepAssistantHttpError
 import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.SleepReportExport
+import club.touchtech.openmemeband.protocol.activity.AssistantAnswerComparison
+import club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
+/** Key, model and save choice for one provider; a fresh one per provider, loaded from the vault. */
+@Stable
+private class ProviderCredentials(context: Context, val provider: SleepAssistantProvider) {
+    val keyState = TextFieldState(AssistantVault.load(context, provider).orEmpty())
+    var hasSavedKey by mutableStateOf(AssistantVault.hasKey(context, provider))
+    var saveKey by mutableStateOf(false)
+    var model by mutableStateOf(provider.defaultModel)
+
+    val cleanKey: String get() = keyState.text.toString().trim()
+    val cleanModel: String get() = model.trim()
+    val ready: Boolean get() = cleanKey.length <= 512 && SleepAssistant.valid(cleanKey, cleanModel)
+
+    fun persistIfRequested(context: Context) {
+        if (saveKey) runCatching { AssistantVault.save(context, provider, cleanKey) }.onSuccess { hasSavedKey = true }
+    }
+}
+
+@Composable
+private fun rememberCredentials(provider: SleepAssistantProvider): ProviderCredentials {
+    val context = LocalContext.current
+    return remember(provider) { ProviderCredentials(context, provider) }
+}
+
+/** One provider's answer to a comparison, or the reason it failed. */
+private data class ProviderOutcome(val provider: SleepAssistantProvider, val model: String, val answer: String?, val error: String?)
+
+/** Both outcomes of a comparison and the reference of the question and data both received. */
+private data class ComparisonOutcome(val first: ProviderOutcome, val second: ProviderOutcome, val reference: String)
 
 @Composable
 internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val guardExport = rememberSensitiveExport()
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
     var provider by remember { mutableStateOf(SleepAssistantProvider.CLAUDE) }
-    var model by remember { mutableStateOf(provider.defaultModel) }
-    var hasSavedKey by remember(provider) { mutableStateOf(AssistantVault.hasKey(context, provider)) }
-    val keyState = remember(provider) { TextFieldState(AssistantVault.load(context, provider).orEmpty()) }
-    var saveKey by remember(provider) { mutableStateOf(false) }
+    val primary = rememberCredentials(provider)
     var showLog by remember { mutableStateOf(false) }
     var logEntries by remember { mutableStateOf(AssistantHistoryStore.list(context)) }
     val defaultQuestion = stringResource(R.string.traxk_ai_default_question)
@@ -67,6 +106,13 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     var error by remember { mutableStateOf<String?>(null) }
     var includeDates by remember { mutableStateOf(false) }
     var stripSourceMeta by remember { mutableStateOf(false) }
+    // Comparison (053): off by default; only between providers that receive the same sleep data.
+    var compare by remember { mutableStateOf(false) }
+    var secondProvider by remember { mutableStateOf(SleepAssistantProvider.GEMINI) }
+    val second = rememberCredentials(secondProvider)
+    var consentFirst by remember(provider) { mutableStateOf(false) }
+    var consentSecond by remember(secondProvider) { mutableStateOf(false) }
+    var comparison by remember { mutableStateOf<ComparisonOutcome?>(null) }
     val baseData = remember(report, includeDates, stripSourceMeta) {
         report?.let { raw ->
             val dated = if (includeDates) raw else SleepReportExport.withoutDates(raw)
@@ -75,84 +121,47 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     }
     var editablePayload by remember(baseData) { mutableStateOf(baseData.orEmpty()) }
     val currentPayload = editablePayload.takeIf { it.isNotBlank() && baseData != null }
+    val canCompare = provider.usesSleepReport && baseData != null
+    val comparing = compare && canCompare
+
+    fun recordAndRefresh(target: SleepAssistantProvider, model: String, asComparison: Boolean) {
+        AssistantHistoryStore.record(context, target, model, includeDates, asComparison)
+        logEntries = AssistantHistoryStore.list(context)
+    }
+
+    // Same question, same payload string, two providers at once; each failure stays with its provider.
+    suspend fun ask(target: ProviderCredentials, payload: String, text: String): ProviderOutcome = try {
+        ProviderOutcome(target.provider, target.cleanModel, SleepAssistant.ask(target.provider, target.cleanKey, target.cleanModel, text, payload), null)
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (failure: SleepAssistantHttpError) {
+        ProviderOutcome(target.provider, target.cleanModel, null, resources.getString(R.string.traxk_ai_http, failure.status))
+    } catch (_: Exception) {
+        ProviderOutcome(target.provider, target.cleanModel, null, resources.getString(R.string.traxk_ai_failed))
+    }
 
     OmbSheet(onDismiss = onDismiss) {
         Text(stringResource(R.string.traxk_ai_sleep), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(if (provider.usesSleepReport) R.string.traxk_ai_privacy else R.string.traxk_ai_general_privacy),
             style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SleepAssistantProvider.entries.forEach { option ->
-                FilterChip(
-                    selected = provider == option,
-                    enabled = !busy,
-                    label = { Text(option.label) },
-                    onClick = {
-                        if (provider == option) return@FilterChip
-                        if (provider.usesSleepReport != option.usesSleepReport) {
-                            question = if (option.usesSleepReport) defaultQuestion else generalQuestion
-                        }
-                        provider = option
-                        model = option.defaultModel
-                        reply = null
-                        error = null
-                        expanded = false
-                    },
-                )
+        ProviderChips(SleepAssistantProvider.entries, provider, enabled = !busy) { option ->
+            if (provider.usesSleepReport != option.usesSleepReport) {
+                question = if (option.usesSleepReport) defaultQuestion else generalQuestion
             }
+            provider = option
+            if (secondProvider == option) secondProvider = SleepAssistantProvider.entries.first { it.usesSleepReport && it != option }
+            reply = null
+            error = null
+            comparison = null
+            expanded = false
         }
-        OutlinedSecureTextField(
-            state = keyState,
-            label = { Text(stringResource(R.string.traxk_ai_key)) },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
-            textObfuscationMode = TextObfuscationMode.Hidden,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.traxk_ai_save_key), Modifier.weight(1f), style = Omb.text.rowSub)
-            Switch(checked = saveKey || hasSavedKey, onCheckedChange = { checked ->
-                saveKey = checked
-                if (!checked && hasSavedKey) {
-                    AssistantVault.remove(context, provider)
-                    hasSavedKey = false
-                }
-            }, enabled = !busy)
-        }
-        if (hasSavedKey) {
-            Text(stringResource(R.string.traxk_ai_saved_key), style = Omb.text.meta, color = Omb.colors.textSecondary)
-            TextButton(onClick = {
-                AssistantVault.remove(context, provider)
-                hasSavedKey = false
-                saveKey = false
-                keyState.clearText()
-            }, enabled = !busy) {
-                Text(stringResource(R.string.traxk_ai_remove_key))
-            }
-        }
-        OutlinedTextField(model, { if (it.length <= 100) model = it }, label = { Text(stringResource(R.string.traxk_ai_model)) },
-            singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-        val costEstimate = remember(model, question, editablePayload, provider) {
-            val promptLen = question.length + (if (provider.usesSleepReport) editablePayload.length else 0)
-            club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate.estimate(model.trim(), promptLen)
-        }
-        costEstimate?.let { est ->
-            Text(
-                stringResource(R.string.traxk_ai_cost_estimate, est.estimatedUsd, est.inputTokens, est.maxOutputTokens),
-                style = Omb.text.meta,
-                color = Omb.colors.textSecondary,
-            )
-        }
+        val promptLength = question.length + (if (provider.usesSleepReport) editablePayload.length else 0)
+        ProviderKeyFields(primary, busy, promptLength)
         OutlinedTextField(question, { if (it.length <= 2000) question = it }, label = { Text(stringResource(R.string.traxk_ai_question)) },
             enabled = !busy, modifier = Modifier.fillMaxWidth())
         if (baseData != null && provider.usesSleepReport) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.traxk_ai_include_dates), Modifier.weight(1f), style = Omb.text.body)
-                Switch(checked = includeDates, onCheckedChange = { includeDates = it }, enabled = !busy)
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.traxk_ai_strip_meta), Modifier.weight(1f), style = Omb.text.body)
-                Switch(checked = stripSourceMeta, onCheckedChange = { stripSourceMeta = it }, enabled = !busy)
-            }
+            SwitchLine(stringResource(R.string.traxk_ai_include_dates), includeDates, !busy) { includeDates = it }
+            SwitchLine(stringResource(R.string.traxk_ai_strip_meta), stripSourceMeta, !busy) { stripSourceMeta = it }
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
             }
@@ -173,51 +182,95 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                 }
             }
         }
-        val cleanKey = keyState.text.toString().trim()
+        if (canCompare) {
+            SwitchLine(stringResource(R.string.phase10_ai_compare_toggle), compare, !busy) {
+                compare = it
+                reply = null
+                error = null
+                comparison = null
+            }
+        }
+        val reference = AssistantAnswerComparison.fingerprint(question.trim(), currentPayload)
+        if (comparing) {
+            Text(stringResource(R.string.phase10_ai_compare_intro, reference), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            ProviderChips(SleepAssistantProvider.entries.filter { it.usesSleepReport && it != provider }, secondProvider, enabled = !busy) {
+                secondProvider = it
+                comparison = null
+            }
+            ProviderKeyFields(second, busy, promptLength)
+            ConsentLine(stringResource(R.string.phase10_ai_compare_consent, provider.label), consentFirst, !busy) { consentFirst = it }
+            ConsentLine(stringResource(R.string.phase10_ai_compare_consent, secondProvider.label), consentSecond, !busy) { consentSecond = it }
+        }
         Button(
-            enabled = (!provider.usesSleepReport || currentPayload != null) && !busy && question.isNotBlank() &&
-                cleanKey.length <= 512 && SleepAssistant.valid(cleanKey, model.trim()),
+            enabled = (!provider.usesSleepReport || currentPayload != null) && !busy && question.isNotBlank() && primary.ready &&
+                (!comparing || (second.ready && consentFirst && consentSecond)),
             onClick = {
                 val payload = currentPayload.takeIf { provider.usesSleepReport }
                 if (provider.usesSleepReport && payload == null) return@Button
-                val cleanModel = model.trim()
-                if (saveKey) {
-                    runCatching { AssistantVault.save(context, provider, cleanKey) }
-                        .onSuccess { hasSavedKey = true }
-                }
-                busy = true
-                error = null
-                reply = null
-                scope.launch {
-                    try {
-                        AssistantHistoryStore.record(context, provider, cleanModel, includeDates)
-                        logEntries = AssistantHistoryStore.list(context)
-                        reply = SleepAssistant.ask(provider, cleanKey, cleanModel, question.trim(), payload)
-                    } catch (failure: CancellationException) {
-                        throw failure
-                    } catch (failure: SleepAssistantHttpError) {
-                        error = resources.getString(R.string.traxk_ai_http, failure.status)
-                    } catch (_: Exception) {
-                        error = resources.getString(R.string.traxk_ai_failed)
-                    } finally {
-                        busy = false
+                val text = question.trim()
+                // Sending measurements is an export (085); a question-only request carries none.
+                val send: (() -> Unit) -> Unit = if (payload != null) guardExport else { action -> action() }
+                send {
+                    primary.persistIfRequested(context)
+                    busy = true
+                    error = null
+                    reply = null
+                    comparison = null
+                    if (comparing && payload != null) {
+                        second.persistIfRequested(context)
+                        val sentReference = AssistantAnswerComparison.fingerprint(text, payload)
+                        scope.launch {
+                            try {
+                                recordAndRefresh(primary.provider, primary.cleanModel, asComparison = true)
+                                recordAndRefresh(second.provider, second.cleanModel, asComparison = true)
+                                comparison = coroutineScope {
+                                    val a = async { ask(primary, payload, text) }
+                                    val b = async { ask(second, payload, text) }
+                                    ComparisonOutcome(a.await(), b.await(), sentReference)
+                                }
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    } else {
+                        scope.launch {
+                            try {
+                                recordAndRefresh(primary.provider, primary.cleanModel, asComparison = false)
+                                reply = SleepAssistant.ask(primary.provider, primary.cleanKey, primary.cleanModel, text, payload)
+                            } catch (failure: CancellationException) {
+                                throw failure
+                            } catch (failure: SleepAssistantHttpError) {
+                                error = resources.getString(R.string.traxk_ai_http, failure.status)
+                            } catch (_: Exception) {
+                                error = resources.getString(R.string.traxk_ai_failed)
+                            } finally {
+                                busy = false
+                            }
+                        }
                     }
                 }
             },
         ) {
-            Text(if (busy) stringResource(R.string.traxk_ai_asking) else stringResource(R.string.traxk_ai_send, provider.label))
+            Text(when {
+                busy -> stringResource(R.string.traxk_ai_asking)
+                comparing -> stringResource(R.string.phase10_ai_compare_send, provider.label, secondProvider.label)
+                else -> stringResource(R.string.traxk_ai_send, provider.label)
+            })
         }
         error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
         reply?.let { SelectionContainer { Text(it, style = Omb.text.body, color = Omb.colors.text) } }
+        comparison?.let { ComparisonResults(it, currentReference = reference) }
         TextButton(onClick = {
             val payload = currentPayload ?: return@TextButton
-            scope.launch {
-                try {
-                    SleepReportExport.shareWorkspace(context, payload)
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (_: Exception) {
-                    error = resources.getString(R.string.traxk_ai_failed)
+            guardExport {
+                scope.launch {
+                    try {
+                        SleepReportExport.shareWorkspace(context, payload)
+                    } catch (failure: CancellationException) {
+                        throw failure
+                    } catch (_: Exception) {
+                        error = resources.getString(R.string.traxk_ai_failed)
+                    }
                 }
             }
         }, enabled = currentPayload != null && !busy) {
@@ -235,8 +288,11 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                         context, entry.timestampMillis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                     )
                     val category = stringResource(
-                        if (entry.category == "sleep_session") R.string.traxk_ai_log_cat_sleep
-                        else R.string.traxk_ai_log_cat_question,
+                        when (entry.category) {
+                            AssistantHistoryStore.CATEGORY_SLEEP -> R.string.traxk_ai_log_cat_sleep
+                            AssistantHistoryStore.CATEGORY_COMPARISON -> R.string.phase10_ai_log_cat_comparison
+                            else -> R.string.traxk_ai_log_cat_question
+                        },
                     )
                     val dates = stringResource(
                         if (entry.includedDates) R.string.traxk_ai_log_dates_yes else R.string.traxk_ai_log_dates_no,
@@ -254,6 +310,132 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                     Text(stringResource(R.string.traxk_ai_log_clear))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ProviderChips(
+    options: List<SleepAssistantProvider>,
+    selected: SleepAssistantProvider,
+    enabled: Boolean,
+    onSelect: (SleepAssistantProvider) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FilterChip(
+                selected = selected == option,
+                enabled = enabled,
+                label = { Text(option.label) },
+                onClick = { if (selected != option) onSelect(option) },
+            )
+        }
+    }
+}
+
+/** API key (optional Keystore save), model and the cost estimate of one provider. */
+@Composable
+private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, promptLength: Int) {
+    val context = LocalContext.current
+    OutlinedSecureTextField(
+        state = credentials.keyState,
+        label = { Text(stringResource(R.string.phase10_ai_key_for, credentials.provider.label)) },
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
+        textObfuscationMode = TextObfuscationMode.Hidden,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+    )
+    SwitchLine(stringResource(R.string.traxk_ai_save_key), credentials.saveKey || credentials.hasSavedKey, !busy) { checked ->
+        credentials.saveKey = checked
+        if (!checked && credentials.hasSavedKey) {
+            AssistantVault.remove(context, credentials.provider)
+            credentials.hasSavedKey = false
+        }
+    }
+    if (credentials.hasSavedKey) {
+        Text(stringResource(R.string.traxk_ai_saved_key), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        TextButton(onClick = {
+            AssistantVault.remove(context, credentials.provider)
+            credentials.hasSavedKey = false
+            credentials.saveKey = false
+            credentials.keyState.clearText()
+        }, enabled = !busy) {
+            Text(stringResource(R.string.traxk_ai_remove_key))
+        }
+    }
+    OutlinedTextField(credentials.model, { if (it.length <= 100) credentials.model = it },
+        label = { Text(stringResource(R.string.phase10_ai_model_for, credentials.provider.label)) },
+        singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+    val estimate = remember(credentials.model, promptLength) { AssistantCostEstimate.estimate(credentials.cleanModel, promptLength) }
+    estimate?.let { est ->
+        Text(
+            stringResource(R.string.traxk_ai_cost_estimate, est.estimatedUsd, est.inputTokens, est.maxOutputTokens),
+            style = Omb.text.meta,
+            color = Omb.colors.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun SwitchLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = Omb.text.body)
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+/** Explicit, per-provider authorization for a comparison; the whole line is one toggle for TalkBack. */
+@Composable
+private fun ConsentLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(label, Modifier.weight(1f), style = Omb.text.body)
+    }
+}
+
+/** Both answers in full, then the local word-overlap comparison, labeled as not checking facts. */
+@Composable
+private fun ComparisonResults(outcome: ComparisonOutcome, currentReference: String) {
+    val first = outcome.first
+    val second = outcome.second
+    Text(stringResource(R.string.phase10_ai_compare_reference, outcome.reference), style = Omb.text.meta, color = Omb.colors.textSecondary)
+    if (currentReference != outcome.reference) {
+        Text(stringResource(R.string.phase10_ai_compare_changed), style = Omb.text.meta, color = Omb.colors.error)
+    }
+    listOf(first, second).forEach { result ->
+        Text(stringResource(R.string.phase10_ai_compare_answer_title, result.provider.label, result.model),
+            style = Omb.text.cardTitle, color = Omb.colors.text)
+        result.error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
+        result.answer?.let { SelectionContainer { Text(it, style = Omb.text.body, color = Omb.colors.text) } }
+    }
+    val a = first.answer
+    val b = second.answer
+    if (a == null || b == null) return
+    val result = remember(a, b) { AssistantAnswerComparison.compare(a, b) }
+    Text(stringResource(R.string.phase10_ai_compare_local_title), style = Omb.text.cardTitle, color = Omb.colors.text)
+    Text(stringResource(R.string.phase10_ai_compare_disclaimer), style = Omb.text.meta, color = Omb.colors.textSecondary)
+    Text(
+        stringResource(R.string.phase10_ai_compare_overlap, (result.overallSimilarity * 100).roundToInt()),
+        style = Omb.text.body, color = Omb.colors.text,
+    )
+    ComparisonList(stringResource(R.string.phase10_ai_compare_agree), result.agreements.map { it.first })
+    ComparisonList(stringResource(R.string.phase10_ai_compare_only, first.provider.label), result.onlyFirst)
+    ComparisonList(stringResource(R.string.phase10_ai_compare_only, second.provider.label), result.onlySecond)
+    ComparisonList(stringResource(R.string.phase10_ai_compare_uncertain, first.provider.label), result.uncertainFirst)
+    ComparisonList(stringResource(R.string.phase10_ai_compare_uncertain, second.provider.label), result.uncertainSecond)
+}
+
+@Composable
+private fun ComparisonList(title: String, items: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = Omb.text.rowSub, color = Omb.colors.text)
+        if (items.isEmpty()) {
+            Text(stringResource(R.string.phase10_ai_compare_none), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        } else {
+            items.forEach { Text("• $it", style = Omb.text.meta, color = Omb.colors.textSecondary) }
         }
     }
 }

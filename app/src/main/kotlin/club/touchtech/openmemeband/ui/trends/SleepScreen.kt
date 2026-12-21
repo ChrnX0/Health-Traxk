@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
@@ -491,7 +492,8 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         if (p.past.any { it.main != null }) {
                             if (page > 0) item(key = "period-comparison") { SleepComparisonCard(sleepVm, p, minOf(4, page)) }
                             item(key = "report") {
-                                TextButton(onClick = { health.shareSleepPdf(p.past.map { it.date to it.main }) }) {
+                                val guardExport = rememberSensitiveExport()
+                                TextButton(onClick = { guardExport { health.shareSleepPdf(p.past.map { it.date to it.main }) } }) {
                                     Text(stringResource(R.string.traxk_sleep_pdf_export))
                                 }
                             }
