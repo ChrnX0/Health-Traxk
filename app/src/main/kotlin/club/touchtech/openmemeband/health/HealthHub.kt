@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -16,7 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -45,13 +48,25 @@ class HealthHub(private val context: Context, private val connection: BandConnec
 
     fun start() {
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
+        SleepBriefing.schedule(context)
+        BandSyncPlan.schedule(context)
         scope.launch {
+            val integrations = SyncIntegrations.get(context)
+            integrations.schedule()
+            syncer.completedWithData.collect(integrations::afterBandSync)
+        }
+        scope.launch {
+            SleepBriefing.onNewData(context)
             store.changes.filter { it != 0L }.collect {
                 val generation = syncPreferences.getLong("generation", 0L) + 1L
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
-                scope.launch(Dispatchers.IO) { runCatching { MorningNotification.maybeNotifyLatestNight(context, store) } }
+                if (SleepBriefing.enabled(context)) {
+                    SleepBriefing.onNewData(context)
+                } else {
+                    scope.launch(Dispatchers.IO) { runCatching { MorningNotification.maybeNotifyLatestNight(context, store) } }
+                }
             }
         }
         syncer.start()
@@ -59,12 +74,13 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         syncer.hrvBackfillOnce()
         gps.start()
         scope.launch {
-            connection.ready.collectLatest {
+            connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
+                if (!connected) return@collectLatest
                 club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
-                    syncer.sync(background = true)
+                    syncAutomatically()
                     if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
                 }
             }
@@ -72,7 +88,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         scope.launch {
             while (true) {
                 delay(BACKGROUND_SYNC_MS)
-                syncer.sync(background = true, minGapMillis = BACKGROUND_SYNC_MS / 2)
+                syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
             }
         }
     }
@@ -133,7 +149,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
             liveSync = scope.launch {
                 while (true) {
                     delay(LIVE_SYNC_MS)
-                    syncer.sync(background = true, minGapMillis = LIVE_SYNC_MS / 2)
+                    syncAutomatically(minGapMillis = LIVE_SYNC_MS / 2)
                 }
             }
         }
@@ -147,6 +163,11 @@ class HealthHub(private val context: Context, private val connection: BandConnec
 
     /** Opening the health screens syncs, at most every 5 minutes. */
     fun syncIfStale() = syncer.sync(background = false, minGapMillis = SCREEN_SYNC_GAP_MS)
+
+    internal fun syncNearWake() = syncAutomatically(minGapMillis = 10 * 60_000L)
+
+    private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
+        syncer.sync(background = true, minGapMillis = minGapMillis)
 
     fun report(): List<String> = syncer.report() + gps.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}")

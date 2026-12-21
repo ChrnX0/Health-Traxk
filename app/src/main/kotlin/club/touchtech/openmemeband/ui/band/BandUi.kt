@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
 import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.BandCard
@@ -161,7 +161,7 @@ internal fun rememberConnectAction(setup: SetupViewModel = viewModel()): () -> U
     return {
         when {
             !state.isReady -> navigator.push(Route.Setup)
-            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED -> ask = true
+            !PairedDevices.hasPermission(context) -> ask = true
             else -> setup.connect()
         }
     }

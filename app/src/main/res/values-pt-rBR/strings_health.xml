@@ -238,7 +238,6 @@
     <string name="today_relax_off">lembretes para relaxar desativados</string>
     <string name="today_asleep_range">Sono das %1$s às %2$s</string>
     <string name="today_below_percent">Abaixo de %1$d%%</string>
-    <string name="today_during_sleep_sub">Média de %1$d%% · %2$d min abaixo de %3$d%%</string>
     <string name="today_spo2_spot">Medição de SpO₂ na pulseira</string>
     <string name="today_kcal_left">Faltam %1$s para a meta</string>
     <string name="today_kcal_short">Faltam %1$s para a meta</string>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Override Compose's literal translations for modal bottom sheets. -->
+    <string name="close_sheet">Fechar painel</string>
+    <string name="m3c_bottom_sheet_dismiss_description">Fechar painel inferior</string>
+</resources>

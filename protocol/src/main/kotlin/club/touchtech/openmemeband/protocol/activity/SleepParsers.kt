@@ -65,13 +65,18 @@ public object SleepParsers {
     }
 
     /** Valid samples physically present in the Band file, within this session's time range. */
-    public fun readings(file: ActivityFile, start: Long, end: Long): SleepReadings? {
-        if (file.id.type != 0 || file.id.subtype !in setOf(7, SUB_ALL_DAY)) return null
-        val series = readAllDay(file)?.series ?: return null
-        return SleepReadings(
-            heartRate = series.firstOrNull { it.kind == 0 }?.readings(start, end, 25..230),
-            oxygen = series.firstOrNull { it.kind == 1 }?.readings(start, end, 50..100),
-        )
+    public fun readings(file: ActivityFile, start: Long, end: Long): SleepReadings? =
+        readingsForWindows(file, listOf(start to end)).single()
+
+    /** Parses the file once for several independent sessions. */
+    public fun readingsForWindows(file: ActivityFile, windows: List<Pair<Long, Long>>): List<SleepReadings?> {
+        if (file.id.type != 0 || file.id.subtype !in setOf(7, SUB_ALL_DAY)) return List(windows.size) { null }
+        val series = readAllDay(file)?.series ?: return List(windows.size) { null }
+        val heart = series.firstOrNull { it.kind == 0 }
+        val oxygen = series.firstOrNull { it.kind == 1 }
+        return windows.map { (start, end) ->
+            SleepReadings(heart?.readings(start, end, 25..230), oxygen?.readings(start, end, 50..100))
+        }
     }
 
     // --- night sleep (subtype 3, v1 and v2) ---

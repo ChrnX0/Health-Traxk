@@ -6,15 +6,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
+import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepReadings
+import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.protocol.activity.SleepReadingSeries
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.Period
@@ -32,7 +37,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** One day on the Sleep screen with full stage/HRV/score details loaded for display. */
@@ -49,6 +57,26 @@ data class LoadedSleepDay(
     val noBeats: Boolean = false,
     val readings: SleepReadings? = null,
     val hrvReadings: SleepReadingSeries? = null,
+    val readingSources: SourcedSleepReadings? = null,
+)
+
+internal enum class SleepRating { TIRED, OKAY, RESTED }
+internal enum class SleepQuality { POOR, FAIR, GOOD }
+
+internal data class SleepDiaryEntry(
+    val rating: SleepRating?,
+    val tired: SleepBaseline?,
+    val rested: SleepBaseline?,
+    val tags: Set<String>,
+    val atypical: Boolean,
+    val quality: SleepQuality?,
+)
+
+internal data class SleepComparison(
+    val duration: SleepBaseline?,
+    val bedtime: SleepTiming?,
+    val rested: Int,
+    val rated: Int,
 )
 
 /** One day inside a Sleep Week or Month period view. */
@@ -130,14 +158,17 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
         val score = SleepScores.of(store, day.main, mainStages)
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
-        val source = store.sleepRawFile(day.main.start)
+        val readingFiles = if (day.main.imported) emptyList() else store.allDaySleepRawFiles()
+        val readingSources = store.sleepReadingSources(day.main, readingFiles)
+        val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
+        val source = store.hrvRawFile(day.main.start, day.main.end)
+            ?: readingFiles.firstOrNull { it.id == readingFileId }
+            ?: store.sleepRawFile(day.main.start)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
             asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
             rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
-        val readings = source?.let { file ->
-            runCatching { SleepParsers.readings(file, day.main.start, day.main.end) }.getOrNull()
-        }
+        val readings = readingSources.readings
         val hrvReadings = rr?.let {
             val stages = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
             val windows = NightlyHrv.compute(it, day.main.start, day.main.end, stages).cleanWindows
@@ -147,7 +178,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
         }
-        LoadedSleepDay(day.date, mainNight, score, extras, noBeats, readings, hrvReadings).also {
+        LoadedSleepDay(day.date, mainNight, score, extras, noBeats, readings, hrvReadings, readingSources).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
         }
@@ -155,6 +186,80 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Only touched off the main thread: the first read loads the file from disk. */
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }
+    private val _diaryRevision = MutableStateFlow(0L)
+    private val diaryWrites = Mutex()
+    val diaryRevision: StateFlow<Long> = _diaryRevision
+
+    internal suspend fun diary(
+        date: LocalDate,
+        previous: List<SleepDays.Day<HealthStore.Sleep>>,
+    ): SleepDiaryEntry = withContext(Dispatchers.IO) {
+        fun rating(day: LocalDate) = notes.getString("rating_${day.toEpochDay()}", null)?.let { saved ->
+            SleepRating.entries.firstOrNull { it.name == saved }
+        }
+        val groups = previous.filterNot { isAtypical(it.date) }.groupBy { rating(it.date) }
+        fun reference(key: SleepRating) = SleepBaseline.from(
+            groups[key].orEmpty().map { it.main.recordedSleepMinutes },
+        )
+        SleepDiaryEntry(
+            rating(date), reference(SleepRating.TIRED), reference(SleepRating.RESTED),
+            notes.getStringSet("tags_${date.toEpochDay()}", emptySet()).orEmpty().toSet(), isAtypical(date),
+            notes.getString("quality_${date.toEpochDay()}", null)?.let { saved -> SleepQuality.entries.firstOrNull { it.name == saved } },
+        )
+    }
+
+    private fun isAtypical(date: LocalDate): Boolean = notes.getBoolean("atypical_${date.toEpochDay()}", false)
+
+    internal suspend fun comparison(days: List<SleepPeriodDay>): SleepComparison = withContext(Dispatchers.IO) {
+        val regular = days.filterNot { isAtypical(it.date) }
+        val ratings = regular.mapNotNull { notes.getString("rating_${it.date.toEpochDay()}", null) }
+        SleepComparison(
+            SleepBaseline.from(regular.map { it.asleepMin }),
+            SleepTiming.from(regular.mapNotNull { row -> row.main?.let { SleepTiming.localMinute(it.start, it.tz) } }),
+            rested = ratings.count { it == SleepRating.RESTED.name },
+            rated = ratings.size,
+        )
+    }
+
+    internal suspend fun habitualDays(previous: List<SleepDays.Day<HealthStore.Sleep>>): List<HealthStore.Sleep> =
+        withContext(Dispatchers.IO) { previous.filterNot { isAtypical(it.date) }.map { it.main } }
+
+    internal fun rateNight(date: LocalDate, rating: SleepRating?) {
+        updateDiary { notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply() }
+    }
+
+    internal fun rateQuality(date: LocalDate, quality: SleepQuality?) {
+        updateDiary { notes.edit().putString("quality_${date.toEpochDay()}", quality?.name).apply() }
+    }
+
+    internal fun toggleNightTag(date: LocalDate, label: String) {
+        val tag = label.trim().take(32)
+        if (tag.isBlank() || tag.any { it.isISOControl() }) return
+        updateDiary {
+            val key = "tags_${date.toEpochDay()}"
+            val tags = notes.getStringSet(key, emptySet()).orEmpty()
+            val existing = tags.firstOrNull { it.equals(tag, ignoreCase = true) }
+            val updated = when {
+                existing != null -> tags - existing
+                tags.size < 8 -> tags + tag
+                else -> tags
+            }
+            notes.edit().putStringSet(key, updated.ifEmpty { null }).apply()
+        }
+    }
+
+    internal fun markAtypical(date: LocalDate, marked: Boolean) {
+        updateDiary { notes.edit().putBoolean("atypical_${date.toEpochDay()}", marked).apply() }
+    }
+
+    private fun updateDiary(write: () -> Unit) {
+        viewModelScope.launch {
+            diaryWrites.withLock {
+                withContext(Dispatchers.IO) { write() }
+                _diaryRevision.update { it + 1 }
+            }
+        }
+    }
 
     /** When the card was closed in this session; earlier closings are read from [notes]. */
     private val noBeatsClosedNow = MutableStateFlow<Long?>(null)

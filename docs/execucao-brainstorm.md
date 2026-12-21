@@ -1,0 +1,114 @@
+# Execução das 108 ideias
+
+A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma implementação disponível para teste no APK de desenvolvimento. **Parcial** indica que falta uma parte do comportamento proposto. **Pendente** indica que a função ainda precisa ser construída. **Externo** indica que o próximo resultado depende de hardware, serviço ou acesso fora do workspace. Uma linha só passa a validada em hardware após registrar modelo, firmware, Android e resultado no [roteiro de compatibilidade](compatibilidade.md#roteiro-de-validação).
+
+| Ideia | Estado | Evidência ou critério que ainda falta |
+| --- | --- | --- |
+| 001 · Fila de sincronização | Em código | O painel distingue arquivos processados, arquivos salvos localmente e arquivos da Band com envio pendente. A confirmação à Band depende da gravação do arquivo bruto. |
+| 002 · Retomada por arquivo | Parcial | O ponto de retomada é persistido por arquivo anterior, com limite de 15 minutos, mesma pulseira e arquivo ainda presente no banco. Arquivos atuais são novamente solicitados. Falta validar a interrupção real no Android e na Band. |
+| 003 · Reconciliação periódica | Parcial | A coleta automática observa o estado conectado e há checagem periódica e reenvio de arquivos atrasados. A tela semanal e mensal lista dias anteriores sem registro local, sem presumir a causa. Falta conferir noites esperadas com a Band e validar o ciclo físico. |
+| 004 · Diagnóstico da reconexão | Em código | O histórico distingue abertura do link, autenticação e queda após conectar. |
+| 005 · Sincronização ao despertar | Em código | O Android agenda uma tentativa adicional no horário de despertar escolhido. A coleta depende da disponibilidade da pulseira. |
+| 006 · Envio adaptado à bateria | Em código | A opção de bateria baixa limita a transferência automática aos arquivos recentes. A sincronização manual pode buscar o histórico. |
+| 007 · Perfil de autonomia | Externo | Medir ciclos de carga equivalentes por perfil de sensores na Band física. |
+| 008 · Histórico de conexão | Em código | O celular guarda a hora, a etapa e a duração de até vinte tentativas terminadas. |
+| 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. As ações de conexão respeitam a diferença de permissões entre Android 10–11 e 12+. Faltam testes de reinício e revogação no aparelho. |
+| 010 · Origem por valor | Parcial | As séries principais e as medições externas identificam a origem disponível. Outras categorias ainda precisam de rastreabilidade. |
+| 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
+| 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
+| 013 · Indicadores de qualidade | Parcial | Lacunas e frações de cobertura estão visíveis; frequência cardíaca, estresse e SpO₂ destacam horas com uma única leitura. Faltam indicadores equivalentes nas outras séries. |
+| 014 · Correções reversíveis | Pendente | Registrar edição separada da medição original e definir seu efeito sobre exportações anteriores. |
+| 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
+| 016 · Inspeção de amostras | Parcial | As séries mostram valor e horário; no sono, origem e intervalo aparecem junto à cobertura. A apresentação ainda precisa ser padronizada nas outras métricas. |
+| 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
+| 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
+| 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
+| 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
+| 021 · Cochilos em contexto | Em código | Cochilos aparecem separados da sessão principal e podem contribuir para o total exibido no dia. |
+| 022 · Ajuste de início e fim | Pendente | Adicionar anotação reversível de limites e tratar a relação com o que já foi exportado. |
+| 023 · Diário rápido | Parcial | O diário registra disposição, qualidade percebida independente e etiquetas de fatores. O APK compilou; faltam conferir o fluxo e o tempo de preenchimento no aparelho. |
+| 024 · Regularidade semanal | Em código | Com pelo menos três noites em cada grupo, a tela compara horários típicos de início, ponto médio e despertar nas últimas duas semanas, agrupados pelo dia de despertar. Há teste sintético; falta revisão em aparelho. |
+| 025 · Rotina antes de dormir | Pendente | Adicionar lembrete optativo e medir mudança no início do sono. |
+| 026 · Interrupções | Parcial | São distintos os estados estimados acordado e fora da cama e as lacunas. Falta sinal confiável de retirada da Band. |
+| 027 · Comparação de períodos | Em código | A comparação alinha o período selecionado a até quatro janelas anteriores e informa quantas noites sustentam os resultados. |
+| 028 · Frequência em repouso habitual | Em código | A tela de padrões mostra referência pessoal e quantidade de dias com dados. |
+| 029 · VFC em contexto | Em código | Tendências de RMSSD e janelas noturnas são exibidas quando os intervalos de pulso permitem. A tela consulta o arquivo associado ao registro de VFC; a apresentação ainda precisa ser verificada com dados da Band. |
+| 030 · Distribuição noturna de SpO₂ | Em código | O detalhe agrupa amostras por faixa e mostra contagem e fração dos intervalos com leitura. |
+| 031 · Frequência por estágio | Em código | A mediana usa amostras dentro dos limites de cada estágio. A contagem aparece junto ao valor. |
+| 032 · Recuperação após treino | Pendente | Confirmar se há amostras suficientes depois do fim do treino e parear com a série diária. |
+| 033 · Medição em repouso guiada | Pendente | Preparar cronômetro e registro da postura com controle explícito de salvamento. |
+| 034 · Alertas pessoais | Parcial | A Band oferece alertas conforme a variante. Falta uma regra local que confirme padrões e respeite janelas silenciosas. |
+| 035 · Recuperação multifatorial | Parcial | O app mostra recuperação e referências separadas. Falta editar as contribuições consideradas. |
+| 036 · PDF para consulta | Parcial | O PDF inclui sessões principais, lacunas, coberturas e médias; na exportação por período, cada arquivo de leituras é interpretado uma vez para as noites selecionadas. Falta seleção de contexto e séries para o documento. |
+| 037 · Resumo matinal local | Em código | A notificação privada reúne duração, cobertura de estágios e mediana de noites anteriores quando disponíveis; a referência exclui noites atípicas e tem teste sintético. Falta conferir a notificação no aparelho. |
+| 038 · Perguntas sobre histórico local | Pendente | Criar consultas locais limitadas com resultados reproduzíveis e citar o conjunto de dados. |
+| 039 · Experimentos de rotina | Pendente | Anotar intervenção, período e observação de referência sem inferir causalidade. |
+| 040 · Força da evidência | Parcial | O app mostra contagens e cobertura. As médias de estágios usam o mesmo conjunto de noites completas e informam quantas foram consideradas; há teste sintético. Faltam indicadores consistentes de variabilidade e fatores de confusão. |
+| 041 · Contexto atípico | Em código | As noites marcadas como atípicas permanecem no diário e ficam fora das referências e comparações de sono. |
+| 042 · Memória revisável | Parcial | É possível ver referências e revisar a avaliação do diário. Falta gerenciar as preferências aprendidas num só lugar. |
+| 043 · Preferências de orientação | Parcial | O resumo matinal é optativo. Faltam tema, frequência e tom por tipo de orientação. |
+| 044 · Acompanhar conselho | Pendente | Salvar uma orientação escolhida, propor revisão e registrar se ajudou. |
+| 045 · Orientação verificável | Parcial | O app mostra as bases dos padrões e seleciona uma noite por relatório. Faltam vínculos entre cada afirmação e as amostras exatas. |
+| 046 · Cofre de APIs | Em código | É possível guardar ou remover a chave de cada provedor no armazenamento protegido pelo Android Keystore. |
+| 047 · Provedor por tarefa | Parcial | O usuário escolhe o provedor antes da consulta. Falta salvar essa escolha por tarefa. |
+| 048 · Estimativa de custo | Pendente | Exibir somente estimativas apoiadas na tarifa atual do modelo e no volume efetivo. |
+| 049 · Prévia editável | Parcial | O relatório de IA permite ocultar datas e horários. Faltam seleção de categorias e remoção de outros campos. |
+| 050 · Codex e Antigravity | Em código | O app compartilha um Markdown com o relatório estruturado escolhido pelo usuário. |
+| 051 · Leitura com escopo temporário | Pendente | Adotar escopos, expiração, revogação e registro para os clientes compatíveis. |
+| 052 · Pesquisa geral no Perplexity | Em código | Somente a pergunta digitada segue para a pesquisa, com referências na resposta. |
+| 053 · Comparação de respostas | Pendente | Pedir autorização por provedor e apresentar a mesma pergunta e a mesma versão dos dados. |
+| 054 · Registro local de envios | Em código | O registro local guarda horário, provedor e modelo dos envios autorizados. Pode ser apagado pelo usuário. |
+| 055 · Treinos sugeridos | Pendente | Detectar janelas prováveis, explicar o motivo e pedir confirmação. |
+| 056 · Zonas por esporte | Parcial | O app exibe zonas quando o treino entrega os dados. Falta configurar e preservar a versão da faixa usada. |
+| 057 · Voltas e parciais | Parcial | Há divisões e gráficos de treino. Falta comprovar o alinhamento por modalidade e variável. |
+| 058 · Mesmo percurso | Pendente | Comparar duas rotas escolhidas, duração e esforço preservando os limites de precisão. |
+| 059 · Carga progressiva | Parcial | Há histórico de carga e recuperação. Falta planejamento com metas e dias de descanso. |
+| 060 · Calendário de treino | Pendente | Programar sessões e vinculá-las aos treinos efetivamente gravados. |
+| 061 · Privacidade da rota | Parcial | A prévia permite ocultar as coordenadas iniciais e finais ou a rota inteira. Ainda faltam zonas livres salvas pelo usuário. |
+| 062 · FIT, TCX e GPX | Parcial | Os três formatos oferecem prévia do percurso filtrado e contagem de pontos. Falta detalhar todos os campos de cada formato. |
+| 063 · Registro de força | Pendente | Criar séries, repetições, carga e descanso sem confundir batimentos ausentes com zero. |
+| 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
+| 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
+| 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |
+| 067 · Duplicação entre apps | Parcial | O reenvio do próprio app usa IDs estáveis. Falta reconciliar registros equivalentes de aplicativos diferentes. |
+| 068 · Cópia cifrada no Drive | Externo | O app implementa o backup. Falta OAuth cadastrado e teste completo no aparelho. |
+| 069 · Restauração verificável | Em código | A validação confere os arquivos e o banco antes de aplicar a cópia. A troca guarda originais para recuperar uma interrupção. |
+| 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
+| 071 · Importação de concorrentes | Parcial | A importação é compatível com exportações do Mi Fitness. Faltam os demais formatos aplicáveis. |
+| 072 · Preferências portáveis | Parcial | O backup de formato 3 inclui as agendas de coleta e do resumo matinal; versões 2 e 3 exigem verificação de integridade, com teste da política de versão. Falta testar a restauração no Android e oferecer exportação separada. |
+| 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
+| 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
+| 075 · Tendências navegáveis | Parcial | Alternância por dia, semana e mês disponível. A janela trimestral ainda falta. |
+| 076 · Recursos em PT-BR | Em código | Os recursos cobrem PT-BR, incluindo nomes dos esportes. A linguagem e o layout precisam de revisão em aparelho para todas as telas. |
+| 077 · Gráficos acessíveis | Parcial | Há semântica e leitura de valores nos gráficos. Faltam tabelas alternativas e validação integral com TalkBack. |
+| 078 · Contraste e movimento | Parcial | Temas claro e escuro estão disponíveis. Faltam ajustes independentes e testes dos estados de baixa visão e movimento reduzido. |
+| 079 · Detalhe explicável | Parcial | Sono e sinais principais mostram origem e lacunas. A tela de SpO₂ diferencia média noturna da média da parte do dia e mostra contagem de leituras abaixo do limite, sem estimar minutos sem amostragem. A cobertura ainda varia por tela. |
+| 080 · Widgets | Pendente | Adicionar widgets opcionais com ocultação das medições em superfícies públicas do Android. |
+| 081 · Resumo por notificação | Em código | O boletim matinal é optativo, usa dados locais e oculta as medições na tela bloqueada. |
+| 082 · Histórico de permissões | Pendente | Registrar mudanças observadas nas permissões e expor atalhos de revisão. |
+| 083 · Retenção ajustável | Pendente | Adicionar prazos por classe, com preservação de exportações pendentes e de dados derivados necessários. |
+| 084 · Uso offline | Parcial | A coleta, o histórico e referências locais funcionam no aparelho. Falta teste de ponta a ponta sem rede. |
+| 085 · Bloqueio de informações | Pendente | Adicionar credencial Android e verificar bloqueio das superfícies de exportação. |
+| 086 · Compartilhamento com prazo | Pendente | Implementar concessão temporária e revogação num destino que ofereça esse controle. |
+| 087 · Diagnóstico revisável | Parcial | O histórico de Bluetooth usa fases e tempos. Falta escolha de campos no relatório exportável. |
+| 088 · Apagamento seletivo | Pendente | Definir remoção de dados brutos, derivados e associações de exportação por período. |
+| 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
+| 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
+| 091 · Recursos por variante | Parcial | Ajustes verificam capacidades anunciadas. Falta comparar a compatibilidade real das variantes. |
+| 092 · Perfis de sensores | Pendente | Agrupar ajustes confirmados por variante e oferecer restauração dos valores anteriores. |
+| 093 · Saúde da pulseira | Parcial | A aba Pulseira tem versão e bateria. O diagnóstico de sincronização está no painel de conexão. |
+| 094 · Miniapps compatíveis | Parcial | Instalação e remoção de pacotes compatíveis existem. Falta validar tamanhos, versões e falhas nas variantes. |
+| 095 · Mostrador noturno | Pendente | Preparar arte original compatível e validar brilho, alarmes e consumo na Band. |
+| 096 · Formatos sintéticos | Em código | Os testes do protocolo usam amostras fictícias de sono, atividade, treino e transporte. |
+| 097 · Comparação de firmware | Externo | Registrar cobertura e consumo de versões oficiais usando a mesma variante. |
+| 098 · Firmware autorizado | Externo | Identificar revisão da placa, ambiente autorizado e recuperação demonstrada em bancada. |
+| 099 · Atualizações compatíveis | Externo | Validar instalação e recuperação autorizadas antes de oferecer gravação ao celular. |
+| 100 · Etiquetas de hábitos | Em código | O diário de sono permite escolher etiquetas de hábitos e cadastrar etiquetas próprias para as noites. |
+| 101 · Lembretes por contexto | Parcial | A tentativa de coleta ao despertar e o resumo matinal têm seleções independentes de dias. A janela que cruza a meia-noite tem teste sintético; falta validar os agendamentos e as notificações no aparelho. |
+| 102 · Ciclo opcional | Parcial | Há rastreador local e controles compatíveis. A tela informa que os registros entram nos backups e podem ser enviados à Band. Faltam importação autorizada e validação na variante. |
+| 103 · Diário de sintomas | Pendente | Registrar sintoma, intensidade e duração e permitir comparação local com medições. |
+| 104 · Metas sustentáveis | Parcial | Há metas e consistência nas tendências. Falta programar pausas e recalcular a meta do intervalo. |
+| 105 · Respiração guiada | Pendente | Implementar sessões e registrar a avaliação do usuário. |
+| 106 · Padrões mensais | Parcial | O histórico mensal está disponível. Falta resumir mudanças de rotina e cobertura no mesmo painel. |
+| 107 · Relatório para consulta ou treino | Parcial | O usuário escolhe a noite, semana ou mês para o PDF de sono. Faltam seções de treino, seleção de campos e prévia do documento. |
+| 108 · Experiência comparada | Externo | Medir as mesmas tarefas na Band e nos apps concorrentes usando o roteiro documentado. |

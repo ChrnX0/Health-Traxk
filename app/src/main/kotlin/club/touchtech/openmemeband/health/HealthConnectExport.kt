@@ -19,6 +19,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import androidx.health.connect.client.records.BloodPressureRecord
 import androidx.health.connect.client.records.WeightRecord
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -34,6 +35,9 @@ import kotlinx.coroutines.sync.withLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
+import kotlin.reflect.KClass
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +70,9 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     )
     data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
 
+    data class ExternalPressure(val systolic: Double, val diastolic: Double, val time: Instant, val sourcePackage: String)
+    data class ExternalVitals(val weight: ExternalWeight? = null, val pressure: ExternalPressure? = null)
+
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
     val status: StateFlow<Status> = _status.asStateFlow()
@@ -77,19 +84,36 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         MetricStatus(spec.key, spec.permission, spec.readOnly, at, count)
     }
 
-    suspend fun latestWeight(): ExternalWeight? {
-        if (!enabled || HealthPermission.getReadPermission(WeightRecord::class) !in granted()) return null
+    suspend fun latestVitals(): ExternalVitals {
+        if (!enabled) return ExternalVitals()
+        val permissions = granted()
         val now = Instant.now()
-        val response = client().readRecords(
-            ReadRecordsRequest(
-                recordType = WeightRecord::class,
-                timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
-                ascendingOrder = false,
-                pageSize = 1,
-            ),
+        return ExternalVitals(
+            weight = latest(WeightRecord::class, permissions, now)?.let {
+                ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
+            },
+            pressure = latest(BloodPressureRecord::class, permissions, now)?.let {
+                ExternalPressure(it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury, it.time,
+                    it.metadata.dataOrigin.packageName)
+            },
         )
-        return response.records.firstOrNull()?.let {
-            ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
+    }
+
+    private suspend fun <T : Record> latest(type: KClass<T>, permissions: Set<String>, now: Instant): T? {
+        if (HealthPermission.getReadPermission(type) !in permissions) return null
+        return try {
+            client().readRecords(
+                ReadRecordsRequest(
+                    recordType = type,
+                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
+                    ascendingOrder = false,
+                    pageSize = 1,
+                ),
+            ).records.firstOrNull()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -172,6 +196,36 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val pending = store.pendingHealthExport()
         return finishExport(now * 1000, writes) {
             writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, pending.fileTimes), pending.sequence)
+        }
+    }
+
+    internal suspend fun exportCategory(permission: String): String = exportLock.withLock {
+        if (!enabled || availability() != Availability.AVAILABLE) return@withLock "Health Connect isn't available"
+        val allowed = granted()
+        if (permission !in allowed || permission !in WRITE_PERMISSIONS || permission == HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) {
+            return@withLock "No Health Connect write permissions"
+        }
+        val writes = if (permission == HealthPermission.getWritePermission(ExerciseSessionRecord::class) &&
+            HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE in allowed
+        ) setOf(permission, HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) else setOf(permission)
+        _status.value = _status.value.copy(running = true)
+        try {
+            val now = System.currentTimeMillis() / 1000
+            val (message, counts) = writeRanges(writes, HealthExportWindow.ranges(store.earliest() ?: now, now, emptyList()), sequence = 0L)
+            val receipt = prefs.edit()
+            for (metric in METRIC_SPECS.filter { it.permission in writes }) {
+                val count = counts[metric.key] ?: 0
+                receipt.putInt("type_count_${metric.key}", count)
+                if (count > 0) receipt.putLong("type_at_${metric.key}", now * 1000)
+            }
+            receipt.apply()
+            message
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            "Failed: ${failure.javaClass.simpleName}"
+        } finally {
+            _status.value = _status.value.copy(running = false)
         }
     }
 
@@ -291,7 +345,9 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         if (can(SleepSessionRecord::class)) {
             store.sleeps(from, to).forEach { sl ->
                 val zone = offset(sl.tz)
-                val stages = store.stages(sl.start).map {
+                val stages = boundedSleepStages(sl.start, sl.end, store.stages(sl.start).map {
+                    SleepSegment(it.start, it.end, it.stage)
+                }).map {
                     SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
                 }
                 add(
@@ -389,10 +445,11 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             MetricSpec("VO₂ max", HealthPermission.getWritePermission(Vo2MaxRecord::class)),
             MetricSpec("HRV", HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class)),
             MetricSpec("weight", HealthPermission.getReadPermission(WeightRecord::class), readOnly = true),
+            MetricSpec("pressure", HealthPermission.getReadPermission(BloodPressureRecord::class), readOnly = true),
         )
 
         private val WRITE_PERMISSIONS: Set<String> = METRIC_SPECS.filterNot { it.readOnly }.mapTo(linkedSetOf()) { it.permission }
-        val PERMISSIONS: Set<String> = WRITE_PERMISSIONS + HealthPermission.getReadPermission(WeightRecord::class)
+        val PERMISSIONS: Set<String> = METRIC_SPECS.mapTo(linkedSetOf()) { it.permission }
 
         fun permissionContract() = PermissionController.createRequestPermissionResultContract()
 

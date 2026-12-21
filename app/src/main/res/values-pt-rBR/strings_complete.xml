@@ -235,7 +235,7 @@
     <string name="band_err_cant_reach_sub">A pulseira está fora do alcance, fora, ou ocupada com outro aplicativo.</string>
     <string name="band_err_disconnected_sub">A pulseira saiu do alcance e reconectou-se sozinha.</string>
     <string name="band_err_no_permission">Dispositivos próximos não são permitidos</string>
-    <string name="band_err_no_permission_sub">O aplicativo precisa de dispositivos próximos para falar com a pulseira.</string>
+    <string name="band_err_no_permission_sub">Permita o acesso a dispositivos próximos para conectar a pulseira. Se o pedido não aparecer, libere a permissão nas configurações do Android.</string>
     <string name="band_err_not_bound_sub">A pulseira foi reiniciada ou não emparelhada do Mi Fitness.</string>
     <string name="band_err_other">Outras razões pelas quais pode falhar</string>
     <string name="band_err_protocol">Algo inesperado voltou.</string>
@@ -512,7 +512,7 @@
     <string name="cycle_period_length">Comprimento do período</string>
     <string name="cycle_predictions">Predições</string>
     <string name="cycle_predictions_sub">Mostrar o seu próximo período, janela fértil e ovulação</string>
-    <string name="cycle_privacy_note">Mantido no armazenamento privado deste aplicativo, nunca fez backup, registrou ou exportou. Desligar o rastreamento para de enviar; o que já está na pulseira fica lá até que você mude na pulseira.</string>
+    <string name="cycle_privacy_note">Os registros ficam no armazenamento privado do app e são incluídos nas cópias de backup: o ZIP local não tem senha e o backup opcional no Drive é criptografado. Com o acompanhamento ativado, dados podem ser enviados à pulseira. Desativá-lo interrompe novos envios, mas não apaga os dados já guardados na pulseira.</string>
     <string name="cycle_row_on">No · enviado para o aplicativo Ciclos da pulseira</string>
     <string name="cycle_started">Período iniciado</string>
     <string name="cycle_switch">Acompanhamento do ciclo</string>
@@ -803,7 +803,7 @@
         <item quantity="one">%1$d cochilo · %2$s</item>
         <item quantity="other">%1$d cochilos · %2$s</item>
     </plurals>
-    <string name="sleep_no_beats_sub">O registro da pulseira chegou sem intervalos entre batimentos.</string>
+    <string name="sleep_no_beats_sub">O arquivo consultado não contém intervalos entre batimentos para esta noite.</string>
     <string name="sleep_no_stages">O registro deste sono chegou sem dados de estágio.</string>
     <string name="sleep_rem">REM</string>
     <plurals name="sleep_row_naps">
@@ -853,7 +853,7 @@
     <string name="today_celsius">%1$s °C</string>
     <string name="today_date_range">%1$s – %2$s</string>
     <string name="today_day_range">%1$s – %2$s</string>
-    <string name="today_goals_send_later">Metas salvas. Eles vão para a pulseira quando ela se conectar.</string>
+    <string name="today_goals_send_later">Metas salvas. Elas serão enviadas à pulseira quando ela se conectar.</string>
     <plurals name="today_hr_every">
         <item quantity="one">A cada %d min</item>
         <item quantity="other">Cada %d min</item>

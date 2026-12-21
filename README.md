@@ -6,6 +6,8 @@ App Android para acompanhar os dados da Xiaomi Smart Band 10. A tela Hoje reúne
 
 Em **Hoje**, toque na faixa de status da pulseira para abrir o painel de sincronização, com fila visível de sincronização (downloads da Band, arquivos locais e lotes pendentes da Conexão Saúde), diagnóstico passo a passo da reconexão e estados do Bluetooth e da Conexão Saúde. **Tentar agora** continua disponível na faixa durante a reconexão. No resumo de saúde, uma pausa no gráfico indica um intervalo sem leituras. A pontuação do sono indica quando é estimada pelo app.
 
+Em **Hoje → Escolher cartões do resumo**, você pode ordenar, ocultar ou voltar a mostrar os cartões principais de sono, coração, SpO₂, estresse e atividade. Isso altera a apresentação do resumo, mantendo os dados no histórico. Os cartões de padrões, recuperação, medições externas e metas permanecem visíveis.
+
 ## Sono e orientação
 
 Em **Hoje → Sono**, o app compara a duração e o horário de início com as noites anteriores de até 14 dias. A referência usa pelo menos três noites válidas e é recalculada com o histórico sincronizado. Para comparar duração, o app exige totais completos dos estágios. As observações locais funcionam sem chave de API, e é possível ativar uma **notificação matinal opcional** em **Configurações** após sincronizar uma nova noite.
@@ -28,8 +30,12 @@ Em **Configurações → Dados → Dados sincronizados**, há exclusão granular
 
 - **Dados da pulseira no Android.** Em **Configurações → Dados → Sincronização automática com a Conexão Saúde**, autorize as métricas e ative a sincronização. O Android pode publicar os dados já salvos mesmo com a interface fechada ou com a Band fora de alcance. Há uma tentativa ao salvar novos dados e uma checagem periódica, que o Android pode adiar conforme as condições do aparelho. Para continuar coletando da pulseira com a tela bloqueada, mantenha a conexão em segundo plano ativada.
 - **Histórico recebido com atraso.** A fila local mantém a data dos novos arquivos da Band até confirmar o envio. A Conexão Saúde pode receber essas datas mesmo quando já houve uma sincronização mais recente. Para uma cópia antiga importada do Mi Fitness, use a opção de exportar todo o histórico.
+- **Horário e bateria da pulseira.** A sincronização da Band pode fazer uma tentativa adicional no horário e nos dias de despertar escolhidos em **Configurações → Pulseira e conexão**. O Android pode adiar essa tentativa. Em bateria baixa, você pode limitar a transferência automática aos arquivos recentes. A sincronização manual continua disponível para todo o histórico.
+- **Leituras de outros apps.** Se você autorizar as categorias na Conexão Saúde, a tela Hoje consulta o peso e a pressão arterial recentes e mostra o app de origem e a data. Essas medições aparecem como registros externos ao Health-Traxk.
 - **Backup no Google Drive.** Em **Configurações → Dados → Backup no Google Drive**, vincule uma conta e ative o backup automático com uma senha exclusiva. O Android agenda tentativas diárias com internet. A cópia criptografada mais recente fica na área privada que o Drive reserva ao app. Em outro aparelho, vincule a mesma conta, selecione **Restaurar do Drive** e informe a senha antes de ativar um novo backup. Guarde essa senha para a restauração.
 - **Cópias pelo Android.** Em **Configurações → Dados → Opções de backup do Android**, a Conexão Saúde pode oferecer exportação agendada, dependendo da versão do sistema. O botão **Criar backup** salva um ZIP completo sem senha usando o seletor de arquivos. Escolha uma pasta privada para essa cópia. [Como gerenciar os dados da Conexão Saúde](https://support.google.com/android/answer/12990553?hl=pt-BR)
+
+As cópias atuais incluem as preferências dos dias de sincronização e do resumo matinal. Ao restaurá-las, use uma versão do Health-Traxk que aceite o formato 3; versões anteriores não conseguem abrir esse formato.
 
 ### Ativar o Drive para uma distribuição
 
@@ -42,6 +48,10 @@ No projeto Google Cloud da distribuição, habilite a API do Google Drive, confi
 3. Autorize o Bluetooth e a execução em segundo plano durante a configuração. Abra **Configurações → Conexão Saúde**, conceda as permissões desejadas e ative a exportação. A leitura de peso é opcional. A tela Hoje mostra a leitura recente e o pacote de origem quando disponíveis.
 4. Para avaliar a cobertura, ative na pulseira ou no Mi Fitness a frequência cardíaca a cada minuto, o sono avançado, a respiração durante o sono, o estresse e a SpO₂ ao longo do dia. A autonomia depende da configuração.
 
+## Automações
+
+Em **Configurações → Dados → Automações de sincronização**, ative o Tasker ou configure um webhook HTTPS, por exemplo do Home Assistant. Uma sincronização concluída com arquivos novos dispara a ação `com.healthtraxk.app.BAND_SYNCED` no Tasker. O webhook recebe um POST com o evento `band_sync_completed`, um identificador para deduplicação e o horário UTC. As medições ficam no app.
+
 ## Compilar e testar
 
 Use JDK 17, Android SDK 37.1 e Node.js 22 com npm. O primeiro comando gera os pacotes da pulseira que serão incorporados ao APK.
@@ -52,6 +62,8 @@ bash tools/build-band-apps.sh
 ```
 
 O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem reenviar a leitura. O atualizador do projeto original está desativado.
+
+No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no PowerShell. Configure `JAVA_HOME` para um JDK 17 e `ANDROID_HOME` para o SDK, ou informe o caminho do SDK em `local.properties`. O arquivo `local.properties` é específico do computador e não entra no Git.
 
 ## Validar com hardware
 
