@@ -117,11 +117,14 @@ global — o que é plausível, mesmo SoC e mesma linha de firmware —, os mini
 `omb-nav.rpk` e `omb-qr.rpk` **podem simplesmente não instalar** pela via
 Bluetooth, por decisão do firmware, não por bug do app.
 
-**[não verifiquei]** se a Band 10 **padrão** (a do Paulo) e o firmware dela
-respondem ao tipo 20. É exatamente a pendência "Instalação e uso dos miniapps
-`.rpk`" do handoff. **Recomendo testar isso cedo**, porque todo o recurso de
-miniapps do app depende dele. Como testar sem arriscar nada: tentar instalar um
-`.rpk` e observar se chega resposta de tipo 20 ou timeout de ~8 s.
+**[verifiquei — passada REA no Dell, §7]** Num log do Mi Fitness da própria
+pulseira do Paulo (modelo `miwear.watch.o66gl`, firmware **3.2.7**), o app oficial
+pediu a lista de apps (tipo **20/0**) e a pulseira **respondeu 9 de 9 vezes**.
+Ou seja, a Band 10 **padrão** no 3.2.7 **tem o serviço de apps** — diferente do
+global da Pro (issue #3), que fica mudo. Isso é a favor dos nossos miniapps.
+
+**[não verifiquei]** instalar de fato (tipo **20/1**) na pulseira dele. É a
+pendência "Instalação e uso dos miniapps `.rpk`". Só o teste de instalação confirma.
 
 ---
 
@@ -204,6 +207,41 @@ O produto final é um **mapa "a pulseira aceita X / o app já faz Y / falta Z"**
 que vira a lista de pendências do roadmap.
 
 ---
+
+## 7. Resultados da passada do REA no Dell (21/12)
+
+A leitura profunda planejada (jadx/Ghidra sobre a APK e a imagem) **não** aconteceu:
+**a APK do Mi Fitness e a imagem do firmware 3.2.7 não estão no Dell**. No lugar,
+a sessão leu um **log exportado do Mi Fitness** da própria pulseira do Paulo (do
+espelho do S25+) — leitura só, sem copiar chave nem dados de saúde para as notas.
+Logo, ficaram **sem fazer**: contagem de strings do `vela_ap.bin`, os `.proto`, o
+mapa completo dos bits de capacidade e a derivação de chave do app oficial.
+
+O que o log mostrou (**[verifiquei]** = visto no log; **[Gadgetbridge]** = consta
+no código deles, sem prova na pulseira do Paulo):
+
+- **[verifiquei]** A pulseira (3.2.7) respondeu ao pedido de lista de apps (20/0);
+  tem o serviço de apps (§4).
+- **[verifiquei]** No login, o app oficial declara capacidades `0x58056e2`; o nosso
+  declara `0xe0`. A pulseira pode liberar funções conforme esse valor **(hipótese;
+  não mexer sem saber o que cada bit faz)**. Capability V2 = `0x80`, que não lemos.
+- **Lacunas confirmadas** (a pulseira aceita, o app ainda não usa):
+  - 8/43 escrever quais metas exibir (hoje só mandamos valores em 8/0); ler em 8/42 [Gadgetbridge].
+  - 8/8 enviar o sono calculado para a tela da pulseira.
+  - 2/79 estado do aparelho (carregando/no pulso/dormindo) [Gadgetbridge].
+  - 2/14 ajustes diversos (não perturbe, modo de uso) — só ouvimos 2/42.
+  - Responder notificações além de SMS; mapear o formato.
+  - Campos [Gadgetbridge] ausentes no nosso: 7/7 acender tela em notificação, 2/23 não
+    perturbe, 2/51–53 widgets, 2/58/2/61 criar/remover vibração, 8/35–36 vitalidade,
+    8/49 treino do celular, 8/53 aceler./giro, 10/9 unidade do clima, 21/5 contatos.
+- **Correção à §3:** escrever ajustes do sensor **não** era a maior lacuna — o código
+  **já grava** metas, FC, SpO₂, estresse, lembrete de ficar em pé e modo sono
+  **[verifiquei no nosso código]**. Faltam campos pontuais (FC 10 ritmo irregular;
+  SpO₂ 1 dia-todo e 3 intervalo; em-pé 4/6/7 não perturbe). O log não mostrou o app
+  oficial gravando esses ajustes, então o **formato** não foi conferido contra ele.
+
+Notas detalhadas (tamanhos, campos, tipos de comando vistos) ficaram em
+`C:\Users\rockx\re-scratch\rea-findings.md` no Dell — fora do repositório.
 
 ### Fontes
 
