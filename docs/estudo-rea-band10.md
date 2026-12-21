@@ -123,8 +123,13 @@ pediu a lista de apps (tipo **20/0**) e a pulseira **respondeu 9 de 9 vezes**.
 Ou seja, a Band 10 **padrão** no 3.2.7 **tem o serviço de apps** — diferente do
 global da Pro (issue #3), que fica mudo. Isso é a favor dos nossos miniapps.
 
-**[não verifiquei]** instalar de fato (tipo **20/1**) na pulseira dele. É a
-pendência "Instalação e uso dos miniapps `.rpk`". Só o teste de instalação confirma.
+**[verifiquei em hardware — 21/12]** Melhor que isso: na tela "Mostradores e apps"
+do Health-Traxk, com a pulseira do Paulo conectada, a seção "Apps da pulseira" já
+lista o **Navigate** e o **QR codes** (os nossos miniapps). No código, essa seção
+só mostra apps que estão **na pulseira** (via `OurAppRow`). Logo, os miniapps
+`.rpk` **instalam e persistem** na Band 10 padrão no 3.2.7 — a pendência
+"Instalação dos miniapps" está **confirmada na pulseira real**, não só pela
+resposta 20/0.
 
 ---
 
@@ -222,6 +227,10 @@ no código deles, sem prova na pulseira do Paulo):
 
 - **[verifiquei]** A pulseira (3.2.7) respondeu ao pedido de lista de apps (20/0);
   tem o serviço de apps (§4).
+- **[verifiquei em hardware]** Os nossos miniapps **Navigate e QR codes já estão
+  instalados** na Band 10 do Paulo (aparecem em "Apps da pulseira", que só lista o
+  que está na pulseira). Instalação de `.rpk` confirmada no 3.2.7. O teste de
+  instalação deixou de ser pendência.
 - **[verifiquei]** No login, o app oficial declara capacidades `0x58056e2`; o nosso
   declara `0xe0`. A pulseira pode liberar funções conforme esse valor **(hipótese;
   não mexer sem saber o que cada bit faz)**. Capability V2 = `0x80`, que não lemos.
