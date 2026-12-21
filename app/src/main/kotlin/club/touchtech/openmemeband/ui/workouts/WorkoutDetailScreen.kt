@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
@@ -138,8 +139,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         comparison?.let { cmp -> item(key = "comparison") { ComparisonCard(cmp) } }
         item(key = "stats") { MoreStats(w) }
         if (extras != null) item(key = "export") {
+            val guardExport = rememberSensitiveExport()
             ExportCard(w, route = route, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
-                health.shareRoute(workoutStart, format, trimMeters, zones)
+                guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
             }
         }
     }

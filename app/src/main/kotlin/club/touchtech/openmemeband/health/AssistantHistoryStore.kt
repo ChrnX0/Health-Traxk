@@ -19,6 +19,12 @@ internal object AssistantHistoryStore {
         val category: String,
     )
 
+    const val CATEGORY_SLEEP = "sleep_session"
+    const val CATEGORY_QUESTION = "question_only"
+
+    /** The same question and data sent to two providers for comparison (idea 053). */
+    const val CATEGORY_COMPARISON = "sleep_comparison"
+
     private const val FILE_NAME = "assistant_log.json"
     private const val MAX_ENTRIES = 100
 
@@ -49,13 +55,18 @@ internal object AssistantHistoryStore {
         provider: SleepAssistantProvider,
         model: String,
         includedDates: Boolean,
+        comparison: Boolean = false,
     ) {
         val entry = Entry(
             timestampMillis = System.currentTimeMillis(),
             provider = provider.label,
             model = model,
             includedDates = includedDates && provider.usesSleepReport,
-            category = if (provider.usesSleepReport) "sleep_session" else "question_only",
+            category = when {
+                !provider.usesSleepReport -> CATEGORY_QUESTION
+                comparison -> CATEGORY_COMPARISON
+                else -> CATEGORY_SLEEP
+            },
         )
         val updated = (listOf(entry) + list(context)).take(MAX_ENTRIES)
         write(context, updated)

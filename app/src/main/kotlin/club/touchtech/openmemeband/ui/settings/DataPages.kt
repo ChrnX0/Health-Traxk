@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.HealthConnectExport
@@ -283,6 +284,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
     val context = LocalContext.current
     val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
     val importState by health.importState.collectAsStateWithLifecycle()
+    val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.settings_data_hub_title), onBack = { navigator.back() }) {
         settingsSection(R.string.settings_data_section_phone) {
             row {
@@ -343,7 +345,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                     icon = R.drawable.ic_ios_share,
                     iconContainer = Omb.colors.primaryContainer,
                     iconContent = Omb.colors.onPrimaryContainer,
-                ) { health.shareCsv() }
+                ) { guardExport { health.shareCsv() } }
             }
             row {
                 SettingsNavRow(
@@ -365,6 +367,7 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
 internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
+    val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.h_data_title), onBack = { navigator.back() }) {
         item {
             SettingsCard(null) {
@@ -383,13 +386,13 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
         item {
             SettingsCard(stringResource(R.string.h_data_csv)) {
                 BodyNote(stringResource(R.string.h_data_csv_note))
-                PillButton(stringResource(R.string.h_data_csv), health::shareCsv)
+                PillButton(stringResource(R.string.h_data_csv), { guardExport(health::shareCsv) })
             }
         }
         item {
             SettingsCard(stringResource(R.string.traxk_json_export)) {
                 BodyNote(stringResource(R.string.traxk_json_note))
-                PillButton(stringResource(R.string.traxk_json_export), health::shareJson)
+                PillButton(stringResource(R.string.traxk_json_export), { guardExport(health::shareJson) })
             }
         }
         item {
@@ -397,7 +400,7 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
                 BodyNote(stringResource(R.string.settings_data_files_body))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton(stringResource(R.string.h_data_reparse), health::reparse, style = PillStyle.TONAL)
-                    PillButton(stringResource(R.string.h_data_share), health::shareRawFiles, style = PillStyle.TONAL)
+                    PillButton(stringResource(R.string.h_data_share), { guardExport(health::shareRawFiles) }, style = PillStyle.TONAL)
                 }
             }
         }

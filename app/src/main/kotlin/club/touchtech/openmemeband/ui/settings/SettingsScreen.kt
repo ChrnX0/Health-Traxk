@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.features.ThemeMode
@@ -56,6 +58,7 @@ import club.touchtech.openmemeband.ui.today.DailyGoalsSheet
 import club.touchtech.openmemeband.ui.today.TodayViewModel
 import club.touchtech.openmemeband.update.UpdateState
 import club.touchtech.openmemeband.updater
+import kotlinx.coroutines.launch
 
 /** Settings hub: health and tracking, goals and profile, band and data, then the app itself. */
 @Composable
@@ -85,6 +88,7 @@ fun SettingsScreen(
             }
             row { PhoneGpsRow(health) }
             row { MorningNotificationRow() }
+            row { SensitiveLockRow() }
         }
 
         settingsSection(R.string.settings_section_goals) {
@@ -314,6 +318,49 @@ private fun PhoneGpsRow(health: HealthViewModel) {
             },
             onDismiss = { asking = false },
         )
+    }
+}
+
+/** Optional lock of sensitive data (085). Turning it on or off asks for the lock itself first. */
+@Composable
+private fun SensitiveLockRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tick = rememberSettingsResumeTick()
+    var enabled by remember { mutableStateOf(SensitiveLock.isEnabled(context)) }
+    val available = remember(tick) { SensitiveLock.isAvailable(context) }
+    val title = stringResource(R.string.phase10_lock_prompt_title)
+    val subtitle = stringResource(R.string.phase10_lock_prompt_change)
+    val sub = when {
+        !available && enabled -> stringResource(R.string.phase10_lock_inactive)
+        !available -> stringResource(R.string.phase10_lock_unavailable)
+        enabled -> stringResource(R.string.phase10_lock_on)
+        else -> stringResource(R.string.phase10_lock_off)
+    }
+    SettingsSwitchRow(
+        stringResource(R.string.phase10_lock_title),
+        sub,
+        checked = enabled && available,
+        icon = R.drawable.ic_lock,
+        iconContainer = Omb.colors.primaryContainer,
+        iconContent = Omb.colors.onPrimaryContainer,
+        enabled = available || enabled,
+    ) { on ->
+        val activity = context.findActivity() ?: return@SettingsSwitchRow
+        if (!available) {
+            // Screen lock removed since: turning the setting off needs no prompt that cannot be shown.
+            if (!on) {
+                SensitiveLock.setEnabled(activity, false)
+                enabled = false
+            }
+            return@SettingsSwitchRow
+        }
+        scope.launch {
+            if (SensitiveLock.authenticate(activity, title, subtitle)) {
+                SensitiveLock.setEnabled(activity, on)
+                enabled = on
+            }
+        }
     }
 }
 

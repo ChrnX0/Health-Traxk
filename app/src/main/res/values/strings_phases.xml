@@ -334,4 +334,35 @@
     <string name="phase9_routine_same">The typical start time was unchanged.</string>
     <string name="phase9_routine_later">The typical start was %1$d min later.</string>
     <string name="phase9_routine_earlier">The typical start was %1$d min earlier.</string>
+
+    <!-- Phase 10: lock of sensitive data (085) and optional comparison of AI providers (053). -->
+    <string name="phase10_lock_title">Lock health data</string>
+    <string name="phase10_lock_on">Opening the app and exporting measurements ask for biometrics or the screen lock.</string>
+    <string name="phase10_lock_off">Off. Ask for biometrics or the screen lock to open the app and export measurements.</string>
+    <string name="phase10_lock_unavailable">Set up a screen lock in Android settings to use this.</string>
+    <string name="phase10_lock_inactive">Inactive: this phone no longer has a screen lock.</string>
+    <string name="phase10_lock_prompt_title">Health-Traxk</string>
+    <string name="phase10_lock_prompt_open">Unlock to see your health data</string>
+    <string name="phase10_lock_prompt_export">Confirm to export your measurements</string>
+    <string name="phase10_lock_prompt_change">Confirm to change the health data lock</string>
+    <string name="phase10_lock_screen_title">Health data locked</string>
+    <string name="phase10_lock_screen_body">Use biometrics or your screen lock to continue. The band keeps syncing in the background.</string>
+    <string name="phase10_lock_unlock">Unlock</string>
+    <string name="phase10_ai_key_for">%1$s API key</string>
+    <string name="phase10_ai_model_for">%1$s model</string>
+    <string name="phase10_ai_compare_toggle">Compare with a second provider</string>
+    <string name="phase10_ai_compare_intro">Both providers receive the same question and the same reviewed data (reference %1$s). Each request may incur charges.</string>
+    <string name="phase10_ai_compare_consent">I authorize sending the question and the reviewed data to %1$s</string>
+    <string name="phase10_ai_compare_send">Send to %1$s and %2$s</string>
+    <string name="phase10_ai_compare_reference">Both answers used data reference %1$s.</string>
+    <string name="phase10_ai_compare_changed">The question or data changed after sending. These answers refer to the previous version.</string>
+    <string name="phase10_ai_compare_answer_title">%1$s (%2$s)</string>
+    <string name="phase10_ai_compare_local_title">Local comparison</string>
+    <string name="phase10_ai_compare_disclaimer">Automatic word-overlap comparison made on this phone. It does not check whether either answer is correct.</string>
+    <string name="phase10_ai_compare_overlap">Shared vocabulary: %1$d%%</string>
+    <string name="phase10_ai_compare_agree">Points in common</string>
+    <string name="phase10_ai_compare_only">Only in %1$s</string>
+    <string name="phase10_ai_compare_uncertain">Uncertainty flagged by %1$s</string>
+    <string name="phase10_ai_compare_none">None found.</string>
+    <string name="phase10_ai_log_cat_comparison">sleep session, comparison</string>
 </resources>

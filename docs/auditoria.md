@@ -1,5 +1,10 @@
 # Auditoria do Health-Traxk
 
+## Fase 10: IA e privacidade (053, 085)
+
+- **053:** a comparação só aparece quando o primeiro provedor recebe os dados do sono (Perplexity fica de fora). Os dois envios usam a mesma string já revisada, sem datas e sem metadados por padrão, e a mesma pergunta; a referência SHA-256 curta é exibida antes e depois. Cada provedor exige uma caixa de autorização própria e mantém chave, cofre e modelo separados. O log local registra os dois envios como "comparação", só com metadados. A comparação local usa sobreposição de palavras e marcadores de incerteza em PT/EN, rotulada como incapaz de verificar fatos. Validado: testes de `:protocol` e build pelo Actions. Pendente: chaves reais, erros e limites por provedor, revisão visual com TalkBack.
+- **085:** `BiometricPrompt` da plataforma, aceita biometria fraca ou credencial do aparelho, porque protege a interface e não uma chave. Abertura a frio bloqueada, novo bloqueio após 30 s fora do app, reuso de 60 s para exportações, conteúdo coberto e sem semântica, prévia de Recentes oculta no Android 13+. Superfícies protegidas: CSV, JSON, arquivos brutos, rotas GPX/TCX/FIT, PDF de sono, PDF do relatório, backup local, exportação para workspace e envio de dados à IA. Não protegidas, por decisão: exportação para a Conexão Saúde (destino no próprio aparelho), backup cifrado no Google Drive (cifrado por senha) e logs de diagnóstico (sem medições). `sensitive_lock.xml` fica fora do backup. Se o bloqueio de tela for removido, o bloqueio fica inativo (remover exigiu a credencial). Pendente em aparelho: Android 10 (`setDeviceCredentialAllowed`), Android 11+ com e sem biometria, retorno do seletor de compartilhamento e da tela de PIN, TalkBack na tela de bloqueio.
+
 ## Fase 9 em desenvolvimento
 
 - **025:** lembrete opcional com verificação periódica e janela de 30 minutos; o Android pode atrasar ou omitir a entrega. A comparação usa noites registradas e não atribui causalidade. No emulador Android 15 foram conferidos permissão, gravação do horário e desativação. Pendente: entrega agendada, fuso e permissões em dispositivo físico.

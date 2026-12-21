@@ -334,4 +334,35 @@
     <string name="phase9_routine_same">O início habitual não mudou.</string>
     <string name="phase9_routine_later">O início habitual foi %1$d min mais tarde.</string>
     <string name="phase9_routine_earlier">O início habitual foi %1$d min mais cedo.</string>
+
+    <!-- Fase 10: bloqueio de dados sensíveis (085) e comparação opcional de provedores de IA (053). -->
+    <string name="phase10_lock_title">Bloquear dados de saúde</string>
+    <string name="phase10_lock_on">Abrir o app e exportar medições pedem biometria ou o bloqueio de tela.</string>
+    <string name="phase10_lock_off">Desligado. Peça biometria ou o bloqueio de tela para abrir o app e exportar medições.</string>
+    <string name="phase10_lock_unavailable">Configure um bloqueio de tela nas configurações do Android para usar isto.</string>
+    <string name="phase10_lock_inactive">Inativo: este celular não tem mais bloqueio de tela.</string>
+    <string name="phase10_lock_prompt_title">Health-Traxk</string>
+    <string name="phase10_lock_prompt_open">Desbloqueie para ver seus dados de saúde</string>
+    <string name="phase10_lock_prompt_export">Confirme para exportar suas medições</string>
+    <string name="phase10_lock_prompt_change">Confirme para alterar o bloqueio dos dados de saúde</string>
+    <string name="phase10_lock_screen_title">Dados de saúde bloqueados</string>
+    <string name="phase10_lock_screen_body">Use a biometria ou o bloqueio de tela para continuar. A pulseira continua sincronizando em segundo plano.</string>
+    <string name="phase10_lock_unlock">Desbloquear</string>
+    <string name="phase10_ai_key_for">Chave de API do %1$s</string>
+    <string name="phase10_ai_model_for">Modelo do %1$s</string>
+    <string name="phase10_ai_compare_toggle">Comparar com um segundo provedor</string>
+    <string name="phase10_ai_compare_intro">Os dois provedores recebem a mesma pergunta e os mesmos dados revisados (referência %1$s). Cada envio pode gerar cobrança.</string>
+    <string name="phase10_ai_compare_consent">Autorizo enviar a pergunta e os dados revisados ao %1$s</string>
+    <string name="phase10_ai_compare_send">Enviar ao %1$s e ao %2$s</string>
+    <string name="phase10_ai_compare_reference">As duas respostas usaram a referência de dados %1$s.</string>
+    <string name="phase10_ai_compare_changed">A pergunta ou os dados mudaram depois do envio. Estas respostas se referem à versão anterior.</string>
+    <string name="phase10_ai_compare_answer_title">%1$s (%2$s)</string>
+    <string name="phase10_ai_compare_local_title">Comparação local</string>
+    <string name="phase10_ai_compare_disclaimer">Comparação automática por palavras em comum, feita neste celular. Ela não verifica se alguma resposta está correta.</string>
+    <string name="phase10_ai_compare_overlap">Vocabulário em comum: %1$d%%</string>
+    <string name="phase10_ai_compare_agree">Pontos em comum</string>
+    <string name="phase10_ai_compare_only">Só no %1$s</string>
+    <string name="phase10_ai_compare_uncertain">Incertezas apontadas pelo %1$s</string>
+    <string name="phase10_ai_compare_none">Nenhum encontrado.</string>
+    <string name="phase10_ai_log_cat_comparison">sessão de sono, comparação</string>
 </resources>

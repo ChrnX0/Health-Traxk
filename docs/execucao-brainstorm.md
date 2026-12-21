@@ -56,7 +56,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 050 · Codex e Antigravity | Em código | O app compartilha um Markdown com o relatório estruturado escolhido pelo usuário. |
 | 051 · Leitura com escopo temporário | Pendente | Adotar escopos, expiração, revogação e registro para os clientes compatíveis. |
 | 052 · Pesquisa geral no Perplexity | Em código | Somente a pergunta digitada segue para a pesquisa, com referências na resposta. |
-| 053 · Comparação de respostas | Pendente | Pedir autorização por provedor e apresentar a mesma pergunta e a mesma versão dos dados. |
+| 053 · Comparação de respostas | Em código | Interruptor opcional na folha de IA envia a mesma pergunta e a mesma prévia revisada a dois provedores, com autorização por provedor e referência SHA-256 dos dados. A comparação local por palavras em comum (`AssistantAnswerComparison`) não verifica fatos. Falta validar com chaves reais. |
 | 054 · Registro local de envios | Em código | O registro local guarda horário, provedor e modelo dos envios autorizados. Pode ser apagado pelo usuário. |
 | 055 · Treinos sugeridos | Pendente | Detectar janelas prováveis, explicar o motivo e pedir confirmação. |
 | 056 · Zonas por esporte | Parcial | O app exibe zonas quando o treino entrega os dados. Falta configurar e preservar a versão da faixa usada. |
@@ -88,7 +88,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 082 · Histórico de permissões | Pendente | Registrar mudanças observadas nas permissões e expor atalhos de revisão. |
 | 083 · Retenção ajustável | Pendente | Adicionar prazos por classe, com preservação de exportações pendentes e de dados derivados necessários. |
 | 084 · Uso offline | Parcial | A coleta, o histórico e referências locais funcionam no aparelho. Falta teste de ponta a ponta sem rede. |
-| 085 · Bloqueio de informações | Pendente | Adicionar credencial Android e verificar bloqueio das superfícies de exportação. |
+| 085 · Bloqueio de informações | Em código | Bloqueio opcional com `BiometricPrompt` (biometria ou credencial Android) ao abrir o app, após 30 s em segundo plano e antes de exportações, envios à IA e backup local. Falta validar biometria e credencial em aparelho. |
 | 086 · Compartilhamento com prazo | Pendente | Implementar concessão temporária e revogação num destino que ofereça esse controle. |
 | 087 · Diagnóstico revisável | Parcial | O histórico de Bluetooth usa fases e tempos. Falta escolha de campos no relatório exportável. |
 | 088 · Apagamento seletivo | Pendente | Definir remoção de dados brutos, derivados e associações de exportação por período. |

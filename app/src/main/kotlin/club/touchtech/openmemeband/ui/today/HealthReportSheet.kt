@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -167,12 +168,15 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (error) Text(stringResource(R.string.phase9_report_error), color = Omb.colors.textSecondary)
             Row {
                 TextButton(enabled = !sharing, onClick = { preview = null; error = false }) { Text(stringResource(R.string.phase9_report_edit)) }
+                val guardExport = rememberSensitiveExport()
                 TextButton(enabled = !sharing, onClick = {
                     val selected = preview ?: return@TextButton
-                    sharing = true
-                    scope.launch {
-                        try { HealthReportPdf.share(context, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
-                        finally { sharing = false }
+                    guardExport {
+                        sharing = true
+                        scope.launch {
+                            try { HealthReportPdf.share(context, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
+                            finally { sharing = false }
+                        }
                     }
                 }) { Text(stringResource(R.string.phase9_report_share)) }
             }
