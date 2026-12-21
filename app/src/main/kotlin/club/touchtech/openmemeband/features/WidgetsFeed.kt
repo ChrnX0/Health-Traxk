@@ -51,12 +51,13 @@ class WidgetsFeed(private val connection: BandConnection, private val scope: Cor
         job = scope.launch {
             _status.value = WidgetsStatus.READING
             val list = readList()
-            if (list?.screens != null) {
+            val screens = list?.screens
+            if (screens != null) {
                 if (catalogue.isEmpty()) {
                     // One at a time: the band drops the second of two System requests sent together.
                     delay(SPACING_MS)
                     catalogue = ask<Incoming.WidgetCatalogue>(WidgetScreens.requestCatalogue(), "read widget catalogue")?.widgets.orEmpty()
-                    show(list.screens)
+                    show(screens)
                 }
                 _status.value = WidgetsStatus.IDLE
                 return@launch
