@@ -1,0 +1,62 @@
+package club.touchtech.openmemeband.features
+
+import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.protocol.features.DeviceState
+import club.touchtech.openmemeband.protocol.features.Incoming
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Whether the band is on the body and whether it thinks the wearer is asleep. Read-only: asked
+ * after login and when the Band tab opens, and updated when the band reports a change. A band that
+ * doesn't answer leaves [state] null, and nothing is shown. Kept in memory only.
+ */
+class BandStateFeed(private val connection: BandConnection, private val scope: CoroutineScope) {
+    private val _state = MutableStateFlow<DeviceState?>(null)
+    val state: StateFlow<DeviceState?> = _state.asStateFlow()
+
+    private var changes = 0
+
+    /** After login, with a gap: the band drops the second of two System requests sent together. */
+    fun onReady() {
+        scope.launch {
+            delay(READ_DELAY_MS)
+            read()
+        }
+    }
+
+    /**
+     * Asks again, but only a band that has answered on this connection: the screen can call this
+     * right at login, and one more request in that burst could make the band drop another one.
+     */
+    fun refresh() {
+        if (_state.value != null) read()
+    }
+
+    private fun read() {
+        if (connection.isReady) connection.send(DeviceState.request(), "read band state")
+    }
+
+    fun onBand(event: Incoming.BandState) {
+        val before = _state.value
+        val now = before?.with(event.state) ?: event.state
+        _state.value = now
+        if (before != null && before != now) changes++
+        // The battery reading owns the charging icon; ask for a new one when the charger comes or goes.
+        if (before?.charging != null && before.charging != now.charging) connection.refreshBattery()
+    }
+
+    fun onDisconnected() {
+        _state.value = null
+    }
+
+    fun report(): List<String> = listOf("Band state answered: ${_state.value != null}; changes seen: $changes")
+
+    private companion object {
+        const val READ_DELAY_MS = 1_000L
+    }
+}

@@ -98,9 +98,6 @@ public object Alerts {
         return notificationCommand(SUB_CANNED_SET) { message(F_CANNED, msg) }
     }
 
-    /** 7/6: asks whether the band lights its screen for notifications. */
-    public fun screenOnRequest(): ByteArray = notificationCommand(SUB_SCREEN_ON_GET) {}
-
     /** 7/15: "yes, I have an icon for this package". The band then asks for pixels. */
     public fun iconAvailable(packageName: String): ByteArray =
         notificationCommand(SUB_ICON) { message(F_ICON_REPLY, ProtoWriter().string(1, packageName)) }
@@ -154,7 +151,6 @@ public object Alerts {
     internal const val SUB_DISMISS = 1
     internal const val SUB_CALL_REJECT = 2
     internal const val SUB_CALL_MUTE = 5
-    internal const val SUB_SCREEN_ON_GET = 6
     internal const val SUB_OPEN_ON_PHONE = 8
     internal const val SUB_CANNED_GET = 9
     internal const val SUB_CANNED_SET = 12
@@ -167,7 +163,6 @@ public object Alerts {
     internal const val F_OPEN_ON_PHONE = 2
     internal const val F_NOTIFICATION2 = 3
     internal const val F_DISMISS = 4
-    internal const val F_SCREEN_ON = 7
     internal const val F_CANNED_REQUEST = 8
     internal const val F_CANNED = 9
     internal const val F_SMS_REPLY = 12

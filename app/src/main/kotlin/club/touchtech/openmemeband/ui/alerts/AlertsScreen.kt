@@ -42,6 +42,8 @@ import club.touchtech.openmemeband.features.CallAlerts
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.features.QuickReplies
+import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -63,6 +65,7 @@ fun AlertsScreen() {
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val replies by viewModel.quickReplies.collectAsStateWithLifecycle()
     val recent by viewModel.recentApps.collectAsStateWithLifecycle()
+    val bandSettings by viewModel.bandSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
     val perms = rememberPermissionFlow()
@@ -118,6 +121,19 @@ fun AlertsScreen() {
             row {
                 SwitchListRow(stringResource(R.string.alerts_screen_off), stringResource(R.string.alerts_screen_off_sub), checked = s.skipWhenScreenOn, icon = R.drawable.ic_visibility_off) { on ->
                     viewModel.update { it.copy(skipWhenScreenOn = on) }
+                }
+            }
+            // The band keeps this one; the row is there once it has answered.
+            bandSettings[SettingKind.SCREEN_ON_NOTIFICATIONS]?.let { raw ->
+                row {
+                    SwitchListRow(
+                        stringResource(R.string.gaps_screen_on),
+                        stringResource(R.string.gaps_screen_on_sub),
+                        checked = ScreenOnSettings.read(raw).enabled,
+                        icon = R.drawable.ic_notifications_active,
+                        iconContainer = Omb.colors.sunContainer,
+                        iconContent = Omb.colors.onSunContainer,
+                    ) { on -> viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(raw)) }
                 }
             }
             row {

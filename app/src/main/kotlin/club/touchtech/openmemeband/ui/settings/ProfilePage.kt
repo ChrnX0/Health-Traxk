@@ -30,8 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
+import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.protocol.features.VitalitySettings
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -67,6 +69,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val s by features.settings.collectAsStateWithLifecycle()
     val unsupported by features.unsupportedSettings.collectAsStateWithLifecycle()
+    val bandSettings by features.bandSettings.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     val p = s.profile
     PushedScreen(stringResource(R.string.settings_profile), onBack = { navigator.back() }) {
@@ -117,6 +120,38 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                     InnerGroup {
                         InnerSwitch(stringResource(R.string.prof_goal_alert), null, checked = alert.enabled) {
                             features.writeSetting(SettingKind.GOAL_ALERT, alert.copy(enabled = it).applyTo(raw))
+                        }
+                    }
+                }
+            }
+        }
+        // Only shown once the band has answered: it isn't known yet whether every Band 10 has these two.
+        if (bandSettings[SettingKind.GOALS_SHOWN]?.let { GoalsShown.read(it).canChoose } == true) {
+            item {
+                BandSettingCard(stringResource(R.string.gaps_goal_shown_title), SettingKind.GOALS_SHOWN, features) { raw ->
+                    val shown = GoalsShown.read(raw)
+                    ChoiceLabel(stringResource(R.string.gaps_goal_shown_sub))
+                    ChoicePills(
+                        listOf(
+                            GoalsShown.MOVING to stringResource(R.string.gaps_goal_moving),
+                            GoalsShown.STANDING to stringResource(R.string.gaps_goal_standing),
+                        ),
+                        shown.chosen,
+                    ) { goal -> if (goal != null) features.writeSetting(SettingKind.GOALS_SHOWN, shown.choose(goal, raw)) }
+                }
+            }
+        }
+        if (SettingKind.VITALITY in bandSettings) {
+            item {
+                BandSettingCard(stringResource(R.string.gaps_vitality_title), SettingKind.VITALITY, features) { raw ->
+                    val vitality = VitalitySettings.read(raw)
+                    InnerGroup {
+                        InnerSwitch(stringResource(R.string.gaps_vitality_week), stringResource(R.string.gaps_vitality_week_sub), checked = vitality.sevenDay) {
+                            features.writeSetting(SettingKind.VITALITY, vitality.copy(sevenDay = it).applyTo(raw))
+                        }
+                        InnerDivider()
+                        InnerSwitch(stringResource(R.string.gaps_vitality_day), stringResource(R.string.gaps_vitality_day_sub), checked = vitality.daily) {
+                            features.writeSetting(SettingKind.VITALITY, vitality.copy(daily = it).applyTo(raw))
                         }
                     }
                 }

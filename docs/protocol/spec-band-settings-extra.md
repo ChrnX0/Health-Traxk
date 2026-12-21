@@ -89,3 +89,20 @@ OpenMemeBand: Band tab → last row "Erase and unpair band". It opens a sheet th
 
 - No phone command is known for it.
 - Xiaomi's Band 10 product page and FAQ say the band can broadcast real-time heart rate over BLE to devices that support the standard heart-rate profile, and that it must be turned on manually on the band. Where the switch sits in the band's menus isn't documented there.
+
+## 6. Vitality score alerts (Health.14, 8/35 and 8/36)
+
+`{1 sevenDay bool, 2 dailyProgress bool}`. Field 1 alerts when the 7-day score reaches a milestone, field 2 when the day's points reach their maximum. Code: `VitalitySettings`. The numbers come from Gadgetbridge's protocol description. **Not yet confirmed on hardware.**
+
+## 7. Goals on the band's screen (Health.38, 8/42 and 8/43)
+
+`{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids 3 (moving time) and 4 (standing time) are known; 1 and 2 are probably steps and calories.
+
+The app only swaps 3 and 4, and only when the band shows exactly one of them and lists both as supported. Order, other goals and the supported list go back byte for byte (`GoalsShown.choose`). The goal **values** are a separate command (8/0). **Not yet confirmed on hardware.**
+
+## 8. Device state (2/78 read, 2/79 change)
+
+- 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
+- 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
+
+Read-only. The app asks once after the settings reads and again when the Band tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Nothing is stored. **Not yet confirmed on hardware.**

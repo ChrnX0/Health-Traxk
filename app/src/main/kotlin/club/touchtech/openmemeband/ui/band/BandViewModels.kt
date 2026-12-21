@@ -122,9 +122,12 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val findingBand = hub.find.findingBand
     val phoneRinging = hub.find.phoneRinging
     val wearingMode = hub.find.wearingMode
+    val bandState = hub.bandState.state
     val weather = hub.weather.snapshot
     val bandSettings = hub.bandSettings.values
     val unsupportedSettings = hub.bandSettings.unsupported
+
+    fun refreshBandState() = hub.bandState.refresh()
 
     /** The last model, firmware and battery seen, kept across restarts (app-wide store). */
     val lastSeen: StateFlow<LastSeen> = application.lastSeen.value

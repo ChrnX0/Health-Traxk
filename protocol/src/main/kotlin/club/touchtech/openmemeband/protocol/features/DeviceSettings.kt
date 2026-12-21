@@ -32,6 +32,13 @@ public enum class SettingKind(
 
     // Night mode (screen dimming): docs/protocol/spec-band-settings-extra.md §2.
     NIGHT_MODE(2, 10, 11, 4, 23),
+
+    // Vitality score alerts and the goals on the band's screen: docs/protocol/spec-band-settings-extra.md §6 and §7.
+    VITALITY(8, 35, 36, 10, 14),
+    GOALS_SHOWN(8, 42, 43, 10, 38),
+
+    // A bare bool in the notification service, not a message: see [DeviceSettings.request] and [DeviceSettings.write].
+    SCREEN_ON_NOTIFICATIONS(7, 6, 7, 9, 7),
     ;
 
     public companion object {
@@ -45,13 +52,25 @@ public enum class SettingKind(
 
 public object DeviceSettings {
     /** Asks the band for the current value; it answers with the same type/subtype. */
-    public fun request(kind: SettingKind): ByteArray = ProtoWriter().uint(1, kind.type).uint(2, kind.getSubtype).toByteArray()
+    public fun request(kind: SettingKind): ByteArray {
+        val command = ProtoWriter().uint(1, kind.type).uint(2, kind.getSubtype)
+        // 7/6 is asked with an empty Notification (spec-notifications-calls-find.md §1.8).
+        if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) command.message(kind.commandField, ProtoWriter())
+        return command.toByteArray()
+    }
 
     /** Writes the whole setting back (as read, with the user's changes patched in). */
     public fun write(kind: SettingKind, raw: ByteArray): ByteArray = ProtoWriter()
         .uint(1, kind.type)
         .uint(2, kind.setSubtype)
-        .message(kind.commandField, ProtoWriter().bytes(kind.bodyField, raw))
+        .message(
+            kind.commandField,
+            if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) {
+                ProtoWriter().bool(kind.bodyField, ScreenOnSettings.read(raw).enabled)
+            } else {
+                ProtoWriter().bytes(kind.bodyField, raw)
+            },
+        )
         .toByteArray()
 
     /** 2/6: the band's display language, as a lowercase locale such as `en_us`. */
@@ -90,7 +109,10 @@ public object DeviceSettings {
     private const val RESET_ERASE_ALL = 1
 
     internal fun parse(kind: SettingKind, cmd: ProtoMessage): ByteArray? {
-        val body = cmd.message(kind.commandField)?.bytes(kind.bodyField) ?: return null
+        val group = cmd.message(kind.commandField) ?: return null
+        // The value is a bare bool; keep it as a small message like the others. A false may be left out.
+        if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) return ScreenOnSettings(group.bool(kind.bodyField) ?: false).applyTo(ByteArray(0))
+        val body = group.bytes(kind.bodyField) ?: return null
         // The lock reply can carry the PIN (field 2). Keep only the state so it never reaches memory dumps or logs.
         if (kind == SettingKind.OFF_WRIST_LOCK) return ProtoWriter().uint(1, ProtoMessage.parse(body).int(1) ?: 0).toByteArray()
         return body
@@ -121,6 +143,64 @@ public data class GoalAlertSettings(val enabled: Boolean) {
 
     public companion object {
         public fun read(raw: ByteArray): GoalAlertSettings = GoalAlertSettings(ProtoMessage.parse(raw).bool(1) ?: false)
+    }
+}
+
+/** Notification.7: turn the band's screen on when a notification arrives. The raw bytes are our own `{1: on}`, not the band's. */
+public data class ScreenOnSettings(val enabled: Boolean) {
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).bool(1, enabled).toByteArray()
+
+    public companion object {
+        public fun read(raw: ByteArray): ScreenOnSettings = ScreenOnSettings(ProtoMessage.parse(raw).bool(1) ?: false)
+    }
+}
+
+/**
+ * Health.14: vitality score alerts. [sevenDay] when the 7-day score reaches a milestone,
+ * [daily] when the day's points reach their maximum.
+ */
+public data class VitalitySettings(val sevenDay: Boolean, val daily: Boolean) {
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).bool(1, sevenDay).bool(2, daily).toByteArray()
+
+    public companion object {
+        public fun read(raw: ByteArray): VitalitySettings {
+            val m = ProtoMessage.parse(raw)
+            return VitalitySettings(sevenDay = m.bool(1) ?: false, daily = m.bool(2) ?: false)
+        }
+    }
+}
+
+/**
+ * Health.38: the goals on the band's activity screen. [current] and [supported] are goal ids.
+ * Only one place is known to be a choice: [MOVING] or [STANDING]. The other goals, their order and
+ * the supported list are written back as the band sent them.
+ */
+public data class GoalsShown(val current: List<Int>, val supported: List<Int>) {
+    /** The goal in the place the user can choose, or null when the band shows neither (or both). */
+    val chosen: Int? get() = current.filter { it in CHOICES }.singleOrNull()
+
+    /** Whether the band offers the choice at all. */
+    val canChoose: Boolean get() = chosen != null && supported.containsAll(CHOICES)
+
+    /** [raw] with the chosen place set to [goal]; unchanged when there is nothing to choose. */
+    public fun choose(goal: Int, raw: ByteArray): ByteArray {
+        if (!canChoose || goal !in CHOICES) return raw
+        val goals = RawFields.repeated(raw, F_CURRENT).map { bytes ->
+            if (ProtoMessage.parse(bytes).int(1) == chosen) ProtoPatch(bytes).uint(1, goal).toByteArray() else bytes
+        }
+        return RawFields.replaceRepeated(raw, F_CURRENT, goals)
+    }
+
+    public companion object {
+        public const val MOVING: Int = 3
+        public const val STANDING: Int = 4
+        private val CHOICES = listOf(MOVING, STANDING)
+        private const val F_CURRENT = 1
+
+        public fun read(raw: ByteArray): GoalsShown {
+            val m = ProtoMessage.parse(raw)
+            return GoalsShown(current = m.messages(F_CURRENT).mapNotNull { it.int(1) }, supported = m.messages(2).mapNotNull { it.int(1) })
+        }
     }
 }
 

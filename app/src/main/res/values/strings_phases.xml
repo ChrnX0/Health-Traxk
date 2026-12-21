@@ -365,4 +365,18 @@
     <string name="phase10_ai_compare_uncertain">Uncertainty flagged by %1$s</string>
     <string name="phase10_ai_compare_none">None found.</string>
     <string name="phase10_ai_log_cat_comparison">sleep session, comparison</string>
+    <string name="band_state_on">On your body now</string>
+    <string name="band_state_off">Not being worn</string>
+    <string name="band_state_asleep">The band detects you asleep</string>
+    <string name="gaps_screen_on">Light up the band\'s screen</string>
+    <string name="gaps_screen_on_sub">Turns the screen on when an alert arrives.</string>
+    <string name="gaps_goal_shown_title">Goal on the band\'s screen</string>
+    <string name="gaps_goal_shown_sub">Choose which goal the band shows along with the others</string>
+    <string name="gaps_goal_moving">Moving time</string>
+    <string name="gaps_goal_standing">Standing time</string>
+    <string name="gaps_vitality_title">Vitality score</string>
+    <string name="gaps_vitality_week">7-day progress</string>
+    <string name="gaps_vitality_week_sub">Alert when the 7-day score reaches a milestone</string>
+    <string name="gaps_vitality_day">Daily progress</string>
+    <string name="gaps_vitality_day_sub">Alert when the day\'s points reach the maximum</string>
 </resources>

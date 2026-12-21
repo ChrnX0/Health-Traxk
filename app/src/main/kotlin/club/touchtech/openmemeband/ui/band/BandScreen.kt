@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -51,6 +52,7 @@ import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -127,6 +129,7 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
     val s by vm.settings.collectAsStateWithLifecycle()
     val lastSeen by vm.lastSeen.collectAsStateWithLifecycle()
     val wearing by vm.wearingMode.collectAsStateWithLifecycle()
+    val bandState by vm.bandState.collectAsStateWithLifecycle()
     val finding by vm.findingBand.collectAsStateWithLifecycle()
     val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
     val alarms by vm.alarms.collectAsStateWithLifecycle()
@@ -145,6 +148,7 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
 
     val mode = cardMode(state)
     val connected = mode == CardMode.Connected
+    LaunchedEffect(connected) { if (connected) vm.refreshBandState() }
     val connect = rememberConnectAction(setup)
     val fix = rememberFixAction(setup, connect)
 
@@ -168,11 +172,15 @@ fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewMode
                 state = state,
                 lastSeen = lastSeen,
                 wearing = wearing,
+                bandState = bandState,
                 now = now,
                 finding = finding,
                 onSettings = { navigator.push(Route.Settings) },
                 onFind = { vm.findBand(!finding) },
-                onRefresh = setup::refreshBattery,
+                onRefresh = {
+                    setup.refreshBattery()
+                    vm.refreshBandState()
+                },
                 onDisconnect = setup::disconnect,
                 onConnect = connect,
                 onFix = fix,
@@ -298,6 +306,7 @@ private fun DeviceCard(
     state: SetupUiState,
     lastSeen: LastSeen,
     wearing: Int?,
+    bandState: DeviceState?,
     now: ZonedDateTime,
     finding: Boolean,
     onSettings: () -> Unit,
@@ -362,6 +371,8 @@ private fun DeviceCard(
                         wearing?.let { stringResource(wornAs(it)) },
                     )
                     if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = Omb.text.meta, color = c.onPrimaryContainer)
+                    val doing = bandState?.let(::bandStateText)
+                    if (link != null && doing != null) Text(stringResource(doing), style = Omb.text.meta, color = c.onPrimaryContainer)
                 }
             }
             // App settings, tucked into the card's top corner.
@@ -472,6 +483,13 @@ private fun DeviceButton(
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = content)
         Text(text, style = Omb.text.chip, color = content, maxLines = 1)
     }
+}
+
+internal fun bandStateText(state: DeviceState): Int? = when {
+    state.worn == false -> R.string.band_state_off
+    state.asleep == true -> R.string.band_state_asleep
+    state.worn == true -> R.string.band_state_on
+    else -> null
 }
 
 internal fun wornAs(mode: Int): Int = when (mode) {

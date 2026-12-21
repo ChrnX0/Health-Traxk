@@ -37,7 +37,6 @@ public sealed interface Incoming {
     public data class IconQuery(val packageName: String) : Incoming
     public data class IconRequest(val ok: Boolean, val pixelFormat: Int, val size: Int) : Incoming
     public data class CannedReplies(val replies: List<String>, val min: Int, val max: Int) : Incoming
-    public data class ScreenOnForNotifications(val on: Boolean) : Incoming
 
     /** The current value of a band setting, as raw bytes to read with the setting's typed view. */
     public class Setting(public val kind: SettingKind, public val raw: ByteArray) : Incoming {
@@ -180,6 +179,9 @@ public sealed interface Incoming {
     /** 2/42: 0 wrist, 1 clip, 2 necklace. */
     public data class WearingMode(val mode: Int) : Incoming
 
+    /** 2/78 reply or 2/79 change: charging, worn, asleep. */
+    public data class BandState(val state: DeviceState) : Incoming
+
     /** Reply to 2/7: whether the band's camera app works as a Bluetooth (HID) shutter for the phone. */
     public data class CameraRemoteState(val enabled: Boolean) : Incoming
 
@@ -310,7 +312,6 @@ public sealed interface Incoming {
             Alerts.SUB_CANNED_GET -> n?.message(Alerts.F_CANNED)?.let {
                 CannedReplies(replies = it.strings(2), min = it.int(1) ?: 0, max = it.int(3) ?: 0)
             }
-            Alerts.SUB_SCREEN_ON_GET -> n?.bool(Alerts.F_SCREEN_ON)?.let(::ScreenOnForNotifications)
             else -> null
         }
 
@@ -345,6 +346,7 @@ public sealed interface Incoming {
                 s?.message(Alerts.SYS_SILENT_SET)?.message(1)?.let { SilentModeSet(it.bool(1) ?: false) }
             SYS_MISC_FROM_BAND -> s?.message(SYS_MISC)?.message(3)?.let { WearingMode(it.int(1) ?: 0) }
             CameraRemote.SUB_GET -> CameraRemote.enabled(s)?.let(::CameraRemoteState)
+            DeviceState.SUB_GET, DeviceState.SUB_CHANGED -> DeviceState.parse(subtype, s)?.let(::BandState)
             else -> null
         }
 
