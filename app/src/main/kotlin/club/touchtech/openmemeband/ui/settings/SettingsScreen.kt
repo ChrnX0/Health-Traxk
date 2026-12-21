@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.ui.today.DailyGoalsSheet
 import club.touchtech.openmemeband.ui.today.TodayViewModel
 import club.touchtech.openmemeband.update.UpdateState
 import club.touchtech.openmemeband.updater
+import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlinx.coroutines.launch
 
 /** Settings hub: health and tracking, goals and profile, band and data, then the app itself. */
@@ -89,6 +90,7 @@ fun SettingsScreen(
             row { PhoneGpsRow(health) }
             row { MorningNotificationRow() }
             row { SensitiveLockRow() }
+            row { SleepWidgetRow() }
         }
 
         settingsSection(R.string.settings_section_goals) {
@@ -361,6 +363,24 @@ private fun SensitiveLockRow() {
                 enabled = on
             }
         }
+    }
+}
+
+/** Whether the home-screen sleep widget shows its values (080). The app's own lock always hides them. */
+@Composable
+private fun SleepWidgetRow() {
+    val context = LocalContext.current
+    var shown by remember { mutableStateOf(HomeWidgets.showsSleep(context)) }
+    SettingsSwitchRow(
+        stringResource(R.string.traxk_widget_setting),
+        stringResource(R.string.traxk_widget_setting_sub),
+        checked = shown,
+        icon = R.drawable.ic_visibility,
+        iconContainer = Omb.colors.primaryContainer,
+        iconContent = Omb.colors.onPrimaryContainer,
+    ) {
+        HomeWidgets.setShowsSleep(context, it)
+        shown = it
     }
 }
 

@@ -174,6 +174,30 @@
             android:name=".update.InstallResultReceiver"
             android:exported="false" />
 
+        <!-- Optional home-screen widgets. Only the system can send the update action. -->
+        <receiver
+            android:name=".widget.BatteryWidget"
+            android:exported="false"
+            android:label="@string/traxk_widget_battery">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_battery" />
+        </receiver>
+        <receiver
+            android:name=".widget.SleepWidget"
+            android:exported="false"
+            android:label="@string/traxk_widget_sleep">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sleep" />
+        </receiver>
+
         <receiver
             android:name=".service.StartupReceiver"
             android:exported="true">

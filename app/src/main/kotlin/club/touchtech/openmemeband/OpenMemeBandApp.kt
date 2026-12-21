@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.update.AppUpdater
+import club.touchtech.openmemeband.widget.HomeWidgets
 
 class OpenMemeBandApp : Application() {
     val manager: BandManager by lazy { BandManager(this) }
@@ -25,6 +26,7 @@ class OpenMemeBandApp : Application() {
         features.start()
         lastSeen
         starNudge
+        HomeWidgets.start(this)
         CompanionLink.observeAll(this)
         manager.resumeIfEnabled()
     }
