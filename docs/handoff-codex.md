@@ -35,7 +35,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Recursos da pulseira, bloco 4 | #24 | — | Widgets em **Pulseira** (2/51 e 2/53 leem, 2/52 grava): mover, remover e trocar por outro do mesmo tamanho, com volta ao estado inicial da conexão. `Widgets.kt`, `WidgetsFeed.kt`, `BandWidgetsScreen.kt`. Não se sabe se a Band 10 responde ao 2/51. |
 | Recursos da pulseira, bloco 5 | #25 | — | Envio opcional da última noite à pulseira (8/41), desligado por padrão, em **Configurações → Monitoramento do sono**. `SleepToBand.kt`, `SleepBandWriter.kt`. Não se sabe se a Band 10 mostra o que recebe. |
 | Recursos da pulseira, bloco 6 | #26 | — | Ajustes finos que só aparecem se a pulseira os informar: ritmo irregular (FC), frequência do oxigênio e pausa nos lembretes para levantar. `DeviceSettings.kt`, `BandHealthPages.kt`. |
-| Recursos da pulseira, bloco 7 | PR desta branch | — | Capturas de tela feitas na pulseira (2/108), salvas na galeria. Desligado por padrão, em **Tela e bloqueio**. `Screenshots.kt`, `BandScreenshots.kt`, `spec-screenshots.md`. Não se sabe se a Band 10 faz capturas. |
+| Recursos da pulseira, bloco 7 | #27 | — | Capturas de tela feitas na pulseira (2/108), salvas na galeria. Desligado por padrão, em **Tela e bloqueio**. `Screenshots.kt`, `BandScreenshots.kt`, `spec-screenshots.md`. Não se sabe se a Band 10 faz capturas. |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
