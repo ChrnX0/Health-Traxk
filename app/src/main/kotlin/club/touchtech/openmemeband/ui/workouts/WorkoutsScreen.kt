@@ -121,13 +121,9 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
         if (gps.active) item(key = "live") { LiveCard(gps) }
         item(key = "tools") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(
-                    stringResource(R.string.traxk_zones_title),
-                    { n.push(Route.SportZones) },
-                    icon = R.drawable.ic_monitor_heart,
-                    style = PillStyle.TONAL,
-                    container = Omb.colors.surfaceContainer,
-                )
+                ToolPill(R.string.traxk_plan_title, R.drawable.ic_calendar_today) { n.push(Route.TrainingCalendar) }
+                ToolPill(R.string.traxk_strength_title, R.drawable.ic_fitness_center) { n.push(Route.StrengthLog) }
+                ToolPill(R.string.traxk_zones_title, R.drawable.ic_monitor_heart) { n.push(Route.SportZones) }
             }
         }
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
@@ -205,6 +201,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
 }
 
 // ---------------------------------------------------------------- Header
+
+@Composable
+private fun ToolPill(title: Int, icon: Int, onClick: () -> Unit) =
+    PillButton(stringResource(title), onClick, icon = icon, style = PillStyle.TONAL, container = Omb.colors.surfaceContainer)
 
 @Composable
 private fun syncedText(sync: ActivitySyncer.Status): String {

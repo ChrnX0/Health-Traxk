@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SportZones
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +39,31 @@ class UserFilesTest {
         WorkoutSuggestionStore.dismiss(context, 100L..200L, 0)
         WorkoutSuggestionStore.dismiss(context, 1000L..1200L, 500)
         assertEquals(listOf(1000L..1200L), WorkoutSuggestionStore.dismissed(context))
+    }
+
+    @Test
+    fun `planned workouts and goals don't overwrite each other`() {
+        val a = TrainingPlan.Session("a", 20_000, 1080, 1, 30, 5000, "easy")
+        val b = TrainingPlan.Session("b", 20_001, null, 6, null, null, "", TrainingPlan.Status.DONE, 1_728_000_000)
+        TrainingPlanStore.save(context, listOf(a, b))
+        TrainingPlanStore.setGoals(context, TrainingPlan.Goals(150, 0))
+        TrainingPlanStore.save(context, listOf(a.copy(minutes = 45)))
+        assertEquals(setOf(a.copy(minutes = 45), b), TrainingPlanStore.sessions(context).toSet())
+        assertEquals(TrainingPlan.Goals(150, 0), TrainingPlanStore.goals(context))
+        TrainingPlanStore.setGoals(context, TrainingPlan.Goals())
+        TrainingPlanStore.delete(context, "a")
+        assertEquals(listOf(b), TrainingPlanStore.sessions(context))
+        assertEquals(TrainingPlan.Goals(), TrainingPlanStore.goals(context))
+    }
+
+    @Test
+    fun `strength sets come back with body weight apart from a load`() {
+        val s = StrengthLog.Session("1", 1, listOf(StrengthLog.Exercise("Row", listOf(StrengthLog.Entry(8, 42.5, 10), StrengthLog.Entry(12, null, 90)))), "ok")
+        StrengthLogStore.save(context, s)
+        StrengthLogStore.save(context, s.copy(id = "2"))
+        assertEquals(listOf(s, s.copy(id = "2")), StrengthLogStore.sessions(context))
+        StrengthLogStore.delete(context, "1")
+        assertEquals(listOf("2"), StrengthLogStore.sessions(context).map { it.id })
     }
 
     @Test
