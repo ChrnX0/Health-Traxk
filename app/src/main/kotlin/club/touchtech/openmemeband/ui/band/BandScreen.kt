@@ -401,7 +401,7 @@ internal fun FacesTile(
             }
             Text(
                 figure,
-                style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.2).sp),
+                style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
                 color = c.onRoseContainer,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

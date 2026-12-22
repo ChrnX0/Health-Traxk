@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -317,7 +318,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
                 }
                 Text(
                     if (snap != null) stringResource(R.string.bandsettings_weather_temp, s.shown(snap.current.temperatureC)) else stringResource(R.string.bandsettings_weather_no_temp),
-                    style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-1.6).sp),
+                    style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
                 )
                 val today = snap?.daily?.firstOrNull()

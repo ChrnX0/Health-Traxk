@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -173,7 +174,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
 
 // ---------------------------------------------------------------- Hero
 
-private val heroFigure = TextStyle(fontFamily = Bricolage, fontSize = 64.sp, fontWeight = Omb.text.figureXL.fontWeight, lineHeight = 64.sp, letterSpacing = (-1.6).sp)
+private val heroFigure = TextStyle(fontFamily = Bricolage, fontSize = 64.sp, fontWeight = Omb.text.figureXL.fontWeight, lineHeight = 64.sp, letterSpacing = (-0.025).em)
 private val heroStatFigure = TextStyle(fontFamily = Bricolage, fontSize = 18.sp, fontWeight = Omb.text.figureS.fontWeight, lineHeight = 20.sp)
 
 @Composable

@@ -74,10 +74,10 @@ import kotlinx.coroutines.launch
 /** Figure sizes the band screens use beyond the shared scale. */
 internal object BandType {
     /** Alarm times in the list: 44 / Bricolage 800. */
-    val alarmTime = Omb.text.figureXL.copy(fontSize = 44.sp, lineHeight = 1.045.em, letterSpacing = (-1.1).sp)
+    val alarmTime = Omb.text.figureXL.copy(fontSize = 44.sp, lineHeight = 1.045.em, letterSpacing = (-0.025).em)
 
     /** The home clock on World clocks: 56. */
-    val homeTime = Omb.text.figureXL.copy(fontSize = 56.sp, lineHeight = 1.036.em, letterSpacing = (-1.4).sp)
+    val homeTime = Omb.text.figureXL.copy(fontSize = 56.sp, lineHeight = 1.036.em, letterSpacing = (-0.025).em)
 
     /** The time in the alarm editor: 64. */
     val editorTime = Omb.text.figureXL.copy(fontSize = 64.sp, lineHeight = 1.2.em, letterSpacing = 0.sp)

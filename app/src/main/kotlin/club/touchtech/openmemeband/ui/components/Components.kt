@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -384,13 +385,14 @@ fun PillButton(
             .background(bg.copy(alpha = if (enabled) bg.alpha else bg.alpha * 0.4f))
             .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, fg), CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (large) 24.dp else 14.dp),
+            .padding(horizontal = if (large) 24.dp else 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         val tint = fg.copy(alpha = if (enabled) 1f else 0.5f)
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
-        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, maxLines = 1)
+        // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
+        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -109,7 +110,7 @@ internal fun LazyListScope.sleepPeriod(
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
                 Text(
                     avgMin?.let { hm(it) } ?: DASH,
-                    style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-2.4).sp),
+                    style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em),
                     color = on,
                 )
             }
@@ -268,7 +269,7 @@ private fun SleepHeroStat(label: String, value: String?, color: Color, modifier:
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
+        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 2)
     }
 }
 

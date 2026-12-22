@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
@@ -307,7 +308,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
                 }
                 Text(
                     avg?.let { stringResource(R.string.today_percent, it) } ?: DASH,
-                    style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-2).sp),
+                    style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em),
                     color = c.onPrimaryContainer,
                     maxLines = 1,
                 )
@@ -436,7 +437,7 @@ private fun PeriodStat(label: String, value: String?, color: Color, modifier: Mo
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
+        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 2)
     }
 }
 

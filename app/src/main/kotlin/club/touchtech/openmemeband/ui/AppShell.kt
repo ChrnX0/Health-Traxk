@@ -50,6 +50,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -318,7 +319,14 @@ fun AppShell(startOnSetup: Boolean) {
             val dir = if (rtl) -1f else 1f
             // The tab stays composed under a pushed screen, so its scroll position survives Back. It
             // shifts aside a little as a screen comes in over it.
-            Column(Modifier.fillMaxSize().graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered }) {
+            // While a screen covers it, TalkBack must not read or press what is hidden underneath.
+            val hidden = slide.to != null && !slide.moving
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+                    .graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered },
+            ) {
                 Box(Modifier.weight(1f)) {
                     if (navigator.setupRoot) {
                         SetupFlowScreen(asRoot = true)

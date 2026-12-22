@@ -193,13 +193,17 @@ val Nunito = FontFamily(nunito(400), nunito(600), nunito(700), nunito(800), nuni
 /** Big numbers (steps, bpm, times). */
 val Bricolage = FontFamily(bricolage(400), bricolage(600), bricolage(700), bricolage(800))
 
+/**
+ * [tracking] is in sp at the normal font size, kept as a share of the text size: Android enlarges small sp values more
+ * than big ones, so a tracking in sp glued the digits of the big figures together with enlarged text.
+ */
 private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspecified, tracking: Float = 0f, family: FontFamily = Nunito) =
     TextStyle(
         fontFamily = family,
         fontSize = size.sp,
         fontWeight = FontWeight(weight),
         lineHeight = lineHeight,
-        letterSpacing = if (tracking == 0f) TextUnit.Unspecified else tracking.sp,
+        letterSpacing = if (tracking == 0f) TextUnit.Unspecified else (tracking / size).em,
     )
 
 /**

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -554,7 +555,7 @@ internal fun stepsText(steps: Int): String = formatInt(steps) + " " + stringReso
 @Composable
 internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-size / 28f).sp), color = color, maxLines = 1)
+        Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color = color, maxLines = 1)
         Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
     }
 }
@@ -673,7 +674,7 @@ internal fun HeroStat(label: String, value: String?, modifier: Modifier, color: 
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 1)
+        Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 2)
     }
 }
 
@@ -1015,7 +1016,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                                 color = c.onPrimaryContainer,
                             )
                         }
-                        Text(stringResource(R.string.today_percent, avg), style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-2).sp), color = c.onPrimaryContainer, maxLines = 1)
+                        Text(stringResource(R.string.today_percent, avg), style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), color = c.onPrimaryContainer, maxLines = 1)
                     }
                     if (lowest != null) {
                         val time = clock.ofDay(d.date, lowest.first)
@@ -1186,7 +1187,7 @@ internal fun InverseStat(label: String, value: String, end: Boolean, modifier: M
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,
     ) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.onPrimary.copy(alpha = 0.85f), maxLines = 2)
-        Text(value, style = OmbType.figureM, color = c.onPrimary, maxLines = 1)
+        Text(value, style = OmbType.figureM, color = c.onPrimary, maxLines = 2)
     }
 }
 

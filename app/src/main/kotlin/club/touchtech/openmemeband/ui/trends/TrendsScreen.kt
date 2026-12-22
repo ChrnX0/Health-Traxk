@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -354,7 +356,7 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
     ) {
         Text(
             goalSentence(rows, range),
-            style = Omb.text.hero.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.55).sp),
+            style = Omb.text.hero.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.025).em),
             color = c.onPrimary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -442,7 +444,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
                 TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), on)
                 Text(
                     t.average { it.sleepMin }?.let { hm(it) } ?: stringResource(R.string.trends_none),
-                    style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.9).sp),
+                    style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em),
                     color = on,
                 )
             }
@@ -503,10 +505,13 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val goalH = barMax * (goalMin / scaleMin)
     val labelStyle = Omb.text.meta.copy(lineHeight = 16.sp)
     val dim = on.copy(alpha = if (c.isDark) 0.5f else 0.7f)
+    val goalText = stringResource(R.string.trends_goal_hours, goalHours)
+    val goalStyle = labelStyle.copy(fontWeight = FontWeight.ExtraBold)
+    val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
     // The day letters grow with the font size, so everything above them moves up.
     val labels = 4.dp + with(LocalDensity.current) { 16.sp.toDp() }
     Box(Modifier.fillMaxWidth().height(barMax + labels + 4.dp)) {
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
                 values = nights,
                 height = barMax,
@@ -519,7 +524,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             ) { i -> barTip(t, i, nights.getOrNull(i)?.let { hm(it) }) }
             AxisLabels(t, week, locale, labelStyle, on, gap = 10.dp)
         }
-        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp, bottom = labels + goalH).height(2.dp)) {
+        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth, bottom = labels + goalH).height(2.dp)) {
             drawLine(
                 on.copy(alpha = 0.4f),
                 start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
@@ -529,8 +534,8 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             )
         }
         Text(
-            stringResource(R.string.trends_goal_hours, goalHours),
-            style = labelStyle.copy(fontWeight = FontWeight.ExtraBold),
+            goalText,
+            style = goalStyle,
             color = on,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - 7.dp).coerceAtLeast(0.dp)),
         )
