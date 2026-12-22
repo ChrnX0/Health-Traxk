@@ -73,6 +73,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
     val health = HealthHub(context, connection, scope)
+    val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
     val calendar = CalendarFeed(context, connection, scope, current)
     val contacts = BandContacts(context, connection, scope, current)
@@ -322,7 +323,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + bandSettings.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
@@ -334,6 +335,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE
 
         private const val MALE = 1
+        private const val TRAXK_SYNC_GAP_MS = 5 * 60_000L
         private const val POST_LOGIN_DELAY_MS = 1_500L
         private const val WEATHER_REFRESH_MS = 30 * 60_000L
     }

@@ -1,0 +1,1228 @@
+<template>
+  <!-- One page: the night (home), mood, and the strength partner. Only proven pieces: blocks and text. -->
+  <div class="page">
+    <text class="clock">{{ clock }}</text>
+
+    <!-- The night. -->
+    <div if="{{ state === 'home' }}" class="full">
+      <text if="{{ hasNight }}" class="{{ fresh ? 'eyebrowOn' : 'eyebrow' }}">{{ nightTitle }}</text>
+      <text if="{{ hasNight }}" class="{{ fresh ? 'huge' : 'hugeOld' }}">{{ asleep }}</text>
+      <text if="{{ hasNight }}" class="against">{{ against }}</text>
+      <div if="{{ hasNight }}" class="strip">
+        <div for="{{ b in blocks }}" class="block" style="left: {{ b.l }}px; top: {{ b.t }}px; width: {{ b.w }}px; height: {{ b.h }}px; background-color: {{ b.c }};"></div>
+      </div>
+      <text if="{{ hasNight }}" class="from">{{ from }}</text>
+      <text if="{{ hasNight }}" class="to">{{ to }}</text>
+      <div if="{{ hasNight }}" class="tileL">
+        <text class="tileName">{{ t.rest }}</text>
+        <text class="tileValue">{{ hr }}</text>
+        <text class="tileUsual">{{ hrUsual }}</text>
+      </div>
+      <div if="{{ hasNight }}" class="tileR">
+        <text class="tileName">{{ t.hrv }}</text>
+        <text class="tileValue">{{ hrv }}</text>
+        <text class="tileUsual">{{ hrvUsual }}</text>
+      </div>
+      <text if="{{ !hasNight }}" class="emptyTitle">{{ t.noNight }}</text>
+      <text if="{{ !hasNight }}" class="emptyText">{{ emptyHint }}</text>
+      <div class="homeMood" onclick="openMood"><text class="bigText">{{ t.mood }}</text></div>
+      <div class="homeIron" onclick="openIron"><text class="bigTextDark">{{ hasSession ? t.ironOpen : t.iron }}</text></div>
+      <text class="pending">{{ pending }}</text>
+    </div>
+
+    <!-- Mood: the second tap is the answer. -->
+    <div if="{{ state === 'mood' }}" class="full">
+      <text class="eyebrow">{{ t.ask }}</text>
+      <div for="{{ (n, m) in moods }}" class="mood" style="top: {{ m.top }}px;" onclick="pickMood(n)">
+        <div class="moodDot" style="background-color: {{ m.c }};"></div>
+        <text class="moodText">{{ m.text }}</text>
+      </div>
+      <div class="low" onclick="goHome"><text class="lowText">{{ t.back }}</text></div>
+    </div>
+    <div if="{{ state === 'noted' }}" class="full">
+      <div class="notedDot" style="background-color: {{ noted.c }};"></div>
+      <text class="notedText">{{ noted.text }}</text>
+      <text class="notedAt">{{ noted.at }}</text>
+      <text class="notedWhere">{{ where }}</text>
+      <div class="notedChange" onclick="changeMood"><text class="lowText">{{ t.change }}</text></div>
+      <div class="low" onclick="goHome"><text class="lowText">{{ t.back }}</text></div>
+    </div>
+
+    <!-- Strength: which exercise. -->
+    <scroll if="{{ state === 'pick' }}" class="list" scroll-y="true">
+      <text class="listTitle">{{ t.pick }}</text>
+      <div for="{{ (n, e) in exercises }}" class="row" onclick="pickExercise(n)">
+        <text class="rowText">{{ e.n }}</text>
+      </div>
+      <div class="rowQuiet" onclick="cycleRest"><text class="rowTextQuiet">{{ restText }}</text></div>
+      <div class="rowQuiet" onclick="leavePick"><text class="rowTextQuiet">{{ t.back }}</text></div>
+    </scroll>
+
+    <!-- The set being done. -->
+    <div if="{{ state === 'set' }}" class="full">
+      <text class="exercise">{{ exercise }}</text>
+      <text class="setNo">{{ setTitle }}</text>
+      <div class="minusA" onclick="lessReps"><text class="sign">−</text></div>
+      <text class="valueA">{{ reps }}</text>
+      <div class="plusA" onclick="moreReps"><text class="sign">+</text></div>
+      <text class="unitA">{{ t.reps }}</text>
+      <div class="minusB" onclick="lessKg"><text class="sign">−</text></div>
+      <text class="valueB">{{ load }}</text>
+      <div class="plusB" onclick="moreKg"><text class="sign">+</text></div>
+      <div class="unitB" onclick="cycleStep"><text class="unitText">{{ stepText }}</text></div>
+      <div class="close" onclick="closeSet"><text class="bigTextDark">{{ t.close }}</text></div>
+      <div class="other" onclick="openPick"><text class="lowText">{{ t.other }}</text></div>
+      <div class="low" onclick="finish"><text class="lowText">{{ hasSession ? t.finish : t.back }}</text></div>
+    </div>
+
+    <!-- Rest. -->
+    <div if="{{ state === 'rest' }}" class="full">
+      <text class="eyebrow">{{ t.resting }}</text>
+      <text class="count">{{ left }}</text>
+      <div class="track"><div class="fill" style="width: {{ fill }}px;"></div></div>
+      <text class="lastSet">{{ lastSet }}</text>
+      <text class="nextSet">{{ nextSet }}</text>
+      <div class="restA" onclick="moreRest"><text class="bigText">{{ t.plus }}</text></div>
+      <div class="restB" onclick="skipRest"><text class="bigTextDark">{{ t.skip }}</text></div>
+      <div class="low" onclick="undoSet"><text class="lowText">{{ t.undo }}</text></div>
+    </div>
+
+    <!-- What was done. -->
+    <div if="{{ state === 'end' }}" class="full">
+      <text class="eyebrowOn">{{ t.summary }}</text>
+      <text class="endSets">{{ endSets }}</text>
+      <text class="endKg">{{ endKg }}</text>
+      <text class="endWhere">{{ where }}</text>
+      <div class="low" onclick="goHome"><text class="lowText">{{ t.done }}</text></div>
+    </div>
+  </div>
+</template>
+
+<style>
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+}
+.full {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+}
+.clock {
+  position: absolute;
+  left: 0px;
+  top: 8px;
+  width: 212px;
+  height: 24px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #d6d6d6;
+  text-align: center;
+}
+.eyebrow {
+  position: absolute;
+  left: 14px;
+  top: 42px;
+  width: 184px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+}
+.eyebrowOn {
+  position: absolute;
+  left: 14px;
+  top: 42px;
+  width: 184px;
+  height: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #3ee08f;
+  text-align: center;
+}
+.huge {
+  position: absolute;
+  left: 6px;
+  top: 60px;
+  width: 200px;
+  height: 64px;
+  font-size: 50px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.hugeOld {
+  position: absolute;
+  left: 6px;
+  top: 60px;
+  width: 200px;
+  height: 64px;
+  font-size: 50px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+}
+.against {
+  position: absolute;
+  left: 14px;
+  top: 124px;
+  width: 184px;
+  height: 42px;
+  font-size: 16px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.strip {
+  position: absolute;
+  left: 14px;
+  top: 174px;
+  width: 184px;
+  height: 56px;
+}
+.block {
+  position: absolute;
+  border-radius: 2px;
+}
+.from {
+  position: absolute;
+  left: 14px;
+  top: 232px;
+  width: 90px;
+  height: 20px;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: left;
+}
+.to {
+  position: absolute;
+  left: 108px;
+  top: 232px;
+  width: 90px;
+  height: 20px;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: right;
+}
+.tileL {
+  position: absolute;
+  left: 12px;
+  top: 258px;
+  width: 91px;
+  height: 76px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+}
+.tileR {
+  position: absolute;
+  left: 109px;
+  top: 258px;
+  width: 91px;
+  height: 76px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+}
+.tileName {
+  width: 87px;
+  height: 17px;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.tileValue {
+  width: 87px;
+  height: 32px;
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.tileUsual {
+  width: 87px;
+  height: 17px;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.emptyTitle {
+  position: absolute;
+  left: 14px;
+  top: 130px;
+  width: 184px;
+  height: 60px;
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+}
+.emptyText {
+  position: absolute;
+  left: 14px;
+  top: 198px;
+  width: 184px;
+  height: 44px;
+  font-size: 16px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 2;
+}
+.homeMood {
+  position: absolute;
+  left: 14px;
+  top: 342px;
+  width: 184px;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.homeIron {
+  position: absolute;
+  left: 14px;
+  top: 402px;
+  width: 184px;
+  height: 52px;
+  border-radius: 26px;
+  background-color: #3ee08f;
+  justify-content: center;
+  align-items: center;
+}
+.bigText {
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.bigTextDark {
+  font-size: 20px;
+  font-weight: bold;
+  color: #000000;
+  text-align: center;
+}
+.pending {
+  position: absolute;
+  left: 36px;
+  top: 460px;
+  width: 140px;
+  height: 36px;
+  font-size: 12px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 2;
+}
+.mood {
+  position: absolute;
+  left: 14px;
+  width: 184px;
+  height: 64px;
+  border-radius: 20px;
+  background-color: #1a1a1a;
+  flex-direction: row;
+  align-items: center;
+}
+.moodDot {
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  margin-left: 18px;
+}
+.moodText {
+  width: 120px;
+  margin-left: 14px;
+  font-size: 22px;
+  color: #ffffff;
+}
+.low {
+  position: absolute;
+  left: 41px;
+  top: 440px;
+  width: 130px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #1a1a1a;
+  justify-content: center;
+  align-items: center;
+}
+.lowText {
+  font-size: 16px;
+  color: #ffffff;
+  text-align: center;
+}
+.notedDot {
+  position: absolute;
+  left: 66px;
+  top: 90px;
+  width: 80px;
+  height: 80px;
+  border-radius: 40px;
+}
+.notedText {
+  position: absolute;
+  left: 14px;
+  top: 186px;
+  width: 184px;
+  height: 44px;
+  font-size: 32px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.notedAt {
+  position: absolute;
+  left: 14px;
+  top: 234px;
+  width: 184px;
+  height: 24px;
+  font-size: 18px;
+  color: #d6d6d6;
+  text-align: center;
+}
+.notedWhere {
+  position: absolute;
+  left: 14px;
+  top: 266px;
+  width: 184px;
+  height: 44px;
+  font-size: 16px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 2;
+}
+.notedChange {
+  position: absolute;
+  left: 41px;
+  top: 384px;
+  width: 130px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.list {
+  position: absolute;
+  left: 0px;
+  top: 34px;
+  width: 212px;
+  height: 486px;
+  flex-direction: column;
+  padding: 8px 14px 90px 14px;
+}
+.listTitle {
+  width: 184px;
+  height: 24px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8c8c8c;
+  text-align: center;
+}
+.row {
+  width: 184px;
+  height: 56px;
+  margin-top: 8px;
+  border-radius: 16px;
+  background-color: #1a1a1a;
+  align-items: center;
+}
+.rowText {
+  width: 152px;
+  margin-left: 16px;
+  font-size: 18px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.rowQuiet {
+  width: 184px;
+  height: 48px;
+  margin-top: 8px;
+  border-radius: 24px;
+  background-color: #2a2a2a;
+  align-items: center;
+  justify-content: center;
+}
+.rowTextQuiet {
+  font-size: 16px;
+  color: #d6d6d6;
+  text-align: center;
+}
+.exercise {
+  position: absolute;
+  left: 14px;
+  top: 38px;
+  width: 184px;
+  height: 52px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.setNo {
+  position: absolute;
+  left: 14px;
+  top: 92px;
+  width: 184px;
+  height: 22px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #3ee08f;
+  text-align: center;
+}
+.minusA {
+  position: absolute;
+  left: 12px;
+  top: 120px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.plusA {
+  position: absolute;
+  left: 144px;
+  top: 120px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.valueA {
+  position: absolute;
+  left: 68px;
+  top: 126px;
+  width: 76px;
+  height: 44px;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.unitA {
+  position: absolute;
+  left: 14px;
+  top: 178px;
+  width: 184px;
+  height: 22px;
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.minusB {
+  position: absolute;
+  left: 12px;
+  top: 208px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.plusB {
+  position: absolute;
+  left: 144px;
+  top: 208px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.valueB {
+  position: absolute;
+  left: 68px;
+  top: 218px;
+  width: 76px;
+  height: 36px;
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.unitB {
+  position: absolute;
+  left: 26px;
+  top: 268px;
+  width: 160px;
+  height: 36px;
+  justify-content: center;
+  align-items: center;
+}
+.unitText {
+  font-size: 14px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.sign {
+  font-size: 30px;
+  color: #ffffff;
+  text-align: center;
+}
+.close {
+  position: absolute;
+  left: 14px;
+  top: 310px;
+  width: 184px;
+  height: 68px;
+  border-radius: 34px;
+  background-color: #3ee08f;
+  justify-content: center;
+  align-items: center;
+}
+.other {
+  position: absolute;
+  left: 26px;
+  top: 388px;
+  width: 160px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #1a1a1a;
+  justify-content: center;
+  align-items: center;
+}
+.count {
+  position: absolute;
+  left: 6px;
+  top: 74px;
+  width: 200px;
+  height: 80px;
+  font-size: 64px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.track {
+  position: absolute;
+  left: 14px;
+  top: 168px;
+  width: 184px;
+  height: 10px;
+  border-radius: 5px;
+  background-color: #2a2a2a;
+}
+.fill {
+  height: 10px;
+  border-radius: 5px;
+  background-color: #3ee08f;
+}
+.lastSet {
+  position: absolute;
+  left: 14px;
+  top: 194px;
+  width: 184px;
+  height: 26px;
+  font-size: 18px;
+  color: #d6d6d6;
+  text-align: center;
+  lines: 1;
+}
+.nextSet {
+  position: absolute;
+  left: 14px;
+  top: 222px;
+  width: 184px;
+  height: 24px;
+  font-size: 16px;
+  color: #8c8c8c;
+  text-align: center;
+}
+.restA {
+  position: absolute;
+  left: 14px;
+  top: 274px;
+  width: 184px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #2a2a2a;
+  justify-content: center;
+  align-items: center;
+}
+.restB {
+  position: absolute;
+  left: 14px;
+  top: 350px;
+  width: 184px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #3ee08f;
+  justify-content: center;
+  align-items: center;
+}
+.endSets {
+  position: absolute;
+  left: 14px;
+  top: 130px;
+  width: 184px;
+  height: 48px;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.endKg {
+  position: absolute;
+  left: 14px;
+  top: 184px;
+  width: 184px;
+  height: 28px;
+  font-size: 18px;
+  color: #d6d6d6;
+  text-align: center;
+}
+.endWhere {
+  position: absolute;
+  left: 14px;
+  top: 236px;
+  width: 184px;
+  height: 44px;
+  font-size: 16px;
+  color: #8c8c8c;
+  text-align: center;
+  lines: 2;
+}
+</style>
+
+<script>
+import { createLink } from '../../../../shared/link.js'
+import {
+  textsFor, duration, countdown, local, clock, nightLabel, cleanNight, against, nightBlocks,
+  RESTS, STEPS, nextOf, kgText, stepKg, stepReps, cleanExercises, setsOf, totals, resumable, restLeft,
+  newId, BATCH, confirmed
+} from '../../common/logic.js'
+
+// Each module on its own: a missing one must not take the page down. No heart rate is read here:
+// a developer reports the Band 10 restarting on system health calls.
+let interconnect = null
+let brightness = null
+let vibrator = null
+let storage = null
+try { interconnect = require('@system.interconnect') } catch (e) {}
+try { brightness = require('@system.brightness') } catch (e) {}
+try { vibrator = require('@system.vibrator') } catch (e) {}
+try { storage = require('@system.storage') } catch (e) {}
+
+const MOOD_COLOURS = ['#ff6b6b', '#ff9f5a', '#ffd25a', '#8fdc7a', '#3ee08f']
+const STRIP_W = 184
+const STRIP_ROW = 14
+const TRACK_W = 184
+const TICK_MS = 500
+const LOAD_WAIT_MS = 3000
+const NOTED_MS = 5000
+const SEND_AGAIN_MS = 4000
+const SEND_TRIES = 3
+// A timer this late means the band had the app asleep: show it's over, don't buzz out of nowhere.
+const LATE_MS = 5000
+
+// Storage keys: cfg and night are the phone's last word, out is what waits for the phone,
+// iron the workout under way.
+const K_CFG = 'cfg'
+const K_NIGHT = 'night'
+const K_OUT = 'out'
+const K_IRON = 'iron'
+
+let link = null
+let ticker = null
+let notedTimer = null
+let sendTimer = null
+let sendTries = 0
+let loaded = false
+let outRead = false // the notes saved earlier are in `out`
+let unsaved = false
+let screenKept = false
+let night = null
+let phoneEmpty = false
+let cfg = { l: 'en', o: null, h24: true, x: [] }
+let out = []
+let session = null // {st, sets: [{x, r, w, at}]}
+let choice = null // {x, r, w}: the set being done
+let rest = null // {until, total}
+let restS = 90
+let step = 2.5
+let moodId = null // the note just made, so Change replaces it
+let noteId = null // the last note made, to say whether it reached the phone
+
+function sget(key, cb) {
+  if (!storage) { cb(null); return }
+  let done = false
+  const fin = (v) => {
+    if (done) return
+    done = true
+    if (v && typeof v === 'object' && typeof v.value === 'string') v = v.value
+    let parsed = null
+    if (typeof v === 'string' && v) { try { parsed = JSON.parse(v) } catch (e) {} }
+    cb(parsed)
+  }
+  try { storage.get({ key, success: fin, fail: () => fin(null) }) } catch (e) { fin(null) }
+}
+
+function sset(key, value, cb) {
+  if (!storage) { if (cb) cb(false); return }
+  try {
+    storage.set({ key, value: JSON.stringify(value), success: () => { if (cb) cb(true) }, fail: () => { if (cb) cb(false) } })
+  } catch (e) { if (cb) cb(false) }
+}
+
+function buzz(mode) {
+  if (!vibrator) return
+  try { vibrator.vibrate({ mode }) } catch (e) {}
+}
+
+export default {
+  private: {
+    state: 'start',
+    t: textsFor('en'),
+    clock: '',
+    hasNight: false,
+    fresh: true,
+    nightTitle: '',
+    asleep: '',
+    against: '',
+    blocks: [],
+    from: '',
+    to: '',
+    hr: '',
+    hrUsual: '',
+    hrv: '',
+    hrvUsual: '',
+    emptyHint: '',
+    pending: '',
+    moods: [],
+    noted: { c: '#000000', text: '', at: '' },
+    where: '',
+    exercises: [],
+    restText: '',
+    hasSession: false,
+    exercise: '',
+    setTitle: '',
+    reps: 10,
+    load: '',
+    stepText: '',
+    left: '',
+    fill: 0,
+    lastSet: '',
+    nextSet: '',
+    endSets: '',
+    endKg: ''
+  },
+
+  onInit() {
+    this.tick()
+    ticker = setInterval(() => this.tick(), TICK_MS)
+    // A slow band shouldn't keep the user waiting: notes saved earlier join in when they're read.
+    setTimeout(() => this.begin(), LOAD_WAIT_MS)
+    sget(K_CFG, (c) => {
+      if (c && !loaded) this.takeConfig(c)
+      sget(K_NIGHT, (n) => {
+        if (!loaded) night = cleanNight(n)
+        sget(K_OUT, (o) => {
+          outRead = true
+          if (Array.isArray(o)) out = o.filter((e) => e && typeof e.i === 'string').concat(out)
+          if (loaded) {
+            this.saveOut()
+            this.flush()
+            this.drawPending()
+            return
+          }
+          sget(K_IRON, (s) => {
+            if (loaded) return
+            session = resumable(s, Date.now())
+            if (session && s.rest) rest = s.rest
+            this.begin()
+          })
+        })
+      })
+    })
+  },
+
+  begin() {
+    if (loaded) return
+    loaded = true
+    this.hasSession = session !== null
+    if (session) {
+      const last = session.sets[session.sets.length - 1]
+      choice = { x: last.x, r: last.r, w: last.w }
+      if (rest && restLeft(rest.until, Date.now())) this.showRest()
+      else { rest = null; this.showSet() }
+    } else {
+      this.goHome()
+    }
+    link = createLink(interconnect, {
+      hello: { v: 1 },
+      onMessage: (msg) => this.onMessage(msg)
+    })
+  },
+
+  onShow() {
+    this.tick()
+    if (this.state === 'rest') this.keepOn(true)
+  },
+
+  onHide() {
+    this.keepOn(false)
+  },
+
+  onDestroy() {
+    if (ticker) clearInterval(ticker)
+    if (notedTimer) clearTimeout(notedTimer)
+    if (sendTimer) clearTimeout(sendTimer)
+    this.keepOn(false)
+    if (link) link.stop()
+  },
+
+  onBackPress() {
+    if (this.state === 'home' || this.state === 'start') return false
+    if (this.state === 'pick') { this.leavePick(); return true }
+    // A rest goes on counting while the night or mood is looked at.
+    this.goHome()
+    return true
+  },
+
+  keepOn(on) {
+    if (!brightness || screenKept === on) return
+    screenKept = on
+    try { brightness.setKeepScreenOn({ keepScreenOn: on }) } catch (e) {}
+  },
+
+  tick() {
+    const now = Date.now()
+    const c = clock(now, cfg.o, cfg.h24)
+    if (this.clock !== c) {
+      this.clock = c
+      if (this.state === 'home') this.drawNight()
+    }
+    if (rest) this.tickRest(now)
+  },
+
+  // ---- the phone ----
+
+  onMessage(msg) {
+    if (msg.t === 'cfg') {
+      this.takeConfig(msg)
+      sset(K_CFG, cfg)
+      this.redraw()
+      sendTries = 0
+      this.flush()
+    } else if (msg.t === 'night') {
+      night = cleanNight(msg)
+      phoneEmpty = night === null
+      sset(K_NIGHT, night)
+      if (this.state === 'home') this.drawNight()
+    } else if (msg.t === 'ok') {
+      out = confirmed(out, msg.i)
+      this.saveOut()
+      if (sendTimer) { clearTimeout(sendTimer); sendTimer = null }
+      sendTries = 0
+      this.flush()
+      this.drawPending()
+    }
+  },
+
+  takeConfig(c) {
+    cfg = {
+      l: c.l === 'pt' ? 'pt' : 'en',
+      o: typeof c.o === 'number' ? c.o : null,
+      h24: c.h24 !== false,
+      x: cleanExercises(c.x)
+    }
+    this.t = textsFor(cfg.l)
+  },
+
+  redraw() {
+    this.tick()
+    if (this.state === 'home') this.drawNight()
+    else if (this.state === 'mood') this.drawMoods()
+    else if (this.state === 'pick') this.drawPick()
+    else if (this.state === 'set') this.drawSet()
+    else if (this.state === 'rest') this.drawRest()
+    this.drawPending()
+  },
+
+  note(e) {
+    e.i = newId(Date.now())
+    noteId = e.i
+    out = out.concat([e])
+    this.saveOut()
+    sendTries = 0
+    if (!sendTimer) this.flush()
+    this.drawPending()
+  },
+
+  saveOut() {
+    if (!outRead) {
+      // Writing now would erase the notes that haven't been read yet.
+      unsaved = true
+      return
+    }
+    sset(K_OUT, out, (ok) => {
+      if (unsaved === !ok) return
+      unsaved = !ok
+      this.drawPending()
+    })
+  },
+
+  // The oldest notes first, one batch at a time, again until the phone confirms them.
+  flush() {
+    if (sendTimer || !link || !out.length || sendTries >= SEND_TRIES) return
+    sendTries++
+    link.send({ t: 'notes', e: out.slice(0, BATCH) })
+    sendTimer = setTimeout(() => {
+      sendTimer = null
+      this.flush()
+    }, SEND_AGAIN_MS)
+  },
+
+  drawPending() {
+    const t = this.t
+    this.pending = !out.length ? '' : unsaved ? t.memoryOnly : out.length + t.toSend
+    const waiting = out.some((e) => e.i === noteId)
+    this.where = waiting ? (unsaved ? t.memoryOnly : t.onBand) : t.onPhone
+  },
+
+  // ---- the night ----
+
+  goHome() {
+    if (!loaded) return
+    if (notedTimer) { clearTimeout(notedTimer); notedTimer = null }
+    moodId = null
+    this.keepOn(false)
+    this.drawNight()
+    this.drawPending()
+    this.state = 'home'
+  },
+
+  drawNight() {
+    const t = this.t
+    this.hasNight = night !== null
+    this.emptyHint = phoneEmpty ? t.phoneNoNight : t.noNightHint
+    if (!night) return
+    const label = nightLabel(night.d, local(Date.now(), cfg.o).date, t)
+    this.nightTitle = label.text
+    this.fresh = label.fresh
+    this.asleep = duration(night.m)
+    this.against = against(night, t)
+    this.blocks = nightBlocks(night.s, STRIP_W, STRIP_ROW)
+    this.from = night.a || ''
+    this.to = night.b || ''
+    this.hr = night.hr ? String(night.hr) : '–'
+    this.hrUsual = !night.hr ? '' : night.hu ? t.usual + night.hu : t.noUsualShort
+    this.hrv = night.v ? night.v + ' ms' : '–'
+    this.hrvUsual = !night.v ? '' : night.vu ? t.usual + night.vu : t.noUsualShort
+  },
+
+  // ---- mood ----
+
+  openMood() {
+    this.drawMoods()
+    this.state = 'mood'
+  },
+
+  drawMoods() {
+    // Best at the top, like a thermometer.
+    this.moods = [5, 4, 3, 2, 1].map((v, n) => ({ v, text: this.t.moods[v - 1], c: MOOD_COLOURS[v - 1], top: 68 + n * 72 }))
+  },
+
+  pickMood(n) {
+    const v = this.moods[n].v
+    const now = Date.now()
+    if (!moodId) moodId = newId(now)
+    buzz('short')
+    this.note({ k: 'mood', m: moodId, at: Math.floor(now / 1000), v })
+    this.noted = { c: MOOD_COLOURS[v - 1], text: this.t.moods[v - 1], at: this.t.noted + clock(now, cfg.o, cfg.h24) }
+    this.state = 'noted'
+    if (notedTimer) clearTimeout(notedTimer)
+    notedTimer = setTimeout(() => {
+      notedTimer = null
+      if (this.state === 'noted') this.goHome()
+    }, NOTED_MS)
+  },
+
+  changeMood() {
+    if (notedTimer) { clearTimeout(notedTimer); notedTimer = null }
+    this.openMood()
+  },
+
+  // ---- strength ----
+
+  openIron() {
+    if (rest) this.showRest()
+    else if (session && choice) this.showSet()
+    else this.openPick()
+  },
+
+  openPick() {
+    this.drawPick()
+    this.state = 'pick'
+  },
+
+  drawPick() {
+    const free = this.t.free
+    // What this workout already used comes first, then what the phone knows.
+    const rows = []
+    const add = (e) => { if (!rows.some((r) => r.n === e.n)) rows.push(e) }
+    if (session) session.sets.slice().reverse().forEach((s) => add({ n: s.x, r: s.r, w: s.w }))
+    cfg.x.forEach(add)
+    add({ n: free, r: 10, w: null })
+    this.exercises = rows
+    this.restText = this.t.restFor + countdown(restS)
+  },
+
+  cycleRest() {
+    restS = nextOf(RESTS, restS)
+    this.restText = this.t.restFor + countdown(restS)
+  },
+
+  leavePick() {
+    if (session && choice) this.showSet()
+    else this.goHome()
+  },
+
+  pickExercise(n) {
+    const e = this.exercises[n]
+    if (!e) return
+    choice = { x: e.n, r: e.r, w: e.w }
+    this.showSet()
+  },
+
+  showSet() {
+    this.keepOn(false)
+    this.drawSet()
+    this.state = 'set'
+  },
+
+  drawSet() {
+    const t = this.t
+    this.hasSession = session !== null
+    this.exercise = choice.x
+    this.setTitle = t.set + ((session ? setsOf(session, choice.x) : 0) + 1)
+    this.reps = choice.r
+    this.load = choice.w === null ? t.body : kgText(choice.w, cfg.l)
+    this.stepText = t.step + kgText(step, cfg.l)
+  },
+
+  lessReps() { choice.r = stepReps(choice.r, false); this.drawSet() },
+  moreReps() { choice.r = stepReps(choice.r, true); this.drawSet() },
+  lessKg() { choice.w = stepKg(choice.w, step, false); this.drawSet() },
+  moreKg() { choice.w = stepKg(choice.w, step, true); this.drawSet() },
+  cycleStep() { step = nextOf(STEPS, step); this.drawSet() },
+
+  closeSet() {
+    if (this.state !== 'set') return
+    const now = Date.now()
+    let at = Math.floor(now / 1000)
+    if (!session) session = { st: at, sets: [] }
+    // The phone tells sets apart by their second.
+    const sets = session.sets
+    if (sets.length && sets[sets.length - 1].at >= at) at = sets[sets.length - 1].at + 1
+    const set = { x: choice.x, r: choice.r, w: choice.w, at }
+    session.sets = sets.concat([set])
+    rest = { until: now + restS * 1000, total: restS * 1000 }
+    this.saveSession()
+    buzz('short')
+    const e = { k: 'set', st: session.st, at, x: set.x, r: set.r }
+    if (set.w !== null) e.w = set.w
+    this.note(e)
+    this.showRest()
+  },
+
+  saveSession() {
+    sset(K_IRON, session ? { st: session.st, sets: session.sets, rest } : null)
+  },
+
+  showRest() {
+    this.hasSession = true
+    this.drawRest()
+    this.state = 'rest'
+    this.keepOn(true)
+  },
+
+  drawRest() {
+    const t = this.t
+    const s = session.sets[session.sets.length - 1]
+    this.lastSet = s.r + ' × ' + (s.w === null ? t.body : kgText(s.w, cfg.l) + ' kg')
+    this.nextSet = t.next + (setsOf(session, s.x) + 1)
+    this.drawCount(Date.now())
+  },
+
+  drawCount(now) {
+    const text = countdown(restLeft(rest.until, now))
+    if (this.left === text) return
+    this.left = text
+    this.fill = Math.max(0, Math.min(TRACK_W, Math.round((rest.until - now) * TRACK_W / rest.total)))
+  },
+
+  tickRest(now) {
+    if (now < rest.until) {
+      if (this.state === 'rest') this.drawCount(now)
+      return
+    }
+    const late = now - rest.until > LATE_MS
+    rest = null
+    this.saveSession()
+    if (!late) {
+      buzz('long')
+      setTimeout(() => buzz('long'), 900)
+    }
+    if (this.state === 'rest') this.showSet()
+  },
+
+  moreRest() {
+    if (!rest) return
+    rest.until += 15000
+    rest.total = Math.max(rest.total, rest.until - Date.now())
+    this.saveSession()
+    this.drawCount(Date.now())
+  },
+
+  skipRest() {
+    rest = null
+    this.saveSession()
+    this.showSet()
+  },
+
+  undoSet() {
+    if (this.state !== 'rest' || !session) return
+    const gone = session.sets[session.sets.length - 1]
+    choice = { x: gone.x, r: gone.r, w: gone.w }
+    this.note({ k: 'undo', st: session.st, at: gone.at })
+    session.sets = session.sets.slice(0, -1)
+    if (!session.sets.length) session = null
+    rest = null
+    this.saveSession()
+    this.showSet()
+  },
+
+  finish() {
+    if (!session) { choice = null; this.goHome(); return }
+    const sum = totals(session)
+    this.endSets = sum.sets + (sum.sets === 1 ? this.t.setsOne : this.t.sets)
+    this.endKg = sum.kg === null ? '' : kgText(sum.kg, cfg.l) + this.t.volume
+    session = null
+    choice = null
+    rest = null
+    this.hasSession = false
+    this.saveSession()
+    this.drawPending()
+    this.state = 'end'
+  }
+}
+</script>
