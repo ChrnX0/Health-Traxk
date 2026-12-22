@@ -56,6 +56,7 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MapsNavigation
 import club.touchtech.openmemeband.features.Picture
 import club.touchtech.openmemeband.features.QrCodes
+import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.WatchFace
@@ -84,6 +85,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val fileName by vm.fileName.collectAsStateWithLifecycle()
     val bundledNav by vm.bundledNav.collectAsStateWithLifecycle()
     val bundledQr by vm.bundledQr.collectAsStateWithLifecycle()
+    val bundledTraxk by vm.bundledTraxk.collectAsStateWithLifecycle()
     val previews by vm.facePreviews.collectAsStateWithLifecycle()
     val appIcons by vm.appIcons.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
@@ -104,6 +106,10 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     }
     val installQr: () -> Unit = {
         vm.installBundled(bundledQr, Route.FacesApps)
+        scope.launch { list.animateScrollToItem(0) }
+    }
+    val installTraxk: () -> Unit = {
+        vm.installBundled(bundledTraxk, Route.FacesApps)
         scope.launch { list.animateScrollToItem(0) }
     }
     CollectBandMessages(vm.messages)
@@ -176,6 +182,15 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                                     onOpen = { navigator.push(Route.QrCodes) },
                                     onUpdate = installQr,
                                 )
+                            } else if (app.packageName == TraxkBandApp.APP) {
+                                OurAppRow(
+                                    app, bundledTraxk, appIcons[app.packageName], R.drawable.ic_watch,
+                                    name = stringResource(R.string.traxk_band_title),
+                                    sub = stringResource(R.string.traxk_band_open),
+                                    enabled = !working,
+                                    onOpen = { navigator.push(Route.TraxkBand) },
+                                    onUpdate = installTraxk,
+                                )
                             } else {
                                 AppRow(app, appIcons[app.packageName], enabled = !working) { confirmApp = app }
                             }
@@ -186,10 +201,17 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         }
         val suggestNav = bundledNav != null && a.none { it.packageName == MapsNavigation.NAV_APP }
         val suggestQr = bundledQr != null && a.none { it.packageName == QrCodes.APP }
-        if (suggestNav || suggestQr) {
+        val suggestTraxk = bundledTraxk != null && a.none { it.packageName == TraxkBandApp.APP }
+        if (suggestNav || suggestQr || suggestTraxk) {
             item(key = "suggested-head") { SectionTitle(stringResource(R.string.band_suggested)) }
             item(key = "suggested") {
                 RowGroup {
+                    if (suggestTraxk) row {
+                        SuggestedAppRow(
+                            stringResource(R.string.traxk_band_title), stringResource(R.string.traxk_band_desc),
+                            appIcons[TraxkBandApp.APP], R.drawable.ic_watch, enabled = !working, onInstall = installTraxk,
+                        )
+                    }
                     if (suggestNav) row {
                         SuggestedAppRow(
                             stringResource(R.string.band_nav_app_name), stringResource(R.string.band_nav_app_desc),

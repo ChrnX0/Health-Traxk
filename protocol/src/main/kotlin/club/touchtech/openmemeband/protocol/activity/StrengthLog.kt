@@ -55,6 +55,19 @@ public object StrengthLog {
         },
     )
 
+    /** Takes out the set logged at [at], wherever it is; the same session when there's none. */
+    public fun removeAt(session: Session, at: Long): Session = session.copy(
+        exercises = session.exercises.mapNotNull { e -> if (e.sets.none { it.at == at }) e else e.copy(sets = e.sets.filter { it.at != at }).takeIf { it.sets.isNotEmpty() } },
+    )
+
+    /** The exercises done last, newest first, each with only its latest set: what to start from next time. */
+    public fun recent(sessions: List<Session>, max: Int): List<Exercise> = sessions.flatMap { it.exercises }
+        .filter { it.sets.isNotEmpty() && it.name.isNotBlank() }
+        .map { e -> Exercise(e.name.trim(), listOf(e.sets.maxBy { it.at })) }
+        .sortedByDescending { it.sets.single().at }
+        .distinctBy { it.name.lowercase() }
+        .take(max)
+
     /** "12,5" or "12.5" as kilograms; null for an empty or impossible load. */
     public fun parseKg(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 && it <= 1000 }
 

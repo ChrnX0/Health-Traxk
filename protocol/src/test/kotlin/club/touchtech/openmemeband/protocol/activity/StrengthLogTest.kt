@@ -39,4 +39,20 @@ class StrengthLogTest {
         assertEquals(old.exercises[0], StrengthLog.previous(listOf(old, newer), "squat", 5000))
         assertNull(StrengthLog.previous(listOf(old, newer), "Row", 10_000))
     }
+
+    @Test
+    fun `a set goes by its time and takes an empty exercise with it`() {
+        val s = Session("s", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10), Entry(5, 50.0, 20))), Exercise("Row", listOf(Entry(8, null, 30)))))
+        assertEquals(listOf(10L), StrengthLog.removeAt(s, 20).exercises[0].sets.map { it.at })
+        assertEquals(listOf("Squat"), StrengthLog.removeAt(s, 30).exercises.map { it.name })
+        assertEquals(s, StrengthLog.removeAt(s, 99))
+    }
+
+    @Test
+    fun `the last exercises come newest first with their latest set`() {
+        val old = Session("a", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10))), Exercise("Row", listOf(Entry(8, null, 30)))))
+        val new = Session("b", 100, listOf(Exercise("squat ", listOf(Entry(5, 55.0, 110), Entry(4, 60.0, 120)))))
+        assertEquals(listOf(Exercise("squat", listOf(Entry(4, 60.0, 120))), Exercise("Row", listOf(Entry(8, null, 30)))), StrengthLog.recent(listOf(old, new), 5))
+        assertEquals(1, StrengthLog.recent(listOf(old, new), 1).size)
+    }
 }

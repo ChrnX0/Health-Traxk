@@ -108,6 +108,13 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.
   - Auditoria e confirmação com um ZIP cifrado real exportado do Mi Fitness (`018`).
   - Instalação e uso dos miniapps `.rpk` (`omb-nav.rpk` e `omb-qr.rpk`).
+  - Miniapp Traxk (`omb-traxk.rpk`), nada confirmado no pulso ainda. Pela tela **Mostradores e apps → Traxk na pulseira**:
+    1. Instalar e abrir com o celular por perto: a noite aparece em até 10 s, com acentos e os sinais "−" e "×" corretos.
+    2. Desligar o Bluetooth do celular, fechar e abrir o miniapp: a noite continua lá. Anotar um humor e religar: ao abrir perto do celular, o humor aparece no app, uma vez só. Apagar no app e abrir de novo na pulseira: ele não volta.
+    3. Fechar três séries: contar se a vibração curta e a longa saem, se a tela fica acesa no descanso e o que acontece quando ela apaga ou o pulso baixa.
+    4. Desfazer uma série e conferir **Registro de força**; anotar uma série no app do celular no meio da sessão e ver que as duas ficam.
+    5. **Abrir na pulseira** com a tela dela apagada: anotar se acende.
+    6. Reiniciar a pulseira com notas esperando: elas ainda chegam ao celular.
   - Revogação, nova concessão, relógio atrasado e deduplicação no Health Connect.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
