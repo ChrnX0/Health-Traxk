@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteStatement
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore.Aggregate
 import club.touchtech.openmemeband.health.HealthStore.Companion.ORIGIN_BAND
@@ -20,11 +21,20 @@ import kotlinx.coroutines.flow.update
 // Minutes, daily summaries and spot readings.
 // One subject of [HealthStore], which holds the database itself.
 
+/** The minute columns no screen reads yet, in the order [extras] gives their values. */
+internal val EXTRA_COLUMNS = listOf("light", "body_momentum", "activity_type", "sport_type", "energy_state", "energy_change", "hr_before_abnormal")
+
+private fun MinuteSample.extras(): List<Int?> = listOf(light, bodyMomentum, activityType, sportType, energyState, energyChange, hrBeforeAbnormal)
+
+private fun setExtras(first: Int) = EXTRA_COLUMNS.withIndex().joinToString { (i, column) -> "$column = COALESCE(?${first + i}, $column)" }
+
+private fun SQLiteStatement.bindOrNull(index: Int, value: Int?) = if (value == null) bindNull(index) else bindLong(index, value.toLong())
+
 /** ?1 time, ?2 zone, ?3.. the band's values. In an UPDATE the right-hand sides see the row as it was. */
-private const val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, steps = COALESCE(?3, steps), distance = COALESCE(?4, distance), " +
+private val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, steps = COALESCE(?3, steps), distance = COALESCE(?4, distance), " +
     "active_kcal = COALESCE(?5, active_kcal), total_kcal = COALESCE(?6, total_kcal), " +
     "hr = COALESCE(?7, hr), spo2 = COALESCE(?8, spo2), stress = COALESCE(?9, stress), " +
-    "energy = COALESCE(?10, energy), intensity = COALESCE(?11, intensity), abnormal = COALESCE(?12, abnormal), " +
+    "energy = COALESCE(?10, energy), intensity = COALESCE(?11, intensity), abnormal = COALESCE(?12, abnormal), ${setExtras(13)}, " +
     "hr_origin = CASE WHEN ?7 IS NULL AND hr IS NOT NULL THEN hr_origin ELSE $ORIGIN_BAND END, " +
     "spo2_origin = CASE WHEN ?8 IS NULL AND spo2 IS NOT NULL THEN spo2_origin ELSE $ORIGIN_BAND END, " +
     "stress_origin = CASE WHEN ?9 IS NULL AND stress IS NOT NULL THEN stress_origin ELSE $ORIGIN_BAND END WHERE ts = ?1"
@@ -49,14 +59,34 @@ fun HealthStore.putMinutes(tz: Int, samples: List<MinuteSample>) = tx { db ->
                 val values = listOf(
                     s.steps, s.distanceM, s.activeKcal, s.totalKcal, s.heartRate, s.spo2, s.stress, s.bodyEnergy, s.intensity,
                     s.abnormalHr?.let { if (it) 1 else 0 },
-                )
+                ) + s.extras()
                 update.bindLong(1, s.time)
                 update.bindLong(2, tz.toLong())
-                values.forEachIndexed { i, v -> if (v == null) update.bindNull(i + 3) else update.bindLong(i + 3, v.toLong()) }
+                values.forEachIndexed { i, v -> update.bindOrNull(i + 3, v) }
                 update.executeUpdateDelete()
             }
         }
     }
+}
+
+/**
+ * Fills the schema-9 columns of minutes already stored. It adds no minute and leaves every other column alone,
+ * so what an import filled in or the user deleted stays as it is. Returns how many minutes were filled.
+ */
+fun HealthStore.backfillMinuteExtras(samples: List<MinuteSample>): Int {
+    var filled = 0
+    tx { db ->
+        db.compileStatement("UPDATE minutes SET ${setExtras(2)} WHERE ts = ?1").use { update ->
+            samples.forEach { s ->
+                val extras = s.extras()
+                if (extras.all { it == null }) return@forEach
+                update.bindLong(1, s.time)
+                extras.forEachIndexed { i, v -> update.bindOrNull(i + 2, v) }
+                filled += update.executeUpdateDelete()
+            }
+        }
+    }
+    return filled
 }
 
 private class ExistingSummary(

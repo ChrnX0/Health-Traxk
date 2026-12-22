@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.protocol.activity.Parsed
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
+import club.touchtech.openmemeband.protocol.activity.WorkoutSpeed
 import club.touchtech.openmemeband.protocol.activity.WorkoutSummary
 
 internal object SleepIngest {
@@ -123,7 +124,7 @@ internal object WorkoutIngest {
                 if (deleted) return@also
                 store.putSamples(
                     key,
-                    d.segments.flatten().map { HealthStore.Sample(it.time, it.heartRate, it.speed, it.cadence) },
+                    WorkoutSpeed.fill(d).segments.flatten().map { HealthStore.Sample(it.time, it.heartRate, it.speed, it.cadence) },
                 )
             }
             ActivityKind.WORKOUT_GPS -> WorkoutParsers.gps(file)?.also { (points, _) ->

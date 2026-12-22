@@ -62,7 +62,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(
             "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
                 "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER, " +
-                "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0)",
+                "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0, $MINUTE_V9)",
         )
         db.execSQL(
             "CREATE TABLE summaries (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, active_kcal INTEGER, total_kcal INTEGER, " +
@@ -139,6 +139,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         if (oldVersion < 8) {
             // Breathing per night from the sleep files; ActivitySyncer backfills it from raw files.
             db.execSQL(BREATHING_TABLE)
+        }
+        if (oldVersion < 9) {
+            // Minute fields the parser read but the table dropped; ActivitySyncer backfills them from raw files.
+            MINUTE_V9.split(", ").forEach { db.execSQL("ALTER TABLE minutes ADD COLUMN $it") }
         }
     }
 
@@ -349,7 +353,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 8
+        private const val VERSION = 9
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -386,6 +390,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"
+
+        /** Columns added in schema 9, as the band sends them; what their scales mean is still open (spec-activity-daily.md §2). */
+        private const val MINUTE_V9 = "light INTEGER, body_momentum INTEGER, activity_type INTEGER, sport_type INTEGER, " +
+            "energy_state INTEGER, energy_change INTEGER, hr_before_abnormal INTEGER"
 
         @Volatile private var instance: HealthStore? = null
 

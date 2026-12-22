@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.HealthStore.Sample
 import club.touchtech.openmemeband.health.HealthStore.Vo2
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
 import kotlinx.coroutines.flow.update
@@ -198,6 +199,25 @@ fun HealthStore.putSamples(workout: Long, samples: List<Sample>) = tx { db ->
             SQLiteDatabase.CONFLICT_REPLACE,
         )
     }
+}
+
+/** Adds the speed to stored readings that have none; a deleted workout has no readings, so it stays gone. */
+internal fun HealthStore.backfillSpeed(workout: Long, details: WorkoutDetails): Int {
+    var filled = 0
+    tx { db ->
+        db.compileStatement("UPDATE workout_samples SET speed = ?3 WHERE workout = ?1 AND ts = ?2 AND speed IS NULL").use { update ->
+            details.segments.forEach { segment ->
+                segment.forEach { s ->
+                    val speed = s.speed ?: return@forEach
+                    update.bindLong(1, workout)
+                    update.bindLong(2, s.time)
+                    update.bindDouble(3, speed)
+                    filled += update.executeUpdateDelete()
+                }
+            }
+        }
+    }
+    return filled
 }
 
 fun HealthStore.samples(workout: Long): List<Sample> = readableDatabase.rawQuery(
