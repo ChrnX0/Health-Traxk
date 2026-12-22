@@ -167,6 +167,27 @@ internal fun rememberConnectAction(setup: SetupViewModel = viewModel()): () -> U
     }
 }
 
+/**
+ * The row a screen shows while the band is out of reach: set the band up when there's none yet,
+ * otherwise connect. [subtitle] says why this screen needs the band.
+ */
+@Composable
+internal fun ConnectFirstStateRow(subtitle: String, setup: SetupViewModel = viewModel()) {
+    val state by setup.state.collectAsStateWithLifecycle()
+    val connect = rememberConnectAction(setup)
+    if (state.isReady) {
+        BandStateRow(
+            BandState.CONNECT_FIRST, stringResource(R.string.alerts_state_connect), subtitle,
+            stringResource(R.string.conn_connect), connect,
+        )
+    } else {
+        BandStateRow(
+            BandState.CONNECT_FIRST, stringResource(R.string.bn_not_set_up), stringResource(R.string.bn_not_set_up_sub),
+            stringResource(R.string.bn_set_up), connect,
+        )
+    }
+}
+
 /** The card a band list shows instead of its content: connect first, reading, or didn't answer. */
 @Composable
 internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Unit, onRetry: () -> Unit) {

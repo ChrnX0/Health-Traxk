@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.features.VibrationPreset
 import club.touchtech.openmemeband.features.VibrationStatus
 import club.touchtech.openmemeband.protocol.features.StoredVibration
 import club.touchtech.openmemeband.protocol.features.VibrationSettings
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -29,14 +30,12 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** The vibration the band uses for each kind of event, as the band lists them. */
 @Composable
 fun VibrationScreen() {
     val viewModel: FeaturesViewModel = viewModel()
-    val setup: SetupViewModel = viewModel()
     val vibrations = viewModel.vibrations
     val settings by vibrations.settings.collectAsStateWithLifecycle()
     val status by vibrations.status.collectAsStateWithLifecycle()
@@ -53,12 +52,7 @@ fun VibrationScreen() {
             item {
                 StateCard {
                     when {
-                        !connected -> BandStateRow(
-                            BandState.CONNECT_FIRST,
-                            stringResource(R.string.alerts_state_connect),
-                            stringResource(R.string.alerts_state_connect_sub),
-                            stringResource(R.string.conn_connect),
-                        ) { setup.connect() }
+                        !connected -> ConnectFirstStateRow(stringResource(R.string.alerts_state_connect_sub))
                         status == VibrationStatus.NO_ANSWER -> BandStateRow(
                             BandState.DIDNT_ANSWER,
                             stringResource(R.string.alerts_state_no_answer),

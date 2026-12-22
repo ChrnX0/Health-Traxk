@@ -82,7 +82,12 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) vm.addPicked(uri)
     }
-    val pick = { picker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+    // Without a contacts app there's nothing to pick from, so the number is typed instead.
+    val pick = {
+        runCatching { picker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+            .onFailure { typing = true }
+        Unit
+    }
     PermissionSheets(perms) { _, ok -> if (ok) pick() }
 
     val s = read?.setup
