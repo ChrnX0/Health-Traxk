@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
@@ -345,7 +346,7 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
     DetailCard {
         Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text)
         Text(
-            stringResource(R.string.traxk_readings_summary, readings.size, counts.size, hours),
+            stringResource(R.string.traxk_readings_summary, formatInt(readings.size), counts.size, hours),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
@@ -851,6 +852,20 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
     }
 }
 
+/** The 0 to 100 scale beside a day's chart. */
+@Composable
+private fun ScoreAxis() {
+    val style = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
+    val marks = listOf("100", "50", "0")
+    Column(
+        Modifier.height(140.dp).width(labelWidth(marks, style).coerceAtLeast(26.dp)),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.End,
+    ) {
+        marks.forEach { Text(it, style = style, color = Omb.colors.textSecondary, maxLines = 1, softWrap = false) }
+    }
+}
+
 @Composable
 private fun StressChartCard(d: DayData) {
     val c = Omb.colors
@@ -862,14 +877,7 @@ private fun StressChartCard(d: DayData) {
             peak?.let { stringResource(R.string.today_max_at, it.second, clock.ofDay(d.date, it.first)) },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(
-                Modifier.height(140.dp).width(26.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.End,
-            ) {
-                val axisStyle = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
-                listOf("100", "50", "0").forEach { Text(it, style = axisStyle, color = c.textSecondary) }
-            }
+            ScoreAxis()
             Column(Modifier.weight(1f)) {
                 ChartWithAxis(c.textSecondary) {
                     DayLine(
@@ -958,14 +966,7 @@ private fun EnergyChartCard(d: DayData) {
     DetailCard {
         CardHeader(stringResource(R.string.today_through_day))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(
-                Modifier.height(140.dp).width(26.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.End,
-            ) {
-                val axisStyle = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
-                listOf("100", "50", "0").forEach { Text(it, style = axisStyle, color = c.textSecondary) }
-            }
+            ScoreAxis()
             Column(Modifier.weight(1f)) {
                 ChartWithAxis(c.textSecondary) {
                     DayLine(

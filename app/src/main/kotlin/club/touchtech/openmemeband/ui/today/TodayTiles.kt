@@ -155,7 +155,11 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 d.distanceM?.let { InfoChip(stringResource(R.string.today_km, formatKm(it)), R.drawable.ic_straighten, content = c.onMintContainer) }
-                standing?.let { InfoChip(stringResource(R.string.today_stood, it, standingTarget), R.drawable.ic_accessibility, content = c.onMintContainer) }
+                standing?.let {
+                    // Past the goal, "13 of 12 h" reads as a mistake.
+                    val stood = if (it > standingTarget) stringResource(R.string.truth_stood, it) else stringResource(R.string.today_stood, it, standingTarget)
+                    InfoChip(stood, R.drawable.ic_accessibility, content = c.onMintContainer)
+                }
             }
         }
         val now = if (isToday) LocalTime.now().hour else null

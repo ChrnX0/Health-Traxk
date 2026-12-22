@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1165,7 +1166,11 @@ private fun StageTimeline(
 
 /** Room for the stage names beside the chart; everything under it starts where the chart does. */
 @Composable
-private fun stageLaneWidth() = with(LocalDensity.current) { 64.sp.toDp() }.coerceAtMost(104.dp)
+private fun stageLaneWidth() = labelWidth(stageLaneLabels(), Omb.text.meta).coerceIn(64.dp, 140.dp)
+
+/** From the top lane down, in the order of [lane]. */
+@Composable
+private fun stageLaneLabels() = listOf(R.string.sleep_awake, R.string.sleep_rem, R.string.sleep_light, R.string.sleep_deep).map { stringResource(it) }
 
 private data class StageSpan(val start: Long, val end: Long, val stage: SleepStage?)
 
@@ -1265,7 +1270,7 @@ private fun SleepStagesPlot(
     if (spans.any { it.stage == null }) {
         Text(stringResource(R.string.traxk_sleep_stage_gaps), style = Omb.text.rowSub, color = c.textSecondary)
     }
-    val laneLabels = listOf(R.string.sleep_awake, R.string.sleep_rem, R.string.sleep_light, R.string.sleep_deep).map { stringResource(it) }
+    val laneLabels = stageLaneLabels()
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.width(stageLaneWidth())) {
             laneLabels.forEach {

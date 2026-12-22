@@ -273,17 +273,14 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
         val c = Omb.colors
         val bars = x.days.map { d ->
             ChartBar(
-                d.date, null, d.maxEnergy?.toFloat(), c.onMintContainer, listOfNotNull(d.minEnergy?.let { it.toFloat() to c.onSunContainer }),
+                d.date, d.minEnergy?.toFloat(), d.maxEnergy?.toFloat(), c.onMintContainer,
                 tip = d.maxEnergy?.let { stringResource(R.string.truth_energy_range, it, d.minEnergy ?: it) },
             )
         }
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day))
             PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.truth_energy_per_day), x)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(c.onMintContainer, stringResource(R.string.truth_energy_high))
-                LegendItem(c.onSunContainer, stringResource(R.string.truth_energy_low))
-            }
+            LegendItem(c.onMintContainer, stringResource(R.string.truth_energy_bar))
         }
     }
     dayList(x) { d -> DayRowText(d.maxEnergy?.toString(), d.minEnergy?.let { stringResource(R.string.truth_energy_lowest, it) }) }

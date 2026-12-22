@@ -210,13 +210,21 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
             rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
         val fromFile = readingSources.readings
-        // A night brought in from another app has no sleep file, but its minutes may still be here.
-        val minutes = if (fromFile.heartRate == null || fromFile.oxygen == null) store.minutes(day.main.start, day.main.end) else emptyList()
+        // A night brought in from another app has no sleep file, and a file can hold only a few readings;
+        // the day's minutes may still have the night.
+        val minutes = store.minutes(day.main.start, day.main.end)
+        fun fuller(file: SleepReadingSeries?, values: List<Pair<Long, Int?>>) =
+            MinuteSleepReadings.fuller(file, MinuteSleepReadings.series(values, day.main.start, day.main.end), day.main.start, day.main.end)
         val readings = SleepReadings(
-            fromFile.heartRate ?: MinuteSleepReadings.series(minutes.map { it.time to it.hr }, day.main.start, day.main.end),
-            fromFile.oxygen ?: MinuteSleepReadings.series(minutes.map { it.time to it.spo2 }, day.main.start, day.main.end),
+            fuller(fromFile.heartRate, minutes.map { it.time to it.hr }),
+            fuller(fromFile.oxygen, minutes.map { it.time to it.spo2 }),
         )
         val minuteReadings = readings != fromFile
+        // Only name a file as the source of the readings that came from it.
+        val shownSources = SourcedSleepReadings(
+            readingSources.heartRate?.takeIf { it.series == readings.heartRate },
+            readingSources.oxygen?.takeIf { it.series == readings.oxygen },
+        )
         val hrvReadings = rr?.let {
             val stages = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
             val windows = NightlyHrv.compute(it, day.main.start, day.main.end, stages).cleanWindows
@@ -233,7 +241,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?.takeIf { it.isNotEmpty() }
             ?.let { SleepReadingSeries(SleepParsers.BREATHING_WINDOW_S.toInt(), it) }
         LoadedSleepDay(
-            day.date, mainNight, score, extras, noBeats, readings, hrvReadings, readingSources, minuteReadings, breathing, breathingReadings,
+            day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingReadings,
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
