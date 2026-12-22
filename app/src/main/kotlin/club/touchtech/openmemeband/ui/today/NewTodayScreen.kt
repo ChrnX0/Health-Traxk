@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -73,7 +74,6 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -384,7 +384,7 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.RESTING_HR -> stringResource(R.string.day_unit_bpm, value.roundToInt())
     NightMetric.HRV -> stringResource(R.string.day_unit_ms, value.roundToInt())
     NightMetric.SPO2 -> stringResource(R.string.day_unit_percent, value.roundToInt())
-    NightMetric.BREATHING -> stringResource(R.string.day_unit_breaths, "%.1f".format(Locale.getDefault(), value))
+    NightMetric.BREATHING -> stringResource(R.string.day_unit_breaths, "%.1f".format(locale(), value))
     NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
 }
 
