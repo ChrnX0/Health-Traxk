@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -458,6 +459,15 @@ private fun TodaySyncCard(
     }
     val transient = link is LinkState.Connecting || link is LinkState.LoggingIn
     val iconColor = if (connected) c.onMintContainer else c.textSecondary
+    // Beside the text, or under it when the text is large.
+    val action: @Composable () -> Unit = {
+        when {
+            onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
+            connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
+            retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
+            !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
+        }
+    }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer),
     ) {
@@ -489,13 +499,9 @@ private fun TodaySyncCard(
                     )
                 }
             }
-            when {
-                onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
-                connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
-                retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
-                !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
-            }
+            if (!largeText) action()
         }
+        if (largeText) Box(Modifier.padding(start = 44.dp, end = 4.dp)) { action() }
         if (sync.running && sync.total > 0) {
             LinearProgressIndicator(
                 progress = { (sync.done.toFloat() / sync.total).coerceIn(0f, 1f) },

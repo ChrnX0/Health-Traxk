@@ -55,9 +55,9 @@ object LogExport {
             val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).format(LocalDateTime.now())
             val dir = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            File(dir, "openmemeband-log-$stamp.txt").apply {
+            File(dir, "health-traxk-log-$stamp.txt").apply {
                 writeText(
-                    "OpenMemeBand ${info.versionName} (${info.longVersionCode})\nExported: $stamp\n\n" + parts.joinToString("\n\n") + "\n",
+                    "Health-Traxk ${info.versionName} (${info.longVersionCode})\nExported: $stamp\n\n" + parts.joinToString("\n\n") + "\n",
                 )
             }
         }

@@ -48,7 +48,7 @@ object HealthDataExport {
     suspend fun shareCsv(context: Context, store: HealthStore) {
         val file = withContext(Dispatchers.IO) {
             val localZone = ZoneId.systemDefault()
-            File(RouteExport.sharedDir(context), "openmemeband-health-csv.zip").also { zip ->
+            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { zip ->
                 ZipOutputStream(FileOutputStream(zip)).use { out ->
                     TABLES.forEach { t ->
                         out.putNextEntry(ZipEntry("${t.name}.csv"))

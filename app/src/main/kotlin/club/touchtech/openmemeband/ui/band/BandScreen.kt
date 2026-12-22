@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -46,6 +47,7 @@ import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.setup.SetupUiState
@@ -183,25 +185,29 @@ internal fun DeviceCard(
         }
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimaryContainer)
         when (mode) {
-            CardMode.Connected -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardMode.Connected -> DeviceButtonPair(
                 // Find band buzzes it until this is tapped again.
-                DeviceButton(
-                    stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), R.drawable.ic_vibration, onFind, Modifier.weight(1f),
-                    container = c.primary, content = c.onPrimary,
-                )
-                DeviceButton(stringResource(R.string.conn_disconnect), R.drawable.ic_link_off, onDisconnect, Modifier.weight(1f), outlined = true)
-            }
+                { m ->
+                    DeviceButton(
+                        stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), R.drawable.ic_vibration, onFind, m,
+                        container = c.primary, content = c.onPrimary,
+                    )
+                },
+                { m -> DeviceButton(stringResource(R.string.conn_disconnect), R.drawable.ic_link_off, onDisconnect, m, outlined = true) },
+            )
             CardMode.Stopped -> DeviceButton(
                 stringResource(R.string.conn_connect), R.drawable.ic_refresh, onConnect, Modifier.fillMaxWidth(),
                 container = c.primary, content = c.onPrimary,
             )
-            is CardMode.Error -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DeviceButton(
-                    stringResource(fixLabel(mode.error)), R.drawable.ic_refresh, { onFix(mode.error) }, Modifier.weight(1f),
-                    container = c.primary, content = c.onPrimary,
-                )
-                DeviceButton(stringResource(R.string.band_why), R.drawable.ic_help_outline, onWhy, Modifier.weight(1f), outlined = true)
-            }
+            is CardMode.Error -> DeviceButtonPair(
+                { m ->
+                    DeviceButton(
+                        stringResource(fixLabel(mode.error)), R.drawable.ic_refresh, { onFix(mode.error) }, m,
+                        container = c.primary, content = c.onPrimary,
+                    )
+                },
+                { m -> DeviceButton(stringResource(R.string.band_why), R.drawable.ic_help_outline, onWhy, m, outlined = true) },
+            )
             CardMode.NotSetUp, CardMode.Busy -> Unit
         }
     }
@@ -246,7 +252,23 @@ private fun StatusChip(mode: CardMode, state: SetupUiState) {
     }
 }
 
-/** The device card's 44 dp buttons: filled, or outlined in the on-primary-container colour. */
+/** Two device buttons side by side, or one under the other when the text is large. */
+@Composable
+private fun DeviceButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f).fillMaxHeight())
+            second(Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+/** The device card's buttons, at least 44 dp tall: filled, or outlined in the on-primary-container colour. */
 @Composable
 private fun DeviceButton(
     text: String,
@@ -259,16 +281,16 @@ private fun DeviceButton(
 ) {
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), CircleShape) else Modifier.background(container))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = content)
-        Text(text, style = Omb.text.chip, color = content, maxLines = 1)
+        Text(text, style = Omb.text.chip, color = content, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
     }
 }
 

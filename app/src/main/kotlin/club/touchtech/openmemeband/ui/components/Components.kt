@@ -530,6 +530,16 @@ enum class BandState { CONNECT_FIRST, LOADING, NOT_OFFERED, DIDNT_ANSWER }
 @Composable
 fun BandStateRow(state: BandState, title: String, subtitle: String?, action: String?, onAction: () -> Unit) {
     val c = Omb.colors
+    val button: @Composable () -> Unit = {
+        if (action != null) {
+            when (state) {
+                BandState.CONNECT_FIRST -> PillButton(action, onAction)
+                BandState.DIDNT_ANSWER -> PillButton(action, onAction, container = c.onRoseContainer, content = c.roseContainer)
+                else -> PillButton(action, onAction, style = PillStyle.TEXT)
+            }
+        }
+    }
+    val below = largeText
     Row(
         Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surface).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -544,14 +554,12 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
         Column(Modifier.weight(1f)) {
             Text(title, style = Omb.text.chip, color = c.text)
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
-        }
-        if (action != null) {
-            when (state) {
-                BandState.CONNECT_FIRST -> PillButton(action, onAction)
-                BandState.DIDNT_ANSWER -> PillButton(action, onAction, container = c.onRoseContainer, content = c.roseContainer)
-                else -> PillButton(action, onAction, style = PillStyle.TEXT)
+            if (action != null && below) {
+                Spacer(Modifier.height(8.dp))
+                button()
             }
         }
+        if (!below) button()
     }
 }
 
@@ -564,8 +572,9 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-            if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
+            if (where != null && !largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
+        if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         content()
     }
 }
