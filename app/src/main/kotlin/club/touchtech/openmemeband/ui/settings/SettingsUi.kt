@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.settings
 
-import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -8,8 +7,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -49,11 +46,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
+import club.touchtech.openmemeband.ui.control.StatusText
+import club.touchtech.openmemeband.ui.control.bandDetails
+import club.touchtech.openmemeband.ui.control.bandStatus
+import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
-import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.BandCard
@@ -64,15 +66,10 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
-import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
-import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -333,40 +330,33 @@ internal fun BandSettingCard(
                 stringResource(R.string.set_try_again),
             ) { features.retrySetting(kind) }
             BandValueState.READING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
-            BandValueState.READY -> content(raw!!)
+            BandValueState.READY -> {
+                content(raw!!)
+                val records by features.settingRecords.collectAsStateWithLifecycle()
+                val key = BandSupport.setting(kind)
+                StatusText(bandStatus(records, connected = true, key, records.changes.firstOrNull { it.key == key }))
+            }
+        }
+        if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features)
+    }
+}
+
+/** What the band had when it was last read, so a card still says something while it's away. */
+@Composable
+private fun LastRead(kind: SettingKind, features: FeaturesViewModel) {
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val key = BandSupport.setting(kind)
+    val raw = records.values[key]?.let { hexBytes(it.value) }?.takeIf { SettingValues.readable(kind, it) } ?: return
+    InnerGroup {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            bandDetails(kind, raw).forEach { (name, value) ->
+                Text(stringResource(R.string.control_value, name, value), style = Omb.text.rowSub, color = Omb.colors.text)
+            }
+            StatusText(bandStatus(records, connected = false, key, change = null))
         }
     }
 }
 
 /** "Connect to change this": connects, asks for Nearby devices first, or opens Setup. */
 @Composable
-internal fun ConnectFirstRow() {
-    val setup: SetupViewModel = viewModel()
-    val state by setup.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val navigator = nav
-    var askNearby by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) setup.connect() }
-    BandStateRow(
-        BandState.CONNECT_FIRST,
-        stringResource(R.string.settings_state_connect),
-        stringResource(R.string.settings_state_connect_sub),
-        stringResource(R.string.conn_connect),
-    ) {
-        when {
-            !state.isReady -> navigator.push(Route.Setup)
-            !PairedDevices.hasPermission(context) -> askNearby = true
-            else -> setup.connect()
-        }
-    }
-    if (askNearby) {
-        PermissionSheet(
-            spec = nearbyPermissionSpec(),
-            onAllow = {
-                askNearby = false
-                launcher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-            },
-            onDismiss = { askNearby = false },
-        )
-    }
-}
+internal fun ConnectFirstRow() = ConnectFirstStateRow(stringResource(R.string.settings_state_connect_sub))

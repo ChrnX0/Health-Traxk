@@ -25,7 +25,6 @@ enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES, ENERGY }
 
 /** The band-side health settings and other Settings sub-pages. */
 enum class SettingsPage {
-    HEALTH_TRACKING,
     CONNECTION,
     DATA_BACKUPS,
     DRIVE_BACKUP,
@@ -99,9 +98,9 @@ sealed interface Route : Serializable {
     data object SosContacts : Route
 
     // Settings and setup
-    data object Settings : Route
     data class SettingsSub(val page: SettingsPage) : Route
     data object Setup : Route
+    data object ControlHistory : Route
 }
 
 /**

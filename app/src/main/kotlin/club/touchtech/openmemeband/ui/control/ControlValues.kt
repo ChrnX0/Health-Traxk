@@ -1,0 +1,217 @@
+package club.touchtech.openmemeband.ui.control
+
+import android.text.format.DateUtils
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.features.DailyGoal
+import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.protocol.features.AodSettings
+import club.touchtech.openmemeband.protocol.features.BandMenu
+import club.touchtech.openmemeband.protocol.features.DayTime
+import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
+import club.touchtech.openmemeband.protocol.features.GoalsShown
+import club.touchtech.openmemeband.protocol.features.HeartRateSettings
+import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
+import club.touchtech.openmemeband.protocol.features.OffWristLock
+import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
+import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
+import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.features.SleepModeSettings
+import club.touchtech.openmemeband.protocol.features.SleepTrackingSettings
+import club.touchtech.openmemeband.protocol.features.SpO2Frequency
+import club.touchtech.openmemeband.protocol.features.SpO2Settings
+import club.touchtech.openmemeband.protocol.features.StandingPause
+import club.touchtech.openmemeband.protocol.features.StandingSettings
+import club.touchtech.openmemeband.protocol.features.StressSettings
+import club.touchtech.openmemeband.protocol.features.VitalitySettings
+import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
+import club.touchtech.openmemeband.protocol.features.WorkoutList
+import club.touchtech.openmemeband.ui.alerts.clockText
+import club.touchtech.openmemeband.ui.band.wornAs
+import club.touchtech.openmemeband.ui.settings.dailyGoalsSummary
+import club.touchtech.openmemeband.ui.settings.formatDayTime
+import club.touchtech.openmemeband.ui.settings.spo2ModeLabel
+
+@Composable
+internal fun onOff(on: Boolean): String = stringResource(if (on) R.string.control_on else R.string.settings_off)
+
+/** "14:02" today, "21 Dec, 14:02" on another day. */
+@Composable
+internal fun momentText(millis: Long): String {
+    val date = if (DateUtils.isToday(millis)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
+    return DateUtils.formatDateTime(LocalContext.current, millis, DateUtils.FORMAT_SHOW_TIME or date)
+}
+
+@Composable
+private fun range(on: Boolean, start: DayTime, end: DayTime): String =
+    if (on) stringResource(R.string.settings_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
+
+/** Everything the app can read in one band setting, as name and value. The history shows the lines that differ. */
+@Composable
+internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, String>> = when (kind) {
+    SettingKind.HEART_RATE -> buildList {
+        val hr = HeartRateSettings.read(raw)
+        add(stringResource(R.string.set_hr_on) to onOff(hr.enabled))
+        add(stringResource(R.string.set_hr_interval) to if (hr.intervalMinutes == 0) stringResource(R.string.set_hr_smart) else stringResource(R.string.set_minutes, hr.intervalMinutes))
+        add(stringResource(R.string.set_hr_high) to if (hr.highAlert) stringResource(R.string.set_bpm, hr.highThreshold) else stringResource(R.string.settings_off))
+        add(stringResource(R.string.set_hr_low) to if (hr.lowAlert) stringResource(R.string.set_bpm, hr.lowThreshold) else stringResource(R.string.settings_off))
+        WorkoutHeartRateAlert.read(raw)?.let {
+            add(stringResource(R.string.control_workout_alert) to if (it.enabled) stringResource(R.string.set_bpm, it.threshold) else stringResource(R.string.settings_off))
+        }
+        val sleep = SleepTrackingSettings.read(raw)
+        sleep.advanced?.let { add(stringResource(R.string.set_sleep_advanced) to onOff(it)) }
+        sleep.breathingQuality?.let { add(stringResource(R.string.set_sleep_breathing) to onOff(it)) }
+        sleep.respiratoryRate?.let { add(stringResource(R.string.set_sleep_resp_rate) to onOff(it)) }
+        IrregularRhythmSettings.read(raw)?.let { add(stringResource(R.string.set_hr_irregular) to onOff(it.enabled)) }
+    }
+    SettingKind.SPO2 -> buildList {
+        val spo2 = SpO2Settings.read(raw)
+        add(stringResource(R.string.settings_spo2_when) to stringResource(spo2ModeLabel(spo2.mode)))
+        SpO2Frequency.read(raw)?.let { add(stringResource(R.string.set_spo2_frequency) to stringResource(R.string.set_minutes, it.minutes)) }
+        add(stringResource(R.string.set_spo2_low) to if (spo2.lowAlert) stringResource(R.string.set_percent, spo2.lowThreshold) else stringResource(R.string.settings_off))
+    }
+    SettingKind.STRESS -> StressSettings.read(raw).let {
+        listOf(stringResource(R.string.set_stress_all_day) to onOff(it.allDay), stringResource(R.string.set_stress_relax) to onOff(it.relaxReminder))
+    }
+    SettingKind.STANDING -> buildList {
+        val stand = StandingSettings.read(raw)
+        add(stringResource(R.string.set_stand_title) to range(stand.enabled, stand.start, stand.end))
+        StandingPause.read(raw)?.let { add(stringResource(R.string.set_stand_pause) to range(it.enabled, it.start, it.end)) }
+    }
+    SettingKind.RAISE_TO_WAKE -> RaiseToWakeSettings.read(raw).let {
+        val value = when (it.mode) {
+            0 -> stringResource(R.string.set_raise_always)
+            1 -> range(true, it.start, it.end)
+            else -> stringResource(R.string.settings_off)
+        }
+        listOf(stringResource(R.string.set_raise_title) to value)
+    }
+    SettingKind.SLEEP_MODE -> SleepModeSettings.read(raw).let { listOf(stringResource(R.string.set_sleep_on) to range(it.enabled, it.start, it.end)) }
+    SettingKind.GOAL_ALERT -> listOf(stringResource(R.string.prof_goal_alert) to onOff(GoalAlertSettings.read(raw).enabled))
+    SettingKind.OFF_WRIST_LOCK -> listOf(stringResource(R.string.set_lock) to onOff(OffWristLock.read(raw).enabled))
+    SettingKind.ALWAYS_ON_DISPLAY -> AodSettings.read(raw).let {
+        listOf(stringResource(R.string.bandsettings_aod_title) to if (it.mode == AodSettings.SCHEDULED) range(true, it.start, it.end) else onOff(it.mode != AodSettings.OFF))
+    }
+    SettingKind.APP_MENU -> {
+        val shown = BandMenu.read(raw).items.count { !it.hidden }
+        listOf(stringResource(R.string.bandsettings_layout_apps) to pluralStringResource(R.plurals.control_shown, shown, shown))
+    }
+    SettingKind.WORKOUT_LIST -> {
+        val shown = WorkoutList.read(raw).shownCount
+        listOf(stringResource(R.string.bandsettings_layout_workouts) to pluralStringResource(R.plurals.control_shown, shown, shown))
+    }
+    SettingKind.NIGHT_MODE -> emptyList() // no screen of ours changes it
+    SettingKind.VITALITY -> VitalitySettings.read(raw).let {
+        listOf(stringResource(R.string.gaps_vitality_week) to onOff(it.sevenDay), stringResource(R.string.gaps_vitality_day) to onOff(it.daily))
+    }
+    SettingKind.GOALS_SHOWN -> {
+        val chosen = GoalsShown.read(raw).chosen
+        val name = when (chosen) {
+            GoalsShown.MOVING -> stringResource(R.string.gaps_goal_moving)
+            GoalsShown.STANDING -> stringResource(R.string.gaps_goal_standing)
+            else -> "–"
+        }
+        listOf(stringResource(R.string.gaps_goal_shown_title) to name)
+    }
+    SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(stringResource(R.string.gaps_screen_on) to onOff(ScreenOnSettings.read(raw).enabled))
+}
+
+/** The name of what a line of the history changed. */
+internal fun changeTitle(key: String): Int = when (key) {
+    PhoneSettings.NOTIFICATIONS -> R.string.control_notifications
+    PhoneSettings.SKIP_SCREEN_ON -> R.string.alerts_screen_off
+    PhoneSettings.DISMISS -> R.string.alerts_clear_phone
+    PhoneSettings.QUIET -> R.string.alerts_quiet
+    PhoneSettings.FOLLOW_DND -> R.string.alerts_follow_dnd
+    PhoneSettings.CALLS -> R.string.alerts_calls_on
+    PhoneSettings.ANSWER -> R.string.alerts_answer
+    PhoneSettings.FIND_PHONE -> R.string.alerts_find_phone
+    PhoneSettings.SILENT -> R.string.alerts_mute
+    PhoneSettings.CALENDAR -> R.string.alerts_calendar
+    PhoneSettings.FAVOURITES -> R.string.alerts_favourites
+    PhoneSettings.WEATHER -> R.string.bandsettings_weather_on
+    PhoneSettings.FAHRENHEIT -> R.string.bandsettings_weather_f
+    PhoneSettings.MUSIC -> R.string.bandsettings_music_title
+    PhoneSettings.NAVIGATION -> R.string.bandsettings_nav_send
+    PhoneSettings.NAVIGATION_OPEN -> R.string.bandsettings_nav_auto
+    PhoneSettings.GOALS -> R.string.settings_daily_goals
+    PhoneSettings.SEND_GOALS -> R.string.today_goals_send
+    PhoneSettings.SEND_SLEEP -> R.string.sleep_to_band_title
+    PhoneSettings.SCREENSHOTS -> R.string.band_shots_title
+    PhoneSettings.THEME -> R.string.settings_theme
+    PhoneSettings.CONTRAST -> R.string.traxk_contrast
+    PhoneSettings.MOTION -> R.string.traxk_motion
+    MiscSettingsFeed.WAKE_SCREEN -> R.string.gaps_screen_on
+    MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
+    MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn
+    MiscSettingsFeed.WEARING -> R.string.bandsettings_worn_as
+    else -> when (settingKind(key)) {
+        SettingKind.HEART_RATE -> R.string.set_hr_title
+        SettingKind.SPO2 -> R.string.set_spo2_title
+        SettingKind.STRESS -> R.string.set_stress_title
+        SettingKind.STANDING -> R.string.set_stand_title
+        SettingKind.RAISE_TO_WAKE -> R.string.set_raise_title
+        SettingKind.SLEEP_MODE -> R.string.set_sleep_on
+        SettingKind.GOAL_ALERT -> R.string.settings_goal_alert_title
+        SettingKind.OFF_WRIST_LOCK -> R.string.set_lock
+        SettingKind.ALWAYS_ON_DISPLAY -> R.string.bandsettings_aod_title
+        SettingKind.APP_MENU, SettingKind.WORKOUT_LIST -> R.string.bandsettings_layout_title
+        SettingKind.NIGHT_MODE -> R.string.control_night_title
+        SettingKind.VITALITY -> R.string.gaps_vitality_title
+        SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title
+        SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.gaps_screen_on
+        null -> R.string.control_other
+    }
+}
+
+internal fun settingKind(key: String): SettingKind? = SettingKind.entries.firstOrNull { BandSupport.setting(it) == key }
+
+internal fun hexBytes(text: String): ByteArray? = runCatching { text.hexToByteArray() }.getOrNull()
+
+/** A remembered value in words, for anything that isn't one of the band's byte settings. */
+@Composable
+internal fun plainValue(key: String, value: String): String = when (key) {
+    PhoneSettings.QUIET -> PhoneSettings.quiet(value)?.let { q ->
+        if (q.enabled) stringResource(R.string.settings_time_range, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.settings_off)
+    } ?: value
+    PhoneSettings.GOALS -> dailyGoalsSummary(DailyGoal.decode(value))
+    PhoneSettings.THEME -> stringResource(
+        when (value) {
+            ThemeMode.LIGHT.name -> R.string.settings_theme_light
+            ThemeMode.DARK.name -> R.string.settings_theme_dark
+            else -> R.string.settings_theme_system
+        },
+    )
+    MiscSettingsFeed.WEARING -> value.toIntOrNull()?.let { stringResource(wornAs(it)) } ?: value
+    else -> onOff(value.toBoolean())
+}
+
+/** What a change did, one line per value that moved: "How often: 10 min → 1 min". */
+@Composable
+internal fun changeLines(key: String, before: String?, after: String): List<String> {
+    val kind = settingKind(key)
+    if (kind == null) {
+        val now = plainValue(key, after)
+        return listOf(if (before == null) now else stringResource(R.string.control_from_to, plainValue(key, before), now))
+    }
+    // Composables can't be called inside runCatching, so check first that the bytes read.
+    val new = hexBytes(after)?.takeIf { SettingValues.readable(kind, it) } ?: return emptyList()
+    val old = before?.let(::hexBytes)?.takeIf { SettingValues.readable(kind, it) }
+    val was = old?.let { bandDetails(kind, it) }.orEmpty().toMap()
+    val lines = bandDetails(kind, new).mapNotNull { (name, value) ->
+        when {
+            old == null -> stringResource(R.string.control_value, name, value)
+            was[name] == value -> null
+            else -> stringResource(R.string.control_value, name, stringResource(R.string.control_from_to, was[name] ?: "–", value))
+        }
+    }
+    // The order of the band's lists changed, not how many are shown.
+    return lines.ifEmpty { listOf(stringResource(R.string.control_reordered)) }
+}
