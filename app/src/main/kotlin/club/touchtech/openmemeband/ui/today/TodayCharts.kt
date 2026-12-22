@@ -145,10 +145,10 @@ fun GoalRing(fraction: Float, track: Color, arc: Color, modifier: Modifier = Mod
 /** Stage colours as the sleep designs use them. */
 @Composable
 fun stageColor(stage: SleepStage): Color = when (stage) {
-    SleepStage.AWAKE, SleepStage.OUT_OF_BED -> Omb.colors.roseContainer
-    SleepStage.REM -> Omb.colors.onPrimaryContainer
-    SleepStage.LIGHT, SleepStage.SLEEPING -> Omb.colors.primary.copy(alpha = 0.4f)
-    SleepStage.DEEP -> Omb.colors.primary
+    SleepStage.AWAKE, SleepStage.OUT_OF_BED -> Omb.colors.energy
+    SleepStage.REM -> Omb.colors.water
+    SleepStage.LIGHT, SleepStage.SLEEPING -> Omb.colors.sleep.copy(alpha = 0.4f)
+    SleepStage.DEEP -> Omb.colors.sleep
 }
 
 /** The sleep tile's hypnogram, leaving unrecorded intervals blank. */
@@ -320,8 +320,8 @@ fun Swatch(color: Color, size: Dp = 12.dp, line: Boolean = false) {
 
 /** Column helper so callers can stack a chart and its axis with the designs' 6 dp gap. */
 @Composable
-fun ChartWithAxis(axisColor: Color, chart: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+fun ChartWithAxis(axisColor: Color, modifier: Modifier = Modifier, chart: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         chart()
         HourAxis(axisColor)
     }

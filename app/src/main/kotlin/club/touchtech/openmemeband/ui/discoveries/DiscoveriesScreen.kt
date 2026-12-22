@@ -32,6 +32,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import club.touchtech.openmemeband.protocol.discovery.NightSignature
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.SleepConstancy
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -43,6 +44,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -68,14 +70,17 @@ internal fun DiscoveriesScreen(model: DiscoveriesViewModel = viewModel()) {
             return@PushedScreen
         }
         val report = s.findings.report
-        item(key = "coverage") { CoverageCard(report) }
-        if (report.nights == 0) return@PushedScreen
-        item(key = "usual") { UsualCard(report) }
+        if (report.nights == 0) {
+            item(key = "coverage") { CoverageNote(report) }
+            return@PushedScreen
+        }
+        item(key = "usual") { UsualCard(report, s.findings.history.readings) }
         item(key = "sentinel") { SentinelCard(report.sentinel, s.saved.reasons, model::answer) }
         item(key = "changes") { ChangesCard(s.findings.changes) }
         item(key = "constancy") { ConstancyCard(report) }
         item(key = "alike") { AlikeCard(report) { navigator.push(Route.Sleep(LocalDate.ofEpochDay(it))) } }
         item(key = "trial") { TrialCard(s, model) }
+        item(key = "coverage") { CoverageNote(report) }
         item(key = "note") { Footnote(stringResource(R.string.disc_footnote)) }
     }
 }
@@ -131,52 +136,13 @@ internal fun Finding(title: String, sub: String? = null) {
 // ------------------------------------------------------------------ Cards
 
 @Composable
-private fun CoverageCard(report: DiscoveryReport) = SettingsCard(stringResource(R.string.disc_coverage_title, report.nights)) {
-    if (report.nights == 0) {
-        BodyNote(stringResource(R.string.disc_coverage_empty))
-        return@SettingsCard
-    }
-    val parts = NightMetric.entries.map { stringResource(R.string.disc_coverage_part, metricName(it), report.coverage[it] ?: 0) }
-    BodyNote(parts.joinToString(" · "))
-}
-
-@Composable
-private fun UsualCard(report: DiscoveryReport) = SettingsCard(stringResource(R.string.disc_usual_title)) {
-    BodyNote(stringResource(R.string.disc_usual_intro, PersonalRange.WINDOW_DAYS))
-    report.usual.forEach { u ->
-        val value = amount(u.metric, u.newest.value)
-        val title = stringResource(R.string.disc_usual_value, metricName(u.metric), value)
-        val range = u.range
-        val sub = if (range == null) {
-            stringResource(R.string.disc_usual_missing, PersonalRange.MIN_NIGHTS - u.nightsBefore)
-        } else {
-            val high = if (u.metric == NightMetric.SPO2) range.high.coerceAtMost(100.0) else range.high
-            stringResource(
-                when (range.position(u.newest.value)) {
-                    PersonalRange.Position.BELOW -> R.string.disc_usual_below
-                    PersonalRange.Position.WITHIN -> R.string.disc_usual_within
-                    PersonalRange.Position.ABOVE -> R.string.disc_usual_above
-                },
-                amount(u.metric, range.low),
-                amount(u.metric, high),
-                range.typical.nights,
-            )
-        }
-        // A signal the newest night lacks shows an older one, so it carries its own date.
-        val old = u.newest.day != report.lastNight
-        Finding(title, if (old) stringResource(R.string.disc_dated, dayText(u.newest.day), sub) else sub)
-    }
-}
-
-@Composable
 private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolean>, onAnswer: (Long, Boolean?) -> Unit) =
     SettingsCard(stringResource(R.string.disc_sentinel_title)) {
         var all by rememberSaveable { mutableStateOf(false) }
-        BodyNote(stringResource(R.string.disc_sentinel_intro))
         when {
             result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, PersonalRange.MIN_NIGHTS))
             result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, result.checked))
-            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, result.checked))
+            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, result.checked), stringResource(R.string.ux_disc_reason))
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
@@ -196,8 +162,9 @@ private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolea
         NightSentinel.justified(result.alerts, reasons)?.let {
             BodyNote(stringResource(R.string.disc_sentinel_justified, it.value.roundToInt(), it.nights, it.low.roundToInt(), it.high.roundToInt()))
         }
-        if (result.checked > 0) BodyNote(stringResource(R.string.disc_sentinel_limits))
         MorningWarning(NightSentinel.live(result, reasons), result.checked)
+        val how = stringResource(R.string.disc_sentinel_intro)
+        if (result.checked > 0) Explain(how, stringResource(R.string.disc_sentinel_limits)) else Explain(how)
     }
 
 /** The switch for the warning on the morning itself, or what is still missing for it. */
@@ -227,7 +194,6 @@ private fun ChangesCard(result: ChangeDay.Result?) = SettingsCard(stringResource
         result.searched.isEmpty() -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_change_missing, ChangeDay.MIN_NIGHTS))
         else -> {
             val searched = NightMetric.entries.filter { it in result.searched }.map { metricName(it) }.joinToString(", ")
-            BodyNote(stringResource(R.string.disc_change_intro, searched, ChangeDay.MIN_SIDE))
             if (result.changes.isEmpty()) Finding(stringResource(R.string.disc_change_none))
             result.changes.sortedByDescending { it.day }.forEach { change ->
                 val causes = change.suspects.map { it.cause }.distinct()
@@ -253,23 +219,21 @@ private fun ChangesCard(result: ChangeDay.Result?) = SettingsCard(stringResource
                     (listOf(window) + suspects).joinToString("\n"),
                 )
             }
+            Explain(stringResource(R.string.disc_change_intro, searched, ChangeDay.MIN_SIDE))
         }
     }
 }
 
 @Composable
 private fun ConstancyCard(report: DiscoveryReport) = SettingsCard(stringResource(R.string.disc_constancy_title)) {
-    BodyNote(stringResource(R.string.disc_constancy_intro))
     val now = report.constancy
     if (now == null) {
         Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_constancy_missing, SleepConstancy.MIN_PAIRS))
         return@SettingsCard
     }
     val same = now.samePercent
-    Finding(
-        stringResource(R.string.disc_constancy_value, same.value.roundToInt()),
-        stringResource(R.string.disc_constancy_margin, same.low.roundToInt(), same.high.roundToInt(), same.nights, now.index.roundToInt()),
-    )
+    Text(stringResource(R.string.disc_constancy_value, same.value.roundToInt()), style = Omb.text.figureM, color = Omb.colors.text)
+    Track((same.value / 100).toFloat(), Omb.colors.sleep.copy(alpha = 0.18f), Omb.colors.sleep, 8.dp)
     report.constancyBefore?.samePercent?.let { before ->
         BodyNote(
             stringResource(
@@ -282,6 +246,10 @@ private fun ConstancyCard(report: DiscoveryReport) = SettingsCard(stringResource
             ),
         )
     }
+    Explain(
+        stringResource(R.string.disc_constancy_intro),
+        stringResource(R.string.disc_constancy_margin, same.low.roundToInt(), same.high.roundToInt(), same.nights, now.index.roundToInt()),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

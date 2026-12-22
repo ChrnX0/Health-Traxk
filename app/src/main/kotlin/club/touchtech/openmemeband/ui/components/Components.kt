@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +41,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,12 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -599,6 +604,37 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
         }
         if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         content()
+    }
+}
+
+/** What only some days ask for: one row that opens [content] right under it. */
+@Composable
+fun FoldGroup(title: String, subtitle: String?, @DrawableRes icon: Int, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ListRow(
+            title, subtitle, Modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).semantics { stateDescription = state },
+            onClick = onToggle, leading = { IconTile(icon) },
+            trailing = { Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, tint = Omb.colors.textSecondary) },
+        )
+        if (open) content()
+    }
+}
+
+/** How a number was reached and where it can fail: one line that opens the explanation, so the result comes first. */
+@Composable
+fun Explain(vararg notes: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
+    Column {
+        Row(
+            Modifier.heightIn(min = 48.dp).clip(OmbShapes.tile).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(stringResource(R.string.ux_explain), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
+        }
+        if (open) notes.forEach { Text(it, Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
     }
 }
 

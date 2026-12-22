@@ -27,6 +27,8 @@ class ContrastTest {
                 "sun" to (c.onSunContainer to c.sunContainer),
                 "mint" to (c.onMintContainer to c.mintContainer),
                 "rose" to (c.onRoseContainer to c.roseContainer),
+                "sleep" to (c.onSleepContainer to c.sleepContainer),
+                "water" to (c.onWaterContainer to c.waterContainer),
                 "error" to (c.error to c.surface),
                 "error on card" to (c.error to c.surfaceContainer),
                 "inverse" to (c.inverseOnSurface to c.inverseSurface),

@@ -49,7 +49,6 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDateTime
@@ -314,7 +313,7 @@ internal fun wornAs(mode: Int): Int = when (mode) {
 @Composable
 internal fun unreadText(mode: CardMode): String = stringResource(
     when (mode) {
-        CardMode.NotSetUp -> R.string.bn_not_set_up
+        CardMode.NotSetUp -> R.string.ux_needs_band
         CardMode.Connected -> R.string.band_reading
         else -> R.string.band_connect_to_read
     },
@@ -328,23 +327,23 @@ internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, m
     val on = book?.alarms?.count { it.enabled } ?: 0
     val nextClock = next?.let { clockText(it.hour, it.minute, is24Hour(), locale()) }
     Column(
-        modifier.clip(corners(28.dp, 56.dp, 28.dp, 28.dp)).background(c.sunContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(18.dp), tint = c.onSunContainer)
-            Text(stringResource(R.string.band_alarms), style = Omb.text.chip, color = c.onSunContainer)
+            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(18.dp), tint = c.primary)
+            Text(stringResource(R.string.band_alarms), style = Omb.text.chip, color = c.text)
         }
         when {
-            book == null -> Text("– –", style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1)
-            nextClock == null -> Text(stringResource(R.string.band_off), style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1)
+            book == null -> Unit
+            nextClock == null -> Text(stringResource(R.string.band_off), style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1)
             else -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1, softWrap = false)
+                Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1, softWrap = false)
                 if (nextClock.amPm != null) {
                     Text(
                         nextClock.amPm,
                         style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
-                        color = c.onSunContainer,
+                        color = c.text,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(bottom = 3.dp),
@@ -354,16 +353,16 @@ internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, m
         }
         Spacer(Modifier.weight(1f))
         when {
-            book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.onSunContainer)
-            next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.onSunContainer)
+            book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.textSecondary)
+            next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.textSecondary)
             else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 alarmRepeatText(next)?.let {
-                    Text(it, style = Omb.text.meta, color = c.onSunContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
                     pluralStringResource(R.plurals.band_alarms_on, on, on),
                     style = Omb.text.meta,
-                    color = c.onSunContainer.copy(alpha = 0.8f),
+                    color = c.textSecondary,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -385,7 +384,7 @@ internal fun FacesTile(
     val current = faces?.firstOrNull { it.current }
     val preview = current?.let { previews[it.id] }
     val figure = when {
-        faces == null -> "– –"
+        faces == null -> ""
         current == null -> "–"
         else -> faceName(current)
     }
@@ -398,19 +397,18 @@ internal fun FacesTile(
         ).joinToString(" · ")
     }
     Column(
-        modifier.clip(corners(56.dp, 28.dp, 28.dp, 28.dp)).background(c.roseContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        horizontalAlignment = Alignment.End,
+        modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.onRoseContainer)
+            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.primary)
             Text(
                 stringResource(R.string.band_row_faces), Modifier.weight(1f, fill = false),
-                style = Omb.text.chip, color = c.onRoseContainer, textAlign = TextAlign.End,
+                style = Omb.text.chip, color = c.text,
             )
         }
         Row(
@@ -421,13 +419,12 @@ internal fun FacesTile(
             if (current != null && preview != null) {
                 FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp)
             }
-            Text(
+            if (figure.isNotEmpty()) Text(
                 figure,
                 style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
-                color = c.onRoseContainer,
+                color = c.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -435,10 +432,9 @@ internal fun FacesTile(
         Text(
             sub,
             style = Omb.text.meta,
-            color = c.onRoseContainer,
+            color = c.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth(),
         )
     }

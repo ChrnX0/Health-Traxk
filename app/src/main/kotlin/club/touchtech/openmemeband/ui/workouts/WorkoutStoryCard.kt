@@ -44,18 +44,9 @@ internal data class WorkoutStoryPage(
 )
 
 @Composable
-internal fun WorkoutStoryCards(page: WorkoutStoryPage, zone: ZoneId) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Conclusion(page, zone)
-        page.ribbon?.let { Ribbon(it, page) }
-        if (page.lifts.isNotEmpty()) Lifts(page.lifts)
-    }
-}
-
-@Composable
-private fun Conclusion(page: WorkoutStoryPage, zone: ZoneId) {
+internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
     val c = Omb.colors
-    val ink = c.onPrimaryContainer
+    val ink = c.text
     val s = page.story
     val inPace = s.kind == WorkoutStory.Kind.FASTER_SAME_HEART || s.kind == WorkoutStory.Kind.SLOWER_SAME_HEART
     val inDrop = s.kind == WorkoutStory.Kind.RECOVERED_FASTER || s.kind == WorkoutStory.Kind.RECOVERED_SLOWER
@@ -63,7 +54,7 @@ private fun Conclusion(page: WorkoutStoryPage, zone: ZoneId) {
     @Composable
     fun figure(value: Int) = if (inPace) stringResource(R.string.workouts_value_pace, pace(value)) else stringResource(R.string.workouts_value_bpm, value)
     Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(18.dp),
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
@@ -81,24 +72,24 @@ private fun Conclusion(page: WorkoutStoryPage, zone: ZoneId) {
                     WorkoutStory.Kind.TOO_FEW -> R.string.wstory_too_few
                 },
             ),
-            style = Omb.text.sheetTitle, color = ink,
+            style = Omb.text.cardTitle, color = ink,
         )
         val value = s.value
         val usual = s.usual
         if (value != null && usual != null) {
             Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
-            Text(stringResource(R.string.wstory_usual_is, figure(usual), s.others), style = Omb.text.body, color = ink)
+            Text(stringResource(R.string.wstory_usual_is, figure(usual), s.others), style = Omb.text.rowSub, color = c.textSecondary)
         } else if (s.kind == WorkoutStory.Kind.TOO_FEW) {
-            Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.body, color = ink)
+            Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.rowSub, color = c.textSecondary)
         }
         page.recoveredAt?.let {
-            Text(stringResource(R.string.wstory_next, dayName(it, zone).replaceFirstChar(Char::lowercase), timeOfDay(it, zone)), style = Omb.text.body, color = ink)
+            Text(stringResource(R.string.wstory_next, dayName(it, zone).replaceFirstChar(Char::lowercase), timeOfDay(it, zone)), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
 }
 
 @Composable
-private fun Ribbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
+internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
     val c = Omb.colors
     val colors = ribbonColors()
     val about = stringResource(if (page.againstUsual) R.string.wstory_ribbon_usual else R.string.wstory_ribbon_own)
@@ -127,7 +118,7 @@ private fun Ribbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
 }
 
 @Composable
-private fun Lifts(lifts: List<LiftedExercise>) {
+internal fun WorkoutLifts(lifts: List<LiftedExercise>) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),

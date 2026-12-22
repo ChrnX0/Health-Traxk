@@ -153,7 +153,6 @@
     <string name="workouts_live_locations">localizações enviadas</string>
     <string name="workouts_live_waiting">Aguardando sinal do GPS</string>
     <string name="workouts_unit_time">tempo</string>
-    <string name="workouts_unit_avg_bpm">bpm médios</string>
     <string name="band_firmware">Firmware %1$s</string>
     <string name="band_charging">Carregando</string>
     <string name="band_alarms">Alarmes</string>
@@ -340,16 +339,11 @@
     <string name="sleep_avg_spo2">SpO₂ média</string>
     <string name="workouts_today">Hoje</string>
     <string name="workouts_yesterday">Ontem</string>
-    <string name="workouts_details">Detalhes</string>
-    <string name="workouts_expand">Abrir este treino</string>
-    <string name="workouts_collapse">Ocultar detalhes</string>
     <string name="workouts_share_as">Compartilhar como %1$s</string>
     <string name="workouts_time">Duração</string>
     <string name="workouts_calories">Calorias</string>
     <string name="workouts_avg_pace">Ritmo médio</string>
     <string name="workouts_avg_hr">Frequência cardíaca média</string>
-    <string name="workouts_route_phone">Percurso registrado neste celular</string>
-    <string name="workouts_route_band">Percurso registrado na pulseira</string>
     <string name="workouts_gps_phone">GPS deste celular</string>
     <string name="workouts_gps_band">GPS da pulseira</string>
     <string name="workouts_saved_hc">Salvo na Conexão Saúde</string>

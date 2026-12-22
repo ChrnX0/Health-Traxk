@@ -137,14 +137,14 @@ private fun Card(container: Color, modifier: Modifier = Modifier, content: @Comp
 }
 
 @Composable
-private fun Meta(text: String, color: Color, end: Boolean = false) {
-    Text(text, style = Omb.text.meta, color = color, textAlign = if (end) TextAlign.End else TextAlign.Start)
+private fun Meta(text: String, color: Color) {
+    Text(text, style = Omb.text.meta, color = color)
 }
 
 @Composable
 private fun LevelChip(text: String, container: Color, content: Color) {
     Box(Modifier.heightIn(min = 28.dp).clip(CircleShape).background(container).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content, maxLines = 1)
+        Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = content, maxLines = 1)
     }
 }
 
@@ -239,7 +239,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
 @Composable
 private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
-    val fatigueColor = c.onSunContainer
+    val fatigueColor = c.energy
     val title = stringResource(R.string.trends_form_title)
     // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
     val chip: @Composable () -> Unit = {
@@ -348,19 +348,19 @@ private fun TwoLines(a: List<Float?>, b: List<Float?>, colorA: Color, colorB: Co
 @Composable
 private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
-    val on = c.onMintContainer
+    val on = c.move
     val locale = uiLocale()
     val week = t.roomy
     // The band's goal is 100 over 7 days.
     val max = maxOf(100, t.bars(days).filterNotNull().maxOrNull() ?: 0).toFloat()
     val infoTitle = stringResource(R.string.trends_vitality_info_title)
-    Card(c.mintContainer) {
+    Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on)
-                Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = on)
+                TileTitle(R.drawable.ic_bolt, stringResource(R.string.trends_vitality_title), on, c.text)
+                Text(v.total?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
             }
-            InfoButton(stringResource(R.string.info_about, infoTitle), on, onInfo)
+            InfoButton(stringResource(R.string.info_about, infoTitle), c.textSecondary, onInfo)
         }
         if (days.any { it != null }) {
             DayBars(
@@ -373,9 +373,9 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
                 stub = on.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
         }
-        v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, it, dayWord(v.date, locale), it), on) }
+        v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, it, dayWord(v.date, locale), it), c.textSecondary) }
         if (v.low != null || v.medium != null || v.high != null) {
-            Meta(stringResource(R.string.trends_vitality_split, v.low ?: 0, v.medium ?: 0, v.high ?: 0), on)
+            Meta(stringResource(R.string.trends_vitality_split, v.low ?: 0, v.medium ?: 0, v.high ?: 0), c.textSecondary)
         }
     }
 }
@@ -399,7 +399,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     Card(c.surfaceContainer) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.primary, labelColor = c.text)
+                TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
                     Text(
@@ -423,8 +423,8 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / max },
-                color = { c.primary },
-                stub = c.primary.copy(alpha = 0.15f),
+                color = { c.heart },
+                stub = c.heart.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it " + stringResource(R.string.trends_hrv_unit) }) }
         }
         val night = if (h.date == LocalDate.now()) {
@@ -449,18 +449,17 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
 @Composable
 private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> Unit) {
     val c = Omb.colors
-    val on = c.onRoseContainer
     val locale = uiLocale()
     val title = stringResource(R.string.trends_recovery)
     Column(
-        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.roseContainer).padding(16.dp),
+        modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_battery_charging, title, on) }
-            InfoButton(stringResource(R.string.info_about, title), on, onInfo)
+            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text) }
+            InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
         }
-        Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = on)
+        Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text)
         Spacer(Modifier.weight(1f))
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -469,7 +468,7 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
             } else {
                 stringResource(R.string.trends_as_of_day, dayWord(date, locale), clock(at, locale))
             }
-            Meta(text, on)
+            Meta(text, c.textSecondary)
         }
     }
 }
@@ -484,7 +483,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.primary, labelColor = c.text) }
+            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text) }
             InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

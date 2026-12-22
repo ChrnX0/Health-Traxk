@@ -16,9 +16,6 @@
     <string name="field_tip_read">%1$s h lidas, nada fora do normal</string>
     <string name="explore_title">Explorador</string>
     <string name="explore_row_sub">Junte dois números seus</string>
-    <string name="explore_first">Primeiro</string>
-    <string name="explore_second">Segundo</string>
-    <string name="explore_when">Segundo medido</string>
     <string name="explore_same_day">No mesmo dia</string>
     <string name="explore_next_day">No dia seguinte</string>
     <string name="explore_when_note">A noite conta no dia em que você acordou. Para comparar um dia com a noite que veio depois, use “No dia seguinte”.</string>
@@ -29,8 +26,6 @@
     <string name="explore_none">Nenhuma ligação clara</string>
     <string name="explore_together">Sobem juntos</string>
     <string name="explore_opposite">Um sobe, o outro desce</string>
-    <string name="explore_split">%1$s, no terço de dias mais alto: %2$s perto de %3$s. No terço mais baixo: perto de %4$s.</string>
-    <string name="explore_split_next">%1$s, no terço de dias mais alto: %2$s perto de %3$s no dia seguinte. No terço mais baixo: perto de %4$s.</string>
     <string name="explore_days_used">%1$d dias com os dois números.</string>
     <string name="explore_caution">Andar junto não diz qual causa qual, nem se uma terceira coisa causa os dois. Cerca de 1 em cada 100 pares sem relação mostraria ligação por acaso.</string>
     <string name="explore_chart_about">%1$s em cima, %2$s embaixo, dia a dia</string>

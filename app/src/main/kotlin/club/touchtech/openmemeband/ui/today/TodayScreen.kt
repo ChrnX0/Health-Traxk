@@ -68,6 +68,8 @@ import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -159,7 +161,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
 }
 
 /** What opens over Today, in either of its forms. */
-internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, WEIGHT, PRESSURE }
+internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, WEIGHT, PRESSURE, RECOVERY }
 
 /** The day as cards: tiles, patterns, recovery, what other apps keep, and the goals. */
 @Composable
@@ -169,6 +171,8 @@ internal fun TodayDayCards(
     date: LocalDate,
     today: LocalDate,
     modifier: Modifier = Modifier,
+    /** False on the new Today, which already shows recovery and the goals further up. */
+    alone: Boolean = true,
     open: (TodaySheet) -> Unit,
 ) {
     val isToday = date == today
@@ -204,10 +208,10 @@ internal fun TodayDayCards(
         when {
             d == null -> Unit
             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder)
+            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder, titles = alone)
         }
         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
-        dayExtras?.readiness?.takeIf { it.hasHrv }?.let { ReadinessCard(it) }
+        dayExtras?.readiness?.takeIf { alone && it.hasHrv }?.let { ReadinessCard(it) }
         if (isToday && healthConnectEnabled) {
             external.weight?.let { weight ->
                 ExternalVitalCard(
@@ -226,7 +230,7 @@ internal fun TodayDayCards(
         }
         if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
         // Without this the card says "waiting for the band" while the day is still being read.
-        if (dayExtras != null || strip != null || dayLive != null) {
+        if (alone && (dayExtras != null || strip != null || dayLive != null)) {
             SectionTitle(stringResource(R.string.traxk_daily_goals))
             if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
                 Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -257,15 +261,37 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
         TodaySheet.TOOLS -> OmbSheet(onDismiss = close) {
             Text(stringResource(R.string.phase9_tools_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(stringResource(R.string.phase9_tools_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
-            TextButton(onClick = { onSheet(TodaySheet.ROUTINE) }) { Text(stringResource(R.string.phase9_routine_title)) }
-            TextButton(onClick = { onSheet(TodaySheet.RESTING) }) { Text(stringResource(R.string.phase9_rest_title)) }
-            TextButton(onClick = { onSheet(TodaySheet.REPORT) }) { Text(stringResource(R.string.phase9_report_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.Breathing) }) { Text(stringResource(R.string.traxk_breath_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.Symptoms) }) { Text(stringResource(R.string.traxk_symptom_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.Tips()) }) { Text(stringResource(R.string.traxk_tip_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.WristQuestions) }) { Text(stringResource(R.string.wrist_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.LifeModes) }) { Text(stringResource(R.string.mode_title)) }
-            TextButton(onClick = { onSheet(null); navigator.push(Route.GoalPauses) }) { Text(stringResource(R.string.traxk_pause_title)) }
+            fun go(route: Route) {
+                onSheet(null)
+                navigator.push(route)
+            }
+            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+                row { NavRow(stringResource(R.string.traxk_breath_title), icon = R.drawable.ic_self_improvement) { go(Route.Breathing) } }
+                row { NavRow(stringResource(R.string.phase9_routine_title), icon = R.drawable.ic_bedtime) { onSheet(TodaySheet.ROUTINE) } }
+                row { NavRow(stringResource(R.string.phase9_rest_title), icon = R.drawable.ic_monitor_heart) { onSheet(TodaySheet.RESTING) } }
+            }
+            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+                row { NavRow(stringResource(R.string.traxk_symptom_title), icon = R.drawable.ic_event_note) { go(Route.Symptoms) } }
+                row { NavRow(stringResource(R.string.wrist_title), icon = R.drawable.ic_watch) { go(Route.WristQuestions) } }
+                row { NavRow(stringResource(R.string.phase9_report_title), icon = R.drawable.ic_ios_share) { onSheet(TodaySheet.REPORT) } }
+            }
+            RowGroup(container = Omb.colors.surface, divider = Omb.colors.surfaceContainer) {
+                row { NavRow(stringResource(R.string.mode_title), icon = R.drawable.ic_tune) { go(Route.LifeModes) } }
+                row { NavRow(stringResource(R.string.traxk_pause_title), icon = R.drawable.ic_pause) { go(Route.GoalPauses) } }
+                row { NavRow(stringResource(R.string.traxk_tip_title), icon = R.drawable.ic_star) { go(Route.Tips()) } }
+            }
+        }
+        TodaySheet.RECOVERY -> {
+            val day by health.day.collectAsStateWithLifecycle()
+            OmbSheet(onDismiss = close) {
+                val readiness = dayExtrasOf(vm, day)?.readiness?.takeIf { it.hasHrv }
+                Text(stringResource(R.string.readiness_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+                if (readiness != null) {
+                    ReadinessCard(readiness)
+                } else {
+                    Text(stringResource(R.string.ux_recovery_none), style = Omb.text.body, color = Omb.colors.textSecondary)
+                }
+            }
         }
         TodaySheet.CARDS -> {
             val settings by vm.settings.collectAsStateWithLifecycle()

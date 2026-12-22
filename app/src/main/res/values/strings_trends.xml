@@ -56,7 +56,6 @@
         <item quantity="one">%1$d night</item>
         <item quantity="other">%1$d nights</item>
     </plurals>
-    <string name="trends_chip_join">%1$s · %2$s</string>
     <string name="trends_score_chip">Avg score %1$d</string>
     <string name="trends_goal_hours">%1$d h</string>
     <string name="trends_steps">Steps</string>

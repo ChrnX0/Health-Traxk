@@ -16,9 +16,6 @@
     <string name="field_tip_read">%1$s h read, nothing unusual</string>
     <string name="explore_title">Explorer</string>
     <string name="explore_row_sub">Put two of your numbers together</string>
-    <string name="explore_first">First</string>
-    <string name="explore_second">Second</string>
-    <string name="explore_when">Second one taken</string>
     <string name="explore_same_day">On the same day</string>
     <string name="explore_next_day">On the next day</string>
     <string name="explore_when_note">A night counts on the day you woke up. To hold a day against the night after it, use “On the next day”.</string>
@@ -29,8 +26,6 @@
     <string name="explore_none">No clear link</string>
     <string name="explore_together">They rise together</string>
     <string name="explore_opposite">One rises, the other falls</string>
-    <string name="explore_split">%1$s, the third of days with the highest: %2$s around %3$s. The third with the lowest: around %4$s.</string>
-    <string name="explore_split_next">%1$s, the third of days with the highest: %2$s around %3$s on the next day. The third with the lowest: around %4$s.</string>
     <string name="explore_days_used">%1$d days with both numbers.</string>
     <string name="explore_caution">Going together doesn’t say which causes which, or if a third thing causes both. About 1 in 100 unrelated pairs would show a link by chance.</string>
     <string name="explore_chart_about">%1$s above, %2$s below, day by day</string>

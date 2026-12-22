@@ -29,7 +29,9 @@ import club.touchtech.openmemeband.ui.today.Vital
 import club.touchtech.openmemeband.ui.trends.NightStory
 import club.touchtech.openmemeband.ui.trends.NightStoryCards
 import club.touchtech.openmemeband.ui.workouts.LiftedExercise
-import club.touchtech.openmemeband.ui.workouts.WorkoutStoryCards
+import club.touchtech.openmemeband.ui.workouts.WorkoutConclusion
+import club.touchtech.openmemeband.ui.workouts.WorkoutLifts
+import club.touchtech.openmemeband.ui.workouts.WorkoutRibbon
 import club.touchtech.openmemeband.ui.workouts.WorkoutStoryPage
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -136,6 +138,12 @@ class NewScreensRenderTest {
             DayRibbon.workout(date, start, start + 2_400, efforts, 130), true,
             listOf(LiftedExercise("Supino", sets, sets.map { it.copy(reps = it.reps - 1) })), at(date.plusDays(1), 14),
         )
-        assertTrue(render("treino", dark = true) { WorkoutStoryCards(page, zone) }.colours() > 50)
+        assertTrue(render("treino", dark = true) {
+            Column {
+                WorkoutConclusion(page, zone)
+                WorkoutRibbon(page.ribbon!!, page)
+                WorkoutLifts(page.lifts)
+            }
+        }.colours() > 50)
     }
 }
