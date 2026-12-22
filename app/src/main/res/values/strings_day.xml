@@ -54,8 +54,6 @@
     <string name="day_alarm">alarm</string>
     <string name="day_read_until">Read until %1$s. Sync the band for the rest.</string>
     <string name="day_show_calendar">Show my calendar here</string>
-    <string name="day_numbers">The numbers</string>
-    <string name="day_more">More about the day</string>
     <string name="day_less">Show less</string>
     <string name="day_previous">Previous day</string>
     <string name="day_next">Next day</string>

@@ -49,7 +49,7 @@
     <string name="traxk_adjust_title">Adjust sleep window</string>
     <string name="traxk_adjust_action">Adjust times</string>
     <string name="traxk_adjust_badge">Manually adjusted · original preserved</string>
-    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before.</string>
+    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before. Today, Trends and the widget keep the band’s times.</string>
     <string name="traxk_adjust_start">Sleep start</string>
     <string name="traxk_adjust_end">Wake time</string>
     <string name="traxk_adjust_original">Band original: %1$s → %2$s</string>

@@ -30,10 +30,8 @@
     <string name="workouts_unit_time">time</string>
     <string name="workouts_unit_km">km</string>
     <string name="workouts_unit_kcal">kcal</string>
-    <string name="workouts_unit_avg_bpm">avg bpm</string>
     <string name="workouts_value_km">%1$s km</string>
     <string name="workouts_value_kcal">%1$s kcal</string>
-    <string name="workouts_value_avg">avg %1$d</string>
     <string name="workouts_value_pace">%1$s /km</string>
     <string name="workouts_value_spm">%1$d spm</string>
     <string name="workouts_value_m">%1$s m</string>
@@ -47,12 +45,6 @@
     <string name="workouts_detail_when">%1$s · %2$s–%3$s</string>
 
     <!-- Expanded card -->
-    <string name="workouts_hr_max">max %1$d</string>
-    <string name="workouts_route_phone">Route recorded by this phone</string>
-    <string name="workouts_route_band">Route recorded by the band</string>
-    <string name="workouts_details">All details</string>
-    <string name="workouts_expand">Show this workout</string>
-    <string name="workouts_collapse">Hide details</string>
     <string name="workouts_gpx">GPX</string>
     <string name="workouts_tcx">TCX</string>
     <string name="workouts_fit">FIT</string>

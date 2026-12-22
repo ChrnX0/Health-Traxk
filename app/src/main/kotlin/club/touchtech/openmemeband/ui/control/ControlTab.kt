@@ -67,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -93,7 +94,7 @@ import club.touchtech.openmemeband.ui.today.TodayViewModel
 import club.touchtech.openmemeband.updater
 import kotlinx.coroutines.launch
 
-/** Items between the search box and the first group: the band's card, its parts, the tiles, the last change. */
+/** Items before the first group besides the band's card: title, search, its parts, the tiles, the last change. */
 private const val ITEMS_BEFORE_GROUPS = 5
 
 /**
@@ -177,6 +178,7 @@ fun ControlTab(
                 )
             }
         }
+        item(key = "header") { TabHeader(stringResource(R.string.tab_control)) }
         item(key = "search") { SearchField(query, { query = it }, stringResource(R.string.control_search)) }
         if (searching) {
             item(key = "results") {
@@ -188,7 +190,8 @@ fun ControlTab(
             }
             return@TabScreen
         }
-        item(key = "band") {
+        // With no band there is nothing for its card to show: the banner below asks for one.
+        if (mode != CardMode.NotSetUp) item(key = "band") {
             DeviceCard(
                 mode = mode,
                 state = state,
@@ -214,7 +217,7 @@ fun ControlTab(
         item(key = "parts") {
             BandParts { group ->
                 if (group.name !in open) open = open + group.name
-                val before = ITEMS_BEFORE_GROUPS + (if (ringing) 1 else 0) + (if (banner) 1 else 0)
+                val before = ITEMS_BEFORE_GROUPS + (if (mode != CardMode.NotSetUp) 1 else 0) + (if (ringing) 1 else 0) + (if (banner) 1 else 0)
                 scope.launch { list.animateScrollToItem(before + group.ordinal) }
             }
         }

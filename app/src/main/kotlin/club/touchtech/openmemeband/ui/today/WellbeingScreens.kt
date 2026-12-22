@@ -46,7 +46,9 @@ import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.lists.Stepper
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
+import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.dayName
 import club.touchtech.openmemeband.ui.workouts.timeOfDay
@@ -60,6 +62,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val COMPARE_DAYS = 90L
+
+/** Names offered for one tap, the person's own included. */
+private const val OFFERED = 8
+
+private val COMMON_SYMPTOMS = listOf(
+    R.string.ux_symptom_head, R.string.ux_symptom_tired, R.string.ux_symptom_nausea, R.string.ux_symptom_dizzy,
+    R.string.ux_symptom_muscle, R.string.ux_symptom_stomach, R.string.ux_symptom_cold, R.string.ux_symptom_anxious,
+)
 
 private fun newId(): String = UUID.randomUUID().toString()
 
@@ -79,6 +89,7 @@ internal fun ScalePills(title: String, low: String, high: String, value: Int?, o
 
 // ---------------------------------------------------------------- Symptoms (103)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
     val n = nav
@@ -97,12 +108,22 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
         }
     }
     PushedScreen(stringResource(R.string.traxk_symptom_title), onBack = { n.back() }) {
-        item {
-            PillButton(
-                stringResource(R.string.traxk_symptom_add),
-                { editing = Wellbeing.Symptom(newId(), "", System.currentTimeMillis() / 1000, 3, null) },
-                icon = R.drawable.ic_add,
-            )
+        item(key = "now") {
+            val start = { name: String -> editing = Wellbeing.Symptom(newId(), name, System.currentTimeMillis() / 1000, 3, null) }
+            // The person's own words first: a symptom that came back is one tap away.
+            val common = COMMON_SYMPTOMS.map { stringResource(it) }
+            val offered = (names + common.filter { c -> names.none { it.equals(c, ignoreCase = true) } }).take(OFFERED)
+            SettingsCard(stringResource(if (names.isEmpty()) R.string.ux_symptom_now else R.string.ux_symptom_again)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    offered.forEach { PillButton(it, { start(it) }, style = PillStyle.TONAL) }
+                    PillButton(stringResource(R.string.ux_symptom_other), { start("") }, icon = R.drawable.ic_add)
+                }
+            }
+        }
+        if (all.isEmpty()) {
+            item(key = "why") {
+                SettingsCard(stringResource(R.string.ux_symptom_why)) { BodyNote(stringResource(R.string.ux_symptom_why_sub, Wellbeing.MIN_WITH)) }
+            }
         }
         val m = measures
         if (shown != null && m != null) {

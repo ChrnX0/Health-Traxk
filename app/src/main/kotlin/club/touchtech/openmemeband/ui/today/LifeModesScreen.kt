@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui.today
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,8 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -32,18 +36,21 @@ import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NavRow
-import club.touchtech.openmemeband.ui.lists.PickDateDialog
-import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.lists.PickDateDialog
+import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
-import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
+import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 
 /** Sick, travelling or on shifts: goals, silence, alarms and measuring change together, always with a last day. */
@@ -109,9 +116,24 @@ internal fun LifeModesScreen() {
         } else if (owed == null) {
             item(key = "new") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ChoicePills(LifeMode.entries.map { it to stringResource(LifeModeSwitch.name(it)) }, mode) { mode = it }
+                    SectionTitle(stringResource(R.string.ux_mode_what))
+                    RowGroup {
+                        LifeMode.entries.forEach { m ->
+                            row {
+                                ListRow(
+                                    stringResource(LifeModeSwitch.name(m)), stringResource(m.about()),
+                                    Modifier.selectable(selected = m == mode, role = Role.RadioButton) { mode = m },
+                                    leading = { IconTile(m.icon()) },
+                                    trailing = { if (m == mode) Icon(painterResource(R.drawable.ic_check_circle), null, tint = Omb.colors.primary) },
+                                )
+                            }
+                        }
+                    }
+                    SectionTitle(stringResource(R.string.ux_mode_changes))
                     PickerField(stringResource(R.string.mode_last_day), dayName(LocalDate.ofEpochDay(until)), R.drawable.ic_calendar_today, { picking = true }, Modifier.fillMaxWidth())
                     RowGroup {
+                        row { Always(R.string.ux_mode_goals) }
+                        row { Always(R.string.ux_mode_nights) }
                         row { SwitchListRow(stringResource(R.string.mode_silence), stringResource(R.string.mode_silence_sub), silence) { silence = it } }
                         if (connected && on > 0) {
                             row { SwitchListRow(stringResource(R.string.mode_alarms), pluralStringResource(R.plurals.mode_alarms_sub, on, on), alarms) { alarms = it } }
@@ -134,6 +156,22 @@ internal fun LifeModesScreen() {
 }
 
 private const val MAX_DAYS = 60L
+
+/** Something every mode does, so it has a tick and no switch. */
+@Composable
+private fun Always(title: Int) = ListRow(stringResource(title), trailing = { Icon(painterResource(R.drawable.ic_check), null, tint = Omb.colors.primary) })
+
+private fun LifeMode.icon(): Int = when (this) {
+    LifeMode.SICK -> R.drawable.ic_thermostat
+    LifeMode.TRAVEL -> R.drawable.ic_public
+    LifeMode.SHIFT -> R.drawable.ic_dark_mode
+}
+
+private fun LifeMode.about(): Int = when (this) {
+    LifeMode.SICK -> R.string.ux_mode_sick_sub
+    LifeMode.TRAVEL -> R.string.ux_mode_travel_sub
+    LifeMode.SHIFT -> R.string.ux_mode_shift_sub
+}
 
 @Composable
 private fun changedOnBand(p: LifeModes.Period): String = listOfNotNull(

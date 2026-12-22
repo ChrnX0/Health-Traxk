@@ -22,11 +22,7 @@
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Seu normal</string>
     <string name="disc_usual_intro">A última noite contra os seus %1$d dias anteriores. Cerca de 9 em 10 noites caem na faixa; 1 em 10 fora dela é comum.</string>
-    <string name="disc_usual_value">%1$s: %2$s</string>
     <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
-    <string name="disc_usual_within">Dentro do seu normal, %1$s a %2$s (noites: %3$d)</string>
-    <string name="disc_usual_below">Abaixo do seu normal, %1$s a %2$s (noites: %3$d)</string>
-    <string name="disc_usual_above">Acima do seu normal, %1$s a %2$s (noites: %3$d)</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d noites anteriores.</string>

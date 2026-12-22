@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,27 +40,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-/** The night in a sentence, what it resembles, its ribbon lying down, and its numbers against the usual. */
+/** The night's heart and movement as a ribbon lying down. Nothing when too little was read. */
 @Composable
 internal fun NightStoryCards(story: NightStory, zone: ZoneId) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Conclusion(story)
-        if (story.hasRibbon) NightRibbon(story.ribbon, zone)
-        val numbers = story.vitals.filter { it.metric != NightMetric.SLEEP_MINUTES }.sortedBy { NIGHT_ORDER.indexOf(it.metric) }
-        if (numbers.isNotEmpty()) RowGroup { numbers.forEach { v -> row { VitalRow(v) } } }
-    }
+    if (story.hasRibbon) NightRibbon(story.ribbon, zone)
 }
 
+/** Under the headline: the usual length, what the night resembles, and what stood out in it. */
 @Composable
-private fun Conclusion(story: NightStory) {
-    val c = Omb.colors
-    val ink = c.onPrimaryContainer
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(headlineText(story.length, today = false), style = Omb.text.sheetTitle, color = ink)
-        if (story.length.value > 0) Text(formatMinutes(story.length.value), style = Omb.text.figureL, color = ink)
+internal fun NightWhy(story: NightStory, ink: Color) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         story.length.normal?.let {
             Text(stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())} – ${formatMinutes(it.high.roundToInt())}"), style = Omb.text.body, color = ink)
         }

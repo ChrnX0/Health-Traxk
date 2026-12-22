@@ -868,7 +868,6 @@
     <string name="trends_below_last_month">%1$d abaixo do mês anterior</string>
     <string name="trends_below_last_week">%1$d abaixo da semana anterior</string>
     <string name="trends_bpm">bpm</string>
-    <string name="trends_chip_join">%1$s · %2$s</string>
     <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$dm</string>
     <string name="trends_form_building">Carga mais elevada</string>
@@ -999,7 +998,6 @@
     <string name="workouts_fit">FIT</string>
     <string name="workouts_gpx">GPX</string>
     <string name="workouts_hr_avg_max">média %1$d · máx. %2$d</string>
-    <string name="workouts_hr_max">máx. %1$d</string>
     <string name="workouts_live_bpm">bpm</string>
     <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
@@ -1016,7 +1014,6 @@
     <string name="workouts_te_overreaching">Excessivo</string>
     <string name="workouts_unit_kcal">kcal</string>
     <string name="workouts_unit_km">km</string>
-    <string name="workouts_value_avg">média %1$d</string>
     <string name="workouts_value_bpm">%1$d bpm</string>
     <string name="workouts_value_hours">%1$d h</string>
     <string name="workouts_value_kcal">%1$s kcal</string>
