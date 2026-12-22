@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.ribbon
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -178,7 +179,7 @@ internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
 }
 
 @Composable
-internal fun RibbonLegend() {
+internal fun RibbonLegend(@StringRes shape: Int = R.string.ribbon_legend_shape) {
     val colors = if (Omb.colors.isDark) DarkRibbon else LightRibbon
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
@@ -192,6 +193,6 @@ internal fun RibbonLegend() {
                 Text(stringResource(text), style = Omb.text.rowSub, color = Omb.colors.text)
             }
         }
-        Text(stringResource(R.string.ribbon_legend_shape), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        Text(stringResource(shape), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
     }
 }

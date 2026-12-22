@@ -67,4 +67,18 @@
     <string name="day_set_tone_sub">Manhã, dia, entardecer e noite na tela Hoje</string>
     <string name="day_set_classic">Tela Hoje antiga</string>
     <string name="day_set_classic_sub">Metas e cartões primeiro, sem a fita</string>
+    <string name="day_alarm_moved">Despertador mudado na pulseira</string>
+    <string name="day_alarm_hint">Segure o despertador e deslize para mudar a hora. Em teste: confira na pulseira.</string>
+    <string name="day_alarm_earlier">15 minutos mais cedo</string>
+    <string name="day_alarm_later">15 minutos mais tarde</string>
+    <string name="day_alarm_ask">Mudar o despertador da pulseira de %1$s para %2$s?</string>
+    <string name="day_alarm_ask_repeats">Muda em todos os dias em que esse despertador toca.</string>
+    <string name="day_alarm_ask_testing">Isto está em teste: depois confira a hora na pulseira.</string>
+    <string name="day_alarm_sleep">%1$s de cama</string>
+    <string name="day_alarm_sleep_usual">%1$s de cama, perto do que você costuma dormir</string>
+    <string name="day_alarm_sleep_less">%1$s de cama, %2$s a menos do que costuma dormir</string>
+    <string name="day_alarm_sleep_more">%1$s de cama, %2$s a mais do que costuma dormir</string>
+    <string name="day_alarm_short_usual">perto do seu normal</string>
+    <string name="day_alarm_short_less">%1$s a menos que o normal</string>
+    <string name="day_alarm_short_more">%1$s a mais que o normal</string>
 </resources>

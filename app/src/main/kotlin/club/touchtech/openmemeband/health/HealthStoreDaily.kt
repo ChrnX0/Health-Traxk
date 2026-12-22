@@ -246,6 +246,13 @@ fun HealthStore.minutes(from: Long, to: Long): List<Minute> = readableDatabase.r
     }
 }
 
+/** Every half hour in [from, to) with a heart rate or steps: when it starts, the average rate and the steps. */
+fun HealthStore.halfHours(from: Long, to: Long): List<Triple<Long, Int?, Int?>> = readableDatabase.rawQuery(
+    "SELECT ts / 1800 * 1800 AS slot, ROUND(AVG(CASE WHEN hr > 0 THEN hr END)), SUM(steps) FROM minutes " +
+        "WHERE ts >= ? AND ts < ? AND (hr > 0 OR steps > 0) GROUP BY slot ORDER BY slot",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.int(1), it.int(2)) } }
+
 /** The summary whose day starts in [from, to). */
 fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQuery(
     "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
