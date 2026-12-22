@@ -732,6 +732,7 @@ const SEND_AGAIN_MS = 4000
 const SEND_TRIES = 3
 // A timer this late means the band had the app asleep: show it's over, don't buzz out of nowhere.
 const LATE_MS = 5000
+const READ_AGAIN_MS = 3000
 
 // Storage keys: cfg and night are the phone's last word, out is what waits for the phone,
 // iron the workout under way.
@@ -747,6 +748,11 @@ let sendTimer = null
 let sendTries = 0
 let loaded = false
 let outRead = false // the notes saved earlier are in `out`
+let readTimer = null
+// What the phone or the user said since the start: a slow storage must not undo it.
+let cfgHeard = false
+let nightHeard = false
+let ironMoved = false
 let unsaved = false
 let screenKept = false
 let night = null
@@ -761,18 +767,19 @@ let step = 2.5
 let moodId = null // the note just made, so Change replaces it
 let noteId = null // the last note made, to say whether it reached the phone
 
+// cb(value, ok): not ok means it couldn't be read, which is not the same as nothing saved.
 function sget(key, cb) {
-  if (!storage) { cb(null); return }
+  if (!storage) { cb(null, false); return }
   let done = false
-  const fin = (v) => {
+  const fin = (v, ok) => {
     if (done) return
     done = true
     if (v && typeof v === 'object' && typeof v.value === 'string') v = v.value
     let parsed = null
     if (typeof v === 'string' && v) { try { parsed = JSON.parse(v) } catch (e) {} }
-    cb(parsed)
+    cb(parsed, ok)
   }
-  try { storage.get({ key, success: fin, fail: () => fin(null) }) } catch (e) { fin(null) }
+  try { storage.get({ key, success: (v) => fin(v, true), fail: () => fin(null, false) }) } catch (e) { fin(null, false) }
 }
 
 function sset(key, value, cb) {
@@ -831,26 +838,44 @@ export default {
     // A slow band shouldn't keep the user waiting: notes saved earlier join in when they're read.
     setTimeout(() => this.begin(), LOAD_WAIT_MS)
     sget(K_CFG, (c) => {
-      if (c && !loaded) this.takeConfig(c)
+      if (c && !cfgHeard) { this.takeConfig(c); if (loaded) this.redraw() }
       sget(K_NIGHT, (n) => {
-        if (!loaded) night = cleanNight(n)
-        sget(K_OUT, (o) => {
-          outRead = true
-          if (Array.isArray(o)) out = o.filter((e) => e && typeof e.i === 'string').concat(out)
-          if (loaded) {
-            this.saveOut()
-            this.flush()
-            this.drawPending()
-            return
-          }
+        if (!nightHeard) { night = cleanNight(n); if (this.state === 'home') this.drawNight() }
+        this.readOut(() => {
           sget(K_IRON, (s) => {
-            if (loaded) return
-            session = resumable(s, Date.now())
-            if (session && s.rest) rest = s.rest
-            this.begin()
+            const saved = ironMoved ? null : resumable(s, Date.now())
+            if (!loaded) {
+              session = saved
+              if (session && s.rest) rest = s.rest
+              this.begin()
+            } else if (saved) {
+              session = saved
+              if (s.rest && restLeft(s.rest.until, Date.now())) rest = s.rest
+              if (!choice) this.chooseLast()
+              this.hasSession = true
+              this.redraw()
+            }
           })
         })
       })
+    })
+  },
+
+  // Until this works nothing is written to `out`, so it's tried again while the app is open.
+  readOut(then) {
+    sget(K_OUT, (o, ok) => {
+      if (ok) {
+        outRead = true
+        if (Array.isArray(o)) out = o.filter((e) => e && typeof e.i === 'string').concat(out)
+        if (loaded) {
+          if (unsaved || out.length) this.saveOut()
+          this.flush()
+          this.drawPending()
+        }
+      } else if (storage) {
+        readTimer = setTimeout(() => this.readOut(), READ_AGAIN_MS)
+      }
+      if (then) then()
     })
   },
 
@@ -859,8 +884,7 @@ export default {
     loaded = true
     this.hasSession = session !== null
     if (session) {
-      const last = session.sets[session.sets.length - 1]
-      choice = { x: last.x, r: last.r, w: last.w }
+      this.chooseLast()
       if (rest && restLeft(rest.until, Date.now())) this.showRest()
       else { rest = null; this.showSet() }
     } else {
@@ -870,6 +894,11 @@ export default {
       hello: { v: 1 },
       onMessage: (msg) => this.onMessage(msg)
     })
+  },
+
+  chooseLast() {
+    const last = session.sets[session.sets.length - 1]
+    choice = { x: last.x, r: last.r, w: last.w }
   },
 
   onShow() {
@@ -885,6 +914,7 @@ export default {
     if (ticker) clearInterval(ticker)
     if (notedTimer) clearTimeout(notedTimer)
     if (sendTimer) clearTimeout(sendTimer)
+    if (readTimer) clearTimeout(readTimer)
     this.keepOn(false)
     if (link) link.stop()
   },
@@ -911,18 +941,29 @@ export default {
       if (this.state === 'home') this.drawNight()
     }
     if (rest) this.tickRest(now)
+    else if (session && !resumable(session, now)) this.dropOld()
+  },
+
+  // Left for hours with the app open: the next set begins another workout.
+  dropOld() {
+    session = null
+    this.hasSession = false
+    this.saveSession()
+    if (this.state === 'set') this.drawSet()
   },
 
   // ---- the phone ----
 
   onMessage(msg) {
     if (msg.t === 'cfg') {
+      cfgHeard = true
       this.takeConfig(msg)
       sset(K_CFG, cfg)
       this.redraw()
       sendTries = 0
       this.flush()
     } else if (msg.t === 'night') {
+      nightHeard = true
       night = cleanNight(msg)
       phoneEmpty = night === null
       sset(K_NIGHT, night)
@@ -1145,6 +1186,7 @@ export default {
   },
 
   saveSession() {
+    ironMoved = true
     sset(K_IRON, session ? { st: session.st, sets: session.sets, rest } : null)
   },
 

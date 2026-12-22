@@ -5,9 +5,9 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-/** The band's side of things that outlive one run of the app. */
+/** The band's side of things that outlive one run of the app. Reading a key in `unreadable` fails, writing it works. */
 export function newBand(now = Date.UTC(2026, 11, 22, 10, 30)) {
-  return { now, store: {}, storageWorks: true, storageMs: 20, buzzes: [], keepOn: false, sent: [], phone: null }
+  return { now, store: {}, storageWorks: true, storageMs: 20, unreadable: [], buzzes: [], keepOn: false, sent: [], phone: null }
 }
 
 /**
@@ -40,7 +40,7 @@ export function runApp(file, band) {
     brightness: { setKeepScreenOn: (o) => { band.keepOn = o.keepScreenOn } },
     vibrator: { vibrate: (o) => { band.buzzes.push({ at: band.now, mode: o.mode }) } },
     storage: {
-      get: ({ key, success, fail }) => later(() => (band.storageWorks ? success(key in band.store ? band.store[key] : '') : fail()), band.storageMs),
+      get: ({ key, success, fail }) => later(() => (band.storageWorks && !band.unreadable.includes(key) ? success(key in band.store ? band.store[key] : '') : fail()), band.storageMs),
       set: ({ key, value, success, fail }) => later(() => {
         if (!band.storageWorks) return fail()
         band.store[key] = value
