@@ -82,7 +82,7 @@ public object CycleSync {
         val last = if (settings.predictions) today.plusMonths(1).let { it.withDayOfMonth(it.lengthOfMonth()) } else today
         val table = ProtoWriter().uint(1, localMidnight(first, zone))
         val offsetQuarters = zone.rules.getOffset(Instant.now()).totalSeconds / (15 * 60)
-        table.message(2, ProtoWriter().uint(1, offsetQuarters))
+        table.message(2, ProtoWriter().sint(1, offsetQuarters))
         var day = first
         while (!day.isAfter(last)) {
             val kind = forecast.kind(day)

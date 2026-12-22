@@ -142,6 +142,14 @@ class CycleForecastTest {
     }
 
     @Test
+    fun `table config sends a zone west of Greenwich as a negative number`() {
+        fun zone(id: String) = ProtoMessage.parse(CycleSync.configWithTable(listOf(Period(d(11, 2), d(11, 6))), CycleSettings(), null, today, ZoneId.of(id)))
+            .message(10)!!.message(34)!!.message(4)!!.message(2)!!.sint(1)
+        assertEquals(-12, zone("-03:00"))
+        assertEquals(22, zone("+05:30"))
+    }
+
+    @Test
     fun `predictions and reminders have their own commands`() {
         val p = ProtoMessage.parse(CycleSync.setPredictions(false))
         assertEquals(39, p.int(2))

@@ -472,6 +472,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             is BandEvent.ActivityFileReceived, is BandEvent.ActivityChunk, is BandEvent.ActivityFileError -> {
                 if (!_activity.tryEmit(event)) note("Activity event dropped: $event")
             }
+            is BandEvent.Dropped -> note("Skipped something from the band we couldn't read: ${event.reason}")
             is BandEvent.Bulk -> if (!_bulk.tryEmit(event.segment)) note("Bulk segment dropped")
             is BandEvent.Capabilities -> {
                 note("Band capabilities: ${event.device?.let { "0x" + it.toString(16) } ?: "none"}, v2 ${event.v2?.let { "0x" + it.toString(16) } ?: "none"}")

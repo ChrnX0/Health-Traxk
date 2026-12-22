@@ -150,7 +150,7 @@ Reminder: `1` type (1 period, 2 ovulation, 3 fertile window), `2` days before. S
 
 DayTable:
 - `1` first day (local midnight, seconds);
-- `2` time zone {1 offset in quarter hours};
+- `2` time zone {1 sint32 (zigzag) offset in quarter hours, as in the clock (2/3) and sleep (8/37) messages; **not yet confirmed on hardware** here};
 - `3` repeated Day {1 kind: 0 none, 1 period, 2 ovulation, 3 fertile; 2 predicted bool};
 - `4` latest period start (seconds);
 - `5` latest period length (days);

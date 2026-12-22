@@ -132,6 +132,35 @@ class BandSessionTest {
     }
 
     @Test
+    fun `a message we can't read is dropped without losing the link`() {
+        val h = Harness(bandKey = key)
+        h.session.start()
+        h.pump()
+        h.band.pushCommand(hex("0a ff ff ff ff ff ff ff ff 7f")) // a field longer than the message
+        h.band.pushFrame(ByteArray(0)) // no channel byte
+        h.pump()
+        assertEquals(Stage.READY, h.session.stage)
+        assertEquals(emptyList(), h.events.filterIsInstance<BandEvent.Failed>())
+        // Acknowledged, or the band would keep sending it.
+        assertEquals(h.band.dataSent, h.band.acksReceived)
+        h.session.requestBattery()
+        h.pump()
+        assertEquals(1, h.events.filterIsInstance<BandEvent.Battery>().size)
+    }
+
+    @Test
+    fun `a handler that throws doesn't lose the link`() {
+        val h = Harness(bandKey = key)
+        h.session.start()
+        h.pump()
+        h.throwOnBulk = true
+        h.band.pushBulk(hex("00 85 0100 0100 07"))
+        h.pump()
+        assertEquals(Stage.READY, h.session.stage)
+        assertEquals(h.band.dataSent, h.band.acksReceived)
+    }
+
+    @Test
     fun `v1-only band is reported as unsupported`() {
         val h = Harness(bandKey = key, transportVersion = 1)
         h.session.start()
@@ -154,12 +183,16 @@ class BandSessionTest {
     private inner class Harness(bandKey: ByteArray, bound: Boolean = true, transportVersion: Int = 2, val chunkSize: Int = 1 shl 20, phone: PhoneInfo = this@BandSessionTest.phone) {
         val band = FakeBand(bandKey, bound, transportVersion)
         val events = mutableListOf<BandEvent>()
+        var throwOnBulk = false
         val stages get() = events.filterIsInstance<BandEvent.StageChanged>().map { it.stage }
         val session = BandSession(
             authKey = AuthKey.fromBytes(key),
             phone = phone,
             send = band::fromPhone,
-            onEvent = { events += it },
+            onEvent = {
+                events += it
+                if (throwOnBulk && it is BandEvent.Bulk) error("handler failed")
+            },
             randomBytes = { Random(3).nextBytes(it) },
         )
 
@@ -193,8 +226,12 @@ private class FakeBand(private val authKey: ByteArray, private val bound: Boolea
     var dropNextFromPhone = false
     val capabilities = mutableListOf<Long>()
 
-    fun pushBulk(segment: ByteArray) {
-        out += SppV2Frame(FrameType.DATA, seq, byteArrayOf(2, 1) + segment).encode()
+    fun pushBulk(segment: ByteArray) = pushFrame(byteArrayOf(2, 1) + segment)
+
+    fun pushCommand(command: ByteArray) = pushFrame(byteArrayOf(1, 2) + ctr(phoneDecKey(), command))
+
+    fun pushFrame(payload: ByteArray) {
+        out += SppV2Frame(FrameType.DATA, seq, payload).encode()
         seq = (seq + 1) and 0xFF
         dataSent++
     }
