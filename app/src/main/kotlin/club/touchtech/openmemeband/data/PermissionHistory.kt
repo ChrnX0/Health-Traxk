@@ -13,7 +13,6 @@ import club.touchtech.openmemeband.health.objects
 import club.touchtech.openmemeband.protocol.data.PermissionLog
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Access
 import club.touchtech.openmemeband.protocol.data.PermissionLog.Level
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -75,19 +74,9 @@ internal object PermissionHistory {
         )
         put(Access.NOTIFICATIONS, level(Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS)))
         // Left out when Health Connect can't be asked, so a passing failure isn't noted as a withdrawal.
-        val healthConnect = context.features.health.healthConnect
-        if (healthConnect.availability() == HealthConnectExport.Availability.AVAILABLE) {
-            val granted = try {
-                healthConnect.granted()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-            if (granted != null) {
-                val count = HealthConnectExport.PERMISSIONS.count { it in granted }
-                put(Access.HEALTH_CONNECT, if (count == 0) Level.OFF else if (count < HealthConnectExport.PERMISSIONS.size) Level.PARTIAL else Level.ON)
-            }
+        context.features.health.healthConnect.grantedOrNull()?.let { granted ->
+            val count = HealthConnectExport.PERMISSIONS.count { it in granted }
+            put(Access.HEALTH_CONNECT, if (count == 0) Level.OFF else if (count < HealthConnectExport.PERMISSIONS.size) Level.PARTIAL else Level.ON)
         }
         put(Access.EXTERNAL_AI, level(SleepAssistantProvider.entries.any { AssistantVault.hasKey(context, it) }))
     }

@@ -43,6 +43,9 @@ object TrackImport {
                 e.reason
             } catch (e: java.io.IOException) {
                 TrackFileException.Reason.DAMAGED
+            } catch (e: SecurityException) {
+                // The app that shared the file took the permission back; the others in the pick still count.
+                TrackFileException.Reason.DAMAGED
             }
             if (reason != null) refused[reason] = (refused[reason] ?: 0) + 1
         }

@@ -316,7 +316,7 @@
     <string name="phase9_report_duration">%1$dh %2$02dmin recorded</string>
     <string name="phase9_report_day">%1$s: %2$s</string>
     <string name="phase9_report_workout_summary">%1$d recorded workouts; %2$d minutes across %3$d workouts with duration.</string>
-    <string name="phase9_report_workout_limit">Only the latest 100 stored workouts are considered; missing records are not evidence of inactivity.</string>
+    <string name="phase9_report_workout_limit">Only workouts stored in the app are considered; missing records are not evidence of inactivity.</string>
     <string name="phase9_report_context_label">Context provided by the user: %1$s</string>
     <string name="phase9_report_preview">Review before sharing</string>
     <string name="phase9_report_error">Could not create or share the PDF. Try again.</string>

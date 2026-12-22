@@ -86,6 +86,49 @@ class HealthStoreTest {
         assertEquals(band, store.workouts().single())
     }
 
+    @Test
+    fun `the band's own recording takes the place of the same workout confirmed by hand`() {
+        val elsewhere = confirmed(workoutStart - 86_400, workoutStart - 84_000)
+        assertTrue(store.addConfirmedWorkout(elsewhere))
+        assertTrue(store.addConfirmedWorkout(confirmed(workoutStart + 60, workoutStart + 3_500)))
+        sync(workoutSummary)
+        assertEquals(listOf(workoutStart, elsewhere.start), store.workouts().map { it.start })
+        assertFalse(store.workouts().first().confirmed)
+    }
+
+    @Test
+    fun `a workout from a file stays when the band also recorded that time`() {
+        assertTrue(store.addFileWorkout(confirmed(workoutStart + 60, workoutStart + 3_500), emptyList(), emptyList()))
+        sync(workoutSummary)
+        assertEquals(2, store.workouts().size)
+    }
+
+    // --- long histories ---
+
+    @Test
+    fun `every stored workout is listed`() {
+        store.importBatch { w -> repeat(130) { w.workout(importedWorkout(1_600_000_000L + it * 86_400L)) } }
+        assertEquals(130, store.workouts().size)
+        assertEquals(5, store.workouts(5).size)
+    }
+
+    @Test
+    fun `a period finds its workouts however many came after`() {
+        val first = 1_600_000_000L
+        store.importBatch { w -> repeat(130) { w.workout(importedWorkout(first + it * 86_400L)) } }
+        assertEquals(listOf(first + 86_400, first), store.workoutsIn(first, first + 2 * 86_400).map { it.start })
+        assertEquals("one that began before still counts", 1, store.workoutsIn(first + 60, first + 120).size)
+        assertEquals("the end is open", 0, store.workoutsIn(first - 60, first).size)
+        assertEquals(0, store.workoutsIn(first + 1_800, first + 1_860).size)
+    }
+
+    @Test
+    fun `two changes in the same instant are two changes`() {
+        val before = store.changes.value
+        repeat(50) { store.notifyChanged() }
+        assertEquals(before + 50, store.changes.value)
+    }
+
     // --- the band's files (synthetic, from the :protocol parser tests) ---
 
     private fun hex(s: String) = s.split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.toInt(16).toByte() }.toByteArray()
