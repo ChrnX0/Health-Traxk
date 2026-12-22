@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.nav
 
+import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -25,5 +27,31 @@ class NavigatorTest {
         navigator.start(onSetup = true)
 
         assertFalse(navigator.setupRoot)
+    }
+
+    @Test
+    fun `Back on another tab brings up Today before leaving the app`() {
+        val navigator = Navigator()
+        assertFalse(navigator.backGoesToToday)
+
+        navigator.select(Tab.WORKOUTS)
+        assertTrue(navigator.backGoesToToday)
+
+        navigator.push(Route.SportZones)
+        assertFalse(navigator.backGoesToToday)
+        navigator.back()
+        navigator.select(Tab.TODAY)
+        assertFalse(navigator.backGoesToToday)
+    }
+
+    @Test
+    fun `two nights are two different screens`() {
+        val navigator = Navigator()
+        val day = LocalDate.of(2026, 12, 14)
+        navigator.push(Route.Sleep(day))
+        navigator.push(Route.Sleep(day))
+        navigator.push(Route.Sleep(day.minusDays(1)))
+
+        assertEquals(listOf<Route>(Route.Sleep(day), Route.Sleep(day.minusDays(1))), navigator.stack.toList())
     }
 }

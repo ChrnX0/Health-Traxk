@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="truth_conn_erase_title">Apagar o histórico de conexão?</string>
+    <plurals name="truth_conn_erase_body">
+        <item quantity="one">%1$d registro será apagado deste celular. Não dá para desfazer.</item>
+        <item quantity="other">%1$d registros serão apagados deste celular. Não dá para desfazer.</item>
+    </plurals>
+    <string name="truth_conn_erase">Apagar histórico</string>
+    <string name="truth_close">Fechar</string>
+</resources>

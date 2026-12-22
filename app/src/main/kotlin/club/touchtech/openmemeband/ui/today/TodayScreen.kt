@@ -79,7 +79,6 @@ import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
@@ -119,7 +118,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     val settings by vm.settings.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     WarmNeighbourDays(health, vm, day)
-    val today = LocalDate.now()
+    val today by health.today.collectAsStateWithLifecycle()
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
     var showSync by rememberSaveable { mutableStateOf(false) }
@@ -148,7 +147,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                 TodaySyncCard(link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true })
                 TextButton(onClick = { showHealthTools = true }) { Text(stringResource(R.string.phase9_tools_title)) }
                 Spacer14()
-                WeekStrip(strip, day, settings.dailyGoals, live) { health.shiftDay(ChronoUnit.DAYS.between(day, it)) }
+                WeekStrip(strip, day, settings.dailyGoals, live) { health.showDay(it) }
                 TextButton(onClick = { editingCards = true }) { Text(stringResource(R.string.traxk_today_customize)) }
             }
         }
@@ -156,7 +155,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             // A fresh pager should the tab stay open past midnight, so its last page is always today.
             key(today) {
                 val pager = rememberPagerState(initialPage = Period.DAY.pageOf(day, today)) { Period.DAY.pages }
-                SyncDayPager(pager, day, today) { d -> health.shiftDay(ChronoUnit.DAYS.between(health.day.value, d)) }
+                SyncDayPager(pager, day, today) { health.showDay(it) }
                 HorizontalPager(pager, Modifier.fillMaxWidth().fullBleed(16.dp), key = { it }, verticalAlignment = Alignment.Top) { page ->
                     val date = Period.DAY.startAt(page, today)
                     val isToday = date == today

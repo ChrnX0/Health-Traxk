@@ -85,6 +85,7 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.Period
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -118,7 +119,7 @@ fun TrendsTab() {
     val quarter = stringResource(R.string.traxk_trend_quarter)
     val still = LocalReduceMotion.current
     var range by rememberSaveable { mutableStateOf(TrendRange.WEEK) }
-    val today = LocalDate.now()
+    val today by health.today.collectAsStateWithLifecycle()
     val goals = settings.dailyGoals
     val stepGoal = goals.firstOrNull { it.kind == GoalKind.STEPS }?.target ?: settings.profile?.goalSteps ?: 8_000
 
@@ -176,18 +177,20 @@ private fun TrendsPage(range: TrendRange, end: LocalDate, back: Int, syncLine: S
             item(key = "empty") { EmptyCard() }
             return@LazyColumn
         }
+        // The cards open on the period this page shows, not on the current one.
+        val detail = if (range == TrendRange.WEEK) Period.WEEK else Period.MONTH
         val sleepGoalH = goals.firstOrNull { it.kind == GoalKind.SLEEP }?.target ?: 8
-        item(key = "sleep") { SleepTrendCard(t, page.sleepScores, sleepGoalH) { navigator.push(Route.Sleep) } }
+        item(key = "sleep") { SleepTrendCard(t, page.sleepScores, sleepGoalH) { navigator.push(Route.Sleep(end, detail)) } }
         item(key = "row1") {
             AdaptiveCards(
-                first = { StepsTile(t, stepGoal, it) { navigator.push(Route.MetricDetail(Metric.STEPS)) } },
-                second = { RestingTile(t, page.previousRestingHr, it) { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) } },
+                first = { StepsTile(t, stepGoal, it) { navigator.push(Route.MetricDetail(Metric.STEPS, end, detail)) } },
+                second = { RestingTile(t, page.previousRestingHr, it) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, end, detail)) } },
             )
         }
         item(key = "row2") {
             AdaptiveCards(
-                first = { StressTile(t, it) { navigator.push(Route.MetricDetail(Metric.STRESS)) } },
-                second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2)) } },
+                first = { StressTile(t, it) { navigator.push(Route.MetricDetail(Metric.STRESS, end, detail)) } },
+                second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2, end, detail)) } },
             )
         }
         if (goals.isNotEmpty()) item(key = "goals") {

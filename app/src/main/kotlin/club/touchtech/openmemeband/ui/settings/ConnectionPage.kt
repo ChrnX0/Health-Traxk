@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,26 +121,51 @@ private fun BatteryAdaptiveSyncRow(health: HealthViewModel) {
 private fun ConnectionHistoryRow() {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
-    val events = remember(refresh) { ConnectionHistoryStore.list(context).take(6) }
+    var open by remember { mutableStateOf(false) }
+    val events = remember(refresh, open) { ConnectionHistoryStore.list(context) }
     val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM) }
     val connectedLabel = stringResource(R.string.settings_conn_history_connected)
     val disconnectedLabel = stringResource(R.string.settings_conn_history_disconnected)
-    val summary = if (events.isEmpty()) {
-        stringResource(R.string.settings_conn_history_empty)
-    } else {
-        events.joinToString("\n") { ev ->
-            val label = if (ev.connected) connectedLabel else disconnectedLabel
-            "${fmt.format(java.util.Date(ev.timestampMillis))} · $label" + if (ev.note.isNotBlank()) " (${ev.note})" else ""
-        } + "\n" + stringResource(R.string.settings_conn_history_clear_hint)
+    fun line(ev: ConnectionHistoryStore.Event): String {
+        val label = if (ev.connected) connectedLabel else disconnectedLabel
+        // The app's own notes only repeat the state, in English.
+        val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
+        return "${fmt.format(java.util.Date(ev.timestampMillis))} · $label" + if (note != null) " ($note)" else ""
     }
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),
-        summary,
+        if (events.isEmpty()) stringResource(R.string.settings_conn_history_empty) else events.take(3).joinToString("\n") { line(it) },
         icon = R.drawable.ic_bluetooth,
         enabled = events.isNotEmpty(),
-    ) {
-        ConnectionHistoryStore.clear(context)
-        refresh++
+    ) { open = true }
+    if (open) {
+        // Reading comes first; erasing takes a second, named step.
+        var erasing by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(if (erasing) R.string.truth_conn_erase_title else R.string.settings_conn_history_row)) },
+            text = {
+                if (erasing) {
+                    Text(pluralStringResource(R.plurals.truth_conn_erase_body, events.size, events.size))
+                } else {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { Text(events.joinToString("\n") { line(it) }) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (erasing) {
+                        ConnectionHistoryStore.clear(context)
+                        refresh++
+                    }
+                    open = false
+                }) { Text(stringResource(if (erasing) R.string.truth_conn_erase else R.string.truth_close)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { erasing = !erasing }) {
+                    Text(stringResource(if (erasing) R.string.cancel else R.string.truth_conn_erase))
+                }
+            },
+        )
     }
 }
 

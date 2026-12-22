@@ -90,7 +90,6 @@ import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -119,6 +118,8 @@ private class DetailContext(
 @Composable
 fun MetricDetailScreen(
     metric: Metric,
+    openOn: LocalDate? = null,
+    openPeriod: Period = Period.DAY,
     health: HealthViewModel = viewModel(),
     vm: TodayViewModel = viewModel(),
     periods: PeriodViewModel = viewModel(),
@@ -126,14 +127,20 @@ fun MetricDetailScreen(
     val navigator = nav
     val link by vm.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
-    val day by health.day.collectAsStateWithLifecycle()
+    val sharedDay by health.day.collectAsStateWithLifecycle()
+    val today by health.today.collectAsStateWithLifecycle()
+    // Opened on a day of its own (from Trends), it leaves the day Today shows alone.
+    var ownDay by rememberSaveable { mutableStateOf(openOn?.toEpochDay()) }
+    val day = ownDay?.let(LocalDate::ofEpochDay) ?: sharedDay
+    val showDay: (LocalDate) -> Unit = { d ->
+        if (openOn == null) health.showDay(d) else if (!d.isAfter(today)) ownDay = d.toEpochDay()
+    }
     val live by health.live.collectAsStateWithLifecycle()
     val bandSettings by vm.bandSettings.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     WarmNeighbourDays(health, vm, day)
-    var period by rememberSaveable { mutableStateOf(Period.DAY) }
+    var period by rememberSaveable { mutableStateOf(openPeriod) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    val today = LocalDate.now()
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
     var table by remember { mutableStateOf<List<TableRow>?>(null) }
@@ -148,7 +155,7 @@ fun MetricDetailScreen(
         },
     )
     val openDay: (LocalDate) -> Unit = { d ->
-        health.shiftDay(ChronoUnit.DAYS.between(health.day.value, d))
+        showDay(d)
         period = Period.DAY
     }
 
@@ -159,7 +166,7 @@ fun MetricDetailScreen(
             val scope = rememberCoroutineScope()
             val shown = period.startAt(pager.currentPage, today, firstDay)
             val holdsToday = !today.isBefore(shown) && !today.isAfter(period.endOf(shown))
-            if (period == Period.DAY) SyncDayPager(pager, day, today) { d -> health.shiftDay(ChronoUnit.DAYS.between(health.day.value, d)) }
+            if (period == Period.DAY) SyncDayPager(pager, day, today, showDay)
             val wantsLive = metric == Metric.STEPS || metric == Metric.HEART_RATE || metric == Metric.CALORIES
             LiveWatch(health, wantsLive && connected && holdsToday)
 
@@ -170,7 +177,7 @@ fun MetricDetailScreen(
                 actions = {
                     PeriodArrows(period, canPrevious = pager.currentPage > 0, canNext = pager.currentPage < period.last) { step ->
                         if (period == Period.DAY) {
-                            health.shiftDay(step.toLong())
+                            showDay(day.plusDays(step.toLong()))
                         } else {
                             scope.launch { pager.goTo((pager.currentPage + step).coerceIn(0, period.last), still) }
                         }
@@ -437,7 +444,7 @@ private fun periodSubtitle(metric: Metric, period: Period, start: LocalDate, con
         Period.DAY -> {
             val isToday = start == today
             val what = when (metric) {
-                Metric.STEPS -> if (isToday) stringResource(R.string.today_sub_steps_live) else null
+                Metric.STEPS -> if (isToday && connected) stringResource(R.string.today_sub_steps_live) else null
                 Metric.HEART_RATE -> if (isToday && connected) stringResource(R.string.today_sub_heart_live) else null
                 Metric.STRESS -> stringResource(R.string.today_sub_stress)
                 Metric.SPO2 -> stringResource(R.string.today_spo2)

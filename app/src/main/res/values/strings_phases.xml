@@ -127,7 +127,6 @@
     <string name="settings_conn_history_connected">Connected</string>
     <string name="settings_conn_history_disconnected">Disconnected</string>
     <string name="settings_conn_history_empty">No connection events recorded yet.</string>
-    <string name="settings_conn_history_clear_hint">Tap to clear history.</string>
 
     <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
     <string name="traxk_morning_notif_title">Morning sleep notification</string>

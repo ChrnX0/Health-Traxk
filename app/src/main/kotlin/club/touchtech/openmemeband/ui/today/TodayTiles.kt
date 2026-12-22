@@ -50,6 +50,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** SpO2 below this counts as low (the designs' "Below 93%"). */
@@ -70,7 +71,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
         healthSection = healthCard
         key(card) {
             when (card) {
-                "sleep" -> SleepSummary(extras?.night, extras?.nightScore)
+                "sleep" -> SleepSummary(d.date, extras?.night, extras?.nightScore)
                 "activity" -> {
                     SectionTitle(stringResource(R.string.traxk_activity_overview))
                     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
@@ -247,14 +248,14 @@ private fun StressTile(d: DayData, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepSummary(night: SleepNight?, score: NightScore?) {
+private fun SleepSummary(day: LocalDate, night: SleepNight?, score: NightScore?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero)
             .background(Brush.linearGradient(listOf(c.primaryContainer, c.mintContainer)))
-            .clickable(role = Role.Button) { navigator.push(Route.Sleep) }.padding(18.dp),
+            .clickable(role = Role.Button) { navigator.push(Route.Sleep(day)) }.padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -17,6 +17,9 @@ internal object ConnectionHistoryStore {
         val note: String = "",
     )
 
+    /** Notes the app writes on every connection and disconnection; they say no more than the state itself. */
+    val PLAIN_NOTES = setOf("ready", "disconnected")
+
     private const val FILE_NAME = "connection_history.json"
     private const val MAX_EVENTS = 120
 
