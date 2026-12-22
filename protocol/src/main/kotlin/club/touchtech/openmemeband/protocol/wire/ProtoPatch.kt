@@ -54,11 +54,6 @@ internal class ProtoPatch(raw: ByteArray) {
     }
 
     private companion object {
-        const val WIRE_VARINT = 0
-        const val WIRE_FIXED64 = 1
-        const val WIRE_LENGTH = 2
-        const val WIRE_FIXED32 = 5
-
         fun varint(v: Long): ByteArray {
             val out = ByteArrayOutputStream()
             var x = v
@@ -73,43 +68,6 @@ internal class ProtoPatch(raw: ByteArray) {
         }
 
         /** Splits into entries; varints keep their original bytes. Throws [ProtoException] on bad input. */
-        fun split(raw: ByteArray): List<Entry> {
-            val out = mutableListOf<Entry>()
-            var pos = 0
-            fun readVarint(): Long {
-                var result = 0L
-                var shift = 0
-                while (true) {
-                    if (pos >= raw.size) throw ProtoException("Truncated varint")
-                    val b = raw[pos++].toInt() and 0xFF
-                    result = result or ((b and 0x7F).toLong() shl shift)
-                    if (b and 0x80 == 0) return result
-                    shift += 7
-                    if (shift >= 64) throw ProtoException("Varint too long")
-                }
-            }
-            fun take(n: Long): ByteArray {
-                if (n < 0 || n > raw.size - pos) throw ProtoException("Field runs past the end")
-                return raw.copyOfRange(pos, pos + n.toInt()).also { pos += n.toInt() }
-            }
-            while (pos < raw.size) {
-                val tag = readVarint()
-                val field = (tag ushr 3).toInt()
-                val wire = (tag and 7).toInt()
-                val value = when (wire) {
-                    WIRE_VARINT -> {
-                        val start = pos
-                        readVarint()
-                        raw.copyOfRange(start, pos)
-                    }
-                    WIRE_FIXED64 -> take(8)
-                    WIRE_LENGTH -> take(readVarint())
-                    WIRE_FIXED32 -> take(4)
-                    else -> throw ProtoException("Unsupported wire type $wire")
-                }
-                out += Entry(field, wire, value)
-            }
-            return out
-        }
+        fun split(raw: ByteArray): List<Entry> = wireFields(raw).map { Entry(it.number, it.wire, it.value()) }
     }
 }
