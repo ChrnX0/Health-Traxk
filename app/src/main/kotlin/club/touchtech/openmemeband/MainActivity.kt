@@ -1,9 +1,12 @@
 package club.touchtech.openmemeband
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +62,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
-            OpenMemeBandTheme(isAppDark(settings.themeMode), settings.highContrast, settings.reduceMotion) {
+            val dark = isAppDark(settings.themeMode)
+            // The app's own theme can differ from the phone's, and the clock and battery have to stay readable on it.
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    SystemBarStyle.auto(Color.argb(0xe6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1b, 0x1b, 0x1b)) { dark },
+                )
+            }
+            OpenMemeBandTheme(dark, settings.highContrast, settings.reduceMotion) {
                 SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
             }
         }
