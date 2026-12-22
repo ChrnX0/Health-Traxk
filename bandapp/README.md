@@ -15,6 +15,15 @@ CI builds the band apps before the APK and copies Navigate's and QR codes' `.rpk
 
 To check a change compiles: `npm ci --ignore-scripts && npx aiot build` inside the app's folder.
 
+### Pinned tool dependencies
+
+`aiot-toolkit` 2.0.5 pulls in old packages with known vulnerabilities, so each app's `package.json` replaces them under `overrides`. They only run while building: none of their code ends up in the `.rpk`. When changing an override or the toolkit:
+
+- Keep both apps' `overrides` equal and regenerate the lockfiles with npm 11 (`npx npm@11 install --package-lock-only --ignore-scripts`).
+- Build before and after, and compare the entries inside each `.rpk`. Only `META-INF/CERT`, `META-INF/build.txt` and the `timeStamp` in `manifest.json` may differ.
+- `simple-git` 4 dropped the default export that the toolkit's `NetworkUtil.gitClone` calls. Nothing in toolkit 2.0.5 calls `gitClone`, so builds aren't affected; check this again before upgrading the toolkit.
+- Drop an override once the toolkit itself asks for a fixed version.
+
 ## Talking to the phone
 
 Apps talk to OpenMemeBand through `@system.interconnect`. On the wire that's type 20 (docs/protocol/spec-watchfaces-apps.md §2.3):
