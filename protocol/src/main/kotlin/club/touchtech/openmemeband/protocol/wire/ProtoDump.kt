@@ -62,42 +62,19 @@ public object ProtoDump {
 
     /** Field list in wire order, or null if [bytes] is not a well-formed message. */
     private fun parseOrNull(bytes: ByteArray): List<Pair<Int, Any>>? {
-        val out = mutableListOf<Pair<Int, Any>>()
-        var pos = 0
-        fun varint(): Long? {
-            var result = 0L
-            var shift = 0
-            while (pos < bytes.size && shift < 64) {
-                val b = bytes[pos++].toInt() and 0xFF
-                result = result or ((b and 0x7F).toLong() shl shift)
-                if (b and 0x80 == 0) return result
-                shift += 7
-            }
+        val fields = try {
+            wireFields(bytes)
+        } catch (_: ProtoException) {
             return null
         }
-        while (pos < bytes.size) {
-            val tag = varint() ?: return null
-            val field = (tag ushr 3).toInt()
-            if (field <= 0 || field > MAX_FIELD) return null
-            when ((tag and 7).toInt()) {
-                0 -> out += field to (varint() ?: return null)
-                1 -> {
-                    if (pos + 8 > bytes.size) return null
-                    out += field to Fixed(bytes.copyOfRange(pos, pos + 8)); pos += 8
-                }
-                2 -> {
-                    val len = varint() ?: return null
-                    if (len < 0 || len > bytes.size - pos) return null
-                    out += field to bytes.copyOfRange(pos, pos + len.toInt()); pos += len.toInt()
-                }
-                5 -> {
-                    if (pos + 4 > bytes.size) return null
-                    out += field to Fixed(bytes.copyOfRange(pos, pos + 4)); pos += 4
-                }
-                else -> return null
+        if (fields.any { it.number !in 1..MAX_FIELD }) return null
+        return fields.map { f ->
+            f.number to when (f.wire) {
+                WIRE_VARINT -> f.varint
+                WIRE_LENGTH -> f.value()
+                else -> Fixed(f.value())
             }
         }
-        return out
     }
 
     private fun printable(bytes: ByteArray): String? {

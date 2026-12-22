@@ -4,6 +4,8 @@ import club.touchtech.openmemeband.protocol.wire.ProtoException
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoPatch
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
+import club.touchtech.openmemeband.protocol.wire.WIRE_LENGTH
+import club.touchtech.openmemeband.protocol.wire.wireFields
 import java.io.ByteArrayOutputStream
 
 /*
@@ -192,64 +194,24 @@ public class WorkoutList private constructor(public val items: List<Item>, priva
 
 /** Top-level fields of an encoded message, kept as the exact bytes they arrived in. */
 internal object RawFields {
-    private class Entry(val field: Int, val encoded: ByteArray, val payload: ByteArray?)
-
     /** The payloads of every length-delimited [field], in order. */
-    fun repeated(raw: ByteArray, field: Int): List<ByteArray> =
-        split(raw).filter { it.field == field }.map { it.payload ?: throw ProtoException("Field $field is not a message") }
+    fun repeated(raw: ByteArray, field: Int): List<ByteArray> = wireFields(raw).filter { it.number == field }.map {
+        if (it.wire != WIRE_LENGTH) throw ProtoException("Field $field is not a message")
+        it.value()
+    }
 
     /**
      * [raw] with the occurrences of [field] replaced, slot by slot, by [values]. Everything else
      * stays where it was. [values] must have as many entries as there are slots.
      */
     fun replaceRepeated(raw: ByteArray, field: Int, values: List<ByteArray>): ByteArray {
-        val entries = split(raw)
-        require(entries.count { it.field == field } == values.size) { "Item count changed" }
+        val fields = wireFields(raw)
+        require(fields.count { it.number == field } == values.size) { "Item count changed" }
         val out = ByteArrayOutputStream()
         var next = 0
-        for (e in entries) {
-            if (e.field == field) out.write(ProtoWriter().bytes(field, values[next++]).toByteArray()) else out.write(e.encoded)
+        for (f in fields) {
+            out.write(if (f.number == field) ProtoWriter().bytes(field, values[next++]).toByteArray() else f.encoded())
         }
         return out.toByteArray()
-    }
-
-    private fun split(raw: ByteArray): List<Entry> {
-        val out = mutableListOf<Entry>()
-        var pos = 0
-        fun varint(): Long {
-            var result = 0L
-            var shift = 0
-            while (true) {
-                if (pos >= raw.size) throw ProtoException("Truncated varint")
-                val b = raw[pos++].toInt() and 0xFF
-                result = result or ((b and 0x7F).toLong() shl shift)
-                if (b and 0x80 == 0) return result
-                shift += 7
-                if (shift >= 64) throw ProtoException("Varint too long")
-            }
-        }
-        fun skip(n: Long) {
-            if (n < 0 || n > raw.size - pos) throw ProtoException("Field runs past the end")
-            pos += n.toInt()
-        }
-        while (pos < raw.size) {
-            val start = pos
-            val tag = varint()
-            var payload: ByteArray? = null
-            when ((tag and 7).toInt()) {
-                0 -> varint()
-                1 -> skip(8)
-                2 -> {
-                    val len = varint()
-                    val at = pos
-                    skip(len)
-                    payload = raw.copyOfRange(at, pos)
-                }
-                5 -> skip(4)
-                else -> throw ProtoException("Unsupported wire type ${tag and 7}")
-            }
-            out += Entry((tag ushr 3).toInt(), raw.copyOfRange(start, pos), payload)
-        }
-        return out
     }
 }
