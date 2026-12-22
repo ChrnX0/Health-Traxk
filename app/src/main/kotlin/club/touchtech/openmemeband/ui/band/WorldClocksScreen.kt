@@ -144,7 +144,7 @@ private fun HomeClock(now: ZonedDateTime) {
         verticalAlignment = Alignment.Bottom,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.band_here, zoneCity(zone)), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+            Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(clock.time, style = BandType.homeTime, color = c.onPrimary)
                 if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.figureM, color = c.onPrimary, modifier = Modifier.padding(bottom = 8.dp))
@@ -205,10 +205,10 @@ private fun AddCitySheet(cities: List<City>, onAdd: (City) -> Unit, onDismiss: (
     val c = Omb.colors
     var query by remember { mutableStateOf("") }
     val shown = remember(query, cities) {
-        val q = query.trim()
+        val q = searchKey(query.trim())
         val matches = if (q.isEmpty()) cities.sortedBy { it.name } else {
-            cities.filter { it.name.contains(q, ignoreCase = true) || it.zone.id.contains(q, ignoreCase = true) }
-                .sortedWith(compareBy({ !it.name.startsWith(q, ignoreCase = true) }, { it.name }))
+            cities.filter { searchKey(it.name).contains(q) || it.zone.id.contains(q, ignoreCase = true) }
+                .sortedWith(compareBy({ !searchKey(it.name).startsWith(q) }, { it.name }))
         }
         matches.take(MAX_RESULTS)
     }

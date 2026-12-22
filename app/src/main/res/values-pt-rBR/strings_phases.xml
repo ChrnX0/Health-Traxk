@@ -385,6 +385,9 @@
     <string name="gaps_only_worn_sub">Sem avisos na pulseira quando ela está fora do corpo</string>
     <string name="vib_title">Vibração por tipo de aviso</string>
     <string name="vib_row_sub">Chamadas, notificações, alarmes e mais</string>
+    <string name="weather_failed">Não foi possível obter o clima. Verifique a internet e tente de novo.</string>
+    <string name="weather_updated_offline">Clima atualizado aqui. A pulseira está desconectada.</string>
+    <string name="weather_sent">Clima enviado.</string>
     <string name="vib_intro">Escolha como a pulseira vibra em cada tipo de aviso. A pulseira não tem ajuste por aplicativo.</string>
     <string name="vib_saving">Gravando na pulseira…</string>
     <string name="vib_full">A pulseira não tem espaço para outra vibração. Escolha uma que ela já tenha.</string>

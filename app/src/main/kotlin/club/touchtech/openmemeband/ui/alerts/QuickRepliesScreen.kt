@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.CallAlerts
 import club.touchtech.openmemeband.features.QuickReplies
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -47,7 +48,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 private const val MAX_EDIT_SLOTS = 16
@@ -56,7 +56,6 @@ private const val MAX_EDIT_SLOTS = 16
 @Composable
 fun QuickRepliesScreen() {
     val viewModel: FeaturesViewModel = viewModel()
-    val setup: SetupViewModel = viewModel()
     val replies by viewModel.quickReplies.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
@@ -82,12 +81,7 @@ fun QuickRepliesScreen() {
                     if (connected) {
                         BandStateRow(BandState.LOADING, stringResource(R.string.alerts_state_reading), stringResource(R.string.alerts_qr_reading_sub), null) {}
                     } else {
-                        BandStateRow(
-                            BandState.CONNECT_FIRST,
-                            stringResource(R.string.alerts_state_connect),
-                            stringResource(R.string.alerts_qr_connect_sub),
-                            stringResource(R.string.conn_connect),
-                        ) { setup.connect() }
+                        ConnectFirstStateRow(stringResource(R.string.alerts_qr_connect_sub))
                     }
                 }
             }

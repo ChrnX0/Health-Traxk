@@ -706,7 +706,7 @@
     <string name="settings_hc_kinds_sub">%1$d de %2$d tipos permitidos</string>
     <string name="settings_hc_open_sub">Gerenciar permissões ou ver os registros exportados</string>
     <string name="settings_hc_status_exporting">Exportando…</string>
-    <string name="settings_hc_status_off">Desativado · somente envio</string>
+    <string name="settings_hc_status_off">Desativado</string>
     <string name="settings_hc_status_on">Ativado · %1$s</string>
     <string name="settings_hc_status_on_partial">Ativado · %1$d/%2$d tipos · %3$s</string>
     <string name="settings_hc_status_setup">Desativado · toque para configurar</string>
@@ -742,7 +742,7 @@
     <string name="settings_perm_hc_privacy">Você escolhe os tipos permitidos</string>
     <string name="settings_perm_hc_title">Permitir Conexão Saúde</string>
     <string name="settings_perm_hc_why1">Use seus dados em outros apps</string>
-    <string name="settings_perm_hc_why2">Apenas escrita, nada é lido de volta</string>
+    <string name="settings_perm_hc_why2">Lê apenas peso e pressão arterial, se você permitir</string>
     <string name="settings_perm_location_body">Compartilha o GPS do celular com os treinos ao ar livre da pulseira, mesmo com a tela desligada.</string>
     <string name="settings_perm_location_eyebrow">Para o GPS dos treinos</string>
     <string name="settings_perm_location_privacy">Usada apenas durante um treino da pulseira</string>

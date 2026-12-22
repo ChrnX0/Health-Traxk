@@ -385,6 +385,9 @@
     <string name="gaps_only_worn_sub">No alerts on the band when it\'s off your body</string>
     <string name="vib_title">Vibration by type of alert</string>
     <string name="vib_row_sub">Calls, notifications, alarms and more</string>
+    <string name="weather_failed">Couldn’t get the weather. Check the internet and try again.</string>
+    <string name="weather_updated_offline">Weather updated here; not connected to the band.</string>
+    <string name="weather_sent">Weather sent.</string>
     <string name="vib_intro">Pick how the band vibrates for each type of alert. The band has no setting per app.</string>
     <string name="vib_saving">Saving to the band…</string>
     <string name="vib_full">The band has no room for another vibration. Pick one it already has.</string>

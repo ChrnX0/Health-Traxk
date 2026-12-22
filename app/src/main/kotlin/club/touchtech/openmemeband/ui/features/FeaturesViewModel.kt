@@ -107,11 +107,12 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun sendWeatherNow() {
         viewModelScope.launch {
             hub.weather.pushFresh(force = true)
-            _toast.value = when {
-                hub.weather.lastError.value != null -> "Couldn't get weather: ${hub.weather.lastError.value}"
-                !connection.isReady -> "Weather updated here; not connected to the band."
-                else -> "Weather sent."
+            val text = when {
+                hub.weather.lastError.value != null -> R.string.weather_failed
+                !connection.isReady -> R.string.weather_updated_offline
+                else -> R.string.weather_sent
             }
+            _toast.value = getApplication<Application>().getString(text)
         }
     }
 

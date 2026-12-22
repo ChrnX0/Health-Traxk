@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.alerts.TimeField
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.alerts.clockText
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -55,14 +56,12 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.settingsSection
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** Raise to wake, always-on display, band language, how it’s worn, and the off-wrist lock. */
 @Composable
 fun DisplayLockScreen() {
     val viewModel: FeaturesViewModel = viewModel()
-    val setup: SetupViewModel = viewModel()
     val values by viewModel.bandSettings.collectAsStateWithLifecycle()
     val unsupported by viewModel.unsupportedSettings.collectAsStateWithLifecycle()
     val noAnswer by viewModel.noAnswerSettings.collectAsStateWithLifecycle()
@@ -83,12 +82,7 @@ fun DisplayLockScreen() {
     @Composable
     fun StateRow(kind: SettingKind) {
         when {
-            !connected -> BandStateRow(
-                BandState.CONNECT_FIRST,
-                stringResource(R.string.alerts_state_connect),
-                stringResource(R.string.alerts_state_connect_sub),
-                stringResource(R.string.conn_connect),
-            ) { setup.connect() }
+            !connected -> ConnectFirstStateRow(stringResource(R.string.alerts_state_connect_sub))
             // Answered in an earlier session, quiet in this one: the band is probably busy.
             kind in noAnswer -> BandStateRow(
                 BandState.DIDNT_ANSWER,

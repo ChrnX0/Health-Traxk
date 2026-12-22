@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.features.WidgetsStatus
 import club.touchtech.openmemeband.protocol.features.Widget
 import club.touchtech.openmemeband.protocol.features.WidgetScreen
 import club.touchtech.openmemeband.ui.alerts.StateCard
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -38,7 +39,6 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** A widget the user tapped: the one at [index] of [screen]. */
@@ -48,7 +48,6 @@ private class Choosing(val screen: WidgetScreen, val index: Int)
 @Composable
 fun BandWidgetsScreen() {
     val viewModel: FeaturesViewModel = viewModel()
-    val setup: SetupViewModel = viewModel()
     val feed = viewModel.widgets
     val widgets by feed.widgets.collectAsStateWithLifecycle()
     val status by feed.status.collectAsStateWithLifecycle()
@@ -64,12 +63,7 @@ fun BandWidgetsScreen() {
             item {
                 StateCard {
                     when {
-                        !connected -> BandStateRow(
-                            BandState.CONNECT_FIRST,
-                            stringResource(R.string.alerts_state_connect),
-                            stringResource(R.string.alerts_state_connect_sub),
-                            stringResource(R.string.conn_connect),
-                        ) { setup.connect() }
+                        !connected -> ConnectFirstStateRow(stringResource(R.string.alerts_state_connect_sub))
                         status == WidgetsStatus.NOT_OFFERED -> BandStateRow(
                             BandState.NOT_OFFERED,
                             stringResource(R.string.alerts_state_not_offered),
