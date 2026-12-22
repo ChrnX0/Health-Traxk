@@ -159,7 +159,7 @@ internal fun NewTodayTab(
                     null
                 } else {
                     AlarmMove(
-                        note = if (movedTo == ring) null else sleepLeft(p, movedTo, now),
+                        note = if (movedTo == ring) null else sleepLeft(p, movedTo, now, short = true),
                         onSteps = { alarmSteps = it },
                         onDrop = { if (AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault()) != ring) askAlarm = true else alarmSteps = 0 },
                         onCancel = { alarmSteps = 0 },
@@ -242,16 +242,20 @@ internal fun NewTodayTab(
     }
 }
 
-/** "6 h 40 of sleep, 50 min less than your usual", going to bed at the usual time. */
+/**
+ * "6 h 40 in bed, 50 min less than you usually sleep", going to bed at the usual time. [short] keeps only the
+ * difference: beside the ribbon there is one line for it, and the question asked on release has the whole sentence.
+ */
 @Composable
-private fun sleepLeft(page: TodayPage, ring: Long, now: Long): String? {
+private fun sleepLeft(page: TodayPage, ring: Long, now: Long, short: Boolean = false): String? {
     val minutes = AlarmDrag.sleep(ring, page.facts.bedtimeMinute, now, ZoneId.systemDefault()) ?: return null
     val length = formatMinutes(minutes)
     val apart = page.facts.sleepNormal?.let { minutes - it.typical.roundToInt() } ?: return stringResource(R.string.day_alarm_sleep, length)
+    val gap = formatMinutes(abs(apart))
     return when {
-        abs(apart) < SAME_MINUTES -> stringResource(R.string.day_alarm_sleep_usual, length)
-        apart < 0 -> stringResource(R.string.day_alarm_sleep_less, length, formatMinutes(-apart))
-        else -> stringResource(R.string.day_alarm_sleep_more, length, formatMinutes(apart))
+        abs(apart) < SAME_MINUTES -> if (short) stringResource(R.string.day_alarm_short_usual) else stringResource(R.string.day_alarm_sleep_usual, length)
+        apart < 0 -> if (short) stringResource(R.string.day_alarm_short_less, gap) else stringResource(R.string.day_alarm_sleep_less, length, gap)
+        else -> if (short) stringResource(R.string.day_alarm_short_more, gap) else stringResource(R.string.day_alarm_sleep_more, length, gap)
     }
 }
 

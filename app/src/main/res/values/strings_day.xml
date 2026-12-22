@@ -78,4 +78,7 @@
     <string name="day_alarm_sleep_usual">%1$s in bed, about what you usually sleep</string>
     <string name="day_alarm_sleep_less">%1$s in bed, %2$s less than you usually sleep</string>
     <string name="day_alarm_sleep_more">%1$s in bed, %2$s more than you usually sleep</string>
+    <string name="day_alarm_short_usual">about your usual sleep</string>
+    <string name="day_alarm_short_less">%1$s less than usual</string>
+    <string name="day_alarm_short_more">%1$s more than usual</string>
 </resources>

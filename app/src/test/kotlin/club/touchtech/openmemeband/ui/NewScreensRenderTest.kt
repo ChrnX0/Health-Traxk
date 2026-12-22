@@ -110,7 +110,7 @@ class NewScreensRenderTest {
             LivingRibbon(
                 ribbon().until(now), emptyMap(),
                 listOf(DayAhead.Item(DayAhead.Kind.BEDTIME, at(date, 23, 20)), DayAhead.Item(DayAhead.Kind.ALARM, at(date.plusDays(1), 5, 40))),
-                now, "agora", alarm = AlarmMove("6 h 20 de cama, 40 min a menos do que costuma dormir", {}, {}, {}),
+                now, "agora", alarm = AlarmMove("40 min a menos que o normal", {}, {}, {}),
             ) {}
         }
         assertTrue(drawn.colours() > 50)
