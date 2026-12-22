@@ -104,6 +104,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
+    val story by produceState<WorkoutStoryPage?>(null, w, extras) { value = extras?.let { vm.story(w, it) } }
     val sameRoute by produceState(emptyList<HealthStore.Workout>(), w, extras?.route) {
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
@@ -133,6 +134,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         subtitle = if (tzContext.differsFromCurrent) "$baseSubtitle · ${tzContext.activeLabel(zoneMode)}" else baseSubtitle,
         onBack = { n.back() },
     ) {
+        story?.let { found -> item(key = "story") { WorkoutStoryCards(found, displayZone) } }
         item(key = "hero") { Hero(w, sport) }
         if (w.confirmed) {
             item(key = "confirmed") {

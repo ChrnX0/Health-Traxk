@@ -109,7 +109,7 @@ internal fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors, acro
     fun point(along: Float, side: Float) = if (across) Offset(along, breadth - side) else Offset(side, along)
     fun x(s: DayRibbon.Slot) = breadth / 2 + (s.depth ?: 0.0).toFloat() * 24.dp.toPx() * fit
     fun half(s: DayRibbon.Slot) = (2.5.dp.toPx() + s.movement.toFloat() * 30.dp.toPx() + if (s.depth != null) 2.dp.toPx() else 0f) * fit
-    fun middle(s: DayRibbon.Slot) = at(s.start + DayRibbon.SLOT_SECONDS / 2)
+    fun middle(s: DayRibbon.Slot) = at(s.start + day.step / 2)
     day.slots.forEachIndexed { i, a ->
         if (!a.read) return@forEachIndexed
         val y = middle(a)
@@ -117,7 +117,7 @@ internal fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors, acro
         if (b == null) {
             // A reading with nothing on either side has no ribbon to be part of.
             if (day.slots.getOrNull(i - 1)?.read != true) {
-                val step = at(a.start + DayRibbon.SLOT_SECONDS) - at(a.start)
+                val step = at(a.start + day.step) - at(a.start)
                 drawCircle(colors.of(a.pulse), maxOf(2.5.dp.toPx(), half(a).coerceAtMost(step)), point(y, x(a)))
             }
             return@forEachIndexed

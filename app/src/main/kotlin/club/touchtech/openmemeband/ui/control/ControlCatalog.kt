@@ -224,6 +224,7 @@ internal object ControlCatalog {
 
         // ---------------------------------------------------------------- Alerts and touch
         ControlItem(AUTOMATIONS, R.string.rules_title, ControlGroup.ALERTS, R.drawable.ic_bolt, R.string.control_words_automations, Opens.Screen(Route.Automations)),
+        ControlItem("wrist_questions", R.string.wrist_title, ControlGroup.ALERTS, R.drawable.ic_check_circle, R.string.control_words_wrist, Opens.Screen(Route.WristQuestions), value = { stringResource(R.string.wrist_row_sub) }),
         ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts)),
         ControlItem("alarms", R.string.band_alarms, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_alarms, Opens.Screen(Route.Alarms), listed = false),
         ControlItem(
@@ -376,6 +377,7 @@ internal object ControlCatalog {
             "send_goals", R.string.today_goals_send, ControlGroup.YOU, R.drawable.ic_send, R.string.control_words_send_goals, Opens.Goals, listed = false,
             key = PhoneSettings.SEND_GOALS, value = { onOff(it.s.sendGoalsToBand) },
         ),
+        ControlItem("life_modes", R.string.mode_title, ControlGroup.YOU, R.drawable.ic_event_note, R.string.control_words_mode, Opens.Screen(Route.LifeModes), value = { stringResource(R.string.mode_row_sub) }),
         ControlItem("goal_pauses", R.string.control_goal_pauses, ControlGroup.YOU, R.drawable.ic_pause, R.string.control_words_goal_pauses, Opens.Screen(Route.GoalPauses), listed = false),
 
         // ---------------------------------------------------------------- Connection and data

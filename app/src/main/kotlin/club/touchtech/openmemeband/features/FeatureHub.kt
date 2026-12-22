@@ -24,6 +24,9 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.SentinelMorning
+import club.touchtech.openmemeband.service.WorkoutNotification
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +47,7 @@ import kotlinx.coroutines.launch
  * and lets each push its state after login.
  */
 class FeatureHub(private val context: Context, private val manager: BandManager) {
-    private val scope = CoroutineScope(
+    internal val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> LogBook.w("Feature task failed", e) },
     )
     val store = FeatureSettings(context)
@@ -111,6 +114,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
+    internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
+
+    /** An unreadable file must not keep notifications from the band. */
+    private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
+
     private var holidayAsks = 0
 
     /** One at a time, in the order the band said it. */
@@ -127,7 +135,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
 
-    private fun ruleLets(title: String): Boolean = automations.lets(call = false, name = title)
+    private fun ruleLets(title: String): Boolean = !lifeModeSilences() && automations.lets(call = false, name = title)
 
     private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = automations.lets(call = true, name = name, nameKnown = nameKnown)
 
@@ -224,15 +232,20 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         calendar.start()
         contacts.start()
         automations.start()
+        scope.launch(Dispatchers.IO) { runCatching { WristClock.schedule(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
         scope.launch {
             connection.ready.collect {
                 automations.on(Signal.Linked)
                 automations.checkTrials()
             }
         }
+        WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.gps.state)
         scope.launch { health.gps.state.map { it.running }.distinctUntilChanged().collect { automations.on(Signal.Workout(it)) } }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        scope.launch(Dispatchers.IO) {
+            health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
+        }
         // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
         scope.launch { listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() } }
 

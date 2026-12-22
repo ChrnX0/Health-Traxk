@@ -92,6 +92,8 @@ fun ReadinessCard(r: ReadinessDay) {
                     if (text != null) InfoChip(text, container = if (low) c.sunContainer else c.surface, content = if (low) c.onSunContainer else c.text)
                 }
             }
+            ReadinessParts(score)
+            ReadinessFeedbackRow(r.date, score)
         }
     }
     if (showInfo) MetricInfoDialog(MetricInfo.READINESS) { showInfo = false }

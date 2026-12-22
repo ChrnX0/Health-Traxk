@@ -72,6 +72,8 @@ sealed interface Route : Serializable {
     data object Breathing : Route
     data class Tips(val suggested: String = "") : Route
     data object GoalPauses : Route
+    data object WristQuestions : Route
+    data object LifeModes : Route
 
     // Band
     data object Alarms : Route

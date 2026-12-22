@@ -22,14 +22,6 @@
     <string name="traxk_hc_type_weight">Peso</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
-    <string name="traxk_sleep_conf_title">Cobertura da noite</string>
-    <string name="traxk_sleep_conf_high">Alta cobertura · %1$d%% da noite com estágios</string>
-    <string name="traxk_sleep_conf_medium">Cobertura parcial · %1$d%% da noite com estágios</string>
-    <string name="traxk_sleep_conf_low">Baixa cobertura · %1$d%% da noite com estágios</string>
-    <string name="traxk_sleep_conf_none">Sem linha do tempo de estágios nesta noite.</string>
-    <string name="traxk_sleep_conf_gaps">Lacunas: %1$d · %2$d min sem estágios</string>
-    <string name="traxk_sleep_conf_vitals">Amostras noturnas: %1$d FC · %2$d SpO₂</string>
-    <string name="traxk_sleep_conf_origin_note">Os estágios são estimados pela Band e ficam separados das suas anotações e ajustes manuais.</string>
 
     <string name="traxk_diary_title">Diário matinal</string>
     <string name="traxk_diary_open">Registro rápido (10s)</string>
@@ -94,14 +86,6 @@
     <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa habitual (%2$d–%3$d ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
-    <string name="traxk_stage_hr_title">Frequência cardíaca por estágio</string>
-    <string name="traxk_stage_hr_row">%1$s · %2$d bpm (%3$d amostras)</string>
-    <string name="traxk_stage_hr_note">Mediana das amostras de FC com horário sobrepostas a cada estágio.</string>
-    <string name="traxk_stage_deep">Profundo</string>
-    <string name="traxk_stage_light">Leve</string>
-    <string name="traxk_stage_rem">REM</string>
-    <string name="traxk_stage_awake">Acordado</string>
-    <string name="traxk_stage_sleeping">Dormindo</string>
 
     <string name="traxk_reg_title">Dias úteis × fim de semana</string>
     <string name="traxk_reg_row">%1$s: %2$s → %3$s (%4$d noites)</string>
@@ -189,13 +173,6 @@
     <string name="traxk_interruptions_gaps">Lacunas sem amostras: %1$d (%2$d min)</string>
     <string name="traxk_interruptions_note">Os despertares são estimados pela Band e ficam separados das lacunas de dados.</string>
 
-    <string name="traxk_spo2_hist_title">Distribuição de SpO₂ na noite</string>
-    <string name="traxk_spo2_hist_summary">Mín. %1$d%% · Mediana %2$d%% · %3$d%% de cobertura (%4$d amostras)</string>
-    <string name="traxk_spo2_hist_lt90">&lt;90%</string>
-    <string name="traxk_spo2_hist_90_94">90–94%</string>
-    <string name="traxk_spo2_hist_95_97">95–97%</string>
-    <string name="traxk_spo2_hist_98_100">98–100%</string>
-    <string name="traxk_spo2_hist_bucket_count">%1$d (%2$d%%)</string>
 
     <string name="traxk_exp_title">Comparar noites por fator</string>
     <string name="traxk_exp_counts">Com: %1$d · Sem: %2$d · Evidência: %3$s</string>

@@ -1,12 +1,15 @@
 package club.touchtech.openmemeband.ui.today
 
-import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -15,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -23,22 +27,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.BreathPattern
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -49,13 +64,16 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.RowIconButton
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.clock
 import club.touchtech.openmemeband.ui.workouts.whenText
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 private enum class Stage { READY, RUNNING, RATING }
 
@@ -86,6 +104,11 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
     var stage by remember { mutableStateOf(Stage.READY) }
     var startedAt by remember { mutableLongStateOf(0L) }
     var elapsedMs by remember { mutableLongStateOf(0L) }
+    var dark by rememberSaveable { mutableStateOf(false) }
+    // Set while the screen is black and only the band leads.
+    var hidden by remember { mutableStateOf(false) }
+    val hub = context.features
+    val capabilities by context.bandManager.connection.capabilities.collectAsStateWithLifecycle()
     val beats = remember { mutableStateListOf<Pair<Int, Int>>() } // second of the session to bpm
     val total = pattern.sessionSeconds(minutes * 60)
     val still = LocalReduceMotion.current || remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
@@ -102,6 +125,14 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
     LaunchedEffect(stage) {
         if (stage == Stage.RUNNING) health.liveUpdates.collect { p -> p.heartRate?.takeIf { it > 0 }?.let { beats += (elapsedMs / 1000).toInt() to it } }
     }
+    // One message as each part of the breath starts; the band plays it and stores nothing.
+    LaunchedEffect(stage, hidden) {
+        if (stage != Stage.RUNNING || !hidden) return@LaunchedEffect
+        snapshotFlow { pattern.at(elapsedMs).phase to elapsedMs / (pattern.cycleS * 1000L) }.distinctUntilChanged().collect { (phase, _) ->
+            // Without the band nobody would be leading, so the screen comes back.
+            if (elapsedMs < total * 1000L) pattern.wrist(phase)?.let { if (!hub.vibrations.play(it)) hidden = false }
+        }
+    }
     DisposableEffect(stage) {
         view.keepScreenOn = stage == Stage.RUNNING
         onDispose { view.keepScreenOn = false }
@@ -110,14 +141,18 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
     val link by today.link.collectAsStateWithLifecycle()
     LiveWatch(health, link is LinkState.Connected)
 
+    val canLead = link is LinkState.Connected && capabilities?.vibrationPatterns == true
+
     fun reset() {
         stage = Stage.READY
+        hidden = false
         elapsedMs = 0
         before = null
         after = null
         beats.clear()
     }
 
+    if (stage == Stage.RUNNING && hidden) DarkCover { hidden = false }
     PushedScreen(stringResource(R.string.traxk_breath_title), onBack = { n.back() }) {
         when (stage) {
             Stage.READY -> {
@@ -126,7 +161,13 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                         ChoicePills(BreathPattern.entries.map { it to stringResource(it.label()) }, pattern) { pattern = it }
                         ChoicePills(listOf(1, 3, 5, 10).map { it to stringResource(R.string.traxk_plan_min, it) }, minutes) { minutes = it }
                         Tension(stringResource(R.string.traxk_breath_before), before) { before = it }
+                        if (canLead) {
+                            RowGroup {
+                                row { SwitchListRow(stringResource(R.string.dark_breath_title), stringResource(R.string.dark_breath_sub), dark) { dark = it } }
+                            }
+                        }
                         PillButton(stringResource(R.string.traxk_breath_start), {
+                            hidden = dark && canLead
                             beats.clear()
                             elapsedMs = 0
                             startedAt = System.currentTimeMillis() / 1000
@@ -194,6 +235,27 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                 }
             }
         }
+    }
+}
+
+/** A black screen at the lowest brightness; a tap or Back brings the breathing screen back, still counting. */
+@Composable
+private fun DarkCover(onReveal: () -> Unit) {
+    val label = stringResource(R.string.dark_breath_reveal)
+    Dialog(onReveal, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.let { w ->
+                w.attributes = w.attributes.apply { screenBrightness = 0.01f }
+                w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                WindowCompat.getInsetsController(w, w.decorView).hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().background(Color.Black)
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = label, role = Role.Button, onClick = onReveal)
+                .semantics { contentDescription = label },
+        )
     }
 }
 

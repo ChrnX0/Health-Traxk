@@ -60,6 +60,9 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
     /** Plays [preset] on the band once; nothing is stored. */
     fun test(preset: VibrationPreset): Boolean = connection.send(Vibration.play(preset.durationsMs), "test vibration")
 
+    /** Plays [durationsMs] (motor on, off, on…) once, for the breathing guide; nothing is stored. */
+    fun play(durationsMs: List<Int>): Boolean = connection.isReady && connection.send(Vibration.play(durationsMs), "breathing vibration", quiet = true)
+
     /** Uses [preset] for [eventType], storing it on the band first if it isn't there yet. */
     fun choose(eventType: Int, preset: VibrationPreset): Boolean = change(eventType) { now -> storedId(now, preset, eventType) }
 

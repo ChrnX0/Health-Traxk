@@ -38,7 +38,10 @@ internal object DiscoveryHistory {
                 .map { (ts, bpm) -> Reading(dayOf(ts + SUMMARY_SLACK_S), bpm.toDouble(), source(ts in importedDays)) }
                 .filter { it.day in first.toEpochDay()..last.toEpochDay() }
                 .distinctBy { it.day },
-            tags = SleepDiaryStore.all(context).filterKeys { it in first.toEpochDay()..last.toEpochDay() }.mapValues { it.value.factors },
+            tags = buildMap<Long, Set<String>> {
+                SleepDiaryStore.all(context).forEach { (day, entry) -> put(day, entry.factors) }
+                LifeModeStore.factors(context).forEach { (day, factors) -> put(day, get(day).orEmpty() + factors) }
+            }.filterKeys { it in first.toEpochDay()..last.toEpochDay() },
             versionsLastSeen = FirmwareAnswersStore.list(context).mapNotNull { f -> f.answers.maxOfOrNull { it.at }?.let { dayOf(it / 1000) } },
             zone = zone,
         )
