@@ -54,8 +54,6 @@
     <string name="day_alarm">despertador</string>
     <string name="day_read_until">Lido até %1$s. Sincronize a pulseira para ver o resto.</string>
     <string name="day_show_calendar">Mostrar minha agenda aqui</string>
-    <string name="day_numbers">Os números</string>
-    <string name="day_more">Mais do dia</string>
     <string name="day_less">Mostrar menos</string>
     <string name="day_previous">Dia anterior</string>
     <string name="day_next">Próximo dia</string>

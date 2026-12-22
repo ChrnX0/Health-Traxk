@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.ui.alerts.openSafely
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -70,10 +71,12 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
+import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.util.UUID
 
@@ -102,7 +105,9 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.rules_title), onBack = { navigator.back() }, subtitle = stringResource(R.string.rules_sub).takeIf { rules.isNotEmpty() }) {
         val v = view ?: return@PushedScreen
         if (v.rules.isEmpty()) {
-            item(key = "empty") { BodyNote(stringResource(R.string.rules_empty)) }
+            item(key = "empty") {
+                SettingsCard(stringResource(R.string.ux_rules_empty_title)) { BodyNote(stringResource(R.string.rules_empty)) }
+            }
         }
         items(v.rules, key = { it.id }) { rule ->
             RuleCard(
@@ -115,8 +120,20 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
                 onCalendar = automations::checkMeetings,
             )
         }
-        item(key = "add") {
-            PillButton(stringResource(R.string.rules_add), { adding = true }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add)
+        val add = { trigger: Trigger, action: Action -> automations.edit { it + AutomationRule(newId(), trigger, action) } }
+        // With no rule yet the ready ones are the screen: a tap is enough, no button and sheet in between.
+        if (v.rules.isEmpty()) {
+            item(key = "ready") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionTitle(stringResource(R.string.ux_rules_ready))
+                    Templates(add)
+                    Footnote(stringResource(R.string.ux_rules_ready_sub))
+                }
+            }
+        } else {
+            item(key = "add") {
+                PillButton(stringResource(R.string.rules_add), { adding = true }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add)
+            }
         }
         item(key = "notes") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,12 +251,30 @@ private fun AddSheet(onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.rules_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
         BodyNote(stringResource(R.string.rules_add_sub))
-        RowGroup {
-            ruleTemplates.forEach { (trigger, action) ->
-                row { ListRow(rulePieces(AutomationRule("", trigger, action)).joinToString("") { it.text }, onClick = { onPick(trigger, action) }) }
-            }
+        Templates(onPick)
+    }
+}
+
+@Composable
+private fun Templates(onPick: (Trigger, Action) -> Unit) = RowGroup {
+    ruleTemplates.forEach { (trigger, action) ->
+        row {
+            ListRow(
+                rulePieces(AutomationRule("", trigger, action)).joinToString("") { it.text },
+                onClick = { onPick(trigger, action) },
+                leading = { IconTile(trigger.icon()) },
+                trailing = { Icon(painterResource(R.drawable.ic_add), null, tint = Omb.colors.primary) },
+            )
         }
     }
+}
+
+private fun Trigger.icon(): Int = when (this) {
+    Trigger.FellAsleep -> R.drawable.ic_bedtime
+    Trigger.TookOff -> R.drawable.ic_watch
+    Trigger.WorkoutStarted -> R.drawable.ic_directions_run
+    is Trigger.BeforeMeeting -> R.drawable.ic_calendar_today
+    is Trigger.HeartHigh -> R.drawable.ic_favorite
 }
 
 /** The other words that fit where [slot] is. */

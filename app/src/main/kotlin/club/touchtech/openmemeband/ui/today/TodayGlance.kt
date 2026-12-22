@@ -169,9 +169,8 @@ private val NightMetric.shortTitle: Int
     }
 
 @Composable
-private fun NightMetric.tint(): Color = when (this) {
-    NightMetric.RESTING_HR -> Omb.colors.heart
-    NightMetric.HRV -> Omb.colors.move
+internal fun NightMetric.tint(): Color = when (this) {
+    NightMetric.RESTING_HR, NightMetric.HRV -> Omb.colors.heart
     NightMetric.SPO2 -> Omb.colors.water
     NightMetric.BREATHING, NightMetric.SLEEP_MINUTES -> Omb.colors.sleep
 }
