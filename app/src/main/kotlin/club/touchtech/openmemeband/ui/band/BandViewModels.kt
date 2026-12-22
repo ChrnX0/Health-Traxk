@@ -199,6 +199,12 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     fun save(alarm: BandAlarm) =
         sendAndConfirm(book, R.string.band_alarm_saved, R.string.band_save_no_answer) { hub.alarms.save(alarm) }
 
+    /** Gives [alarm] another time; the snackbar's Undo sends the old one again. */
+    fun move(alarm: BandAlarm, hour: Int, minute: Int) =
+        sendAndConfirm(book, undoable(R.string.day_alarm_moved) { save(alarm) }, R.string.band_save_no_answer) {
+            hub.alarms.save(alarm.copy(hour = hour, minute = minute))
+        }
+
     fun setEnabled(alarm: BandAlarm, enabled: Boolean) {
         if (!hub.alarms.setEnabled(alarm, enabled)) say(R.string.band_not_connected)
     }

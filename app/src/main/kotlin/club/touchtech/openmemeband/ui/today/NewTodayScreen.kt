@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +51,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.ui.band.AlarmsViewModel
+import club.touchtech.openmemeband.ui.band.CollectBandMessages
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -74,6 +80,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -87,7 +94,9 @@ internal fun NewTodayTab(
     vm: TodayViewModel = viewModel(),
     setup: SetupViewModel = viewModel(),
     model: NewTodayViewModel = viewModel(),
+    alarms: AlarmsViewModel = viewModel(),
 ) {
+    CollectBandMessages(alarms.messages)
     val navigator = nav
     val context = LocalContext.current
     val link by vm.link.collectAsStateWithLifecycle()
@@ -109,6 +118,10 @@ internal fun NewTodayTab(
     val dayLive = live.takeIf { isToday }
     val steps = extras?.inputs?.let { if (isToday) it.withLive(dayLive) else it }?.steps
     val now = rememberNow()
+
+    val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
+    var alarmSteps by remember(ring) { mutableIntStateOf(0) }
+    var askAlarm by remember(ring) { mutableStateOf(false) }
 
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -141,6 +154,19 @@ internal fun NewTodayTab(
                 val shown = if (isToday) p.ribbon.until(now) else p.ribbon
                 val pulse = dayLive?.heartRate?.takeIf { it > 0 }
                 val nowText = if (pulse != null) stringResource(R.string.day_now_pulse, pulse) else stringResource(R.string.day_now)
+                val movedTo = ring?.let { AlarmDrag.move(it, alarmSteps, now, ZoneId.systemDefault()) }
+                val move = if (ring == null || movedTo == null || !isToday || !connected || settings.todayList) {
+                    null
+                } else {
+                    AlarmMove(
+                        note = if (movedTo == ring) null else sleepLeft(p, movedTo, now),
+                        onSteps = { alarmSteps = it },
+                        onDrop = { if (AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault()) != ring) askAlarm = true else alarmSteps = 0 },
+                        onCancel = { alarmSteps = 0 },
+                    )
+                }
+                val ahead = p.ahead.filter { it.start > now }
+                    .map { if (it.kind == DayAhead.Kind.ALARM && movedTo != null) it.copy(start = movedTo) else it }.sortedBy { it.start }
                 val open = { item: DayItem -> openItem(item, day, navigator) { context.startActivity(it) } }
                 Column(
                     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer)
@@ -154,8 +180,9 @@ internal fun NewTodayTab(
                     if (settings.todayList) {
                         LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
                     } else {
-                        LivingRibbon(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
+                        LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, onOpen = open)
                     }
+                    if (move != null) Text(stringResource(R.string.day_alarm_hint), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                     if (isToday) {
                         shown.readUntil?.takeIf { now - it > STALE_SECONDS }?.let {
                             Text(stringResource(R.string.day_read_until, rememberClock().at(it)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -181,6 +208,30 @@ internal fun NewTodayTab(
         }
     }
     TodaySheets(sheet, health, vm, setup) { sheet = it }
+    val asked = page
+    val alarm = asked?.bandAlarm
+    if (askAlarm && alarm != null && ring != null) {
+        val to = AlarmDrag.move(ring, alarmSteps, now, ZoneId.systemDefault())
+        val clock = rememberClock()
+        val question = listOfNotNull(
+            stringResource(R.string.day_alarm_ask, clock.at(ring), clock.at(to)),
+            sleepLeft(asked, to, now)?.let { "$it." },
+            if (alarm.repeat == AlarmRepeat.ONCE) null else stringResource(R.string.day_alarm_ask_repeats),
+            stringResource(R.string.day_alarm_ask_testing),
+        ).joinToString(" ")
+        ConfirmDialog(
+            question, stringResource(R.string.band_save_to_band),
+            onConfirm = {
+                minuteOf(to).let { alarms.move(alarm, it / 60, it % 60) }
+                askAlarm = false
+                alarmSteps = 0
+            },
+            onDismiss = {
+                askAlarm = false
+                alarmSteps = 0
+            },
+        )
+    }
     if (picking) PickDateDialog(day, onPick = health::showDay, onDismiss = { picking = false }, latest = today)
     if (legend) {
         OmbSheet(onDismiss = { legend = false }) {
@@ -190,6 +241,21 @@ internal fun NewTodayTab(
         }
     }
 }
+
+/** "6 h 40 of sleep, 50 min less than your usual", going to bed at the usual time. */
+@Composable
+private fun sleepLeft(page: TodayPage, ring: Long, now: Long): String? {
+    val minutes = AlarmDrag.sleep(ring, page.facts.bedtimeMinute, now, ZoneId.systemDefault()) ?: return null
+    val length = formatMinutes(minutes)
+    val apart = page.facts.sleepNormal?.let { minutes - it.typical.roundToInt() } ?: return stringResource(R.string.day_alarm_sleep, length)
+    return when {
+        abs(apart) < SAME_MINUTES -> stringResource(R.string.day_alarm_sleep_usual, length)
+        apart < 0 -> stringResource(R.string.day_alarm_sleep_less, length, formatMinutes(-apart))
+        else -> stringResource(R.string.day_alarm_sleep_more, length, formatMinutes(apart))
+    }
+}
+
+private const val SAME_MINUTES = 10
 
 /** With a sync older than this, the numbers say until when they go. */
 private const val STALE_SECONDS = 45 * 60L

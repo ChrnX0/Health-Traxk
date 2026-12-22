@@ -69,6 +69,8 @@ sealed interface Route : Serializable {
     data class StrengthSession(val start: Long) : Route
     data object Symptoms : Route
     data object Discoveries : Route
+    data object RibbonField : Route
+    data object Explorer : Route
     data object Breathing : Route
     data class Tips(val suggested: String = "") : Route
     data object GoalPauses : Route
