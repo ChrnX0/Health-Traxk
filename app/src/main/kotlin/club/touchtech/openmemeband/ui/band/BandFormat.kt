@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import android.icu.text.TimeZoneNames
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -11,6 +12,7 @@ import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
+import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -89,8 +91,16 @@ internal fun zoneDifference(zone: ZoneId, home: ZoneId, at: Instant = Instant.no
     return "$h:%02d".format(m) to (diff > 0)
 }
 
-/** The city part of a zone id: "Asia/Kolkata" → "Kolkata". */
-internal fun zoneCity(zone: ZoneId): String = zone.id.substringAfterLast('/').replace('_', ' ')
+/** The city a zone is named after, as the phone's language writes it: "America/Sao_Paulo" → "São Paulo". */
+internal fun zoneCity(zone: ZoneId, locale: Locale): String =
+    TimeZoneNames.getInstance(locale).getExemplarLocationName(zone.id)
+        ?: zone.id.substringAfterLast('/').replace('_', ' ')
+
+private val ACCENTS = Regex("\\p{Mn}+")
+
+/** [text] without accents or capitals, so "sao paulo" finds "São Paulo". */
+internal fun searchKey(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(Locale.ROOT)
 
 /** The days an alarm rings on, as a mask; OTHER and ONCE have none we know of. */
 internal fun BandAlarm.dayMask(): Int = when (repeat) {
