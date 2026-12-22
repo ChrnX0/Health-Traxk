@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +54,7 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.protocol.activity.RibbonLabels
 import club.touchtech.openmemeband.protocol.activity.RibbonScale
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
@@ -116,8 +119,11 @@ internal fun LivingRibbon(
     val clock = rememberClock()
     val scale = ribbonScale(day, now, ahead)
     val density = LocalDensity.current
-    val row = maxOf(44f, with(density) { 40.sp.toDp() }.value)
-    val hourWidth = with(density) { 44.sp.toDp() }
+    // Two measured lines: what sp grows by differs from one text size to the next.
+    val measurer = rememberTextMeasurer()
+    val lines = remember(density, measurer) { listOf(Omb.text.chip, Omb.text.meta).sumOf { measurer.measure("Ág", it).size.height } }
+    val row = maxOf(44f, with(density) { lines.toDp() }.value + 4f)
+    val hourWidth = labelWidth(remember(clock) { listOf(clock.ofDay(day.date, 0), clock.ofDay(day.date, 12 * 60), clock.ofDay(day.date, 21 * 60)) }, Omb.text.meta) + 8.dp
     val ribbonWidth = 84.dp
     val labels = labelsOf(day, sports, ahead, now, nowText, nowNote, clock)
     val kept = RibbonLabels.keep(labels.map { it.rank }, (scale.length / row).toInt().coerceAtLeast(1)).map { labels[it] }

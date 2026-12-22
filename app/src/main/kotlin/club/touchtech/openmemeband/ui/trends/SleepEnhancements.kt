@@ -14,10 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,7 +35,6 @@ import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
-import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -376,54 +375,6 @@ private fun AdjustTimeRow(label: String, value: String, onMinus: () -> Unit, onP
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("-5m", onMinus, style = PillStyle.TONAL)
             PillButton("+5m", onPlus, style = PillStyle.TONAL)
-        }
-    }
-}
-
-/** Idea 024: Weekday vs weekend bedtime, wake time, and midpoint shift. */
-@Composable
-internal fun SleepRegularityCard(regularity: SleepRegularity) {
-    val c = Omb.colors
-    val locale = uiLocale()
-    val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
-    fun fmt(minute: Int) = clockFmt.format(LocalTime.ofSecondOfDay(minute * 60L))
-
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.traxk_reg_title), style = Omb.text.cardTitle, color = c.text)
-        if (regularity.weekdayBedtimeMinute != null && regularity.weekdayWakeMinute != null) {
-            Text(
-                stringResource(
-                    R.string.traxk_reg_row,
-                    stringResource(R.string.traxk_reg_weekdays),
-                    fmt(regularity.weekdayBedtimeMinute!!),
-                    fmt(regularity.weekdayWakeMinute!!),
-                    regularity.weekdayCount,
-                ),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        if (regularity.weekendBedtimeMinute != null && regularity.weekendWakeMinute != null) {
-            Text(
-                stringResource(
-                    R.string.traxk_reg_row,
-                    stringResource(R.string.traxk_reg_weekends),
-                    fmt(regularity.weekendBedtimeMinute!!),
-                    fmt(regularity.weekendWakeMinute!!),
-                    regularity.weekendCount,
-                ),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        val shift = regularity.midpointShiftMinutes
-        if (shift != null) {
-            Text(stringResource(R.string.traxk_reg_shift, hm(shift)), style = Omb.text.rowSub, color = c.textSecondary)
-        } else {
-            Text(stringResource(R.string.traxk_reg_need_more), style = Omb.text.rowSub, color = c.textSecondary)
         }
     }
 }

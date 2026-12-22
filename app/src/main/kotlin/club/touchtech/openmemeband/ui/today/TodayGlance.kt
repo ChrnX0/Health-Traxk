@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.QualityMark
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -205,7 +206,8 @@ private fun VitalTile(v: Vital, modifier: Modifier, onClick: (() -> Unit)?) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(v.metric.icon), null, Modifier.size(16.dp), tint = v.metric.tint())
-            Text(stringResource(v.metric.shortTitle), style = Omb.text.rowSub, color = c.textSecondary)
+            Text(stringResource(v.metric.shortTitle), Modifier.weight(1f), style = Omb.text.rowSub, color = c.textSecondary)
+            v.quality?.let { QualityMark(it, label = false) }
         }
         Text(v.metric.text(v.value), style = Omb.text.figureM, color = c.text)
         if (range != null) {

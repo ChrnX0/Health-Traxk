@@ -4,6 +4,15 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.protocol.activity.DayEffort
+import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.health.EffortCalc
+import club.touchtech.openmemeband.health.EffortDay
+import club.touchtech.openmemeband.health.ReadinessCalc
+import club.touchtech.openmemeband.health.SportZonesStore
+import club.touchtech.openmemeband.health.nightQuality
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.TrainingPlanStore
@@ -27,12 +36,18 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One of last night's numbers with what is usual for this person, null until there are enough nights. */
-internal data class Vital(val metric: NightMetric, val value: Double, val range: PersonalRange?) {
+internal data class Vital(
+    val metric: NightMetric, val value: Double, val range: PersonalRange?,
+    /** How well the night was measured for it; null when the band only sends the result. */
+    val quality: MetricQuality? = null,
+) {
     val position: PersonalRange.Position? get() = range?.position(value)
 }
 
@@ -64,10 +79,16 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val version = MutableStateFlow(0L)
     private val pages = DayCache(version, ::load)
+    private val effortVersion = MutableStateFlow(0L)
+    private val efforts = DayCache(effortVersion, ::loadEffort)
 
     init {
         viewModelScope.launch {
             merge(store.changes.drop(1), hub.alarms.book.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
+        }
+        viewModelScope.launch {
+            merge(store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1))
+                .collect { effortVersion.update { it + 1 } }
         }
     }
 
@@ -77,6 +98,31 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
     fun page(date: LocalDate): Flow<TodayPage> = pages.flow(date)
 
     fun cached(date: LocalDate): TodayPage? = pages.cached(date)
+
+    /** Read apart from [page]: it goes through a month of heart rates, and the page shouldn't wait for that. */
+    fun effort(date: LocalDate): Flow<EffortDay> = efforts.flow(date)
+
+    fun cachedEffort(date: LocalDate): EffortDay? = efforts.cached(date)
+
+    /** What today's effort is held against; it only changes with the store, while today is read again every minute. */
+    private class EffortPast(val date: LocalDate, val version: Long, val limits: List<Int>?, val days: List<DayEffort?>, val level: Readiness.Level?)
+
+    @Volatile private var effortPast: EffortPast? = null
+
+    private fun loadEffort(date: LocalDate): EffortDay {
+        val now = System.currentTimeMillis() / 1000
+        val version = effortVersion.value
+        val past = effortPast?.takeIf { it.date == date && it.version == version } ?: run {
+            val limits = EffortCalc.limits(getApplication(), hub.state.value.profile?.maxHeartRate, SportZones.ALL_SPORTS, now)
+            EffortPast(
+                date, version, limits, limits?.let { EffortCalc.before(store, date, zone, it) }.orEmpty(),
+                ReadinessCalc.days(store, listOf(date), zone).firstOrNull()?.score?.level,
+            ).also { effortPast = it }
+        }
+        // Without a birthday or zones of their own there is nothing to count by, and the card says so.
+        val limits = past.limits ?: return EffortDay(date, null, emptyList(), null, 0)
+        return EffortCalc.day(store, date, zone, limits, past.days, past.level, now)
+    }
 
     private class History(val anchor: LocalDate, val version: Long, val of: RibbonSource.History)
 
@@ -103,7 +149,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val nightHistory = DiscoveryHistory.read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
         val vitals = NightMetric.entries.mapNotNull { metric ->
             val readings = nightHistory.readings[metric].orEmpty()
-            readings.lastOrNull { it.day == day }?.let { Vital(metric, it.value, PersonalRange.before(metric, readings, day, it.source)) }
+            readings.lastOrNull { it.day == day }?.let { Vital(metric, it.value, PersonalRange.before(metric, readings, day, it.source), store.nightQuality(metric, date, zone)) }
         }
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
         val lengths = nightHistory.readings[NightMetric.SLEEP_MINUTES].orEmpty()

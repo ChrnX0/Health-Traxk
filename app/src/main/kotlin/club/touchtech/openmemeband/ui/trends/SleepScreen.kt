@@ -1,5 +1,10 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.protocol.activity.SocialJetLag
+import club.touchtech.openmemeband.protocol.activity.SleptDay
+import club.touchtech.openmemeband.protocol.activity.SleepDebt
+import club.touchtech.openmemeband.protocol.activity.SleepNeed
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -312,7 +317,23 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         confidence = confidence,
                     )
                 }
-                val regularity = remember(allDays, page) {
+                val workWeek by WorkWeekStore.changes.collectAsStateWithLifecycle()
+                val freeDays = remember(context, workWeek) { WorkWeekStore.free(context) }
+                val sleptDays = remember(allDays, page, freeDays) {
+                    allDays.take(page + 1).takeLast(SleepNeed.LOOK_BACK_DAYS).filter { !it.main.nap }.map {
+                        SleptDay(it.date.toEpochDay(), it.main.asleepMin + it.extras.sumOf { nap -> nap.asleepMin }, it.date.dayOfWeek in freeDays)
+                    }
+                }
+                val need = remember(sleptDays) { SleepNeed.of(sleptDays, day.date.toEpochDay()) }
+                val debt = remember(sleptDays) { need?.let { SleepDebt.of(sleptDays, it, day.date.toEpochDay()) } }
+                val jetLag = remember(allDays, page, freeDays) {
+                    val start = day.date.minusDays(SocialJetLag.LOOK_BACK_DAYS.toLong())
+                    SocialJetLag.of(
+                        allDays.take(page + 1).filter { it.date > start && !it.main.nap }
+                            .map { SocialJetLag.Night(it.main.start, it.main.end, it.main.tz, it.date.dayOfWeek in freeDays) },
+                    )
+                }
+                val regularity = remember(allDays, page, freeDays) {
                     val start = day.date.minusDays(28)
                     val nights = allDays.take(page + 1)
                         .filter { it.date >= start && !it.main.nap }
@@ -321,7 +342,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                 startEpochSeconds = it.main.start,
                                 endEpochSeconds = it.main.end,
                                 tzOffsetSeconds = it.main.tz,
-                                isWeekendWake = it.date.dayOfWeek == DayOfWeek.SATURDAY || it.date.dayOfWeek == DayOfWeek.SUNDAY,
+                                isWeekendWake = it.date.dayOfWeek in freeDays,
                             )
                         }
                     SleepRegularity.compute(nights)
@@ -440,9 +461,14 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             NapCards(extras, timelineZoneMode) { markSession = it }
                         }
                     }
+                    if (!mainNight.session.nap) {
+                        item(key = "need") { SleepNeedCard(need, debt, sleptDays.size) }
+                        if (regularity.weekdayCount > 0 || regularity.weekendCount > 0) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
+                    }
                     val s = mainNight.session
                     val vitals = story?.vitals.orEmpty()
                     if (vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "numbers") { VitalGrid(vitals) }
+                    story?.low?.let { low -> item(key = "low") { NightLowCard(low, displayZone) } }
                     if (s.avgHr != null || s.avgSpo2 != null) item(key = "vitals") { Vitals(s) }
                     // The grid already has it beside its usual range.
                     if (vitals.none { it.metric == NightMetric.HRV }) mainNight.hrv?.let { hrv -> item(key = "hrv") { HrvStat(hrv) { showHrvInfo = true } } }
@@ -470,7 +496,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         ) {
                             if (morningObservations.isNotEmpty()) MorningSummaryCard(morningObservations)
                             SleepPatternCard(mainNight.session, baseline, timing, weekPattern)
-                            if (regularity.weekdayCount > 0 || regularity.weekendCount > 0) SleepRegularityCard(regularity)
                             if (hasAtypicalInWindow || (periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3)) {
                                 SleepPeriodComparisonCard(
                                     comparison = periodComparison,

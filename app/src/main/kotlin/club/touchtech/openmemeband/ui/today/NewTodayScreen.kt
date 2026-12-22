@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import android.Manifest
@@ -121,6 +122,8 @@ internal fun NewTodayTab(
 
     val pageFlow = remember(model, day) { model.page(day) }
     val page by pageFlow.collectAsStateWithLifecycle(remember(model, day) { model.cached(day) })
+    val effortFlow = remember(model, day) { model.effort(day) }
+    val effort by effortFlow.collectAsStateWithLifecycle(remember(model, day) { model.cachedEffort(day) })
     val extras = dayExtrasOf(vm, day)
     val dayLive = live.takeIf { isToday }
     val steps = extras?.inputs?.let { if (isToday) it.withLive(dayLive) else it }?.steps
@@ -215,6 +218,9 @@ internal fun NewTodayTab(
                         }
                     }
                 }
+            }
+            effort?.let { e ->
+                item(key = "effort") { EffortCard(e, isToday) { navigator.push(Route.SettingsSub(SettingsPage.PROFILE)) } }
             }
             if (p.vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "vitals") {
                 VitalGrid(p.vitals) { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) }

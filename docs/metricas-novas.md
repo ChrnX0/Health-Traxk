@@ -10,7 +10,17 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 | Necessidade de sono | `SleepNeed.of` | mediana de 90 dias, nunca abaixo de 7 h nem acima de 9 h 30 | 14 dias | piso: [Watson et al. 2015](https://doi.org/10.5665/sleep.4716); teto é escolha do app |
 | Débito de sono | `SleepDebt.of` | soma de 14 dias de necessidade menos sono; noite longa paga noite curta | 10 dos 14 dias | [Van Dongen et al. 2003](https://doi.org/10.1093/sleep/26.2.117) |
 | Jet lag social | `SocialJetLag.of` | diferença entre dias livres e de trabalho, corrigida pelo sono recuperado | 5 noites de trabalho e 4 livres em 28 dias | [Jankowski 2017](https://doi.org/10.1080/07420528.2017.1299162) |
+| Menor frequência da noite | `HealthStore.nightLow` | `NightHeart` sobre as leituras de todo o dia; o normal é o `PersonalRange` dos 60 dias anteriores | leituras em 3 horas diferentes; normal com 14 noites | escolha do app; nenhum limite de saúde é afirmado |
 | Treino ao vivo | `LiveSession` | ritmo, cadência, parciais, zonas e esforço a partir de FC, passos e distância | 15 s de leitura para ritmo | aritmética sobre os campos confirmados de 8/50 |
+
+## Onde aparece
+
+- **Hoje:** cartão do esforço (`EffortCard`, dados em `EffortCalc`) e a marca nos números da noite.
+- **Sono:** sono em atraso, jet lag social (dias livres em `WorkWeekStore`, fim de semana até o usuário mudar) e menor frequência da noite.
+- **Treinos:** o cartão ao vivo ganha ritmo, passos por minuto, média, máxima, esforço, zonas e parciais.
+- **Detalhe de FC, oxigênio e estresse:** a marca na cobertura das leituras. Hoje conta só até agora.
+
+A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira e a respiração não diz quantas leituras deveria ter: ficam sem marca.
 
 ## O que não dizer
 
