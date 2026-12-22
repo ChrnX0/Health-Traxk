@@ -1,11 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import java.io.File
 import java.util.UUID
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -28,32 +25,22 @@ internal object RoutePrivacyStore {
         val zones: List<SavedZone> = emptyList(),
     )
 
-    private const val FILE_NAME = "route_privacy.json"
-    private val _changes = MutableStateFlow(0L)
-    val changes: StateFlow<Long> = _changes.asStateFlow()
+    private val file = JsonFile("route_privacy.json")
+    val changes: StateFlow<Long> = file.changes
 
-    private fun file(context: Context): File = File(context.filesDir, FILE_NAME)
-
-    @Synchronized
     fun load(context: Context): Config {
-        val target = file(context)
-        if (!target.isFile) return Config()
-        return runCatching {
-            val root = JSONObject(target.readText())
-            val trim = root.optDouble("defaultTrimMeters", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
-            val arr = root.optJSONArray("zones") ?: JSONArray()
-            val zones = (0 until arr.length()).mapNotNull { i ->
-                val obj = arr.optJSONObject(i) ?: return@mapNotNull null
-                val id = obj.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
-                val label = obj.optString("label").takeIf(String::isNotBlank) ?: return@mapNotNull null
-                val lat = obj.optDouble("lat", Double.NaN)
-                val lon = obj.optDouble("lon", Double.NaN)
-                val radius = obj.optDouble("radiusMeters", 0.0)
-                if (!lat.isFinite() || !lon.isFinite() || !radius.isFinite() || radius <= 0.0) return@mapNotNull null
-                SavedZone(id, label.take(48), lat, lon, radius)
-            }
-            Config(trim, zones)
-        }.getOrDefault(Config())
+        val root = file.read(context)
+        val trim = root.optDouble("defaultTrimMeters", 0.0).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        val zones = root.objects("zones") { obj ->
+            val id = obj.optString("id").takeIf(String::isNotBlank) ?: return@objects null
+            val label = obj.optString("label").takeIf(String::isNotBlank) ?: return@objects null
+            val lat = obj.optDouble("lat", Double.NaN)
+            val lon = obj.optDouble("lon", Double.NaN)
+            val radius = obj.optDouble("radiusMeters", 0.0)
+            if (!lat.isFinite() || !lon.isFinite() || !radius.isFinite() || radius <= 0.0) return@objects null
+            SavedZone(id, label.take(48), lat, lon, radius)
+        }
+        return Config(trim, zones)
     }
 
     @Synchronized
@@ -97,13 +84,8 @@ internal object RoutePrivacyStore {
                     .put("radiusMeters", z.radiusMeters),
             )
         }
-        val root = JSONObject()
-            .put("defaultTrimMeters", config.defaultTrimMeters)
-            .put("zones", arr)
-        val target = file(context)
-        val tmp = File(target.parentFile, "$FILE_NAME.tmp")
-        tmp.writeText(root.toString(2))
-        tmp.renameTo(target)
-        _changes.value = System.currentTimeMillis()
+        file.edit(context) { root ->
+            root.put("defaultTrimMeters", config.defaultTrimMeters).put("zones", arr)
+        }
     }
 }

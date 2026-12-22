@@ -101,6 +101,37 @@ class UserFilesTest {
     }
 
     @Test
+    fun `a damaged diary, correction or privacy file is never lost to the next save`() {
+        val damaged = "{\"20000\": {\"quality\": 4, \"no"
+        listOf("sleep_diary.json", "sleep_adjustments.json", "route_privacy.json").forEach { File(context.filesDir, it).writeText(damaged) }
+        SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(3, 3))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 2_000, 9_000))
+        RoutePrivacyStore.setDefaultTrimMeters(context, 200.0)
+        assertEquals(setOf(20_001L), SleepDiaryStore.all(context).keys)
+        assertEquals(1, SleepAdjustmentsStore.count(context))
+        assertEquals(200.0, RoutePrivacyStore.load(context).defaultTrimMeters, 0.0)
+        listOf("sleep_diary.json", "sleep_adjustments.json", "route_privacy.json").forEach {
+            assertEquals(it, damaged, File(context.filesDir, "$it.damaged").readText())
+        }
+    }
+
+    @Test
+    fun `diary, corrections and privacy zones written by earlier versions still read`() {
+        File(context.filesDir, "sleep_diary.json").writeText("""{"20000":{"quality":4,"energy":2,"factors":["stress"],"note":"late","updatedAt":7}}""")
+        File(context.filesDir, "sleep_adjustments.json").writeText("""{"1000":{"start":2000,"end":9000,"updatedAt":7}}""")
+        File(context.filesDir, "route_privacy.json").writeText("""{"defaultTrimMeters":150,"zones":[{"id":"z","label":"Home","lat":1.5,"lon":2.5,"radiusMeters":300}]}""")
+        assertEquals(mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7)), SleepDiaryStore.all(context))
+        assertEquals(SleepAdjustmentsStore.Adjustment(2_000, 9_000, 7), SleepAdjustmentsStore.get(context, 1_000))
+        assertEquals(RoutePrivacyStore.Config(150.0, listOf(RoutePrivacyStore.SavedZone("z", "Home", 1.5, 2.5, 300.0))), RoutePrivacyStore.load(context))
+        SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(5, 5))
+        SleepAdjustmentsStore.save(context, 1_500, 2_500, 9_500)
+        assertEquals(setOf(20_000L, 20_001L), SleepDiaryStore.all(context).keys)
+        assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
+        SleepAdjustmentsStore.remove(context, 1_000)
+        assertEquals(1, SleepAdjustmentsStore.count(context))
+    }
+
+    @Test
     fun `alert choices come back and HRV can't be left out of the recovery score`() {
         assertEquals(PersonalAlertNotifier.Choices(), PersonalAlertNotifier.choices(context))
         val choices = PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.HRV_DOWN), 5, 1380, 420)
