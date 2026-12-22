@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.protocol.features.Tasks
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -397,10 +398,12 @@ private fun TaskEditorSheet(
             RowGroup { row { SwitchListRow(stringResource(R.string.band_task_remind), stringResource(R.string.band_task_remind_sub), checked = remind) { remind = it } } }
         }
         if (remind) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PickerField(stringResource(R.string.band_starts), shortDate(date), R.drawable.ic_calendar_today, { pickingDate = true }, Modifier.weight(1f))
-                PickerField(stringResource(R.string.band_at), clockText(time.hour, time.minute, is24, loc).toString(), R.drawable.ic_schedule, { pickingTime = true }, Modifier.weight(1f))
-            }
+            AdaptiveCards(
+                { PickerField(stringResource(R.string.band_starts), shortDate(date), R.drawable.ic_calendar_today, { pickingDate = true }, it) },
+                {
+                    PickerField(stringResource(R.string.band_at), clockText(time.hour, time.minute, is24, loc).toString(), R.drawable.ic_schedule, { pickingTime = true }, it)
+                },
+            )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle(stringResource(R.string.band_repeat), Modifier.padding(top = 0.dp))
                 WideSegmented(

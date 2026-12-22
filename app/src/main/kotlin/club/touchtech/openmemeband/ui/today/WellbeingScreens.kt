@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DailyMeasures
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -197,10 +198,12 @@ private fun SymptomSheet(
         ScalePills(
             stringResource(R.string.traxk_symptom_intensity), stringResource(R.string.traxk_symptom_slight), stringResource(R.string.traxk_symptom_strong), s.intensity,
         ) { s = s.copy(intensity = it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickerField(stringResource(R.string.traxk_plan_date), dayName(s.start), R.drawable.ic_calendar_today, { pickDate = true }, Modifier.weight(1f))
-            PickerField(stringResource(R.string.traxk_plan_time), timeOfDay(s.start), R.drawable.ic_schedule, { pickTime = true }, Modifier.weight(1f))
-        }
+        AdaptiveCards(
+            { PickerField(stringResource(R.string.traxk_plan_date), dayName(s.start), R.drawable.ic_calendar_today, { pickDate = true }, it) },
+            {
+                PickerField(stringResource(R.string.traxk_plan_time), timeOfDay(s.start), R.drawable.ic_schedule, { pickTime = true }, it)
+            },
+        )
         RowGroup {
             row {
                 ListRow(stringResource(R.string.traxk_plan_target_time), trailing = {
