@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.layout.IntrinsicSize
 import club.touchtech.openmemeband.ui.today.HeroStats
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -386,15 +388,13 @@ private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
     Card {
         val note = fastest?.let { stringResource(R.string.workouts_fastest_km, splits.indexOf(it) + 1, speed(it)) }
         CardHead(stringResource(R.string.workouts_splits), note)
+        val names = splits.mapIndexed { i, split -> if (split.full) "${i + 1}" else oneDecimal(split.km) }
+        val nameStyle = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight)
+        val nameWidth = labelWidth(names, nameStyle).coerceAtLeast(28.dp)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             splits.forEachIndexed { i, split ->
-                Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        if (split.full) "${i + 1}" else oneDecimal(split.km),
-                        style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight),
-                        color = c.textSecondary,
-                        modifier = Modifier.width(28.dp),
-                    )
+                Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(names[i], style = nameStyle, color = c.textSecondary, modifier = Modifier.width(nameWidth))
                     val color = when {
                         split === fastest -> c.primary
                         split.full -> c.primaryContainer
@@ -417,7 +417,7 @@ private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
                     split.ascentM?.takeIf { it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
                 )
                 if (readings.isNotEmpty()) {
-                    Text(readings.joinToString(" · "), Modifier.padding(start = 40.dp), style = Omb.text.meta, color = c.textSecondary)
+                    Text(readings.joinToString(" · "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
         }
@@ -458,10 +458,15 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
 
         @Composable
         fun line(label: String, mine: String, theirs: String, style: TextStyle, color: Color) {
-            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(label, Modifier.weight(1f), style = Omb.text.meta, color = c.textSecondary)
-                Text(mine, Modifier.weight(1f), style = style, color = color, textAlign = TextAlign.End)
-                Text(theirs, Modifier.weight(1f), style = style, color = color, textAlign = TextAlign.End)
+            // With large text a third of the card is narrower than one long word: the name goes on its own line.
+            val above = largeText
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                if (above && label.isNotEmpty()) Text(label, style = Omb.text.meta, color = c.textSecondary)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!above) Text(label, Modifier.weight(1f), style = Omb.text.meta, color = c.textSecondary)
+                    Text(mine, Modifier.weight(1f), style = style, color = color, textAlign = if (above) TextAlign.Start else TextAlign.End)
+                    Text(theirs, Modifier.weight(1f), style = style, color = color, textAlign = if (above) TextAlign.Start else TextAlign.End)
+                }
             }
         }
         line("", dayName(w.start), dayName(picked.start), Omb.text.meta, c.textSecondary)
