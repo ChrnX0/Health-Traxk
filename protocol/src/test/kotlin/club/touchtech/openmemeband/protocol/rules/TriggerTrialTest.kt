@@ -106,4 +106,11 @@ class TriggerTrialTest {
         assertFalse(TriggerTrial.takenOff(log, (0..2).map(::charge), beats).trusted)
         assertEquals(0, TriggerTrial.takenOff(log, (0..2).map(::charge), listOf(3 * day + 10, 4 * day)).falseAlarms, "one at the edge is the band settling")
     }
+
+    @Test
+    fun `only the moment the charger comes counts, in seconds`() {
+        fun sample(at: Long, charging: Boolean) = club.touchtech.openmemeband.protocol.data.BatteryDrain.Sample(at, 50, charging)
+        val log = listOf(sample(1_000, true), sample(2_000, true), sample(3_000, false), sample(4_500, true), sample(5_000, true))
+        assertEquals(listOf(4L), TriggerTrial.chargerStarts(log), "charging since before the log began says nothing about when")
+    }
 }

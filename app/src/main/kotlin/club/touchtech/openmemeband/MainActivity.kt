@@ -47,7 +47,10 @@ class MainActivity : ComponentActivity() {
         // Optional lock of sensitive data (085): a cold start with it on opens locked.
         SensitiveLock.onCreate(this)
         // "Add to band QR codes" from another app's share sheet; only once, not again after rotation.
-        if (savedInstanceState == null) SharedToApp.take(intent)
+        if (savedInstanceState == null) {
+            SharedToApp.take(intent)
+            RouteRequest.take(intent)
+        }
         // First run (no band or key yet) opens on Setup; afterwards on Today.
         // A small local read, done once before the first frame so the wrong tab never flashes.
         val needsSetup = runCatching {
@@ -65,5 +68,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         SharedToApp.take(intent)
+        RouteRequest.take(intent)
     }
 }

@@ -95,6 +95,7 @@
     <string name="control_words_raise">levantar pulso acender ligar tela girar</string>
     <string name="control_words_aod">sempre ligada AOD tela descanso</string>
     <string name="control_words_night">noite noturno escuro brilho</string>
+    <string name="control_words_automations">quando automático automação silenciar dormir reunião treino rotina se então</string>
     <string name="control_words_alerts">notificações avisos mensagens WhatsApp aplicativos chamadas ligações</string>
     <string name="control_words_alarms">despertador acordar alarme</string>
     <string name="control_words_screen_on">acender ligar tela notificação aviso</string>

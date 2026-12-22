@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -288,7 +289,14 @@ private fun StepButton(icon: Int, description: String, onClick: () -> Unit) {
 /** Words as removable chips, then a field: a comma or Done turns what's typed into chips. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WordsField(label: String, words: List<String>, onAdd: (List<String>) -> Unit, onRemove: (String) -> Unit) {
+internal fun WordsField(
+    label: String,
+    words: List<String>,
+    onAdd: (List<String>) -> Unit,
+    onRemove: (String) -> Unit,
+    placeholder: String = stringResource(R.string.alerts_rules_add_word),
+    container: Color = Omb.colors.surface,
+) {
     val c = Omb.colors
     val text = rememberTextFieldState()
     val add by rememberUpdatedState(onAdd)
@@ -313,7 +321,7 @@ private fun WordsField(label: String, words: List<String>, onAdd: (List<String>)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = Omb.text.chip, color = c.text)
         FlowRow(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).padding(horizontal = 10.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(container).padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -346,7 +354,7 @@ private fun WordsField(label: String, words: List<String>, onAdd: (List<String>)
                 decorator = { inner ->
                     Box {
                         if (text.text.isEmpty()) {
-                            Text(stringResource(R.string.alerts_rules_add_word), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
+                            Text(placeholder, style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
                         }
                         inner()
                     }

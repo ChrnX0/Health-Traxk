@@ -31,9 +31,10 @@ import org.robolectric.annotation.Config
 class NotificationForwarderTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val link = FakeBandLink()
+    private var lets: (String) -> Boolean = { true }
     private var state = FeatureState(notificationsOn = true, allowedApps = setOf(CHAT))
 
-    private fun TestScope.forwarder() = NotificationForwarder(context, link, backgroundScope) { state }
+    private fun TestScope.forwarder() = NotificationForwarder(context, link, backgroundScope, { state }) { title -> lets(title) }
 
     @Suppress("DEPRECATION") // the only public constructor
     private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0): StatusBarNotification {
@@ -122,6 +123,23 @@ class NotificationForwarderTest {
         forwarder.onBand(Incoming.DismissedOnBand(listOf(NotificationRef(idOf(link.sent.single()), CHAT))))
         advanceTimeBy(60 * 60_000L)
         assertEquals(1, link.sent.size)
+    }
+
+    @Test
+    fun `a rule holds back a notification and its repeats, and lets go when it ends`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(repeatEveryMinutes = 5, repeatTimes = 3)))
+        val forwarder = forwarder()
+        lets = { it != "Ana" }
+        forwarder.onPosted(posted("held"))
+        assertEquals(0, link.sent.size)
+        lets = { true }
+        forwarder.onPosted(posted("shown", id = 2))
+        lets = { false }
+        advanceTimeBy(5 * 60_000L + 1)
+        assertEquals("the repeat is held too", 1, link.sent.size)
+        lets = { true }
+        advanceTimeBy(5 * 60_000L)
+        assertEquals(listOf("7/0", "7/1", "7/0"), link.commands)
     }
 
     private companion object {

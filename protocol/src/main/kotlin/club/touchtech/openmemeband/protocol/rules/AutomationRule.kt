@@ -51,6 +51,10 @@ public data class AutomationRule(
     val people: List<String> = emptyList(),
     val enabled: Boolean = true,
 ) {
+    /** The rule with another trigger. One of another kind gets a new id, so what the old one did isn't told as its own. */
+    public fun with(trigger: Trigger, newId: () -> String): AutomationRule =
+        copy(id = if (trigger.kind == this.trigger.kind) id else newId(), trigger = trigger)
+
     public companion object {
         /** Rules as JSON, in the order the user keeps them. */
         public fun encode(rules: List<AutomationRule>): String = rules.joinToString(",", "{\"rules\":[", "]}") { rule ->

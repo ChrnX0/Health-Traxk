@@ -68,6 +68,8 @@ object AppBackup {
         "files/battery_log.json",
         "files/wear_log.json",
         "files/sleep_signal_log.json",
+        "files/automation_rules.json",
+        "files/automation_log.json",
         "files/sensor_profile.json",
         "files/firmware_answers.json",
         "files/face-previews/",

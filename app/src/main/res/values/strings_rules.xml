@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rules: sentences with words to tap. The words must fit in the middle of the sentence. -->
+    <string name="rules_title">Your rules</string>
+    <string name="rules_sub">Tap the words to change them.</string>
+    <string name="rules_empty">A rule is a sentence: when something happens, the app decides what reaches the band. Start with a ready one and change its words.</string>
+    <string name="rules_add">New rule</string>
+    <string name="rules_add_sub">Pick one. You can change its words afterwards.</string>
+    <string name="rules_delete">Delete the rule: %1$s</string>
+    <string name="rules_delete_question">Delete this rule?</string>
+    <string name="rules_row_none">None on</string>
+    <string name="rules_sentence_when">When I %1$s, %2$s.</string>
+    <string name="rules_sentence_meeting">%1$s before a meeting, and until it ends, %2$s.</string>
+    <string name="rules_sentence_heart">If my heart stays above %1$s for %2$s while I\'m still, %3$s.</string>
+    <string name="rules_when_asleep">fall asleep</string>
+    <string name="rules_when_off">take the band off</string>
+    <string name="rules_when_workout">start a workout</string>
+    <string name="rules_minutes">%1$d minutes</string>
+    <string name="rules_bpm">%1$d bpm</string>
+    <string name="rules_do_calls">let only calls through</string>
+    <string name="rules_do_nobody">let nothing through</string>
+    <string name="rules_do_people">let only %1$s through</string>
+    <string name="rules_do_breathe">invite me to breathe</string>
+    <string name="rules_do_notice">let me know</string>
+    <string name="rules_names">%1$s and %2$s</string>
+    <string name="rules_pick_when">When I…</string>
+    <string name="rules_pick_lead">How long before</string>
+    <string name="rules_pick_bpm">Above</string>
+    <string name="rules_pick_still">For how long</string>
+    <string name="rules_pick_do">What to do</string>
+    <string name="rules_pick_people">let only some people through</string>
+    <string name="rules_people_label">People</string>
+    <string name="rules_people_add">Type a name</string>
+    <string name="rules_people_note">The name is looked for in the contact of a call and in the title of a notification. Part of it is enough: Ana also finds Ana Souza.</string>
+    <string name="rules_proof_off">Off.</string>
+    <string name="rules_proof_waiting">Hasn\'t been needed yet.</string>
+    <string name="rules_proof_until">On now, until %1$s.</string>
+    <string name="rules_proof_since">On now. Started: %1$s.</string>
+    <string name="rules_proof_untested">Being tested: the band hasn\'t shown yet that it tells when this happens. For now the rule only takes notes.</string>
+    <string name="rules_proof_testing">Being tested: right %1$d of %2$d times, false alarms: %3$d. The rule only takes notes until the band gets it right at least %4$d times, with few mistakes.</string>
+    <string name="rules_proof_last">Last: %1$s.</string>
+    <string name="rules_proof_last_for">Last: %1$s, for %2$s.</string>
+    <string name="rules_proof_lost">Times the end wasn\'t told: %1$d.</string>
+    <string name="rules_proof_failed">Times it couldn\'t show the notification: %1$d.</string>
+    <string name="rules_hint_calendar">Without the calendar this rule never starts.</string>
+    <string name="rules_hint_contacts">Without contacts and the call log the app can\'t tell who is calling, so every call goes through.</string>
+    <string name="rules_hint_nothing">Notifications and calls to the band are off, so there is nothing to hold.</string>
+    <string name="rules_hint_notify">The app can\'t show notifications, so this rule has no way to reach you.</string>
+    <string name="rules_hint_open">Open</string>
+    <string name="rules_note_held">What a rule holds back stays on the phone. Rules change no setting on the band.</string>
+    <string name="rules_note_trial">Sleep and taking the band off only count once this band proves it tells them. Sleep three nights with the phone connected, sync in the morning, and charge the band three times with the phone nearby.</string>
+    <string name="rules_note_meeting">Meetings are calendar events with a time. All-day, cancelled, declined and free ones don\'t count, nor those longer than 8 hours.</string>
+    <string name="rules_note_heart">The heart rule needs live readings, which the band only sends while a screen with live heart rate is open in the app. It is not a medical alert.</string>
+    <string name="rules_heart_title">Your heart is fast while you\'re still</string>
+    <string name="rules_heart_body">Above %1$d bpm for %2$d minutes. Tap to see your heart rate.</string>
+    <string name="rules_heart_breathe_body">Above %1$d bpm for %2$d minutes. Tap to breathe for a while.</string>
+    <plurals name="rules_row_on">
+        <item quantity="one">%1$d on</item>
+        <item quantity="other">%1$d on</item>
+    </plurals>
+    <plurals name="rules_proof_done">
+        <item quantity="one">Acted %1$d time.</item>
+        <item quantity="other">Acted %1$d times.</item>
+    </plurals>
+</resources>

@@ -95,6 +95,7 @@
     <string name="control_words_raise">raise wrist wake lift light up turn on screen</string>
     <string name="control_words_aod">always on display AOD standby</string>
     <string name="control_words_night">night dark brightness</string>
+    <string name="control_words_automations">when automatic automation silence sleep asleep meeting workout routine if then</string>
     <string name="control_words_alerts">notifications messages WhatsApp apps calls</string>
     <string name="control_words_alarms">alarm clock wake up</string>
     <string name="control_words_screen_on">light up screen notification wake</string>

@@ -327,16 +327,23 @@ private fun CatalogRow(
         ControlCatalog.SENSITIVE_LOCK -> SensitiveLockRow()
         ControlCatalog.SLEEP_WIDGET -> SleepWidgetRow()
         ControlCatalog.MORNING -> MorningNotificationRow()
-        else -> ControlRow(item, f, features, tabValue(item.id, f, vm, health, setup), found, onOpen)
+        else -> ControlRow(item, f, features, tabValue(item.id, f, vm, features, health, setup), found, onOpen)
     }
 }
 
 /** The values that don't come from a single setting. Null leaves the row to the catalogue. */
 @Composable
-private fun tabValue(id: String, f: ControlFacts, vm: BandTabViewModel, health: HealthViewModel, setup: SetupUiState): String? {
+private fun tabValue(id: String, f: ControlFacts, vm: BandTabViewModel, features: FeaturesViewModel, health: HealthViewModel, setup: SetupUiState): String? {
     val s = f.s
     val notRead = stringResource(if (f.connected) R.string.band_reading else R.string.band_connect_to_read)
     return when (id) {
+        ControlCatalog.AUTOMATIONS -> {
+            val view by features.automations.view.collectAsStateWithLifecycle()
+            view?.let { v ->
+                val on = v.rules.count { it.enabled }
+                if (on == 0) stringResource(R.string.rules_row_none) else pluralStringResource(R.plurals.rules_row_on, on, on)
+            }
+        }
         ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
         ControlCatalog.WEATHER -> {
             val weather by vm.weather.collectAsStateWithLifecycle()

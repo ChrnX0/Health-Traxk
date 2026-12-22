@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -26,6 +27,8 @@ class CalendarFeed(
     private val connection: BandLink,
     private val scope: CoroutineScope,
     private val state: () -> FeatureState,
+    /** The phone's calendar changed. */
+    private val onChanged: () -> Unit = {},
 ) {
     private var lastSent: List<CalendarEntry>? = null
 
@@ -82,6 +85,7 @@ class CalendarFeed(
         pending?.cancel()
         pending = scope.launch {
             delay(SETTLE_MS)
+            onChanged()
             if (connection.isReady) sync()
         }
     }
@@ -107,6 +111,42 @@ class CalendarFeed(
             prefs.edit().putBoolean(SENT, true).apply()
             sends++
         }
+    }
+
+    /**
+     * What a rule about meetings goes by: today's and tomorrow's timed events that the user is busy in and
+     * hasn't declined. Longer than a working day is a trip or a shift, not a meeting. Null without permission.
+     */
+    fun meetings(): List<AutomationEngine.Meeting>? {
+        if (!canRead()) return null
+        registerObserver()
+        val now = System.currentTimeMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            android.content.ContentUris.appendId(it, now - LONGEST_MEETING_MS)
+            android.content.ContentUris.appendId(it, now + 2 * 86_400_000L)
+        }.build()
+        val cols = arrayOf(
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.VISIBLE,
+            CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+            CalendarContract.Instances.AVAILABILITY,
+        )
+        val out = ArrayList<AutomationEngine.Meeting>()
+        context.contentResolver.query(uri, cols, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val begin = c.getLong(0)
+                val end = c.getLong(1)
+                if (c.getInt(2) == 1 || c.getInt(3) == 0 || end <= begin || end - begin > LONGEST_MEETING_MS) continue
+                if (c.getInt(4) == CalendarContract.Instances.STATUS_CANCELED) continue
+                if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                if (c.getInt(6) == CalendarContract.Instances.AVAILABILITY_FREE) continue
+                out += AutomationEngine.Meeting(begin / 1000, end / 1000)
+            }
+        }
+        return out
     }
 
     /** Visible calendars' event instances from now to [DAYS_AHEAD] days on, recurring ones expanded. */
@@ -186,6 +226,7 @@ class CalendarFeed(
     private companion object {
         const val SENT = "sent"
         const val DAYS_AHEAD = 14L
+        const val LONGEST_MEETING_MS = 8 * 3_600_000L
         const val SETTLE_MS = 5_000L
         const val HOURLY_MS = 60 * 60_000L
     }

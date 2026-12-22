@@ -234,4 +234,18 @@ class AutomationEngineTest {
         assertFalse(AutomationEngine.lets(listOf(people, offRule), false, "Ana"), "every running rule must agree")
         assertFalse(lets(people.copy(people = listOf(" ")), false, "Ana"))
     }
+
+    @Test
+    fun `who is calling can't be known without permission, so a rule about people lets the call go`() {
+        assertTrue(AutomationEngine.lets(listOf(sleepRule), call = true, name = null, nameKnown = false))
+        assertFalse(AutomationEngine.lets(listOf(sleepRule), call = true, name = null))
+        assertFalse(AutomationEngine.lets(listOf(offRule), call = true, name = null, nameKnown = false))
+    }
+
+    @Test
+    fun `changing what starts a rule makes it another rule, so its proof starts over`() {
+        assertEquals("meeting", meetingRule.with(Trigger.BeforeMeeting(30)) { "new" }.id)
+        assertEquals("new", workoutRule.with(Trigger.TookOff) { "new" }.id)
+        assertEquals(workoutRule, workoutRule.with(Trigger.WorkoutStarted) { "new" })
+    }
 }

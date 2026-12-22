@@ -92,6 +92,7 @@ sealed interface Route : Serializable {
     data object AppPicker : Route
     data object AppRulesList : Route
     data class AppRules(val packageName: String) : Route
+    data object Automations : Route
     data object QuickReplies : Route
     data object Vibrations : Route
     data object FavouriteContacts : Route

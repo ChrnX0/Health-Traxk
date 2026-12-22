@@ -1,0 +1,326 @@
+package club.touchtech.openmemeband.ui.rules
+
+import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.AutomationNotifier
+import club.touchtech.openmemeband.features.Automations
+import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.protocol.rules.Action
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationProof
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Screen
+import club.touchtech.openmemeband.protocol.rules.Trigger
+import club.touchtech.openmemeband.ui.alerts.HintRow
+import club.touchtech.openmemeband.ui.alerts.WordsField
+import club.touchtech.openmemeband.ui.alerts.granted
+import club.touchtech.openmemeband.ui.alerts.openAppInfo
+import club.touchtech.openmemeband.ui.alerts.openSafely
+import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.BodyNote
+import club.touchtech.openmemeband.ui.theme.Omb
+import java.util.UUID
+
+private val LEADS = listOf(5, 10, 15, 30)
+private val LIMITS = listOf(100, 110, 120)
+private val STILLS = listOf(5, 10)
+private val STATES = listOf(Trigger.FellAsleep, Trigger.TookOff, Trigger.WorkoutStarted)
+
+private fun newId() = UUID.randomUUID().toString()
+
+private fun Automations.change(id: String, change: (AutomationRule) -> AutomationRule) =
+    edit { rules -> rules.map { if (it.id == id) change(it) else it } }
+
+/** The user's rules, each a sentence whose words can be tapped, with what it has really done under it. */
+@Composable
+internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
+    val navigator = nav
+    val automations = features.automations
+    val view by automations.view.collectAsStateWithLifecycle()
+    val settings by features.settings.collectAsStateWithLifecycle()
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var open by remember { mutableStateOf<Pair<String, Slot>?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    val rules = view?.rules.orEmpty()
+
+    PushedScreen(stringResource(R.string.rules_title), onBack = { navigator.back() }, subtitle = stringResource(R.string.rules_sub).takeIf { rules.isNotEmpty() }) {
+        val v = view ?: return@PushedScreen
+        if (v.rules.isEmpty()) {
+            item(key = "empty") { BodyNote(stringResource(R.string.rules_empty)) }
+        }
+        items(v.rules, key = { it.id }) { rule ->
+            RuleCard(
+                rule = rule,
+                proof = AutomationProof.of(rule, v.state, v.log, v.trials?.of(rule.trigger.kind)),
+                settings = settings,
+                onWord = { open = rule.id to it },
+                onEnabled = { on -> automations.change(rule.id) { it.copy(enabled = on) } },
+                onDelete = { deleting = rule.id },
+                onCalendar = automations::checkMeetings,
+            )
+        }
+        item(key = "add") {
+            PillButton(stringResource(R.string.rules_add), { adding = true }, Modifier.fillMaxWidth(), large = true, icon = R.drawable.ic_add)
+        }
+        item(key = "notes") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val kinds = v.rules.map { it.trigger.kind }
+                if (v.rules.any { it.action is Action.LetThrough }) Footnote(stringResource(R.string.rules_note_held))
+                if (kinds.any { it in AutomationProof.NEEDS_TRIAL }) Footnote(stringResource(R.string.rules_note_trial))
+                if (Trigger.Kind.BEFORE_MEETING in kinds) Footnote(stringResource(R.string.rules_note_meeting))
+                if (Trigger.Kind.HEART_HIGH in kinds) Footnote(stringResource(R.string.rules_note_heart))
+            }
+        }
+    }
+
+    if (adding) {
+        AddSheet(onDismiss = { adding = false }) { trigger, action ->
+            adding = false
+            automations.edit { it + AutomationRule(newId(), trigger, action) }
+        }
+    }
+    open?.let { (id, slot) ->
+        val rule = rules.firstOrNull { it.id == id }
+        if (rule != null) WordSheet(rule, slot, { change -> automations.change(id, change) }) { open = null }
+    }
+    deleting?.let { id ->
+        ConfirmDialog(
+            question = stringResource(R.string.rules_delete_question),
+            confirm = stringResource(R.string.alarms_delete),
+            onConfirm = {
+                deleting = null
+                automations.edit { rules -> rules.filterNot { it.id == id } }
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+}
+
+@Composable
+private fun RuleCard(
+    rule: AutomationRule,
+    proof: AutomationProof,
+    settings: FeatureState,
+    onWord: (Slot) -> Unit,
+    onEnabled: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    onCalendar: () -> Unit,
+) {
+    val c = Omb.colors
+    val pieces = rulePieces(rule)
+    val sentence = pieces.joinToString("") { it.text }
+    val linked = buildAnnotatedString {
+        pieces.forEach { piece ->
+            if (piece.slot == null) {
+                append(piece.text)
+            } else {
+                val style = TextLinkStyles(SpanStyle(color = c.primary, textDecoration = TextDecoration.Underline))
+                withLink(LinkAnnotation.Clickable(piece.slot.name, style) { onWord(piece.slot) }) { append(piece.text) }
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(linked, Modifier.weight(1f), style = Omb.text.body, color = if (rule.enabled) c.text else c.textSecondary)
+                Box(Modifier.semantics { contentDescription = sentence }) { OmbSwitch(rule.enabled, onEnabled) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(proofText(proof), Modifier.weight(1f), style = Omb.text.rowSub, color = if (proof is AutomationProof.Now) c.primary else c.textSecondary)
+                IconButton(onDelete) {
+                    Icon(painterResource(R.drawable.ic_delete_outline), stringResource(R.string.rules_delete, sentence), Modifier.size(20.dp), tint = c.textSecondary)
+                }
+            }
+        }
+        if (rule.enabled) RuleHints(rule, settings, onCalendar)
+    }
+}
+
+/** What keeps a rule from working, with the way to fix it. */
+@Composable
+private fun RuleHints(rule: AutomationRule, settings: FeatureState, onCalendar: () -> Unit) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val navigator = nav
+    var answers by remember { mutableStateOf(0) }
+    val resumes = rememberResumeTick()
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        answers++
+        if (result[Manifest.permission.READ_CALENDAR] == true) onCalendar()
+        // Android stops asking after a second no: only its settings can change it then.
+        if (result.any { (permission, given) -> !given && activity?.shouldShowRequestPermissionRationale(permission) == false }) context.openAppInfo()
+    }
+    // Read again after an answer here or a visit to the settings.
+    key(answers, resumes) {
+        val allow = stringResource(R.string.alerts_allow)
+        val action = rule.action
+        if (rule.trigger is Trigger.BeforeMeeting && !context.granted(Manifest.permission.READ_CALENDAR)) {
+            HintRow(stringResource(R.string.rules_hint_calendar), allow) { ask.launch(arrayOf(Manifest.permission.READ_CALENDAR)) }
+        }
+        if (action is Action.LetThrough) {
+            val names = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG).filterNot(context::granted)
+            if (!settings.notificationsOn && !settings.callsOn) {
+                HintRow(stringResource(R.string.rules_hint_nothing), stringResource(R.string.rules_hint_open)) { navigator.push(Route.Alerts) }
+            } else if (action.who == Audience.PEOPLE && settings.callsOn && names.isNotEmpty()) {
+                HintRow(stringResource(R.string.rules_hint_contacts), allow) { ask.launch(names.toTypedArray()) }
+            }
+        }
+        if (action is Action.Open && !AutomationNotifier.allowed(context)) {
+            HintRow(stringResource(R.string.rules_hint_notify), stringResource(R.string.rules_hint_open)) {
+                context.openSafely(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddSheet(onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
+    OmbSheet(onDismiss) {
+        Text(stringResource(R.string.rules_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
+        BodyNote(stringResource(R.string.rules_add_sub))
+        RowGroup {
+            ruleTemplates.forEach { (trigger, action) ->
+                row { ListRow(rulePieces(AutomationRule("", trigger, action)).joinToString("") { it.text }, onClick = { onPick(trigger, action) }) }
+            }
+        }
+    }
+}
+
+/** The other words that fit where [slot] is. */
+@Composable
+private fun WordSheet(rule: AutomationRule, slot: Slot, onChange: ((AutomationRule) -> AutomationRule) -> Unit, onDismiss: () -> Unit) {
+    fun pick(change: (AutomationRule) -> AutomationRule) {
+        onChange(change)
+        onDismiss()
+    }
+    OmbSheet(onDismiss) {
+        val trigger = rule.trigger
+        when (slot) {
+            Slot.TRIGGER -> Options(R.string.rules_pick_when, STATES, trigger, { triggerWord(it) }) { new -> pick { it.with(new, ::newId) } }
+            Slot.LEAD -> if (trigger is Trigger.BeforeMeeting) {
+                Options(R.string.rules_pick_lead, (LEADS + trigger.minutes).distinct().sorted(), trigger.minutes, { minutesWord(it) }) { new ->
+                    pick { it.copy(trigger = Trigger.BeforeMeeting(new)) }
+                }
+            }
+            Slot.BPM -> if (trigger is Trigger.HeartHigh) {
+                Options(R.string.rules_pick_bpm, (LIMITS + trigger.bpm).distinct().sorted(), trigger.bpm, { bpmWord(it) }) { new ->
+                    pick { it.copy(trigger = trigger.copy(bpm = new)) }
+                }
+            }
+            Slot.STILL -> if (trigger is Trigger.HeartHigh) {
+                Options(R.string.rules_pick_still, (STILLS + trigger.minutes).distinct().sorted(), trigger.minutes, { minutesWord(it) }) { new ->
+                    pick { it.copy(trigger = trigger.copy(minutes = new)) }
+                }
+            }
+            Slot.ACTION -> when (val action = rule.action) {
+                is Action.Open -> Options(R.string.rules_pick_do, Screen.entries, action.screen, { actionWord(Action.Open(it), emptyList()) }) { new ->
+                    pick { it.copy(action = Action.Open(new)) }
+                }
+                is Action.LetThrough -> AudienceOptions(rule, action.who, onChange, onDismiss)
+            }
+        }
+    }
+}
+
+/** Only calls, nothing, or some people. The last one needs a name before it changes the rule. */
+@Composable
+private fun AudienceOptions(rule: AutomationRule, now: Audience, onChange: ((AutomationRule) -> AutomationRule) -> Unit, onDismiss: () -> Unit) {
+    var people by remember { mutableStateOf(now == Audience.PEOPLE) }
+    val label: @Composable (Audience) -> String = { who ->
+        if (who == Audience.PEOPLE) stringResource(R.string.rules_pick_people) else actionWord(Action.LetThrough(who), emptyList())
+    }
+    Options(R.string.rules_pick_do, listOf(Audience.CALLS, Audience.PEOPLE, Audience.NOBODY), if (people) Audience.PEOPLE else now, label) { who ->
+        people = who == Audience.PEOPLE
+        if (!people || rule.people.isNotEmpty()) onChange { it.copy(action = Action.LetThrough(who)) }
+        if (!people) onDismiss()
+    }
+    if (!people) return
+    WordsField(
+        label = stringResource(R.string.rules_people_label),
+        words = rule.people,
+        onAdd = { names -> onChange { it.copy(action = Action.LetThrough(Audience.PEOPLE), people = (it.people + names).distinct()) } },
+        onRemove = { name ->
+            onChange { r ->
+                val left = r.people - name
+                r.copy(action = Action.LetThrough(if (left.isEmpty()) Audience.CALLS else Audience.PEOPLE), people = left)
+            }
+        },
+        placeholder = stringResource(R.string.rules_people_add),
+        container = Omb.colors.surfaceContainer,
+    )
+    Footnote(stringResource(R.string.rules_people_note))
+    PillButton(stringResource(R.string.ok), onDismiss, Modifier.fillMaxWidth(), style = PillStyle.TONAL, large = true)
+}
+
+@Composable
+private fun <T> Options(title: Int, options: List<T>, selected: T, label: @Composable (T) -> String, onPick: (T) -> Unit) {
+    Text(stringResource(title), style = Omb.text.sheetTitle, color = Omb.colors.text)
+    RowGroup {
+        options.forEach { option ->
+            row {
+                val on = option == selected
+                ListRow(
+                    title = label(option),
+                    modifier = Modifier.selectable(selected = on, role = Role.RadioButton) { onPick(option) },
+                    trailing = { if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Omb.colors.primary) },
+                )
+            }
+        }
+    }
+}
