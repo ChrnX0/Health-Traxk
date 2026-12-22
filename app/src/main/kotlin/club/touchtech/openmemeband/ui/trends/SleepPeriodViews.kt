@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,15 +115,11 @@ internal fun LazyListScope.sleepPeriod(
                     color = on,
                 )
             }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SleepHeroStat(stringResource(R.string.sleep_avg_score), avgScore?.toString(), on, Modifier.weight(1f))
-                SleepHeroStat(
-                    stringResource(R.string.today_goal_met),
-                    stringResource(R.string.today_days_of, met, counted.size),
-                    on,
-                    Modifier.weight(1f),
-                )
-            }
+            HeroStats(
+                on,
+                stringResource(R.string.sleep_avg_score) to avgScore?.toString(),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
+            )
         }
     }
 
@@ -261,15 +258,6 @@ internal fun LazyListScope.sleepPeriod(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SleepHeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
-    val c = Omb.colors
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 2)
     }
 }
 

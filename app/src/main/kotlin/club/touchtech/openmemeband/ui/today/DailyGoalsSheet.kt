@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.Spacer
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -161,10 +163,15 @@ private fun Modifier.bleed(each: Dp) = layout { measurable, constraints ->
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
+/** Every goal row is this tall, so dragging one knows how far the next is; with large text the stepper gets its own line. */
+private val goalRowHeight: Dp
+    @Composable get() = if (largeText) 152.dp else 76.dp
+
 @Composable
 private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
     val density = LocalDensity.current
-    val slot = with(density) { (76.dp + 8.dp).toPx() }
+    val rowHeight = goalRowHeight
+    val slot = with(density) { (rowHeight + 8.dp).toPx() }
     var dragging by remember { mutableStateOf<GoalKind?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -217,7 +224,7 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
     val (disc, onDisc) = kind.discColors()
     val reorder = stringResource(R.string.today_goals_reorder)
     Row(
-        modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp),
+        modifier.fillMaxWidth().height(goalRowHeight).clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(start = 8.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -227,27 +234,34 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(disc), contentAlignment = Alignment.Center) {
             Icon(painterResource(kind.icon), null, Modifier.size(22.dp), tint = onDisc)
         }
+        val stepper: @Composable () -> Unit = {
+            Row(Modifier.height(44.dp).clip(CircleShape).background(c.surface), verticalAlignment = Alignment.CenterVertically) {
+                val atMin = goal.target <= kind.min
+                if (atMin && canRemove) {
+                    StepButton(R.drawable.ic_close, stringResource(R.string.today_goals_remove, stringResource(kind.label)), repeat = false, onStep = onRemove)
+                } else {
+                    StepButton(R.drawable.ic_remove, stringResource(R.string.today_goals_less), enabled = !atMin) { onChange((goal.target - kind.step).coerceAtLeast(kind.min)) }
+                }
+                Text(
+                    if (kind == GoalKind.STEPS) formatInt(goal.target) else goal.target.toString(),
+                    style = OmbType.figureM.copy(letterSpacing = 0.sp),
+                    color = c.text,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.widthIn(min = 40.dp),
+                    maxLines = 1,
+                )
+                StepButton(R.drawable.ic_add, stringResource(R.string.today_goals_more), enabled = goal.target < kind.max) { onChange((goal.target + kind.step).coerceAtMost(kind.max)) }
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(stringResource(kind.label), style = Omb.text.cardTitle, color = c.text, maxLines = 1)
             Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1)
-        }
-        Row(Modifier.height(44.dp).clip(CircleShape).background(c.surface), verticalAlignment = Alignment.CenterVertically) {
-            val atMin = goal.target <= kind.min
-            if (atMin && canRemove) {
-                StepButton(R.drawable.ic_close, stringResource(R.string.today_goals_remove, stringResource(kind.label)), repeat = false, onStep = onRemove)
-            } else {
-                StepButton(R.drawable.ic_remove, stringResource(R.string.today_goals_less), enabled = !atMin) { onChange((goal.target - kind.step).coerceAtLeast(kind.min)) }
+            if (largeText) {
+                Spacer(Modifier.height(4.dp))
+                stepper()
             }
-            Text(
-                if (kind == GoalKind.STEPS) formatInt(goal.target) else goal.target.toString(),
-                style = OmbType.figureM.copy(letterSpacing = 0.sp),
-                color = c.text,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 40.dp),
-                maxLines = 1,
-            )
-            StepButton(R.drawable.ic_add, stringResource(R.string.today_goals_more), enabled = goal.target < kind.max) { onChange((goal.target + kind.step).coerceAtMost(kind.max)) }
         }
+        if (!largeText) stepper()
     }
 }
 

@@ -17,7 +17,7 @@
     <string name="bn_connecting_sub">Opening the Bluetooth link</string>
     <string name="bn_logging_in">Logging in…</string>
     <string name="bn_logging_in_sub">Checking the auth key with the band</string>
-    <string name="bn_retrying_in">Retrying in %1$d s</string>
+    <string name="bn_retrying_in">Retrying in %1$d\u00A0s</string>
     <string name="bn_reconnecting">Reconnecting…</string>
     <string name="bn_bluetooth_off">Bluetooth is off</string>
     <string name="bn_bluetooth_off_sub">Turn it on to reach your band</string>

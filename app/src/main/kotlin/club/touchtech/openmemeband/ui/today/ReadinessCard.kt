@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,9 +67,10 @@ fun ReadinessCard(r: ReadinessDay) {
                     Text(title, style = Omb.text.tileLabel, color = c.text)
                 }
                 if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
+                if (score != null && largeText) ReadinessLevelChip(score.level)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (score != null) ReadinessLevelChip(score.level)
+                if (score != null && !largeText) ReadinessLevelChip(score.level)
                 InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onClick = { showInfo = true })
             }
         }

@@ -379,15 +379,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
     } else {
         stringResource(R.string.trends_goal_row_desc, name, row.count, days)
     }
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
-            Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.onPrimary)
-        }
-        Text(name, style = Omb.text.chip, color = c.onPrimary, maxLines = 1, modifier = Modifier.width(72.dp))
+    val marks: @Composable (Modifier) -> Unit = { m ->
         val met = row.met ?: row.hasData.map { false }
         val outline = c.onPrimary.copy(alpha = 0.3f)
         val ahead = c.onPrimary.copy(alpha = 0.06f)
@@ -400,12 +392,12 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
                 },
             )
         if (range == TrendRange.WEEK) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(m, horizontalArrangement = Arrangement.SpaceBetween) {
                 met.indices.forEach { Box(Modifier.size(22.dp).square(it, RoundedCornerShape(8.dp))) }
             }
         } else if (range == TrendRange.QUARTER) {
             // One mark per week, as strong as the share of its counted days that met the goal.
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(m, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 met.indices.chunked(7).forEach { w ->
                     val counted = w.filter(row::counts)
                     val share = if (counted.isEmpty()) 0f else counted.count { met[it] } / counted.size.toFloat()
@@ -413,18 +405,33 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
                 }
             }
         } else {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(m, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 met.indices.forEach { Box(Modifier.weight(1f).height(22.dp).square(it, RoundedCornerShape(3.dp))) }
             }
         }
-        Text(
-            if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
-            style = Omb.text.figureS.copy(fontSize = 18.sp),
-            color = c.onPrimary,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(if (range == TrendRange.WEEK) 36.dp else 52.dp),
-        )
+    }
+    val below = largeText
+    Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
+                Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.onPrimary)
+            }
+            Text(name, style = Omb.text.chip, color = c.onPrimary, maxLines = 1, modifier = if (below) Modifier.weight(1f) else Modifier.width(72.dp))
+            if (!below) marks(Modifier.weight(1f))
+            Text(
+                if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
+                style = Omb.text.figureS.copy(fontSize = 18.sp),
+                color = c.onPrimary,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = if (below) Modifier else Modifier.width(if (range == TrendRange.WEEK) 36.dp else 52.dp),
+            )
+        }
+        if (below) marks(Modifier.fillMaxWidth())
     }
 }
 

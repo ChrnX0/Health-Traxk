@@ -954,6 +954,8 @@
     <string name="traxk_evidence_hide_nights">Ocultar as noites</string>
     <string name="traxk_evidence_before">Período anterior</string>
     <string name="traxk_evidence_now">Este período</string>
+    <string name="traxk_evidence_weekdays">Dias úteis</string>
+    <string name="traxk_evidence_weekends">Fins de semana</string>
     <string name="traxk_interruptions_worn">A pulseira informou que estava fora do pulso: %1$s. Isso só é conhecido enquanto ela estava conectada ao celular.</string>
     <string name="traxk_exp_spread">Metade das noites fica em uma faixa de %1$s (com) e %2$s (sem).</string>
     <string name="traxk_exp_within">A diferença está dentro do que suas noites já variam sozinhas.</string>

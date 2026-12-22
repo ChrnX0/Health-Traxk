@@ -416,7 +416,8 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    FlowRow(modifier.clip(CircleShape).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    // Round enough for one line to be a pill, without cutting the corners of an option on a second line.
+    FlowRow(modifier.clip(RoundedCornerShape(if (largeText) 28.dp else 50.dp)).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(

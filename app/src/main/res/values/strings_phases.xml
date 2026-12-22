@@ -952,6 +952,8 @@
     <string name="traxk_evidence_hide_nights">Hide the nights</string>
     <string name="traxk_evidence_before">Period before</string>
     <string name="traxk_evidence_now">This period</string>
+    <string name="traxk_evidence_weekdays">Weekdays</string>
+    <string name="traxk_evidence_weekends">Weekends</string>
     <string name="traxk_interruptions_worn">The band reported being off the wrist: %1$s. Only known while it was connected to the phone.</string>
     <string name="traxk_exp_spread">Half of the nights fall within a range of %1$s (with) and %2$s (without).</string>
     <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>
