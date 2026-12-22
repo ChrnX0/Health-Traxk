@@ -207,7 +207,7 @@ class HealthStoreTest {
         buildList { while (c.moveToNext()) add((0 until c.columnCount).associate { c.getColumnName(it) to text(it) }) }
     }
 
-    private val derived = listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv")
+    private val derived = listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv", "breathing")
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
 
@@ -419,6 +419,8 @@ class HealthStoreTest {
         assertTrue(rows("hrv").isEmpty())
         store.putHrv(HealthStore.Hrv(nightStart + 120, nightStart + 5_000, 0, 40.0, 5, 5), night.id.key())
         assertTrue("a backfill doesn't bring it back", rows("hrv").isEmpty())
+        store.putBreathing(HealthStore.Breathing(nightStart + 120, nightStart + 5_000, 0, 14.5, 12, 18, 9), night.id.key())
+        assertTrue("nor its breathing", rows("breathing").isEmpty())
     }
 
     @Test

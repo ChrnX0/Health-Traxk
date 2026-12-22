@@ -341,6 +341,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
     var draftOrder by remember { mutableStateOf(TodayCardOrder.normalize(order)) }
     val labels = mapOf(
         "sleep" to R.string.h_sleep,
+        "energy" to R.string.truth_energy,
         "heart" to R.string.h_heart_rate,
         "oxygen" to R.string.today_blood_oxygen,
         "stress" to R.string.h_stress,

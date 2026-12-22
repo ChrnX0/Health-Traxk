@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
@@ -152,6 +153,7 @@ fun MetricDetailScreen(
             Metric.STRESS -> R.string.h_stress
             Metric.SPO2 -> R.string.today_blood_oxygen
             Metric.CALORIES -> R.string.today_calories
+            Metric.ENERGY -> R.string.truth_energy
         },
     )
     val openDay: (LocalDate) -> Unit = { d ->
@@ -210,11 +212,13 @@ fun MetricDetailScreen(
                             Metric.STRESS -> stressDetail(ctx)
                             Metric.SPO2 -> spo2Detail(ctx)
                             Metric.CALORIES -> caloriesDetail(ctx, onEditGoals = { editing = true })
+                            Metric.ENERGY -> energyDetail(ctx)
                         }
                         val readings = when (metric) {
                             Metric.HEART_RATE -> d.heartReadings
                             Metric.STRESS -> d.stressReadings
                             Metric.SPO2 -> d.oxygenReadings
+                            Metric.ENERGY -> d.energyReadings
                             Metric.STEPS, Metric.CALORIES -> emptyList()
                         }
                         if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(d, readings) }
@@ -238,6 +242,7 @@ fun MetricDetailScreen(
                             Metric.STRESS -> stressPeriod(x)
                             Metric.SPO2 -> spo2Period(x)
                             Metric.CALORIES -> caloriesPeriod(x)
+                            Metric.ENERGY -> energyPeriod(x)
                         }
                         val known = p.past.count { it.of(metric) != null }
                         if (known > 0) {
@@ -278,13 +283,14 @@ private fun PeriodDay.of(metric: Metric): Int? = when (metric) {
     Metric.STRESS -> avgStress
     Metric.SPO2 -> avgSpo2
     Metric.CALORIES -> activeKcal
+    Metric.ENERGY -> maxEnergy
 }
 
 @Composable
 private fun written(metric: Metric, value: Int): String = when (metric) {
     Metric.STEPS -> formatInt(value)
     Metric.HEART_RATE -> stringResource(R.string.today_bpm_value, value)
-    Metric.STRESS -> value.toString()
+    Metric.STRESS, Metric.ENERGY -> value.toString()
     Metric.SPO2 -> stringResource(R.string.today_percent, value)
     Metric.CALORIES -> stringResource(R.string.today_kcal, formatInt(value))
 }
@@ -310,7 +316,12 @@ private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): 
 @Composable
 private fun dayRows(metric: Metric, p: PeriodData): List<TableRow> = p.past.map { day ->
     val value = day.of(metric)
-    val low = if (metric == Metric.HEART_RATE) day.minHr else if (metric == Metric.SPO2) day.minSpo2 else null
+    val low = when (metric) {
+        Metric.HEART_RATE -> day.minHr
+        Metric.SPO2 -> day.minSpo2
+        Metric.ENERGY -> day.minEnergy
+        else -> null
+    }
     val high = if (metric == Metric.HEART_RATE) day.maxHr else null
     val parts = listOfNotNull(
         value?.let { written(metric, it) },
@@ -449,6 +460,7 @@ private fun periodSubtitle(metric: Metric, period: Period, start: LocalDate, con
                 Metric.STRESS -> stringResource(R.string.today_sub_stress)
                 Metric.SPO2 -> stringResource(R.string.today_spo2)
                 Metric.CALORIES -> stringResource(R.string.today_sub_calories)
+                Metric.ENERGY -> stringResource(R.string.truth_energy_sub)
             }
             what?.let { stringResource(R.string.today_sub, dayName(start), it) } ?: dayName(start)
         }
@@ -888,6 +900,79 @@ private fun ZonesCard(values: List<Int>) {
                         Text(stringResource(b.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text, modifier = Modifier.weight(1f))
                         Text(stringResource(R.string.today_percent, percents.getValue(b)), style = Omb.text.rowTitle, color = c.text)
                     }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Body energy
+
+private fun LazyListScope.energyDetail(x: DetailContext) {
+    val d = x.d
+    val energy = BodyEnergy.of(d.energy)
+    if (energy == null) {
+        item(key = "empty") { NoDataCard() }
+    } else {
+        item(key = "hero") {
+            val c = Omb.colors
+            val clock = rememberClock()
+            // The night that ended this day, to say how charged it left you.
+            val woke = x.extras?.night?.session?.end?.let { (it - x.dayStart).toInt() }?.takeIf { it in 0 until d.daySeconds }
+            Column(
+                Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                FigureOf(energy.last.toString(), stringResource(R.string.truth_energy_at, clock.ofDay(d.date, energy.lastSecond)), c.onMintContainer, size = 64)
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HeroStat(
+                        stringResource(R.string.truth_energy_wake),
+                        woke?.let { BodyEnergy.near(d.energy, it) }?.toString(),
+                        Modifier.weight(1f), color = c.onMintContainer,
+                    )
+                    HeroStat(stringResource(R.string.truth_energy_high), energy.high.toString(), Modifier.weight(1f), color = c.onMintContainer)
+                    HeroStat(stringResource(R.string.truth_energy_low), energy.low.toString(), Modifier.weight(1f), color = c.onMintContainer)
+                }
+            }
+        }
+        item(key = "chart") { EnergyChartCard(d) }
+        item(key = "balance") {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_gained), "+${energy.gained}", end = false, Modifier.weight(1f).fillMaxHeight())
+                StatCard(R.drawable.ic_bolt, stringResource(R.string.truth_energy_spent), "−${energy.spent}", end = true, Modifier.weight(1f).fillMaxHeight())
+            }
+        }
+    }
+    item(key = "about") {
+        DetailCard {
+            Text(stringResource(R.string.truth_energy_about_title), style = Omb.text.cardTitle, color = Omb.colors.text)
+            Text(stringResource(R.string.truth_energy_about), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun EnergyChartCard(d: DayData) {
+    val c = Omb.colors
+    val clock = rememberClock()
+    DetailCard {
+        CardHeader(stringResource(R.string.today_through_day))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.height(140.dp).width(26.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End,
+            ) {
+                val axisStyle = Omb.text.meta.copy(lineHeight = Omb.text.meta.fontSize)
+                listOf("100", "50", "0").forEach { Text(it, style = axisStyle, color = c.textSecondary) }
+            }
+            Column(Modifier.weight(1f)) {
+                ChartWithAxis(c.textSecondary) {
+                    DayLine(
+                        listOf(LineSeries(d.energy, c.onMintContainer, width = 3.dp, fill = c.mintContainer.copy(alpha = 0.7f))),
+                        0f, 100f, 140.dp, stringResource(R.string.truth_energy),
+                        grid = c.textSecondary.copy(alpha = 0.2f),
+                    ) { second, value -> stringResource(R.string.today_sub, clock.ofDay(d.date, second), value.toString()) }
                 }
             }
         }

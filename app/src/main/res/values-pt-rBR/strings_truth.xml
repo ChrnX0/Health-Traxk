@@ -14,4 +14,26 @@
     <string name="truth_weight_title">Peso</string>
     <string name="truth_external_note">Os últimos 90 dias, como outros apps salvaram no Health Connect.</string>
     <string name="truth_external_none">Nenhuma medida para mostrar.</string>
+    <string name="truth_energy">Energia do dia</string>
+    <string name="truth_energy_sub">pontuação da pulseira, de 1 a 100</string>
+    <string name="truth_energy_meta">Às %1$s · maior %2$d, menor %3$d</string>
+    <string name="truth_energy_at">às %1$s</string>
+    <string name="truth_energy_wake">Ao acordar</string>
+    <string name="truth_energy_high">Maior</string>
+    <string name="truth_energy_low">Menor</string>
+    <string name="truth_energy_gained">Recuperada</string>
+    <string name="truth_energy_spent">Gasta</string>
+    <string name="truth_energy_about_title">De onde vem esse número</string>
+    <string name="truth_energy_about">A pulseira calcula a pontuação sozinha ao longo do dia. Ela costuma subir com o sono e o descanso e cair com esforço e estresse. É uma estimativa da pulseira, não uma medida.</string>
+    <string name="truth_energy_avg_high">Maior carga, em média</string>
+    <string name="truth_energy_avg_low">menor: %1$d, em média</string>
+    <string name="truth_energy_best_day">Dia mais carregado</string>
+    <string name="truth_energy_range">maior %1$d · menor %2$d</string>
+    <string name="truth_energy_lowest">menor %1$d</string>
+    <string name="truth_energy_per_day">Energia por dia</string>
+    <string name="truth_breathing">Respiração no sono</string>
+    <string name="truth_breathing_value">%1$.1f por minuto</string>
+    <string name="truth_breathing_range">Entre %1$d e %2$d respirações por minuto</string>
+    <string name="truth_breathing_series">Respirações por minuto</string>
+    <string name="truth_breathing_note">Medida pela pulseira a cada 10 minutos de sono. Compare com as suas outras noites; não serve para diagnóstico.</string>
 </resources>

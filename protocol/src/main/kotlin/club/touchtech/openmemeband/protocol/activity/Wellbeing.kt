@@ -26,6 +26,9 @@ public object Wellbeing {
         val bpmAfter: Int?,
     )
 
+    /** How the user said they felt at [at], 1 (awful) to 5 (great), noted on the band. */
+    public data class Mood(val id: String, val at: Long, val level: Int)
+
     public enum class Outcome { HELPED, NO_CHANGE, NOT_PRACTICAL }
 
     /** Idea 044: advice the user chose to try, and what came of it. */

@@ -109,6 +109,13 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.
   - Auditoria e confirmação com um ZIP cifrado real exportado do Mi Fitness (`018`).
   - Instalação e uso dos miniapps `.rpk` (`omb-nav.rpk` e `omb-qr.rpk`).
+  - Miniapp Traxk (`omb-traxk.rpk`), nada confirmado no pulso ainda. Pela tela **Mostradores e apps → Traxk na pulseira**:
+    1. Instalar e abrir com o celular por perto: a noite aparece em até 10 s, com acentos e os sinais "−" e "×" corretos.
+    2. Desligar o Bluetooth do celular, fechar e abrir o miniapp: a noite continua lá. Anotar um humor e religar: ao abrir perto do celular, o humor aparece no app, uma vez só. Apagar no app e abrir de novo na pulseira: ele não volta.
+    3. Fechar três séries: contar se a vibração curta e a longa saem, se a tela fica acesa no descanso e o que acontece quando ela apaga ou o pulso baixa.
+    4. Desfazer uma série e conferir **Registro de força**; anotar uma série no app do celular no meio da sessão e ver que as duas ficam.
+    5. **Abrir na pulseira** com a tela dela apagada: anotar se acende.
+    6. Reiniciar a pulseira com notas esperando: elas ainda chegam ao celular.
   - Revogação, nova concessão, relógio atrasado e deduplicação no Health Connect.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
@@ -137,3 +144,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Revisão de telas e banco: conferir que **Treinos** mostra também os treinos antigos importados (a lista parava nos 100 mais novos) e se a rolagem continua fluida; com a Conexão Saúde ligada, enviar o histórico e conferir um treino antigo gravado pela pulseira; confirmar um treino sugerido antes de sincronizar e ver que fica só um depois que a pulseira envia o dela. Se o confirmado já tiver ido para a Conexão Saúde, a cópia antiga continua lá e precisa ser apagada no app dela. Em **Mostradores e apps**, trocar de mostrador e conferir que os passos e o resultado aparecem em português.
   - Etapa Controle: com a pulseira conectada, abrir **Controle**, mudar um ajuste lido da pulseira (por exemplo, o lembrete para levantar) e ver "Confirmado pela pulseira" com a hora; mudar o perfil ou o idioma e anotar se aparece "a pulseira aceitou" ou "sem resposta"; abrir **Últimas mudanças** e usar **Desfazer** em um ajuste da pulseira e em um do celular; desligar o Bluetooth e conferir que cada linha mostra o último valor lido e a data; anotar quais itens com o selo **em teste** passaram a funcionar (o selo some depois da primeira confirmação); se aparecer o aviso de metas diferentes, escolher um lado e conferir na pulseira.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.
+  - Etapa Verdade (#54, #56 e o PR de energia e respiração):
+    - Sem gravar nada na pulseira: abrir **Hoje → Energia do dia** e comparar com o valor que a pulseira mostra no mesmo horário; conferir dias antigos em semana e mês.
+    - Abrir **Sono** em várias noites e ver se aparece **Respiração no sono**. Se não aparecer em nenhuma, exportar o diagnóstico e procurar `Breathing:` (quantas leituras vieram em cada arquivo) e `census` (pacotes `0x0a`). A pulseira pode só enviar isso com **Frequência respiratória durante o sono** ligada.
+    - Iniciar na pulseira um treino em lugar fechado e ver se o cartão ao vivo mostra batimentos, calorias e tempo; pausar por mais de 1 min e ver o que o cartão mostra.

@@ -82,6 +82,8 @@ class UserFilesTest {
         val breath = Wellbeing.Breathing(200, 180, "BOX", 4, null, 72, null)
         val tip = Wellbeing.Tip("t", "Walk", 20_000, 20_007)
         val pause = Wellbeing.Pause("p", 20_000, 20_002, "trip")
+        val mood = Wellbeing.Mood("m", 300, 2)
+        WellbeingStore.save(context, mood)
         WellbeingStore.save(context, symptom)
         WellbeingStore.save(context, breath)
         WellbeingStore.save(context, tip)
@@ -93,6 +95,10 @@ class UserFilesTest {
         WellbeingStore.deleteSymptom(context, "s")
         assertEquals(emptyList<Wellbeing.Symptom>(), WellbeingStore.symptoms(context))
         assertEquals(listOf(pause), WellbeingStore.pauses(context))
+        WellbeingStore.save(context, mood.copy(level = 5))
+        assertEquals(listOf(mood.copy(level = 5)), WellbeingStore.moods(context))
+        WellbeingStore.deleteMood(context, "m")
+        assertEquals(emptyList<Wellbeing.Mood>(), WellbeingStore.moods(context))
     }
 
     @Test
