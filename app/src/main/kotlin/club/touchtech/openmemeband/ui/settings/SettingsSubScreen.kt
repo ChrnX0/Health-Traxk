@@ -27,5 +27,8 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.RETENTION -> RetentionPage()
         SettingsPage.DIAGNOSTICS -> DiagnosticsPage()
         SettingsPage.GUIDANCE -> GuidancePage()
+        SettingsPage.SENSOR_PROFILES -> SensorProfilesPage()
+        SettingsPage.BAND_CONDITION -> BandConditionPage()
+        SettingsPage.FIRMWARE_MAP -> FirmwareMapPage()
     }
 }

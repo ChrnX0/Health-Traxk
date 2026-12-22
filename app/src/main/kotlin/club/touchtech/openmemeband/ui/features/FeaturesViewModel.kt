@@ -37,6 +37,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val recentApps = hub.notifications.recentApps
     val misc = hub.misc.values
     val vibrations = hub.vibrations
+    val sensorProfiles = hub.sensorProfiles
     val widgets = hub.widgets
     val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities

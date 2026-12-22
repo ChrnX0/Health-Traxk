@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.data
 
 import android.content.Context
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.health.BatteryLogStore
+import club.touchtech.openmemeband.health.bandKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +27,7 @@ data class LastSeen(
  * Remembers the band's model, firmware, serial tail and battery from every connection, app-wide,
  * in a small private preferences file. Started once from the Application.
  */
-class LastSeenStore(context: Context, link: StateFlow<LinkState>) {
+class LastSeenStore(private val context: Context, link: StateFlow<LinkState>) {
     private val prefs = context.getSharedPreferences("band_card", Context.MODE_PRIVATE)
     private val _value = MutableStateFlow(read())
     val value: StateFlow<LastSeen> = _value.asStateFlow()
@@ -33,7 +36,10 @@ class LastSeenStore(context: Context, link: StateFlow<LinkState>) {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             var previous: LinkState? = null
             link.collect { state ->
-                if (state is LinkState.Connected) remember(state)
+                if (state is LinkState.Connected) {
+                    remember(state)
+                    logBattery(state)
+                }
                 // The battery we last read was current until the link dropped.
                 if (previous is LinkState.Connected && state !is LinkState.Connected) remember(previous as LinkState.Connected)
                 previous = state
@@ -61,6 +67,15 @@ class LastSeenStore(context: Context, link: StateFlow<LinkState>) {
             .putInt(K_CHARGING, when (new.charging) { true -> 1; false -> 0; null -> -1 })
             .putLong(K_BATTERY_AT, new.batteryAt ?: 0L)
             .apply()
+    }
+
+    /** Waits for the serial of this connection, so the sample can't land on another band's log. */
+    private fun logBattery(state: LinkState.Connected) {
+        val battery = state.battery ?: return
+        if (state.info?.serialNumber == null) return
+        val key = _value.value.bandKey ?: return
+        runCatching { BatteryLogStore.record(context, key, battery.levelPercent, battery.charging == true) }
+            .onFailure { LogBook.w("Battery log failed", it) }
     }
 
     private fun read() = LastSeen(

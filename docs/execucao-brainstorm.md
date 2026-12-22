@@ -15,7 +15,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. As ações de conexão respeitam a diferença de permissões entre Android 10–11 e 12+. Faltam testes de reinício e revogação no aparelho. |
 | 010 · Origem por valor | Parcial | As séries principais e as medições externas identificam a origem disponível. Outras categorias ainda precisam de rastreabilidade. |
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
-| 012 · Mapa por firmware | Parcial | A aba Pulseira mostra versão e capacidades. Faltam evidências por variante, firmware e métrica. |
+| 012 · Mapa por firmware | Em código | A página “O que a pulseira responde” registra, por modelo e firmware, cada recurso que respondeu ou recusou, com data, e o último registro de cada medida. Falta coletar em outras variantes. |
 | 013 · Indicadores de qualidade | Em código | Lacunas e frações de cobertura aparecem em FC, estresse e SpO₂ por hora, em passos e calorias por hora lida e nas visões de semana e mês por dia com dados. |
 | 014 · Correções reversíveis | Em código | O usuário marca um registro como sono principal, cochilo ou “não era sono”; a linha da pulseira não muda, as contas do app seguem a marca e um registro já enviado à Conexão Saúde é atualizado ou retirado. Falta conferir a retirada no aparelho. |
 | 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
@@ -94,11 +94,11 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 088 · Apagamento seletivo | Em código | Sono e treinos por período, incluindo arquivos brutos e fila da Conexão Saúde; cópias já enviadas exigem remoção no destino. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
 | 090 · Política no fluxo | Parcial | Há avisos de Drive, IA e automações na autorização; a explicação da Conexão Saúde identifica peso, pressão e os envios opcionais ao Drive e à IA. Faltam testes de compreensão e revisão de superfícies adicionais. |
-| 091 · Recursos por variante | Parcial | Ajustes verificam capacidades anunciadas. Falta comparar a compatibilidade real das variantes. |
-| 092 · Perfis de sensores | Pendente | Agrupar ajustes confirmados por variante e oferecer restauração dos valores anteriores. |
-| 093 · Saúde da pulseira | Parcial | A aba Pulseira tem versão e bateria. O diagnóstico de sincronização está no painel de conexão. |
+| 091 · Recursos por variante | Em código | O mesmo registro separa modelos e versões e lista o que nunca é perguntado na M2459 com firmware 3.2.7. A comparação cresce quando outra variante se conecta. |
+| 092 · Perfis de sensores | Em código | Sono, Treino e Autonomia mostram cada mudança antes do envio e só tocam nos campos que a pulseira informou. Os valores anteriores ficam salvos e podem voltar. Falta confirmar na Band. |
+| 093 · Saúde da pulseira | Em código | A página reúne modelo, firmware, bateria, última sincronização, desconexões e consumo medido em % por dia, também por perfil. A pulseira não informa desgaste da bateria. |
 | 094 · Miniapps compatíveis | Parcial | Instalação e remoção de pacotes compatíveis existem. Falta validar tamanhos, versões e falhas nas variantes. |
-| 095 · Mostrador noturno | Pendente | Preparar arte original compatível e validar brilho, alarmes e consumo na Band. |
+| 095 · Mostrador noturno | Externo | Depende do formato binário dos mostradores e de medir brilho, alarmes e consumo na Band. Fica junto da etapa de ROM. |
 | 096 · Formatos sintéticos | Em código | Os testes do protocolo usam amostras fictícias de sono, atividade, treino e transporte. |
 | 097 · Comparação de firmware | Externo | Registrar cobertura e consumo de versões oficiais usando a mesma variante. |
 | 098 · Firmware autorizado | Externo | Identificar revisão da placa, ambiente autorizado e recuperação demonstrada em bancada. |
