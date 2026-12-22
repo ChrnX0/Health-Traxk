@@ -23,7 +23,8 @@ internal object RibbonSource {
         store.minutes(from, to).map { DayRibbon.Reading(it.time, it.hr, it.steps, it.activeKcal) }
 
     fun nights(store: HealthStore, from: Long, to: Long): List<DayRibbon.Night> = store.sleeps(from, to).map { s ->
-        DayRibbon.Night(s.start, s.end, s.nap, store.stages(s.start).map { SleepSegment(it.start, it.end, it.stage) })
+        val asleep = listOfNotNull(s.deepMin, s.lightMin, s.remMin).takeIf { it.isNotEmpty() }?.sum()
+        DayRibbon.Night(s.start, s.end, s.nap, store.stages(s.start).map { SleepSegment(it.start, it.end, it.stage) }, asleep)
     }
 
     fun workouts(store: HealthStore, from: Long, to: Long): List<DayRibbon.Span> = store.workoutsIn(from, to).map { DayRibbon.Span(it.start, it.end) }

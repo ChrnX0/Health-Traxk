@@ -91,6 +91,14 @@ class DayRibbonTest {
     }
 
     @Test
+    fun `a night lasts what was slept, not what was spent in bed`() {
+        val night = DayRibbon.Night(at(-1), at(6), nap = false, stages = emptyList(), asleepMin = 400)
+        fun minutes(n: DayRibbon.Night) = build(readings(date, 10), listOf(n)).moments.first { it.kind == DayRibbon.MomentKind.SLEEP }.minutes
+        assertEquals(400, minutes(night))
+        assertEquals(420, minutes(night.copy(asleepMin = null)))
+    }
+
+    @Test
     fun `a walk and a workout are listed apart`() {
         val rows = readings(date, 1, hr = { m -> if (m in 1080..1139 || m in 480..499 || m in 900..929) 110 else 60 }, steps = { m -> if (m in 480..499) 100 else 0 })
         val day = build(rows, workouts = listOf(DayRibbon.Span(at(18), at(19))))
