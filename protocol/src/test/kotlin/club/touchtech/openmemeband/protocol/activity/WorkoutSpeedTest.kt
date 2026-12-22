@@ -14,7 +14,7 @@ class WorkoutSpeedTest {
     fun `a run gets its speed from the metres of each second`() {
         val filled = WorkoutSpeed.fill(WorkoutDetails(listOf(run(1_000, 60, { it * 3.0 })))).segments.single()
         filled.forEach { assertEquals(3.0, it.speed!!, 1e-9) }
-        assertTrue(WorkoutSpeed.agrees(filled.map { it.speed!! }, 180))
+        assertTrue(WorkoutSpeed.agrees(filled.map { it.speed!! }, 60, 180))
     }
 
     @Test
@@ -33,7 +33,8 @@ class WorkoutSpeedTest {
 
     @Test
     fun `speeds that don't add up to the distance are refused`() {
-        assertFalse(WorkoutSpeed.agrees(List(100) { 30.0 }, 300))
-        assertTrue(WorkoutSpeed.agrees(List(100) { 3.0 }, null), "nothing to check against")
+        assertFalse(WorkoutSpeed.agrees(List(100) { 30.0 }, 100, 300))
+        assertTrue(WorkoutSpeed.agrees(List(10) { 3.0 }, 100, 300), "some seconds are missing")
+        assertTrue(WorkoutSpeed.agrees(List(100) { 3.0 }, 100, null), "nothing to check against")
     }
 }

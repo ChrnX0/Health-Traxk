@@ -31,7 +31,7 @@ internal object HealthConnectSeries {
     private fun end(w: HealthStore.Workout) = w.end.coerceAtLeast(w.start + 1)
 
     fun speed(w: HealthStore.Workout, zone: ZoneOffset, samples: List<HealthStore.Sample>, meta: (String) -> Metadata): SpeedRecord? {
-        if (!WorkoutSpeed.agrees(samples.mapNotNull { it.speed }, w.distanceM)) return null
+        if (!WorkoutSpeed.agrees(samples.mapNotNull { it.speed }, w.durationS, w.distanceM)) return null
         val points = steps(w, end(w), samples) { it.speed }.map { (at, v) -> SpeedRecord.Sample(at, Velocity.metersPerSecond(v)) }
         if (points.isEmpty()) return null
         return SpeedRecord(Instant.ofEpochSecond(w.start), zone, Instant.ofEpochSecond(end(w)), zone, points, meta("speed-${w.start}"))

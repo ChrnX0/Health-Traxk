@@ -22,11 +22,11 @@ public object WorkoutSpeed {
     )
 
     /**
-     * Whether [speeds] (m/s, one a second) add up to about [distanceM]. When they don't, the unit or the
-     * file was misread and the speeds are better left out.
+     * Whether the average of [speeds] (m/s) over the [seconds] in motion gives about [distanceM]. When it doesn't, the
+     * unit or the file was misread and the speeds are better left out.
      */
-    public fun agrees(speeds: List<Double>, distanceM: Int?): Boolean {
-        if (distanceM == null || distanceM <= 0) return true
-        return speeds.sum() / distanceM in 0.8..1.2
+    public fun agrees(speeds: List<Double>, seconds: Int?, distanceM: Int?): Boolean {
+        if (speeds.isEmpty() || seconds == null || seconds <= 0 || distanceM == null || distanceM <= 0) return true
+        return speeds.average() * seconds / distanceM in 0.8..1.2
     }
 }
