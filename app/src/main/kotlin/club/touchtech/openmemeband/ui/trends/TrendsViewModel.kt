@@ -189,7 +189,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         // first night's predecessor (sleep score regularity).
         val sleeps = store.sleeps(from - 2 * 86_400L, to)
         val nights = sleeps.filter { !it.nap }.groupBy(::endDay)
-        val perDayWorkouts = store.workouts(limit = 5_000)
+        val perDayWorkouts = store.workoutsIn(from, to)
             .filter { it.start in from until to }
             .groupingBy { Instant.ofEpochSecond(it.start).atZone(zone).toLocalDate() }
             .eachCount()

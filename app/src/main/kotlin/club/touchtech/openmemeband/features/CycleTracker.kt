@@ -10,7 +10,6 @@ import club.touchtech.openmemeband.protocol.features.CycleMerge
 import club.touchtech.openmemeband.protocol.features.CycleReminders
 import club.touchtech.openmemeband.protocol.features.CycleSync
 import club.touchtech.openmemeband.protocol.features.Incoming
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -21,8 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Everything the cycle screen keeps. Off by default. [modified] is when the logged periods last
@@ -57,9 +54,9 @@ class CycleTracker(
     private val scope: CoroutineScope,
     private val allowed: () -> Boolean,
 ) {
-    private val file = File(context.filesDir, "cycle.json")
+    private val app = context.applicationContext
 
-    private val _data = MutableStateFlow(load())
+    private val _data = MutableStateFlow(CycleFile.load(app))
     val data: StateFlow<CycleData> = _data.asStateFlow()
 
     private val _status = MutableStateFlow(CycleBandStatus.NOT_SENT)
@@ -122,7 +119,7 @@ class CycleTracker(
         _data.update { d -> edit(d).let { if (touchHistory && it != d) it.copy(modified = now()) else it } }
         val after = _data.value
         if (after == before) return
-        save(after)
+        CycleFile.save(app, after)
         if (!after.enabled || !allowed()) return
         if (before.enabled && after.settings.predictions != before.settings.predictions && connection.isReady) {
             connection.send(CycleSync.setPredictions(after.settings.predictions), "cycle predictions ${if (after.settings.predictions) "on" else "off"}")
@@ -179,7 +176,7 @@ class CycleTracker(
                 val merged = (kept + decision.periods).distinctBy { it.start }.sortedBy { it.start }
                 val next = d.copy(periods = merged, modified = maxOf(d.modified, decision.modified))
                 _data.value = next
-                save(next)
+                CycleFile.save(app, next)
                 _status.value = CycleBandStatus.TOOK_BAND
                 LogBook.i("Cycle: band history is newer; took ${decision.periods.size} periods from it")
             }
@@ -206,57 +203,6 @@ class CycleTracker(
     private fun reminders(d: CycleData) = if (d.bandReminders) CycleReminders() else null
 
     private fun now() = System.currentTimeMillis() / 1000
-
-    private fun load(): CycleData = runCatching {
-        if (!file.exists()) return CycleData()
-        val o = JSONObject(file.readText())
-        val list = o.optJSONArray("periods") ?: JSONArray()
-        CycleData(
-            enabled = o.optBoolean("enabled"),
-            periods = (0 until list.length()).mapNotNull { i ->
-                val p = list.optJSONObject(i) ?: return@mapNotNull null
-                Period(
-                    start = LocalDate.parse(p.getString("start")),
-                    end = p.optString("end").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
-                    updated = p.optLong("updated"),
-                )
-            }.sortedBy { it.start },
-            settings = CycleSettings(
-                periodDays = o.optInt("periodDays", CycleSettings.DEFAULT_PERIOD_DAYS).coerceIn(CycleSettings.PERIOD_RANGE),
-                cycleDays = o.optInt("cycleDays", CycleSettings.DEFAULT_CYCLE_DAYS).coerceIn(CycleSettings.CYCLE_RANGE),
-                predictions = o.optBoolean("predictions", true),
-            ),
-            bandReminders = o.optBoolean("bandReminders"),
-            modified = o.optLong("modified"),
-        )
-    }.getOrElse {
-        LogBook.w("Reading cycle data failed", it)
-        CycleData()
-    }
-
-    private fun save(d: CycleData) {
-        val list = JSONArray()
-        d.periods.forEach { p ->
-            list.put(JSONObject().put("start", p.start.toString()).apply { p.end?.let { put("end", it.toString()) } }.put("updated", p.updated))
-        }
-        val o = JSONObject()
-            .put("enabled", d.enabled)
-            .put("periods", list)
-            .put("periodDays", d.settings.periodDays)
-            .put("cycleDays", d.settings.cycleDays)
-            .put("predictions", d.settings.predictions)
-            .put("bandReminders", d.bandReminders)
-            .put("modified", d.modified)
-        runCatching {
-            if (d == CycleData()) {
-                file.delete()
-                return
-            }
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(o.toString())
-            if (!tmp.renameTo(file)) file.writeText(o.toString())
-        }.onFailure { LogBook.w("Saving cycle data failed", it) }
-    }
 
     fun report(): List<String> = listOf(
         // Whether cycle tracking is used is health data: shared logs only say what the band supports.

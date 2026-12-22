@@ -336,7 +336,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                 // Local start dates of the recorded workouts, and of the walks among them.
                 val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays) {
                     value = withContext(Dispatchers.IO) {
-                        val all = health.store.workouts(1_000)
+                        val all = health.store.workouts()
                         fun dates(list: List<HealthStore.Workout>) =
                             list.mapTo(mutableSetOf()) { Instant.ofEpochSecond(it.start).atOffset(ZoneOffset.ofTotalSeconds(it.tz)).toLocalDate() }
                         dates(all) to dates(all.filter { Sports.of(it).gpxType == "walking" })

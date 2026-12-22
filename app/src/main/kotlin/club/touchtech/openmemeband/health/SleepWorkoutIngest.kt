@@ -95,7 +95,7 @@ internal object WorkoutIngest {
         return when (file.id.kind) {
             ActivityKind.WORKOUT_SUMMARY -> WorkoutParsers.summary(file)?.also { (w, _) ->
                 if (deleted) return@also
-                store.putWorkout(w.toStore(key), file.id.key())
+                store.putBandWorkout(w.toStore(key), file.id.key())
                 // A phone-recorded route made while the band ran this workout belongs to it, but
                 // only if it is a GPS sport: a strength workout overlapping a walk gets nothing.
                 if (Sports.hasRoute(w.fileSubtype, w.sport)) store.attachPhoneRoute(key, w.end)

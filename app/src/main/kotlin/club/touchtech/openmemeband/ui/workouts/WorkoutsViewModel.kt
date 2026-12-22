@@ -106,7 +106,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val mine = route.map { RouteMatch.Point(it.lat, it.lon) }
         val distance = w.distanceM?.takeIf { it > 0 }
         if (mine.size < 2 || distance == null) return@withContext emptyList()
-        health.store.workouts(MAX_HISTORY).asSequence()
+        health.store.workouts().asSequence()
             .filter { it.start != w.start && it.sport == w.sport && Sports.hasRoute(it) }
             .filter { other -> other.distanceM?.let { abs(it - distance) <= distance * 0.15 } == true }
             .take(MAX_ROUTES)
@@ -199,7 +199,6 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         private const val SUGGEST_DAYS = 14L
         private const val SETTLED_S = 15 * 60L
 
-        private const val MAX_HISTORY = 500
         private const val MAX_ROUTES = 40
 
         /** How long one reading stands for: the band's workout samples, or the all-day ones a minute apart. */

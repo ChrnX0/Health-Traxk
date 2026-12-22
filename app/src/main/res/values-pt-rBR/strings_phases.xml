@@ -316,7 +316,7 @@
     <string name="phase9_report_duration">%1$dh %2$02dmin registrados</string>
     <string name="phase9_report_day">%1$s: %2$s</string>
     <string name="phase9_report_workout_summary">%1$d treinos registrados; %2$d minutos em %3$d treinos com duração.</string>
-    <string name="phase9_report_workout_limit">São considerados até os 100 treinos mais recentes; ausência de registros não comprova inatividade.</string>
+    <string name="phase9_report_workout_limit">São considerados só os treinos guardados no app; ausência de registros não comprova inatividade.</string>
     <string name="phase9_report_context_label">Contexto informado pela pessoa: %1$s</string>
     <string name="phase9_report_preview">Revise antes de compartilhar</string>
     <string name="phase9_report_error">Não foi possível criar ou compartilhar o PDF. Tente novamente.</string>

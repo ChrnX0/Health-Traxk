@@ -1,16 +1,20 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.features.CycleData
+import club.touchtech.openmemeband.features.CycleFile
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.io.File
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -98,6 +102,54 @@ class UserFilesTest {
         SportZonesStore.add(context, SportZones.Version(0, 0, 1, SportZones.Method.CUSTOM, listOf(90, 110, 130, 150, 170)))
         assertEquals(1, SportZonesStore.all(context).size)
         assertTrue(File(context.filesDir, "sport_zones.json.damaged").readText().startsWith("{ half"))
+    }
+
+    @Test
+    fun `a damaged diary, correction or privacy file is never lost to the next save`() {
+        val damaged = "{\"20000\": {\"quality\": 4, \"no"
+        listOf("sleep_diary.json", "sleep_adjustments.json", "route_privacy.json").forEach { File(context.filesDir, it).writeText(damaged) }
+        SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(3, 3))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 2_000, 9_000))
+        RoutePrivacyStore.setDefaultTrimMeters(context, 200.0)
+        assertEquals(setOf(20_001L), SleepDiaryStore.all(context).keys)
+        assertEquals(1, SleepAdjustmentsStore.count(context))
+        assertEquals(200.0, RoutePrivacyStore.load(context).defaultTrimMeters, 0.0)
+        listOf("sleep_diary.json", "sleep_adjustments.json", "route_privacy.json").forEach {
+            assertEquals(it, damaged, File(context.filesDir, "$it.damaged").readText())
+        }
+    }
+
+    @Test
+    fun `diary, corrections and privacy zones written by earlier versions still read`() {
+        File(context.filesDir, "sleep_diary.json").writeText("""{"20000":{"quality":4,"energy":2,"factors":["stress"],"note":"late","updatedAt":7}}""")
+        File(context.filesDir, "sleep_adjustments.json").writeText("""{"1000":{"start":2000,"end":9000,"updatedAt":7}}""")
+        File(context.filesDir, "route_privacy.json").writeText("""{"defaultTrimMeters":150,"zones":[{"id":"z","label":"Home","lat":1.5,"lon":2.5,"radiusMeters":300}]}""")
+        assertEquals(mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7)), SleepDiaryStore.all(context))
+        assertEquals(SleepAdjustmentsStore.Adjustment(2_000, 9_000, 7), SleepAdjustmentsStore.get(context, 1_000))
+        assertEquals(RoutePrivacyStore.Config(150.0, listOf(RoutePrivacyStore.SavedZone("z", "Home", 1.5, 2.5, 300.0))), RoutePrivacyStore.load(context))
+        SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(5, 5))
+        SleepAdjustmentsStore.save(context, 1_500, 2_500, 9_500)
+        assertEquals(setOf(20_000L, 20_001L), SleepDiaryStore.all(context).keys)
+        assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
+        SleepAdjustmentsStore.remove(context, 1_000)
+        assertEquals(1, SleepAdjustmentsStore.count(context))
+    }
+
+    @Test
+    fun `one unreadable period costs only itself, and a damaged cycle file is set aside`() {
+        val file = File(context.filesDir, "cycle.json")
+        file.writeText("""{"enabled":true,"periods":[{"start":"2026-01-05","end":"2026-01-09","updated":3},{"start":"bad"}],"cycleDays":30,"modified":9}""")
+        val read = CycleFile.load(context)
+        assertEquals(listOf(Period(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 9), 3)), read.periods)
+        assertEquals(30, read.settings.cycleDays)
+        CycleFile.save(context, read)
+        assertEquals(read, CycleFile.load(context))
+        file.writeText("{ half")
+        assertEquals(CycleData(), CycleFile.load(context))
+        CycleFile.save(context, read)
+        assertEquals("{ half", File(context.filesDir, "cycle.json.damaged").readText())
+        CycleFile.save(context, CycleData())
+        assertTrue(context.filesDir.list().orEmpty().none { it.startsWith("cycle.json") })
     }
 
     @Test

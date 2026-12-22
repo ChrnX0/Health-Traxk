@@ -157,16 +157,18 @@ class HealthConnectExport(private val context: Context, private val store: Healt
 
     private fun client() = HealthConnectClient.getOrCreate(context)
 
-    suspend fun granted(): Set<String> = if (availability() == Availability.AVAILABLE) {
-        try {
+    suspend fun granted(): Set<String> = grantedOrNull().orEmpty()
+
+    /** What the user allowed, or null when Health Connect can't say right now, which isn't the same as nothing. */
+    suspend fun grantedOrNull(): Set<String>? {
+        if (availability() != Availability.AVAILABLE) return null
+        return try {
             client().permissionController.getGrantedPermissions()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            emptySet()
+            null
         }
-    } else {
-        emptySet()
     }
 
     internal suspend fun exportAutomatically(hasPending: Boolean): AutomaticResult = exportLock.withLock {
@@ -392,7 +394,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             }
         }
         // What came from another app's file isn't the band's to report.
-        val workouts = store.workouts().filter { it.end > from && it.start < to && !it.fromFile }
+        val workouts = store.workoutsIn(from, to).filter { !it.fromFile }
         var shared = emptyList<HealthStore.Workout>()
         if (can(ExerciseSessionRecord::class)) {
             val others = othersWorkouts(from, to)
