@@ -19,6 +19,8 @@ public data class NightHeart(
     public companion object {
         private const val STRETCH_S = 300L
         private const val HOUR_S = 3600L
+        private const val MIN_READINGS = 3
+        private const val MAX_SPAN_S = 2 * HOUR_S
 
         /** Hours that must have a reading before their average stands for the night or for the day. */
         public const val MIN_NIGHT_HOURS: Int = 3
@@ -35,7 +37,7 @@ public data class NightHeart(
         public fun compute(night: List<SleepReading>, day: List<SleepReading>): NightHeart? {
             val asleep = night.filter { it.value > 0 }.sortedBy { it.time }
             if (hours(asleep) < MIN_NIGHT_HOURS) return null
-            val (at, rate) = lowestStretch(asleep)
+            val (at, rate) = lowestStretch(asleep) ?: return null
             val awake = day.filter { it.value > 0 }
             return NightHeart(Math.round(rate).toInt(), at, hourlyAverage(asleep), if (hours(awake) >= MIN_DAY_HOURS) hourlyAverage(awake) else null)
         }
@@ -46,22 +48,22 @@ public data class NightHeart(
         private fun hourlyAverage(readings: List<SleepReading>) =
             readings.groupBy { it.time / HOUR_S }.values.map { hour -> hour.map { it.value }.average() }.average()
 
-        private fun lowestStretch(sorted: List<SleepReading>): Pair<Long, Double> {
-            val gaps = sorted.zipWithNext { a, b -> b.time - a.time }.sorted()
-            val gap = gaps[gaps.size / 2].coerceAtLeast(1)
-            // With a reading only every five minutes or more there is nothing to average over.
-            val needed = if (gap >= STRETCH_S) 1 else maxOf(2, (STRETCH_S / gap * 3 / 5).toInt())
+        /**
+         * The lowest median of neighbouring readings: those of five minutes, or [MIN_READINGS] when the band measured less often.
+         * A median, so one odd low reading never makes the low.
+         */
+        private fun lowestStretch(sorted: List<SleepReading>): Pair<Long, Double>? {
             var end = 0
-            var sum = 0L
             var best: Pair<Long, Double>? = null
             for (start in sorted.indices) {
-                while (end < sorted.size && sorted[end].time < sorted[start].time + STRETCH_S) sum += sorted[end++].value
-                val count = end - start
-                val average = sum.toDouble() / count
-                if (count >= needed && (best == null || average < best.second)) best = (sorted[start].time + sorted[end - 1].time) / 2 to average
-                sum -= sorted[start].value
+                while (end < sorted.size && sorted[end].time < sorted[start].time + STRETCH_S) end++
+                val stretch = sorted.subList(start, minOf(maxOf(end, start + MIN_READINGS), sorted.size))
+                if (stretch.size < MIN_READINGS || stretch.last().time - stretch.first().time > MAX_SPAN_S) continue
+                val values = stretch.map { it.value }.sorted()
+                val median = (values[(values.size - 1) / 2] + values[values.size / 2]) / 2.0
+                if (best == null || median < best.second) best = (stretch.first().time + stretch.last().time) / 2 to median
             }
-            return best ?: sorted.minBy { it.value }.let { it.time to it.value.toDouble() }
+            return best
         }
     }
 }

@@ -22,6 +22,13 @@ class NightHeartTest {
     }
 
     @Test
+    fun `one odd low reading changes nothing, however often the band measures`() {
+        listOf(60L to 480, 600L to 48, 1_800L to 16).forEach { (gap, count) ->
+            assertEquals(60, NightHeart.compute(every(gap, count) { if (it == count / 2) 35 else 60 }, day)!!.lowest)
+        }
+    }
+
+    @Test
     fun `the drop is measured against the day before`() {
         val heart = NightHeart.compute(every(60, 480) { 60 }, day)!!
         assertEquals(25.0, heart.dropPercent!!, 0.01)
@@ -37,10 +44,10 @@ class NightHeartTest {
     }
 
     @Test
-    fun `sparse readings still give the lowest one`() {
+    fun `sparse readings still give a low`() {
         val heart = NightHeart.compute(every(1_800, 16) { 60 - it }, emptyList())!!
-        assertEquals(45, heart.lowest)
-        assertEquals(start + 15 * 1_800, heart.lowestAt)
+        assertEquals(46, heart.lowest)
+        assertEquals(start + 14 * 1_800, heart.lowestAt)
         assertNull(heart.dropPercent, "no day to compare with")
     }
 
