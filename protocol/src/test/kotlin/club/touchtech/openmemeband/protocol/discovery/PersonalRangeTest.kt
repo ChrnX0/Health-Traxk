@@ -35,6 +35,14 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `a value printed like the limit is not above it`() {
+        val range = assertNotNull(PersonalRange.of(NightMetric.BREATHING, Noise.breathing(Random(5), 60)))
+        val limit = Math.round(range.high * 10) / 10.0
+        assertEquals(PersonalRange.Position.WITHIN, range.position(limit + 0.04))
+        assertEquals(PersonalRange.Position.ABOVE, range.position(limit + 0.06))
+    }
+
+    @Test
     fun `values the band writes for no reading are left out`() {
         val nights = Noise.hrv(Random(2), 20)
         val range = assertNotNull(PersonalRange.of(NightMetric.HRV, nights + Reading(20, 0.0) + Reading(21, Double.NaN)))

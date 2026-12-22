@@ -181,13 +181,13 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         val bars = x.days.map { d ->
             val marks = listOfNotNull(d.avgHr?.let { it.toFloat() to c.onRoseContainer }, d.restingHr?.let { it.toFloat() to c.primary })
             if (d.minHr != null && d.maxHr != null) {
-                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), c.roseContainer, marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
+                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), rangeColor(), marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
             } else {
                 ChartBar(
                     d.date,
                     null,
                     null,
-                    c.roseContainer,
+                    rangeColor(),
                     marks,
                     tip = d.avgHr?.let { stringResource(R.string.today_bpm_value, it) } ?: d.restingHr?.let { stringResource(R.string.today_resting_label, it) },
                 )
@@ -197,7 +197,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             CardHeader(stringResource(R.string.today_each_day))
             PeriodChart(bars, lo, hi, if (x.month) 140.dp else 160.dp, stringResource(R.string.today_hr_per_day), x)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(c.roseContainer, stringResource(R.string.h_range))
+                LegendItem(rangeColor(), stringResource(R.string.h_range))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_average))
                 LegendItem(c.primary, stringResource(R.string.h_resting))
             }

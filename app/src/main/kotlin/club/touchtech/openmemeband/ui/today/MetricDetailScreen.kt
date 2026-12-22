@@ -727,9 +727,10 @@ private fun HeartDayCard(d: DayData) {
                     Text(
                         stringResource(R.string.today_resting_label, d.restingHr),
                         style = Omb.text.meta,
-                        color = c.onRoseContainer.copy(alpha = 0.5f),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth().offset(y = y.coerceIn(0f, 120f).dp),
+                        color = c.onRoseContainer.copy(alpha = 0.7f),
+                        // On its own patch of card colour: late in the day the line runs behind it.
+                        modifier = Modifier.align(Alignment.TopEnd).offset(y = y.coerceIn(0f, 120f).dp)
+                            .clip(RoundedCornerShape(6.dp)).background(c.surfaceContainer.copy(alpha = 0.85f)).padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -798,12 +799,16 @@ internal enum class StressBand(val label: Int) {
     }
 }
 
+/** The bar from lowest to highest heart rate: seen against the card, and the marks seen against it. */
+@Composable
+internal fun rangeColor(): Color = if (Omb.colors.isDark) Omb.colors.onRoseContainer.copy(alpha = 0.3f) else Color(0xFFDDA5B4)
+
 @Composable
 internal fun StressBand.color(): Color = when (this) {
-    // On a dark card the container tones all but vanish; their "on" tones stand out.
-    StressBand.RELAXED -> if (Omb.colors.isDark) Omb.colors.onMintContainer else Omb.colors.mintContainer
-    StressBand.NORMAL -> if (Omb.colors.isDark) Omb.colors.onSunContainer else Omb.colors.sunContainer
-    StressBand.MEDIUM -> if (Omb.colors.isDark) Omb.colors.onRoseContainer.copy(alpha = 0.55f) else Omb.colors.roseContainer
+    // The container tones all but vanish on a card: "on" tones in the dark, mid tones in the light.
+    StressBand.RELAXED -> if (Omb.colors.isDark) Omb.colors.onMintContainer else Color(0xFF4A957B)
+    StressBand.NORMAL -> if (Omb.colors.isDark) Omb.colors.onSunContainer else Color(0xFFB0822A)
+    StressBand.MEDIUM -> if (Omb.colors.isDark) Omb.colors.onRoseContainer.copy(alpha = 0.55f) else Color(0xFFC0708A)
     StressBand.HIGH -> Omb.colors.onRoseContainer
 }
 

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 /**
@@ -21,11 +22,14 @@ public class PersonalRange internal constructor(
 ) {
     public enum class Position { BELOW, WITHIN, ABOVE }
 
+    /** Compared as the screens print them, so a value never reads "above" a limit shown as the same number. */
     public fun position(value: Double): Position = when {
-        value < low -> Position.BELOW
-        value > high -> Position.ABOVE
+        printed(value) < printed(low) -> Position.BELOW
+        printed(value) > printed(high) -> Position.ABOVE
         else -> Position.WITHIN
     }
+
+    private fun printed(value: Double): Long = (value * if (metric == NightMetric.BREATHING) 10 else 1).roundToLong()
 
     /** How many spreads [value] is above (or, negative, below) the usual. */
     public fun deviation(value: Double): Double = (metric.scaled(value) - centre) / spread

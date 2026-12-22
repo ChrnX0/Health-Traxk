@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +46,7 @@ import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.lists.OmbDatePicker
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.LocalDate
@@ -249,7 +249,7 @@ internal fun ProfileEditorSheet(current: UserProfile?, goals: List<DailyGoal>, o
                 }, style = PillStyle.TEXT)
             },
             dismissButton = { PillButton(stringResource(R.string.cancel), { pickingDate = false }, style = PillStyle.TEXT) },
-        ) { DatePicker(state = state) }
+        ) { OmbDatePicker(state) }
     }
 }
 
