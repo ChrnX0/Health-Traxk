@@ -164,6 +164,7 @@ internal object ControlCatalog {
     const val MORNING = "morning"
     const val UPDATES = "updates"
     const val CONNECTION = "connection"
+    const val AUTOMATIONS = "automations"
     const val ALERTS = "alerts"
     const val WEATHER = "weather"
     const val TASKS = "tasks"
@@ -222,6 +223,7 @@ internal object ControlCatalog {
         ControlItem("night", R.string.control_night_title, ControlGroup.SCREEN, R.drawable.ic_dark_mode, R.string.control_words_night, visible = hidden, missing = R.string.control_no_night),
 
         // ---------------------------------------------------------------- Alerts and touch
+        ControlItem(AUTOMATIONS, R.string.rules_title, ControlGroup.ALERTS, R.drawable.ic_bolt, R.string.control_words_automations, Opens.Screen(Route.Automations)),
         ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts)),
         ControlItem("alarms", R.string.band_alarms, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_alarms, Opens.Screen(Route.Alarms), listed = false),
         ControlItem(

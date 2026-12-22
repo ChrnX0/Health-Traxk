@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
 import club.touchtech.openmemeband.health.SleepSignalStore
+import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
@@ -22,6 +23,7 @@ import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -61,8 +64,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         context.lastSeen.value.map { it.model },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, scope, current)
-    val calls = CallAlerts(context, connection, current)
+    val notifications = NotificationForwarder(context, connection, scope, current, ::ruleLets)
+    val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
     val music = MusicControl(context, connection, current)
@@ -79,12 +82,30 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val health = HealthHub(context, connection, scope)
     val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
-    val calendar = CalendarFeed(context, connection, scope, current)
+    val calendar: CalendarFeed = CalendarFeed(context, connection, scope, current, ::calendarChanged)
+    val automations: Automations = Automations(
+        context,
+        scope,
+        trials = { context.lastSeen.value.value.bandKey?.let { TriggerTrialData.read(context, health.store, it) } },
+        meetings = calendar::meetings,
+        offer = { rule, screen -> AutomationNotifier.offer(context, rule, screen) },
+    )
     val contacts = BandContacts(context, connection, scope, current)
     val sos = EmergencyContacts(connection, scope, support)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
-    val bandState = BandStateFeed(connection, scope, { note(WearLogStore, it) }, { note(SleepSignalStore, it) })
+    val bandState = BandStateFeed(
+        connection,
+        scope,
+        onWorn = { worn ->
+            note(WearLogStore, worn)
+            if (worn != null) automations.on(Signal.Band(asleep = null, worn = worn))
+        },
+        onAsleep = { asleep ->
+            note(SleepSignalStore, asleep)
+            if (asleep != null) automations.on(Signal.Band(asleep = asleep, worn = null))
+        },
+    )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
@@ -105,6 +126,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
+
+    private fun ruleLets(title: String): Boolean = automations.lets(call = false, name = title)
+
+    private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = automations.lets(call = true, name = name, nameKnown = nameKnown)
+
+    private fun calendarChanged() = automations.checkMeetings()
 
     private fun rememberAnswer(key: String, offered: Boolean) {
         synchronized(answers) { answers[key] = offered }
@@ -196,6 +223,16 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         screenshots.start()
         calendar.start()
         contacts.start()
+        automations.start()
+        scope.launch {
+            connection.ready.collect {
+                automations.on(Signal.Linked)
+                automations.checkTrials()
+            }
+        }
+        scope.launch { health.gps.state.map { it.running }.distinctUntilChanged().collect { automations.on(Signal.Workout(it)) } }
+        scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
+        scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
         // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
         scope.launch { listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() } }
 
@@ -251,6 +288,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     cycle.onDisconnected()
                     camera.onDisconnected()
                     bandState.onDisconnected()
+                    automations.on(Signal.Unlinked)
                     misc.onDisconnected()
                     vibrations.onDisconnected()
                     widgets.onDisconnected()
@@ -378,7 +416,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     private fun report(): List<String> =
         notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
                 "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",

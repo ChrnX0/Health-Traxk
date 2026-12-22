@@ -43,6 +43,8 @@ class NotificationForwarder(
     private val connection: BandLink,
     private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
+    /** Whether the user's rules let a notification with this title through now. */
+    private val lets: (String) -> Boolean = { true },
 ) {
     private data class Sent(
         val id: Int,
@@ -105,6 +107,7 @@ class NotificationForwarder(
             held.merge(verdict, 1, Int::plus)
             return
         }
+        if (!lets(content.title)) return
 
         // Reuse the id for an updated notification so the band replaces it rather than stacking.
         val id = previous?.id ?: nextId.getAndIncrement()
@@ -163,7 +166,7 @@ class NotificationForwarder(
         if (!s.notificationsOn || sent.packageName !in s.allowedApps) return false
         val rule = s.ruleFor(sent.packageName)
         val verdict = NotificationRules.decide(rule, s.globalRules, sent.note.title, sent.note.body, moment(sent.packageName), checkCooldown = false)
-        if (verdict != Verdict.SEND || !connection.isReady) return true // try again next round
+        if (verdict != Verdict.SEND || !connection.isReady || !lets(sent.note.title)) return true // try again next round
         val id = nextId.getAndIncrement()
         val note = sent.note.copy(id = id)
         connection.send(Alerts.dismiss(listOf(NotificationRef(sent.id, sent.packageName, sent.sbnKey))), "dismiss ${sent.id} before repeat", quiet = true)

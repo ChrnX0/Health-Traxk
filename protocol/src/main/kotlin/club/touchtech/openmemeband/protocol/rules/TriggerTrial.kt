@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.activity.WearLog.Entry
 import club.touchtech.openmemeband.protocol.activity.WearLog.Event
 import club.touchtech.openmemeband.protocol.activity.WearLog.Span
+import club.touchtech.openmemeband.protocol.data.BatteryDrain
 
 /**
  * Whether "asleep" and "off the wrist" really arrive from this band, and on time. What the band said live
@@ -87,6 +88,10 @@ public object TriggerTrial {
         }
         return Result(cases, falseAlarms)
     }
+
+    /** When the band went on its charger, in Unix seconds, from its battery log (which is in milliseconds). */
+    public fun chargerStarts(battery: List<BatteryDrain.Sample>): List<Long> =
+        battery.zipWithNext { a, b -> (b.at / 1000).takeIf { !a.charging && b.charging } }.filterNotNull()
 
     private fun stateAt(log: List<Entry>, at: Long): Event? = log.filter { it.at <= at }.maxByOrNull { it.at }?.event
 

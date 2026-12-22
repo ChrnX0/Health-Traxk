@@ -120,13 +120,15 @@ public object AutomationEngine {
     /**
      * Whether a [call] or a notification from [name] (the contact, or the notification's title) goes to
      * the band. Every filter must agree. Names match by whole words, ignoring case and accents.
+     * [nameKnown] false: the app isn't allowed to learn who it is, so a rule about people can't hold it back.
      */
-    public fun lets(filters: List<AutomationRule>, call: Boolean, name: String?): Boolean = filters.all { rule ->
+    public fun lets(filters: List<AutomationRule>, call: Boolean, name: String?, nameKnown: Boolean = true): Boolean = filters.all { rule ->
         when ((rule.action as? Action.LetThrough)?.who) {
             null -> true
             Audience.NOBODY -> false
             Audience.CALLS -> call
-            Audience.PEOPLE -> name != null && words(name).let { said -> rule.people.any { p -> words(p).let { it.isNotEmpty() && said.containsRun(it) } } }
+            Audience.PEOPLE -> !nameKnown ||
+                name != null && words(name).let { said -> rule.people.any { p -> words(p).let { it.isNotEmpty() && said.containsRun(it) } } }
         }
     }
 

@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
@@ -101,6 +102,7 @@ import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -259,6 +261,13 @@ fun AppShell(startOnSetup: Boolean) {
         if (shared != null && !navigator.setupRoot && navigator.top != Route.QrCodes) {
             navigator.select(Tab.BAND)
             navigator.push(Route.QrCodes)
+        }
+    }
+    val requested by RouteRequest.pending.collectAsState()
+    LaunchedEffect(requested, navigator.setupRoot) {
+        if (!navigator.setupRoot) requested?.let {
+            RouteRequest.consume()
+            navigator.push(it)
         }
     }
     val entry = navigator.top?.let { PushedEntry(navigator.stack.size, it) }
@@ -430,6 +439,7 @@ private fun RouteScreen(route: Route) {
         Route.AppPicker -> AppPickerScreen()
         Route.AppRulesList -> AppRulesListScreen()
         is Route.AppRules -> AppRulesScreen(route.packageName)
+        Route.Automations -> AutomationsScreen()
         Route.QuickReplies -> QuickRepliesScreen()
         Route.Vibrations -> VibrationScreen()
         Route.FavouriteContacts -> FavouriteContactsScreen()
