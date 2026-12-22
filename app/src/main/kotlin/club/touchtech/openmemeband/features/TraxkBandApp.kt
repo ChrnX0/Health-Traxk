@@ -46,6 +46,7 @@ class TraxkBandApp(
     private val store: HealthStore,
     syncedData: Flow<Long>,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
     /** Asks the band for new files; it decides by itself when it's too soon. */
     private val sync: () -> Unit,
 ) : BandAppLink.Handler {
@@ -60,7 +61,7 @@ class TraxkBandApp(
 
     init {
         link.register(APP, this)
-        scope.launch(io) { syncedData.collect { if (Elapsed.within(System.currentTimeMillis(), lastHello, LIVE_MS)) sendNight() } }
+        scope.launch(io) { syncedData.collect { if (Elapsed.within(clock(), lastHello, LIVE_MS)) sendNight() } }
     }
 
     fun installed(): BandApp? = link.installed(APP)
@@ -74,7 +75,7 @@ class TraxkBandApp(
         val msg = runCatching { JSONObject(payload.decodeToString()) }.getOrNull() ?: return
         when (msg.optString("t")) {
             "hello" -> {
-                lastHello = System.currentTimeMillis()
+                lastHello = clock()
                 // The app repeats hello until it's welcomed; one answer is enough.
                 if (Elapsed.within(lastHello, lastSent, HELLO_DEBOUNCE_MS)) return
                 lastSent = lastHello
@@ -105,14 +106,14 @@ class TraxkBandApp(
         }
         return JSONObject().put("t", "cfg")
             .put("l", if (context.resources.configuration.locales[0].language == "pt") "pt" else "en")
-            .put("o", TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000)
+            .put("o", TimeZone.getDefault().getOffset(clock()) / 60_000)
             .put("h24", DateFormat.is24HourFormat(context))
             .put("x", JSONArray(exercises))
     }
 
     /** Sends the latest night, or that there's none; returns the day it ended. */
     private fun sendNight(): LocalDate? {
-        val (date, message) = runCatching { night(System.currentTimeMillis() / 1000) }
+        val (date, message) = runCatching { night(clock() / 1000) }
             .onFailure { LogBook.w("Traxk: couldn't read the night (${it.javaClass.simpleName})") }.getOrNull() ?: return null
         if (link.send(APP, message.toString())) nights++
         return date

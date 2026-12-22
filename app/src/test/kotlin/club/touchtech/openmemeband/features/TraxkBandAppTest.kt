@@ -44,13 +44,14 @@ class TraxkBandAppTest {
     private lateinit var store: HealthStore
     private lateinit var traxk: TraxkBandApp
     private var syncs = 0
+    private var millis = System.currentTimeMillis()
 
     @Before
     fun open() {
         context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
         context.deleteDatabase("health.db")
         store = HealthStore(context)
-        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined) { syncs++ }
+        traxk = TraxkBandApp(context, link, scope, store, synced, Dispatchers.Unconfined, clock = { millis }) { syncs++ }
     }
 
     @After
@@ -72,9 +73,14 @@ class TraxkBandAppTest {
         assertEquals(1, sent("night").size)
         assertFalse("\"d\"" in sent("night").single())
         assertEquals("no night for today: ask the band for it", 1, syncs)
+        millis += 1_000
         // The app repeats hello until it hears welcome.
         fromBand("""{"t":"hello","v":1}""")
         assertEquals(1, sent("cfg").size)
+        // Opened again later, it gets everything again.
+        millis += 60_000
+        fromBand("""{"t":"hello","v":1}""")
+        assertEquals(2, sent("cfg").size)
     }
 
     @Test
