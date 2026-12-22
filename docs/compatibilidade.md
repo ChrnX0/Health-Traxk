@@ -31,14 +31,14 @@ A comparação considera funções aplicáveis à Smart Band 10. Algumas página
 
 ### Critérios de qualidade do app
 
-- **Leitura.** Conferir Hoje, Histórico, Treinos, Pulseira e as páginas de detalhe em PT-BR, nos temas claro e escuro e com fonte ampliada. Em um dia sem dados, a interface precisa mostrar a ausência sem inventar valores.
+- **Leitura.** Conferir Hoje, Histórico, Treinos, Controle e as páginas de detalhe em PT-BR, nos temas claro e escuro e com fonte ampliada. Em um dia sem dados, a interface precisa mostrar a ausência sem inventar valores.
 - **Origem.** Distinguir frequência cardíaca ao vivo de uma leitura anterior, pontuação de sono estimada da registrada na pulseira e peso importado de outra fonte.
 - **Sincronização.** A perda de alcance e a volta da pulseira devem manter o histórico disponível. Testar reconexão com a tela bloqueada e registrar a duração. Revogar e restaurar as permissões da Conexão Saúde deve deixar visível o estado do envio sem duplicar registros.
 - **Pulseira.** Conferir comandos, bateria, apps e versão contra o que o dispositivo realmente reporta. Registrar modelo e revisão antes de avaliar instalação de firmware.
 
 ## Firmware personalizado
 
-A aba Pulseira mostra a versão informada pelo dispositivo. O app ainda não grava firmware. A demonstração pública BEST1503 usa acesso serial à placa. Atualização pelo telefone precisa de um transporte aceito pela variante, uma imagem autorizada para aquele hardware e um caminho de recuperação demonstrado em bancada.
+A aba Controle, em **Conexão e dados**, mostra a versão informada pelo dispositivo. O app ainda não grava firmware. A demonstração pública BEST1503 usa acesso serial à placa. Atualização pelo telefone precisa de um transporte aceito pela variante, uma imagem autorizada para aquele hardware e um caminho de recuperação demonstrado em bancada.
 
 A página pública da Xiaomi descreve a Band 10 e a integração com o Mi Fitness. A versão que a Xiaomi oferece para uma unidade deve ser conferida no app oficial com a variante e a região da unidade registradas. [Xiaomi Smart Band 10](https://www.mi.com/global/product/xiaomi-smart-band-10/)
 

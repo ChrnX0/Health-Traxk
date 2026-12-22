@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_control">Control</string>
+
+    <!-- The search and the tab -->
+    <string name="control_search">Search every setting</string>
+    <string name="control_search_none">Nothing found for “%1$s”. Try another word, like “vibration”, “sleep” or “backup”.</string>
+    <string name="control_open">Open</string>
+    <string name="control_closed">Closed</string>
+    <string name="control_part_screen">Screen</string>
+    <string name="control_part_strap">On the wrist</string>
+    <string name="control_part_sensor">Sensors</string>
+    <string name="control_group_screen">Screen and look</string>
+    <string name="control_group_screen_sub">Faces, menus, widgets, lock</string>
+    <string name="control_group_alerts">Alerts and vibration</string>
+    <string name="control_group_alerts_sub">What reaches your wrist, and how</string>
+    <string name="control_group_measures">What it measures</string>
+    <string name="control_group_measures_sub">Heart, sleep, oxygen, stress, standing</string>
+    <string name="control_group_carries">What it carries</string>
+    <string name="control_group_carries_sub">Tasks, clocks, weather, maps, codes</string>
+    <string name="control_group_you">You and your goals</string>
+    <string name="control_group_you_sub">Profile, daily goals, goal alerts</string>
+    <string name="control_group_connection">Connection and data</string>
+    <string name="control_group_connection_sub">Band, Health Connect, backups, firmware</string>
+    <string name="control_group_app">The app</string>
+    <string name="control_group_app_sub">Theme, privacy, notifications, updates</string>
+
+    <!-- Values -->
+    <string name="control_on">On</string>
+    <string name="control_value">%1$s: %2$s</string>
+    <string name="control_from_to">%1$s → %2$s</string>
+    <string name="control_reordered">New order</string>
+    <string name="control_notifications">Notifications on the band</string>
+    <string name="control_other">Another setting</string>
+    <string name="control_workout_alert">High heart rate in workouts</string>
+    <string name="control_night_title">Night mode</string>
+    <string name="control_spo2_frequency">How often blood oxygen is measured</string>
+    <string name="control_goal_pauses">Goal pauses</string>
+    <string name="control_qr_title">QR codes</string>
+    <string name="control_qr_sub">Your codes on the wrist</string>
+    <string name="control_language_sub">Send this phone’s language to the band</string>
+
+    <!-- Where a value comes from, and how a change ended -->
+    <string name="control_on_phone">On this phone</string>
+    <string name="control_on_band">On the band · read %1$s</string>
+    <string name="control_last_read">Last value read · %1$s</string>
+    <string name="control_never_read">Not read from the band yet</string>
+    <string name="control_not_answered">The band hasn’t answered about this yet</string>
+    <string name="control_sending">Sent, waiting for the band</string>
+    <string name="control_confirmed">Confirmed by the band · %1$s</string>
+    <string name="control_refused">The band refused · %1$s. The value went back to what it was.</string>
+    <string name="control_kept_other">The band kept another value · %1$s</string>
+    <string name="control_no_reply">Sent · %1$s, no reply</string>
+    <string name="control_on_phone_at">Changed on this phone · %1$s</string>
+    <string name="control_never_sent">Not sent yet</string>
+    <string name="control_accepted">Sent · %1$s. The band accepted it, but doesn’t send it back.</string>
+    <string name="control_delivery_refused">The band refused · %1$s</string>
+    <string name="control_testing">being tested</string>
+
+    <!-- Why a setting is missing -->
+    <string name="control_missing">Your band hasn’t offered this setting so far.</string>
+    <string name="control_missing_offline">Shows up when a connected band says it has it.</string>
+    <string name="control_no_raise">The Band 10 doesn’t take this from the phone. Change it on the band, in its settings.</string>
+    <string name="control_no_aod">The Band 10 doesn’t take always-on display from the phone. Change it on the band, in its settings.</string>
+    <string name="control_no_night">The Band 10 doesn’t take night mode from the phone. Look for it in the band’s own settings.</string>
+    <string name="control_no_sleep_mode">The Band 10 doesn’t take sleep mode from the phone. Turn it on from the band.</string>
+    <string name="control_no_camera">The Band 10 didn’t answer to the camera remote, so the app doesn’t offer it.</string>
+    <string name="control_no_sos">The Band 10 didn’t answer about emergency contacts, so the app doesn’t offer them.</string>
+    <string name="control_no_cycle">Hidden by the sex set in your profile.</string>
+
+    <!-- Change history -->
+    <string name="control_history">Latest changes</string>
+    <string name="control_history_sub">What was changed in this app, and how the band answered. Kept only on this phone.</string>
+    <string name="control_history_none">No changes yet</string>
+    <string name="control_history_clear">Clear history</string>
+    <string name="control_history_clear_ask">Clear the list of changes? The settings stay as they are.</string>
+    <string name="control_undo_connect">Connect the band to undo this</string>
+
+    <!-- Goals -->
+    <string name="control_goals_differ">The app’s goals and the band’s are different</string>
+    <string name="control_goals_app">In the app: %1$s</string>
+    <string name="control_goals_band">On the band: %1$s</string>
+    <string name="control_goals_use_app">Use the app’s</string>
+    <string name="control_goals_use_band">Use the band’s</string>
+
+    <!-- Other words for the search, never shown -->
+    <string name="control_words_faces">watch face wallpaper photo background clock apps install</string>
+    <string name="control_words_layout">menu order hide apps list arrange</string>
+    <string name="control_words_workout_list">sports exercise order hide</string>
+    <string name="control_words_widgets">cards shortcuts swipe</string>
+    <string name="control_words_lock">password PIN security code</string>
+    <string name="control_words_worn">wrist strap pendant shoe necklace left right</string>
+    <string name="control_words_language">language translation portuguese english</string>
+    <string name="control_words_screenshots">screenshot capture print picture gallery</string>
+    <string name="control_words_raise">raise wrist wake lift light up turn on screen</string>
+    <string name="control_words_aod">always on display AOD standby</string>
+    <string name="control_words_night">night dark brightness</string>
+    <string name="control_words_alerts">notifications messages WhatsApp apps calls</string>
+    <string name="control_words_alarms">alarm clock wake up</string>
+    <string name="control_words_screen_on">light up screen notification wake</string>
+    <string name="control_words_only_locked">phone locked in use notifications</string>
+    <string name="control_words_only_worn">wrist wearing notifications</string>
+    <string name="control_words_vibrations">vibrate buzz haptic pattern intensity strength</string>
+    <string name="control_words_quiet">do not disturb silent night hours</string>
+    <string name="control_words_screen_off">notifications phone in use</string>
+    <string name="control_words_dismiss">clear remove delete notification</string>
+    <string name="control_words_dnd">do not disturb silent focus</string>
+    <string name="control_words_find_phone">lost phone ring locate</string>
+    <string name="control_words_calls">phone call ring incoming</string>
+    <string name="control_words_answer">pick up phone call</string>
+    <string name="control_words_mute">silence ringer call</string>
+    <string name="control_words_replies">quick answers SMS message text</string>
+    <string name="control_words_rules">per app filter keywords</string>
+    <string name="control_words_camera">photo shutter remote selfie</string>
+    <string name="control_words_sos">emergency help contact</string>
+    <string name="control_words_heart">pulse bpm beats heart rate monitoring high low</string>
+    <string name="control_words_rhythm">arrhythmia atrial fibrillation heart</string>
+    <string name="control_words_sleep">sleep breathing apnea REM advanced</string>
+    <string name="control_words_spo2">SpO2 oxygen saturation blood</string>
+    <string name="control_words_spo2_frequency">SpO2 interval minutes saturation</string>
+    <string name="control_words_stress">relax tension calm</string>
+    <string name="control_words_standing">stand sedentary sitting move reminder</string>
+    <string name="control_words_standing_pause">stand lunch break nap</string>
+    <string name="control_words_sleep_mode">bedtime sleep schedule</string>
+    <string name="control_words_send_sleep">sleep night sync</string>
+    <string name="control_words_briefing">bedtime reminder summary</string>
+    <string name="control_words_sensors">battery saving profile accuracy</string>
+    <string name="control_words_tasks">to do reminders list</string>
+    <string name="control_words_clocks">time zone city travel</string>
+    <string name="control_words_weather">forecast temperature rain city</string>
+    <string name="control_words_fahrenheit">celsius degrees temperature unit</string>
+    <string name="control_words_music">player song volume Spotify</string>
+    <string name="control_words_navigation">maps directions GPS route Google</string>
+    <string name="control_words_qr">barcode ticket card boarding pix</string>
+    <string name="control_words_calendar">events appointments meetings agenda</string>
+    <string name="control_words_favourites">contacts favorites people</string>
+    <string name="control_words_cycle">period menstrual</string>
+    <string name="control_words_goals">target steps calories sleep</string>
+    <string name="control_words_profile">height weight age birthday sex gender</string>
+    <string name="control_words_goal_alert">target reached vibrate</string>
+    <string name="control_words_goals_shown">rings target moving standing</string>
+    <string name="control_words_vitality">PAI score points</string>
+    <string name="control_words_send_goals">goals target band sync</string>
+    <string name="control_words_goal_pauses">rest day sick vacation holiday</string>
+    <string name="control_words_connection">bluetooth pair key auth token reconnect sync disconnect</string>
+    <string name="control_words_health_connect">Google Fit Samsung Health share export</string>
+    <string name="control_words_data">backup export restore delete storage files</string>
+    <string name="control_words_drive">Google Drive backup cloud</string>
+    <string name="control_words_import">Mi Fitness Xiaomi Strava Samsung history old data</string>
+    <string name="control_words_condition">battery charging wrist state</string>
+    <string name="control_words_answers">firmware compatibility diagnosis support version</string>
+    <string name="control_words_theme">dark light colours appearance</string>
+    <string name="control_words_contrast">accessibility readable vision</string>
+    <string name="control_words_motion">accessibility animation</string>
+    <string name="control_words_app_lock">fingerprint biometrics password privacy</string>
+    <string name="control_words_sleep_widget">home screen hide privacy</string>
+    <string name="control_words_morning">notification summary wake up</string>
+    <string name="control_words_gps">location route map workout</string>
+    <string name="control_words_guidance">tips tone coach recommendations</string>
+    <string name="control_words_ribbon">today day colours experiment</string>
+    <string name="control_words_updates">version download APK new</string>
+    <string name="control_words_developer">log diagnosis debug raw</string>
+
+    <plurals name="control_shown">
+        <item quantity="one">%1$d shown</item>
+        <item quantity="other">%1$d shown</item>
+    </plurals>
+    <plurals name="control_apps_shown">
+        <item quantity="one">%1$d app shown</item>
+        <item quantity="other">%1$d apps shown</item>
+    </plurals>
+</resources>

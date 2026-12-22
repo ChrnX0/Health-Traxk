@@ -79,7 +79,7 @@ Command { 1: 2, 2: 0, 4: System { 1: 1 } }
 - Unpairing a band is a factory reset of it.
 - Effect: the band erases everything, including its binding. The auth key the phone holds stops working. Re-pairing needs Mi Fitness, and then a new key for OpenMemeBand (see [pairing-and-auth.md](pairing-and-auth.md)). Not yet confirmed on hardware.
 
-OpenMemeBand: Band tab → last row "Erase and unpair band". It opens a sheet that spells out what is lost, and the button only works once the user types "ERASE". The app sends 2/0, waits 2 s, switches the background connection off and clears the saved key. It can't remove the Android bond (that is a hidden API), so it asks the user to forget the band in Android's Bluetooth settings.
+Health-Traxk: Control tab → Connection and data → last row "Erase and unpair band". It opens a sheet that spells out what is lost, and the button only works once the user types "ERASE". The app sends 2/0, waits 2 s, switches the background connection off and clears the saved key. It can't remove the Android bond (that is a hidden API), so it asks the user to forget the band in Android's Bluetooth settings.
 
 **Restart: no command known.**
 - No other value of System.1 is known. **Don't probe them**: an unknown "reset" value could erase the band.
@@ -105,7 +105,7 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 - 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
 
-Read-only. The app asks once after the settings reads and again when the Band tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Nothing is stored. **Not yet confirmed on hardware.**
+Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Nothing is stored. **Not yet confirmed on hardware.**
 
 ## 9. Smaller health settings
 

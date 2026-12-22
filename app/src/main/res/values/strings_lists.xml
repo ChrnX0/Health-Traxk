@@ -42,8 +42,6 @@
 
     <!-- Cycle tracking -->
     <string name="cycle_title">Cycle tracking</string>
-    <string name="cycle_row_off">Off</string>
-    <string name="cycle_row_on">On · sent to the band’s Cycles app</string>
     <string name="cycle_switch">Cycle tracking</string>
     <string name="cycle_switch_sub">Log your periods here and see them on the band</string>
     <string name="cycle_off_note">Off by default. When on, what you log stays on this phone and is sent only to your band. Nothing is sent while it’s off.</string>

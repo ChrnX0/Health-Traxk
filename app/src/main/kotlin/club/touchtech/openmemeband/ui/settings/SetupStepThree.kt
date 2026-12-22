@@ -249,6 +249,7 @@ internal fun SetupStepThree(
     if (editingProfile) {
         ProfileEditorSheet(
             featuresSettings.profile,
+            featuresSettings.dailyGoals,
             onSave = {
                 features.saveProfile(it)
                 editingProfile = false

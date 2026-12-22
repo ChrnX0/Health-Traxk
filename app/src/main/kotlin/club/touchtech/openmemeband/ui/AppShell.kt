@@ -75,7 +75,8 @@ import club.touchtech.openmemeband.ui.alerts.FavouriteContactsScreen
 import club.touchtech.openmemeband.ui.alerts.QuickRepliesScreen
 import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
-import club.touchtech.openmemeband.ui.band.BandTab
+import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
+import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
 import club.touchtech.openmemeband.ui.band.TraxkBandScreen
@@ -99,7 +100,6 @@ import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
-import club.touchtech.openmemeband.ui.settings.SettingsScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -236,7 +236,7 @@ private val tabs = listOf(
     Triple(Tab.TODAY, R.string.tab_today, R.drawable.ic_nav_today),
     Triple(Tab.TRENDS, R.string.tab_trends, R.drawable.ic_nav_trends),
     Triple(Tab.WORKOUTS, R.string.tab_workouts, R.drawable.ic_nav_workouts),
-    Triple(Tab.BAND, R.string.tab_band, R.drawable.ic_nav_band),
+    Triple(Tab.BAND, R.string.tab_control, R.drawable.ic_tune),
 )
 
 /**
@@ -315,7 +315,7 @@ fun AppShell(startOnSetup: Boolean) {
                                 Tab.TODAY -> TodayTab()
                                 Tab.TRENDS -> TrendsTab()
                                 Tab.WORKOUTS -> WorkoutsTab()
-                                Tab.BAND -> BandTab()
+                                Tab.BAND -> ControlTab()
                             }
                         }
                     }
@@ -432,7 +432,7 @@ private fun RouteScreen(route: Route) {
         Route.Vibrations -> VibrationScreen()
         Route.FavouriteContacts -> FavouriteContactsScreen()
         Route.SosContacts -> SosContactsScreen()
-        Route.Settings -> SettingsScreen()
+        Route.ControlHistory -> ControlHistoryScreen()
         is Route.SettingsSub -> SettingsSubScreen(route.page)
         Route.Setup -> SetupFlowScreen(asRoot = false)
     }
