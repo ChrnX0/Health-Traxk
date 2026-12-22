@@ -1,16 +1,22 @@
 package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -20,6 +26,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -70,14 +77,30 @@ private fun ChangeLine(change: MonthlyPatterns.Change) {
         MonthlyPatterns.Kind.BEDTIME, MonthlyPatterns.Kind.WAKE -> if (up) R.string.traxk_patterns_later else R.string.traxk_patterns_earlier
         else -> if (up) R.string.traxk_patterns_more else R.string.traxk_patterns_less
     }
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    var open by rememberSaveable(kind, change.before, change.now) { mutableStateOf(false) }
+    val action = stringResource(if (open) R.string.traxk_evidence_hide else R.string.traxk_evidence_show)
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = action, role = Role.Button) { open = !open }.semantics(mergeDescendants = true) {}) {
         Text(stringResource(phrase, stringResource(kind.label()), by), style = Omb.text.body, color = Omb.colors.text)
         Text(
             stringResource(R.string.traxk_patterns_from_to, written(kind, change.before), written(kind, change.now)),
             style = Omb.text.meta,
             color = Omb.colors.textSecondary,
         )
+        Text(action, style = Omb.text.meta, color = Omb.colors.primary)
     }
+    if (open) {
+        SampleDays(stringResource(R.string.traxk_evidence_before), kind, change.beforeDays)
+        SampleDays(stringResource(R.string.traxk_evidence_now), kind, change.nowDays)
+    }
+}
+
+/** The days a typical value came from, each with its own figure (idea 045). */
+@Composable
+private fun SampleDays(title: String, kind: MonthlyPatterns.Kind, days: List<MonthlyPatterns.Sample>) {
+    val date = DateTimeFormatter.ofPattern("EEE d MMM", uiLocale())
+    val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date))}: ${written(kind, it.value)}" }
+    Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
+    Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)
 }
 
 private fun MonthlyPatterns.Kind.label(): Int = when (this) {

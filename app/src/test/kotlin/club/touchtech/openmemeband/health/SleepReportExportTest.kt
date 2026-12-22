@@ -61,4 +61,14 @@ class SleepReportExportTest {
         assertFalse(stripped.has("score_source"))
         assertEquals(90, stripped.getInt("deep_minutes"))
     }
+
+    @Test
+    fun `without drops only the chosen fields`() {
+        val raw = JSONObject().put("mean_heart_rate_bpm", 52).put("score", 80).put("score_source", "band")
+            .put("deep_minutes", 90).put("stages", JSONArray()).toString()
+
+        val left = JSONObject(SleepReportExport.without(raw, setOf(SleepReportExport.Category.SCORE, SleepReportExport.Category.STAGES)))
+        assertEquals(setOf("mean_heart_rate_bpm"), left.keys().asSequence().toSet())
+        assertEquals(raw, SleepReportExport.without(raw, emptySet()))
+    }
 }

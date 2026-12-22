@@ -65,6 +65,7 @@ object AppBackup {
         "files/wellbeing.json",
         "files/guidance.json",
         "files/battery_log.json",
+        "files/wear_log.json",
         "files/sensor_profile.json",
         "files/firmware_answers.json",
         "files/face-previews/",

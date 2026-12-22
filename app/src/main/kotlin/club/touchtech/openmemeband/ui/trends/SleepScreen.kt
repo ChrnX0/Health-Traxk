@@ -78,6 +78,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.WearLogStore
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.protocol.activity.SleepDays
@@ -138,6 +141,8 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -324,7 +329,20 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                     Spo2Histogram.compute(loaded?.readings?.oxygen, mainNight.session.start, mainNight.session.end)
                 }
                 val allDiary = remember(context, diaryVersion) { SleepDiaryStore.all(context) }
-                val factorRows = remember(allDays, page, allDiary) {
+                val wearChanges by WearLogStore.changes.collectAsStateWithLifecycle()
+                val offWrist by produceState(emptyList<WearLog.Span>(), mainNight.session.start, mainNight.session.end, wearChanges) {
+                    value = withContext(Dispatchers.IO) { WearLogStore.offWrist(context, mainNight.session.start, mainNight.session.end) }
+                }
+                // Local start dates of the recorded workouts, and of the walks among them.
+                val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays) {
+                    value = withContext(Dispatchers.IO) {
+                        val all = health.store.workouts(1_000)
+                        fun dates(list: List<HealthStore.Workout>) =
+                            list.mapTo(mutableSetOf()) { Instant.ofEpochSecond(it.start).atOffset(ZoneOffset.ofTotalSeconds(it.tz)).toLocalDate() }
+                        dates(all) to dates(all.filter { Sports.of(it).gpxType == "walking" })
+                    }
+                }
+                val factorRows = remember(allDays, page, allDiary, workoutDays) {
                     allDays.take(page + 1)
                         .filter { !it.main.nap }
                         .map {
@@ -332,7 +350,15 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             RoutineExperiment.NightRow(
                                 recordedMinutes = it.main.recordedSleepMinutes,
                                 quality = entry?.quality,
-                                factors = entry?.factors ?: emptySet(),
+                                factors = buildSet {
+                                    addAll(entry?.factors.orEmpty())
+                                    // The day that ended with this night.
+                                    if (it.date.minusDays(1) in workoutDays.first) add(FACTOR_TRAINED)
+                                    if (it.date.minusDays(1) in workoutDays.second) add(FACTOR_WALKED)
+                                },
+                                day = it.date.toEpochDay(),
+                                weekend = it.date.dayOfWeek == DayOfWeek.SATURDAY || it.date.dayOfWeek == DayOfWeek.SUNDAY,
+                                logged = entry != null,
                             )
                         }
                 }
@@ -402,8 +428,8 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                         item(key = "quickDiary") { SleepDiaryCard(sleepVm, day.date, previousDays) }
                     }
                     item(key = "confidence") { SleepConfidenceCard(confidence) }
-                    if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0) {
-                        item(key = "interruptions") { SleepInterruptionsCard(interruptions) }
+                    if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.isNotEmpty()) {
+                        item(key = "interruptions") { SleepInterruptionsCard(interruptions, offWrist, displayZone) }
                     }
                     spo2Histogram?.let { hist ->
                         item(key = "spo2Histogram") { Spo2HistogramCard(hist) }
@@ -425,7 +451,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
                             )
                         }
                     }
-                    if (!mainNight.session.nap && allDiary.isNotEmpty()) {
+                    if (!mainNight.session.nap && (allDiary.isNotEmpty() || workoutDays.first.isNotEmpty())) {
                         item(key = "factorComparison") { FactorComparisonCard(factorRows) }
                     }
                     item(key = "diary") {

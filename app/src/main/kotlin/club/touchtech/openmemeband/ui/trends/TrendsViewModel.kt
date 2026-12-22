@@ -251,6 +251,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 bedtime = main?.let { minute(it.start) },
                 wake = main?.let { minute(it.end) },
                 restingHr = resting,
+                date = date.toEpochDay(),
             )
         }
         val earlier = store.sleeps(before.last().minusDays(1).atStartOfDay(zone).toEpochSecond(), days.first().date.atStartOfDay(zone).toEpochSecond())

@@ -12,8 +12,10 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -77,13 +79,27 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val sos = EmergencyContacts(connection, scope, support)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
-    val bandState = BandStateFeed(connection, scope)
+    val bandState = BandStateFeed(connection, scope, ::noteWorn)
     val misc = MiscSettingsFeed(connection, scope)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
     private var holidayAsks = 0
+
+    /** One at a time, in the order the band said it. */
+    private val wearLog = Dispatchers.IO.limitedParallelism(1)
+
+    private fun noteWorn(worn: Boolean?) {
+        val at = System.currentTimeMillis() / 1000
+        val band = context.lastSeen.value.value.bandKey ?: return
+        val event = when (worn) {
+            true -> WearLog.Event.ON
+            false -> WearLog.Event.OFF
+            null -> WearLog.Event.UNKNOWN
+        }
+        scope.launch(wearLog) { runCatching { WearLogStore.record(context, band, event, at) } }
+    }
 
     private fun rememberAnswer(key: String, offered: Boolean) {
         synchronized(answers) { answers[key] = offered }
@@ -221,6 +237,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     init {
+        scope.launch(wearLog) { runCatching { WearLogStore.closeOpen(context) } }
         scope.launch {
             state.distinctUntilChangedBy { it.calendarOn }.drop(1).collect { calendar.refresh() }
         }

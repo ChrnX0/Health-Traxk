@@ -120,10 +120,11 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     var consentFirst by remember(provider) { mutableStateOf(false) }
     var consentSecond by remember(secondProvider) { mutableStateOf(false) }
     var comparison by remember { mutableStateOf<ComparisonOutcome?>(null) }
-    val baseData = remember(report, includeDates, stripSourceMeta) {
+    var leftOut by remember { mutableStateOf<Set<SleepReportExport.Category>>(emptySet()) }
+    val baseData = remember(report, includeDates, stripSourceMeta, leftOut) {
         report?.let { raw ->
             val dated = if (includeDates) raw else SleepReportExport.withoutDates(raw)
-            if (stripSourceMeta) SleepReportExport.stripMetadata(dated) else dated
+            SleepReportExport.without(if (stripSourceMeta) SleepReportExport.stripMetadata(dated) else dated, leftOut)
         }
     }
     var editablePayload by remember(baseData) { mutableStateOf(baseData.orEmpty()) }
@@ -171,6 +172,18 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
         if (baseData != null && provider.usesSleepReport) {
             SwitchLine(stringResource(R.string.traxk_ai_include_dates), includeDates, !busy) { includeDates = it }
             SwitchLine(stringResource(R.string.traxk_ai_strip_meta), stripSourceMeta, !busy) { stripSourceMeta = it }
+            Text(stringResource(R.string.traxk_ai_categories), style = Omb.text.body, color = Omb.colors.text)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SleepReportExport.Category.entries.forEach { category ->
+                    val kept = category !in leftOut
+                    FilterChip(
+                        selected = kept,
+                        enabled = !busy,
+                        label = { Text(stringResource(category.label())) },
+                        onClick = { leftOut = if (kept) leftOut + category else leftOut - category },
+                    )
+                }
+            }
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.traxk_ai_hide_data else R.string.traxk_ai_preview))
             }
@@ -331,6 +344,14 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             }
         }
     }
+}
+
+private fun SleepReportExport.Category.label(): Int = when (this) {
+    SleepReportExport.Category.HEART_RATE -> R.string.traxk_ai_cat_heart
+    SleepReportExport.Category.HRV -> R.string.traxk_ai_cat_hrv
+    SleepReportExport.Category.OXYGEN -> R.string.traxk_ai_cat_oxygen
+    SleepReportExport.Category.SCORE -> R.string.traxk_ai_cat_score
+    SleepReportExport.Category.STAGES -> R.string.traxk_ai_cat_stages
 }
 
 @Composable

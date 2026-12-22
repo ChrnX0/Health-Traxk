@@ -16,7 +16,12 @@ public object MonthlyPatterns {
         val bedtime: Int? = null,
         val wake: Int? = null,
         val restingHr: Int? = null,
+        /** Which day this is (days since 1970), so a change can point back to it. */
+        val date: Long? = null,
     )
+
+    /** One day behind a typical value. */
+    public data class Sample(val date: Long, val value: Int)
 
     public enum class Kind { STEPS, SLEEP, BEDTIME, WAKE, RESTING_HR }
 
@@ -24,7 +29,15 @@ public object MonthlyPatterns {
     public data class Coverage(val kind: Kind, val days: Int, val of: Int)
 
     /** [before] and [now] are typical values; [delta] is signed and, for clock times, the short way round midnight. */
-    public data class Change(val kind: Kind, val before: Int, val now: Int, val delta: Int)
+    public data class Change(
+        val kind: Kind,
+        val before: Int,
+        val now: Int,
+        val delta: Int,
+        /** Exactly the days each value came from (idea 045). */
+        val beforeDays: List<Sample> = emptyList(),
+        val nowDays: List<Sample> = emptyList(),
+    )
 
     public data class Result(
         val coverage: List<Coverage>,
@@ -68,7 +81,12 @@ public object MonthlyPatterns {
         val before = typical(kind, from.mapNotNull { it.value(kind) })
         val now = typical(kind, to.mapNotNull { it.value(kind) })
         val delta = if (kind.isClock) shortWay(now - before) else now - before
-        return Change(kind, before, now, delta).takeIf { abs(delta) >= noticeable(kind, before) }
+        return Change(kind, before, now, delta, samples(kind, from), samples(kind, to)).takeIf { abs(delta) >= noticeable(kind, before) }
+    }
+
+    private fun samples(kind: Kind, days: List<Day>): List<Sample> = days.mapNotNull { d ->
+        val date = d.date ?: return@mapNotNull null
+        d.value(kind)?.let { Sample(date, it) }
     }
 
     private val Kind.isClock get() = this == Kind.BEDTIME || this == Kind.WAKE

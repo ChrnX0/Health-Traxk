@@ -40,4 +40,13 @@ class MonthlyPatternsTest {
     fun `weeks average only the days they have`() {
         assertEquals(listOf(10, null, 4), MonthlyPatterns.weekly(listOf(null, 8, 12, null, null, null, null) + List(7) { null } + listOf(4)))
     }
+
+    @Test
+    fun `a change names the days behind it`() {
+        val before = (0L until 6L).map { MonthlyPatterns.Day(weekend = false, steps = 5_000, date = it) }
+        val now = (6L until 12L).map { MonthlyPatterns.Day(weekend = false, steps = if (it == 7L) null else 9_000, date = it) }
+        val change = MonthlyPatterns.of(now, before).changes.single()
+        assertEquals((0L until 6L).toList(), change.beforeDays.map { it.date })
+        assertEquals(listOf(6L, 8L, 9L, 10L, 11L), change.nowDays.map { it.date })
+    }
 }
