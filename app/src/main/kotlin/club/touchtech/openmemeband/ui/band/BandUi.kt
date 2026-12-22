@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,8 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
@@ -60,6 +59,7 @@ import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -312,11 +312,13 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) {
 /** An editor sheet's bottom row: Delete on the left (when editing), Cancel and "Save to band". */
 @Composable
 internal fun SheetActions(onDelete: (() -> Unit)?, onCancel: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onDelete != null) {
-            PillButton(stringResource(R.string.alarms_delete), onDelete, large = true, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
-        }
-        Spacer(Modifier.weight(1f))
+    SheetButtons(
+        leading = if (onDelete == null) {
+            null
+        } else {
+            { PillButton(stringResource(R.string.alarms_delete), onDelete, large = true, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+        },
+    ) {
         PillButton(stringResource(R.string.cancel), onCancel, large = true, style = PillStyle.TEXT)
         PillButton(stringResource(R.string.band_save_to_band), onSave, large = true, enabled = saveEnabled)
     }

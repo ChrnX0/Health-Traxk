@@ -393,7 +393,7 @@ private fun Hero(
                     color = c.onPrimary,
                 )
                 Row(
-                    Modifier.then(if (hasAccess) Modifier else Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAccess)),
+                    Modifier.then(if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

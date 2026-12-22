@@ -134,6 +134,23 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
     }
 }
 
+/** Closing buttons of a sheet, with [leading] (delete) on the other side. With large text, one per line. */
+@Composable
+fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
+    if (largeText) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons()
+            leading?.invoke()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            leading?.invoke()
+            Spacer(Modifier.weight(1f))
+            buttons()
+        }
+    }
+}
+
 /** The header of a tab root: big title, optional sync line, optional trailing control. */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {

@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** One line of a [MultiPermissionSheet]. */
@@ -213,8 +214,10 @@ private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: 
                 }
             }
             Text(why, style = Omb.text.rowSub, color = c.textSecondary)
+            // A checkbox is small and stays at the side; a button or chip would squeeze the text.
+            if (largeText && onClick == null) Box(Modifier.padding(top = 8.dp)) { trailing() }
         }
-        trailing()
+        if (!largeText || onClick != null) trailing()
     }
 }
 

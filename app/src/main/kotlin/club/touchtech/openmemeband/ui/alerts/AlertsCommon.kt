@@ -73,6 +73,7 @@ import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
 import club.touchtech.openmemeband.ui.settings.MultiPermissionSheet
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -236,8 +237,11 @@ fun HintRow(text: String, action: String, onAction: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(R.drawable.ic_error), null, Modifier.size(18.dp), tint = Omb.colors.textSecondary)
-        Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary, modifier = Modifier.weight(1f))
-        PillButton(action, onAction, style = PillStyle.TONAL)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            if (largeText) PillButton(action, onAction, style = PillStyle.TONAL)
+        }
+        if (!largeText) PillButton(action, onAction, style = PillStyle.TONAL)
     }
 }
 
@@ -469,18 +473,23 @@ private fun NotificationAccessSheet(onOpen: () -> Unit, onAppInfo: () -> Unit, o
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                stringResource(R.string.alerts_perm_na_restricted),
-                style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
-                color = c.onSunContainer,
-                modifier = Modifier.weight(1f),
-            )
-            PillButton(
-                stringResource(R.string.alerts_perm_app_info),
-                onAppInfo,
-                container = c.onSunContainer,
-                content = c.sunContainer,
-            )
+            val appInfo = @Composable {
+                PillButton(
+                    stringResource(R.string.alerts_perm_app_info),
+                    onAppInfo,
+                    container = c.onSunContainer,
+                    content = c.sunContainer,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.alerts_perm_na_restricted),
+                    style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight, lineHeight = 18.sp),
+                    color = c.onSunContainer,
+                )
+                if (largeText) appInfo()
+            }
+            if (!largeText) appInfo()
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.alerts_perm_open_settings), onOpen, Modifier.fillMaxWidth(), large = true)

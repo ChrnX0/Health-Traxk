@@ -59,8 +59,9 @@ fun NudgeCard(
         Column(Modifier.weight(1f)) {
             Text(title, style = Omb.text.tileLabel, color = c.text)
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+            if (action != null && largeText) PillButton(action, onAction, Modifier.padding(top = 8.dp))
         }
-        if (action != null) PillButton(action, onAction)
+        if (action != null && !largeText) PillButton(action, onAction)
         Icon(
             painterResource(R.drawable.ic_close),
             closeLabel,

@@ -553,9 +553,20 @@ private fun PlaceSheet(
             Box(Modifier.weight(1f)) {
                 SearchField(query, { query = it }, placeholder = stringResource(R.string.bandsettings_place_search), onSearch = { viewModel.searchPlaces(query) })
             }
+            if (!largeText) {
+                PillButton(
+                    stringResource(R.string.feat_weather_search_button),
+                    onClick = { viewModel.searchPlaces(query) },
+                    large = true,
+                    enabled = query.isNotBlank(),
+                )
+            }
+        }
+        if (largeText) {
             PillButton(
                 stringResource(R.string.feat_weather_search_button),
                 onClick = { viewModel.searchPlaces(query) },
+                Modifier.fillMaxWidth(),
                 large = true,
                 enabled = query.isNotBlank(),
             )

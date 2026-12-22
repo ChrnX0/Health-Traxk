@@ -195,16 +195,14 @@ private fun DuplicatesCard(count: Int, working: Boolean, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val remove = stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove)
         IconTile(R.drawable.ic_content_copy, container = c.surface, content = c.onPrimaryContainer)
         Column(Modifier.weight(1f)) {
             Text(pluralStringResource(R.plurals.band_dupes_title, count, count), style = Omb.text.tileLabel, color = c.onPrimaryContainer)
             Text(stringResource(R.string.band_dupes_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
+            if (largeText) PillButton(remove, onRemove, Modifier.padding(top = 8.dp), enabled = !working)
         }
-        PillButton(
-            stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove),
-            onRemove,
-            enabled = !working,
-        )
+        if (!largeText) PillButton(remove, onRemove, enabled = !working)
     }
 }
 
