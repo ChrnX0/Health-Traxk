@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
