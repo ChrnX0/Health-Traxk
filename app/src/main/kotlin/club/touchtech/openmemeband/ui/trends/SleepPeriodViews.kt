@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,12 +41,14 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.today.CardHeader
@@ -163,33 +164,34 @@ internal fun LazyListScope.sleepPeriod(
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
             val locale = uiLocale()
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed, locale), end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake, locale), end = true, Modifier.weight(1f).fillMaxHeight())
-            }
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed, locale), end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake, locale), end = !largeText, m.fillMaxHeight()) },
+            )
         }
     }
 
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
+            val side = !largeText
+            val hrv: @Composable (Modifier) -> Unit = { m ->
+                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it) } ?: DASH, end = false, m)
+            }
+            val naps: @Composable (Modifier) -> Unit = { m ->
+                StatCard(
+                    R.drawable.ic_bedtime,
+                    stringResource(R.string.sleep_naps),
+                    pluralStringResource(R.plurals.sleep_naps_count, totalNaps, totalNaps, hm(totalNapMin)),
+                    end = avgHrv != null && side,
+                    m,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatCard(
-                            R.drawable.ic_favorite,
-                            stringResource(R.string.sleep_avg_hr),
-                            avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH,
-                            end = false,
-                            Modifier.weight(1f).fillMaxHeight(),
-                        )
-                        StatCard(
-                            R.drawable.ic_water_drop,
-                            stringResource(R.string.sleep_avg_spo2),
-                            avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH,
-                            end = true,
-                            Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
+                    AdaptiveCards(
+                        { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH, end = false, m.fillMaxHeight()) },
+                        { m -> StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, end = side, m.fillMaxHeight()) },
+                    )
                 }
                 if (avgBreathing != null) {
                     StatCard(
@@ -200,27 +202,10 @@ internal fun LazyListScope.sleepPeriod(
                         Modifier.fillMaxWidth(),
                     )
                 }
-                if (avgHrv != null || totalNaps > 0) {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (avgHrv != null) {
-                            StatCard(
-                                R.drawable.ic_monitor_heart,
-                                stringResource(R.string.sleep_hrv),
-                                stringResource(R.string.sleep_hrv_value, avgHrv),
-                                end = false,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            )
-                        }
-                        if (totalNaps > 0) {
-                            StatCard(
-                                R.drawable.ic_bedtime,
-                                stringResource(R.string.sleep_naps),
-                                pluralStringResource(R.plurals.sleep_naps_count, totalNaps, totalNaps, hm(totalNapMin)),
-                                end = avgHrv != null,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            )
-                        }
-                    }
+                when {
+                    avgHrv != null && totalNaps > 0 -> AdaptiveCards({ m -> hrv(m.fillMaxHeight()) }, { m -> naps(m.fillMaxHeight()) })
+                    avgHrv != null -> hrv(Modifier.fillMaxWidth())
+                    totalNaps > 0 -> naps(Modifier.fillMaxWidth())
                 }
             }
         }

@@ -534,14 +534,14 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
         val active = x.extras?.inputs?.let { if (x.isToday) it.withLive(x.live) else it }?.activeKcal
             ?: d.activity.withLive(x.live.takeIf { x.isToday }).activeKcal
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) } ?: dash, end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, end = true, Modifier.weight(1f).fillMaxHeight())
-            }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let { stringResource(R.string.today_of_h, it, x.vm.target(GoalKind.STANDING)) } ?: dash, end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, end = true, Modifier.weight(1f).fillMaxHeight())
-            }
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) } ?: dash, end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, end = !largeText, m.fillMaxHeight()) },
+            )
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let { stringResource(R.string.today_of_h, it, x.vm.target(GoalKind.STANDING)) } ?: dash, end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, end = !largeText, m.fillMaxHeight()) },
+            )
         }
     }
     weekCard(x, GoalKind.STEPS) { it.steps }

@@ -405,7 +405,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
             // One mark per week, as strong as the share of its counted days that met the goal.
             Row(m, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 met.indices.chunked(7).forEach { w ->
-                    val counted = w.filter(row::counts)
+                    val counted = w.filter(row::measured)
                     val share = if (counted.isEmpty()) 0f else counted.count { met[it] } / counted.size.toFloat()
                     Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(4.dp)).background(faint).background(hit.copy(alpha = share)))
                 }
@@ -628,7 +628,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
                 if (km != null) stringResource(R.string.trends_steps_meta, numbers.format(total), km) else stringResource(R.string.trends_steps_total, numbers.format(total)),
                 on,
             )
-            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, t.past.size), on)
+            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, t.past.count { it.steps != null }), on)
         } else {
             TileMeta(stringResource(R.string.trends_no_data), on)
         }

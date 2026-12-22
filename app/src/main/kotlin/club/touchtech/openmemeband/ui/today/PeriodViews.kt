@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,17 +131,21 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
     }
     item(key = "stats") {
         val best = counted.maxBy { it.steps ?: 0 }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(
-                R.drawable.ic_straighten, stringResource(R.string.h_distance),
-                x.total { it.distanceM }?.let { stringResource(R.string.today_km, formatKm(it)) } ?: DASH,
-                end = false, Modifier.weight(1f).fillMaxHeight(),
-            )
-            StatCard(
-                R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
-                end = true, Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
+        AdaptiveCards(
+            { m ->
+                StatCard(
+                    R.drawable.ic_straighten, stringResource(R.string.h_distance),
+                    x.total { it.distanceM }?.let { stringResource(R.string.today_km, formatKm(it)) } ?: DASH,
+                    end = false, m.fillMaxHeight(),
+                )
+            },
+            { m ->
+                StatCard(
+                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
+                    end = !largeText, m.fillMaxHeight(),
+                )
+            },
+        )
     }
     dayList(x) { d -> DayRowText(d.steps?.let(::formatInt), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) }) }
 }
