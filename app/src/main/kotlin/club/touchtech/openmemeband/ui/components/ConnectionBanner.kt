@@ -114,9 +114,10 @@ fun bannerFor(state: SetupUiState, now: Long): BannerContent? {
 /**
  * The connection banner for the top of Today and Band: shows nothing while connected, otherwise
  * the state and the one action that helps. [onOpenDetails] opens the connection-errors sheet.
+ * A sheet that shows the banner closes itself in [onLeave], or Setup would open behind it.
  */
 @Composable
-fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)? = null, vm: SetupViewModel = viewModel()) {
+fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)? = null, onLeave: () -> Unit = {}, vm: SetupViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
@@ -145,7 +146,10 @@ fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)?
         onClick = onOpenDetails,
         onAction = {
             when (content.onAction) {
-                BannerAction.SET_UP, BannerAction.FIX_KEY -> navigator.push(Route.Setup)
+                BannerAction.SET_UP, BannerAction.FIX_KEY -> {
+                    onLeave()
+                    navigator.push(Route.Setup)
+                }
                 BannerAction.CONNECT, BannerAction.TRY_AGAIN -> vm.connect()
                 BannerAction.STOP -> vm.disconnect()
                 BannerAction.RETRY_NOW -> vm.retryNow()

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import androidx.compose.foundation.layout.heightIn
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
@@ -496,8 +497,8 @@ private fun StatusChip(mode: CardMode, state: SetupUiState) {
         is CardMode.Error -> stringResource(errorTitle(mode.error))
         CardMode.Busy -> stringResource(if (state.link is LinkState.Waiting) R.string.bn_reconnecting else R.string.bn_connecting)
     }
-    Box(Modifier.height(24.dp).clip(CircleShape).background(bg).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg, maxLines = 1)
+    Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.inner).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
     }
 }
 
@@ -631,7 +632,10 @@ private fun FacesTile(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
         ) {
             Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.onRoseContainer)
-            Text(stringResource(R.string.band_row_faces), style = Omb.text.chip, color = c.onRoseContainer, maxLines = 1)
+            Text(
+                stringResource(R.string.band_row_faces), Modifier.weight(1f, fill = false),
+                style = Omb.text.chip, color = c.onRoseContainer, textAlign = TextAlign.End,
+            )
         }
         Row(
             Modifier.fillMaxWidth(),

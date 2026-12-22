@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class GuidanceTest {
-    private fun o(kind: MorningSummary.Kind) = MorningSummary.Observation(kind, evidence = "")
+    private fun o(kind: MorningSummary.Kind) = MorningSummary.Observation(kind)
     private val usual = listOf(o(MorningSummary.Kind.SLEEP_ON_TARGET), o(MorningSummary.Kind.BEDTIME_CLOSE), o(MorningSummary.Kind.COVERAGE_GOOD))
     private val late = listOf(o(MorningSummary.Kind.SLEEP_ON_TARGET), o(MorningSummary.Kind.BEDTIME_LATE), o(MorningSummary.Kind.COVERAGE_GOOD))
 

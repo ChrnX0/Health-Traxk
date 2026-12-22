@@ -21,12 +21,14 @@ public object MorningSummary {
 
     public data class Observation(
         val kind: Kind,
+        /** What this night measured: minutes asleep, or the local minute of day sleep started. */
+        val measuredMinutes: Int = 0,
         val primaryMinutes: Int = 0,
         val referenceMinutes: Int = 0,
         val coveragePercent: Int = 0,
         val gapCount: Int = 0,
+        val missingMinutes: Int = 0,
         val sampleCount: Int = 0,
-        val evidence: String,
     )
 
     public fun build(
@@ -41,10 +43,7 @@ public object MorningSummary {
 
         // 1. Duration vs personal 14-day median
         when {
-            recordedSleepMinutes == null || recordedSleepMinutes <= 0 -> out += Observation(
-                kind = Kind.SLEEP_MISSING,
-                evidence = "stages_minutes=null",
-            )
+            recordedSleepMinutes == null || recordedSleepMinutes <= 0 -> out += Observation(kind = Kind.SLEEP_MISSING)
             sleepBaseline != null -> {
                 val delta = recordedSleepMinutes - sleepBaseline.medianMinutes
                 val kind = when {
@@ -57,7 +56,7 @@ public object MorningSummary {
                     primaryMinutes = abs(delta),
                     referenceMinutes = sleepBaseline.medianMinutes,
                     sampleCount = sleepBaseline.nights,
-                    evidence = "night=${recordedSleepMinutes}m; median=${sleepBaseline.medianMinutes}m; n=${sleepBaseline.nights}",
+                    measuredMinutes = recordedSleepMinutes,
                 )
             }
         }
@@ -77,7 +76,7 @@ public object MorningSummary {
                 primaryMinutes = abs(diff),
                 referenceMinutes = timing.typicalMinute,
                 sampleCount = timing.nights,
-                evidence = "start_min=$localMin; typical_min=${timing.typicalMinute}; diff=${diff}m; n=${timing.nights}",
+                measuredMinutes = localMin,
             )
         }
 
@@ -88,7 +87,7 @@ public object MorningSummary {
                 kind = kind,
                 coveragePercent = confidence.coveragePercent,
                 gapCount = confidence.gapCount,
-                evidence = "coverage=${confidence.coveragePercent}%; gaps=${confidence.gapCount}; missing=${confidence.missingMinutes}m",
+                missingMinutes = confidence.missingMinutes,
             )
         }
 

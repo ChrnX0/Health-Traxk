@@ -27,7 +27,7 @@
     <string name="traxk_sleep_conf_medium">Partial coverage · %1$d%% of the night has stage data</string>
     <string name="traxk_sleep_conf_low">Low coverage · %1$d%% of the night has stage data</string>
     <string name="traxk_sleep_conf_none">No stage timeline recorded for this night.</string>
-    <string name="traxk_sleep_conf_gaps">%1$d gap(s) · %2$d min without stage data</string>
+    <string name="traxk_sleep_conf_gaps">Gaps: %1$d · %2$d min without stage data</string>
     <string name="traxk_sleep_conf_vitals">Overnight samples: %1$d HR · %2$d SpO₂</string>
     <string name="traxk_sleep_conf_origin_note">Stages are estimated by the band and shown separately from your manual notes or adjustments.</string>
 
@@ -76,6 +76,9 @@
 
     <string name="traxk_morning_title">Morning summary</string>
     <string name="traxk_morning_evidence">Show evidence</string>
+    <string name="traxk_morning_evidence_sleep">Asleep %1$s · median %2$s · nights compared: %3$d</string>
+    <string name="traxk_morning_evidence_bedtime">Fell asleep at %1$s · usual time %2$s · nights compared: %3$d</string>
+    <string name="traxk_morning_evidence_coverage">Night with stages: %1$d%% · without stages: %2$d min</string>
     <string name="traxk_morning_hide_evidence">Hide evidence</string>
     <string name="traxk_morning_local_note">Generated locally without an API key from your synced readings.</string>
     <string name="traxk_morning_sleep_short">Sleep was %1$s shorter than your recent median (%2$s).</string>
@@ -85,8 +88,8 @@
     <string name="traxk_morning_bedtime_late">Sleep started %1$s later than your usual time.</string>
     <string name="traxk_morning_bedtime_early">Sleep started %1$s earlier than your usual time.</string>
     <string name="traxk_morning_bedtime_close">Sleep started near your usual bedtime.</string>
-    <string name="traxk_morning_coverage_good">Night timeline has %1$d%% stage coverage across %2$d gap(s).</string>
-    <string name="traxk_morning_coverage_low">Stage timeline covers only %1$d%% of the night (%2$d gap(s)).</string>
+    <string name="traxk_morning_coverage_good">The night timeline is %1$d%% covered. Gaps: %2$d.</string>
+    <string name="traxk_morning_coverage_low">The stage timeline covers only %1$d%% of the night. Gaps: %2$d.</string>
     <string name="traxk_morning_rest_high">Resting HR (%1$d bpm) is above your recent average (%2$d bpm).</string>
     <string name="traxk_morning_hrv_low">Overnight HRV (%1$d ms) is below your usual range (%2$d–%3$d ms).</string>
 
@@ -167,7 +170,8 @@
     <string name="traxk_diag_connected">Connected and ready to sync.</string>
     <string name="traxk_diag_connecting">Opening Bluetooth socket to the band…</string>
     <string name="traxk_diag_logging_in">Authenticating with the saved key…</string>
-    <string name="traxk_diag_idle">Idle · waiting for the next connection attempt.</string>
+    <string name="traxk_diag_no_band">No band has been chosen yet.</string>
+    <string name="traxk_diag_idle">Waiting for the next connection attempt.</string>
     <string name="traxk_diag_no_permission">Step: grant Nearby Devices (Bluetooth) permission in Android Settings.</string>
     <string name="traxk_diag_bt_off">Step: turn Bluetooth on and keep the band nearby.</string>
     <string name="traxk_diag_wrong_key">Step: the saved auth key was rejected. Re-import or update it in Setup.</string>
