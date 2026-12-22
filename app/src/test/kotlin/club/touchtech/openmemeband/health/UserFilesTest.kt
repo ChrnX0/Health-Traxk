@@ -1,16 +1,20 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.features.CycleData
+import club.touchtech.openmemeband.features.CycleFile
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.io.File
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -129,6 +133,23 @@ class UserFilesTest {
         assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
         SleepAdjustmentsStore.remove(context, 1_000)
         assertEquals(1, SleepAdjustmentsStore.count(context))
+    }
+
+    @Test
+    fun `one unreadable period costs only itself, and a damaged cycle file is set aside`() {
+        val file = File(context.filesDir, "cycle.json")
+        file.writeText("""{"enabled":true,"periods":[{"start":"2026-01-05","end":"2026-01-09","updated":3},{"start":"bad"}],"cycleDays":30,"modified":9}""")
+        val read = CycleFile.load(context)
+        assertEquals(listOf(Period(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 9), 3)), read.periods)
+        assertEquals(30, read.settings.cycleDays)
+        CycleFile.save(context, read)
+        assertEquals(read, CycleFile.load(context))
+        file.writeText("{ half")
+        assertEquals(CycleData(), CycleFile.load(context))
+        CycleFile.save(context, read)
+        assertEquals("{ half", File(context.filesDir, "cycle.json.damaged").readText())
+        CycleFile.save(context, CycleData())
+        assertTrue(context.filesDir.list().orEmpty().none { it.startsWith("cycle.json") })
     }
 
     @Test
