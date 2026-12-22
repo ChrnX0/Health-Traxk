@@ -28,11 +28,12 @@ bash tools/build-band-apps.sh
 3. **Data provenance & reversibility:**
    - Distinguish measured band values from app estimates and manual adjustments.
    - Manual edits (e.g., sleep start/end adjustments, diary entries) must live separately and preserve the raw synced record untouched.
+   - `HealthStore.kt` holds the database, schema and record types; reads and writes live by subject in `HealthStoreRaw`, `HealthStoreDaily`, `HealthStoreSleep`, `HealthStoreWorkouts`, `HealthStoreImport` and `HealthStoreDeletion` as extension functions (import them outside the `health` package). A new query goes in its subject's file with a case in `HealthStoreQueriesTest`.
 4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs.
 5. **Collaboration (Codex + Antigravity):**
    - Work on a dedicated branch and open a PR rather than pushing straight to `main`.
    - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.
-   - Before editing shared files (`HealthStore.kt`, `SleepScreen.kt`, `DataPages.kt`, `strings*.xml`), check `git status` and recent commits so parallel Codex work is preserved.
+   - Before editing shared files (`HealthStore*.kt`, `SleepScreen.kt`, `DataPages.kt`, `strings*.xml`), check `git status` and recent commits so parallel Codex work is preserved.
 
 ## Current Product Context
 

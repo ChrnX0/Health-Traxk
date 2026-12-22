@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
