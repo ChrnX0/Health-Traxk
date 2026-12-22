@@ -29,7 +29,8 @@ bash tools/build-band-apps.sh
    - Distinguish measured band values from app estimates and manual adjustments.
    - Manual edits (e.g., sleep start/end adjustments, diary entries) must live separately and preserve the raw synced record untouched.
    - `HealthStore.kt` holds the database, schema and record types; reads and writes live by subject in `HealthStoreRaw`, `HealthStoreDaily`, `HealthStoreSleep`, `HealthStoreWorkouts`, `HealthStoreImport` and `HealthStoreDeletion` as extension functions (import them outside the `health` package). A new query goes in its subject's file with a case in `HealthStoreQueriesTest`.
-4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs.
+4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs. Read protobuf fields with `wireFields` (`protocol/wire/WireFields.kt`); don't write another reader.
+   - Band features take a `BandLink`, not `BandConnection`, so tests can use `FakeBandLink` and virtual time (`runTest`). Only bulk transfers and capabilities (`AppIcons`, `BandFiles`, `BandScreenshots`) need the real class.
 5. **Collaboration (Codex + Antigravity):**
    - Work on a dedicated branch and open a PR rather than pushing straight to `main`.
    - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.

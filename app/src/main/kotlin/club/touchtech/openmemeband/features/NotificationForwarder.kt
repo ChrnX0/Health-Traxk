@@ -11,7 +11,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.BandNotification
@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  */
 class NotificationForwarder(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
 ) {

@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandContact
 import club.touchtech.openmemeband.protocol.features.EmergencySetup
@@ -29,7 +29,7 @@ data class SosRead(val setup: EmergencySetup?)
  * detection and anything else set elsewhere stays. The band calls the contacts itself; when it
  * asks the phone to text them (21/10) we only count it. Logs counts only, never names or numbers.
  */
-class EmergencyContacts(private val connection: BandConnection, private val scope: CoroutineScope, private val support: BandSupport) {
+class EmergencyContacts(private val connection: BandLink, private val scope: CoroutineScope, private val support: BandSupport) {
     private val _state = MutableStateFlow<SosRead?>(null)
 
     /** Null until the band has answered on this connection. */

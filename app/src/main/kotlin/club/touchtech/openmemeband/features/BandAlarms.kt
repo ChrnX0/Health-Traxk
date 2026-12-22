@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.BandAlarm
@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** The band's alarms as last read, and the edits the user makes to them. */
 data class AlarmBook(val alarms: List<BandAlarm>, val max: Int)
 
-class BandAlarms(private val connection: BandConnection) {
+class BandAlarms(private val connection: BandLink) {
     private val _book = MutableStateFlow<AlarmBook?>(null)
 
     /** Null until the band has answered a list request on this connection. */

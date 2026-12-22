@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.cycle.CycleImport
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
@@ -50,7 +50,7 @@ enum class CycleBandStatus { NOT_SENT, READING, SENT_HISTORY, SENT_TABLE, TOOK_B
  */
 class CycleTracker(
     context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val allowed: () -> Boolean,
 ) {

@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Vibration
@@ -38,7 +38,7 @@ enum class VibrationStatus { IDLE, READING, SAVING, NO_ANSWER, FULL, NOT_SAVED }
  * the first time, then assigns it, and reads the list back to check. Patterns already on the band
  * are never renamed or deleted. See docs/protocol/spec-vibration.md.
  */
-class VibrationPatterns(private val connection: BandConnection, private val scope: CoroutineScope) {
+class VibrationPatterns(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _settings = MutableStateFlow<VibrationSettings?>(null)
     val settings: StateFlow<VibrationSettings?> = _settings.asStateFlow()
 

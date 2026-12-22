@@ -19,7 +19,7 @@ import android.os.VibratorManager
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
  */
 class FindAndSilent(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
 ) {

@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.BatteryManager
 import android.os.SystemClock
 import androidx.core.content.edit
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import club.touchtech.openmemeband.protocol.session.BandEvent
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -40,9 +41,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class ActivitySyncer(
     context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val store: HealthStore,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     data class Status(
         val running: Boolean = false,
@@ -87,7 +89,7 @@ class ActivitySyncer(
     private var job: Job? = null
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
-    private val recoverSavedFiles = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
         val pending = store.pendingRawFiles()
         pending.forEach(ingest::ingest)
         if (pending.isNotEmpty()) {
@@ -143,7 +145,7 @@ class ActivitySyncer(
         val now = System.currentTimeMillis()
         if (Elapsed.within(now, lastAuto, minGapMillis) || Elapsed.within(now, status.value.lastSyncMillis ?: 0L, minGapMillis)) return false
         lastAuto = now
-        job = scope.launch(Dispatchers.IO) {
+        job = scope.launch(io) {
             recoverSavedFiles.join()
             if (connection.readyAddress == address) run(background, address)
         }
@@ -160,7 +162,7 @@ class ActivitySyncer(
     }
 
     /** Re-parses every stored raw file, e.g. after a parser fix. Imported history stays. */
-    fun reparseAll() = scope.launch(Dispatchers.IO) {
+    fun reparseAll() = scope.launch(io) {
         runCatching { store.rebuild(ingest::ingest) }
             .onSuccess {
                 store.notifyChanged()
@@ -174,7 +176,7 @@ class ActivitySyncer(
      * by intensity, VO₂ max, training effect levels) from the stored raw files, so history shows them
      * without a sync, and logs each file's census. Other columns are left alone.
      */
-    fun backfillOnce() = scope.launch(Dispatchers.IO) {
+    fun backfillOnce() = scope.launch(io) {
         if (prefs.getInt("training_backfill", 0) >= 1) return@launch
         var days = 0
         var workouts = 0
@@ -210,7 +212,7 @@ class ActivitySyncer(
      * past nights show it without a sync. Sleep rows are left alone. New files get theirs on ingest.
      * Version 2 runs it again so overlapping sessions keep the most complete night.
      */
-    fun hrvBackfillOnce() = scope.launch(Dispatchers.IO) {
+    fun hrvBackfillOnce() = scope.launch(io) {
         val needsHrv = prefs.getInt("hrv_backfill", 0) < HRV_BACKFILL
         val needsSleepReadings = !prefs.getBoolean("sleep_readings_by_session", false)
         if (!needsHrv && !needsSleepReadings) return@launch

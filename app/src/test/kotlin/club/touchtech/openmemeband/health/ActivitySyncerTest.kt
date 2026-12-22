@@ -1,0 +1,181 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.ActivitySync
+import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.session.BandEvent
+import java.util.zip.CRC32
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** A whole sync against a pretend band: lists, files, acknowledgements, silence and dropped links. JUnit 4, for Robolectric. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class ActivitySyncerTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val link = FakeBandLink()
+    private lateinit var store: HealthStore
+    private lateinit var syncer: ActivitySyncer
+
+    /** What the pretend band holds. A file in [mute] is listed but never sent. */
+    private var today = listOf<ActivityFile>()
+    private var earlier = listOf<ActivityFile>()
+    private val mute = mutableSetOf<ActivityFileId>()
+
+    @Before
+    fun open() {
+        context.getSharedPreferences("activity_sync", Context.MODE_PRIVATE).edit().clear().commit()
+        context.deleteDatabase("health.db")
+        store = HealthStore(context)
+        link.onSend = ::answer
+    }
+
+    @After
+    fun close() = store.close()
+
+    /** A file of a kind we have no parser for: enough to be stored and acknowledged. */
+    private fun file(timestamp: Long): ActivityFile {
+        val body = ActivityFileId(timestamp, 0, version = 1, type = 0, subtype = 20, detailType = 0).toBytes() + byteArrayOf(0, 1, 2, 3)
+        val crc = CRC32().apply { update(body) }.value
+        return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
+    private fun answer(sent: ByteArray) {
+        when (FakeBandLink.commandOf(sent)) {
+            "8/1" -> syncer.onBand(Incoming.ActivityFileIds(today = true, today.map { it.id }))
+            "8/2" -> syncer.onBand(Incoming.ActivityFileIds(today = false, earlier.map { it.id }))
+            "8/3" -> (today + earlier).firstOrNull { sent.contentEquals(ActivitySync.request(listOf(it.id))) && it.id !in mute }
+                ?.let { link.activity.tryEmit(BandEvent.ActivityFileReceived(it)) }
+        }
+    }
+
+    private fun TestScope.start() {
+        syncer = ActivitySyncer(context, link, backgroundScope, store, StandardTestDispatcher(testScheduler))
+        syncer.start()
+        runCurrent()
+    }
+
+    private fun requested(file: ActivityFile) = link.sent.count { it.contentEquals(ActivitySync.request(listOf(file.id))) }
+
+    private fun acked(file: ActivityFile) = link.sent.count { it.contentEquals(ActivitySync.ack(file.id)) }
+
+    @Test
+    fun `every listed file is stored before the band may drop it`() = runTest {
+        today = listOf(file(3_000))
+        earlier = listOf(file(2_000), file(1_000))
+        start()
+        val storedAtAck = mutableListOf<Boolean>()
+        link.onSend = { sent ->
+            (today + earlier).firstOrNull { sent.contentEquals(ActivitySync.ack(it.id)) }?.let { storedAtAck += store.receivedAt(it.id) != null }
+            answer(sent)
+        }
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals(listOf("8/1", "8/2") + List(3) { listOf("8/3", "8/5") }.flatten(), link.commands)
+        assertEquals(listOf(true, true, true), storedAtAck)
+        val status = syncer.status.value
+        assertFalse(status.running)
+        assertFalse(status.interrupted)
+        assertEquals(3, status.savedFiles)
+        assertNotNull(status.lastSyncMillis)
+    }
+
+    @Test
+    fun `a file that never comes leaves the sync incomplete but not the others`() = runTest {
+        earlier = listOf(file(1_000), file(2_000))
+        mute += earlier[0].id
+        start()
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertEquals(0, acked(earlier[0]))
+        assertEquals(1, acked(earlier[1]))
+        val status = syncer.status.value
+        assertFalse(status.running)
+        assertTrue(status.interrupted)
+        assertNull("not a successful sync", status.lastSyncMillis)
+    }
+
+    @Test
+    fun `after a dropped link only the missing files are asked for`() = runTest {
+        earlier = listOf(file(1_000), file(2_000))
+        mute += earlier[1].id
+        start()
+        syncer.sync(background = false)
+        runCurrent()
+        assertTrue("waiting for the second file", syncer.status.value.running)
+
+        syncer.onDisconnected()
+        runCurrent()
+        assertTrue(syncer.status.value.interrupted)
+        assertFalse(syncer.status.value.running)
+
+        mute.clear()
+        assertTrue(syncer.sync(background = false))
+        runCurrent()
+        assertEquals("already stored", 1, requested(earlier[0]))
+        assertEquals(2, requested(earlier[1]))
+        assertFalse(syncer.status.value.interrupted)
+    }
+
+    @Test
+    fun `a file nobody asked for is kept and the wait goes on`() = runTest {
+        val asked = file(1_000)
+        val extra = file(5_000)
+        earlier = listOf(asked)
+        start()
+        link.onSend = { sent ->
+            if (sent.contentEquals(ActivitySync.request(listOf(asked.id)))) link.activity.tryEmit(BandEvent.ActivityFileReceived(extra))
+            answer(sent)
+        }
+        syncer.sync(background = false)
+        runCurrent()
+        assertNotNull(store.receivedAt(extra.id))
+        assertNotNull(store.receivedAt(asked.id))
+        assertEquals(1, acked(extra))
+        assertFalse(syncer.status.value.interrupted)
+    }
+
+    @Test
+    fun `a band that doesn't list its files ends as incomplete`() = runTest {
+        start()
+        link.onSend = {}
+        syncer.sync(background = false)
+        advanceTimeBy(40_002)
+        assertEquals(listOf("8/1", "8/2"), link.commands)
+        assertTrue(syncer.status.value.interrupted)
+        assertFalse(syncer.status.value.running)
+    }
+
+    @Test
+    fun `a sync starts only when connected, alone and not too soon`() = runTest {
+        start()
+        link.isReady = false
+        assertFalse(syncer.sync(background = false))
+        link.isReady = true
+        assertTrue(syncer.sync(background = false))
+        assertFalse("one is running", syncer.sync(background = false))
+        runCurrent()
+        assertFalse("too soon", syncer.sync(background = true, minGapMillis = 60_000))
+        assertTrue(syncer.sync(background = false))
+    }
+}
