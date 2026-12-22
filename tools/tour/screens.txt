@@ -27,6 +27,9 @@ sono-semana|tall|route:Sleep>Semana
 passos-semana|tall|route:Metric:STEPS>Semana
 hist-mes|tall|tab:TRENDS>Mês
 hoje-night|tall,night|
+hoje-night-big|tall,night,big|
+sono-night|tall,night|route:Sleep
+treino-night|tall,night|route:Workout:1797887400
 hoje-big|tall,big|
 hist-night|tall,night|tab:TRENDS
 treinos-big|tall,big|tab:WORKOUTS

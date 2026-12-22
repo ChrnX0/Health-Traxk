@@ -46,8 +46,9 @@
     <string name="day_section">Your day</string>
     <string name="day_now">now</string>
     <string name="day_now_pulse">now, %1$d bpm</string>
-    <string name="day_label_walk">%1$s steps %2$s</string>
-    <string name="day_label_pulse">high heart rate %1$s</string>
+    <string name="day_label_asleep">Asleep</string>
+    <string name="day_label_awake">Awake</string>
+    <string name="day_label_pulse">High heart rate</string>
     <string name="day_meeting">Event</string>
     <string name="day_planned">%1$s planned</string>
     <string name="day_bedtime">usual bedtime</string>
@@ -58,7 +59,7 @@
     <string name="day_previous">Previous day</string>
     <string name="day_next">Next day</string>
     <string name="day_pick">Pick a day</string>
-    <string name="day_legend_ahead">The dashed line is what is still to come: events, planned workouts, your usual bedtime and the alarm. It is drawn shorter than the past.</string>
+    <string name="day_legend_ahead">The dashed line is what is still to come: events, planned workouts, your usual bedtime and the alarm. It is drawn shorter than the past. The violet stretch is the time asleep.</string>
     <string name="day_set_list">Day as a list</string>
     <string name="day_set_list_sub">A plain list instead of the ribbon</string>
     <string name="day_set_tone">Colour follows the hour</string>
