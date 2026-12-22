@@ -12,6 +12,14 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
+import club.touchtech.openmemeband.health.addConfirmedWorkout
+import club.touchtech.openmemeband.health.recordedSpans
+import club.touchtech.openmemeband.health.removeConfirmedWorkout
+import club.touchtech.openmemeband.health.route
+import club.touchtech.openmemeband.health.samples
+import club.touchtech.openmemeband.health.workout
+import club.touchtech.openmemeband.health.workoutSummaryFile
+import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones

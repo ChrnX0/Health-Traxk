@@ -1,0 +1,580 @@
+package club.touchtech.openmemeband.health
+
+import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.ManualSample
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepSession
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
+import java.io.File
+import java.nio.file.Files
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * What each query of the health database gives back, column by column, so its code can be moved around
+ * safely. [HealthStoreTest] covers rebuilding, deleting and upgrading. JUnit 4, for Robolectric.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class HealthStoreQueriesTest {
+    private lateinit var store: HealthStore
+
+    @Before
+    fun open() {
+        File(RuntimeEnvironment.getApplication().filesDir, "sleep_marks.json").delete()
+        SleepMarksStore.forgetCache()
+        RuntimeEnvironment.getApplication().deleteDatabase("health.db")
+        store = HealthStore(RuntimeEnvironment.getApplication())
+    }
+
+    @After
+    fun close() = store.close()
+
+    private val day = 1_795_132_800L
+
+    /** A raw file with nothing readable in it: only its ID matters to these queries. */
+    private fun raw(ts: Long, type: Int, subtype: Int, detail: Int) =
+        ActivityFile.parse(ActivityFileId(ts, -12, 4, type, subtype, detail).toBytes() + ByteArray(5) { it.toByte() })
+
+    private fun text(sql: String): String? = store.readableDatabase.rawQuery(sql, null).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    private fun sleep(start: Long, end: Long, source: Int = 3, nap: Boolean = false) =
+        HealthStore.Sleep(start, end, -10_800, 61, 302, 93, 14, 77, 55, 96, nap, source)
+
+    private fun workout(start: Long, end: Long = start + 1_800) = HealthStore.Workout(
+        start = start, end = end, tz = -10_800, sport = 1, fileSubtype = 22, durationS = 1_790, distanceM = 5_010, kcal = 301,
+        avgHr = 141, maxHr = 172, minHr = 91, steps = 6_003, avgPaceS = 358, avgCadence = 164, ascentM = 31, descentM = 29, load = 88,
+        effect = 3.5, phoneGps = false, vo2max = 46, vo2maxLevel = 4, recoveryHours = 19, anaerobicEffect = 1.25, aerobicLevel = 3,
+        anaerobicLevel = 2, loadLevel = 5, vitalityGain = 12,
+    )
+
+    // --- raw files ---
+
+    @Test
+    fun `raw files come back whole, by time, and by whether they were read`() {
+        val details = raw(day + 60, 0, 0, 0)
+        val summary = raw(day, 0, 0, 1)
+        val failed = raw(day + 120, 0, 9, 0)
+        listOf(details, summary, failed).forEach(store::putRaw)
+        store.markParsed(summary.id, ok = true, note = null)
+        store.markParsed(failed.id, ok = false, note = "no parser")
+
+        assertEquals(listOf(summary.id, details.id, failed.id), store.rawFiles().map { it.id })
+        assertArrayEquals(summary.raw, store.rawFiles().first().raw)
+        assertEquals(listOf(details.id, failed.id), store.rawFiles(onlyUnparsed = true).map { it.id })
+        assertEquals(listOf(details.id), store.pendingRawFiles().map { it.id })
+        assertEquals(2, store.unparsedRawCount())
+        assertEquals("no parser", text("SELECT note FROM raw_files WHERE key = '${failed.id.key()}'"))
+        assertTrue(System.currentTimeMillis() / 1000 - store.receivedAt(details.id)!! in 0..600)
+        assertNull(store.receivedAt(raw(5, 0, 0, 0).id))
+    }
+
+    @Test
+    fun `at the same time the finer detail type comes first`() {
+        val files = listOf(raw(day, 1, 22, 0), raw(day, 1, 22, 2), raw(day, 1, 22, 1))
+        files.forEach(store::putRaw)
+        assertEquals(listOf(2, 1, 0), store.rawFiles().map { it.id.detailType })
+        assertEquals(listOf(2, 1, 0), store.pendingRawFiles().map { it.id.detailType })
+    }
+
+    @Test
+    fun `read files wait for the export until it is acknowledged`() {
+        val files = (0..2).map { raw(day + it, 0, 0, 0) }
+        files.forEach { store.putRaw(it); store.markParsed(it.id, ok = true, note = null) }
+        val pending = store.pendingHealthExport()
+        assertEquals(files.map { it.id.timestamp }, pending.fileTimes)
+        assertEquals(3, store.pendingHealthFileCount())
+
+        // One read again meanwhile goes to the back of the queue, so this acknowledgement leaves it.
+        store.markParsed(files[0].id, ok = true, note = null)
+        store.acknowledgeHealthExport(pending.sequence)
+        assertEquals(listOf(files[0].id.timestamp), store.pendingHealthExport().fileTimes)
+        store.acknowledgeHealthExport(0)
+        assertEquals(1, store.pendingHealthExportCount())
+    }
+
+    @Test
+    fun `sleep and training files are picked by their kind`() {
+        val nap = raw(day, 0, 7, 0)
+        val allDay = raw(day + 1, 0, 8, 0)
+        val summary = raw(day + 2, 0, 0, 1)
+        val workout = raw(day + 3, 1, 22, 1)
+        val others = listOf(raw(day + 4, 0, 0, 0), raw(day + 5, 0, 3, 0), raw(day + 6, 1, 22, 0), raw(day + 7, 1, 22, 2))
+        (others + workout + summary + allDay + nap).forEach(store::putRaw)
+        store.writableDatabase.execSQL("UPDATE raw_files SET received_at = ts * 1000 + 5999")
+
+        assertEquals(listOf(nap.id, allDay.id), store.allDaySleepRawFiles().map { it.id })
+        assertEquals(
+            listOf(allDay.id to day + 6, summary.id to day + 7, workout.id to day + 8),
+            store.trainingRawFiles().map { (file, received) -> file.id to received },
+        )
+    }
+
+    @Test
+    fun `a sleep, its hrv and a workout lead back to their raw file`() {
+        val night = raw(day, 0, 8, 0)
+        val run = raw(day + 40_000, 1, 22, 1)
+        store.putRaw(night)
+        store.putRaw(run)
+        store.putSleep(sleep(day, day + 20_000), emptyList(), night.id.key())
+        store.putHrv(HealthStore.Hrv(day, day + 20_000, 0, 41.5, 9, 8), night.id.key())
+        store.putHrv(HealthStore.Hrv(day - 90_000, day - 70_000, 0, 30.0, 9, 8), "gone")
+        store.putWorkout(workout(day + 40_000), run.id.key())
+        store.importBatch { it.workout(workout(day + 80_000)) }
+
+        assertEquals(night.id, store.sleepRawFile(day)!!.id)
+        assertNull(store.sleepRawFile(day + 1))
+        assertEquals(night.id, store.hrvRawFile(day + 10, day + 100)!!.id)
+        assertNull(store.hrvRawFile(day - 90_000, day - 70_000))
+        assertEquals(run.id, store.workoutSummaryFile(day + 40_000)!!.id)
+        assertNull("no file holds an import", store.workoutSummaryFile(day + 80_000))
+    }
+
+    @Test
+    fun `corrected sleep readings only reach the sessions of that exact file`() {
+        val file = raw(day, 0, 8, 0)
+        store.putRaw(file)
+        store.putSleep(sleep(day, day + 20_000), emptyList(), file.id.key())
+        store.putSleep(sleep(day + 40_000, day + 44_000), emptyList(), "another")
+        fun session(start: Long, end: Long) = SleepSession(start, end, 0, 8, false, emptyList(), avgHr = 61, avgSpo2 = null)
+
+        val changed = ActivityFile.parse(file.raw.copyOf().also { it[it.size - 1] = 9 })
+        store.correctSleepReadings(changed, listOf(session(day, day + 20_000)))
+        assertEquals("another revision of the file", 55, store.sleeps(day, day + 1).single().avgHr)
+
+        store.correctSleepReadings(file, listOf(session(day, day + 19_999), session(day + 40_000, day + 44_000)))
+        assertEquals(listOf(55, 55), store.sleeps(0, Long.MAX_VALUE).map { it.avgHr })
+
+        store.correctSleepReadings(file, listOf(session(day, day + 20_000)))
+        assertEquals(sleep(day, day + 20_000).copy(avgHr = 61, avgSpo2 = null), store.sleeps(day, day + 1).single())
+    }
+
+    // --- minutes, days and spot readings ---
+
+    @Test
+    fun `every minute field lands in its own column`() {
+        store.putMinutes(
+            -10_800,
+            listOf(MinuteSample(day, 11, 12, 13, 14, 15, 16, 17, bodyEnergy = 18, intensity = 19, abnormalHr = true), MinuteSample(day + 60)),
+        )
+        val band = HealthStore.ReadingOrigin.BAND
+        assertEquals(
+            listOf(
+                HealthStore.Minute(day, -10_800, 11, 12, 13, 14, 15, 16, 17, 18, band, band, band),
+                HealthStore.Minute(day + 60, -10_800, null, null, null, null, null, null, null, null, band, band, band),
+            ),
+            store.minutes(day, day + 61),
+        )
+        assertEquals("19/1", text("SELECT intensity || '/' || abnormal FROM minutes WHERE ts = $day"))
+        assertEquals("the end is open", 1, store.minutes(day, day + 60).size)
+    }
+
+    private val fullDay = DailySummary(
+        time = day, zoneOffsetSeconds = -10_800, steps = 8_001, activeKcal = 402, restingHr = 53, maxHr = 164, minHr = 44, avgHr = 75,
+        avgStress = 26, maxStress = 87, minStress = 8, standingMask = 0b1011, totalKcal = 2_109, recoveryHours = 10, maxSpo2 = 99, minSpo2 = 92,
+        avgSpo2 = 96, trainingLoadDay = 13, trainingLoadWeek = 214, trainingLoadLevel = 2, vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7,
+        vitalityTotal = 118, vitalitySuggestedType = 1, vitalitySuggestedMin = 20, fitnessStatus = 21, fitnessLevel = 22, fatigueLevel = 23,
+        trainingStress = 24,
+    )
+
+    private val storedDay = HealthStore.Summary(
+        time = day, tz = -10_800, steps = 8_001, activeKcal = 402, totalKcal = 2_109, restingHr = 53, maxHr = 164, minHr = 44, avgHr = 75,
+        avgStress = 26, standingHours = 3, avgSpo2 = 96, vitalityTotal = 118, vitalityToday = 18, loadDay = 13, loadWeek = 214, loadLevel = 2,
+        recoveryHours = 10, updatedAt = day + 500, vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7, stepsOffset = 0, stepsBand = 8_001,
+        kcalOffset = 0, kcalBand = 402,
+    )
+
+    private fun hiddenDayColumns() = text(
+        "SELECT max_stress || ' ' || min_stress || ' ' || max_spo2 || ' ' || min_spo2 || ' ' || standing_mask || ' ' || vitality_suggest_type || ' ' || " +
+            "vitality_suggest_min || ' ' || fitness_status || ' ' || fitness_level || ' ' || fatigue_level || ' ' || training_stress FROM summaries",
+    )
+
+    @Test
+    fun `every field of a day lands in its own column`() {
+        store.putSummary(fullDay, day + 500)
+        assertEquals(storedDay, store.summary(day, day + 1))
+        assertEquals("87 8 99 92 11 1 20 21 22 23 24", hiddenDayColumns())
+        assertNull(store.summary(day + 1, day + 86_400))
+        assertNull("the end is open", store.summary(day - 86_400, day))
+    }
+
+    @Test
+    fun `a later copy of the day gathers what each one said`() {
+        store.putSummary(fullDay, day + 500)
+        store.putSummary(
+            DailySummary(
+                day, -10_800, steps = 9_000, maxHr = 150, minHr = 40, maxStress = 90, minStress = 0, standingMask = 0b0100, maxSpo2 = 98, minSpo2 = 90,
+                restingHr = 0, avgHr = 77,
+            ),
+            day + 200_000,
+        )
+        assertEquals(
+            storedDay.copy(steps = 9_000, stepsBand = 9_000, minHr = 40, avgHr = 77, standingHours = 4, updatedAt = day + 86_400),
+            store.summary(day, day + 1),
+        )
+        assertEquals("90 8 99 90 15 1 20 21 22 23 24", hiddenDayColumns())
+    }
+
+    @Test
+    fun `a backfill writes the training columns and leaves the counts alone`() {
+        store.importBatch { it.day(day, -10_800, listOf(100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 7)) }
+        store.backfillSummary(fullDay, day + 500)
+        assertEquals(
+            HealthStore.Summary(
+                day, -10_800, 100, 101, null, 102, 105, 104, 103, 106, 3, 109, null, null, loadLevel = 2, recoveryHours = 10, updatedAt = day + 500,
+                vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7,
+            ),
+            store.summary(day, day + 1),
+        )
+        assertEquals("108 107 111 110 7 1 20 21 22 23 24", hiddenDayColumns())
+        store.backfillSummary(fullDay.copy(time = day + 86_400), day)
+        assertEquals("only a stored day", 1, store.counts()["summaries"])
+    }
+
+    @Test
+    fun `loads and resting heart rates come oldest first`() {
+        store.putSummary(DailySummary(day + 86_400, 0, restingHr = 51), day)
+        store.putSummary(DailySummary(day, 0, restingHr = 50, trainingLoadDay = 9), day)
+        store.putSummary(DailySummary(day - 86_400, 0, restingHr = 0, trainingLoadDay = 4), day)
+        assertEquals(listOf(day - 86_400 to 4, day to 9, day + 86_400 to null), store.dayLoads())
+        assertEquals(listOf(day to 50, day + 86_400 to 51), store.restingHrs(0, Long.MAX_VALUE))
+        assertEquals(listOf(day to 50), store.restingHrs(day, day + 86_400))
+        store.putWorkout(workout(day), null)
+        store.putWorkout(workout(day + 9_000).copy(load = null), null)
+        assertEquals(listOf(day to 88), store.workoutLoads())
+    }
+
+    @Test
+    fun `a period's totals say nothing where nothing was recorded`() {
+        assertEquals(HealthStore.Aggregate(null, null, null, null, null, null, null), store.aggregate(day, day + 600))
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(day, steps = 10, distanceM = 7, activeKcal = 3, heartRate = 60, stress = 20),
+                MinuteSample(day + 60, steps = 0, activeKcal = 1, heartRate = 61, spo2 = 97),
+                MinuteSample(day + 600, steps = 500, heartRate = 180),
+            ),
+        )
+        assertEquals(HealthStore.Aggregate(10, 4, 2, 7, 61, 20, 97), store.aggregate(day, day + 600))
+    }
+
+    @Test
+    fun `a day's steps are the larger of its minutes and its summary`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 300), MinuteSample(day + 60, steps = 40), MinuteSample(day + 86_400, steps = 90)))
+        store.putSummary(DailySummary(day, 0, steps = 250), day)
+        store.putSummary(DailySummary(day + 86_400, 0, steps = 100), day)
+        val windows = (0L..2L).map { day + it * 86_400 to day + (it + 1) * 86_400 }
+        assertEquals(listOf(340, 100, null), store.dailySteps(windows))
+    }
+
+    @Test
+    fun `spot readings keep both values and where they came from`() {
+        store.putManual(listOf(ManualSample(day + 1, ManualKind.TEMPERATURE, 3_310, 3_655), ManualSample(day, ManualKind.SPO2, 97)))
+        store.importBatch { it.manual(day, ManualKind.SPO2, 90); it.manual(day, ManualKind.STRESS, 30) }
+        val band = HealthStore.ReadingOrigin.BAND
+        assertEquals(
+            setOf(
+                HealthStore.Manual(day, ManualKind.SPO2, 97, null, band),
+                HealthStore.Manual(day, ManualKind.STRESS, 30, null, HealthStore.ReadingOrigin.MI_FITNESS),
+                HealthStore.Manual(day + 1, ManualKind.TEMPERATURE, 3_310, 3_655, band),
+            ),
+            store.manual(day, day + 2).toSet(),
+        )
+        assertEquals("the end is open", 2, store.manual(day, day + 1).size)
+    }
+
+    // --- importing ---
+
+    @Test
+    fun `an import fills gaps, keeps the larger counts and leaves the band's readings`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 50, distanceM = 9, heartRate = 70)))
+        store.importBatch { it.minute(day, -10_800, 40, 12, 3, 99, 95, 21) }
+        assertEquals(
+            HealthStore.Minute(
+                day, 0, 50, 12, 3, null, 70, 95, 21, null,
+                HealthStore.ReadingOrigin.BAND, HealthStore.ReadingOrigin.MI_FITNESS, HealthStore.ReadingOrigin.MI_FITNESS,
+            ),
+            store.minutes(day, day + 1).single(),
+        )
+        store.importBatch {
+            it.dayTraining(day, 0, List(9) { null })
+            assertNull(store.summary(day, day + 1))
+            it.dayTraining(day, 0, listOf(1, 2, 3, 4, 5, null, 7, 8, 9))
+        }
+        val imported = store.summary(day, day + 1)!!
+        assertEquals(listOf(1, 2, 3, 4, 12), imported.run { listOf(loadDay, loadWeek, loadLevel, vitalityTotal, vitalityToday) })
+        assertEquals(listOf(5, null, 7), imported.run { listOf(vitalityLow, vitalityMedium, vitalityHigh) })
+        assertEquals("8 9", text("SELECT vitality_suggest_type || ' ' || vitality_suggest_min FROM summaries"))
+    }
+
+    @Test
+    fun `an import says what was new`() {
+        store.putWorkout(workout(day), "band")
+        store.putSleep(sleep(day + 40_000, day + 60_000).copy(score = null), emptyList(), "band")
+        store.importBatch {
+            assertTrue(it.vo2(day, 44, null))
+            assertFalse(it.vo2(day, 45, 3))
+            assertFalse(it.workout(workout(day + 900)))
+            assertTrue("one that only touches it", it.workout(workout(day + 1_800)))
+            assertTrue(it.sleepScore(day + 40_000, 66))
+            assertFalse(it.sleepScore(day + 40_000, 67))
+            it.sleep(sleep(day + 41_000, day + 61_000, MiFitnessExport.SLEEP_SOURCE), emptyList())
+        }
+        assertEquals(listOf(true, false), store.workouts().map { it.imported })
+        assertEquals("the band's night stays", sleep(day + 40_000, day + 60_000).copy(score = 66), store.sleeps(0, Long.MAX_VALUE).single())
+        assertThrows(IllegalStateException::class.java) { store.importBatch { it.vo2(day + 1, 40, 1); error("bad row") } }
+        assertEquals(1, store.counts()["vo2max"])
+    }
+
+    @Test
+    fun `the import audit sees which fields are taken`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 1, activeKcal = 1, spo2 = 97), MinuteSample(day + 60, distanceM = 4, heartRate = 60, stress = 9)))
+        assertEquals(
+            mapOf(
+                day to (MiFitnessImportAudit.MINUTE_STEPS or MiFitnessImportAudit.MINUTE_KCAL or MiFitnessImportAudit.MINUTE_SPO2),
+                day + 60 to (MiFitnessImportAudit.MINUTE_DISTANCE or MiFitnessImportAudit.MINUTE_HR or MiFitnessImportAudit.MINUTE_STRESS),
+            ),
+            store.minuteFieldMasks((0L..1_200L).map { day + it * 60 }),
+        )
+        assertTrue(store.minuteFieldMasks(emptyList()).isEmpty())
+
+        // One day per field group, each set through the last of its columns.
+        val masks = linkedMapOf(
+            "steps" to MiFitnessImportAudit.SUMMARY_STEPS,
+            "active_kcal" to MiFitnessImportAudit.SUMMARY_KCAL,
+            "max_hr" to MiFitnessImportAudit.SUMMARY_HR,
+            "max_stress" to MiFitnessImportAudit.SUMMARY_STRESS,
+            "max_spo2" to MiFitnessImportAudit.SUMMARY_SPO2,
+            "standing_mask" to MiFitnessImportAudit.SUMMARY_STAND,
+            "load_level" to MiFitnessImportAudit.SUMMARY_LOAD,
+            "vitality_suggest_min" to MiFitnessImportAudit.SUMMARY_VITALITY,
+        )
+        masks.keys.forEachIndexed { i, c -> store.writableDatabase.execSQL("INSERT INTO summaries (ts, $c) VALUES ($i, 1)") }
+        store.putManual(listOf(ManualSample(day, ManualKind.STRESS, 30)))
+        store.importBatch { it.vo2(day, 44, null) }
+        store.putWorkout(workout(day), null)
+        store.putSleep(sleep(1_000, 2_000), emptyList(), "a")
+        store.putSleep(sleep(3_000, 4_000, MiFitnessExport.SLEEP_SOURCE).copy(score = null), emptyList(), "b")
+
+        val found = store.readImportAuditSnapshot().toLookup { if (it == 7L) 5 else 0 }
+
+        assertEquals(masks.values.toList(), masks.keys.indices.map { found.summaryFieldMask(it.toLong()) })
+        assertEquals(0, found.summaryFieldMask(day))
+        assertEquals(5, found.minuteFieldMask(7))
+        assertTrue(found.hasManual(day, ManualKind.STRESS.ordinal))
+        assertFalse(found.hasManual(day, ManualKind.SPO2.ordinal))
+        assertTrue(found.hasVo2Max(day))
+        assertTrue(found.hasOverlappingWorkout(day + 1_799, day + 1_900))
+        assertFalse(found.hasOverlappingWorkout(day + 1_800, day + 1_900))
+        assertTrue("the band's night covers it", found.hasCoveredSleep(1_500, 2_500))
+        assertFalse("an import only covers its own times", found.hasCoveredSleep(3_500, 4_500))
+        assertTrue(found.hasCoveredSleep(3_000, 4_000))
+        assertEquals(listOf(true, false, null), listOf(1_000L, 3_000L, 5_000L).map(found::sleepScoreState))
+    }
+
+    // --- the whole store ---
+
+    @Test
+    fun `the oldest record of any kind is the earliest`() {
+        assertNull(store.earliest())
+        store.putSummary(DailySummary(day, 0), day)
+        store.putManual(listOf(ManualSample(day - 1, ManualKind.STRESS, 30)))
+        assertEquals(day - 1, store.earliest())
+        store.putWorkout(workout(day - 9_000), null)
+        assertEquals(day - 9_000, store.earliest())
+        store.putSleep(sleep(day - 20_000, day - 10_000), emptyList(), "a")
+        assertEquals(day - 20_000, store.earliest())
+        store.putMinutes(0, listOf(MinuteSample(day - 30_000)))
+        assertEquals(day - 30_000, store.earliest())
+    }
+
+    @Test
+    fun `each measurement's newest time leaves imported readings out`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 1, heartRate = 60, spo2 = 97, stress = 9)))
+        store.importBatch {
+            it.minute(day + 60, 0, 5, null, null, 70, 98, 10)
+            it.vo2(day + 5, 44, null)
+        }
+        store.putWorkout(workout(day), null)
+        store.putSummary(DailySummary(day - 86_400, 0, vitalityTotal = 0), day)
+        assertEquals(
+            mapOf(
+                HealthStore.Measured.STEPS to day + 60,
+                HealthStore.Measured.HEART_RATE to day,
+                HealthStore.Measured.SPO2 to day,
+                HealthStore.Measured.STRESS to day,
+                HealthStore.Measured.VO2 to day + 5,
+                HealthStore.Measured.WORKOUT to day + 1_800,
+                HealthStore.Measured.VITALITY to day - 86_400,
+            ),
+            store.lastMeasured(),
+        )
+    }
+
+    @Test
+    fun `a dump gives the columns even when empty and refuses other tables`() {
+        var columns = emptyList<String>()
+        val rows = mutableListOf<Long>()
+        store.dump("vo2max", "ts", { columns = it.toList() }) { rows += it.getLong(0) }
+        assertEquals(listOf("ts", "value", "level"), columns)
+        assertTrue(rows.isEmpty())
+        store.importBatch { it.vo2(9, 40, null); it.vo2(8, 41, null) }
+        store.dump("vo2max", "ts", { }) { rows += it.getLong(0) }
+        assertEquals(listOf(8L, 9L), rows)
+        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", "ts", { }) { } }
+        HealthStore.EXPORT_TABLES.forEach { store.dump(it, "1", { }) { } }
+    }
+
+    @Test
+    fun `a snapshot opens on its own with every row`() {
+        store.putWorkout(workout(day), null)
+        val dir = Files.createTempDirectory("snapshot").toFile()
+        try {
+            store.snapshotTo(dir)
+            SQLiteDatabase.openDatabase(File(dir, "health.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                assertEquals(HealthStore.SCHEMA_VERSION, db.version)
+                assertEquals(day, db.rawQuery("SELECT start FROM workouts", null).use { it.moveToFirst(); it.getLong(0) })
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    // --- sleep and hrv ---
+
+    @Test
+    fun `a night keeps every field and its stages`() {
+        val night = sleep(day, day + 20_000)
+        val stages = listOf(HealthStore.Stage(day, day + 600, SleepStage.LIGHT), HealthStore.Stage(day + 600, day + 1_200, SleepStage.REM))
+        store.putSleep(night, stages.reversed(), "a")
+        assertEquals(night, store.sleeps(day, day + 1).single())
+        assertEquals(stages, store.stages(day))
+        assertTrue("one that only touches it", store.sleeps(day + 20_000, day + 30_000).isEmpty())
+        assertTrue(store.sleeps(day - 100, day).isEmpty())
+    }
+
+    @Test
+    fun `a better source takes a night's place and a weaker one doesn't`() {
+        fun sources() = store.sleeps(0, Long.MAX_VALUE).map { it.source }
+        val stage = listOf(HealthStore.Stage(day, day + 600, SleepStage.DEEP))
+        store.putSleep(sleep(day, day + 9_000, MiFitnessExport.SLEEP_SOURCE), stage, HealthStore.IMPORT_FILE)
+        for (better in listOf(8, 2, 3)) {
+            store.putSleep(sleep(day + 60, day + 9_000, better), emptyList(), "a")
+            assertEquals(listOf(better), sources())
+        }
+        assertTrue("the replaced night's stages go too", store.stages(day).isEmpty())
+        for (weaker in listOf(2, 8, MiFitnessExport.SLEEP_SOURCE)) {
+            store.putSleep(sleep(day, day + 9_000, weaker), stage, "b")
+            assertEquals(listOf(3), sources())
+        }
+        store.putSleep(sleep(day - 9_000, day + 60), emptyList(), "c")
+        assertEquals("one that only touches it stays", 2, sources().size)
+    }
+
+    @Test
+    fun `the hrv with the most usable windows stays, and the closest night is found`() {
+        val good = HealthStore.Hrv(day, day + 20_000, -10_800, 41.5, 12, 9)
+        store.putHrv(good, "a")
+        store.putHrv(HealthStore.Hrv(day + 5_000, day + 21_000, 0, 20.0, 12, 8), "a")
+        assertEquals(listOf(good), store.hrv(0, Long.MAX_VALUE))
+        store.putHrv(good.copy(end = day + 20_100, rmssd = 43.0), "a")
+        assertEquals("as good: the newer one", 43.0, store.hrvFor(day, day + 20_000)!!, 0.0)
+
+        store.putHrv(HealthStore.Hrv(day + 20_100, day + 30_000, 0, 60.0, 5, 5), "a")
+        assertEquals(60.0, store.hrvFor(day + 19_000, day + 25_000)!!, 0.0)
+        assertEquals(43.0, store.hrvFor(day + 10_000, day + 20_200)!!, 0.0)
+        assertNull(store.hrvFor(day + 30_000, day + 40_000))
+        assertEquals("by when the night ended", listOf(43.0), store.hrv(day + 20_100, day + 30_000).map { it.rmssd })
+    }
+
+    // --- workouts ---
+
+    @Test
+    fun `every field of a workout lands in its own column`() {
+        store.putWorkout(workout(day), "band")
+        assertEquals(workout(day), store.workout(day))
+        assertNull(store.workout(day + 1))
+        val bare = HealthStore.Workout(
+            day + 9_000, day + 9_600, 0, 8, 8, null, null, null, null, null, null, null, null, null, null, null, null, null,
+        )
+        store.putWorkout(bare, null)
+        assertEquals(listOf(bare, workout(day)), store.workouts())
+    }
+
+    @Test
+    fun `a backfill writes a workout's training columns only`() {
+        val old = workout(day).copy(
+            vo2max = null, vo2maxLevel = null, recoveryHours = null, anaerobicEffect = null, aerobicLevel = null, anaerobicLevel = null,
+            loadLevel = null, vitalityGain = null,
+        )
+        store.putWorkout(old, "band")
+        store.backfillWorkout(workout(day).copy(steps = 1, load = 1))
+        assertEquals(workout(day), store.workout(day))
+        store.backfillWorkout(workout(day + 5))
+        assertEquals("only a stored one", 1, store.workouts().size)
+    }
+
+    @Test
+    fun `the newest vo2 max up to a time comes from a workout or an import`() {
+        assertNull(store.latestVo2(Long.MAX_VALUE))
+        store.putWorkout(workout(day), "band")
+        store.importBatch { it.vo2(day + 5_000, 44, 3) }
+        assertEquals(HealthStore.Vo2(day + 5_000, 44), store.latestVo2(Long.MAX_VALUE))
+        assertEquals(HealthStore.Vo2(day + 1_800, 46), store.latestVo2(day + 4_999))
+        assertNull(store.latestVo2(day + 1_799))
+    }
+
+    @Test
+    fun `the phone's points go to the workout they were made in`() {
+        fun point(ts: Long) = HealthStore.Point(ts, -23.5, -46.6, null, 4.0)
+        store.putRoute(0, listOf(-61L, -60L, 0L, 1_860L, 1_861L).map { point(day + it) }, source = 1)
+        store.putWorkout(workout(day), "band")
+        store.putWorkout(workout(day + 50_000), "band")
+
+        store.attachPhoneRoute(day, day + 1_800)
+        store.attachPhoneRoute(day + 50_000, day + 51_800)
+
+        assertEquals(listOf(-60L, 0L, 1_860L).map { point(day + it) }, store.route(day))
+        assertEquals(2, store.route(0).size)
+        assertTrue(store.workout(day)!!.phoneGps)
+        assertFalse("it got no points", store.workout(day + 50_000)!!.phoneGps)
+
+        store.putWorkout(workout(day), "band")
+        assertTrue("reading the summary again keeps it", store.workout(day)!!.phoneGps)
+
+        val track = listOf(HealthStore.Point(day + 5, 1.0, 2.0, 3.0, null))
+        store.putRoute(day, track, source = 0)
+        assertEquals("the band's own track wins", track, store.route(day))
+        store.markPhoneGps(day + 50_000)
+        assertTrue(store.workout(day + 50_000)!!.phoneGps)
+    }
+
+    @Test
+    fun `recorded times include a deleted workout but not a deleted night`() {
+        store.putWorkout(workout(day), "band")
+        store.putSleep(sleep(day + 40_000, day + 50_000), emptyList(), "a")
+        store.putSleep(sleep(day + 60_000, day + 70_000), emptyList(), "b")
+        store.deleteWorkoutsRange(day, day)
+        store.deleteSleepRange(day + 60_000, day + 60_000)
+        assertEquals(setOf(day..day + 1_800, day + 40_000..day + 50_000), store.recordedSpans(day, day + 90_000).toSet())
+        assertTrue("the ends are open", store.recordedSpans(day + 1_800, day + 40_000).isEmpty())
+        assertTrue(store.workoutSpans(day, day + 90_000).isEmpty())
+    }
+}

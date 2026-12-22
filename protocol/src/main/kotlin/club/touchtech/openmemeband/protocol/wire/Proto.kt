@@ -123,45 +123,11 @@ internal class ProtoMessage private constructor(private val fields: Map<Int, Lis
     companion object {
         fun parse(data: ByteArray): ProtoMessage {
             val fields = mutableMapOf<Int, MutableList<Any>>()
-            var pos = 0
-
-            fun varint(): Long {
-                var result = 0L
-                var shift = 0
-                while (true) {
-                    if (pos >= data.size) throw ProtoException("Truncated varint")
-                    val b = data[pos++].toInt() and 0xFF
-                    result = result or ((b and 0x7F).toLong() shl shift)
-                    if (b and 0x80 == 0) return result
-                    shift += 7
-                    if (shift >= 64) throw ProtoException("Varint too long")
-                }
-            }
-
-            fun take(n: Long): ByteArray {
-                if (n < 0 || n > data.size - pos) throw ProtoException("Field runs past the end")
-                return data.copyOfRange(pos, pos + n.toInt()).also { pos += n.toInt() }
-            }
-
-            while (pos < data.size) {
-                val tag = varint()
-                val field = (tag ushr 3).toInt()
-                if (field == 0) throw ProtoException("Field number 0")
-                val value: Any = when (val wire = (tag and 7).toInt()) {
-                    WIRE_VARINT -> varint()
-                    WIRE_FIXED64 -> take(8)
-                    WIRE_LENGTH -> take(varint())
-                    WIRE_FIXED32 -> take(4)
-                    else -> throw ProtoException("Unsupported wire type $wire")
-                }
-                fields.getOrPut(field) { mutableListOf() } += value
+            for (f in wireFields(data)) {
+                if (f.number == 0) throw ProtoException("Field number 0")
+                fields.getOrPut(f.number) { mutableListOf() } += if (f.wire == WIRE_VARINT) f.varint else f.value()
             }
             return ProtoMessage(fields)
         }
     }
 }
-
-private const val WIRE_VARINT = 0
-private const val WIRE_FIXED64 = 1
-private const val WIRE_LENGTH = 2
-private const val WIRE_FIXED32 = 5
