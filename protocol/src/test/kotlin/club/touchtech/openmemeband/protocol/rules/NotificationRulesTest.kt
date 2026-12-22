@@ -47,6 +47,12 @@ class NotificationRulesTest {
     }
 
     @Test
+    fun `setting the clock back doesn't hold notifications`() {
+        val rule = AppRule(cooldownSeconds = 60)
+        assertEquals(Verdict.SEND, NotificationRules.decide(rule, GlobalRules(), "t", "b", noon.copy(lastSentMillis = noon.nowMillis + 3_600_000)))
+    }
+
+    @Test
     fun `rules survive a round trip and defaults are left out`() {
         val rules = mapOf(
             "com.whatsapp" to AppRule(neverIf = listOf("Family \"group\"", "a,b\\c"), cooldownSeconds = 120),

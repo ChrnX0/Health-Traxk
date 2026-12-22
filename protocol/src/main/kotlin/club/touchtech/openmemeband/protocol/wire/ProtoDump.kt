@@ -87,7 +87,7 @@ public object ProtoDump {
                 }
                 2 -> {
                     val len = varint() ?: return null
-                    if (len < 0 || pos + len > bytes.size) return null
+                    if (len < 0 || len > bytes.size - pos) return null
                     out += field to bytes.copyOfRange(pos, pos + len.toInt()); pos += len.toInt()
                 }
                 5 -> {

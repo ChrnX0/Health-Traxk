@@ -89,7 +89,7 @@ internal class ProtoPatch(raw: ByteArray) {
                 }
             }
             fun take(n: Long): ByteArray {
-                if (n < 0 || pos + n > raw.size) throw ProtoException("Field runs past the end")
+                if (n < 0 || n > raw.size - pos) throw ProtoException("Field runs past the end")
                 return raw.copyOfRange(pos, pos + n.toInt()).also { pos += n.toInt() }
             }
             while (pos < raw.size) {
