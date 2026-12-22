@@ -274,7 +274,7 @@
     <string name="readiness_chip_hrv">VFC %1$d ms · habitual %2$d</string>
     <string name="readiness_chip_sleep">Pontuação de sono %1$d</string>
     <string name="readiness_chip_resting_hr">FC em repouso %1$d · habitual %2$d</string>
-    <string name="readiness_chip_form">Forma física: %1$s</string>
+    <string name="readiness_chip_form">Forma física na véspera: %1$s</string>
     <string name="readiness_chip_recovery">Faltam %1$d h de recuperação</string>
     <string name="trends_all_on_track">Metas em dia</string>
     <string name="trends_no_goal_data">Acompanhe as metas após a sincronização.</string>

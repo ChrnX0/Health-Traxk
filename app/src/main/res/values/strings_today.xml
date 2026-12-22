@@ -234,7 +234,7 @@
     <string name="readiness_chip_hrv">HRV %1$d ms · usual %2$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
     <string name="readiness_chip_resting_hr">Resting HR %1$d · usual %2$d</string>
-    <string name="readiness_chip_form">Form: %1$s</string>
+    <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d h left</string>
     <!-- "Readiness starts after 14 nights of HRV (9 so far)" -->
     <plurals name="readiness_pending">
