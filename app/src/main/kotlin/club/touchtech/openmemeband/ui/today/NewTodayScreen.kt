@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.activity.AlarmDrag
 import club.touchtech.openmemeband.protocol.activity.DayAhead
@@ -64,6 +65,8 @@ import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -87,7 +90,8 @@ import kotlinx.coroutines.delay
 
 /**
  * Today: what matters at this hour, said first; the number behind it with the user's own normal beside it;
- * then the day itself, as a ribbon or a list; then the night's numbers. The cards it had before are one tap away.
+ * then sleep, recovery and
+ * steps, the night's numbers, the day itself as a ribbon or a list, the goals, and the detail cards.
  */
 @Composable
 internal fun NewTodayTab(
@@ -127,7 +131,7 @@ internal fun NewTodayTab(
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var legend by rememberSaveable { mutableStateOf(false) }
-    var more by rememberSaveable { mutableStateOf(false) }
+    var whole by rememberSaveable { mutableStateOf(false) }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
 
     val syncCard: @Composable () -> Unit = {
@@ -150,6 +154,15 @@ internal fun NewTodayTab(
         } else {
             item(key = "story") {
                 StoryCard(p, extras, steps, dayLive?.steps != null, now.takeIf { isToday }, settings.todayTone)
+            }
+            item(key = "dials") {
+                GlanceDials(
+                    extras, steps, vm.target(GoalKind.STEPS), onSleep = { navigator.push(Route.Sleep(day)) },
+                    onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
+                )
+            }
+            if (p.vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "vitals") {
+                VitalGrid(p.vitals) { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) }
             }
             item(key = "day") {
                 val shown = if (isToday) p.ribbon.until(now) else p.ribbon
@@ -174,16 +187,28 @@ internal fun NewTodayTab(
                         .daySwipe(day, today, health::showDay).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.day_section), Modifier.weight(1f), style = Omb.text.cardTitle, color = Omb.colors.text)
                         if (!settings.todayList) TextButton(onClick = { legend = true }) { Text(stringResource(R.string.ribbon_legend_title)) }
                     }
                     if (settings.todayList) {
                         LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
-                    } else {
+                    } else if (whole) {
                         LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, onOpen = open)
+                    } else {
+                        // Lying down the whole day fits in a glance; standing up it has room for every name and for moving the alarm.
+                        Box(Modifier.clickable(onClickLabel = stringResource(R.string.ux_day_open), role = Role.Button) { whole = true }) {
+                            DayStrip(shown, p.sports, ahead, now.takeIf { isToday })
+                        }
+                        ComingUp(ahead, open)
                     }
-                    if (move != null) Text(stringResource(R.string.day_alarm_hint), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    if (!settings.todayList) {
+                        PillButton(
+                            stringResource(if (whole) R.string.ux_day_close else R.string.ux_day_open), { whole = !whole }, Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                            style = PillStyle.TONAL, icon = if (whole) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
+                        )
+                    }
+                    if (move != null && whole) Text(stringResource(R.string.day_alarm_hint), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                     if (isToday) {
                         shown.readUntil?.takeIf { now - it > STALE_SECONDS }?.let {
                             Text(stringResource(R.string.day_read_until, rememberClock().at(it)), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -194,19 +219,28 @@ internal fun NewTodayTab(
                     }
                 }
             }
-            item(key = "numbers") { Numbers(p, steps, stepsMinute(p, now.takeIf { isToday }, dayLive?.steps != null), day, navigator) }
         }
-        if (connected) item(key = "sync") { syncCard() }
-        item(key = "more") {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.day_less else R.string.day_more)) }
-                TextButton(onClick = { sheet = TodaySheet.TOOLS }) { Text(stringResource(R.string.phase9_tools_title)) }
+        if (extras != null) item(key = "goals") {
+            val inputs = extras.inputs.let { if (isToday) it.withLive(dayLive) else it }
+            val progress = inputs.progress(settings.dailyGoals)
+            GoalBars(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null)) { sheet = TodaySheet.GOALS }
+        }
+        item(key = "tools") {
+            ToolShortcuts(
+                onBreathe = { navigator.push(Route.Breathing) }, onSymptom = { navigator.push(Route.Symptoms) },
+                onRest = { sheet = TodaySheet.RESTING }, onAll = { sheet = TodaySheet.TOOLS },
+            )
+        }
+        item(key = "cards") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(stringResource(R.string.ux_details_section), Modifier.weight(1f))
+                    TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.ux_goals_edit)) }
+                }
+                TodayDayCards(health, vm, day, today, alone = false) { sheet = it }
             }
         }
-        if (more) {
-            item(key = "cards") { TodayDayCards(health, vm, day, today) { sheet = it } }
-            item(key = "customize") { TextButton(onClick = { sheet = TodaySheet.CARDS }) { Text(stringResource(R.string.traxk_today_customize)) } }
-        }
+        if (connected) item(key = "sync") { syncCard() }
     }
     TodaySheets(sheet, health, vm, setup) { sheet = it }
     val asked = page
@@ -345,13 +379,13 @@ private fun Arrow(icon: Int, label: String, enabled: Boolean, onClick: () -> Uni
     }
 }
 
-/** The colours of the hour: morning sun, plain day, evening rose, quiet night. */
+/** The colours of the hour: morning sun, plain day, evening violet, quiet night. */
 @Composable
 private fun toneOf(phase: TodayStory.Phase?): Pair<Color, Color> {
     val c = Omb.colors
     return when (phase) {
         TodayStory.Phase.MORNING -> c.sunContainer to c.onSunContainer
-        TodayStory.Phase.EVENING -> c.roseContainer to c.onRoseContainer
+        TodayStory.Phase.EVENING -> c.sleepContainer to c.onSleepContainer
         TodayStory.Phase.NIGHT -> c.surfaceContainer to c.text
         TodayStory.Phase.DAY, null -> c.primaryContainer to c.onPrimaryContainer
     }
@@ -459,29 +493,6 @@ internal fun NightMetric.text(value: Double): String = when (this) {
     NightMetric.SLEEP_MINUTES -> formatMinutes(value.roundToInt())
 }
 
-/** Each of the night's numbers and the day's steps, with what is usual beside it. */
-@Composable
-internal fun Numbers(page: TodayPage, steps: Int?, minute: Int?, day: LocalDate, navigator: Navigator) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.day_numbers))
-        val pace = minute?.let { page.pace.usual(it) }
-        if (page.vitals.isEmpty() && steps == null) Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
-        RowGroup {
-            page.vitals.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.forEach { v ->
-                row { VitalRow(v) { navigator.push(if (v.metric == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) } }
-            }
-            if (steps != null) {
-                row {
-                    RangeRow(
-                        stringResource(R.string.h_steps), formatInt(steps), steps.toDouble(), pace?.low, pace?.high,
-                        pace?.let { "${formatInt(it.low.roundToInt())} – ${formatInt(it.high.roundToInt())}" },
-                    ) { navigator.push(Route.MetricDetail(Metric.STEPS, day)) }
-                }
-            }
-        }
-    }
-}
-
 internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
 
 @Composable
@@ -510,7 +521,7 @@ internal fun RangeRow(title: String, figure: String, value: Double, low: Double?
             Text(title, Modifier.weight(1f), style = Omb.text.rowTitle, color = c.text)
             Text(figure, style = Omb.text.figureS, color = c.text)
         }
-        if (low != null && high != null && high > low) RangeBar(value, low, high, inside)
+        if (low != null && high != null && high > low) RangeBar(value, low, high, c.primary, inside)
         Text(
             if (usual != null) stringResource(R.string.day_normal, usual) else stringResource(R.string.day_normal_unknown),
             style = Omb.text.rowSub, color = c.textSecondary,
@@ -519,14 +530,14 @@ internal fun RangeRow(title: String, figure: String, value: Double, low: Double?
 }
 
 @Composable
-private fun RangeBar(value: Double, low: Double, high: Double, inside: Boolean) {
+internal fun RangeBar(value: Double, low: Double, high: Double, color: Color, inside: Boolean = value in low..high) {
     val c = Omb.colors
     // The usual range takes the middle half, so there is room to show how far outside a value fell.
     val place = (0.25 + 0.5 * (value - low) / (high - low)).coerceIn(0.02, 0.98).toFloat()
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {
         val y = size.height / 2
         drawLine(c.textSecondary.copy(alpha = 0.25f), Offset(0f, y), Offset(size.width, y), 3.dp.toPx(), StrokeCap.Round)
-        drawLine(c.primary.copy(alpha = 0.45f), Offset(size.width * 0.25f, y), Offset(size.width * 0.75f, y), 6.dp.toPx(), StrokeCap.Round)
-        drawCircle(if (inside) c.primary else c.text, 5.5.dp.toPx(), Offset(size.width * place, y))
+        drawLine(color.copy(alpha = 0.4f), Offset(size.width * 0.25f, y), Offset(size.width * 0.75f, y), 6.dp.toPx(), StrokeCap.Round)
+        drawCircle(if (inside) color else c.text, 5.5.dp.toPx(), Offset(size.width * place, y))
     }
 }

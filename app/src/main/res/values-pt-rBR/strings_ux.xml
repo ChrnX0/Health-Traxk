@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palavras mais curtas para as telas redesenhadas (Hoje primeiro). -->
+    <string name="ux_dial_recovery">Recuperação</string>
+    <string name="ux_dial_none">sem dados</string>
+    <string name="ux_dial_learning">aprendendo</string>
+    <string name="ux_dial_good">boa</string>
+    <string name="ux_dial_steady">moderada</string>
+    <string name="ux_dial_low">pegue leve</string>
+    <string name="ux_dial_of">de %1$s</string>
+    <string name="ux_dial_estimate">cerca de %1$d</string>
+    <string name="ux_vital_section">Números da noite</string>
+    <string name="ux_vital_within">No seu normal</string>
+    <string name="ux_vital_above">Acima do seu normal</string>
+    <string name="ux_vital_below">Abaixo do seu normal</string>
+    <string name="ux_vital_learning">Aprendendo seu normal</string>
+    <string name="ux_vital_resting">Coração em repouso</string>
+    <string name="ux_vital_hrv">Variação (VFC)</string>
+    <string name="ux_vital_breathing">Respiração</string>
+    <string name="ux_vital_oxygen">Oxigênio</string>
+    <string name="ux_day_open">Ver momento a momento</string>
+    <string name="ux_day_close">Mostrar menos</string>
+    <string name="ux_day_next">A seguir</string>
+    <string name="ux_goal_line">%1$s %2$s</string>
+    <string name="ux_goals_edit">Editar</string>
+    <string name="ux_details_section">Em detalhe</string>
+    <string name="ux_tools">Ferramentas</string>
+    <string name="ux_tool_breathe">Respirar</string>
+    <string name="ux_tool_symptom">Sintoma</string>
+    <string name="ux_tool_rest">Medir em repouso</string>
+    <string name="ux_tool_all">Todas</string>
+    <string name="ux_recovery_none">A recuperação depende de uma noite com VFC. Durma com a pulseira e sincronize de manhã.</string>
+    <string name="ux_fold_open">Aberto</string>
+    <string name="ux_fold_closed">Fechado</string>
+    <string name="ux_sleep_compare">Comparar com outras noites</string>
+    <string name="ux_sleep_compare_sub">Seu padrão, fins de semana, últimas 4 semanas e o que muda seu sono</string>
+    <string name="ux_sleep_readings">Leituras da noite</string>
+    <string name="ux_sleep_readings_sub">Respiração, despertares e quanto foi registrado</string>
+    <string name="ux_diary_more">Adicionar detalhes</string>
+    <string name="ux_explore">Explorar seus dados</string>
+    <string name="ux_workouts_plan">Planejar</string>
+    <string name="ux_workouts_strength">Força</string>
+    <string name="ux_workouts_zones">Zonas de batimentos</string>
+    <string name="ux_workouts_week_none">Nenhum treino ainda</string>
+    <string name="ux_workouts_usual">Sua semana habitual: %1$s</string>
+    <string name="ux_workouts_weeks">Últimas %1$d semanas</string>
+    <string name="ux_workout_compare">Comparar</string>
+    <string name="ux_workout_export">Exportar e privacidade da rota</string>
+    <string name="ux_workout_export_sub">GPX, TCX ou FIT, escondendo o início e o fim</string>
+    <string name="ux_workout_splits_more">Ver cadência e subida</string>
+    <string name="ux_coverage_more">Sobre estas leituras</string>
+    <string name="ux_needs_band">Precisa da pulseira</string>
+</resources>

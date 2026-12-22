@@ -31,8 +31,9 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.ThemeMode
 
 /**
- * The app's colours. Besides the usual surface / primary roles there are three accent containers
- * (sun, mint, rose) that the health tiles and quick actions use, each with its "on" colour.
+ * The app's colours. Cards ([surfaceContainer]) stand out from the page ([surface]). Besides the usual roles there are
+ * accent containers that the health tiles and quick actions use, each with its "on" colour. Sun is also "take care"
+ * and rose "something is wrong", so neither goes behind good or neutral news.
  */
 @Immutable
 data class OmbColors(
@@ -56,11 +57,21 @@ data class OmbColors(
     val onRoseContainer: Color,
     val error: Color,
     val isDark: Boolean,
+    val sleepContainer: Color,
+    val onSleepContainer: Color,
+    val waterContainer: Color,
+    val onWaterContainer: Color,
+    /** One hue per subject, for its icon, ring and chart everywhere: a colour says what is being read, not how good it is. */
+    val sleep: Color,
+    val heart: Color,
+    val move: Color,
+    val energy: Color,
+    val water: Color,
 )
 
 val LightOmbColors = OmbColors(
-    surface = Color(0xFFF7F8F5),
-    surfaceContainer = Color(0xFFEDF0EB),
+    surface = Color(0xFFF1F4F0),
+    surfaceContainer = Color(0xFFFFFFFF),
     primary = Color(0xFF236653),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFD8EAE1),
@@ -78,11 +89,20 @@ val LightOmbColors = OmbColors(
     onRoseContainer = Color(0xFF3E0019),
     error = Color(0xFFBA1A1A),
     isDark = false,
+    sleepContainer = Color(0xFFE7E6FA),
+    onSleepContainer = Color(0xFF1F1B57),
+    waterContainer = Color(0xFFDCECF6),
+    onWaterContainer = Color(0xFF06283A),
+    sleep = Color(0xFF5B57C8),
+    heart = Color(0xFFC93A55),
+    move = Color(0xFF1F7A5C),
+    energy = Color(0xFFB06A00),
+    water = Color(0xFF1C78A8),
 )
 
 val DarkOmbColors = OmbColors(
-    surface = Color(0xFF141916),
-    surfaceContainer = Color(0xFF202824),
+    surface = Color(0xFF0E1311),
+    surfaceContainer = Color(0xFF1B2320),
     primary = Color(0xFFA0D3BB),
     onPrimary = Color(0xFF14392D),
     primaryContainer = Color(0xFF294A3D),
@@ -100,6 +120,15 @@ val DarkOmbColors = OmbColors(
     onRoseContainer = Color(0xFFFFD9E2),
     error = Color(0xFFFFB4AB),
     isDark = true,
+    sleepContainer = Color(0xFF302F58),
+    onSleepContainer = Color(0xFFE4E2FF),
+    waterContainer = Color(0xFF1F3A4A),
+    onWaterContainer = Color(0xFFD0EAF9),
+    sleep = Color(0xFFA9A6FF),
+    heart = Color(0xFFFF8FA2),
+    move = Color(0xFF7FD6AE),
+    energy = Color(0xFFF0B65C),
+    water = Color(0xFF7CC4EE),
 )
 
 /** High contrast (idea 078): every text pair at 7:1 or more, black or white behind it, nothing in mid-grey. */
@@ -116,7 +145,13 @@ val LightContrastColors = LightOmbColors.copy(
     onSunContainer = Color(0xFF1A1400),
     onMintContainer = Color(0xFF001A12),
     onRoseContainer = Color(0xFF2E0012),
+    onSleepContainer = Color(0xFF120F40),
     error = Color(0xFF8C0009),
+    sleep = Color(0xFF3A36A0),
+    heart = Color(0xFF8F1530),
+    move = Color(0xFF0B4A38),
+    energy = Color(0xFF6B3F00),
+    water = Color(0xFF0A4A6B),
 )
 
 val DarkContrastColors = DarkOmbColors.copy(
@@ -188,7 +223,7 @@ private fun bricolage(weight: Int) = Font(
 )
 
 /** Body and UI text. */
-val Nunito = FontFamily(nunito(400), nunito(600), nunito(700), nunito(800), nunito(900))
+val Nunito = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800), nunito(900))
 
 /** Big numbers (steps, bpm, times). */
 val Bricolage = FontFamily(bricolage(400), bricolage(600), bricolage(700), bricolage(800))
@@ -208,82 +243,83 @@ private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspec
 
 /**
  * The text styles the designs use, by role. Sizes and weights come from the design file
- * (Nunito for text, Bricolage Grotesque ExtraBold for figures).
+ * (Nunito for text, Bricolage Grotesque for figures). Three steps only: 700 for titles and figures, 600 for small
+ * labels, 500 for reading. With everything bold nothing leads.
  */
 object OmbType {
-    /** Screen titles on tab roots ("Thursday", "Band"): 30 / 800. */
+    /** Screen titles on tab roots ("Thursday", "Band"): 28 / 700. */
     val screenTitle = style(28, 700, 1.2.em, -0.5f, Bricolage)
 
-    /** Titles in a top app bar with a back arrow ("Sleep", "Alerts & calls"): 22 / 800. */
-    val barTitle = style(22, 800, 1.2.em, -0.3f)
+    /** Titles in a top app bar with a back arrow ("Sleep", "Alerts & calls"): 22 / 700. */
+    val barTitle = style(22, 700, 1.2.em, -0.3f)
 
-    /** Hero sentences on primary cards: 24 / 800. */
+    /** Hero sentences on primary cards: 21 / 700. */
     val hero = style(21, 700, 1.25.em, -0.25f)
 
-    /** Sheet and permission titles: 26 / 800. */
-    val sheetTitle = style(26, 800, 1.19.em, -0.65f)
+    /** Sheet and permission titles: 24 / 700. */
+    val sheetTitle = style(24, 700, 1.19.em, -0.65f)
 
-    /** Card titles: 16 / 800. */
-    val cardTitle = style(16, 800)
+    /** Card titles: 16 / 700. */
+    val cardTitle = style(16, 700)
 
-    /** Tile labels ("Steps", "Heart"): 15 / 800. */
-    val tileLabel = style(15, 800)
+    /** Tile labels ("Steps", "Heart"): 15 / 700. */
+    val tileLabel = style(15, 700)
 
-    /** List row titles: 15 / 800. */
-    val rowTitle = style(15, 800)
+    /** List row titles: 15 / 700. */
+    val rowTitle = style(15, 700)
 
-    /** List row subtitles: 13 / 600. */
-    val rowSub = style(13, 600)
+    /** List row subtitles: 13 / 500. */
+    val rowSub = style(13, 500)
 
-    /** Body copy: 15 / 600. */
-    val body = style(15, 600, 1.47.em)
+    /** Body copy: 15 / 500. */
+    val body = style(15, 500, 1.47.em)
 
-    /** Small meta lines under figures: 12 / 700. */
-    val meta = style(12, 700)
+    /** Small meta lines under figures: 12 / 600. */
+    val meta = style(12, 600)
 
-    /** Section eyebrows ("WHEN TO BUZZ"): 13 / 800, tracked, upper-case at the call site. */
-    val eyebrow = style(13, 800, tracking = 1.2f)
+    /** Section eyebrows ("WHEN TO BUZZ"): 13 / 700, tracked, upper-case at the call site. */
+    val eyebrow = style(13, 700, tracking = 1.2f)
 
-    /** Button labels: 15 / 800. */
-    val button = style(15, 800)
+    /** Button labels: 15 / 700. */
+    val button = style(15, 700)
 
-    /** Small button / chip labels: 14 / 800. */
-    val chip = style(14, 800)
+    /** Small button / chip labels: 14 / 700. */
+    val chip = style(14, 700)
 
-    /** Navigation bar labels: 12 / 700 (800 when selected). */
-    val navLabel = style(12, 700)
+    /** Navigation bar labels: 12 / 600 (700 when selected). */
+    val navLabel = style(12, 600)
 
-    /** Hero figure (steps on Today): 40 / Bricolage 800. */
-    val figureXL = style(40, 800, 1.05.em, -1f, Bricolage)
+    /** Hero figure (steps on Today): 40 / Bricolage 700. */
+    val figureXL = style(40, 700, 1.05.em, -1f, Bricolage)
 
-    /** Large figure (sleep duration hero): 48 / Bricolage 800. */
-    val figureHero = style(48, 800, 1.0.em, -1.4f, Bricolage)
+    /** Large figure (sleep duration hero): 48 / Bricolage 700. */
+    val figureHero = style(48, 700, 1.0.em, -1.4f, Bricolage)
 
-    /** Tile figure ("72", "97%"): 30 / Bricolage 800. */
-    val figureL = style(30, 800, 1.07.em, -0.75f, Bricolage)
+    /** Tile figure ("72", "97%"): 30 / Bricolage 700. */
+    val figureL = style(30, 700, 1.07.em, -0.75f, Bricolage)
 
-    /** Row figure ("6h 43m"): 20 / Bricolage 800. */
-    val figureM = style(20, 800, 1.1.em, -0.4f, Bricolage)
+    /** Row figure ("6h 43m"): 20 / Bricolage 700. */
+    val figureM = style(20, 700, 1.1.em, -0.4f, Bricolage)
 
-    /** Small figures in stat grids: 17 / Bricolage 800. */
-    val figureS = style(17, 800, 1.15.em, -0.2f, Bricolage)
+    /** Small figures in stat grids: 17 / Bricolage 700. */
+    val figureS = style(17, 700, 1.15.em, -0.2f, Bricolage)
 }
 
 private val AppTypography = Typography().let { t ->
     Typography(
-        displayLarge = t.displayLarge.copy(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold),
-        displayMedium = t.displayMedium.copy(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold),
-        displaySmall = t.displaySmall.copy(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold),
-        headlineLarge = t.headlineLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        headlineMedium = t.headlineMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        headlineSmall = t.headlineSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        titleLarge = t.titleLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        titleMedium = t.titleMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        titleSmall = t.titleSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
-        bodyLarge = t.bodyLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.SemiBold),
-        bodyMedium = t.bodyMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.SemiBold),
+        displayLarge = t.displayLarge.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
+        displayMedium = t.displayMedium.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
+        displaySmall = t.displaySmall.copy(fontFamily = Bricolage, fontWeight = FontWeight.Bold),
+        headlineLarge = t.headlineLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        headlineMedium = t.headlineMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        headlineSmall = t.headlineSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        titleLarge = t.titleLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        titleMedium = t.titleMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        titleSmall = t.titleSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
+        bodyLarge = t.bodyLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Medium),
+        bodyMedium = t.bodyMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Medium),
         bodySmall = t.bodySmall.copy(fontFamily = Nunito, fontWeight = FontWeight.SemiBold),
-        labelLarge = t.labelLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
+        labelLarge = t.labelLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
         labelMedium = t.labelMedium.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
         labelSmall = t.labelSmall.copy(fontFamily = Nunito, fontWeight = FontWeight.Bold),
     )

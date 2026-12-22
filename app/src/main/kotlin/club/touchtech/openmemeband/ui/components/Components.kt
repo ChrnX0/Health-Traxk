@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -599,6 +600,20 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
         }
         if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         content()
+    }
+}
+
+/** What only some days ask for: one row that opens [content] right under it. */
+@Composable
+fun FoldGroup(title: String, subtitle: String?, @DrawableRes icon: Int, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ListRow(
+            title, subtitle, Modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).semantics { stateDescription = state },
+            onClick = onToggle, leading = { IconTile(icon) },
+            trailing = { Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, tint = Omb.colors.textSecondary) },
+        )
+        if (open) content()
     }
 }
 

@@ -509,7 +509,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                 }
                 Text(
                     stringResource(name),
-                    style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold),
+                    style = label.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold),
                     color = if (on) Omb.colors.text else Omb.colors.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,

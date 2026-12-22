@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -122,13 +121,6 @@ internal fun whenText(epoch: Long): String = stringResource(R.string.workouts_da
 
 // ---------------------------------------------------------------- Layout
 
-/** Pulls an item up by [by], to close a LazyColumn's 12 dp gap to the designs' 8 dp. */
-internal fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
-    val p = measurable.measure(constraints)
-    val px = by.roundToPx()
-    layout(p.width, (p.height - px).coerceAtLeast(0)) { p.place(0, -px) }
-}
-
 /** A small label above a value, as the stat grids use. */
 @Composable
 internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier) {
@@ -174,9 +166,6 @@ internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, colo
         }
     }
 }
-
-/** The headline figures of the expanded card: Bricolage 22. */
-internal val headlineFigure = TextStyle(fontFamily = Bricolage, fontSize = 22.sp, fontWeight = Omb.text.figureS.fontWeight, lineHeight = 24.sp)
 
 /** An outlined pill with the share icon: GPX / TCX / FIT. */
 @Composable

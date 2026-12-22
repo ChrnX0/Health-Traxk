@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shorter words for the redesigned screens (Today first). -->
+    <string name="ux_dial_recovery">Recovery</string>
+    <string name="ux_dial_none">no data</string>
+    <string name="ux_dial_learning">learning</string>
+    <string name="ux_dial_good">good</string>
+    <string name="ux_dial_steady">moderate</string>
+    <string name="ux_dial_low">take it easy</string>
+    <string name="ux_dial_of">of %1$s</string>
+    <string name="ux_dial_estimate">about %1$d</string>
+    <string name="ux_vital_section">The night\'s numbers</string>
+    <string name="ux_vital_within">Your normal</string>
+    <string name="ux_vital_above">Above your normal</string>
+    <string name="ux_vital_below">Below your normal</string>
+    <string name="ux_vital_learning">Learning your normal</string>
+    <string name="ux_vital_resting">Resting heart</string>
+    <string name="ux_vital_hrv">Variability</string>
+    <string name="ux_vital_breathing">Breathing</string>
+    <string name="ux_vital_oxygen">Oxygen</string>
+    <string name="ux_day_open">See moment by moment</string>
+    <string name="ux_day_close">Show less</string>
+    <string name="ux_day_next">Coming up</string>
+    <string name="ux_goal_line">%1$s %2$s</string>
+    <string name="ux_goals_edit">Edit</string>
+    <string name="ux_details_section">In detail</string>
+    <string name="ux_tools">Tools</string>
+    <string name="ux_tool_breathe">Breathe</string>
+    <string name="ux_tool_symptom">Symptom</string>
+    <string name="ux_tool_rest">Measure at rest</string>
+    <string name="ux_tool_all">All</string>
+    <string name="ux_recovery_none">Recovery needs a night with heart rate variability. Wear the band to sleep and sync it in the morning.</string>
+    <string name="ux_fold_open">Open</string>
+    <string name="ux_fold_closed">Closed</string>
+    <string name="ux_sleep_compare">Compare with other nights</string>
+    <string name="ux_sleep_compare_sub">Your pattern, weekends, last 4 weeks and what changes your sleep</string>
+    <string name="ux_sleep_readings">The night\'s readings</string>
+    <string name="ux_sleep_readings_sub">Breathing, times awake and how much was recorded</string>
+    <string name="ux_diary_more">Add details</string>
+    <string name="ux_explore">Explore your data</string>
+    <string name="ux_workouts_plan">Plan</string>
+    <string name="ux_workouts_strength">Strength log</string>
+    <string name="ux_workouts_zones">Heart zones</string>
+    <string name="ux_workouts_week_none">No workouts yet</string>
+    <string name="ux_workouts_usual">Your usual week: %1$s</string>
+    <string name="ux_workouts_weeks">Last %1$d weeks</string>
+    <string name="ux_workout_compare">Compare</string>
+    <string name="ux_workout_export">Export and route privacy</string>
+    <string name="ux_workout_export_sub">GPX, TCX or FIT, hiding the start and the end</string>
+    <string name="ux_workout_splits_more">Show cadence and climb</string>
+    <string name="ux_coverage_more">About these readings</string>
+    <string name="ux_needs_band">Needs the band</string>
+</resources>
