@@ -1215,10 +1215,11 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
         if (distribution.isNotEmpty()) {
             Text(stringResource(R.string.traxk_sleep_evidence_oxygen_bands), style = Omb.text.tileLabel, color = c.text)
             val largest = distribution.values.max()
-            distribution.forEach { (lower, count) ->
+            val ranges = distribution.keys.map { stringResource(R.string.traxk_sleep_evidence_oxygen_bin, it, minOf(it + 4, 100)) }
+            val rangeWidth = labelWidth(ranges, Omb.text.meta).coerceAtLeast(68.dp)
+            distribution.values.zip(ranges).forEach { (count, range) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.traxk_sleep_evidence_oxygen_bin, lower, minOf(lower + 4, 100)),
-                        style = Omb.text.meta, color = c.textSecondary, modifier = Modifier.width(68.dp))
+                    Text(range, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false, modifier = Modifier.width(rangeWidth))
                     Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(4.dp)).background(c.surface)) {
                         Box(Modifier.fillMaxWidth(count.toFloat() / largest).height(6.dp).background(c.primary))
                     }

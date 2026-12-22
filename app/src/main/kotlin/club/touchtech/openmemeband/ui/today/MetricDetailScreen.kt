@@ -421,7 +421,7 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
         )
         Text(
             ReadingOrigin.entries.mapNotNull { origin ->
-                sources[origin]?.let { stringResource(R.string.traxk_readings_source_count, stringResource(origin.label()), it) }
+                sources[origin]?.let { stringResource(R.string.traxk_readings_source_count, stringResource(origin.label()), formatInt(it)) }
             }.joinToString(" · "),
             style = Omb.text.meta,
             color = c.textSecondary,

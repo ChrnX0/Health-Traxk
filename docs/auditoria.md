@@ -6,6 +6,12 @@
 - **Respiração:** o segundo byte de cada registro dos pacotes `0x0A` do arquivo de sono é a taxa por minuto. O schema 8 cria a tabela `breathing`, uma linha por noite, preenchida uma vez a partir dos arquivos já guardados. Ela segue as regras da VFC em exclusão, releitura e CSV. Noites com menos de 3 leituras ficam sem valor.
 - **Verificação:** testes em `BodyEnergyTest`, `NightlyHrvTest`, `HealthStoreTest` e `HealthStoreQueriesTest`, com dados sintéticos. Pendente no aparelho: confirmar que a Band 10 3.2.7 envia os pacotes `0x0A` e que a energia bate com a tela da pulseira.
 
+## Etapa Verdade: conferência no emulador (22/12/2026)
+
+- **Conferido** no Android 15, em português, com dados fictícios e sem pulseira: atualização do banco do schema 7 para o 8 por cima do app antigo sem perder linhas, as correções dos defeitos da auditoria, energia do dia e respiração no sono. Tema escuro só com letra normal; letras 1.3 e 2.0 só no tema claro.
+- **Largura de rótulos ao lado de gráficos:** use `labelWidth`, que mede o texto. Uma largura em `sp` cresce menos que o texto pequeno quando a letra é ampliada, e corta a última letra.
+- **Pendente:** pulseira real (lista na seção 5 de `docs/handoff-codex.md`) e TalkBack.
+
 ## Correção de dados: releitura e exclusão (088)
 
 - **Releitura:** "Ler arquivos novamente" apagava minutos, resumos, sono e leituras manuais importados do Mi Fitness, que não têm arquivo bruto para refazê-los. Agora a releitura é uma única transação: se falhar ou for interrompida, nada muda. O que nenhum arquivo bruto repõe volta da cópia anterior, com a origem preservada. Limite conhecido: passos, distância e calorias ficam com o maior valor, então uma releitura não reduz um total antigo inflado.
