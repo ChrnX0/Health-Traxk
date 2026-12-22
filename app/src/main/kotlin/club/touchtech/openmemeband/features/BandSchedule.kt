@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandTask
@@ -110,6 +111,7 @@ object TaskDuplicates {
  * and codes only, never task text.
  */
 class BandSchedule(
+    private val context: Context,
     private val connection: BandConnection,
     private val scope: CoroutineScope,
     /** The to-do capability bit, or null when the band didn't send its capabilities. */
@@ -221,7 +223,7 @@ class BandSchedule(
                 else -> {
                     ticks.remove(id)
                     LogBook.w("Band kept task $id as it was after 17/20 and 17/17")
-                    _messages.tryEmit("The band didn't take that change.")
+                    _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
                 }
             }
         }
@@ -236,8 +238,8 @@ class BandSchedule(
             is Incoming.WorldClocksChanged -> {
                 when (event.status) {
                     WorldClocks.STATUS_OK -> Unit
-                    WorldClocks.STATUS_FULL -> _messages.tryEmit("The band can't hold more world clocks.")
-                    else -> _messages.tryEmit("The band didn't take that change.")
+                    WorldClocks.STATUS_FULL -> _messages.tryEmit(context.getString(R.string.traxk_schedule_clocks_full))
+                    else -> _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
                 }
                 if (event.status != WorldClocks.STATUS_OK) LogBook.w("World clock 17/${event.subtype} status ${event.status}")
                 connection.send(WorldClocks.listRequest(), "world clock list request")
@@ -255,7 +257,7 @@ class BandSchedule(
             is Incoming.TasksChanged -> {
                 if (event.subtype == Tasks.SUB_CREATE && event.newId == null) {
                     LogBook.w("Band refused a new task (error ${event.error})")
-                    _messages.tryEmit("The band didn't take the task.")
+                    _messages.tryEmit(context.getString(R.string.traxk_schedule_task_refused))
                 }
                 refreshTasks()
             }
