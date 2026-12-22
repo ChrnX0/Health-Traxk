@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.ui.platform.LocalResources
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
 import androidx.compose.foundation.background
@@ -93,6 +94,7 @@ import kotlinx.coroutines.CancellationException
 fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewModel(), setup: SetupViewModel = viewModel()) {
     val navigator = nav
     val link by vm.link.collectAsStateWithLifecycle()
+    val setupState by setup.state.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     val battery by vm.battery.collectAsStateWithLifecycle()
     val day by health.day.collectAsStateWithLifecycle()
@@ -122,6 +124,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
     LiveWatch(health, connected && day == today)
     var editing by rememberSaveable { mutableStateOf(false) }
     var showSync by rememberSaveable { mutableStateOf(false) }
+    var history by rememberSaveable { mutableStateOf<ExternalKind?>(null) }
     var showRestingSession by rememberSaveable { mutableStateOf(false) }
     var showBedtimeRoutine by rememberSaveable { mutableStateOf(false) }
     var showHealthReport by rememberSaveable { mutableStateOf(false) }
@@ -144,7 +147,10 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                     trailing = { BandButton(battery, connected) { navigator.select(Tab.BAND) } },
                 )
                 Spacer14()
-                TodaySyncCard(link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true })
+                TodaySyncCard(
+                    link, sync, health::syncNow, setup::retryNow, onDetails = { showSync = true },
+                    onSetup = if (setupState.isReady) null else ({ navigator.push(Route.Setup) }),
+                )
                 TextButton(onClick = { showHealthTools = true }) { Text(stringResource(R.string.phase9_tools_title)) }
                 Spacer14()
                 WeekStrip(strip, day, settings.dailyGoals, live) { health.showDay(it) }
@@ -180,14 +186,14 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                                     stringResource(R.string.traxk_weight),
                                     stringResource(R.string.traxk_weight_kg, weight.kilograms),
                                     weight.time, weight.sourcePackage,
-                                ) { showSync = true }
+                                ) { history = ExternalKind.WEIGHT }
                             }
                             external.pressure?.let { pressure ->
                                 ExternalVitalCard(
                                     stringResource(R.string.traxk_pressure),
                                     stringResource(R.string.traxk_pressure_mm_hg, pressure.systolic.roundToInt(), pressure.diastolic.roundToInt()),
                                     pressure.time, pressure.sourcePackage,
-                                ) { showSync = true }
+                                ) { history = ExternalKind.PRESSURE }
                             }
                         }
                         if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
@@ -204,6 +210,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             }
         }
     }
+    history?.let { ExternalHistorySheet(health, it) { history = null } }
     if (editing) DailyGoalsSheet(vm, onDismiss = { editing = false })
     if (showRestingSession) RestingSessionSheet(health, connected && day == today, onDismiss = { showRestingSession = false })
     if (showBedtimeRoutine) BedtimeRoutineSheet(health, onDismiss = { showBedtimeRoutine = false })
@@ -224,7 +231,6 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         editingCards = false
     }, onDismiss = { editingCards = false })
     if (showSync) {
-        val setupState by setup.state.collectAsStateWithLifecycle()
         val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
             value = health.syncQueueSummary()
         }
@@ -363,14 +369,58 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
 }
 
 @Composable
-private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
+private fun appName(source: String): String {
     val context = LocalContext.current
-    val name = remember(context, source) {
+    return remember(context, source) {
         runCatching {
             val pm = context.packageManager
             pm.getApplicationLabel(pm.getApplicationInfo(source, 0)).toString()
         }.getOrDefault(source)
     }
+}
+
+/** What other apps keep in Health Connect and this one only shows. */
+private enum class ExternalKind { WEIGHT, PRESSURE }
+
+/** The readings behind an external card, newest first. */
+@Composable
+private fun ExternalHistorySheet(health: HealthViewModel, kind: ExternalKind, onDismiss: () -> Unit) {
+    val resources = LocalResources.current
+    val readings by produceState<List<Triple<String, Instant, String>>?>(null, kind) {
+        value = null
+        value = try {
+            val vitals = health.externalVitalsHistory()
+            when (kind) {
+                ExternalKind.WEIGHT -> vitals.first.map { Triple(resources.getString(R.string.traxk_weight_kg, it.kilograms), it.time, it.sourcePackage) }
+                ExternalKind.PRESSURE -> vitals.second.map {
+                    Triple(resources.getString(R.string.traxk_pressure_mm_hg, it.systolic.roundToInt(), it.diastolic.roundToInt()), it.time, it.sourcePackage)
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+    val c = Omb.colors
+    OmbSheet(onDismiss = onDismiss) {
+        Text(stringResource(if (kind == ExternalKind.WEIGHT) R.string.truth_weight_title else R.string.traxk_pressure), style = Omb.text.sheetTitle, color = c.text)
+        Text(stringResource(R.string.truth_external_note), style = Omb.text.body, color = c.textSecondary)
+        val shown = readings ?: return@OmbSheet
+        if (shown.isEmpty()) Text(stringResource(R.string.truth_external_none), style = Omb.text.body, color = c.text)
+        shown.forEach { (value, time, source) ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(value, style = Omb.text.rowTitle, color = c.text)
+                val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date.from(time))
+                Text(stringResource(R.string.today_sub, at, appName(source)), style = Omb.text.rowSub, color = c.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
+    val name = appName(source)
     val date = java.text.DateFormat.getDateInstance().format(java.util.Date.from(time))
     val c = Omb.colors
     Column(
@@ -391,11 +441,14 @@ private fun TodaySyncCard(
     onSync: () -> Unit,
     onRetry: () -> Unit,
     onDetails: (() -> Unit)? = null,
+    /** Set while no band and key are saved: there is nothing to connect to yet. */
+    onSetup: (() -> Unit)? = null,
 ) {
     val c = Omb.colors
     val connected = link is LinkState.Connected
     val retrying = link is LinkState.Waiting && link.retryAtMillis != null
     val headline = when {
+        onSetup != null -> R.string.bn_not_set_up
         connected -> R.string.traxk_band_connected
         link is LinkState.Connecting || link is LinkState.LoggingIn -> R.string.bn_connecting
         retrying -> R.string.bn_reconnecting
@@ -406,7 +459,7 @@ private fun TodaySyncCard(
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer),
     ) {
-        val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onDetails) else Modifier
+        val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onSetup ?: onDetails) else Modifier
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier.weight(1f).then(details).padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
@@ -423,6 +476,7 @@ private fun TodaySyncCard(
                     Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
                     Text(
                         when {
+                            onSetup != null -> stringResource(R.string.bn_not_set_up_sub)
                             sync.running && sync.total > 0 -> stringResource(R.string.traxk_sync_files_progress, sync.done, sync.total)
                             sync.interrupted && !sync.running -> stringResource(R.string.traxk_sync_interrupted)
                             !connected && sync.lastSyncMillis == null -> stringResource(R.string.traxk_sync_open_details)
@@ -434,6 +488,7 @@ private fun TodaySyncCard(
                 }
             }
             when {
+                onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
                 connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
                 retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
                 !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }

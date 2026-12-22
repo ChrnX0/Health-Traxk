@@ -659,7 +659,7 @@ private fun LivePill() {
 internal fun HeroStat(label: String, value: String?, modifier: Modifier, color: Color = Omb.colors.onRoseContainer) {
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
+        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
         Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 1)
     }
 }
@@ -831,7 +831,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(18.dp), tint = fg)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
+            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 2)
         }
         Text(value, style = OmbType.figureHero, color = fg, maxLines = 1)
         Spacer(Modifier.weight(1f))
@@ -1099,7 +1099,7 @@ internal fun InverseStat(label: String, value: String, end: Boolean, modifier: M
         modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(c.onPrimary.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,
     ) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.onPrimary.copy(alpha = 0.85f), maxLines = 1)
+        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.onPrimary.copy(alpha = 0.85f), maxLines = 2)
         Text(value, style = OmbType.figureM, color = c.onPrimary, maxLines = 1)
     }
 }

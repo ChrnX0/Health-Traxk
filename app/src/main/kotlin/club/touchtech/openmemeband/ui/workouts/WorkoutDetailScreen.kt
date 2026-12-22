@@ -155,7 +155,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
+        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones, extras?.recovery) }
         val splits = extras?.splits.orEmpty()
         if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport.pace) }
         item(key = "training") { TrainingCard(w) }
@@ -272,7 +272,7 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 }
 
 @Composable
-private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?) {
+private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, recovery: HeartRateRecovery?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
     val avg = w.avgHr ?: hr.map { it.second }.average().toInt()
@@ -294,9 +294,6 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
             zoneColors = colors,
             workoutStart = w.start,
         )
-        val recovery = remember(hr) {
-            HeartRateRecovery.compute(hr.map { HeartRateRecovery.Sample(it.first, it.second) })
-        }
         if (recovery != null) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.traxk_hr_recovery_title), style = Omb.text.chip, color = c.text)

@@ -7,4 +7,11 @@
     </plurals>
     <string name="truth_conn_erase">Erase history</string>
     <string name="truth_close">Close</string>
+    <string name="truth_daily_average">daily average</string>
+    <string name="truth_sleep_minutes">From the readings taken through the day, minute by minute, because this night has no sleep file with them.</string>
+    <string name="truth_sleep_averages_only">This night came with averages only, without the readings through the night.</string>
+    <string name="truth_live_paused">Paused</string>
+    <string name="truth_weight_title">Weight</string>
+    <string name="truth_external_note">The last 90 days, as other apps saved them in Health Connect.</string>
+    <string name="truth_external_none">No readings to show.</string>
 </resources>
