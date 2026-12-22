@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
+    <string name="ready_part">%1$d out of 100 · %2$d%% of the score</string>
+    <string name="ready_ask">Does this match how you feel?</string>
+    <string name="ready_better">I feel better</string>
+    <string name="ready_same">It matches</string>
+    <string name="ready_worse">I feel worse</string>
+    <string name="ready_offer">You disagreed on %1$d of %2$d mornings</string>
+    <string name="ready_offer_why">Moving %1$d points of weight from “%2$s” to “%3$s” would have come closer to what you said. Past days are worked out again with the new weights.</string>
+    <string name="ready_apply">Change the weights</string>
+    <string name="ready_not_now">Not now</string>
+    <string name="ready_applied">Recovery weights changed</string>
+    <string name="ready_original">Back to the original weights</string>
+</resources>

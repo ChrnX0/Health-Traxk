@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.health.AssistantVault
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
+import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
@@ -66,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.readinessFactorName
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.LocalDate
 import java.time.ZoneId
@@ -458,21 +460,16 @@ private fun ReadinessChoiceCard() {
     val context = LocalContext.current
     val changes by GuidancePrefs.changes.collectAsStateWithLifecycle()
     val leftOut = remember(changes) { GuidancePrefs.leftOut(context) }
-    val total = Readiness.Factor.entries.filter { it !in leftOut }.sumOf(::readinessWeight)
+    val feedback by ReadinessFeedbackStore.changes.collectAsStateWithLifecycle()
+    val weights = remember(feedback) { ReadinessFeedbackStore.weights(context) }
+    val total = Readiness.Factor.entries.filter { it !in leftOut }.sumOf(weights::getValue)
     SettingsCard(stringResource(R.string.traxk_ready_choose)) {
         BodyNote(stringResource(R.string.traxk_ready_choose_sub))
         Readiness.Factor.entries.forEach { factor ->
             val on = factor !in leftOut
             InnerSwitch(
-                stringResource(
-                    when (factor) {
-                        Readiness.Factor.HRV -> R.string.traxk_ready_hrv
-                        Readiness.Factor.SLEEP -> R.string.traxk_ready_sleep
-                        Readiness.Factor.RESTING_HR -> R.string.traxk_ready_resting
-                        Readiness.Factor.LOAD -> R.string.traxk_ready_load
-                    },
-                ),
-                if (on) stringResource(R.string.traxk_ready_weight, (readinessWeight(factor) * 100f / total).roundToInt())
+                stringResource(readinessFactorName(factor)),
+                if (on) stringResource(R.string.traxk_ready_weight, (weights.getValue(factor) * 100f / total).roundToInt())
                 else stringResource(R.string.traxk_ready_out),
                 checked = on,
                 enabled = factor != Readiness.Factor.HRV,
@@ -481,14 +478,13 @@ private fun ReadinessChoiceCard() {
                 HealthStore.get(context).notifyChanged()
             }
         }
+        if (weights != Readiness.DEFAULT_WEIGHTS) {
+            PillButton(stringResource(R.string.ready_original), {
+                ReadinessFeedbackStore.setWeights(context, null, LocalDate.now().toEpochDay())
+                HealthStore.get(context).notifyChanged()
+            }, style = PillStyle.TEXT)
+        }
     }
-}
-
-private fun readinessWeight(factor: Readiness.Factor): Int = when (factor) {
-    Readiness.Factor.HRV -> Readiness.WEIGHT_HRV
-    Readiness.Factor.SLEEP -> Readiness.WEIGHT_SLEEP
-    Readiness.Factor.RESTING_HR -> Readiness.WEIGHT_RESTING_HR
-    Readiness.Factor.LOAD -> Readiness.WEIGHT_LOAD
 }
 
 /** Alerts about repeated patterns, with the days they take and the quiet hours (034). */

@@ -18,6 +18,11 @@ class BandAlarms(private val connection: BandLink) {
     /** Null until the band has answered a list request on this connection. */
     val book: StateFlow<AlarmBook?> = _book.asStateFlow()
 
+    private val _reads = MutableStateFlow(0)
+
+    /** Goes up with every list the band sends, also one that says the same as before. */
+    val reads: StateFlow<Int> = _reads.asStateFlow()
+
     fun refresh(): Boolean = connection.send(Alarms.listRequest(), "alarm list request")
 
     fun onDisconnected() {
@@ -43,6 +48,7 @@ class BandAlarms(private val connection: BandLink) {
         when (event) {
             is Incoming.AlarmList -> {
                 _book.value = AlarmBook(event.alarms.sortedWith(compareBy({ it.hour }, { it.minute })), event.max)
+                _reads.value++
                 LogBook.i("Band has ${event.alarms.size} alarms (max ${event.max})")
             }
             is Incoming.AlarmsChanged -> {

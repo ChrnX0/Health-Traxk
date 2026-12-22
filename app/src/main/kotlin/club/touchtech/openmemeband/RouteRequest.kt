@@ -16,6 +16,10 @@ object RouteRequest {
     const val BREATHING = "club.touchtech.openmemeband.OPEN_BREATHING"
     const val HEART = "club.touchtech.openmemeband.OPEN_HEART"
 
+    const val QUESTIONS = "club.touchtech.openmemeband.OPEN_QUESTIONS"
+    const val LIFE_MODE = "club.touchtech.openmemeband.OPEN_LIFE_MODE"
+    const val DISCOVERIES = "club.touchtech.openmemeband.OPEN_DISCOVERIES"
+
     private val _pending = MutableStateFlow<Route?>(null)
     val pending: StateFlow<Route?> = _pending.asStateFlow()
 
@@ -26,6 +30,9 @@ object RouteRequest {
         _pending.value = when (intent?.action) {
             BREATHING -> Route.Breathing
             HEART -> Route.MetricDetail(Metric.HEART_RATE)
+            QUESTIONS -> Route.WristQuestions
+            LIFE_MODE -> Route.LifeModes
+            DISCOVERIES -> Route.Discoveries
             else -> return
         }
     }

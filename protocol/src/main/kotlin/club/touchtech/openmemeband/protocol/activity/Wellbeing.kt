@@ -79,6 +79,25 @@ public enum class BreathPattern(public val inS: Int, public val holdS: Int, publ
     /** [seconds] rounded up to whole breaths, so a session never ends mid-breath. */
     public fun sessionSeconds(seconds: Int): Int = (seconds + cycleS - 1) / cycleS * cycleS
 
+    /**
+     * What the wrist feels as [phase] starts, in milliseconds of motor on, off, on…: breathing in is short
+     * taps that come closer together, breathing out is one long vibration, holding is stillness (null).
+     */
+    public fun wrist(phase: Phase): List<Int>? = when (phase) {
+        Phase.IN -> buildList {
+            val length = inS * 1000
+            var at = 0
+            while (at + TAP_MS <= length) {
+                add(TAP_MS)
+                val gap = FIRST_GAP_MS - (FIRST_GAP_MS - LAST_GAP_MS) * at / length
+                at += TAP_MS + gap
+                if (at + TAP_MS <= length) add(gap)
+            }
+        }
+        Phase.OUT -> listOf(OUT_MS)
+        Phase.HOLD, Phase.REST -> null
+    }
+
     public fun at(elapsedMs: Long): Step {
         var t = Math.floorMod(elapsedMs, cycleS * 1000L)
         for ((phase, s) in listOf(Phase.IN to inS, Phase.HOLD to holdS, Phase.OUT to outS, Phase.REST to restS)) {
@@ -96,5 +115,12 @@ public enum class BreathPattern(public val inS: Int, public val holdS: Int, publ
             t -= length
         }
         error("unreachable")
+    }
+
+    private companion object {
+        const val TAP_MS = 100
+        const val FIRST_GAP_MS = 900
+        const val LAST_GAP_MS = 200
+        const val OUT_MS = 1_200
     }
 }

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import club.touchtech.openmemeband.protocol.activity.BreathPattern.Phase
+import club.touchtech.openmemeband.protocol.features.Vibration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -52,5 +53,19 @@ class WellbeingTest {
             assertTrue(p.sessionSeconds(s) - s in 0 until p.cycleS)
         }
         assertFalse(BreathPattern.BOX.sessionSeconds(180) == 180)
+    }
+
+    @Test fun `the wrist leads each breath within its time and the band's limits`() {
+        for (pattern in BreathPattern.entries) {
+            val breathIn = pattern.wrist(Phase.IN)!!
+            assertTrue(breathIn.size % 2 == 1, "ends on a tap, not on a pause")
+            assertTrue(breathIn.sum() <= pattern.inS * 1000)
+            val gaps = breathIn.filterIndexed { i, _ -> i % 2 == 1 }
+            assertTrue(gaps.zipWithNext().all { (a, b) -> b < a }, "taps come closer together")
+            Vibration.play(breathIn)
+            Vibration.play(pattern.wrist(Phase.OUT)!!)
+        }
+        assertNull(BreathPattern.BOX.wrist(Phase.HOLD))
+        assertNull(BreathPattern.BOX.wrist(Phase.REST))
     }
 }

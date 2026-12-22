@@ -259,6 +259,8 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
             TextButton(onClick = { onSheet(null); navigator.push(Route.Breathing) }) { Text(stringResource(R.string.traxk_breath_title)) }
             TextButton(onClick = { onSheet(null); navigator.push(Route.Symptoms) }) { Text(stringResource(R.string.traxk_symptom_title)) }
             TextButton(onClick = { onSheet(null); navigator.push(Route.Tips()) }) { Text(stringResource(R.string.traxk_tip_title)) }
+            TextButton(onClick = { onSheet(null); navigator.push(Route.WristQuestions) }) { Text(stringResource(R.string.wrist_title)) }
+            TextButton(onClick = { onSheet(null); navigator.push(Route.LifeModes) }) { Text(stringResource(R.string.mode_title)) }
             TextButton(onClick = { onSheet(null); navigator.push(Route.GoalPauses) }) { Text(stringResource(R.string.traxk_pause_title)) }
         }
         TodaySheet.CARDS -> {

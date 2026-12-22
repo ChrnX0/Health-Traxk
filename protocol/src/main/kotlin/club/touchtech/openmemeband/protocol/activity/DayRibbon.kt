@@ -47,12 +47,22 @@ public object DayRibbon {
         val end: Long,
         val slots: List<Slot>,
         val moments: List<Moment>,
+        /** How long each slot lasts: a workout is drawn finer than a day. */
+        val step: Long = SLOT_SECONDS,
     ) {
         /** The share of the day with something to draw. */
         val coverage: Double get() = if (slots.isEmpty()) 0.0 else slots.count { it.read }.toDouble() / slots.size
 
         /** The end of the last ten minutes with a reading: the band may not have been synced since. */
-        val readUntil: Long? get() = slots.lastOrNull { it.read }?.let { minOf(end, it.start + SLOT_SECONDS) }
+        val readUntil: Long? get() = slots.lastOrNull { it.read }?.let { minOf(end, it.start + step) }
+
+        /** Only what lies between [from] and [to], such as one night. */
+        public fun between(from: Long, to: Long): Day = copy(
+            start = maxOf(from, start),
+            end = minOf(to, end),
+            slots = slots.filter { it.start + step > from && it.start < to },
+            moments = moments.filter { it.start < to && it.end > from },
+        )
 
         /** The day as it stands at [now]: a stretch that is still open is waiting for a sync, not a gap. */
         public fun until(now: Long): Day {
@@ -63,6 +73,39 @@ public object DayRibbon {
                 moments = moments.filter { it.start < now && !(it.kind == MomentKind.NO_READING && it.end > now) },
             )
         }
+    }
+
+    /** One reading taken during a workout. [move] is anything that grows with movement, such as the cadence. */
+    public data class Effort(val time: Long, val hr: Int?, val move: Int?)
+
+    /**
+     * A workout as a ribbon of its own, in about [EFFORT_SLOTS] pieces. Colour is the heart rate against
+     * [usualHr], what this sport usually takes from the user (or this workout's own middle without it), and
+     * width is the movement against this workout's most, or steady when none was recorded.
+     */
+    public fun workout(date: LocalDate, start: Long, end: Long, efforts: List<Effort>, usualHr: Int?): Day {
+        // Readings a minute apart would leave every other slot of a short workout empty.
+        val times = efforts.filter { (it.hr ?: 0) > 0 }.map { it.time }.distinct().sorted()
+        val apart = if (times.size > 2) median(times.zipWithNext { a, b -> (b - a).toDouble() }).toLong() else 60L
+        val step = maxOf((end - start) / EFFORT_SLOTS, apart, 5L)
+        val bySlot = efforts.filter { it.time in start until end }.groupBy { (it.time - start) / step }
+        val rates = efforts.mapNotNull { e -> e.hr?.takeIf { it > 0 }?.toDouble() }
+        val middle = usualHr?.toDouble() ?: rates.takeIf { it.isNotEmpty() }?.let(::median)
+        val most = bySlot.values.mapNotNull { rows -> rows.mapNotNull { it.move }.takeIf { it.isNotEmpty() }?.average() }.maxOrNull()?.takeIf { it > 0 }
+        val slots = (0 until (end - start + step - 1) / step).map { i ->
+            val rows = bySlot[i].orEmpty()
+            val hr = rows.mapNotNull { e -> e.hr?.takeIf { it > 0 }?.toDouble() }.takeIf { it.isNotEmpty() }?.let(::median)
+            val moved = rows.mapNotNull { it.move }.takeIf { it.isNotEmpty() }?.average()
+            Slot(
+                start = start + i * step,
+                pulse = if (hr != null && middle != null) ((hr - middle) / EFFORT_SPREAD).coerceIn(-1.0, 1.0) else null,
+                movement = if (most == null) STEADY else ((moved ?: 0.0) / most).coerceIn(0.0, 1.0),
+                depth = null,
+                steps = 0,
+                read = hr != null,
+            )
+        }
+        return Day(date, start, end, slots, listOf(Moment(MomentKind.WORKOUT, start, end)), step)
     }
 
     // --- the user's own normal ---
@@ -234,6 +277,14 @@ public object DayRibbon {
         val mid = sorted.size / 2
         return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
     }
+
+    private const val EFFORT_SLOTS = 90
+
+    /** bpm away from the usual of the sport that count as fully above or below it. */
+    private const val EFFORT_SPREAD = 25.0
+
+    /** Width of a workout without movement readings. */
+    private const val STEADY = 0.45
 
     private const val MIN_DAYS = 5
     private const val MIN_SAMPLES = 20
