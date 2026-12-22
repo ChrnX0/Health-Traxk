@@ -866,7 +866,7 @@
     </plurals>
     <string name="traxk_move_title">Mudar para outro celular</string>
     <string name="traxk_move_sub">Pelo Wi-Fi, direto de um celular para o outro</string>
-    <string name="traxk_move_intro">Os dois celulares precisam estar com o Health Traxk aberto nesta página e no mesmo Wi-Fi, ou um conectado ao roteador Wi-Fi do outro. Nada passa pela internet.</string>
+    <string name="traxk_move_intro">Os dois celulares precisam estar com o Health-Traxk aberto nesta página e no mesmo Wi-Fi, ou um conectado ao roteador Wi-Fi do outro. Nada passa pela internet.</string>
     <string name="traxk_move_send">Este celular tem os dados</string>
     <string name="traxk_move_send_body">Mostra um código para digitar no outro celular. Tudo continua neste celular também.</string>
     <string name="traxk_move_send_button">Mostrar o código</string>

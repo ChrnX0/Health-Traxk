@@ -202,6 +202,19 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                 second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2, end, detail)) } },
             )
         }
+        t.average { it.activeKcal }?.let { kcal ->
+            item(key = "calories") {
+                val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
+                RowGroup {
+                    row {
+                        NavRow(
+                            stringResource(R.string.today_calories), "$figure · ${stringResource(R.string.truth_daily_average)}",
+                            R.drawable.ic_local_fire_department,
+                        ) { navigator.push(Route.MetricDetail(Metric.CALORIES, end, detail)) }
+                    }
+                }
+            }
+        }
         if (goals.isNotEmpty()) item(key = "goals") {
             val context = LocalContext.current
             val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
