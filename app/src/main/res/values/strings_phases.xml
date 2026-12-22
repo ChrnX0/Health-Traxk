@@ -864,7 +864,7 @@
     </plurals>
     <string name="traxk_move_title">Move to another phone</string>
     <string name="traxk_move_sub">Over Wi-Fi, straight from one phone to the other</string>
-    <string name="traxk_move_intro">Both phones need Health Traxk open on this page and the same Wi-Fi, or one connected to the other’s hotspot. Nothing goes through the internet.</string>
+    <string name="traxk_move_intro">Both phones need Health-Traxk open on this page and the same Wi-Fi, or one connected to the other’s hotspot. Nothing goes through the internet.</string>
     <string name="traxk_move_send">This phone has the data</string>
     <string name="traxk_move_send_body">Shows a code to type on the other phone. Everything stays on this phone too.</string>
     <string name="traxk_move_send_button">Show the code</string>
