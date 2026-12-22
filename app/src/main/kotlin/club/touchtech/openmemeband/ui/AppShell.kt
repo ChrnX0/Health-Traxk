@@ -42,7 +42,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -238,11 +237,7 @@ private val tabs = listOf(
 @Composable
 fun AppShell(startOnSetup: Boolean) {
     val navigator: Navigator = viewModel()
-    val initialised = rememberSaveable { booleanArrayOf(false) }
-    if (!initialised[0]) {
-        navigator.setupRoot = startOnSetup
-        initialised[0] = true
-    }
+    navigator.start(startOnSetup)
     val snackbar = remember { SnackbarHostState() }
     val fabs = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val saveable = rememberSaveableStateHolder()

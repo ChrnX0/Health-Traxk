@@ -100,6 +100,18 @@ class Navigator : ViewModel() {
 
     /** Setup is the root (no tabs) until a band and key are saved. */
     var setupRoot by mutableStateOf(false)
+        private set
+    private var started = false
+
+    /**
+     * Picks the first screen, once in this navigator's life. Rotation keeps the navigator, so Setup
+     * stays skipped or finished; a new process gets a new one, so an unfinished Setup shows again.
+     */
+    fun start(onSetup: Boolean) {
+        if (started) return
+        started = true
+        setupRoot = onSetup
+    }
 
     val top: Route? get() = stack.lastOrNull()
 
