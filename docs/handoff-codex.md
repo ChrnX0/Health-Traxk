@@ -87,7 +87,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   - Use `AppBackup.PATHS` como lista de referência. Ela inclui o banco, registros locais de diário e ajustes e preferências autorizadas. Preserve as exclusões de segredos e zonas de rota.
 - **Compose Material 3:** use `OutlinedSecureTextField` + `TextFieldState` + `TextObfuscationMode.Hidden` para senhas e chaves de API (`OutlinedSecureTextField` não aceita `singleLine` nem `value`/`onValueChange`).
 - **XML Android:** escape apóstrofo como `\'` e cifrão literal como `\$`. Use `%` simples em strings sem placeholders (ex.: `20%`) e `%%` apenas em strings formatadas com `%1$...`.
-- **Dependências npm em `bandapp/`:** após PR #1 e PR #8, tanto `bandapp/nav` quanto `bandapp/qr` têm `26` alertas transitivos (`2` críticos, `11` altos, `10` moderados, `3` baixos) vindos de `devDependencies` do `aiot-toolkit` usadas apenas em tempo de build para gerar `omb-nav.rpk` (24K) e `omb-qr.rpk` (19K) — não entram no APK. Não rode `npm audit fix --force` sem revalidar `bash tools/build-band-apps.sh`.
+- **Dependências npm em `bandapp/`:** o `aiot-toolkit` 2.0.5 fixa pacotes vulneráveis; `overrides` em `bandapp/nav/package.json` e `bandapp/qr/package.json` os substituem, e `npm audit` acusa `0` nos dois (22/12/2026). São ferramentas de build: não entram no APK nem nos `.rpk`. Regras para mexer neles em `bandapp/README.md`. Não rode `npm audit fix --force`: ele troca a versão do toolkit.
 - **Fluxo Git:** trabalhe sempre em branch dedicada + PR para `main`, mantenha strings de fase em `strings_phases.xml` (EN + PT-BR) e preserve `SleepReportExport.withoutDates()` como padrão para envios de IA.
 
 ## 4. Próximo bloco, quando autorizado

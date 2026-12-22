@@ -22,6 +22,7 @@ To check a change compiles: `npm ci --ignore-scripts && npx aiot build` inside t
 - Keep both apps' `overrides` equal and regenerate the lockfiles with npm 11 (`npx npm@11 install --package-lock-only --ignore-scripts`).
 - Build before and after, and compare the entries inside each `.rpk`. Only `META-INF/CERT`, `META-INF/build.txt` and the `timeStamp` in `manifest.json` may differ.
 - `simple-git` 4 dropped the default export that the toolkit's `NetworkUtil.gitClone` calls. Nothing in toolkit 2.0.5 calls `gitClone`, so builds aren't affected; check this again before upgrading the toolkit.
+- `ts-morph` is the one override that takes part in generating code: the toolkit parses the templates' expressions with it. Compare the `.rpk` files with extra care when it changes.
 - Drop an override once the toolkit itself asks for a fixed version.
 
 ## Talking to the phone
