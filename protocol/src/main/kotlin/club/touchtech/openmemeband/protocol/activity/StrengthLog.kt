@@ -2,8 +2,11 @@ package club.touchtech.openmemeband.protocol.activity
 
 /** A strength session written down on the phone: exercises, sets, load and rest (idea 063). */
 public object StrengthLog {
-    /** One set. [kg] null is body weight only, which is not the same as 0 kg; [at] is when it was logged (Unix s). */
-    public data class Entry(public val reps: Int, public val kg: Double?, public val at: Long)
+    /**
+     * One set. [kg] null is body weight only, which is not the same as 0 kg; [at] is when it was logged (Unix s),
+     * or our best guess when [estimated], for a set noted while the band's clock was wrong.
+     */
+    public data class Entry(public val reps: Int, public val kg: Double?, public val at: Long, public val estimated: Boolean = false)
 
     public data class Exercise(public val name: String, public val sets: List<Entry>)
 
@@ -16,14 +19,27 @@ public object StrengthLog {
         /** When the last set was logged, or [start] with none yet. */
         public val end: Long get() = exercises.flatMap { it.sets }.maxOfOrNull { it.at }?.coerceAtLeast(start) ?: start
         public val setCount: Int get() = exercises.sumOf { it.sets.size }
+        /** Some of its times are guesses, so it can't be matched with what was measured at the time. */
+        public val estimated: Boolean get() = exercises.any { e -> e.sets.any { it.estimated } }
     }
 
     /** Longer than this between two sets isn't rest any more. */
     public const val MAX_REST_S: Long = 15 * 60L
 
-    /** Seconds from the set before (of any exercise) to each set of [session], by the set's time. */
-    public fun rests(session: Session): Map<Long, Int> = session.exercises.flatMap { it.sets }.map { it.at }.sorted()
-        .zipWithNext().mapNotNull { (a, b) -> (b - a).takeIf { it in 1..MAX_REST_S }?.let { b to it.toInt() } }.toMap()
+    /**
+     * Seconds from the set before (of any exercise) to each set of [session], by the set's time. Between two
+     * estimated sets the pause is real; between an estimated and a measured one it isn't known.
+     */
+    public fun rests(session: Session): Map<Long, Int> = session.exercises.flatMap { it.sets }.sortedBy { it.at }
+        .zipWithNext().filter { (a, b) -> a.estimated == b.estimated }
+        .mapNotNull { (a, b) -> (b.at - a.at).takeIf { it in 1..MAX_REST_S }?.let { b.at to it.toInt() } }.toMap()
+
+    /** [session] beginning at [start], with its estimated sets (or [all] of them) [by] seconds later. */
+    public fun shift(session: Session, start: Long, by: Long, all: Boolean): Session = session.copy(
+        id = start.toString(),
+        start = start,
+        exercises = session.exercises.map { e -> e.copy(sets = e.sets.map { if (all || it.estimated) it.copy(at = it.at + by, estimated = true) else it }) },
+    )
 
     /** Reps times load over the sets that have a load, or null when none has. */
     public fun volumeKg(sets: List<Entry>): Double? {

@@ -172,9 +172,78 @@ class TraxkBandAppTest {
 
     @Test
     fun `what can't be read is let go, and a wrong clock doesn't lose a mood`() {
-        val notes = """[{"i":"1","k":"new thing"},{"i":"2","k":"mood","m":"a","at":$now,"v":9},{"i":"3","k":"set","st":5,"at":9,"x":"Row","r":8},{"i":"4","k":"mood","m":"b","at":12,"v":3},{"k":"mood"}]"""
+        val notes = """[{"i":"1","k":"new thing"},{"i":"2","k":"mood","m":"a","at":$now,"v":9},{"i":"3","k":"set","st":5,"at":9,"x":"Row","r":0},{"i":"4","k":"mood","m":"b","at":12,"v":3},{"k":"mood"}]"""
         assertEquals(listOf("1", "2", "3", "4"), TraxkNotes.take(context, JSONArray(notes), now))
         assertEquals(listOf(Wellbeing.Mood("b", now, 3)), WellbeingStore.moods(context))
         assertEquals(emptyList<StrengthLog.Session>(), StrengthLogStore.sessions(context))
+    }
+
+    @Test
+    fun `a wrong clock on the band doesn't lose a set`() {
+        fun set(id: String, at: Long) = """{"i":"$id","k":"set","st":100,"at":$at,"x":"Row","r":8,"w":40}"""
+        TraxkNotes.take(context, JSONArray("[${set("1", 100)},${set("2", 220)}]"), now)
+        // Still wrong an hour later, in another message: the same workout, with its own pace.
+        TraxkNotes.take(context, JSONArray("[${set("3", 340)}]"), now + 3600)
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(now - 120, session.start)
+        assertEquals(listOf(now - 120, now, now + 120), session.exercises.single().sets.map { it.at })
+        TraxkNotes.take(context, JSONArray("""[{"i":"4","k":"undo","st":100,"at":340}]"""), now + 3600)
+        assertEquals(2, StrengthLogStore.sessions(context).single().setCount)
+    }
+
+    @Test
+    fun `a clock put right during the workout keeps its sets together and in order`() {
+        fun set(id: String, at: Long) = """{"i":"$id","k":"set","st":100,"at":$at,"x":"Row","r":8}"""
+        TraxkNotes.take(context, JSONArray("[${set("1", 100)},${set("2", 220)},${set("3", now)}]"), now + 5)
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(listOf(now - 121, now - 1, now), session.exercises.single().sets.map { it.at })
+        assertEquals(now - 121, session.start)
+    }
+
+    private fun notedSet(id: Int, start: Long, at: Long) = """{"i":"$id","k":"set","st":$start,"at":$at,"x":"Row","r":8}"""
+
+    private fun take(sets: List<String>, at: Long) = TraxkNotes.take(context, JSONArray(sets.toString()), at)
+
+    @Test
+    fun `a long workout with a wrong clock keeps every set over several messages`() {
+        for (start in listOf(100L, now + 86_400)) {
+            val sets = (0 until 24).map { notedSet(it + (start % 1000).toInt() * 100, start, start + it * 120L) }
+            sets.chunked(8).forEach { take(it, now) }
+            val session = StrengthLogStore.sessions(context).single()
+            assertEquals((0 until 24).map { now - (23 - it) * 120L }, session.exercises.single().sets.map { it.at })
+            assertEquals(now - 23 * 120, session.start)
+            assertTrue(session.exercises.single().sets.all { it.estimated })
+            StrengthLogStore.delete(context, session.id)
+        }
+    }
+
+    @Test
+    fun `a clock an hour ahead stays corrected once its times have passed`() {
+        val start = now + 3600
+        take(listOf(notedSet(1, start, start)), now)
+        take(listOf(notedSet(2, start, start + 3300)), now + 3300)
+        assertEquals(listOf(now, now + 3300), StrengthLogStore.sessions(context).single().exercises.single().sets.map { it.at })
+        take(listOf("""{"i":"3","k":"undo","st":$start,"at":${start + 3300}}"""), now + 7200)
+        assertEquals(1, StrengthLogStore.sessions(context).single().setCount)
+    }
+
+    @Test
+    fun `sets that looked right join the workout when a later one shows the clock was ahead`() {
+        // An hour ahead, sent 55 minutes after it began.
+        val start = now + 300
+        take(listOf(notedSet(1, start, start), notedSet(2, start, start + 60)), now)
+        take(listOf(notedSet(3, start, start + 3300)), now)
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(listOf(now - 3300, now - 3240, now), session.exercises.single().sets.map { it.at })
+        assertTrue(session.estimated)
+    }
+
+    @Test
+    fun `a clock put right in a later message moves the sets before it`() {
+        take(listOf(notedSet(1, 100, 100), notedSet(2, 100, 220)), now)
+        take(listOf(notedSet(3, 100, now - 600)), now)
+        val sets = StrengthLogStore.sessions(context).single().exercises.single().sets
+        assertEquals(listOf(now - 721, now - 601, now - 600), sets.map { it.at })
+        assertEquals(listOf(true, true, false), sets.map { it.estimated })
     }
 }

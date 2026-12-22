@@ -501,6 +501,69 @@ class HealthStoreTest {
         assertTrue(store.isWorkoutDeleted(workoutStart))
     }
 
+    /** Every column of every table as SQLite sees it; the order may differ between an upgraded and a new database. */
+    private fun schema(): Map<String, Set<String>> = store.readableDatabase.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'", null,
+    ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.associateWith { table ->
+        store.readableDatabase.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            buildSet { while (c.moveToNext()) add((1 until c.columnCount).joinToString { c.getString(it) ?: "null" }) }
+        }
+    }
+
+    @Test
+    fun `a database as version 1 wrote it ends like a new one, whole, and can be read again`() {
+        sync(night, workoutSummary, details)
+        val fresh = schema()
+        val before = derived.associateWith(::rows)
+        val path = store.writableDatabase.path
+        store.close()
+        // The tables of version 1: without what each later version added.
+        val later = mapOf(
+            "minutes" to setOf("hr_origin", "spo2_origin", "stress_origin"),
+            "manual" to setOf("origin"),
+            "summaries" to setOf(
+                "recovery_hours", "updated_at", "load_level", "vitality_low", "vitality_medium", "vitality_high", "vitality_suggest_type",
+                "vitality_suggest_min", "fitness_status", "fitness_level", "fatigue_level", "training_stress", "steps_offset", "steps_band", "kcal_offset", "kcal_band",
+            ),
+            "workouts" to setOf(
+                "vo2_max", "vo2_max_level", "recovery_hours", "anaerobic_effect", "aerobic_level", "anaerobic_level", "load_level", "vitality_gain",
+            ),
+        )
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            listOf("vo2max", "hrv", "breathing", "deleted_records", "health_export_pending").forEach { db.execSQL("DROP TABLE $it") }
+            later.forEach { (table, added) ->
+                val columns = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+                    buildList {
+                        while (c.moveToNext()) {
+                            val key = if (c.getInt(5) > 0 && table != "manual") " PRIMARY KEY" else ""
+                            add(c.getString(1) to c.getString(2) + key + (c.getString(4)?.let { " DEFAULT $it" } ?: ""))
+                        }
+                    }
+                }.filter { it.first !in added }
+                db.execSQL("ALTER TABLE $table RENAME TO newer")
+                val key = if (table == "manual") ", PRIMARY KEY (ts, kind)" else ""
+                db.execSQL("CREATE TABLE $table (${columns.joinToString { "${it.first} ${it.second}" }}$key)")
+                db.execSQL("INSERT INTO $table SELECT ${columns.joinToString { it.first }} FROM newer")
+                db.execSQL("DROP TABLE newer")
+            }
+            db.version = 1
+        }
+
+        store = HealthStore(RuntimeEnvironment.getApplication())
+        ingest = HealthIngest(store)
+
+        val upgraded = schema()
+        assertEquals(fresh.keys, upgraded.keys)
+        fresh.forEach { (table, columns) -> assertEquals(table, columns, upgraded[table]) }
+        (derived - listOf("hrv", "breathing")).forEach { table ->
+            fun old(rows: List<Map<String, String?>>) = rows.map { it - later[table].orEmpty() }
+            assertEquals(table, old(before.getValue(table)), old(rows(table)))
+        }
+        reread()
+        derived.forEach { assertEquals(it, before[it], rows(it).map { row -> before.getValue(it).first().keys.associateWith(row::get) }) }
+        assertEquals(1, store.deleteSleepRange(nightStart, nightStart))
+    }
+
     // --- the user's corrections ---
 
     @Test

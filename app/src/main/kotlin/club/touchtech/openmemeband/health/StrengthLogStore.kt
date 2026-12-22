@@ -21,7 +21,7 @@ internal object StrengthLogStore {
             exercises = o.objects("exercises") { e ->
                 StrengthLog.Exercise(
                     e.getString("name"),
-                    e.objects("sets") { s -> StrengthLog.Entry(s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at")) },
+                    e.objects("sets") { s -> StrengthLog.Entry(s.getInt("reps"), if (s.has("kg")) s.getDouble("kg") else null, s.getLong("at"), s.optBoolean("estimated")) },
                 )
             },
         )
@@ -40,9 +40,18 @@ internal object StrengthLogStore {
         if (new.setCount == 0) root.put("sessions", JSONArray(root.others(id))) else root.put(new)
     }
 
+    /** Moves the session that began at [from], when it's still here, as [StrengthLog.shift] does. */
+    fun shift(context: Context, from: Long, start: Long, by: Long, all: Boolean) = file.edit(context) { root ->
+        val sessions = parse(root)
+        val old = sessions.firstOrNull { it.id == from.toString() } ?: return@edit
+        if (from != start && sessions.any { it.id == start.toString() }) return@edit
+        root.put("sessions", JSONArray(root.others(old.id)))
+        root.put(StrengthLog.shift(old, start, by, all))
+    }
+
     private fun JSONObject.put(session: StrengthLog.Session) {
         val exercises = session.exercises.map { e ->
-            JSONObject().put("name", e.name).put("sets", JSONArray(e.sets.map { JSONObject().put("reps", it.reps).putOpt("kg", it.kg).put("at", it.at) }))
+            JSONObject().put("name", e.name).put("sets", JSONArray(e.sets.map { JSONObject().put("reps", it.reps).putOpt("kg", it.kg).put("at", it.at).apply { if (it.estimated) put("estimated", true) } }))
         }
         val entry = JSONObject().put("id", session.id).put("start", session.start).put("note", session.note).put("exercises", JSONArray(exercises))
         put("sessions", JSONArray(others(session.id) + entry))

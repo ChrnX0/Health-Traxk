@@ -523,6 +523,7 @@
     <string name="traxk_strength_add">Adicionar série</string>
     <string name="traxk_strength_rested">descanso %1$s</string>
     <string name="traxk_strength_no_heart">sem leitura de batimentos</string>
+    <string name="traxk_strength_estimated">horário estimado: o relógio da pulseira estava errado</string>
     <string name="traxk_strength_remove_set">Remover série</string>
     <string name="traxk_strength_recorded">Registrado no mesmo horário</string>
     <string name="traxk_strength_delete">Excluir sessão</string>
