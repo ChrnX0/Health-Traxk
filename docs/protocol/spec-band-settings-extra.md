@@ -105,7 +105,7 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 - 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
 
-Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Nothing is stored. **Not yet confirmed on hardware.**
+Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). **Not yet confirmed on hardware.**
 
 ## 9. Smaller health settings
 

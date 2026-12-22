@@ -100,19 +100,27 @@ internal object FirmwareAnswersStore {
 }
 
 /** When the band came off the wrist and went back on (idea 026), one list per band. */
-internal object WearLogStore {
-    private const val KEEP_S = 90 * 86_400L
-    private val file = JsonFile("wear_log.json")
-    val changes: StateFlow<Long> = file.changes
-
-    private fun list(context: Context, band: String): List<WearLog.Entry> = file.read(context).objects(band) { o ->
-        WearLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { WearLog.Entry(o.getLong("at"), it) }
-    }
-
+internal object WearLogStore : BandStateLog("wear_log.json") {
     /** Stretches off the wrist between two Unix times, for the band seen last. */
     fun offWrist(context: Context, from: Long, to: Long): List<WearLog.Span> {
         val band = context.lastSeen.value.value.bandKey ?: return emptyList()
         return WearLog.offSpans(list(context, band), from, to)
+    }
+}
+
+/**
+ * When the band said, live, that its wearer fell asleep (ON) and woke up (OFF), one list per band. Compared
+ * with the recorded nights to learn whether rules can count on it (`TriggerTrial`).
+ */
+internal object SleepSignalStore : BandStateLog("sleep_signal_log.json")
+
+/** The changes of one yes-or-no thing the band says about itself, one list per band. */
+internal abstract class BandStateLog(name: String) {
+    private val file = JsonFile(name)
+    val changes: StateFlow<Long> = file.changes
+
+    fun list(context: Context, band: String): List<WearLog.Entry> = file.read(context).objects(band) { o ->
+        WearLog.Event.entries.firstOrNull { it.name == o.optString("event") }?.let { WearLog.Entry(o.getLong("at"), it) }
     }
 
     @Synchronized
@@ -139,5 +147,9 @@ internal object WearLogStore {
         val array = JSONArray()
         log.forEach { array.put(JSONObject().put("at", it.at).put("event", it.event.name)) }
         root.put(band, array)
+    }
+
+    private companion object {
+        const val KEEP_S = 90 * 86_400L
     }
 }

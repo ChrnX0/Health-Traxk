@@ -9,9 +9,11 @@ import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.health.BandStateLog
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
@@ -82,7 +84,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val sos = EmergencyContacts(connection, scope, support)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
-    val bandState = BandStateFeed(connection, scope, ::noteWorn)
+    val bandState = BandStateFeed(connection, scope, { note(WearLogStore, it) }, { note(SleepSignalStore, it) })
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
@@ -91,17 +93,17 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private var holidayAsks = 0
 
     /** One at a time, in the order the band said it. */
-    private val wearLog = Dispatchers.IO.limitedParallelism(1)
+    private val stateLogs = Dispatchers.IO.limitedParallelism(1)
 
-    private fun noteWorn(worn: Boolean?) {
+    private fun note(log: BandStateLog, value: Boolean?) {
         val at = System.currentTimeMillis() / 1000
         val band = context.lastSeen.value.value.bandKey ?: return
-        val event = when (worn) {
+        val event = when (value) {
             true -> WearLog.Event.ON
             false -> WearLog.Event.OFF
             null -> WearLog.Event.UNKNOWN
         }
-        scope.launch(wearLog) { runCatching { WearLogStore.record(context, band, event, at) } }
+        scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
 
     private fun rememberAnswer(key: String, offered: Boolean) {
@@ -274,7 +276,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     init {
-        scope.launch(wearLog) { runCatching { WearLogStore.closeOpen(context) } }
+        scope.launch(stateLogs) { listOf(WearLogStore, SleepSignalStore).forEach { runCatching { it.closeOpen(context) } } }
         scope.launch {
             // Straight from the store: the shared state starts with defaults, which nobody chose.
             var last: FeatureState? = null

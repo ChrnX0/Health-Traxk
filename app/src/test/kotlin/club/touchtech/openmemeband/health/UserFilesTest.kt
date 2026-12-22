@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
@@ -184,6 +185,16 @@ class UserFilesTest {
         assertEquals(applied, SensorProfileStore.read(context, "A|…1111"))
         SensorProfileStore.save(context, "A|…1111", null)
         assertEquals(null, SensorProfileStore.read(context, "A|…1111"))
+    }
+
+    @Test
+    fun `asleep and worn are kept in separate logs, and an app restart leaves neither open`() {
+        SleepSignalStore.record(context, "A", WearLog.Event.ON, now = 1_000)
+        SleepSignalStore.record(context, "A", WearLog.Event.ON, now = 1_500)
+        WearLogStore.record(context, "A", WearLog.Event.OFF, now = 2_000)
+        SleepSignalStore.closeOpen(context)
+        assertEquals(listOf(WearLog.Entry(1_000, WearLog.Event.ON), WearLog.Entry(1_001, WearLog.Event.UNKNOWN)), SleepSignalStore.list(context, "A"))
+        assertEquals(listOf(WearLog.Entry(2_000, WearLog.Event.OFF)), WearLogStore.list(context, "A"))
     }
 
     @Test
