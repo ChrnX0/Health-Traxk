@@ -42,6 +42,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Individual received packets, including equal values; these are not independent sensor samples. */
     val liveUpdates = _liveUpdates.asSharedFlow()
 
+    /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
+    @Volatile private var wasReady = false
+
     @Volatile
     private var liveWatchers = 0
     private var liveSync: Job? = null
@@ -78,6 +81,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
                 if (!connected) return@collectLatest
                 club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+                wasReady = true
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
@@ -119,7 +123,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     }
 
     fun onDisconnected() {
-        club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
+        if (wasReady) {
+            wasReady = false
+            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
+        }
         syncer.onDisconnected()
         gps.onDisconnected()
         _live.value = null

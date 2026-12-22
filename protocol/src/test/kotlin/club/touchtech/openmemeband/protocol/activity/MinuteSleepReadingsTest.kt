@@ -17,4 +17,26 @@ class MinuteSleepReadingsTest {
     fun `nothing recorded gives nothing`() {
         assertNull(MinuteSleepReadings.series(listOf(1_000L to null, 1_060L to 0), 0, 5_000))
     }
+
+    private fun every(seconds: Int, count: Int) = SleepReadingSeries(seconds, List(count) { SleepReading(it * seconds.toLong(), 55) })
+
+    @Test
+    fun `a file with a few readings gives way to the fuller minutes`() {
+        val minutes = every(300, 86)
+        assertEquals(minutes, MinuteSleepReadings.fuller(every(60, 3), minutes, 0, 25_800))
+    }
+
+    @Test
+    fun `the file is kept when it covers the night, even with fewer readings`() {
+        val file = every(600, 40)
+        assertEquals(file, MinuteSleepReadings.fuller(file, every(60, 430), 0, 25_800))
+    }
+
+    @Test
+    fun `whichever series exists is used`() {
+        val series = every(60, 3)
+        assertEquals(series, MinuteSleepReadings.fuller(series, null, 0, 1_000))
+        assertEquals(series, MinuteSleepReadings.fuller(null, series, 0, 1_000))
+        assertNull(MinuteSleepReadings.fuller(null, null, 0, 1_000))
+    }
 }

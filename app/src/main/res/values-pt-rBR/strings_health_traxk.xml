@@ -157,7 +157,7 @@
     <string name="traxk_reparse_started">Relendo arquivos salvos…</string>
     <string name="traxk_sync_files_progress">%1$d de %2$d arquivos processados</string>
     <string name="traxk_readings_coverage">Cobertura das leituras</string>
-    <string name="traxk_readings_summary">%1$d leituras em %2$d de %3$d horas</string>
+    <string name="traxk_readings_summary">%1$s leituras em %2$d de %3$d horas</string>
     <string name="traxk_readings_hour">%1$s · %2$d leituras</string>
     <string name="traxk_readings_latest">Última leitura às %1$s · %2$s</string>
     <string name="traxk_readings_source_count">%1$s (%2$d)</string>
