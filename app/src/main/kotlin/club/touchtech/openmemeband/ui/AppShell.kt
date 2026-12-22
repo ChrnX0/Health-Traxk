@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -272,6 +273,9 @@ fun AppShell(startOnSetup: Boolean) {
     }
     val entry = navigator.top?.let { PushedEntry(navigator.stack.size, it) }
     val slide = remember { ScreenSlide(entry) }
+    // The tab stays composed under a pushed screen, so its search box would keep the keyboard open over it.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(entry) { focus.clearFocus() }
     val chartFocus = remember { ChartFocus() }
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }

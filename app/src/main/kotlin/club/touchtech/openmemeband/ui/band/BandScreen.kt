@@ -288,8 +288,18 @@ internal fun wornAs(mode: Int): Int = when (mode) {
 
 // ------------------------------------------------------------------ Quick actions
 
+/** What stands in for a value the band hasn't sent, matching what the page behind it says. */
 @Composable
-internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, connected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun unreadText(mode: CardMode): String = stringResource(
+    when (mode) {
+        CardMode.NotSetUp -> R.string.bn_not_set_up
+        CardMode.Connected -> R.string.band_reading
+        else -> R.string.band_connect_to_read
+    },
+)
+
+@Composable
+internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val now = LocalDateTime.now()
     val next = book?.alarms?.mapNotNull { a -> a.nextRing(now)?.let { a to it } }?.minByOrNull { it.second }?.first
@@ -322,7 +332,7 @@ internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, c
         }
         Spacer(Modifier.weight(1f))
         when {
-            book == null -> Text(stringResource(if (connected) R.string.band_reading else R.string.band_connect_to_read), style = Omb.text.meta, color = c.onSunContainer)
+            book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.onSunContainer)
             next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.onSunContainer)
             else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 alarmRepeatText(next)?.let {
@@ -345,7 +355,7 @@ internal fun FacesTile(
     faces: List<club.touchtech.openmemeband.protocol.features.WatchFace>?,
     previews: Map<String, club.touchtech.openmemeband.features.Picture>,
     appCount: Int?,
-    connected: Boolean,
+    mode: CardMode,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -358,7 +368,7 @@ internal fun FacesTile(
         else -> faceName(current)
     }
     val sub = if (faces == null) {
-        stringResource(if (connected) R.string.band_reading else R.string.band_connect_to_read)
+        unreadText(mode)
     } else {
         listOfNotNull(
             pluralStringResource(R.plurals.band_faces, faces.size, faces.size),

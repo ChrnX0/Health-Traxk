@@ -57,6 +57,7 @@ import club.touchtech.openmemeband.ui.band.rememberConnectAction
 import club.touchtech.openmemeband.ui.band.rememberFixAction
 import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.band.tasksSubtitle
+import club.touchtech.openmemeband.ui.band.unreadText
 import club.touchtech.openmemeband.ui.band.weatherSubtitle
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
@@ -153,7 +154,7 @@ fun ControlTab(
         }
     }
     val settingRow: @Composable (ControlItem, Boolean) -> Unit = { item, found ->
-        CatalogRow(item, facts, found, vm, features, health, state, onOpen)
+        CatalogRow(item, facts, mode, found, vm, features, health, state, onOpen)
     }
 
     val resources = LocalResources.current
@@ -219,8 +220,8 @@ fun ControlTab(
         }
         item(key = "tiles") {
             AdaptiveCards(
-                first = { AlarmsTile(alarms, connected, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
-                second = { FacesTile(faces, facePreviews, apps?.size, connected, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
+                first = { AlarmsTile(alarms, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
+                second = { FacesTile(faces, facePreviews, apps?.size, mode, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
             )
         }
         item(key = "changes") {
@@ -313,6 +314,7 @@ private fun GroupSection(group: ControlGroup, expanded: Boolean, onToggle: () ->
 private fun CatalogRow(
     item: ControlItem,
     f: ControlFacts,
+    mode: CardMode,
     found: Boolean,
     vm: BandTabViewModel,
     features: FeaturesViewModel,
@@ -327,15 +329,15 @@ private fun CatalogRow(
         ControlCatalog.SENSITIVE_LOCK -> SensitiveLockRow()
         ControlCatalog.SLEEP_WIDGET -> SleepWidgetRow()
         ControlCatalog.MORNING -> MorningNotificationRow()
-        else -> ControlRow(item, f, features, tabValue(item.id, f, vm, features, health, setup), found, onOpen)
+        else -> ControlRow(item, f, features, tabValue(item.id, f, mode, vm, features, health, setup), found, onOpen)
     }
 }
 
 /** The values that don't come from a single setting. Null leaves the row to the catalogue. */
 @Composable
-private fun tabValue(id: String, f: ControlFacts, vm: BandTabViewModel, features: FeaturesViewModel, health: HealthViewModel, setup: SetupUiState): String? {
+private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabViewModel, features: FeaturesViewModel, health: HealthViewModel, setup: SetupUiState): String? {
     val s = f.s
-    val notRead = stringResource(if (f.connected) R.string.band_reading else R.string.band_connect_to_read)
+    val notRead = unreadText(mode)
     return when (id) {
         ControlCatalog.AUTOMATIONS -> {
             val view by features.automations.view.collectAsStateWithLifecycle()
