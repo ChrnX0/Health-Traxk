@@ -265,6 +265,25 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `only days no band file filled in count as imported`() {
+        store.importBatch { it.day(day, -10_800, List(13) { i -> if (i == 2) 52 else null }) }
+        store.putSummary(DailySummary(day + 86_400, 0, restingHr = 51), day)
+        assertEquals(listOf(day to 52, day + 86_400 to 51), store.restingHrs(0, Long.MAX_VALUE))
+        assertEquals(setOf(day), store.importedSummaries(0, Long.MAX_VALUE))
+        assertEquals(emptySet<Long>(), store.importedSummaries(day + 1, Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `time awake or out of bed comes by session`() {
+        val awake = HealthStore.Stage(day + 600, day + 900, SleepStage.AWAKE)
+        val up = HealthStore.Stage(day + 900, day + 960, SleepStage.OUT_OF_BED)
+        store.putSleep(sleep(day, day + 7_200), listOf(HealthStore.Stage(day, day + 600, SleepStage.DEEP), awake, up), "a")
+        store.putSleep(sleep(day + 90_000, day + 97_200), listOf(HealthStore.Stage(day + 90_000, day + 97_200, SleepStage.LIGHT)), "b")
+        assertEquals(mapOf(day to listOf(awake, up)), store.awakeStages(0, Long.MAX_VALUE))
+        assertEquals(emptyMap<Long, List<HealthStore.Stage>>(), store.awakeStages(day + 7_200, Long.MAX_VALUE))
+    }
+
+    @Test
     fun `a period's totals say nothing where nothing was recorded`() {
         assertEquals(HealthStore.Aggregate(null, null, null, null, null, null, null), store.aggregate(day, day + 600))
         store.putMinutes(

@@ -75,7 +75,9 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
@@ -205,6 +207,13 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
+        item(key = "discoveries") {
+            RowGroup {
+                row {
+                    NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) }
+                }
+            }
+        }
         trainingSection(t, page.training) { info = it }
         item(key = "table") { TableButton({ table = true }) }
     }

@@ -11,6 +11,8 @@ import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.io.File
@@ -194,5 +196,23 @@ class UserFilesTest {
         val (new, old) = FirmwareAnswersStore.list(context)
         assertEquals("3.3.0" to listOf(FirmwareAnswersStore.Answer("sos", true, 3_000)), new.version to new.answers)
         assertEquals(listOf(true to 1_000L, false to 1_000L), old.answers.map { it.offered to it.at })
+    }
+
+    @Test
+    fun `alert reasons and trials share a file without touching each other`() {
+        val trial = DiscoveryStore.Trial("t", "caffeine", SelfTrial.plan(NightMetric.HRV, 20_000, 6, 2, 7), setOf(20_001))
+        val other = trial.copy(id = "u", factor = "Late dinner", notFollowed = emptySet())
+        DiscoveryStore.setReason(context, 100, true)
+        DiscoveryStore.save(context, trial.copy(notFollowed = emptySet()))
+        DiscoveryStore.save(context, other)
+        DiscoveryStore.save(context, trial)
+        DiscoveryStore.setReason(context, 101, false)
+        assertEquals(DiscoveryStore.Saved(mapOf(100L to true, 101L to false), listOf(trial, other)), DiscoveryStore.read(context))
+        DiscoveryStore.setReason(context, 100, null)
+        DiscoveryStore.deleteTrial(context, "t")
+        assertEquals(DiscoveryStore.Saved(mapOf(101L to false), listOf(other)), DiscoveryStore.read(context))
+        assertEquals(0, DiscoveryStore.deleteReasons(context, 0, 100))
+        assertEquals(1, DiscoveryStore.deleteReasons(context, 101, 200))
+        assertEquals(listOf(other), DiscoveryStore.read(context).trials)
     }
 }

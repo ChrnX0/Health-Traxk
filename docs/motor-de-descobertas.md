@@ -1,6 +1,6 @@
 # Motor de descobertas
 
-Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. Cada função devolve o número, a margem (cerca de 95%) e quantas noites usou. Com pouca noite ela devolve nulo ou "não sei", em vez de um número fraco.
+Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é **Histórico > Descobertas**. Cada função devolve o número, a margem (cerca de 95%) e quantas noites usou. Com pouca noite ela devolve nulo ou "não sei", em vez de um número fraco.
 
 | O que responde | Função | Mínimo |
 | --- | --- | --- |
@@ -17,6 +17,14 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. Cada fun�
 - Preencha `source` (pulseira ou importação). A faixa pessoal nunca mistura fontes e `ChangeDay` aponta a troca de fonte como suspeita. Atualizações de firmware entram por `markers`.
 - Diário vazio é `tags = null` (desconhecido), não conjunto vazio (sem etiqueta).
 - Guarde o plano sorteado inteiro, não só a semente.
+
+## Como o app liga
+
+- `DiscoveryHistory` (`:app`) lê o banco, o diário e o registro de firmware e monta o `NightHistory`; `DiscoveryReport.of` roda as contas do último ano. `ChangeDay` roda depois, porque é a mais demorada.
+- VFC e respiração só existem de arquivos da pulseira. Sono e SpO₂ levam a origem da noite; o repouso conta como importado quando nenhum arquivo da pulseira preencheu aquele dia.
+- Uma versão de firmware vira suspeita no último dia em que respondeu, menos a mais nova. A atualização pode ter sido alguns dias depois.
+- `DiscoveryStore` (`discoveries.json`, vai no backup) guarda só as respostas sobre os avisos e os testes. Apagar o diário de um período apaga também as respostas desse período.
+- O resultado do teste só aparece no fim (`SelfTrial.isOver`): olhar antes faz sorte parecer efeito.
 
 ## O que foi medido em simulação
 
@@ -40,4 +48,4 @@ O silêncio tem preço, e a tela deve dizer isso:
 ## Ainda não verificado
 
 - Nenhuma dessas contas rodou nas noites reais. Quantas têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
-- A respiração do pacote de sono `0x0A` ainda não é lida pelo app.
+- A respiração vem do pacote de sono `0x0A` (tabela `breathing`), também das noites antigas cujo arquivo ainda está guardado. Falta confirmar se o firmware 3.2.7 envia esse pacote.
