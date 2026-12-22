@@ -45,6 +45,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Roadmap, bloco 14 | #34 | 014, 022, 034, 035 | Correção reversível do tipo de sono (`sleep_marks.json`) com efeito na Conexão Saúde, alertas pessoais locais (desligados por padrão) e escolha do que entra na recuperação |
 | Roadmap, bloco 15 | #35 | 012, 091, 092, 093 | Perfis de sensores com volta aos valores anteriores (`sensor_profile.json`), saúde da pulseira com consumo medido (`battery_log.json`) e mapa de respostas por firmware (`firmware_answers.json`) |
 | Roadmap, bloco 16 | #36 | 010, 017, 067, 071, 102 | Importação de GPX, TCX e FIT com prévia, comparação de duas fontes da Conexão Saúde, opção de não repetir treinos e importação do histórico de ciclo |
+| Roadmap, bloco 17 | #37 | 051, 070, 086 | Mudança direta entre celulares e chaves temporárias de leitura para outros apps |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -126,4 +127,5 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Bloco 14: com a Conexão Saúde ligada, ocultar um cochilo falso, conferir que ele some do Sono e da Conexão Saúde e trazê-lo de volta em Registros ocultos; ligar um alerta pessoal e conferir a permissão de notificação
   - Bloco 15: aplicar cada perfil de sensores, conferir os valores na pulseira e em Ajustes, voltar aos ajustes anteriores e comparar o consumo após alguns dias em cada perfil.
   - Bloco 16: importar um arquivo exportado do Strava ou do Samsung Health e conferir data, distância e rota; importar o mesmo arquivo de novo e conferir que nada se repete; comparar passos com o Samsung Health; ligar Não repetir treinos e conferir a Conexão Saúde após um treino gravado pelos dois apps.
+  - Bloco 17: com dois celulares no mesmo Wi-Fi, passar os dados com o código e confirmar a restauração; repetir com um no roteador Wi-Fi do outro. Criar uma chave de passos, ler por um app como o Tasker, cancelar a chave e conferir a recusa na lista.
   - Fase 9: conferir execução do lembrete com economia de bateria e notificações revogadas; sessão em repouso com pulseira e interrupções; prévia, paginação e compartilhamento do PDF com dados reais.

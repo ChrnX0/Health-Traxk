@@ -46,6 +46,7 @@ internal object RetentionPrefs {
                 LogBook.prune(Instant.ofEpochMilli(oldest).atZone(ZoneId.systemDefault()).toLocalDate())
                 ConnectionHistoryStore.prune(context, oldest)
                 PermissionHistory.prune(context, oldest)
+                SharedAccess.prune(context, oldest)
             }
             Retention.Kind.ASSISTANT -> AssistantHistoryStore.prune(context, oldest)
             Retention.Kind.EXPORTS -> File(context.cacheDir, "shared").walkBottomUp()

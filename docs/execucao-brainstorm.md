@@ -54,7 +54,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 048 · Estimativa de custo | Pendente | Exibir somente estimativas apoiadas na tarifa atual do modelo e no volume efetivo. |
 | 049 · Prévia editável | Parcial | O relatório de IA permite ocultar datas e horários. Faltam seleção de categorias e remoção de outros campos. |
 | 050 · Codex e Antigravity | Em código | O app compartilha um Markdown com o relatório estruturado escolhido pelo usuário. |
-| 051 · Leitura com escopo temporário | Pendente | Adotar escopos, expiração, revogação e registro para os clientes compatíveis. |
+| 051 · Leitura com escopo temporário | Em código | Uma chave por app, com dados escolhidos, prazo, cancelamento e registro de cada leitura. O provedor só fica ligado enquanto existe chave válida. Falta ler com um app real (por exemplo, Tasker) no celular. |
 | 052 · Pesquisa geral no Perplexity | Em código | Somente a pergunta digitada segue para a pesquisa, com referências na resposta. |
 | 053 · Comparação de respostas | Em código | Interruptor opcional na folha de IA envia a mesma pergunta e a mesma prévia revisada a dois provedores, com autorização por provedor e referência SHA-256 dos dados. A comparação local por palavras em comum (`AssistantAnswerComparison`) não verifica fatos. Falta validar com chaves reais. |
 | 054 · Registro local de envios | Em código | O registro local guarda horário, provedor e modelo dos envios autorizados. Pode ser apagado pelo usuário. |
@@ -73,7 +73,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 067 · Duplicação entre apps | Em código | O reenvio usa IDs estáveis. A opção Não repetir treinos, desligada por padrão, deixa de enviar um treino que outro app já gravou e retira o que tiver sido enviado antes. Falta validar no aparelho. |
 | 068 · Cópia cifrada no Drive | Externo | O app implementa o backup. Falta OAuth cadastrado e teste completo no aparelho. |
 | 069 · Restauração verificável | Em código | A validação confere os arquivos e o banco antes de aplicar a cópia. A troca guarda originais para recuperar uma interrupção. |
-| 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
+| 070 · Migração direta entre celulares | Em código | Transferência pelo Wi-Fi local com código de uso único, arquivo criptografado e confirmação no aparelho que recebe. Falta validar com dois celulares, inclusive a permissão de rede local do Android 17. |
 | 071 · Importação de concorrentes | Em código | Além do Mi Fitness, importa treinos de arquivos GPX, TCX e FIT, também compactados com gzip. Mostra o que há em cada arquivo antes de salvar e não importa o que divide horário com um treino já registrado. |
 | 072 · Preferências portáveis | Em código | Além do backup completo, há exportação e restauração só dos ajustes, com verificação de integridade e sem tocar no banco. Falta testar a restauração no aparelho. |
 | 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
@@ -89,7 +89,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 083 · Retenção ajustável | Em código | Prazos separados para diagnóstico, consultas à IA, cópias exportadas e arquivos brutos de minutos, todos desligados por padrão. Nada importado, pendente de exportação ou necessário para cálculos é apagado. |
 | 084 · Uso offline | Parcial | A coleta, o histórico e referências locais funcionam no aparelho. Falta teste de ponta a ponta sem rede. |
 | 085 · Bloqueio de informações | Em código | Bloqueio opcional com `BiometricPrompt` (biometria ou credencial Android) ao abrir o app, após 30 s em segundo plano e antes de exportações, envios à IA e backup local. Falta validar biometria e credencial em aparelho. |
-| 086 · Compartilhamento com prazo | Pendente | Implementar concessão temporária e revogação num destino que ofereça esse controle. |
+| 086 · Compartilhamento com prazo | Em código | Coberto pelas chaves temporárias da ideia 051: prazo de 1 a 90 dias, limite do histórico e cancelamento imediato. |
 | 087 · Diagnóstico revisável | Em código | O relatório mostra cada parte antes do envio e permite escolher quais entram. |
 | 088 · Apagamento seletivo | Em código | Sono e treinos por período, incluindo arquivos brutos e fila da Conexão Saúde; cópias já enviadas exigem remoção no destino. |
 | 089 · Conta Google opcional | Externo | O app contempla vincular, trocar e desvincular. Falta validar com o OAuth registrado. |
