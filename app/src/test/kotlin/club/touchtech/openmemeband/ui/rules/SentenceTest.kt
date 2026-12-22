@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.ui.rules
 
-import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Test
 
 class SentenceTest {
     private fun sentence(template: String, vararg words: Pair<Slot, String>): List<Piece> =
