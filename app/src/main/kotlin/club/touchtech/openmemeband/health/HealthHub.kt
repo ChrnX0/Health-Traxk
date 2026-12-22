@@ -77,6 +77,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
+        syncer.fillDroppedOnce()
         gps.start()
         scope.launch {
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->

@@ -19,6 +19,10 @@
     <string name="traxk_hc_type_route">Rotas de treino</string>
     <string name="traxk_hc_type_vo2">VO₂ máx.</string>
     <string name="traxk_hc_type_hrv">VFC (RMSSD)</string>
+    <string name="traxk_hc_type_speed">Velocidade nos treinos</string>
+    <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
+    <string name="traxk_hc_type_climb">Subida acumulada</string>
+    <string name="traxk_hc_type_breathing">Respiração durante o sono</string>
     <string name="traxk_hc_type_weight">Peso</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->

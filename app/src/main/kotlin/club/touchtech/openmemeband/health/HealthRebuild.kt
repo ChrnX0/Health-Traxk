@@ -57,10 +57,10 @@ internal object HealthRebuild {
         fun origin(reading: String) = "CASE WHEN ${fills(reading)} THEN o.${reading}_origin ELSE n.${reading}_origin END"
         db.execSQL(
             "INSERT OR REPLACE INTO minutes (ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy, intensity, " +
-                "abnormal, hr_origin, spo2_origin, stress_origin) " +
+                "abnormal, hr_origin, spo2_origin, stress_origin, ${EXTRA_COLUMNS.joinToString()}) " +
                 "SELECT n.ts, n.tz, ${larger("steps")}, ${larger("distance")}, ${larger("active_kcal")}, n.total_kcal, " +
                 "${value("hr")}, ${value("spo2")}, ${value("stress")}, n.energy, n.intensity, n.abnormal, " +
-                "${origin("hr")}, ${origin("spo2")}, ${origin("stress")} " +
+                "${origin("hr")}, ${origin("spo2")}, ${origin("stress")}, ${EXTRA_COLUMNS.joinToString { "n.$it" }} " +
                 "FROM temp.old_minutes o JOIN minutes n ON n.ts = o.ts",
         )
         db.execSQL("INSERT OR IGNORE INTO minutes SELECT * FROM temp.old_minutes")

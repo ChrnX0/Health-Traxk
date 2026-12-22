@@ -244,6 +244,17 @@ class ActivitySyncer(
         }
     }
 
+    /** Once after the schema-9 upgrade: see [fillDropped]. */
+    fun fillDroppedOnce() = scope.launch(io) {
+        if (prefs.getBoolean("dropped_fields_backfill", false)) return@launch
+        runCatching { store.fillDropped() }
+            .onSuccess { (minutes, workouts) ->
+                prefs.edit { putBoolean("dropped_fields_backfill", true) }
+                LogBook.i("Activity: filled $minutes minutes and the speed of $workouts workouts")
+            }
+            .onFailure { LogBook.w("Activity: filling the dropped fields failed", it) }
+    }
+
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }

@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.health.breathingRawFile
 import club.touchtech.openmemeband.health.breathingFor
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.nightHeart
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
@@ -23,6 +24,7 @@ import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepDays
@@ -77,6 +79,8 @@ data class LoadedSleepDay(
     /** The main night's breaths a minute, and the readings behind them when the sleep file is still here. */
     val breathing: HealthStore.Breathing? = null,
     val breathingReadings: SleepReadingSeries? = null,
+    /** The night's lowest heart rate and its drop from the day before. */
+    val heart: NightHeart? = null,
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
@@ -242,6 +246,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?.let { SleepReadingSeries(SleepParsers.BREATHING_WINDOW_S.toInt(), it) }
         LoadedSleepDay(
             day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingReadings,
+            if (day.main.nap) null else store.nightHeart(day.main.start, readings.heartRate?.samples.orEmpty()),
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }

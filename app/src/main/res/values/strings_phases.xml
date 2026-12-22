@@ -19,6 +19,10 @@
     <string name="traxk_hc_type_route">Workout routes</string>
     <string name="traxk_hc_type_vo2">VO₂ max</string>
     <string name="traxk_hc_type_hrv">HRV (RMSSD)</string>
+    <string name="traxk_hc_type_speed">Workout speed</string>
+    <string name="traxk_hc_type_cadence">Workout cadence</string>
+    <string name="traxk_hc_type_climb">Elevation gained</string>
+    <string name="traxk_hc_type_breathing">Breathing during sleep</string>
     <string name="traxk_hc_type_weight">Weight</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->

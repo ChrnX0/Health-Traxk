@@ -8,7 +8,9 @@ import club.touchtech.openmemeband.health.HealthStore.Hrv
 import club.touchtech.openmemeband.health.HealthStore.Sleep
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
@@ -169,10 +171,12 @@ fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
 fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
     val rows = recordedHrv(from, to)
     val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
-    if (hidden.isEmpty()) return rows
-    // A value belongs to the hidden sleep unless one that still counts covers it too.
-    return rows.filter { h -> hidden.none { it.start < h.end && it.end > h.start } || sleeps(h.start, h.end).isNotEmpty() }
+    return rows.filterNot { onlyHidden(hidden, it.start, it.end) }
 }
+
+/** A night's value belongs to a [hidden] sleep unless one that still counts covers it too. */
+private fun HealthStore.onlyHidden(hidden: List<Sleep>, start: Long, end: Long) =
+    hidden.any { it.start < end && it.end > start } && sleeps(start, end).isEmpty()
 
 /** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
 fun HealthStore.hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
@@ -220,6 +224,13 @@ fun HealthStore.breathing(from: Long, to: Long): List<Breathing> = readableDatab
     arrayOf(to.toString(), from.toString()),
 ).use { c -> c.map { Breathing(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5), it.getInt(6)) } }
 
+/** Of [breathing], the rows whose sleep is hidden. */
+fun HealthStore.hiddenBreathing(from: Long, to: Long): List<Breathing> {
+    val rows = breathing(from, to)
+    val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
+    return rows.filter { onlyHidden(hidden, it.start, it.end) }
+}
+
 /** The breathing of the night overlapping [start, end) the most, if any. */
 fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
     breathing(start, end).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
@@ -245,4 +256,12 @@ internal fun rank(source: Int) = when (source) {
     2 -> 2
     MiFitnessExport.SLEEP_SOURCE -> 0
     else -> 1
+}
+
+/** [NightHeart] for the sleep from [start], whose heart rates are [night], against the waking minutes before it without workouts and naps. */
+internal fun HealthStore.nightHeart(start: Long, night: List<SleepReading>): NightHeart? {
+    val dayStart = start - NightHeart.DAY_S
+    val apart = workoutsIn(dayStart, start).map { it.start..it.end } + sleeps(dayStart, start).filter { it.start < start }.map { it.start..it.end }
+    val day = minutes(dayStart, start).filter { m -> m.hr != null && apart.none { m.time in it } }.map { SleepReading(it.time, it.hr!!) }
+    return NightHeart.compute(night, day)
 }
