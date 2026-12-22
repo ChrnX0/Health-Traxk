@@ -1167,7 +1167,7 @@ private fun StageTimeline(
             Text(stringResource(if (averages) R.string.truth_sleep_averages_only else R.string.traxk_sleep_no_series), style = Omb.text.rowSub, color = c.textSecondary)
         }
         hrvReadings?.let {
-            SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.move)
+            SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.heart)
             Text(stringResource(R.string.traxk_sleep_hrv_source), style = Omb.text.rowSub, color = c.textSecondary)
         }
         TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp))
@@ -1522,7 +1522,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_monitor_heart), null, Modifier.size(22.dp), tint = c.move)
+        Icon(painterResource(R.drawable.ic_monitor_heart), null, Modifier.size(22.dp), tint = c.heart)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.sleep_hrv_value, Math.round(rmssd).toInt()),

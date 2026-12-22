@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import android.Manifest
 import android.content.ContentUris
 import android.content.Intent
@@ -223,7 +225,11 @@ internal fun NewTodayTab(
         if (extras != null) item(key = "goals") {
             val inputs = extras.inputs.let { if (isToday) it.withLive(dayLive) else it }
             val progress = inputs.progress(settings.dailyGoals)
-            GoalBars(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null)) { sheet = TodaySheet.GOALS }
+            val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
+            val paused = remember(changed, day) { Wellbeing.isPaused(WellbeingStore.pauses(context), day.toEpochDay()) }
+            // On a paused day what is missing is not asked for: the title says the goals don't count.
+            val headline = if (paused) stringResource(R.string.traxk_pause_today) else goalHeadline(progress, isToday, inputs.hasData || dayLive != null)
+            GoalBars(progress, headline) { sheet = TodaySheet.GOALS }
         }
         item(key = "tools") {
             ToolShortcuts(
