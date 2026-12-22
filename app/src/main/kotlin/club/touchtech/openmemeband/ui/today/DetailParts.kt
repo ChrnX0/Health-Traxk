@@ -109,7 +109,7 @@ fun StatCard(@DrawableRes icon: Int, label: String, value: String, end: Boolean,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(16.dp), tint = c.primary)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 1)
+            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 2)
         }
         Text(value, style = OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), color = c.text, maxLines = 1)
     }

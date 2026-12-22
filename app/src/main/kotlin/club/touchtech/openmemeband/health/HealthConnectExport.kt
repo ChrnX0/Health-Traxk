@@ -91,31 +91,40 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val permissions = granted()
         val now = Instant.now()
         return ExternalVitals(
-            weight = latest(WeightRecord::class, permissions, now)?.let {
-                ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
-            },
-            pressure = latest(BloodPressureRecord::class, permissions, now)?.let {
-                ExternalPressure(it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury, it.time,
-                    it.metadata.dataOrigin.packageName)
-            },
+            weight = newest(WeightRecord::class, permissions, now, 30, 1).firstOrNull()?.external(),
+            pressure = newest(BloodPressureRecord::class, permissions, now, 30, 1).firstOrNull()?.external(),
         )
     }
 
-    private suspend fun <T : Record> latest(type: KClass<T>, permissions: Set<String>, now: Instant): T? {
-        if (HealthPermission.getReadPermission(type) !in permissions) return null
+    /** What other apps recorded lately, newest first: weights, then blood pressures. Only read, never stored. */
+    suspend fun vitalsHistory(): Pair<List<ExternalWeight>, List<ExternalPressure>> {
+        if (!enabled) return emptyList<ExternalWeight>() to emptyList()
+        val permissions = granted()
+        val now = Instant.now()
+        return newest(WeightRecord::class, permissions, now, HISTORY_DAYS, HISTORY_ROWS).map { it.external() } to
+            newest(BloodPressureRecord::class, permissions, now, HISTORY_DAYS, HISTORY_ROWS).map { it.external() }
+    }
+
+    private fun WeightRecord.external() = ExternalWeight(weight.inKilograms, time, metadata.dataOrigin.packageName)
+
+    private fun BloodPressureRecord.external() =
+        ExternalPressure(systolic.inMillimetersOfMercury, diastolic.inMillimetersOfMercury, time, metadata.dataOrigin.packageName)
+
+    private suspend fun <T : Record> newest(type: KClass<T>, permissions: Set<String>, now: Instant, days: Long, rows: Int): List<T> {
+        if (HealthPermission.getReadPermission(type) !in permissions) return emptyList()
         return try {
             client().readRecords(
                 ReadRecordsRequest(
                     recordType = type,
-                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
+                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(days * 86_400), now),
                     ascendingOrder = false,
-                    pageSize = 1,
+                    pageSize = rows,
                 ),
-            ).records.firstOrNull()
+            ).records
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Exception) {
-            null
+            emptyList()
         }
     }
 
@@ -510,6 +519,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     companion object {
         private const val BUCKET = 900L
         private const val CHUNK = 1000
+
+        /** How far back and how many of other apps' readings the history sheet shows. */
+        private const val HISTORY_DAYS = 90L
+        private const val HISTORY_ROWS = 100
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
 
         internal data class MetricSpec(val key: String, val permission: String, val readOnly: Boolean = false)

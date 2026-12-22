@@ -57,7 +57,7 @@ fun HealthStore.discardIfDeleted(file: ActivityFile, sleeps: List<SleepSession>)
 }
 
 /**
- * Deletes sleep sessions (and their stages and HRV) starting within [fromSeconds, toSeconds], and the
+ * Deletes sleep sessions (and their stages, HRV and breathing) starting within [fromSeconds, toSeconds], and the
  * raw files that hold nothing else. A file with nights outside the range is kept for those; the
  * deletion is remembered so reading it again doesn't bring the deleted ones back.
  */
@@ -78,11 +78,11 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
         gone.forEach { markDeleted(db, DELETED_SLEEP, it) }
         db.execSQL("DELETE FROM sleep_stages WHERE session IN (SELECT start FROM sleep WHERE start >= ? AND start <= ?)", args)
         db.delete("sleep", "start >= ? AND start <= ?", args)
-        // HRV is keyed by the session it was computed for, which can start a little off the one shown.
-        db.execSQL(
-            "DELETE FROM hrv WHERE EXISTS (SELECT 1 FROM deleted_records d WHERE d.kind = $DELETED_SLEEP " +
-                "AND d.start < hrv.end_ts AND d.end_ts > hrv.start) " +
-                "OR (start >= ? AND start <= ? AND NOT EXISTS (SELECT 1 FROM sleep s WHERE s.start < hrv.end_ts AND s.end_ts > hrv.start))",
+        // These are keyed by the session they were computed for, which can start a little off the one shown.
+        for (table in listOf("hrv", "breathing")) db.execSQL(
+            "DELETE FROM $table WHERE EXISTS (SELECT 1 FROM deleted_records d WHERE d.kind = $DELETED_SLEEP " +
+                "AND d.start < $table.end_ts AND d.end_ts > $table.start) " +
+                "OR (start >= ? AND start <= ? AND NOT EXISTS (SELECT 1 FROM sleep s WHERE s.start < $table.end_ts AND s.end_ts > $table.start))",
             args,
         )
         val allDeleted = deletedSleeps(db)

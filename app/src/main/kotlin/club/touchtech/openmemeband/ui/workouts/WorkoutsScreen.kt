@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import android.os.SystemClock
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
@@ -123,7 +124,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 subtitle = syncedText(sync),
             )
         }
-        if (gps.active) item(key = "live") { LiveCard(gps) }
+        if (gps.running || gps.active) item(key = "live") { LiveCard(gps) }
         item(key = "tools") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ToolPill(R.string.traxk_plan_title, R.drawable.ic_calendar_today) { n.push(Route.TrainingCalendar) }
@@ -267,7 +268,8 @@ private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: ()
 @Composable
 private fun LiveCard(gps: PhoneGps.State) {
     val c = Omb.colors
-    val sport = gps.sport?.let { SportCodes.byCode(it)?.name } ?: stringResource(R.string.workouts_live_workout)
+    val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
+    val elapsed = elapsedSeconds(gps)
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -298,17 +300,40 @@ private fun LiveCard(gps: PhoneGps.State) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_phone_android), null, Modifier.size(16.dp), tint = c.onPrimary)
-                Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
+                if (gps.active) Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
             }
         }
         val none = stringResource(R.string.workouts_none)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure(gps.heartRate?.toString() ?: none, stringResource(R.string.workouts_live_bpm), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            Figure(gps.distanceM?.let { km(it, 2) } ?: none, stringResource(R.string.workouts_unit_km), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            Figure(count(gps.fixes), stringResource(R.string.workouts_live_locations), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
+            if (gps.active || (gps.distanceM ?: 0) > 0) {
+                Figure(gps.distanceM?.let { km(it, 2) } ?: none, stringResource(R.string.workouts_unit_km), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
+            } else {
+                Figure(gps.kcal?.let { count(it) } ?: none, stringResource(R.string.workouts_unit_kcal), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
+            }
+            Figure(elapsed?.let { clock(it) } ?: none, stringResource(R.string.workouts_unit_time), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
         }
-        if (gps.fixes == 0) Text(stringResource(R.string.workouts_live_waiting), style = Omb.text.rowSub, color = c.onPrimary)
+        val note = when {
+            gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
+            !gps.active -> null
+            gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
+            else -> "${count(gps.fixes)} ${stringResource(R.string.workouts_live_locations)}"
+        }
+        if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)
     }
+}
+
+/** How long the workout has run, counted here every second; it stands still while paused. */
+@Composable
+private fun elapsedSeconds(gps: PhoneGps.State): Int? {
+    val started = gps.startedAt ?: return null
+    val now by produceState(SystemClock.elapsedRealtime(), started, gps.pausedAt) {
+        while (gps.pausedAt == null) {
+            value = SystemClock.elapsedRealtime()
+            delay(1_000)
+        }
+    }
+    return (((gps.pausedAt ?: now) - started) / 1000).toInt().coerceAtLeast(0)
 }
 
 // ---------------------------------------------------------------- List

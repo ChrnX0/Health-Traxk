@@ -114,8 +114,8 @@
     <string name="traxk_route_privacy_toggle">Ocultar 250 m no início e no fim</string>
     <string name="traxk_route_privacy_note">Vale apenas para o arquivo GPX, TCX ou FIT exportado. A rota salva continua intacta.</string>
     <string name="traxk_hr_recovery_title">Recuperação da frequência cardíaca</string>
-    <string name="traxk_hr_recovery_1m">1 min após o pico: −%1$d bpm</string>
-    <string name="traxk_hr_recovery_2m">2 min após o pico: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_1m">1 min após o fim: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_2m">2 min após o fim: −%1$d bpm</string>
     <string name="traxk_sleep_24h_total">Total em 24h (principal + cochilos): %1$s</string>
     <string name="traxk_sleep_cmp_title">Comparação de 4 semanas</string>
     <string name="traxk_sleep_cmp_duration">Variação da duração mediana: %1$s</string>
@@ -710,7 +710,7 @@
     <string name="traxk_cover_days">%1$d de %2$d dias têm dados. As médias usam só esses dias.</string>
     <string name="traxk_cover_hours">%1$d de %2$d horas têm leitura. Uma hora sem leitura é desconhecida, não zero.</string>
     <string name="traxk_trend_quarter">Trimestre</string>
-    <string name="traxk_trend_last_quarter">Últimas 13 semanas</string>
+    <string name="traxk_trend_last_quarter">Estas 13 semanas</string>
     <string name="traxk_trend_week_avg">média de %1$s por dia</string>
     <string name="traxk_trend_mixed_quarter">As metas variaram ao longo do trimestre.</string>
     <string name="traxk_trend_steady_quarter">Firme durante todo o trimestre</string>

@@ -1,5 +1,12 @@
 package club.touchtech.openmemeband.ui.nav
 
+import java.io.Serializable
+import java.io.ObjectOutputStream
+import java.io.ObjectInputStream
+import java.io.ByteArrayOutputStream
+import java.io.ByteArrayInputStream
+import androidx.lifecycle.SavedStateHandle
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -14,7 +21,7 @@ import java.time.LocalDate
 enum class Tab { TODAY, TRENDS, WORKOUTS, BAND }
 
 /** What a metric detail screen shows. */
-enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES }
+enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES, ENERGY }
 
 /** The band-side health settings and other Settings sub-pages. */
 enum class SettingsPage {
@@ -49,7 +56,7 @@ enum class SettingsPage {
 }
 
 /** Screens pushed over the tabs (no bottom bar). */
-sealed interface Route {
+sealed interface Route : Serializable {
     // Health
     /** Opens on the night that ended on [day], or on the newest one. */
     data class Sleep(val day: LocalDate? = null, val period: Period = Period.DAY) : Route
@@ -98,9 +105,10 @@ sealed interface Route {
 
 /**
  * The app's navigation state: the selected tab and a stack of pushed screens. Kept in an
- * activity-scoped ViewModel, so it survives rotation; after process death the app reopens on Today.
+ * activity-scoped ViewModel, so it survives rotation, and written to [saved] so that the app comes
+ * back to the same screen after Android ended it in the background.
  */
-class Navigator : ViewModel() {
+class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
     var tab by mutableStateOf(Tab.TODAY)
         private set
     val stack = mutableStateListOf<Route>()
@@ -110,14 +118,46 @@ class Navigator : ViewModel() {
         private set
     private var started = false
 
+    /** Whether the saved state was already past Setup (finished or skipped). */
+    private var pastSetup = false
+
+    init {
+        saved?.get<Bundle>(K_STATE)?.getByteArray(K_STATE)?.let(::restore)
+        saved?.setSavedStateProvider(K_STATE) { Bundle().apply { putByteArray(K_STATE, snapshot()) } }
+    }
+
     /**
      * Picks the first screen, once in this navigator's life. Rotation keeps the navigator, so Setup
-     * stays skipped or finished; a new process gets a new one, so an unfinished Setup shows again.
+     * stays skipped or finished; in a new process an unfinished Setup shows again, but not one the
+     * restored state had already left.
      */
     fun start(onSetup: Boolean) {
         if (started) return
         started = true
-        setupRoot = onSetup
+        setupRoot = onSetup && !pastSetup
+    }
+
+    /** The tab, the screens over it and whether Setup is behind, to be read by [restore]. */
+    fun snapshot(): ByteArray = ByteArrayOutputStream().also { bytes ->
+        ObjectOutputStream(bytes).use {
+            it.writeObject(tab)
+            it.writeBoolean(started && !setupRoot)
+            it.writeObject(ArrayList(stack))
+        }
+    }.toByteArray()
+
+    /** Takes back a [snapshot]. One from another version of the app may not fit; then it opens on Today. */
+    fun restore(bytes: ByteArray) {
+        runCatching {
+            ObjectInputStream(ByteArrayInputStream(bytes)).use {
+                Triple(it.readObject() as Tab, it.readBoolean(), (it.readObject() as List<*>).map { route -> route as Route })
+            }
+        }.onSuccess { (savedTab, past, routes) ->
+            tab = savedTab
+            pastSetup = past
+            stack.clear()
+            stack.addAll(routes)
+        }
     }
 
     val top: Route? get() = stack.lastOrNull()
@@ -146,6 +186,10 @@ class Navigator : ViewModel() {
         setupRoot = false
         stack.removeAll { it == Route.Setup }
         tab = Tab.TODAY
+    }
+
+    private companion object {
+        const val K_STATE = "navigator"
     }
 }
 

@@ -7,4 +7,33 @@
     </plurals>
     <string name="truth_conn_erase">Erase history</string>
     <string name="truth_close">Close</string>
+    <string name="truth_daily_average">daily average</string>
+    <string name="truth_sleep_minutes">From the readings taken through the day, minute by minute, because this night has no sleep file with them.</string>
+    <string name="truth_sleep_averages_only">This night came with averages only, without the readings through the night.</string>
+    <string name="truth_live_paused">Paused</string>
+    <string name="truth_weight_title">Weight</string>
+    <string name="truth_external_note">The last 90 days, as other apps saved them in Health Connect.</string>
+    <string name="truth_external_none">No readings to show.</string>
+    <string name="truth_energy">Body energy</string>
+    <string name="truth_energy_sub">the band’s score, 1 to 100</string>
+    <string name="truth_energy_meta">At %1$s · highest %2$d, lowest %3$d</string>
+    <string name="truth_energy_at">at %1$s</string>
+    <string name="truth_energy_wake">On waking</string>
+    <string name="truth_energy_high">Highest</string>
+    <string name="truth_energy_low">Lowest</string>
+    <string name="truth_energy_gained">Recovered</string>
+    <string name="truth_energy_spent">Spent</string>
+    <string name="truth_energy_about_title">Where this number comes from</string>
+    <string name="truth_energy_about">The band works the score out by itself through the day. It tends to rise with sleep and rest and fall with effort and stress. It is the band’s estimate, not a measurement.</string>
+    <string name="truth_energy_avg_high">Highest charge, on average</string>
+    <string name="truth_energy_avg_low">lowest: %1$d, on average</string>
+    <string name="truth_energy_best_day">Most charged day</string>
+    <string name="truth_energy_range">highest %1$d · lowest %2$d</string>
+    <string name="truth_energy_lowest">lowest %1$d</string>
+    <string name="truth_energy_per_day">Body energy per day</string>
+    <string name="truth_breathing">Breathing during sleep</string>
+    <string name="truth_breathing_value">%1$.1f a minute</string>
+    <string name="truth_breathing_range">Between %1$d and %2$d breaths a minute</string>
+    <string name="truth_breathing_series">Breaths a minute</string>
+    <string name="truth_breathing_note">Measured by the band every 10 minutes of sleep. Compare it with your other nights; it can’t diagnose anything.</string>
 </resources>

@@ -160,6 +160,7 @@ internal fun LazyListScope.sleepPeriod(
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
     val avgHrv = data.average { it.hrv }
+    val avgBreathing = data.past.mapNotNull { it.breathing }.takeIf { it.isNotEmpty() }?.average()
 
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
@@ -171,7 +172,7 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    if (avgHr != null || avgSpo2 != null || avgHrv != null || totalNaps > 0) {
+    if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {
@@ -191,6 +192,15 @@ internal fun LazyListScope.sleepPeriod(
                             Modifier.weight(1f).fillMaxHeight(),
                         )
                     }
+                }
+                if (avgBreathing != null) {
+                    StatCard(
+                        R.drawable.ic_self_improvement,
+                        stringResource(R.string.truth_breathing),
+                        stringResource(R.string.truth_breathing_value, avgBreathing),
+                        end = false,
+                        Modifier.fillMaxWidth(),
+                    )
                 }
                 if (avgHrv != null || totalNaps > 0) {
                     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -257,7 +267,7 @@ internal fun LazyListScope.sleepPeriod(
 private fun SleepHeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
+        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
         Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
     }
 }

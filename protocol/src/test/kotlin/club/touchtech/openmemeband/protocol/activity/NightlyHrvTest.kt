@@ -42,6 +42,26 @@ class NightlyHrvTest {
 
     private fun units(vararg tens: Int) = ByteArray(tens.size) { tens[it].toByte() }
 
+    // --- breathing from the sleep file ---
+
+    @Test
+    fun `breathing packets give a rate per record, the last at the packet time`() {
+        val file = allDay {
+            packet(0x0A, (BED + 600) * 1_000_000_000L, units(0, 15, 60, 3))
+            packet(0x01, BED * 1_000_000_000L, units(100))
+            // Two records in one packet, then one the band couldn't tell and one that can't be right.
+            packet(0x0A, (BED + 1200) * 1_000_000_000L, units(0, 14, 60, 3, 0, 16, 60, 3))
+            packet(0x0A, (BED + 1800) * 1_000_000_000L, units(0, 0, 60, 0))
+            packet(0x0A, (BED + 2400) * 1_000_000_000L, units(0, 90, 60, 0))
+            packet(0x0A, 0, units(0, 15, 60, 3)) // no usable time
+        }
+        val rates = assertNotNull(SleepParsers.breathing(file))
+        assertEquals(listOf(SleepReading(BED + 600, 15), SleepReading(BED + 900, 14), SleepReading(BED + 1200, 16)), rates)
+        assertEquals(NightBreathing(15.0, 14, 16, 3), NightBreathing.compute(rates, BED, BED + 3600))
+        assertNull(NightBreathing.compute(rates, BED + 700, BED + 3600), "too few readings")
+        assertEquals(emptyList(), SleepParsers.breathing(allDay { packet(0x01, BED * 1_000_000_000L, units(100)) }))
+    }
+
     // --- RR intervals from the sleep file ---
 
     @Test
@@ -87,6 +107,7 @@ class NightlyHrvTest {
         val night = file("38 C5 00 6B 04 01 0C 00", ByteArray(40))
         assertEquals(SleepParsers.SUB_NIGHT, night.id.subtype)
         assertNull(SleepParsers.rrIntervals(night))
+        assertNull(SleepParsers.breathing(night))
     }
 
     // --- RMSSD ---

@@ -90,6 +90,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         )
         db.execSQL(VO2_TABLE)
         db.execSQL(HRV_TABLE)
+        db.execSQL(BREATHING_TABLE)
         db.execSQL(HEALTH_EXPORT_TABLE)
         db.execSQL(DELETED_TABLE)
     }
@@ -135,6 +136,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds the list of deletions; no stored data is touched.
             db.execSQL(DELETED_TABLE)
         }
+        if (oldVersion < 8) {
+            // Breathing per night from the sleep files; ActivitySyncer backfills it from raw files.
+            db.execSQL(BREATHING_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -176,7 +181,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv").associateWith { t ->
+    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing").associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -280,6 +285,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
      */
     data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
 
+    /** Breaths a minute over the sleep [start]–[end], as the band measured them; see [Hrv] for why it is kept apart. */
+    data class Breathing(val start: Long, val end: Long, val tz: Int, val average: Double, val low: Int, val high: Int, val samples: Int)
+
     // --- workouts ---
 
     data class Workout(
@@ -341,7 +349,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 7
+        private const val VERSION = 8
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -372,6 +380,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         private const val HRV_TABLE = "CREATE TABLE IF NOT EXISTS hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
             "rmssd REAL, windows INTEGER, used INTEGER, file TEXT)"
 
+        /** Schema 8: breaths a minute over a night, one row per sleep, keyed like [HRV_TABLE]. */
+        private const val BREATHING_TABLE = "CREATE TABLE IF NOT EXISTS breathing (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
+            "average REAL, low INTEGER, high INTEGER, samples INTEGER, file TEXT)"
+
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"
 
@@ -386,7 +398,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         /** The `file` value on workouts read from another app's GPX, TCX or FIT file. */
         const val TRACK_FILE = "track-file"
 
-        val EXPORT_TABLES = setOf("summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv")
+        val EXPORT_TABLES = setOf("summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv", "breathing")
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
             instance ?: HealthStore(context.applicationContext).also { instance = it }

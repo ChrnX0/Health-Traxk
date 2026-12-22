@@ -42,10 +42,18 @@ class PhoneGps(
     private val onFinished: () -> Unit,
 ) {
     data class State(
+        /** Lending the phone's location. */
         val active: Boolean = false,
+        /** A workout is going on, with or without the phone's location. */
+        val running: Boolean = false,
+        /** When it started, on the phone's own clock ([SystemClock.elapsedRealtime]) and moved on by each pause; null if unknown. */
+        val startedAt: Long? = null,
+        /** Set while it is paused. */
+        val pausedAt: Long? = null,
         val sport: Int? = null,
         val fixes: Int = 0,
         val heartRate: Int? = null,
+        val kcal: Int? = null,
         val distanceM: Int? = null,
         val note: String? = null,
     )
@@ -73,6 +81,10 @@ class PhoneGps(
     private var lastFixTime = 0L
     private var replyTimer: Job? = null
     private var watchdog: Job? = null
+    private var quietWatch: Job? = null
+
+    /** When the link dropped mid-workout; its stats after that mean it still runs. */
+    private var cutAt: Long? = null
     private var opens = 0
     private var sessions = 0
 
@@ -83,6 +95,8 @@ class PhoneGps(
     fun onDisconnected() {
         if (_state.value.active) loan.cut(answered = replied)
         stop("band disconnected")
+        if (_state.value.running) cutAt = SystemClock.elapsedRealtime()
+        ended()
     }
 
     fun onBand(event: Incoming) {
@@ -92,7 +106,14 @@ class PhoneGps(
             is WorkoutMessage.Status -> onStatus(m)
             is WorkoutMessage.Stats -> {
                 lastStats = SystemClock.elapsedRealtime()
-                _state.update { it.copy(heartRate = m.heartRate ?: it.heartRate, distanceM = m.distanceM ?: it.distanceM) }
+                _state.update { it.copy(heartRate = m.heartRate ?: it.heartRate, distanceM = m.distanceM ?: it.distanceM, kcal = m.calories ?: it.kcal) }
+                cutAt?.let { at ->
+                    // After a long gap it may be another workout, so how long it has run is not known.
+                    val sure = lastStats - at < SAME_WORKOUT_MS
+                    cutAt = null
+                    _state.update { it.copy(running = true, startedAt = it.startedAt.takeIf { sure }, pausedAt = null) }
+                    watchQuiet()
+                }
                 // Reconnected mid-workout: the band won't ask again, so pick the stream back up.
                 if (!_state.value.active && enabled && canLocate()) loan.resume()?.let(::resume)
             }
@@ -100,6 +121,43 @@ class PhoneGps(
     }
 
     private fun canLocate() = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** The state for a workout of [sport]; the band repeats 8/30, which must not start the time again. */
+    private fun started(sport: Int, active: Boolean, note: String?): State {
+        val now = _state.value
+        cutAt = null
+        watchQuiet()
+        val same = now.running && now.sport == sport
+        return State(
+            active = active, running = true, sport = sport, note = note,
+            startedAt = if (same) now.startedAt else SystemClock.elapsedRealtime(),
+            pausedAt = now.pausedAt.takeIf { same },
+            heartRate = now.heartRate.takeIf { same }, distanceM = now.distanceM.takeIf { same }, kcal = now.kcal.takeIf { same },
+        )
+    }
+
+    private fun ended() {
+        quietWatch?.cancel()
+        _state.update { it.copy(running = false) }
+    }
+
+    /** Without the phone's location nothing else notices a workout whose end never arrives. */
+    private fun watchQuiet() {
+        quietWatch?.cancel()
+        val since = SystemClock.elapsedRealtime()
+        quietWatch = scope.launch {
+            while (true) {
+                delay(10_000)
+                val s = _state.value
+                if (s.active || s.pausedAt != null) continue
+                val now = SystemClock.elapsedRealtime()
+                if (if (lastStats >= since) now - lastStats > STATS_TIMEOUT_MS else now - since > NO_STATS_TIMEOUT_MS) {
+                    _state.update { it.copy(running = false) }
+                    break
+                }
+            }
+        }
+    }
 
     private fun onOpen(m: WorkoutMessage.Open) {
         opens++
@@ -111,12 +169,13 @@ class PhoneGps(
             // location to an indoor or strength workout, so it never gets a route.
             stop("another workout started")
             connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, version, LiveWorkout.ACCURACY_LOW), "workout GPS not needed (sport ${m.sport})")
+            _state.value = started(m.sport, active = false, note = null)
             return
         }
         if (!enabled || !canLocate()) {
             val why = if (!enabled) "phone GPS is off" else "no location permission"
             connection.send(LiveWorkout.openReply(LiveWorkout.CODE_NO_PERMISSION, version, LiveWorkout.ACCURACY_UNKNOWN), "workout GPS refused ($why)")
-            _state.value = State(note = "Band asked for GPS, but $why")
+            _state.value = started(m.sport, active = false, note = "Band asked for GPS, but $why")
             return
         }
         if (_state.value.active && replied) {
@@ -125,7 +184,7 @@ class PhoneGps(
             return
         }
         replied = false
-        _state.value = State(active = true, sport = m.sport, note = "Waiting for a GPS fix")
+        _state.value = started(m.sport, active = true, note = "Waiting for a GPS fix")
         sessions++
         startListening()
         // Newer firmware stops repeating 8/30 quickly: say yes after a few seconds even without a fix.
@@ -145,12 +204,21 @@ class PhoneGps(
     private fun onStatus(m: WorkoutMessage.Status) {
         LogBook.i("Workout: status ${m.status} (sport ${m.sport}, ${m.fileIds.size} files)")
         when (m.status) {
-            0 -> _state.update { it.copy(note = "Workout running") }
-            1 -> _state.update { it.copy(note = "Paused") }
-            2 -> _state.update { it.copy(note = "Running") }
+            0 -> {
+                if (!_state.value.running) _state.value = started(m.sport ?: 0, _state.value.active, null)
+                _state.update { it.copy(note = "Workout running", startedAt = SystemClock.elapsedRealtime(), pausedAt = null) }
+            }
+            1 -> _state.update { it.copy(note = "Paused", pausedAt = it.pausedAt ?: SystemClock.elapsedRealtime()) }
+            2 -> {
+                val now = SystemClock.elapsedRealtime()
+                // The time paused is left out of how long it has run.
+                _state.update { it.copy(note = "Running", startedAt = it.startedAt?.plus(now - (it.pausedAt ?: now)), pausedAt = null) }
+            }
             3 -> {
                 loan.clear()
                 stop("workout finished")
+                cutAt = null
+                ended()
                 scope.launch {
                     delay(FILES_READY_DELAY_MS)
                     onFinished()
@@ -175,6 +243,7 @@ class PhoneGps(
                 delay(10_000)
                 if (SystemClock.elapsedRealtime() - lastStats > STATS_TIMEOUT_MS) {
                     stop("no workout stats for a minute")
+                    ended()
                     onFinished()
                     break
                 }
@@ -253,6 +322,10 @@ class PhoneGps(
     companion object {
         private const val REPLY_WITHOUT_FIX_MS = 4_000L
         private const val STATS_TIMEOUT_MS = 60_000L
+
+        /** A workout that never sends stats is taken as over after this long. */
+        private const val NO_STATS_TIMEOUT_MS = 4 * 3_600_000L
+        private const val SAME_WORKOUT_MS = 10 * 60_000L
         private const val FILES_READY_DELAY_MS = 5_000L
 
         /** True while a workout borrows the phone's location; the service adds the location type then. */
