@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1149,7 +1150,7 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (sleepSpan != null) {
                 LegendItem(c.primaryContainer, stringResource(R.string.today_asleep_range, clock.ofDay(d.date, sleepSpan.first), clock.ofDay(d.date, sleepSpan.second)))
             }

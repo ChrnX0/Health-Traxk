@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -197,7 +198,7 @@ internal fun NewTodayTab(
         }
         if (connected) item(key = "sync") { syncCard() }
         item(key = "more") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.day_less else R.string.day_more)) }
                 TextButton(onClick = { sheet = TodaySheet.TOOLS }) { Text(stringResource(R.string.phase9_tools_title)) }
             }

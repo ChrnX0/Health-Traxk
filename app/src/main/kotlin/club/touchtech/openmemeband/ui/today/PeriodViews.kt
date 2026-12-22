@@ -196,7 +196,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day))
             PeriodChart(bars, lo, hi, if (x.month) 140.dp else 160.dp, stringResource(R.string.today_hr_per_day), x)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LegendItem(rangeColor(), stringResource(R.string.h_range))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_average))
                 LegendItem(c.primary, stringResource(R.string.h_resting))
@@ -350,7 +350,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day), stringResource(R.string.today_percent_scale, floor.toInt()))
             PeriodChart(bars, floor, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.today_spo2_per_day), x)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LegendItem(c.primary, stringResource(R.string.h_average))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_lowest))
             }

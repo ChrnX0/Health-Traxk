@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -743,8 +745,8 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             }
         }
         if (progress.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
@@ -768,7 +770,7 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier) {
             Icon(painterResource(if (met) R.drawable.ic_check else p.goal.kind.icon), null, Modifier.size(22.dp), tint = fg)
         }
         Text(p.figure(), style = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.025).em), color = fg, maxLines = 1)
-        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, maxLines = 1, textAlign = TextAlign.Center)
+        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 

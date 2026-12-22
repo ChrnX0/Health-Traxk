@@ -869,7 +869,7 @@
     <string name="trends_below_last_week">%1$d abaixo da semana anterior</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_chip_join">%1$s · %2$s</string>
-    <string name="trends_dur_hm">%1$dh %2$02dm</string>
+    <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$dm</string>
     <string name="trends_form_building">Carga mais elevada</string>
     <string name="trends_form_building_about">A carga recente é maior do que a média de 6 semanas.</string>
