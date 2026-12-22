@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import club.touchtech.openmemeband.health.aggregate
+import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthReportPdf

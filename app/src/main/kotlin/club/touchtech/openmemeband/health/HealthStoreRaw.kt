@@ -1,0 +1,163 @@
+package club.touchtech.openmemeband.health
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteTransactionListener
+import club.touchtech.openmemeband.health.HealthStore.PendingHealthExport
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import kotlinx.coroutines.flow.update
+
+// The files as the band sent them, the queue of those still to export, and rebuilding the tables from them.
+// One subject of [HealthStore], which holds the database itself.
+
+fun HealthStore.putRaw(file: ActivityFile) {
+    val id = file.id
+    val row = writableDatabase.insertWithOnConflict(
+        "raw_files",
+        null,
+        ContentValues().apply {
+            put("key", id.key())
+            put("ts", id.timestamp)
+            put("tz", id.zoneOffsetSeconds)
+            put("version", id.version)
+            put("type", id.type)
+            put("subtype", id.subtype)
+            put("detail", id.detailType)
+            put("bytes", file.raw)
+            put("received_at", System.currentTimeMillis())
+            put("parsed", 0)
+        },
+        SQLiteDatabase.CONFLICT_REPLACE,
+    )
+    check(row != -1L) { "Could not save activity file ${id.key()}" }
+}
+
+fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx { db ->
+    db.update(
+        "raw_files",
+        ContentValues().apply {
+            put("parsed", if (ok) 1 else -1)
+            put("note", note)
+        },
+        "key = ?",
+        arrayOf(id.key()),
+    )
+    if (ok) {
+        db.execSQL(
+            "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
+            arrayOf<Any>(id.key(), id.timestamp),
+        )
+    }
+}
+
+internal fun HealthStore.pendingHealthFileCount(): Int = readableDatabase.rawQuery(
+    "SELECT COUNT(*) FROM health_export_pending", null,
+).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+
+internal fun HealthStore.pendingHealthExport(): PendingHealthExport = readableDatabase.rawQuery(
+    "SELECT seq, file_time FROM health_export_pending ORDER BY seq",
+    null,
+).use { cursor ->
+    val times = mutableListOf<Long>()
+    var sequence = 0L
+    while (cursor.moveToNext()) {
+        sequence = cursor.getLong(0)
+        times += cursor.getLong(1)
+    }
+    PendingHealthExport(sequence, times)
+}
+
+internal fun HealthStore.acknowledgeHealthExport(sequence: Long) {
+    if (sequence > 0L) writableDatabase.delete("health_export_pending", "seq <= ?", arrayOf(sequence.toString()))
+}
+
+/** Raw files, oldest first. [onlyUnparsed] for retrying after an upgrade. */
+fun HealthStore.rawFiles(onlyUnparsed: Boolean = false): List<ActivityFile> =
+    readableDatabase.rawQuery(
+        "SELECT bytes FROM raw_files ${if (onlyUnparsed) "WHERE parsed != 1" else ""} ORDER BY ts, detail DESC",
+        null,
+    ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
+/** Files committed before an interruption, with parsing still pending. */
+fun HealthStore.pendingRawFiles(): List<ActivityFile> =
+    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
+        .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
+/** Raw all-day sleep files (the ones with RR intervals), oldest first. */
+fun HealthStore.allDaySleepRawFiles(): List<ActivityFile> =
+    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
+        .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
+/** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
+fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
+    readableDatabase.rawQuery(
+        "SELECT bytes, received_at FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) " +
+            "OR (type = 0 AND subtype = 8) ORDER BY ts",
+        null,
+    ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) to it.getLong(1) / 1000 } }
+
+/** When a raw file arrived (Unix s), or null if it isn't stored. */
+fun HealthStore.receivedAt(id: ActivityFileId): Long? =
+    readableDatabase.rawQuery("SELECT received_at FROM raw_files WHERE key = ?", arrayOf(id.key())).use { c ->
+        if (c.moveToFirst()) c.getLong(0) / 1000 else null
+    }
+
+fun HealthStore.pendingHealthExportCount(): Int = readableDatabase.rawQuery(
+    "SELECT COUNT(*) FROM health_export_pending",
+    null,
+).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+fun HealthStore.unparsedRawCount(): Int = readableDatabase.rawQuery(
+    "SELECT COUNT(*) FROM raw_files WHERE parsed != 1",
+    null,
+).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+/**
+ * The band's minute files from before [beforeSeconds] whose readings are all in the tables and already
+ * exported. Sleep, workout, spot-reading and summary files are never among them: heart-rate variability, zones and
+ * training figures are still worked out from those.
+ */
+private fun spentRawFiles(beforeSeconds: Long) =
+    "type = 0 AND subtype = 0 AND detail = 0 AND parsed = 1 AND ts < $beforeSeconds " +
+        "AND key NOT IN (SELECT file_key FROM health_export_pending)"
+
+fun HealthStore.countSpentRawFiles(beforeSeconds: Long): Int =
+    readableDatabase.rawQuery("SELECT COUNT(*) FROM raw_files WHERE ${spentRawFiles(beforeSeconds)}", null)
+        .use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
+/** Drops those files (083); the minutes read from them stay, also when the rest is read again. */
+fun HealthStore.deleteSpentRawFiles(beforeSeconds: Long): Int =
+    writableDatabase.delete("raw_files", spentRawFiles(beforeSeconds), null)
+
+/**
+ * Rebuilds the derived tables by passing every raw file to [ingest], keeping what no raw file can
+ * bring back (see [HealthRebuild]). It is one transaction: if anything fails the tables stay as they
+ * were and this throws. Returns how many files were read.
+ */
+fun HealthStore.rebuild(ingest: (ActivityFile) -> Unit): Int {
+    val db = writableDatabase
+    var committed = false
+    var files = 0
+    // SQLiteDatabase rolls back without throwing when a nested transaction failed; the listener tells.
+    db.beginTransactionWithListener(object : SQLiteTransactionListener {
+        override fun onBegin() = Unit
+        override fun onCommit() { committed = true }
+        override fun onRollback() = Unit
+    })
+    try {
+        HealthRebuild.setAside(db)
+        val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY ts, detail DESC", null).use { c -> c.map { it.getString(0) } }
+        for (key in keys) {
+            val bytes = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getBlob(0) else null }
+            ingest(runCatching { ActivityFile.parse(bytes!!) }.getOrNull() ?: continue)
+            files++
+        }
+        HealthRebuild.restore(db)
+        db.setTransactionSuccessful()
+    } finally {
+        db.endTransaction()
+    }
+    check(committed) { "A file could not be stored, so nothing was changed" }
+    return files
+}

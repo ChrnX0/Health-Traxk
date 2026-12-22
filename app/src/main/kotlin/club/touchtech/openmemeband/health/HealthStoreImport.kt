@@ -1,0 +1,229 @@
+package club.touchtech.openmemeband.health
+
+import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
+import club.touchtech.openmemeband.health.HealthStore.Companion.ORIGIN_IMPORT
+import club.touchtech.openmemeband.health.HealthStore.Sleep
+import club.touchtech.openmemeband.health.HealthStore.Stage
+import club.touchtech.openmemeband.health.HealthStore.Workout
+import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
+
+// Writing imported history, and looking at what is stored before an import.
+// One subject of [HealthStore], which holds the database itself.
+
+/**
+ * Writes imported history in one transaction. Band data always wins: imported values only fill
+ * fields that are empty, except step-like counts, where the larger number is kept.
+ */
+fun HealthStore.importBatch(block: (HealthImportWriter) -> Unit) = tx { db -> block(HealthImportWriter(this, db)) }
+
+class HealthImportWriter internal constructor(private val store: HealthStore, private val db: SQLiteDatabase) {
+    private val minuteInsert = db.compileStatement("INSERT OR IGNORE INTO minutes (ts, tz) VALUES (?, ?)")
+    private val minuteUpdate = db.compileStatement(
+        "UPDATE minutes SET steps = COALESCE(MAX(steps, ?2), steps, ?2), distance = COALESCE(MAX(distance, ?3), distance, ?3), " +
+            "active_kcal = COALESCE(MAX(active_kcal, ?4), active_kcal, ?4), hr = COALESCE(hr, ?5), spo2 = COALESCE(spo2, ?6), " +
+            "stress = COALESCE(stress, ?7), " +
+            "hr_origin = CASE WHEN hr IS NULL AND ?5 IS NOT NULL THEN $ORIGIN_IMPORT ELSE hr_origin END, " +
+            "spo2_origin = CASE WHEN spo2 IS NULL AND ?6 IS NOT NULL THEN $ORIGIN_IMPORT ELSE spo2_origin END, " +
+            "stress_origin = CASE WHEN stress IS NULL AND ?7 IS NOT NULL THEN $ORIGIN_IMPORT ELSE stress_origin END WHERE ts = ?1",
+    )
+    private val dayInsert = db.compileStatement("INSERT OR IGNORE INTO summaries (ts, tz) VALUES (?, ?)")
+    private val dayUpdate = db.compileStatement(
+        "UPDATE summaries SET steps = COALESCE(MAX(steps, ?2), steps, ?2), active_kcal = COALESCE(MAX(active_kcal, ?3), active_kcal, ?3), " +
+            "resting_hr = COALESCE(resting_hr, ?4), avg_hr = COALESCE(avg_hr, ?5), min_hr = COALESCE(min_hr, ?6), max_hr = COALESCE(max_hr, ?7), " +
+            "avg_stress = COALESCE(avg_stress, ?8), min_stress = COALESCE(min_stress, ?9), max_stress = COALESCE(max_stress, ?10), " +
+            "avg_spo2 = COALESCE(avg_spo2, ?11), min_spo2 = COALESCE(min_spo2, ?12), max_spo2 = COALESCE(max_spo2, ?13), " +
+            "standing_mask = COALESCE(standing_mask, ?14) WHERE ts = ?1",
+    )
+    private val trainingUpdate = db.compileStatement(
+        "UPDATE summaries SET load_day = COALESCE(load_day, ?2), load_week = COALESCE(load_week, ?3), load_level = COALESCE(load_level, ?4), " +
+            "vitality_total = COALESCE(vitality_total, ?5), vitality_low = COALESCE(vitality_low, ?6), " +
+            "vitality_medium = COALESCE(vitality_medium, ?7), vitality_high = COALESCE(vitality_high, ?8), " +
+            "vitality_today = COALESCE(vitality_today, ?9), vitality_suggest_type = COALESCE(vitality_suggest_type, ?10), " +
+            "vitality_suggest_min = COALESCE(vitality_suggest_min, ?11) WHERE ts = ?1",
+    )
+    private val manualInsert = db.compileStatement(
+        "INSERT OR IGNORE INTO manual (ts, kind, value, value2, origin) VALUES (?, ?, ?, NULL, $ORIGIN_IMPORT)",
+    )
+    private val vo2Insert = db.compileStatement("INSERT OR IGNORE INTO vo2max (ts, value, level) VALUES (?, ?, ?)")
+
+    private fun android.database.sqlite.SQLiteStatement.bind(i: Int, v: Int?) = if (v == null) bindNull(i) else bindLong(i, v.toLong())
+
+    fun minute(ts: Long, tz: Int, steps: Int?, distance: Int?, kcal: Int?, hr: Int?, spo2: Int?, stress: Int?) {
+        minuteInsert.bindLong(1, ts)
+        minuteInsert.bindLong(2, tz.toLong())
+        minuteInsert.executeInsert()
+        minuteUpdate.bindLong(1, ts)
+        minuteUpdate.bind(2, steps)
+        minuteUpdate.bind(3, distance)
+        minuteUpdate.bind(4, kcal)
+        minuteUpdate.bind(5, hr)
+        minuteUpdate.bind(6, spo2)
+        minuteUpdate.bind(7, stress)
+        minuteUpdate.executeUpdateDelete()
+    }
+
+    /** [ts] is local midnight, like the band's own daily summaries. */
+    fun day(ts: Long, tz: Int, values: List<Int?>) {
+        require(values.size == 13)
+        dayInsert.bindLong(1, ts)
+        dayInsert.bindLong(2, tz.toLong())
+        dayInsert.executeInsert()
+        dayUpdate.bindLong(1, ts)
+        values.forEachIndexed { i, v -> dayUpdate.bind(i + 2, v) }
+        dayUpdate.executeUpdateDelete()
+    }
+
+    /**
+     * A day's training load and Vitality, filling only what the band left empty. [values] is load day,
+     * load week, load level, Vitality total, low, medium, high, suggested type and minutes.
+     */
+    fun dayTraining(ts: Long, tz: Int, values: List<Int?>) {
+        require(values.size == 9)
+        if (values.all { it == null }) return
+        dayInsert.bindLong(1, ts)
+        dayInsert.bindLong(2, tz.toLong())
+        dayInsert.executeInsert()
+        trainingUpdate.bindLong(1, ts)
+        val today = values.subList(4, 7).filterNotNull().takeIf { it.isNotEmpty() }?.sum()
+        (values.take(7) + today + values.drop(7)).forEachIndexed { i, v -> trainingUpdate.bind(i + 2, v) }
+        trainingUpdate.executeUpdateDelete()
+    }
+
+    /** An imported VO₂ max estimate. Returns whether it was new. */
+    fun vo2(ts: Long, value: Int, level: Int?): Boolean {
+        vo2Insert.bindLong(1, ts)
+        vo2Insert.bindLong(2, value.toLong())
+        vo2Insert.bind(3, level)
+        return vo2Insert.executeInsert() != -1L
+    }
+
+    fun manual(ts: Long, kind: ManualKind, value: Int) {
+        manualInsert.bindLong(1, ts)
+        manualInsert.bindLong(2, kind.ordinal.toLong())
+        manualInsert.bindLong(3, value.toLong())
+        manualInsert.executeInsert()
+    }
+
+    /** Adds a workout unless one already covers that time. Returns whether it was added. */
+    fun workout(w: Workout): Boolean {
+        val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString())).use { it.moveToFirst() }
+        if (!taken) store.putWorkout(w, IMPORT_FILE)
+        return !taken
+    }
+
+    fun sleep(s: Sleep, stages: List<Stage>) = store.putSleep(s, stages, IMPORT_FILE)
+
+    private val scoreUpdate = db.compileStatement("UPDATE sleep SET score = ?1 WHERE start = ?2 AND score IS NULL")
+
+    /** Fills in a night's score if that session has none. Returns whether one was set. */
+    fun sleepScore(start: Long, score: Int): Boolean {
+        scoreUpdate.bindLong(1, score.toLong())
+        scoreUpdate.bindLong(2, start)
+        return scoreUpdate.executeUpdateDelete() > 0
+    }
+}
+
+data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean)
+
+class ImportAuditSnapshot(
+    val summaryMasks: Map<Long, Int>,
+    val manualKeys: Set<Pair<Long, Int>>,
+    val vo2Times: Set<Long>,
+    val workoutIntervals: List<Pair<Long, Long>>,
+    val sleepSessions: List<ExistingSleep>,
+) {
+    fun toLookup(minuteMaskOf: (Long) -> Int): MiFitnessImportAudit.ExistingLookup =
+        object : MiFitnessImportAudit.ExistingLookup {
+            override fun minuteFieldMask(time: Long): Int = minuteMaskOf(time)
+            override fun summaryFieldMask(dayStart: Long): Int = summaryMasks[dayStart] ?: 0
+            override fun hasManual(time: Long, kindOrdinal: Int): Boolean = (time to kindOrdinal) in manualKeys
+            override fun hasVo2Max(time: Long): Boolean = time in vo2Times
+            override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
+                workoutIntervals.any { it.first < end && it.second > start }
+            override fun hasCoveredSleep(start: Long, end: Long): Boolean =
+                sleepSessions.any { s ->
+                    s.start < end && s.end > start && (s.rank > 0 || (s.start == start && s.end == end))
+                }
+            override fun sleepScoreState(bedtime: Long): Boolean? =
+                sleepSessions.firstOrNull { it.start == bedtime }?.hasScore
+        }
+}
+
+/** Reads existing keys and field bitmasks without mutating the database, for dry-run import audit (item 018). */
+fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
+    val db = readableDatabase
+    val summaryMasks = HashMap<Long, Int>()
+    db.rawQuery(
+        "SELECT ts, steps, active_kcal, resting_hr, avg_hr, min_hr, max_hr, avg_stress, min_stress, max_stress, " +
+            "avg_spo2, min_spo2, max_spo2, standing_mask, load_day, load_week, load_level, " +
+            "vitality_total, vitality_low, vitality_medium, vitality_high, vitality_suggest_type, vitality_suggest_min FROM summaries",
+        null,
+    ).use { c ->
+        while (c.moveToNext()) {
+            var mask = 0
+            if (!c.isNull(1)) mask = mask or MiFitnessImportAudit.SUMMARY_STEPS
+            if (!c.isNull(2)) mask = mask or MiFitnessImportAudit.SUMMARY_KCAL
+            if (!c.isNull(3) || !c.isNull(4) || !c.isNull(5) || !c.isNull(6)) {
+                mask = mask or MiFitnessImportAudit.SUMMARY_HR
+            }
+            if (!c.isNull(7) || !c.isNull(8) || !c.isNull(9)) {
+                mask = mask or MiFitnessImportAudit.SUMMARY_STRESS
+            }
+            if (!c.isNull(10) || !c.isNull(11) || !c.isNull(12)) {
+                mask = mask or MiFitnessImportAudit.SUMMARY_SPO2
+            }
+            if (!c.isNull(13)) mask = mask or MiFitnessImportAudit.SUMMARY_STAND
+            if (!c.isNull(14) || !c.isNull(15) || !c.isNull(16)) {
+                mask = mask or MiFitnessImportAudit.SUMMARY_LOAD
+            }
+            if (!c.isNull(17) || !c.isNull(18) || !c.isNull(19) || !c.isNull(20) || !c.isNull(21) || !c.isNull(22)) {
+                mask = mask or MiFitnessImportAudit.SUMMARY_VITALITY
+            }
+            summaryMasks[c.getLong(0)] = mask
+        }
+    }
+    val manualKeys = HashSet<Pair<Long, Int>>()
+    db.rawQuery("SELECT ts, kind FROM manual", null).use { c ->
+        while (c.moveToNext()) manualKeys += c.getLong(0) to c.getInt(1)
+    }
+    val vo2Times = HashSet<Long>()
+    db.rawQuery("SELECT ts FROM vo2max", null).use { c ->
+        while (c.moveToNext()) vo2Times += c.getLong(0)
+    }
+    val workoutIntervals = db.rawQuery("SELECT start, end_ts FROM workouts", null).use { c ->
+        c.map { it.getLong(0) to it.getLong(1) }
+    }
+    val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score FROM sleep", null).use { c ->
+        c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3)) }
+    }
+    return ImportAuditSnapshot(summaryMasks, manualKeys, vo2Times, workoutIntervals, sleepSessions)
+}
+
+/** Looks up existing per-minute field masks in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */
+fun HealthStore.minuteFieldMasks(times: Collection<Long>): Map<Long, Int> {
+    if (times.isEmpty()) return emptyMap()
+    val out = HashMap<Long, Int>(times.size)
+    val db = readableDatabase
+    for (chunk in times.distinct().chunked(500)) {
+        val placeholders = List(chunk.size) { "?" }.joinToString(",")
+        val args = Array(chunk.size) { chunk[it].toString() }
+        db.rawQuery(
+            "SELECT ts, steps, distance, active_kcal, hr, spo2, stress FROM minutes WHERE ts IN ($placeholders)",
+            args,
+        ).use { c ->
+            while (c.moveToNext()) {
+                var mask = 0
+                if (!c.isNull(1)) mask = mask or MiFitnessImportAudit.MINUTE_STEPS
+                if (!c.isNull(2)) mask = mask or MiFitnessImportAudit.MINUTE_DISTANCE
+                if (!c.isNull(3)) mask = mask or MiFitnessImportAudit.MINUTE_KCAL
+                if (!c.isNull(4)) mask = mask or MiFitnessImportAudit.MINUTE_HR
+                if (!c.isNull(5)) mask = mask or MiFitnessImportAudit.MINUTE_SPO2
+                if (!c.isNull(6)) mask = mask or MiFitnessImportAudit.MINUTE_STRESS
+                out[c.getLong(0)] = mask
+            }
+        }
+    }
+    return out
+}
