@@ -81,6 +81,7 @@ internal fun StrengthLogScreen() {
                                     s.exercises.joinToString(", ") { it.name }.ifEmpty { null },
                                     stringResource(R.string.traxk_strength_sets, s.setCount),
                                     volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
+                                    if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
                                 ).joinToString(" · "),
                                 icon = R.drawable.ic_fitness_center,
                             ) { n.push(Route.StrengthSession(s.start)) }
@@ -164,7 +165,11 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                 subtitle = listOfNotNull(
                                     timeOfDay(set.at),
                                     rests[set.at]?.let { stringResource(R.string.traxk_strength_rested, clock(it)) },
-                                    hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart),
+                                    if (set.estimated) {
+                                        stringResource(R.string.traxk_strength_estimated)
+                                    } else {
+                                        hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart)
+                                    },
                                 ).joinToString(" · "),
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_strength_remove_set)) {
@@ -178,7 +183,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
             }
         }
         // The band's own recording of the same time, when there is one.
-        val same = workouts.orEmpty().filter { session.setCount > 0 && it.start < session.end && it.end > session.start }
+        val same = workouts.orEmpty().filter { session.setCount > 0 && !session.estimated && it.start < session.end && it.end > session.start }
         if (same.isNotEmpty()) {
             item(key = "band-title") { SectionTitle(stringResource(R.string.traxk_strength_recorded)) }
             item(key = "band") {
@@ -243,11 +248,11 @@ private fun RestTimer(since: Long) {
     }
 }
 
-/** The band's heart rate in the minute of each set, or up to three minutes before; a set without one is left out. */
+/** The band's heart rate in the minute of each set, or up to three minutes before; a set without one, or whose time is a guess, is left out. */
 private suspend fun heartAt(context: android.content.Context, session: StrengthLog.Session): Map<Long, Int> = withContext(Dispatchers.IO) {
     if (session.setCount == 0) return@withContext emptyMap()
     val minutes = context.features.health.store.minutes(session.start - 180, session.end + 1).filter { (it.hr ?: 0) > 0 }
-    session.exercises.flatMap { it.sets }.mapNotNull { s ->
+    session.exercises.flatMap { it.sets }.filter { !it.estimated }.mapNotNull { s ->
         minutes.lastOrNull { it.time in s.at - 180..s.at }?.hr?.let { s.at to it }
     }.toMap()
 }

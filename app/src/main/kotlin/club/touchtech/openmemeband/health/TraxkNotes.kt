@@ -22,7 +22,8 @@ internal object TraxkNotes {
         val saved = file.read(context)
         val seen = saved.optJSONArray("seen").strings()
         val known = seen.toHashSet()
-        val shifts = shifts(context, saved, notes, now)
+        val new = (0 until notes.length()).mapNotNull { notes.optJSONObject(it) }.filter { it.optString("i") !in known }
+        val shifts = shifts(context, saved, new, now)
         val answered = mutableListOf<String>()
         for (i in 0 until notes.length()) {
             val note = notes.optJSONObject(i) ?: continue
@@ -37,36 +38,57 @@ internal object TraxkNotes {
     }
 
     /**
-     * For each workout noted while the band's clock was wrong, by the start it says: the seconds that put its
-     * sets in the right time, keeping the pauses between them. The last wrong set is taken to be from just
-     * before the first right one, or from now. Remembered, because the rest of the workout may come later.
+     * How a workout noted while the band's clock was wrong is put right: [by] seconds are added to its wrong
+     * times, which keeps the pauses. [last] is the latest wrong time so far. A clock [ahead] was so since the
+     * workout began; this is kept and not worked out again, as a time ahead looks right once it has passed.
      */
-    private fun shifts(context: Context, saved: JSONObject, notes: JSONArray, now: Long): Map<String, Long> {
+    private class Shift(val by: Long, val last: Long, val ahead: Boolean) {
+        fun wrong(time: Long, start: Long) = if (ahead) time >= start else time < EARLIEST
+        fun righted(time: Long, start: Long) = if (wrong(time, start)) time + by else time
+    }
+
+    /**
+     * The corrections by the start each workout says. The last wrong set is taken to be from just before the
+     * first right one after it, or from now. A long workout comes in several messages, so a later one can show
+     * that its sets were from earlier than thought; what was already filed is then moved too.
+     */
+    private fun shifts(context: Context, saved: JSONObject, notes: List<JSONObject>, now: Long): Map<Long, Shift> {
         val old = saved.optJSONObject("shifts") ?: JSONObject()
-        val all = LinkedHashMap<String, Long>()
-        old.keys().forEach { all[it] = old.optLong(it) }
-        val workouts = (0 until notes.length()).mapNotNull { notes.optJSONObject(it) }
-            .filter { it.optString("k") == "set" && it.longOrNull("st") != null && it.longOrNull("at") != null }
+        val all = LinkedHashMap<Long, Shift>()
+        old.keys().forEach { key -> old.getJSONObject(key).let { all[key.toLong()] = Shift(it.getLong("by"), it.getLong("last"), it.getBoolean("ahead")) } }
+        val workouts = notes.filter { it.optString("k") == "set" && it.longOrNull("st") != null && it.longOrNull("at") != null }
             .groupBy({ it.getLong("st") }, { it.getLong("at") })
-        val before = all.size
+        var changed = false
         for ((start, times) in workouts) {
-            val (right, wrong) = times.partition { possible(it, now) }
-            if (start.toString() in all || (wrong.isEmpty() && possible(start, now))) continue
-            all[start.toString()] = (right.minOrNull()?.minus(1) ?: now) - (wrong.maxOrNull() ?: start)
+            val before = all[start]
+            if (before == null && possible(start, now) && times.all { possible(it, now) }) continue
+            val guess = before ?: Shift(0, Long.MIN_VALUE, ahead = start >= EARLIEST && (times + start).any { it > now + CLOCK_SLACK_S })
+            val lastWrong = times.indexOfLast { guess.wrong(it, start) }
+            val last = maxOf(guess.last, times.filter { guess.wrong(it, start) }.maxOrNull() ?: Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE } ?: start
+            val right = times.drop(lastWrong + 1).minOrNull()
+            val by = (right?.minus(1) ?: now) - last
+            // Messages take a while to get here, differently each time: that alone doesn't move a workout.
+            val moves = before == null || by < before.by - (if (right == null) DELAY_S else 0)
+            val after = Shift(if (moves) by else guess.by, last, guess.ahead)
+            if (moves) {
+                StrengthLogStore.shift(context, guess.righted(start, start), after.righted(start, start), after.by - guess.by, all = before == null && guess.ahead)
+            }
+            all[start] = after
+            changed = true
         }
-        if (all.size > before) {
+        if (changed) {
             val kept = all.entries.toList().takeLast(REMEMBERED_SHIFTS)
-            file.edit(context) { root -> root.put("shifts", JSONObject().also { o -> kept.forEach { (start, by) -> o.put(start, by) } }) }
+            file.edit(context) { root ->
+                root.put("shifts", JSONObject().also { o -> kept.forEach { (start, s) -> o.put(start.toString(), JSONObject().put("by", s.by).put("last", s.last).put("ahead", s.ahead)) } })
+            }
         }
         return all
     }
 
     private fun possible(time: Long, now: Long) = time in EARLIEST..now + CLOCK_SLACK_S
 
-    private fun file(context: Context, note: JSONObject, now: Long, shifts: Map<String, Long>) {
+    private fun file(context: Context, note: JSONObject, now: Long, shifts: Map<Long, Shift>) {
         val at = note.longOrNull("at")?.takeIf { possible(it, now) }
-        val shift = shifts[note.optString("st")] ?: 0
-        fun righted(time: Long) = if (possible(time, now)) time else time + shift
         when (note.optString("k")) {
             "mood" -> {
                 val level = note.intOrNull("v")?.takeIf { it in 1..5 } ?: return
@@ -75,19 +97,25 @@ internal object TraxkNotes {
                 WellbeingStore.save(context, Wellbeing.Mood(mood, at ?: now, level))
             }
             "set" -> {
-                val start = righted(note.longOrNull("st") ?: return)
-                val time = righted(note.longOrNull("at") ?: return)
+                val said = note.longOrNull("st") ?: return
+                val shift = shifts[said]
+                val start = shift?.righted(said, said) ?: said
+                val saidAt = note.longOrNull("at") ?: return
+                val time = shift?.righted(saidAt, said) ?: saidAt
+                val estimated = shift?.wrong(saidAt, said) == true
                 val reps = note.intOrNull("r")?.takeIf { it in 1..200 } ?: return
                 val name = note.optString("x").trim().take(MAX_NAME).ifEmpty { return }
                 val kg = if (note.has("w")) note.optDouble("w").takeIf { it.isFinite() && it > 0 && it <= 1000 } else null
                 if (!possible(time, now) || start !in EARLIEST..time) return
                 StrengthLogStore.change(context, start) { s ->
-                    if (s.exercises.any { e -> e.sets.any { it.at == time } }) s else StrengthLog.add(s, name, StrengthLog.Entry(reps, kg, time))
+                    if (s.exercises.any { e -> e.sets.any { it.at == time } }) s else StrengthLog.add(s, name, StrengthLog.Entry(reps, kg, time, estimated))
                 }
             }
             "undo" -> {
-                val start = righted(note.longOrNull("st") ?: return)
-                StrengthLogStore.change(context, start) { StrengthLog.removeAt(it, righted(note.optLong("at"))) }
+                val said = note.longOrNull("st") ?: return
+                val shift = shifts[said]
+                val at = note.optLong("at")
+                StrengthLogStore.change(context, shift?.righted(said, said) ?: said) { StrengthLog.removeAt(it, shift?.righted(at, said) ?: at) }
             }
         }
     }
@@ -100,6 +128,7 @@ internal object TraxkNotes {
     private const val REMEMBERED = 500
     private const val REMEMBERED_SHIFTS = 20
     private const val CLOCK_SLACK_S = 10 * 60L
+    private const val DELAY_S = 60L
 
     /** 2025: before the Band 10 existed. */
     private const val EARLIEST = 1_735_689_600L

@@ -55,4 +55,14 @@ class StrengthLogTest {
         assertEquals(listOf(Exercise("squat", listOf(Entry(4, 60.0, 120))), Exercise("Row", listOf(Entry(8, null, 30)))), StrengthLog.recent(listOf(old, new), 5))
         assertEquals(1, StrengthLog.recent(listOf(old, new), 1).size)
     }
+
+    @Test
+    fun `a pause between an estimated and a measured set isn't known`() {
+        val sets = listOf(StrengthLog.Entry(8, null, 100, true), StrengthLog.Entry(8, null, 160, true), StrengthLog.Entry(8, null, 200))
+        val session = StrengthLog.Session("100", 100, listOf(StrengthLog.Exercise("Row", sets)))
+        assertEquals(mapOf(160L to 60), StrengthLog.rests(session))
+        val moved = StrengthLog.shift(session, 90, -10, all = false)
+        assertEquals("90", moved.id)
+        assertEquals(listOf(90L, 150L, 200L), moved.exercises.single().sets.map { it.at })
+    }
 }

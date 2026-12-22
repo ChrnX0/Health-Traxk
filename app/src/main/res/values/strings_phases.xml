@@ -523,6 +523,7 @@
     <string name="traxk_strength_add">Add set</string>
     <string name="traxk_strength_rested">rest %1$s</string>
     <string name="traxk_strength_no_heart">no heart reading</string>
+    <string name="traxk_strength_estimated">estimated time: the band’s clock was wrong</string>
     <string name="traxk_strength_remove_set">Remove set</string>
     <string name="traxk_strength_recorded">Recorded at the same time</string>
     <string name="traxk_strength_delete">Delete session</string>
