@@ -133,7 +133,7 @@ internal fun NewTodayTab(
     var sheet by rememberSaveable { mutableStateOf<TodaySheet?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var legend by rememberSaveable { mutableStateOf(false) }
-    var whole by rememberSaveable { mutableStateOf(false) }
+    var whole by rememberSaveable { mutableStateOf(true) }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { model.refresh() }
 
     val syncCard: @Composable () -> Unit = {
@@ -156,15 +156,6 @@ internal fun NewTodayTab(
         } else {
             item(key = "story") {
                 StoryCard(p, extras, steps, dayLive?.steps != null, now.takeIf { isToday }, settings.todayTone)
-            }
-            item(key = "dials") {
-                GlanceDials(
-                    extras, steps, vm.target(GoalKind.STEPS), onSleep = { navigator.push(Route.Sleep(day)) },
-                    onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
-                )
-            }
-            if (p.vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "vitals") {
-                VitalGrid(p.vitals) { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) }
             }
             item(key = "day") {
                 val shown = if (isToday) p.ribbon.until(now) else p.ribbon
@@ -189,6 +180,10 @@ internal fun NewTodayTab(
                         .daySwipe(day, today, health::showDay).padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    GlanceDials(
+                        extras, steps, vm.target(GoalKind.STEPS), onSleep = { navigator.push(Route.Sleep(day)) },
+                        onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
+                    )
                     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.day_section), Modifier.weight(1f), style = Omb.text.cardTitle, color = Omb.colors.text)
                         if (!settings.todayList) TextButton(onClick = { legend = true }) { Text(stringResource(R.string.ribbon_legend_title)) }
@@ -196,7 +191,7 @@ internal fun NewTodayTab(
                     if (settings.todayList) {
                         LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
                     } else if (whole) {
-                        LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, onOpen = open)
+                        LivingRibbon(shown, p.sports, ahead, now.takeIf { isToday }, nowText, alarm = move, nowNote = steps?.let { stringResource(R.string.day_steps, formatInt(it)) }, onOpen = open)
                     } else {
                         // Lying down the whole day fits in a glance; standing up it has room for every name and for moving the alarm.
                         Box(Modifier.clickable(onClickLabel = stringResource(R.string.ux_day_open), role = Role.Button) { whole = true }) {
@@ -220,6 +215,9 @@ internal fun NewTodayTab(
                         }
                     }
                 }
+            }
+            if (p.vitals.any { it.metric != NightMetric.SLEEP_MINUTES }) item(key = "vitals") {
+                VitalGrid(p.vitals) { navigator.push(if (it == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) }
             }
         }
         if (extras != null) item(key = "goals") {

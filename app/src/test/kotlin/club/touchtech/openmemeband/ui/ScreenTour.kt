@@ -64,7 +64,12 @@ class ScreenTour {
         val store = app.features.health.store
         store.writableDatabase.execSQL("ATTACH DATABASE '${seed.absolutePath}' AS seed")
         val tables = store.writableDatabase.rawQuery("SELECT name FROM seed.sqlite_master WHERE type='table'", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$it SELECT * FROM seed.$it") }
+        // By name: a seed made before a new column is still good.
+        tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { table ->
+            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed')", null)
+                .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.joinToString()
+            store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
+        }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
         println("TOUR seeded $dbFile ${tables.size} tables")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()

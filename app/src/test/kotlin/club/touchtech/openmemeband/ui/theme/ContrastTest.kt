@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -35,6 +36,19 @@ class ContrastTest {
                 "inverse action" to (c.inversePrimary to c.inverseSurface),
             )
             pairs.forEach { (name, p) -> assertTrue(ratio(p.first, p.second) >= 7f, "$name, dark=${c.isDark}: ${ratio(p.first, p.second)}") }
+        }
+    }
+
+    /** The day's ribbon is a drawing, so 3:1, on the card and on the stretch that marks the night. */
+    @Test
+    fun `the ribbon stands out in light and dark`() {
+        for (c in listOf(LightOmbColors, DarkOmbColors, LightContrastColors, DarkContrastColors)) {
+            val r = ribbonColors(c)
+            for (color in listOf(r.low, r.normal, r.high, r.unknown)) {
+                for (back in listOf(c.surfaceContainer, c.sleepContainer)) {
+                    assertTrue(ratio(color, back) >= 3f, "$color on $back, dark=${c.isDark}: ${ratio(color, back)}")
+                }
+            }
         }
     }
 }

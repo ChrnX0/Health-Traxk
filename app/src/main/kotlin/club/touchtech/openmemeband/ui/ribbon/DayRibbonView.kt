@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
 import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
@@ -47,12 +48,12 @@ internal data class RibbonColors(val low: Color, val normal: Color, val high: Co
     }
 }
 
-private val LightRibbon = RibbonColors(Color(0xFF0F5E73), Color(0xFF86704F), Color(0xFFD93A24), Color(0xFF7C8781))
-private val DarkRibbon = RibbonColors(Color(0xFF3F9DB6), Color(0xFFB9A58C), Color(0xFFFF6A50), Color(0xFF78847D))
-
-/** The ribbon's colours for the theme in use. */
+/** The ribbon's colours for the theme in use: the heart's red above the normal, blue below it, sand in between. */
 @Composable
-internal fun ribbonColors(): RibbonColors = if (Omb.colors.isDark) DarkRibbon else LightRibbon
+internal fun ribbonColors(): RibbonColors = ribbonColors(Omb.colors)
+
+internal fun ribbonColors(c: OmbColors) =
+    if (c.isDark) RibbonColors(c.water, Color(0xFFB9A58C), c.heart, Color(0xFF8A968F)) else RibbonColors(c.water, Color(0xFF8C7654), c.heart, Color(0xFF737E78))
 
 @Composable
 private fun clock(): (Long) -> String {
@@ -63,7 +64,7 @@ private fun clock(): (Long) -> String {
 /** The day top to bottom: hours on the left, the ribbon, and only sleep and workouts named. */
 @Composable
 internal fun DayRibbonView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier: Modifier = Modifier, height: Dp = 460.dp) {
-    val colors = if (Omb.colors.isDark) DarkRibbon else LightRibbon
+    val colors = ribbonColors()
     val time = clock()
     val span = (day.end - day.start).coerceAtLeast(1L)
     fun y(at: Long) = height * ((at - day.start).toFloat() / span)
@@ -180,7 +181,7 @@ internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
 
 @Composable
 internal fun RibbonLegend(@StringRes shape: Int = R.string.ribbon_legend_shape) {
-    val colors = if (Omb.colors.isDark) DarkRibbon else LightRibbon
+    val colors = ribbonColors()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             colors.low to R.string.ribbon_legend_low,

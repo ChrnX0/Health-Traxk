@@ -64,7 +64,7 @@ private class Dial(
     val onClick: () -> Unit,
 )
 
-/** Sleep, recovery and steps side by side: the morning's three questions answered before any scrolling. */
+/** Sleep, recovery and steps side by side: the morning's three questions answered before any scrolling. They head the day's card. */
 @Composable
 internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep: () -> Unit, onRecovery: () -> Unit, onSteps: () -> Unit) {
     val c = Omb.colors
@@ -97,7 +97,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
         ),
     )
     if (largeText) {
-        Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(6.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             dials.forEach { d ->
                 Row(
                     Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
@@ -115,7 +115,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
         }
         return
     }
-    Row(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(6.dp)) {
+    Row(Modifier.fillMaxWidth()) {
         dials.forEach { d ->
             Column(
                 Modifier.weight(1f).clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(vertical = 10.dp)
@@ -274,15 +274,7 @@ internal fun ComingUp(ahead: List<DayAhead.Item>, onOpen: (DayItem) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    painterResource(
-                        when (item.kind) {
-                            DayAhead.Kind.ALARM -> R.drawable.ic_alarm
-                            DayAhead.Kind.BEDTIME -> R.drawable.ic_bedtime
-                            DayAhead.Kind.WORKOUT -> R.drawable.ic_directions_run
-                            DayAhead.Kind.MEETING -> R.drawable.ic_calendar_today
-                        },
-                    ),
-                    null, Modifier.size(18.dp), tint = c.primary,
+                    painterResource(item.kind.icon), null, Modifier.size(18.dp), tint = c.primary,
                 )
                 Text(aheadText(item).replaceFirstChar { it.titlecase() }, Modifier.weight(1f), style = Omb.text.body, color = c.text)
                 Text(clock.at(item.start), style = Omb.text.figureS, color = c.text)
