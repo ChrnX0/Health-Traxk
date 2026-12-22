@@ -209,7 +209,7 @@ fun WeatherMusicScreen() {
                     stringResource(R.string.bandsettings_weather_send),
                     onClick = viewModel::sendWeatherNow,
                     modifier = Modifier.heightIn(min = 40.dp),
-                    style = PillStyle.OUT17.spD,
+                    style = PillStyle.OUTLINED,
                     enabled = s.weatherPlace != null,
                     icon = R.drawable.ic_send,
                     content = Omb.colors.primary,

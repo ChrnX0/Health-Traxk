@@ -495,12 +495,14 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.key_card_title), style = Omb.text.meta, color = if (bad) c.error else c.primary)
                     val key = rememberHoistedTextFieldState(state.keyInput, setup::onKeyInputChanged)
+                    // Kept between recompositions: a new one on every key restarts the keyboard session and swaps fast letters.
+                    val groups = remember(visible) { keyGroups(visible) }
                     BasicTextField(
                         state = key,
                         inputTransformation = KeyInput,
                         textStyle = Omb.text.chip.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.4.sp, color = c.text),
                         cursorBrush = SolidColor(c.primary),
-                        outputTransformation = keyGroups(visible),
+                        outputTransformation = groups,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
                             autoCorrectEnabled = false,
