@@ -175,9 +175,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
     fun onClockChanged() {
         runCatching {
-            WristClock.schedule(context)
-            SleepBriefing.schedule(context, DailyWork.Change.MOVE)
-            BandSyncPlan.schedule(context, DailyWork.Change.MOVE)
+            WristClock.check(context)
+            SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
+            BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
     }
 
@@ -244,7 +244,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         calendar.start()
         contacts.start()
         automations.start()
-        scope.launch(Dispatchers.IO) { runCatching { WristClock.schedule(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
+        scope.launch(Dispatchers.IO) { runCatching { WristClock.check(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
         scope.launch {
             connection.ready.collect {
                 automations.on(Signal.Linked)

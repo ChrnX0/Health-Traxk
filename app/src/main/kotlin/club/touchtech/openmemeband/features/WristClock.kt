@@ -37,7 +37,7 @@ internal object WristClock {
     private const val ID_QUESTION = 41370
     private const val ID_MODE = 41371
 
-    /** Sets the alarm for the next moment; called after every change, tick, restart and app update. */
+    /** Sets the alarm for the next moment; called after every change and [check]. */
     fun schedule(context: Context) {
         val now = ZonedDateTime.now()
         val mode = LifeModeStore.periods(context).mapNotNull { LifeModes.remindAt(it, now.zone) }.minOrNull()?.coerceAtLeast(now.toEpochSecond() + 5)
@@ -47,7 +47,12 @@ internal object WristClock {
         if (next == null) alarms.cancel(intent) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next * 1000, intent)
     }
 
-    private fun tick(context: Context) {
+    /**
+     * Says what is due and sets the next alarm. Also at every start and clock change: a phone that was restarting, or an
+     * app that was updating, at the hour of a question lost its alarm, and the question is still in time.
+     */
+    @Synchronized
+    fun check(context: Context) {
         val now = ZonedDateTime.now()
         WristQuestions.due(WristQuestionStore.questions(context), WristQuestionStore.asked(context), now).forEach { ask ->
             WristQuestionStore.setAsked(context, ask.question.id, ask.day)
@@ -130,7 +135,7 @@ internal object WristClock {
             app.features.scope.launch(Dispatchers.IO) {
                 try {
                     when (intent.action) {
-                        TICK -> tick(app)
+                        TICK -> check(app)
                         ANSWER -> intent.getStringExtra("id")?.let { record(app, it, intent.getLongExtra("day", 0), intent.getBooleanExtra("yes", false)) }
                     }
                 } finally {

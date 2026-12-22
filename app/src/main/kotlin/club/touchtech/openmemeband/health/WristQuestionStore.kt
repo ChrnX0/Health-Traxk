@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
+import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,7 +29,12 @@ internal object WristQuestionStore {
         return o.keys().asSequence().associateWith { o.optLong(it) }
     }
 
-    fun save(context: Context, q: WristQuestions.Question) = file.edit(context) { root ->
+    /** A question made, moved or turned on after its hour waits for the next day, also when the app starts again in between. */
+    fun save(context: Context, q: WristQuestions.Question, now: ZonedDateTime = ZonedDateTime.now()) = file.edit(context) { root ->
+        WristQuestions.due(listOf(q), emptyMap(), now).singleOrNull()?.let { late ->
+            val asked = root.optJSONObject(ASKED) ?: JSONObject().also { root.put(ASKED, it) }
+            asked.put(q.id, maxOf(late.day, asked.optLong(q.id, Long.MIN_VALUE)))
+        }
         val entry = JSONObject().put("id", q.id).put("text", q.text).put("minute", q.minute).put("on", q.on)
         val all = root.objects(QUESTIONS) { it }
         val at = all.indexOfFirst { it.optString("id") == q.id }

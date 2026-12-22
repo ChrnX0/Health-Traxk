@@ -33,7 +33,7 @@ class DailyWorkTest {
     private fun next(): Long = WorkManager.getInstance(context).getWorkInfosForUniqueWork("w").get().single { it.state == WorkInfo.State.ENQUEUED }.nextScheduleTimeMillis
 
     private fun schedule(change: DailyWork.Change, now: ZonedDateTime = ZonedDateTime.now()) =
-        DailyWork.schedule(context, "w", SleepBriefingWorker::class.java, seven, change, now).result.get()
+        DailyWork.schedule(context, "w", SleepBriefingWorker::class.java, seven, change, now)?.result?.get()
 
     private fun sevenIn(now: ZonedDateTime) = now.toLocalDate().atTime(seven).atZone(now.zone).let { if (it.isAfter(now)) it else it.plusDays(1) }.toInstant().toEpochMilli()
 
@@ -45,7 +45,7 @@ class DailyWorkTest {
         assertEquals(sevenIn(home).toDouble(), next().toDouble(), 60_000.0)
         schedule(DailyWork.Change.KEEP, away)
         assertEquals("an app start changes nothing", sevenIn(home).toDouble(), next().toDouble(), 60_000.0)
-        schedule(DailyWork.Change.MOVE, away)
+        schedule(DailyWork.Change.CLOCK, away)
         assertEquals(sevenIn(away), next())
     }
 
@@ -54,5 +54,16 @@ class DailyWorkTest {
         val now = ZonedDateTime.now()
         schedule(DailyWork.Change.MOVE, now)
         assertEquals(sevenIn(now), next())
+    }
+
+    @Test
+    fun `a clock set by a second doesn't skip the run that is due`() {
+        // Due an hour ago, and the phone slept through it.
+        val before = ZonedDateTime.now().minusHours(2)
+        val time = before.plusHours(1).toLocalTime()
+        DailyWork.schedule(context, "w", SleepBriefingWorker::class.java, time, DailyWork.Change.MOVE, before)?.result?.get()
+        val due = next()
+        DailyWork.schedule(context, "w", SleepBriefingWorker::class.java, time, DailyWork.Change.CLOCK)?.result?.get()
+        assertEquals(due, next())
     }
 }

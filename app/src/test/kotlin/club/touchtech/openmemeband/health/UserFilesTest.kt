@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -18,6 +19,8 @@ import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -237,5 +240,18 @@ class UserFilesTest {
         assertEquals(setOf(20_001L, 20_003L), DiscoveryStore.read(context).trials.single().notFollowed)
         DiscoveryStore.setFollowed(context, "t", 20_001, followed = true)
         assertEquals(setOf(20_003L), DiscoveryStore.read(context).trials.single().notFollowed)
+    }
+
+    @Test
+    fun `a question made after its hour waits for tomorrow and one made before is asked today`() {
+        val now = LocalDate.of(2026, 12, 22).atTime(21, 5).atZone(ZoneId.of("America/Sao_Paulo"))
+        val past = WristQuestions.Question("a", "Medicine?", 21 * 60)
+        val ahead = WristQuestions.Question("b", "Stretch?", 21 * 60 + 30)
+        WristQuestionStore.save(context, past, now)
+        WristQuestionStore.save(context, ahead, now)
+        fun due(at: ZonedDateTime) = WristQuestions.due(WristQuestionStore.questions(context), WristQuestionStore.asked(context), at).map { it.question.id }
+        assertEquals("the app starting again", emptyList<String>(), due(now.plusMinutes(1)))
+        assertEquals("a phone that was restarting at 21:30", listOf("b"), due(now.plusMinutes(40)))
+        assertEquals(listOf("a"), due(now.plusDays(1)))
     }
 }
