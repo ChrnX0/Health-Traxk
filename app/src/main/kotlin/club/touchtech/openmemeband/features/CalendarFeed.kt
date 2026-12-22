@@ -149,6 +149,39 @@ class CalendarFeed(
         return out
     }
 
+    /** A timed event with the name the user gave it. Stays in memory: never logged, stored or sent. */
+    data class TimedEvent(val start: Long, val end: Long, val title: String)
+
+    /** Timed events starting between [from] and [to], for Today. Empty without permission. */
+    fun timed(from: Long, to: Long): List<TimedEvent> {
+        if (!canRead() || to <= from) return emptyList()
+        registerObserver()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            android.content.ContentUris.appendId(it, from * 1000)
+            android.content.ContentUris.appendId(it, to * 1000)
+        }.build()
+        val cols = arrayOf(
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.VISIBLE,
+            CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+        )
+        val out = ArrayList<TimedEvent>()
+        context.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            while (c.moveToNext()) {
+                val begin = c.getLong(0) / 1000
+                if (begin !in from until to || c.getInt(3) == 1 || c.getInt(4) == 0) continue
+                if (c.getInt(5) == CalendarContract.Instances.STATUS_CANCELED) continue
+                if (c.getInt(6) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                out += TimedEvent(begin, c.getLong(1) / 1000, c.getString(2).orEmpty().trim())
+            }
+        }
+        return out.distinct()
+    }
+
     /** Visible calendars' event instances from now to [DAYS_AHEAD] days on, recurring ones expanded. */
     private fun upcoming(): List<CalendarEntry> {
         val now = System.currentTimeMillis()

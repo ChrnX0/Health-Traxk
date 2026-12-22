@@ -1,0 +1,210 @@
+package club.touchtech.openmemeband.ui.today
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.DayAhead
+import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
+import club.touchtech.openmemeband.protocol.activity.RibbonLabels
+import club.touchtech.openmemeband.protocol.activity.RibbonScale
+import club.touchtech.openmemeband.ui.ribbon.drawRibbon
+import club.touchtech.openmemeband.ui.ribbon.momentText
+import club.touchtech.openmemeband.ui.ribbon.ribbonColors
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.workouts.sportName
+import java.time.Instant
+import java.time.ZoneId
+
+/** What a tap on the day leads to. */
+internal sealed interface DayItem {
+    val at: Long
+
+    data class Past(val moment: DayRibbon.Moment, override val at: Long = moment.start) : DayItem
+
+    data class Next(val item: DayAhead.Item) : DayItem {
+        override val at: Long get() = item.start
+    }
+
+    data class Now(override val at: Long) : DayItem
+}
+
+private class Label(val item: DayItem, val text: String, val rank: Int)
+
+private const val PAST_DP_PER_HOUR = 22f
+private const val AHEAD_DP_PER_HOUR = 11f
+
+/** How the ribbon of [day] is laid out, in dp. [now] is null for a day that is over. */
+internal fun ribbonScale(day: DayRibbon.Day, now: Long?, ahead: List<DayAhead.Item>): RibbonScale {
+    val turn = (now ?: day.end).coerceIn(day.start, maxOf(day.end, now ?: day.end))
+    val midnight = day.date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+    val end = if (now == null) turn else maxOf(turn, midnight, ahead.maxOfOrNull { it.start + 1_800L } ?: 0L)
+    return RibbonScale(day.start, turn, end, PAST_DP_PER_HOUR, AHEAD_DP_PER_HOUR)
+}
+
+/** The day top to bottom: what was read as the ribbon, "now", and what already has a time as a dashed line. */
+@Composable
+internal fun LivingRibbon(
+    day: DayRibbon.Day,
+    sports: Map<Long, Int>,
+    ahead: List<DayAhead.Item>,
+    now: Long?,
+    nowText: String,
+    modifier: Modifier = Modifier,
+    onOpen: (DayItem) -> Unit,
+) {
+    val c = Omb.colors
+    val colors = ribbonColors()
+    val clock = rememberClock()
+    val scale = ribbonScale(day, now, ahead)
+    val density = LocalDensity.current
+    val row = maxOf(40f, with(density) { 34.sp.toDp() }.value)
+    val hourWidth = with(density) { 46.sp.toDp() }
+    val ribbonWidth = 84.dp
+    val labels = labelsOf(day, sports, ahead, now, nowText, clock)
+    val kept = RibbonLabels.keep(labels.map { it.rank }, (scale.length / row).toInt().coerceAtLeast(1)).map { labels[it] }
+    val tops = RibbonLabels.place(kept.map { scale.at(it.item.at) - row / 2 }, row, maxOf(scale.length, row))
+    val height = maxOf(scale.length, (tops.lastOrNull() ?: 0f) + row).dp
+    val hours = generateSequence(scale.start - Math.floorMod(scale.start, 3600L) + 3600L) { it + 3600L }.takeWhile { it < scale.end }
+        .filter { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).let { t -> t.minute == 0 && t.hour % (if (now != null && it > now) 6 else 3) == 0 } }.toList()
+    val labelLeft = hourWidth + ribbonWidth + 20.dp
+
+    Box(modifier.fillMaxWidth().height(height)) {
+        hours.forEach { at ->
+            Text(
+                clock.at(at), Modifier.offset(y = scale.at(at).dp - 9.dp).clearAndSetSemantics {},
+                style = Omb.text.meta, color = c.textSecondary, maxLines = 1,
+            )
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val left = hourWidth.toPx()
+            val middle = left + ribbonWidth.toPx() / 2
+            fun y(at: Long) = scale.at(at).dp.toPx()
+            if (now != null && scale.end > scale.now) {
+                drawLine(
+                    c.textSecondary, Offset(middle, y(scale.now)), Offset(middle, y(scale.end)), 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx())),
+                )
+            }
+            ahead.forEach { item ->
+                val end = item.end
+                if (end != null && end > item.start) {
+                    drawLine(c.primary.copy(alpha = 0.35f), Offset(middle, y(item.start)), Offset(middle, y(minOf(end, scale.end))), 14.dp.toPx())
+                }
+                drawCircle(c.surfaceContainer, 6.dp.toPx(), Offset(middle, y(item.start)))
+                drawCircle(c.primary, 6.dp.toPx(), Offset(middle, y(item.start)), style = Stroke(2.5.dp.toPx()))
+            }
+            if (now != null) drawLine(c.primary, Offset(left, y(scale.now)), Offset(left + ribbonWidth.toPx(), y(scale.now)), 2.dp.toPx())
+            // Thin leaders keep a label that had to move tied to its moment.
+            kept.forEachIndexed { i, label ->
+                val from = Offset(left + ribbonWidth.toPx(), y(label.item.at))
+                drawLine(c.textSecondary.copy(alpha = 0.45f), from, Offset(labelLeft.toPx() - 5.dp.toPx(), (tops[i] + row / 2).dp.toPx()), 1.dp.toPx())
+            }
+        }
+        Canvas(Modifier.offset(x = hourWidth).width(ribbonWidth).fillMaxSize()) {
+            drawRibbon(day, colors) { scale.at(it).dp.toPx() }
+        }
+        kept.forEachIndexed { i, label ->
+            val open = label.item !is DayItem.Now
+            Box(
+                Modifier.padding(start = labelLeft).offset(y = tops[i].dp).fillMaxWidth().height(row.dp)
+                    .then(if (open) Modifier.clickable(role = Role.Button) { onOpen(label.item) } else Modifier),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    label.text, style = if (open) Omb.text.rowSub else Omb.text.rowTitle,
+                    color = if (label.item is DayItem.Now) c.primary else c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun labelsOf(day: DayRibbon.Day, sports: Map<Long, Int>, ahead: List<DayAhead.Item>, now: Long?, nowText: String, clock: Clock): List<Label> = buildList {
+    day.moments.forEach { m ->
+        when (m.kind) {
+            MomentKind.SLEEP, MomentKind.NAP -> {
+                if (m.start >= day.start) add(Label(DayItem.Past(m), stringResource(R.string.ribbon_asleep_at, clock.at(m.start)), 5))
+                if (m.end <= day.end) add(Label(DayItem.Past(m, m.end), stringResource(R.string.ribbon_awake_at, clock.at(m.end)), 1))
+            }
+            MomentKind.WORKOUT -> add(Label(DayItem.Past(m), "${sportName(sports[m.start] ?: 0)} ${clock.at(m.start)}", 1))
+            MomentKind.WALK -> add(Label(DayItem.Past(m), stringResource(R.string.day_label_walk, formatInt(m.steps), clock.at(m.start)), 6))
+            MomentKind.PULSE_HIGH -> add(Label(DayItem.Past(m), stringResource(R.string.day_label_pulse, clock.at(m.start)), 4))
+            // The ribbon breaking says it already; the list spells it out.
+            MomentKind.NO_READING -> Unit
+        }
+    }
+    if (now != null) add(Label(DayItem.Now(now), nowText, 0))
+    ahead.forEach { add(Label(DayItem.Next(it), "${aheadText(it)} ${clock.at(it.start)}", if (it.kind == DayAhead.Kind.ALARM) 1 else 3)) }
+}.sortedBy { it.item.at }
+
+@Composable
+internal fun aheadText(item: DayAhead.Item): String = when (item.kind) {
+    DayAhead.Kind.MEETING -> item.title.ifBlank { stringResource(R.string.day_meeting) }
+    DayAhead.Kind.WORKOUT -> stringResource(R.string.day_planned, sportName(item.sport ?: 0))
+    DayAhead.Kind.BEDTIME -> stringResource(R.string.day_bedtime)
+    DayAhead.Kind.ALARM -> stringResource(R.string.day_alarm)
+}
+
+/** The same day as a list, every moment spelled out. */
+@Composable
+internal fun LivingList(
+    day: DayRibbon.Day,
+    sports: Map<Long, Int>,
+    ahead: List<DayAhead.Item>,
+    now: Long?,
+    nowText: String,
+    modifier: Modifier = Modifier,
+    onOpen: (DayItem) -> Unit,
+) {
+    val c = Omb.colors
+    val clock = rememberClock()
+    val timeWidth = with(LocalDensity.current) { 64.sp.toDp() }
+    val lines = buildList<Pair<DayItem, String>> {
+        day.moments.forEach { add(DayItem.Past(it) to momentText(it, sports[it.start] ?: 0)) }
+        if (now != null) add(DayItem.Now(now) to nowText)
+        ahead.forEach { add(DayItem.Next(it) to aheadText(it)) }
+    }.sortedBy { it.first.at }
+    Column(modifier.fillMaxWidth()) {
+        if (day.moments.isEmpty()) Text(stringResource(R.string.ribbon_list_empty), style = Omb.text.body, color = c.textSecondary)
+        lines.forEach { (item, text) ->
+            val isNow = item is DayItem.Now
+            val opens = !isNow && (item as? DayItem.Past)?.moment?.kind != MomentKind.NO_READING
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .then(if (opens) Modifier.clickable(role = Role.Button) { onOpen(item) } else Modifier).padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(clock.at(item.at), Modifier.width(timeWidth), style = Omb.text.rowSub, color = if (isNow) c.primary else c.textSecondary)
+                Text(text, Modifier.weight(1f), style = Omb.text.rowTitle, color = if (isNow) c.primary else c.text)
+            }
+        }
+    }
+}

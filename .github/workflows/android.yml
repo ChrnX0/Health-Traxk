@@ -55,6 +55,13 @@ jobs:
         run: ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
       - name: Android lint
         run: ./gradlew :app:lintDebug
+      - name: Upload rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-screens
+          path: app/build/renders/*.png
+          if-no-files-found: ignore
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4

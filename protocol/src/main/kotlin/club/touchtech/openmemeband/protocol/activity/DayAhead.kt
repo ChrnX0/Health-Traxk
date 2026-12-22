@@ -1,0 +1,107 @@
+package club.touchtech.openmemeband.protocol.activity
+
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.protocol.features.BandAlarm
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+/** What is still to come on the ribbon: only things with a time of their own. */
+public object DayAhead {
+    public enum class Kind { MEETING, WORKOUT, BEDTIME, ALARM }
+
+    /** [title] is the user's own text (a meeting's name), empty for the others. [sport] is only given for workouts. */
+    public data class Item(
+        val kind: Kind,
+        val start: Long,
+        val end: Long? = null,
+        val title: String = "",
+        val sport: Int? = null,
+    )
+
+    /**
+     * When [alarm] next rings after [now], or null when it is off or repeats in a way only the app that set it
+     * knows ([AlarmRepeat.OTHER]): a guess here would promise sleep that may not be there.
+     */
+    public fun nextRing(alarm: BandAlarm, now: ZonedDateTime): Long? {
+        if (!alarm.enabled) return null
+        val days = when (alarm.repeat) {
+            AlarmRepeat.ONCE, AlarmRepeat.DAILY -> WakeSchedule.ALL_DAYS
+            AlarmRepeat.MON_TO_FRI -> 0b0011111
+            AlarmRepeat.CUSTOM -> alarm.days
+            AlarmRepeat.OTHER -> return null
+        }
+        val time = LocalTime.of(alarm.hour, alarm.minute)
+        return (0L..7L).asSequence().map { now.toLocalDate().plusDays(it) }
+            .filter { WakeSchedule.includes(it.dayOfWeek, days) }
+            .map { it.atTime(time).atZone(now.zone).toEpochSecond() }
+            .firstOrNull { it > now.toEpochSecond() }
+    }
+
+    /** The alarm that rings first, with when. */
+    public fun next(alarms: List<BandAlarm>, now: ZonedDateTime): Pair<BandAlarm, Long>? =
+        alarms.mapNotNull { a -> nextRing(a, now)?.let { a to it } }.minByOrNull { it.second }
+
+    /** The next time the clock shows [minuteOfDay], within the coming day. */
+    public fun nextAt(minuteOfDay: Int, now: ZonedDateTime): Long {
+        val time = LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60)
+        val today = now.toLocalDate().atTime(time).atZone(now.zone).toEpochSecond()
+        return if (today > now.toEpochSecond()) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone).toEpochSecond()
+    }
+
+    /** Midnight, or the alarm that ends the coming night when it rings before noon tomorrow. */
+    public fun end(now: ZonedDateTime, alarm: Long?): Long {
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+        return alarm?.takeIf { it > midnight.toEpochSecond() && it <= midnight.plusHours(12).toEpochSecond() }?.let { it + TAIL_SECONDS } ?: midnight.toEpochSecond()
+    }
+
+    private const val TAIL_SECONDS = 1800L
+}
+
+/**
+ * Where each moment sits on a ribbon whose past is drawn to scale and whose future is compressed.
+ * Lengths are in the drawing's own unit.
+ */
+public class RibbonScale(
+    public val start: Long,
+    /** Where the scale changes; the end itself for a day that is over. */
+    public val now: Long,
+    public val end: Long,
+    private val pastPerHour: Float,
+    private val aheadPerHour: Float,
+) {
+    public val nowAt: Float get() = (now - start) / 3600f * pastPerHour
+    public val length: Float get() = nowAt + (end - now) / 3600f * aheadPerHour
+
+    public fun at(time: Long): Float =
+        if (time <= now) (time - start) / 3600f * pastPerHour else nowAt + (time - now) / 3600f * aheadPerHour
+
+    public fun time(at: Float): Long =
+        if (at <= nowAt) start + (at / pastPerHour * 3600).toLong() else now + ((at - nowAt) / aheadPerHour * 3600).toLong()
+}
+
+/** Puts labels beside a ribbon without overlaps, each as close to its own moment as the others allow. */
+public object RibbonLabels {
+    /**
+     * [wanted] are the tops the labels would like, in order; each takes [size]. The result keeps the order and stays
+     * within [length] whenever they fit in it.
+     */
+    public fun place(wanted: List<Float>, size: Float, length: Float): List<Float> {
+        val tops = FloatArray(wanted.size)
+        var free = 0f
+        wanted.forEachIndexed { i, top ->
+            tops[i] = maxOf(top, free)
+            free = tops[i] + size
+        }
+        // What ran past the end is pushed back up, and pushes the ones above it.
+        var limit = maxOf(length, size * wanted.size)
+        for (i in tops.indices.reversed()) {
+            tops[i] = minOf(tops[i], limit - size)
+            limit = tops[i]
+        }
+        return tops.toList()
+    }
+
+    /** The indices to keep, in order, when only [room] of them fit: lower [rank] first, then the earlier one. */
+    public fun keep(ranks: List<Int>, room: Int): List<Int> =
+        ranks.indices.sortedWith(compareBy({ ranks[it] }, { it })).take(maxOf(0, room)).sorted()
+}

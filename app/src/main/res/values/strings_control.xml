@@ -170,4 +170,7 @@
         <item quantity="one">%1$d app shown</item>
         <item quantity="other">%1$d apps shown</item>
     </plurals>
+    <string name="control_words_day_list">today ribbon timeline text</string>
+    <string name="control_words_day_tone">today background colour hour</string>
+    <string name="control_words_day_classic">today old cards goals home</string>
 </resources>

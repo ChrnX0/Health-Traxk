@@ -1,0 +1,114 @@
+package club.touchtech.openmemeband.protocol.activity
+
+import club.touchtech.openmemeband.protocol.activity.TodayStory.Facts
+import club.touchtech.openmemeband.protocol.activity.TodayStory.Kind
+import club.touchtech.openmemeband.protocol.activity.TodayStory.Normal
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.protocol.features.BandAlarm
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class TodayStoryTest {
+    private val zone = ZoneId.of("America/Sao_Paulo")
+    private fun at(text: String) = LocalDateTime.parse(text).atZone(zone)
+    private fun sec(text: String) = at(text).toEpochSecond()
+    private val sleep = Normal(360.0, 400.0, 440.0)
+    private val steps = Normal(3000.0, 4000.0, 6000.0)
+
+    @Test
+    fun `the morning tells the night against the user's own range`() {
+        fun kind(min: Int) = TodayStory.now(Facts(sleptMinutes = min, sleepNormal = sleep, steps = 100, stepsNormal = steps), sec("2026-12-22T08:00"), zone).kind
+        assertEquals(Kind.SLEPT_LESS, kind(359))
+        assertEquals(Kind.SLEPT_USUAL, kind(360))
+        assertEquals(Kind.SLEPT_MORE, kind(441))
+        assertEquals(Kind.SLEPT, TodayStory.now(Facts(sleptMinutes = 300), sec("2026-12-22T08:00"), zone).kind)
+        assertEquals(Kind.NO_NIGHT, TodayStory.now(Facts(steps = 100), sec("2026-12-22T08:00"), zone).kind)
+    }
+
+    @Test
+    fun `the day tells the movement and a workout close by comes first`() {
+        val facts = Facts(sleptMinutes = 400, steps = 2000, stepsNormal = steps, workoutAt = sec("2026-12-22T19:00"))
+        assertEquals(Kind.MOVED_LESS, TodayStory.now(facts, sec("2026-12-22T15:00"), zone).kind)
+        assertEquals(TodayStory.Headline(Kind.WORKOUT_NEXT, 90), TodayStory.now(facts, sec("2026-12-22T17:30"), zone))
+        assertEquals(Kind.MOVED_LESS, TodayStory.now(facts, sec("2026-12-22T19:30"), zone).kind)
+    }
+
+    @Test
+    fun `the night counts the sleep left until the alarm`() {
+        val facts = Facts(sleepNormal = sleep, alarmAt = sec("2026-12-23T05:24"), bedtimeMinute = 1400)
+        assertEquals(TodayStory.Headline(Kind.SLEEP_LEFT, 384, sleep), TodayStory.now(facts, sec("2026-12-22T23:00"), zone))
+        // Past midnight it is still the same night.
+        assertEquals(264, TodayStory.now(facts, sec("2026-12-23T01:00"), zone).value)
+        assertEquals(Kind.BEDTIME, TodayStory.now(facts.copy(alarmAt = sec("2026-12-24T05:24")), sec("2026-12-22T23:00"), zone).kind)
+    }
+
+    @Test
+    fun `the pace compares with the same time on other days`() {
+        val day = LocalDate.parse("2026-12-01")
+        val readings = (0L until 12).flatMap { d ->
+            listOf(9 to 1000, 15 to 1000 * (d.toInt() + 1)).map { (hour, count) ->
+                DayRibbon.Reading(day.plusDays(d).atTime(hour, 5).atZone(zone).toEpochSecond(), null, count, null)
+            }
+        }
+        val pace = DayPace.of(readings, zone)
+        assertEquals(0.0, pace.usual(9 * 60)?.typical)
+        assertEquals(1000.0, pace.usual(12 * 60)?.typical)
+        assertEquals(7500.0, pace.usual(1440)?.typical)
+        assertNull(DayPace.of(readings.take(10), zone).usual(1440))
+    }
+
+    @Test
+    fun `an alarm rings on its next day`() {
+        fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
+        val friday = at("2026-12-25T07:00")
+        assertEquals(sec("2026-12-26T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.ONCE), friday))
+        assertEquals(sec("2026-12-28T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.MON_TO_FRI), friday))
+        assertEquals(sec("2027-01-01T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.CUSTOM, 1 shl 4), friday))
+        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.CUSTOM), friday))
+        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.OTHER), friday))
+        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.DAILY, on = false), friday))
+        assertEquals(sec("2026-12-26T06:00"), DayAhead.next(listOf(alarm(AlarmRepeat.MON_TO_FRI), alarm(AlarmRepeat.DAILY)), friday)?.second)
+    }
+
+    @Test
+    fun `the ribbon reaches tomorrow only for the alarm that ends the night`() {
+        val now = at("2026-12-22T22:00")
+        val midnight = sec("2026-12-23T00:00")
+        assertEquals(midnight, DayAhead.end(now, null))
+        assertEquals(midnight, DayAhead.end(now, sec("2026-12-23T18:00")))
+        assertEquals(sec("2026-12-23T06:30"), DayAhead.end(now, sec("2026-12-23T06:00")))
+        assertEquals(sec("2026-12-23T21:00"), DayAhead.nextAt(21 * 60, now))
+    }
+
+    @Test
+    fun `the scale turns back into the same time on both sides of now`() {
+        val scale = RibbonScale(0, 36_000, 86_400, 20f, 8f)
+        assertEquals(200f, scale.nowAt)
+        assertEquals(312f, scale.length)
+        listOf(0L, 18_000L, 36_000L, 54_000L, 86_400L).forEach { assertEquals(it, scale.time(scale.at(it))) }
+    }
+
+    @Test
+    fun `a stretch still open waits for a sync`() {
+        val date = LocalDate.parse("2026-12-22")
+        val readings = (0 until 60).map { DayRibbon.Reading(date.atTime(8, 0).atZone(zone).toEpochSecond() + it * 60L, 60, 0, null) }
+        val day = DayRibbon.build(date, zone, readings, emptyList(), emptyList(), DayRibbon.normal(emptyList(), emptyList(), emptyList(), zone))
+        val now = day.until(sec("2026-12-22T12:00"))
+        assertEquals(sec("2026-12-22T09:00"), now.readUntil)
+        assertEquals(listOf(day.start), now.moments.map { it.start })
+        assertEquals(sec("2026-12-22T12:00"), now.end)
+    }
+
+    @Test
+    fun `labels never overlap and stay beside the ribbon`() {
+        assertEquals(listOf(10f, 30f, 80f), RibbonLabels.place(listOf(10f, 12f, 90f), 20f, 100f))
+        assertEquals(listOf(40f, 60f, 80f), RibbonLabels.place(listOf(95f, 96f, 97f), 20f, 100f))
+        // More than fit: they go on past the end rather than on top of each other.
+        assertEquals(listOf(0f, 20f, 40f), RibbonLabels.place(listOf(0f, 0f, 0f), 20f, 30f))
+        assertEquals(listOf(0, 2), RibbonLabels.keep(listOf(1, 3, 0), 2))
+    }
+}

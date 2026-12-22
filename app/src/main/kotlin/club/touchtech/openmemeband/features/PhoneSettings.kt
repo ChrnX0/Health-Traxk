@@ -33,6 +33,9 @@ object PhoneSettings {
     const val THEME = "phone_theme"
     const val CONTRAST = "phone_contrast"
     const val MOTION = "phone_motion"
+    const val TODAY_CLASSIC = "phone_today_classic"
+    const val TODAY_LIST = "phone_today_list"
+    const val TODAY_TONE = "phone_today_tone"
 
     val all: List<PhoneSetting> = listOf(
         switch(NOTIFICATIONS, { it.notificationsOn }) { s, on -> s.copy(notificationsOn = on) },
@@ -58,6 +61,9 @@ object PhoneSettings {
         PhoneSetting(THEME, { it.themeMode.name }) { s, text -> s.copy(themeMode = ThemeMode.entries.firstOrNull { it.name == text } ?: s.themeMode) },
         switch(CONTRAST, { it.highContrast }) { s, on -> s.copy(highContrast = on) },
         switch(MOTION, { it.reduceMotion }) { s, on -> s.copy(reduceMotion = on) },
+        switch(TODAY_CLASSIC, { it.todayClassic }) { s, on -> s.copy(todayClassic = on) },
+        switch(TODAY_LIST, { it.todayList }) { s, on -> s.copy(todayList = on) },
+        switch(TODAY_TONE, { it.todayTone }) { s, on -> s.copy(todayTone = on) },
     )
 
     val byKey: Map<String, PhoneSetting> = all.associateBy { it.key }
