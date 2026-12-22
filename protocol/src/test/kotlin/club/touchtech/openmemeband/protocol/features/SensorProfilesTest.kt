@@ -54,6 +54,14 @@ class SensorProfilesTest {
     }
 
     @Test
+    fun `saved values aren't put back until the band reports every one`() {
+        val before = SensorProfiles.snapshot(band)
+        assertEquals(before.keys, SensorProfiles.unread(before, emptyMap()))
+        assertEquals(setOf(SensorField.STRESS), SensorProfiles.unread(before, band - SettingKind.STRESS))
+        assertEquals(emptySet(), SensorProfiles.unread(before, band))
+    }
+
+    @Test
     fun `nothing read, nothing to write`() {
         assertTrue(SensorProfiles.changes(SensorProfile.ENDURANCE.targets, emptyMap()).isEmpty())
     }

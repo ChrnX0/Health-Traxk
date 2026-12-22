@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SyncBatteryPolicy
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -140,7 +141,7 @@ class ActivitySyncer(
         val address = connection.readyAddress ?: return false
         if (job?.isCompleted == false) return false
         val now = System.currentTimeMillis()
-        if (minGapMillis > 0 && now - maxOf(lastAuto, status.value.lastSyncMillis ?: 0L) < minGapMillis) return false
+        if (Elapsed.within(now, lastAuto, minGapMillis) || Elapsed.within(now, status.value.lastSyncMillis ?: 0L, minGapMillis)) return false
         lastAuto = now
         job = scope.launch(Dispatchers.IO) {
             recoverSavedFiles.join()

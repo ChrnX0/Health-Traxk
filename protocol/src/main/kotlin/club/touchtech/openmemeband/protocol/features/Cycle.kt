@@ -167,8 +167,8 @@ public sealed interface CycleMerge {
     /** The phone's history is as new as the band's or newer: send ours. */
     public data object SendPhone : CycleMerge
 
-    /** The band changed more recently: these periods replace the phone's from [since] on. */
-    public data class TakeBand(val since: LocalDate, val periods: List<Period>) : CycleMerge
+    /** The band changed more recently, at [modified]: these periods replace the phone's from [since] on. */
+    public data class TakeBand(val since: LocalDate, val periods: List<Period>, val modified: Long) : CycleMerge
 
     public companion object {
         /** How many recent days are compared. */
@@ -184,7 +184,7 @@ public sealed interface CycleMerge {
             val bandModified = recent.filter { it.updated <= nowSeconds }.maxOfOrNull { it.updated } ?: -1L
             if (bandModified <= phoneModified) return SendPhone
             val periods = recent.filter { !it.deleted }.sortedBy { it.start }.map { Period(it.start, it.end, it.updated) }
-            return TakeBand(since, periods)
+            return TakeBand(since, periods, bandModified)
         }
     }
 }

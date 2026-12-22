@@ -10,6 +10,8 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Weather
 import club.touchtech.openmemeband.protocol.features.WeatherLocation
 import club.touchtech.openmemeband.protocol.features.WeatherMeta
+import club.touchtech.openmemeband.protocol.features.clip
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -63,7 +65,7 @@ class WeatherFeed(
     private var moves = 0
 
     private val location: WeatherLocation?
-        get() = settings().weatherPlace?.let { WeatherLocation(codeFor(it), it.name.take(40)) }
+        get() = settings().weatherPlace?.let { WeatherLocation(codeFor(it), it.name.clip(40)) }
 
     /** Last time a band request made us push, per code; a safety net against request/push loops. */
     private val lastAnswered = HashMap<String, Long>()
@@ -83,7 +85,7 @@ class WeatherFeed(
                 val code = event.location.code
                 if (code != location?.code) return LogBook.i("Band asked weather for a location that isn't ours")
                 val now = System.currentTimeMillis()
-                if (now - (lastAnswered[code] ?: 0L) < MIN_ANSWER_GAP_MS) return
+                if (Elapsed.within(now, lastAnswered[code] ?: 0L, MIN_ANSWER_GAP_MS)) return
                 lastAnswered[code] = now
                 scope.launch { pushFresh() }
             }
@@ -155,7 +157,7 @@ class WeatherFeed(
         // The band's own request and our location setup both land right after login; send once.
         val now = System.currentTimeMillis()
         val last = lastPushed
-        if (!force && last != null && last.first === snap && now - last.second < REPEAT_GAP_MS) return
+        if (!force && last != null && last.first === snap && Elapsed.within(now, last.second, REPEAT_GAP_MS)) return
         lastPushed = snap to now
         val meta = WeatherMeta(OffsetDateTime.ofInstant(snap.fetchedAt, snap.offset), ours, isCurrentLocation = settings().weatherFollow)
         val ok = connection.send(Weather.current(meta, snap.current), "weather now") &&

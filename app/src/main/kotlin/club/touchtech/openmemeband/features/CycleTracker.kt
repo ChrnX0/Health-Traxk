@@ -177,8 +177,7 @@ class CycleTracker(
                 imports++
                 val kept = d.periods.filter { it.start.isBefore(decision.since) }
                 val merged = (kept + decision.periods).distinctBy { it.start }.sortedBy { it.start }
-                val bandModified = band.maxOf { it.updated }
-                val next = d.copy(periods = merged, modified = maxOf(d.modified, bandModified))
+                val next = d.copy(periods = merged, modified = maxOf(d.modified, decision.modified))
                 _data.value = next
                 save(next)
                 _status.value = CycleBandStatus.TOOK_BAND
