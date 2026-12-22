@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -293,17 +296,21 @@ private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean,
 @Composable
 private fun BandPreview() {
     val c = Omb.colors
-    Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).padding(8.dp)) {
-        Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(c.inverseSurface).padding(horizontal = 10.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_turn_left), null, Modifier.size(40.dp), tint = c.mintContainer)
-            Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM.copy(fontSize = 24.sp, lineHeight = 26.sp), color = c.inverseOnSurface)
-            Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta.copy(lineHeight = 15.sp), color = c.inverseOnSurface, textAlign = TextAlign.Center)
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.bandsettings_nav_preview_eta), style = Omb.text.meta, color = c.mintContainer)
+    val density = LocalDensity.current
+    // A picture of a small screen: its text keeps the size of the drawing instead of following the phone's font.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+        Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).padding(8.dp)) {
+            Column(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(c.inverseSurface).padding(horizontal = 10.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_turn_left), null, Modifier.size(40.dp), tint = c.mintContainer)
+                Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM.copy(fontSize = 24.sp, lineHeight = 26.sp), color = c.inverseOnSurface)
+                Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta.copy(lineHeight = 15.sp), color = c.inverseOnSurface, textAlign = TextAlign.Center)
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.bandsettings_nav_preview_eta), style = Omb.text.meta, color = c.mintContainer)
+            }
         }
     }
 }

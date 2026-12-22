@@ -69,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.PlaceSearch
 import club.touchtech.openmemeband.ui.nav.nav
@@ -193,8 +194,8 @@ fun WeatherMusicScreen() {
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val privacy: @Composable (Modifier) -> Unit = { m ->
+                Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(painterResource(R.drawable.ic_shield), null, Modifier.padding(top = 1.dp).size(16.dp), tint = Omb.colors.textSecondary)
                     Text(
                         stringResource(R.string.bandsettings_weather_privacy_short),
@@ -202,15 +203,29 @@ fun WeatherMusicScreen() {
                         color = Omb.colors.textSecondary,
                     )
                 }
+            }
+            val send: @Composable () -> Unit = {
                 PillButton(
                     stringResource(R.string.bandsettings_weather_send),
                     onClick = viewModel::sendWeatherNow,
                     modifier = Modifier.heightIn(min = 40.dp),
-                    style = PillStyle.OUTLINED,
+                    style = PillStyle.OUT17.spD,
                     enabled = s.weatherPlace != null,
                     icon = R.drawable.ic_send,
                     content = Omb.colors.primary,
                 )
+            }
+            // Beside the button, large text would leave the note one word wide.
+            if (largeText) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    privacy(Modifier)
+                    send()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    privacy(Modifier.weight(1f))
+                    send()
+                }
             }
         }
         item {
