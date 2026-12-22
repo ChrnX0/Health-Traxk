@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -229,7 +231,7 @@ fun MetricDetailScreen(
                             Metric.ENERGY -> d.energyReadings
                             Metric.STEPS, Metric.CALORIES -> emptyList()
                         }
-                        if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(d, readings) }
+                        if (readings.isNotEmpty()) item(key = "reading-coverage") { ReadingCoverageCard(metric, d, readings, isToday) }
                         val counters = metric == Metric.STEPS || metric == Metric.CALORIES
                         if (counters && d.hourlySteps.any { it != null }) item(key = "hour-coverage") { HourCoverageCard(d, isToday) }
                         if (readings.isNotEmpty() || (metric == Metric.STEPS && d.hourlySteps.any { it != null })) item(key = "table") {
@@ -340,7 +342,7 @@ private fun dayRows(metric: Metric, p: PeriodData): List<TableRow> = p.past.map 
 }
 
 @Composable
-private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
+private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<VitalReading>, isToday: Boolean) {
     val c = Omb.colors
     val clock = rememberClock()
     val hours = (day.daySeconds + 3599) / 3600
@@ -351,8 +353,18 @@ private fun ReadingCoverageCard(day: DayData, readings: List<VitalReading>) {
     }
     val latest = readings.last()
     var more by rememberSaveable { mutableStateOf(false) }
+    // The band measures oxygen and stress far less often than the pulse, so each hour counts once for them.
+    val stretch = if (metric == Metric.HEART_RATE) 600 else 3600
+    val mark = remember(readings, day.daySeconds, isToday) {
+        // The hours of today still to come are not missing readings.
+        val until = if (isToday) LocalTime.now().toSecondOfDay().toLong().coerceIn(1, day.daySeconds.toLong()) else day.daySeconds.toLong()
+        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch)
+    }
     DetailCard {
-        Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.traxk_readings_coverage), Modifier.weight(1f), style = Omb.text.cardTitle, color = c.text)
+            QualityMark(mark)
+        }
         Text(
             stringResource(R.string.traxk_readings_summary, formatInt(readings.size), counts.size, hours),
             style = Omb.text.rowSub,

@@ -2,10 +2,14 @@ package club.touchtech.openmemeband.ui.trends
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import club.touchtech.openmemeband.health.NightLow
+import club.touchtech.openmemeband.health.nightLow
+import club.touchtech.openmemeband.health.nightQuality
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
@@ -28,6 +32,8 @@ internal data class NightStory(
     /** The diary factor the most similar nights share more than chance explains, with how many of them have it. */
     val resembles: Resemblance?,
     val ribbon: DayRibbon.Day,
+    /** Null when the all-day readings hold too little of the night. */
+    val low: NightLow? = null,
 ) {
     data class Resemblance(val factor: SleepDiaryStore.Factor, val hits: Int, val nights: Int)
 
@@ -54,7 +60,7 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         val day = date.toEpochDay()
         val history = DiscoveryHistory.read(getApplication(), store, date.minusDays(HISTORY_DAYS), date, zone)
         val tonight = NightMetric.entries.mapNotNull { metric -> history.readings[metric]?.lastOrNull { it.day == day }?.let { metric to it } }.toMap()
-        val vitals = tonight.map { (metric, r) -> Vital(metric, r.value, PersonalRange.before(metric, history.readings.getValue(metric), day, r.source)) }
+        val vitals = tonight.map { (metric, r) -> Vital(metric, r.value, PersonalRange.before(metric, history.readings.getValue(metric), day, r.source), store.nightQuality(metric, date, zone)) }
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
         val length = TodayStory.past(
             TodayStory.Facts(
@@ -63,7 +69,9 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
             ),
         )
         val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
-        return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start - EDGE_S, sleep.end + EDGE_S))
+        val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start)
+        val low = store.nightLow(date, sleep, SleepViewModel.groupSleeps(earlier, zone).map { it.date to it.main })
+        return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start - EDGE_S, sleep.end + EDGE_S), low)
     }
 
     /** Late workouts are recorded, so they count even on nights without a diary; the other factors need one. */

@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -58,10 +59,10 @@ class PhoneGpsTest {
         store.close()
     }
 
-    private fun TestScope.gps(): PhoneGps {
+    private fun TestScope.gps(zones: (Int) -> List<Int>? = { null }): PhoneGps {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
-        return PhoneGps(context, link, backgroundScope, store, dispatcher) { finished++ }
+        return PhoneGps(context, link, backgroundScope, store, dispatcher, zones) { finished++ }
     }
 
     private fun open(sport: Int = OUTDOOR_RUN) = Incoming.Workout(WorkoutMessage.Open(sport, listOf(1, 2), null))
@@ -242,7 +243,61 @@ class PhoneGpsTest {
         assertEquals("when it went on wasn't heard", null, gps.state.value.startedAt)
     }
 
+    private fun beat(hr: Int) = Incoming.Workout(WorkoutMessage.Stats(heartRate = hr, calories = null, steps = null, distanceM = null))
+
+    /** One reading a second. */
+    private fun TestScope.beats(seconds: Int, gps: PhoneGps, hr: Int) = repeat(seconds) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        gps.onBand(beat(hr))
+    }
+
+    @Test
+    fun `a running workout counts its zones, average and highest`() = runTest {
+        val gps = gps(zones = { sport -> ZONES.takeIf { sport == INDOOR } })
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        assertEquals("nothing before the band's first numbers", null, gps.state.value.session)
+        beats(60, gps, 125)
+        beats(60, gps, 145)
+        with(gps.state.value.session!!) {
+            assertEquals(3, zone)
+            assertEquals(145, maxHeartRate)
+            assertTrue("$averageHeartRate", averageHeartRate!! in 134..136)
+            assertEquals(119, zoneSeconds.sum())
+        }
+        gps.onBand(open(sport = INDOOR))
+        assertEquals("the band repeating itself keeps the count", 145, gps.state.value.session?.maxHeartRate)
+        gps.onBand(status(3))
+        gps.onBand(open(sport = INDOOR))
+        assertEquals("another workout starts clean", null, gps.state.value.session)
+    }
+
+    @Test
+    fun `a pause adds no zone time`() = runTest {
+        val gps = gps(zones = { ZONES })
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        beats(30, gps, 125)
+        val before = gps.state.value.session!!.zoneSeconds.sum()
+        gps.onBand(status(1))
+        beats(5, gps, 125)
+        gps.onBand(status(2))
+        beats(1, gps, 125)
+        assertEquals(before, gps.state.value.session!!.zoneSeconds.sum())
+    }
+
+    @Test
+    fun `the report names unconfirmed fields and never their values`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(Incoming.Workout(WorkoutMessage.Stats(120, 10, 100, 80, LiveRaw(impact = 98_765, fields = setOf(9)))))
+        val text = gps.report().joinToString()
+        assertTrue(text, "beyond 1-4: [9]" in text)
+        assertFalse(text, "98765" in text)
+    }
+
     private companion object {
+        val ZONES = listOf(100, 120, 140, 160, 180)
         const val OUTDOOR_RUN = 1
         const val INDOOR = 3
     }

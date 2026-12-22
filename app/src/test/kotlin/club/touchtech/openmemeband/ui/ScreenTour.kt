@@ -17,6 +17,9 @@ import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -33,8 +36,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
+import java.time.LocalDate
 
 /**
  * Walks the real app, with a database made by tools/tour/seed.py, and keeps a picture of every stop. It only runs
@@ -69,6 +74,8 @@ class ScreenTour {
         println("TOUR seeded $dbFile ${tables.size} tables")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
+        // A birthday, which the heart-rate zones are worked out from.
+        app.features.update { it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400)) }
         script!!.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
             val (name, qualifiers, steps) = (line.split("|") + listOf("", "")).take(3)
             runCatching { visit(app, name, qualifiers, steps.split(">").map(String::trim).filter(String::isNotEmpty)) }
@@ -91,6 +98,7 @@ class ScreenTour {
                 step.startsWith("route:") -> navigator().push(route(step.drop(6)))
                 step.startsWith("scroll:") -> scroll(step.drop(7).toFloat())
                 step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
+                step == "live" -> run(app)
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
                 else -> tap(step)
@@ -100,6 +108,18 @@ class ScreenTour {
         shot(name)
         println("TOUR OK $name")
         controller.pause().stop().destroy()
+    }
+
+    /** Plays 26 minutes of an outdoor run as the band would send it, so the live card has something to show. */
+    private fun run(app: OpenMemeBandApp) {
+        val gps = app.features.health.gps
+        gps.onBand(Incoming.Workout(WorkoutMessage.Open(1, listOf(1, 2), null)))
+        gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, 1, 0, emptyList())))
+        for (second in 1..1560) {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            val bpm = (118 + second / 40 + 6 * kotlin.math.sin(second / 90.0)).toInt()
+            gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = bpm, calories = second / 6, steps = second * 27 / 10, distanceM = second * 28 / 10)))
+        }
     }
 
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]

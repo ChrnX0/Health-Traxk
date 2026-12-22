@@ -629,4 +629,17 @@ class HealthStoreQueriesTest {
         assertTrue("the ends are open", store.recordedSpans(day + 1_800, day + 40_000).isEmpty())
         assertTrue(store.workoutSpans(day, day + 90_000).isEmpty())
     }
+
+    @Test
+    fun `heart rates alone skip minutes without one, and a workout's come only from its own`() {
+        store.putMinutes(0, listOf(MinuteSample(day, heartRate = 60), MinuteSample(day + 60, steps = 5), MinuteSample(day + 120, heartRate = 0), MinuteSample(day + 180, heartRate = 61)))
+        assertEquals(listOf(day to 60, day + 180 to 61), store.minuteHeartRates(day, day + 181))
+        assertEquals("the end is open", listOf(day to 60), store.minuteHeartRates(day, day + 180))
+
+        store.putWorkout(workout(day + 1_000), "band")
+        store.putSamples(day + 1_000, listOf(HealthStore.Sample(day + 1_000, 120, null, null), HealthStore.Sample(day + 1_001, null, null, null), HealthStore.Sample(day + 1_002, 122, null, null)))
+        store.putSamples(day + 9_000, listOf(HealthStore.Sample(day + 1_003, 99, null, null)))
+        assertEquals("samples without their workout are left out", listOf(day + 1_000 to 120, day + 1_002 to 122), store.workoutHeartRates(day, day + 2_000))
+        assertEquals("a workout begun before still counts", listOf(day + 1_002 to 122), store.workoutHeartRates(day + 1_002, day + 2_000))
+    }
 }

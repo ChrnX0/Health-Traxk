@@ -34,6 +34,7 @@ internal object PreferencesTransfer {
         "files/guidance.json",
         "files/readiness_feedback.json",
         "files/sport_zones.json",
+        "files/work_week.json",
         "shared_prefs/band_sync_plan.xml",
         "shared_prefs/phone_gps.xml",
         "shared_prefs/sleep_briefing.xml",
