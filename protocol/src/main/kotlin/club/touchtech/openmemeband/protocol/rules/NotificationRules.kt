@@ -106,7 +106,7 @@ public object NotificationRules {
         }.toMap()
     }
 
-    private fun quote(s: String): String = buildString {
+    internal fun quote(s: String): String = buildString {
         append('"')
         s.forEach { c ->
             when {

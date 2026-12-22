@@ -131,7 +131,7 @@ class BandListsTest {
     @Test
     fun `a dropped link makes worn unknown, once`() = runTest {
         val worn = mutableListOf<Boolean?>()
-        val feed = BandStateFeed(link, backgroundScope) { worn += it }
+        val feed = BandStateFeed(link, backgroundScope, onWorn = { worn += it })
         feed.onDisconnected()
         assertEquals(emptyList<Boolean?>(), worn)
         feed.onBand(Incoming.BandState(DeviceState(charging = null, worn = true, asleep = null)))
@@ -139,5 +139,16 @@ class BandListsTest {
         feed.onDisconnected()
         assertEquals(listOf(true, null), worn)
         assertNull(feed.state.value)
+    }
+
+    @Test
+    fun `asleep is passed on only once the band has said it`() = runTest {
+        val asleep = mutableListOf<Boolean?>()
+        val feed = BandStateFeed(link, backgroundScope, onAsleep = { asleep += it })
+        feed.onBand(Incoming.BandState(DeviceState(charging = false, worn = true, asleep = null)))
+        assertEquals(emptyList<Boolean?>(), asleep)
+        feed.onBand(Incoming.BandState(DeviceState(charging = null, worn = null, asleep = true)))
+        feed.onDisconnected()
+        assertEquals(listOf(true, null), asleep)
     }
 }
