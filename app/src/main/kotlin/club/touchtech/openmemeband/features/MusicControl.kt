@@ -12,6 +12,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -149,7 +150,7 @@ class MusicControl(
             volumePercent = volume,
             title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
             artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty(),
-            positionSeconds = ((c.playbackState?.position ?: 0L) / 1000).toInt(),
+            positionSeconds = (c.playbackState?.let { positionAt(it, SystemClock.elapsedRealtime()) } ?: 0L).div(1000).toInt(),
             durationSeconds = ((meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) / 1000).toInt(),
         )
     }
@@ -160,7 +161,18 @@ class MusicControl(
         "Music on: ${settings().musicOn}; session: ${controller?.packageName ?: "none"}; buttons from band: $buttons; last state sent: ${lastSent?.state}",
     )
 
-    private companion object {
-        const val DEBOUNCE_MS = 300L
+    internal companion object {
+        private const val DEBOUNCE_MS = 300L
+
+        /**
+         * Where the track is at [now] (elapsed realtime), in ms. Players say the position only when something
+         * changes (play, pause, seek), so while playing the time since then has to be added.
+         */
+        fun positionAt(state: PlaybackState, now: Long): Long {
+            val said = state.position.coerceAtLeast(0L)
+            if (state.state != PlaybackState.STATE_PLAYING || state.lastPositionUpdateTime <= 0L) return said
+            val since = (now - state.lastPositionUpdateTime).coerceAtLeast(0L)
+            return (said + (since * state.playbackSpeed).toLong()).coerceAtLeast(0L)
+        }
     }
 }

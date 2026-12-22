@@ -226,4 +226,16 @@ class UserFilesTest {
         assertEquals(1, DiscoveryStore.deleteReasons(context, 101, 200))
         assertEquals(listOf(other), DiscoveryStore.read(context).trials)
     }
+
+    @Test
+    fun `two days of a trial marked in a row are both kept`() {
+        val trial = DiscoveryStore.Trial("t", "caffeine", SelfTrial.plan(NightMetric.HRV, 20_000, 6, 2, 7))
+        DiscoveryStore.save(context, trial)
+        DiscoveryStore.setFollowed(context, "t", 20_001, followed = false)
+        DiscoveryStore.setFollowed(context, "t", 20_003, followed = false)
+        DiscoveryStore.setFollowed(context, "gone", 20_004, followed = false)
+        assertEquals(setOf(20_001L, 20_003L), DiscoveryStore.read(context).trials.single().notFollowed)
+        DiscoveryStore.setFollowed(context, "t", 20_001, followed = true)
+        assertEquals(setOf(20_003L), DiscoveryStore.read(context).trials.single().notFollowed)
+    }
 }

@@ -10,6 +10,9 @@ import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
+import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.health.DailyWork
+import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -167,6 +170,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         override fun onReceive(context: Context, intent: Intent) {
             if (connection.isReady) syncLanguage()
         }
+    }
+
+    /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
+    fun onClockChanged() {
+        runCatching {
+            WristClock.schedule(context)
+            SleepBriefing.schedule(context, DailyWork.Change.MOVE)
+            BandSyncPlan.schedule(context, DailyWork.Change.MOVE)
+        }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
     }
 
     /** Sends the phone's language if it differs from what we last sent. */

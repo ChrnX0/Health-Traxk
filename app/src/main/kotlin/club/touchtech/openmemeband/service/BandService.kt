@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -92,14 +93,14 @@ class BandService : Service() {
             }
         }
         scope.launch {
-            manager.runUntilStopped()
+            runUntilNoStartIsWaiting({ manager.runUntilStopped() }, { stopSelfResult(lastStartId) })
             notifier.cancel()
             leaveForeground()
-            stopSelf()
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         if (intent?.action == ACTION_STOP) manager.setKeepConnected(false)
         return START_STICKY
     }
@@ -120,6 +121,7 @@ class BandService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private var locationMode = false
+    private var lastStartId = 0
 
     private fun enterForeground(notification: Notification): Boolean = try {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
@@ -243,5 +245,18 @@ class BandService : Service() {
                 Log.w(TAG, "Couldn't start the connection service", e)
             }
         }
+    }
+}
+
+/**
+ * Runs [run] until [stop] is accepted. Turning the connection off and right back on sends a new start while the old run
+ * is ending; the system then refuses to stop ([stop] is false) and the connection has to run again, not be left off.
+ */
+internal suspend fun runUntilNoStartIsWaiting(run: suspend () -> Unit, stop: () -> Boolean) {
+    while (true) {
+        run()
+        if (stop()) return
+        // Lets the start that is on its way arrive.
+        delay(100)
     }
 }

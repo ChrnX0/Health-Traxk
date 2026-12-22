@@ -57,6 +57,14 @@ internal object DiscoveryStore {
         root.put(TRIALS, JSONArray(all))
     }
 
+    /** Marks one day of a trial, from what is saved now: two quick taps can't undo each other. */
+    fun setFollowed(context: Context, id: String, day: Long, followed: Boolean) = file.edit(context) { root ->
+        val saved = root.optJSONArray(TRIALS)?.let { all -> (0 until all.length()).mapNotNull(all::optJSONObject).firstOrNull { it.optString("id") == id } } ?: return@edit
+        val skipped = saved.optJSONArray("notFollowed") ?: JSONArray()
+        val days = (0 until skipped.length()).map { skipped.getLong(it) }.toSet()
+        saved.put("notFollowed", JSONArray((if (followed) days - day else days + day).sorted()))
+    }
+
     fun deleteTrial(context: Context, id: String) = file.edit(context) { root ->
         root.put(TRIALS, JSONArray(root.objects(TRIALS) { it }.filter { it.optString("id") != id }))
     }

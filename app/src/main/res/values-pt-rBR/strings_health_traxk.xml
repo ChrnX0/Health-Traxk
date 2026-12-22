@@ -308,4 +308,5 @@
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
     <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
     <string name="traxk_external_weight">Peso de %1$.1f kg em %2$s · %3$s</string>
+    <string name="calendar_no_title">(sem título)</string>
 </resources>

@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
 import java.util.zip.CRC32
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -177,5 +178,48 @@ class ActivitySyncerTest {
         runCurrent()
         assertFalse("too soon", syncer.sync(background = true, minGapMillis = 60_000))
         assertTrue(syncer.sync(background = false))
+    }
+
+    private fun TestScope.announcements(): List<Long> {
+        val said = mutableListOf<Long>()
+        backgroundScope.launch { syncer.completedWithData.collect { said += it } }
+        runCurrent()
+        return said
+    }
+
+    @Test
+    fun `one file that never comes doesn't keep the rest from being used`() = runTest {
+        earlier = listOf(file(1_000), file(2_000))
+        mute += earlier[0].id
+        start()
+        val said = announcements()
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertEquals(1, said.size)
+        // The same file missing again brings nothing new.
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertEquals(1, said.size)
+    }
+
+    @Test
+    fun `what a cut sync stored is announced by the next one`() = runTest {
+        earlier = listOf(file(1_000), file(2_000))
+        mute += earlier[1].id
+        start()
+        val said = announcements()
+        syncer.sync(background = false)
+        runCurrent()
+        link.isReady = false
+        syncer.onDisconnected()
+        runCurrent()
+        assertEquals("half a night is not announced", 0, said.size)
+
+        // The band gave up on the second file: the next sync stores nothing itself.
+        earlier = listOf(earlier[0])
+        link.isReady = true
+        syncer.sync(background = false)
+        runCurrent()
+        assertEquals(1, said.size)
     }
 }

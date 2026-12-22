@@ -31,8 +31,10 @@ import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -88,27 +90,38 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
         sendAndConfirm(watch, BandMessage(ok), failed, send)
 
     /** As above, reporting [ok] (which may carry an Undo) once the band has taken the change. */
-    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) {
-        val before = watch.value
+    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) =
+        sendAndConfirm(watch, watch.value, ok, failed, send)
+
+    private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) {
         viewModelScope.launch {
-            val changed = async(start = CoroutineStart.UNDISPATCHED) {
-                withTimeoutOrNull(CONFIRM_MS) { watch.first { it != null && it != before } }
-            }
-            if (!send()) {
-                changed.cancel()
-                say(R.string.band_not_connected)
-                return@launch
-            }
-            if (changed.await() != null) {
-                say(ok)
-            } else {
-                say(BandMessage(failed, action = R.string.band_retry) { sendAndConfirm(watch, ok, failed, send) })
+            when (sendUntilChanged(watch, before, CONFIRM_MS, send)) {
+                Sent.CHANGED -> say(ok)
+                Sent.OFFLINE -> say(R.string.band_not_connected)
+                Sent.NO_ANSWER -> say(BandMessage(failed, action = R.string.band_retry) { sendAndConfirm(watch, before, ok, failed, send) })
             }
         }
     }
 
     protected companion object {
         const val CONFIRM_MS = 8_000L
+    }
+}
+
+internal enum class Sent { CHANGED, OFFLINE, NO_ANSWER }
+
+/**
+ * Sends a change and waits for [watch] to differ from [before]. On a retry the answer to the first try may have come late:
+ * then the change is there already, and sending it again would make a second alarm or task.
+ */
+internal suspend fun <T : Any> sendUntilChanged(watch: StateFlow<T?>, before: T?, timeoutMs: Long, send: () -> Boolean): Sent = coroutineScope {
+    if (watch.value.let { it != null && it != before }) return@coroutineScope Sent.CHANGED
+    val changed = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(timeoutMs) { watch.first { it != null && it != before } } }
+    if (!send()) {
+        changed.cancel()
+        Sent.OFFLINE
+    } else {
+        if (changed.await() != null) Sent.CHANGED else Sent.NO_ANSWER
     }
 }
 
@@ -177,11 +190,14 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     fun eraseAndUnpair() {
         if (!hub.bandSettings.eraseAndUnpair()) return say(R.string.band_not_connected)
         viewModelScope.launch {
-            // Give the command time to leave the phone before the link goes down.
-            delay(ERASE_SETTLE_MS)
-            manager.setKeepConnected(false)
-            manager.settings.clearAuthKey()
-            LogBook.i("Erase and unpair sent; background connection off, key cleared")
+            // Leaving the screen must not stop this halfway: the band is being erased and its key is dead.
+            withContext(NonCancellable) {
+                // Give the command time to leave the phone before the link goes down.
+                delay(ERASE_SETTLE_MS)
+                manager.setKeepConnected(false)
+                manager.settings.clearAuthKey()
+                LogBook.i("Erase and unpair sent; background connection off, key cleared")
+            }
             say(BandMessage(R.string.band_erase_done, long = true))
         }
     }
