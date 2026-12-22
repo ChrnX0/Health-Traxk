@@ -153,6 +153,11 @@ fun SettingsScreen(
             row {
                 SettingsSwitchRow(stringResource(R.string.traxk_motion), stringResource(R.string.traxk_motion_sub), s.reduceMotion) { on -> features.update { it.copy(reduceMotion = on) } }
             }
+            row {
+                SettingsNavRow(stringResource(R.string.ribbon_title), stringResource(R.string.ribbon_row_sub), icon = R.drawable.ic_visibility) {
+                    navigator.push(Route.SettingsSub(SettingsPage.RIBBON_TEST))
+                }
+            }
             if (updater.enabled) {
                 row {
                     val state by updater.state.collectAsStateWithLifecycle()

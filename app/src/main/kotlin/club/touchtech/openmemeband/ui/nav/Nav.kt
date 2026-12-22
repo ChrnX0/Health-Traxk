@@ -43,6 +43,7 @@ enum class SettingsPage {
     COMPARE_SOURCES,
     MOVE_PHONE,
     SHARED_ACCESS,
+    RIBBON_TEST,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

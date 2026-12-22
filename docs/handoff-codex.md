@@ -100,6 +100,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 
 - Os APKs publicados recebem um `versionCode` crescente do workflow e mostram o commit curto no nome da versão. Para validar a instalação, confira a versão nas informações do app no Android e compare com a release.
 - Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
+- Fazer o **Teste da fita** (Configurações, seção do app): 14 dias reais, fita contra lista. O resultado decide a tela inicial; depois dele, a tela do teste (`ui/ribbon`, `RibbonTrial`, `strings_ribbon.xml`) sai do app. `DayRibbon` fica se a fita ganhar.
 - Validar com a **Xiaomi Smart Band 10** real:
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
