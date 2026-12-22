@@ -919,7 +919,7 @@
     <string name="traxk_share_out_of_scope">Refused: not included in the key</string>
     <string name="traxk_share_steps">Steps</string>
     <string name="traxk_share_hr">Heart rate</string>
-    <string name="traxk_share_sleep">Sleep</string>
+    <string name="traxk_share_scope_sleep">Sleep</string>
     <string name="traxk_share_workouts">Workouts</string>
     <string name="traxk_share_note">For the other app: address content://%1$s/steps, with the key as the only selection argument. Optional from and to in Unix seconds. Routes, notes and cycle data are never shared.</string>
     <string name="traxk_share_detail">Can read: %1$s. Data since %2$s. Good until %3$s.</string>

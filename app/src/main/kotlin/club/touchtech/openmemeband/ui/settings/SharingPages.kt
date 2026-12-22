@@ -347,7 +347,7 @@ private fun scopeNames(scopes: Set<AccessGrant.Scope>): String = scopes.map { st
 private fun scopeName(scope: AccessGrant.Scope): Int = when (scope) {
     AccessGrant.Scope.STEPS -> R.string.traxk_share_steps
     AccessGrant.Scope.HEART_RATE -> R.string.traxk_share_hr
-    AccessGrant.Scope.SLEEP -> R.string.traxk_share_sleep
+    AccessGrant.Scope.SLEEP -> R.string.traxk_share_scope_sleep
     AccessGrant.Scope.WORKOUTS -> R.string.traxk_share_workouts
 }
 

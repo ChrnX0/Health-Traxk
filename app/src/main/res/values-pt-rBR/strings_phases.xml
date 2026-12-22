@@ -921,7 +921,7 @@
     <string name="traxk_share_out_of_scope">Recusada: fora do que a chave permite</string>
     <string name="traxk_share_steps">Passos</string>
     <string name="traxk_share_hr">Frequência cardíaca</string>
-    <string name="traxk_share_sleep">Sono</string>
+    <string name="traxk_share_scope_sleep">Sono</string>
     <string name="traxk_share_workouts">Treinos</string>
     <string name="traxk_share_note">Para o outro app: endereço content://%1$s/steps, com a chave como único argumento de seleção. from e to são opcionais, em segundos Unix. Rotas, anotações e dados do ciclo nunca são compartilhados.</string>
     <string name="traxk_share_detail">Pode ler: %1$s. Dados desde %2$s. Vale até %3$s.</string>
