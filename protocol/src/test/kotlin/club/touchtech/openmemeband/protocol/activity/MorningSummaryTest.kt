@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.protocol.activity
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class MorningSummaryTest {
     @Test
@@ -22,10 +21,13 @@ class MorningSummaryTest {
         assertEquals(3, observations.size)
         assertEquals(MorningSummary.Kind.SLEEP_SHORT, observations[0].kind)
         assertEquals(60, observations[0].primaryMinutes)
-        assertTrue(observations[0].evidence.contains("median=450m"))
+        assertEquals(390, observations[0].measuredMinutes)
+        assertEquals(450, observations[0].referenceMinutes)
         assertEquals(MorningSummary.Kind.BEDTIME_LATE, observations[1].kind)
         assertEquals(60, observations[1].primaryMinutes)
+        assertEquals(0, observations[1].measuredMinutes)
         assertEquals(MorningSummary.Kind.COVERAGE_GOOD, observations[2].kind)
+        assertEquals(confidence.missingMinutes, observations[2].missingMinutes)
     }
 
     @Test

@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
@@ -1055,13 +1058,18 @@ private fun ScoreCookie(score: NightScore) {
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / 200f, size.height / 200f, pivot = Offset.Zero) { drawPath(path, c.primary) }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${score.value}", style = Omb.text.figureL.copy(fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.sp), color = c.onPrimary)
-            Text(
-                stringResource(R.string.sleep_score),
-                style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold),
-                color = c.onPrimary,
-            )
+        // The cookie has a fixed size, so its text can only grow a little with the font size.
+        val density = LocalDensity.current
+        val capped = Density(density.density, minOf(density.fontScale, 1.15f))
+        CompositionLocalProvider(LocalDensity provides capped) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${score.value}", style = Omb.text.figureL.copy(fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.sp), color = c.onPrimary)
+                Text(
+                    stringResource(R.string.sleep_score),
+                    style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold),
+                    color = c.onPrimary,
+                )
+            }
         }
     }
 }

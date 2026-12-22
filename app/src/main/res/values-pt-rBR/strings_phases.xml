@@ -27,7 +27,7 @@
     <string name="traxk_sleep_conf_medium">Cobertura parcial · %1$d%% da noite com estágios</string>
     <string name="traxk_sleep_conf_low">Baixa cobertura · %1$d%% da noite com estágios</string>
     <string name="traxk_sleep_conf_none">Sem linha do tempo de estágios nesta noite.</string>
-    <string name="traxk_sleep_conf_gaps">%1$d lacuna(s) · %2$d min sem estágios</string>
+    <string name="traxk_sleep_conf_gaps">Lacunas: %1$d · %2$d min sem estágios</string>
     <string name="traxk_sleep_conf_vitals">Amostras noturnas: %1$d FC · %2$d SpO₂</string>
     <string name="traxk_sleep_conf_origin_note">Os estágios são estimados pela Band e ficam separados das suas anotações e ajustes manuais.</string>
 
@@ -76,6 +76,9 @@
 
     <string name="traxk_morning_title">Resumo matinal</string>
     <string name="traxk_morning_evidence">Ver evidências</string>
+    <string name="traxk_morning_evidence_sleep">Dormindo %1$s · mediana %2$s · noites comparadas: %3$d</string>
+    <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s · horário habitual %2$s · noites comparadas: %3$d</string>
+    <string name="traxk_morning_evidence_coverage">Noite com estágios: %1$d%% · sem estágios: %2$d min</string>
     <string name="traxk_morning_hide_evidence">Ocultar evidências</string>
     <string name="traxk_morning_local_note">Gerado localmente sem chave de API a partir das suas leituras sincronizadas.</string>
     <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana recente (%2$s).</string>
@@ -85,8 +88,8 @@
     <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
     <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário habitual.</string>
     <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário habitual.</string>
-    <string name="traxk_morning_coverage_good">A linha do tempo tem %1$d%% de cobertura com %2$d lacuna(s).</string>
-    <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite (%2$d lacuna(s)).</string>
+    <string name="traxk_morning_coverage_good">A linha do tempo cobre %1$d%% da noite. Lacunas: %2$d.</string>
+    <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite. Lacunas: %2$d.</string>
     <string name="traxk_morning_rest_high">A FC em repouso (%1$d bpm) está acima da sua média recente (%2$d bpm).</string>
     <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa habitual (%2$d–%3$d ms).</string>
 
@@ -159,7 +162,7 @@
     <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
     <string name="traxk_sync_queue_title">Fila de sincronização</string>
     <string name="traxk_sync_queue_band">Downloads da Band: %1$s</string>
-    <string name="traxk_sync_queue_band_idle">Parada · %1$d pendente(s) de leitura</string>
+    <string name="traxk_sync_queue_band_idle">Parada · arquivos por ler: %1$d</string>
     <string name="traxk_sync_queue_local">Arquivos locais salvos: %1$d</string>
     <string name="traxk_sync_queue_hc">Lotes pendentes p/ Conexão Saúde: %1$d</string>
 
@@ -167,6 +170,7 @@
     <string name="traxk_diag_connected">Conectada e pronta para sincronizar.</string>
     <string name="traxk_diag_connecting">Abrindo conexão Bluetooth com a pulseira…</string>
     <string name="traxk_diag_logging_in">Autenticando com a chave salva…</string>
+    <string name="traxk_diag_no_band">Nenhuma pulseira foi escolhida ainda.</string>
     <string name="traxk_diag_idle">Aguardando próxima tentativa de conexão.</string>
     <string name="traxk_diag_no_permission">Passo: conceda a permissão de Dispositivos próximos (Bluetooth) no Android.</string>
     <string name="traxk_diag_bt_off">Passo: ligue o Bluetooth e mantenha a pulseira por perto.</string>
@@ -222,13 +226,13 @@
     <string name="traxk_delete_confirm_warning">Isto apaga os registros selecionados apenas neste celular. Cópias já enviadas à Conexão Saúde ou ao backup cifrado no Google Drive precisam ser removidas lá separadamente.</string>
     <string name="traxk_delete_confirm_button">Apagar localmente</string>
     <string name="traxk_delete_requested">Exclusão iniciada.</string>
-    <string name="traxk_delete_done_count">%1$d registro(s) local(is) removido(s).</string>
+    <string name="traxk_delete_done_count">Registros locais removidos: %1$d.</string>
     <string name="traxk_delete_conn_cleared">Histórico de conexão limpo.</string>
 
     <!-- Phase 8: Battery-adaptive sync (006), sample quality (013), timeline timezones (015), Mi Fitness import audit (018) -->
     <string name="traxk_battery_sync_title">Sincronização adaptada à bateria</string>
     <string name="traxk_battery_sync_sub">Com bateria da pulseira ou do celular em 20% ou menos, prioriza sono e métricas de hoje e adia arquivos antigos que não sejam de sono.</string>
-    <string name="traxk_sync_battery_deferred">Modo bateria baixa: %1$d arquivo(s) antigo(s) adiado(s) na pulseira para a próxima sincronização normal.</string>
+    <string name="traxk_sync_battery_deferred">Bateria baixa. Arquivos antigos adiados para a próxima sincronização normal: %1$d.</string>
     <string name="traxk_sync_battery_mode_on">Sincronização adaptada à bateria está ativada.</string>
 
     <string name="traxk_quality_good">Qualidade das amostras: boa continuidade</string>
@@ -236,8 +240,8 @@
     <string name="traxk_quality_isolated">Qualidade das amostras: leituras majoritariamente isoladas</string>
     <string name="traxk_quality_tag_sparse">esparsa</string>
     <string name="traxk_quality_tag_isolated">isolada</string>
-    <string name="traxk_quality_isolated_count">%1$d leitura(s) isolada(s)</string>
-    <string name="traxk_quality_sparse_hours">%1$d hora(s) esparsa(s)</string>
+    <string name="traxk_quality_isolated_count">Leituras isoladas: %1$d</string>
+    <string name="traxk_quality_sparse_hours">Horas com poucas leituras: %1$d</string>
     <string name="traxk_quality_longest_gap">maior lacuna %1$dh %2$dm</string>
     <string name="traxk_quality_unchanged_note">Os indicadores sinalizam apenas lacunas e períodos esparsos. Os valores recebidos não são alterados.</string>
 
@@ -249,14 +253,14 @@
 
     <string name="traxk_import_auditing">Auditando exportação…</string>
     <string name="traxk_import_audit_start">Prévia da importação</string>
-    <string name="traxk_import_audit_progress">%1$d registro(s) analisado(s) sem alterar dados locais…</string>
+    <string name="traxk_import_audit_progress">Registros analisados: %1$d. Nenhum dado local foi alterado.</string>
     <string name="traxk_import_audit_title">Auditoria e prévia da importação</string>
     <string name="traxk_import_audit_no_write">Nada foi importado ainda. Confira as contagens abaixo antes de confirmar.</string>
     <string name="traxk_import_audit_valid">Válidos</string>
     <string name="traxk_import_audit_pending">Pendentes</string>
     <string name="traxk_import_audit_duplicates">Duplicados</string>
     <string name="traxk_import_audit_incompatible">Incompatíveis</string>
-    <string name="traxk_import_audit_category_row">%1$s: %2$d pendente(s) · %3$d duplicado(s)</string>
+    <string name="traxk_import_audit_category_row">%1$s: pendentes %2$d · duplicados %3$d</string>
     <string name="traxk_import_audit_meta">Tabelas encontradas: %1$d · Arquivos ignorados: %2$d · Linhas lidas: %3$d</string>
     <string name="traxk_import_audit_unknown_keys">Chaves ignoradas (apenas nomes): %1$s</string>
     <string name="traxk_import_audit_nothing_pending">Todos os registros válidos já estão salvos localmente. Não há nada novo para importar.</string>

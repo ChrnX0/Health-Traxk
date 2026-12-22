@@ -192,11 +192,14 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                             }
                         }
                         if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
-                        SectionTitle(stringResource(R.string.traxk_daily_goals))
-                        if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
-                            Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                        // Without this the card says "waiting for the band" while the day is still being read.
+                        if (dayExtras != null || strip != null || dayLive != null) {
+                            SectionTitle(stringResource(R.string.traxk_daily_goals))
+                            if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
+                                Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                            }
+                            GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                         }
-                        GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                     }
                 }
             }
@@ -222,6 +225,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
         editingCards = false
     }, onDismiss = { editingCards = false })
     if (showSync) {
+        val setupState by setup.state.collectAsStateWithLifecycle()
         val queue by produceState<HealthViewModel.SyncQueueSummary?>(null, sync.running, sync.lastSyncMillis, healthConnect.lastExportMillis) {
             value = health.syncQueueSummary()
         }
@@ -230,7 +234,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             if (connected) {
                 TodaySyncCard(link, sync, health::syncNow, setup::retryNow)
             } else {
-                ConnectionBanner(vm = setup)
+                ConnectionBanner(onLeave = { showSync = false }, vm = setup)
                 sync.lastSyncMillis?.let {
                     Text(syncLine(sync, false), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
@@ -277,7 +281,7 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.traxk_diag_title), style = Omb.text.cardTitle, color = Omb.colors.text)
-                Text(reconnectDiagnosticText(link), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                Text(if (setupState.isReady) reconnectDiagnosticText(link) else stringResource(R.string.traxk_diag_no_band), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.h_hc_title), style = Omb.text.cardTitle, color = Omb.colors.text)

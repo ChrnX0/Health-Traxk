@@ -110,7 +110,7 @@ internal fun MorningSummaryCard(observations: List<MorningSummary.Observation>) 
         observations.forEach { obs ->
             Text("• ${morningObservationText(obs)}", style = Omb.text.body, color = c.text)
             if (showEvidence) {
-                Text(obs.evidence, style = Omb.text.meta, color = c.textSecondary)
+                morningEvidenceText(obs)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
             }
         }
         Text(stringResource(R.string.traxk_morning_local_note), style = Omb.text.meta, color = c.textSecondary)
@@ -131,6 +131,21 @@ private fun morningObservationText(obs: MorningSummary.Observation): String = wh
     MorningSummary.Kind.BEDTIME_CLOSE -> stringResource(R.string.traxk_morning_bedtime_close)
     MorningSummary.Kind.COVERAGE_LOW -> stringResource(R.string.traxk_morning_coverage_low, obs.coveragePercent, obs.gapCount)
     MorningSummary.Kind.COVERAGE_GOOD -> stringResource(R.string.traxk_morning_coverage_good, obs.coveragePercent, obs.gapCount)
+}
+
+/** The numbers behind an observation; null when there was nothing to measure. */
+@Composable
+private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when (obs.kind) {
+    MorningSummary.Kind.SLEEP_SHORT, MorningSummary.Kind.SLEEP_LONG, MorningSummary.Kind.SLEEP_ON_TARGET ->
+        stringResource(R.string.traxk_morning_evidence_sleep, hm(obs.measuredMinutes), hm(obs.referenceMinutes), obs.sampleCount)
+    MorningSummary.Kind.BEDTIME_LATE, MorningSummary.Kind.BEDTIME_EARLY, MorningSummary.Kind.BEDTIME_CLOSE -> {
+        val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+        fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
+        stringResource(R.string.traxk_morning_evidence_bedtime, time(obs.measuredMinutes), time(obs.referenceMinutes), obs.sampleCount)
+    }
+    MorningSummary.Kind.COVERAGE_LOW, MorningSummary.Kind.COVERAGE_GOOD ->
+        stringResource(R.string.traxk_morning_evidence_coverage, obs.coveragePercent, obs.missingMinutes)
+    MorningSummary.Kind.SLEEP_MISSING -> null
 }
 
 /** Idea 023: Quick 10-second morning diary card. */

@@ -109,11 +109,15 @@ fun TabScreen(
     )
 }
 
+/** The user picked a font size at which side-by-side text no longer fits. */
+internal val largeText: Boolean
+    @Composable get() = LocalDensity.current.fontScale >= 1.3f
+
 /** Two cards at regular widths, one per row when the available text area is narrow. */
 @Composable
 fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 340.dp || LocalDensity.current.fontScale >= 1.3f) {
+        if (maxWidth < 340.dp || largeText) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 first(Modifier.fillMaxWidth().height(IntrinsicSize.Min))
                 second(Modifier.fillMaxWidth().height(IntrinsicSize.Min))
@@ -479,6 +483,15 @@ fun StatusBanner(
 ) {
     val (bg, fg) = tone.colors()
     val mark = if (tone == Tone.INFO) Omb.colors.primary else fg
+    val button: @Composable () -> Unit = {
+        if (action != null) {
+            when {
+                tone == Tone.INFO && actionFilled -> PillButton(action, onAction)
+                tone == Tone.INFO -> PillButton(action, onAction, style = PillStyle.OUTLINED, content = fg)
+                else -> PillButton(action, onAction, container = fg, content = bg)
+            }
+        }
+    }
     Row(
         modifier
             .fillMaxWidth()
@@ -493,14 +506,12 @@ fun StatusBanner(
         Column(Modifier.weight(1f)) {
             Text(title, style = Omb.text.tileLabel, color = fg)
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = fg)
-        }
-        if (action != null) {
-            when {
-                tone == Tone.INFO && actionFilled -> PillButton(action, onAction)
-                tone == Tone.INFO -> PillButton(action, onAction, style = PillStyle.OUTLINED, content = fg)
-                else -> PillButton(action, onAction, container = fg, content = bg)
+            if (largeText) {
+                Spacer(Modifier.height(8.dp))
+                button()
             }
         }
+        if (!largeText) button()
     }
 }
 

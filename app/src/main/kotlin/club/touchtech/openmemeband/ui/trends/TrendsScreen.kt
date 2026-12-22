@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.components.largeText
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
 import club.touchtech.openmemeband.ui.theme.goTo
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.components.TableButton
@@ -411,8 +414,8 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.primaryContainer).clickable(onClick = onClick).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val title: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), on)
                 Text(
                     t.average { it.sleepMin }?.let { hm(it) } ?: stringResource(R.string.trends_none),
@@ -420,7 +423,12 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
                     color = on,
                 )
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        }
+        val chips: @Composable () -> Unit = {
+            Column(
+                horizontalAlignment = if (largeText) Alignment.Start else Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 val nightsText = pluralStringResource(R.plurals.trends_nights, nights, nights)
                 val deep = t.average { it.deepMin }
                 val rem = t.average { it.remMin }
@@ -433,6 +441,15 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
                 SmallChip(if (rem != null) stringResource(R.string.trends_chip_join, stringResource(R.string.trends_rem_chip, hm(rem)), nightsText) else nightsText)
             }
         }
+        if (largeText) {
+            title(Modifier.fillMaxWidth())
+            chips()
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                title(Modifier.weight(1f))
+                chips()
+            }
+        }
         NightlyChart(t, goalHours)
     }
 }
@@ -441,7 +458,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
 private fun SmallChip(text: String) {
     val c = Omb.colors
     Box(
-        Modifier.height(28.dp).clip(CircleShape).background(if (c.isDark) c.surface.copy(alpha = 0.4f) else c.surface).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(if (c.isDark) c.surface.copy(alpha = 0.4f) else c.surface).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = c.onPrimaryContainer, maxLines = 1)
@@ -463,7 +480,9 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val goalH = barMax * (goalMin / scaleMin)
     val labelStyle = Omb.text.meta.copy(lineHeight = 16.sp)
     val dim = on.copy(alpha = if (c.isDark) 0.5f else 0.7f)
-    Box(Modifier.fillMaxWidth().height(100.dp)) {
+    // The day letters grow with the font size, so everything above them moves up.
+    val labels = 4.dp + with(LocalDensity.current) { 16.sp.toDp() }
+    Box(Modifier.fillMaxWidth().height(barMax + labels + 4.dp)) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
                 values = nights,
@@ -477,7 +496,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             ) { i -> barTip(t, i, nights.getOrNull(i)?.let { hm(it) }) }
             AxisLabels(t, week, locale, labelStyle, on, gap = 10.dp)
         }
-        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp, bottom = 20.dp + goalH).height(2.dp)) {
+        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp, bottom = labels + goalH).height(2.dp)) {
             drawLine(
                 on.copy(alpha = 0.4f),
                 start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
@@ -490,7 +509,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             stringResource(R.string.trends_goal_hours, goalHours),
             style = labelStyle.copy(fontWeight = FontWeight.ExtraBold),
             color = on,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (20.dp + goalH - 7.dp).coerceAtLeast(0.dp)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - 7.dp).coerceAtLeast(0.dp)),
         )
     }
 }
