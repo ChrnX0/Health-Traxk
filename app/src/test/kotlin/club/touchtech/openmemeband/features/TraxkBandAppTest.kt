@@ -172,9 +172,31 @@ class TraxkBandAppTest {
 
     @Test
     fun `what can't be read is let go, and a wrong clock doesn't lose a mood`() {
-        val notes = """[{"i":"1","k":"new thing"},{"i":"2","k":"mood","m":"a","at":$now,"v":9},{"i":"3","k":"set","st":5,"at":9,"x":"Row","r":8},{"i":"4","k":"mood","m":"b","at":12,"v":3},{"k":"mood"}]"""
+        val notes = """[{"i":"1","k":"new thing"},{"i":"2","k":"mood","m":"a","at":$now,"v":9},{"i":"3","k":"set","st":5,"at":9,"x":"Row","r":0},{"i":"4","k":"mood","m":"b","at":12,"v":3},{"k":"mood"}]"""
         assertEquals(listOf("1", "2", "3", "4"), TraxkNotes.take(context, JSONArray(notes), now))
         assertEquals(listOf(Wellbeing.Mood("b", now, 3)), WellbeingStore.moods(context))
         assertEquals(emptyList<StrengthLog.Session>(), StrengthLogStore.sessions(context))
+    }
+
+    @Test
+    fun `a wrong clock on the band doesn't lose a set`() {
+        fun set(id: String, at: Long) = """{"i":"$id","k":"set","st":100,"at":$at,"x":"Row","r":8,"w":40}"""
+        TraxkNotes.take(context, JSONArray("[${set("1", 100)},${set("2", 220)}]"), now)
+        // Still wrong an hour later, in another message: the same workout, with its own pace.
+        TraxkNotes.take(context, JSONArray("[${set("3", 340)}]"), now + 3600)
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(now - 120, session.start)
+        assertEquals(listOf(now - 120, now, now + 120), session.exercises.single().sets.map { it.at })
+        TraxkNotes.take(context, JSONArray("""[{"i":"4","k":"undo","st":100,"at":340}]"""), now + 3600)
+        assertEquals(2, StrengthLogStore.sessions(context).single().setCount)
+    }
+
+    @Test
+    fun `a clock put right during the workout keeps its sets together and in order`() {
+        fun set(id: String, at: Long) = """{"i":"$id","k":"set","st":100,"at":$at,"x":"Row","r":8}"""
+        TraxkNotes.take(context, JSONArray("[${set("1", 100)},${set("2", 220)},${set("3", now)}]"), now + 5)
+        val session = StrengthLogStore.sessions(context).single()
+        assertEquals(listOf(now - 121, now - 1, now), session.exercises.single().sets.map { it.at })
+        assertEquals(now - 121, session.start)
     }
 }

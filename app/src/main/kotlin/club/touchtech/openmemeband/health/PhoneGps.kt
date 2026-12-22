@@ -108,10 +108,10 @@ class PhoneGps(
                 lastStats = SystemClock.elapsedRealtime()
                 _state.update { it.copy(heartRate = m.heartRate ?: it.heartRate, distanceM = m.distanceM ?: it.distanceM, kcal = m.calories ?: it.kcal) }
                 cutAt?.let { at ->
-                    // After a long gap it may be another workout, so how long it has run is not known.
+                    // After a long gap it may be another workout, and a pause may have ended unheard: how long it has run is then not known.
                     val sure = lastStats - at < SAME_WORKOUT_MS
                     cutAt = null
-                    _state.update { it.copy(running = true, startedAt = it.startedAt.takeIf { sure }, pausedAt = null) }
+                    _state.update { s -> s.copy(running = true, startedAt = s.startedAt.takeIf { sure && s.pausedAt == null }, pausedAt = null) }
                     watchQuiet()
                 }
                 // Reconnected mid-workout: the band won't ask again, so pick the stream back up.

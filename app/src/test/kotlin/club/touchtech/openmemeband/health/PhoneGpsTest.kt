@@ -228,6 +228,20 @@ class PhoneGpsTest {
         assertFalse(gps.state.value.running)
     }
 
+    @Test
+    fun `a pause cut by a dropped link leaves the time unknown`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(status(1))
+        pass(90, gps)
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(stats)
+        assertTrue(gps.state.value.running)
+        assertEquals("when it went on wasn't heard", null, gps.state.value.startedAt)
+    }
+
     private companion object {
         const val OUTDOOR_RUN = 1
         const val INDOOR = 3
