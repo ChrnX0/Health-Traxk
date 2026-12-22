@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.time.ZoneId

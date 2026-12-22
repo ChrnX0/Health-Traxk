@@ -14,6 +14,12 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.aggregate
+import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings

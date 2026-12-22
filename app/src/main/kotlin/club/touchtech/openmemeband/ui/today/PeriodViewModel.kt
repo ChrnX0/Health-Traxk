@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.manual
+import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import java.time.DayOfWeek

@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.deleteSpentRawFiles
 import club.touchtech.openmemeband.protocol.data.Retention
 import java.io.File
 import java.time.Instant

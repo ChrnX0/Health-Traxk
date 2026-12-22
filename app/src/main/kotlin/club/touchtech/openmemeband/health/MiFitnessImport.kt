@@ -341,7 +341,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         return LocalDate.from(date).atStartOfDay(zone).toEpochSecond()
     }
 
-    private fun write(w: HealthStore.ImportWriter, r: ExportRecord, zone: ZoneId, counts: Counts) {
+    private fun write(w: HealthImportWriter, r: ExportRecord, zone: ZoneId, counts: Counts) {
         when (r) {
             is ExportRecord.Minute -> {
                 w.minute(r.time, offset(zone, r.time), r.steps, r.distanceM, r.kcal, r.heartRate, r.spo2, r.stress)
