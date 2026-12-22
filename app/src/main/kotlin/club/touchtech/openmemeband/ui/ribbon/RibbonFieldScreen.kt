@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,6 +46,7 @@ import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.labelWidth
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.nav
@@ -118,13 +120,18 @@ internal fun RibbonFieldScreen(model: RibbonFieldViewModel = viewModel(), health
             SettingsCard(null) {
                 val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale())
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { back++ }) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.trends_prev_period)) }
+                    IconButton(onClick = { back++ }) {
+                        Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.trends_prev_period), tint = Omb.colors.text)
+                    }
                     Text(
                         stringResource(R.string.field_from_to, window.start.format(format), window.endInclusive.format(format)),
                         Modifier.weight(1f), style = Omb.text.rowTitle, color = Omb.colors.text, textAlign = TextAlign.Center,
                     )
                     IconButton(onClick = { back-- }, enabled = back > 0) {
-                        Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.trends_next_period))
+                        Icon(
+                            painterResource(R.drawable.ic_chevron_right), stringResource(R.string.trends_next_period),
+                            tint = Omb.colors.text.copy(alpha = if (back > 0) 1f else 0.38f),
+                        )
                     }
                 }
                 val shown = columns
@@ -156,12 +163,13 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
     val hours = listOf(0, 6, 12, 18, 24)
     val gutter = labelWidth(hours.map { "$it h" }, Omb.text.meta) + 6.dp
     val height = 340.dp
+    val line = with(LocalDensity.current) { (Omb.text.meta.fontSize * 1.4f).toDp() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.width(gutter).height(height)) {
                 hours.forEach { h ->
                     // The first and last stay inside the picture.
-                    val top = when (h) { 0 -> 0.dp; 24 -> height - 16.dp; else -> height * (h / 24f) - 8.dp }
+                    val top = when (h) { 0 -> 0.dp; 24 -> height - line; else -> height * (h / 24f) - line / 2 }
                     Text("$h h", Modifier.padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
                 }
             }
@@ -192,7 +200,8 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
                 }
             }
         }
-        val marks = listOf(columns.first(), columns[columns.size / 2], columns.last())
+        // With large text three dates touch; the two ends say the same.
+        val marks = if (largeText) listOf(columns.first(), columns.last()) else listOf(columns.first(), columns[columns.size / 2], columns.last())
         val markFormat = remember(language, columns.size) { DateTimeFormatter.ofPattern(if (columns.size > 60) "MMM yyyy" else "d MMM", language) }
         Row(Modifier.fillMaxWidth().padding(start = gutter), horizontalArrangement = Arrangement.SpaceBetween) {
             marks.forEach { Text(it.date.format(markFormat), style = Omb.text.meta, color = c.textSecondary) }

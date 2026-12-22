@@ -980,7 +980,8 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
             R.string.sleep_night_of_dated,
             day.format(s.nightDate(zone)),
             day.format(zoned(s.end, zone)),
-            DateTimeFormatter.ofPattern("d MMM", locale).format(s.nightDate(zone)),
+            // The day it ended: the date this night has in every list, in Histórico and in Descobertas.
+            DateTimeFormatter.ofPattern("d MMM", locale).format(zoned(s.end, zone)),
         )
     }
 }
