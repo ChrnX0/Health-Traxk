@@ -38,7 +38,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /** Below, at and above the user's normal. Each stays at 3:1 or more on its own background. */
-private data class RibbonColors(val low: Color, val normal: Color, val high: Color, val unknown: Color) {
+internal data class RibbonColors(val low: Color, val normal: Color, val high: Color, val unknown: Color) {
     fun of(pulse: Double?): Color = when {
         pulse == null -> unknown
         pulse < 0 -> lerp(normal, low, -pulse.toFloat())
@@ -48,6 +48,10 @@ private data class RibbonColors(val low: Color, val normal: Color, val high: Col
 
 private val LightRibbon = RibbonColors(Color(0xFF0F5E73), Color(0xFF86704F), Color(0xFFD93A24), Color(0xFF7C8781))
 private val DarkRibbon = RibbonColors(Color(0xFF3F9DB6), Color(0xFFB9A58C), Color(0xFFFF6A50), Color(0xFF78847D))
+
+/** The ribbon's colours for the theme in use. */
+@Composable
+internal fun ribbonColors(): RibbonColors = if (Omb.colors.isDark) DarkRibbon else LightRibbon
 
 @Composable
 private fun clock(): (Long) -> String {
@@ -83,7 +87,10 @@ internal fun DayRibbonView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier:
         hours.forEach { at ->
             Text(time(at), Modifier.offset(y = y(at) - line / 2), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
-        Canvas(Modifier.offset(x = 56.dp).width(96.dp).height(height)) { drawRibbon(day, colors) }
+        Canvas(Modifier.offset(x = 56.dp).width(96.dp).height(height)) {
+            val span = (day.end - day.start).coerceAtLeast(1L)
+            drawRibbon(day, colors) { size.height * (it - day.start) / span }
+        }
         // Labels keep the time order and step down when two would overlap.
         var free = (-line.value).dp
         labels.forEach { (at, text) ->
@@ -94,25 +101,33 @@ internal fun DayRibbonView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier:
     }
 }
 
-private fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors) {
-    if (day.slots.isEmpty()) return
-    val step = size.height / ((day.end - day.start).toFloat() / DayRibbon.SLOT_SECONDS)
-    fun x(s: DayRibbon.Slot) = size.width / 2 + (s.depth ?: 0.0).toFloat() * 24.dp.toPx()
-    fun half(s: DayRibbon.Slot) = 2.5.dp.toPx() + s.movement.toFloat() * 30.dp.toPx() + if (s.depth != null) 2.dp.toPx() else 0f
+/** [at] places a moment along the ribbon. [across] draws it lying down, with time running to the right. */
+internal fun DrawScope.drawRibbon(day: DayRibbon.Day, colors: RibbonColors, across: Boolean = false, at: (Long) -> Float) {
+    val breadth = if (across) size.height else size.width
+    // On a narrow ribbon everything shrinks together.
+    val fit = (breadth / 96.dp.toPx()).coerceAtMost(1f)
+    fun point(along: Float, side: Float) = if (across) Offset(along, breadth - side) else Offset(side, along)
+    fun x(s: DayRibbon.Slot) = breadth / 2 + (s.depth ?: 0.0).toFloat() * 24.dp.toPx() * fit
+    fun half(s: DayRibbon.Slot) = (2.5.dp.toPx() + s.movement.toFloat() * 30.dp.toPx() + if (s.depth != null) 2.dp.toPx() else 0f) * fit
+    fun middle(s: DayRibbon.Slot) = at(s.start + DayRibbon.SLOT_SECONDS / 2)
     day.slots.forEachIndexed { i, a ->
         if (!a.read) return@forEachIndexed
-        val y = (i + 0.5f) * step
+        val y = middle(a)
         val b = day.slots.getOrNull(i + 1)?.takeIf { it.read }
         if (b == null) {
             // A reading with nothing on either side has no ribbon to be part of.
-            if (day.slots.getOrNull(i - 1)?.read != true) drawCircle(colors.of(a.pulse), maxOf(2.5.dp.toPx(), half(a).coerceAtMost(step)), Offset(x(a), y))
+            if (day.slots.getOrNull(i - 1)?.read != true) {
+                val step = at(a.start + DayRibbon.SLOT_SECONDS) - at(a.start)
+                drawCircle(colors.of(a.pulse), maxOf(2.5.dp.toPx(), half(a).coerceAtMost(step)), point(y, x(a)))
+            }
             return@forEachIndexed
         }
+        val next = middle(b)
         val path = Path().apply {
-            moveTo(x(a) - half(a), y)
-            lineTo(x(b) - half(b), y + step)
-            lineTo(x(b) + half(b), y + step)
-            lineTo(x(a) + half(a), y)
+            point(y, x(a) - half(a)).let { moveTo(it.x, it.y) }
+            point(next, x(b) - half(b)).let { lineTo(it.x, it.y) }
+            point(next, x(b) + half(b)).let { lineTo(it.x, it.y) }
+            point(y, x(a) + half(a)).let { lineTo(it.x, it.y) }
             close()
         }
         val pulse = a.pulse?.let { p -> b.pulse?.let { (p + it) / 2 } ?: p } ?: b.pulse
@@ -140,21 +155,25 @@ internal fun DayListView(day: DayRibbon.Day, sports: Map<Long, Int>, modifier: M
 @Composable
 private fun momentLines(day: DayRibbon.Day, sports: Map<Long, Int>): List<Pair<String, String>> {
     val time = clock()
-    return day.moments.map { m ->
-        val minutes = ((m.end - m.start) / 60).toInt()
-        val length = if (minutes < 60) {
-            stringResource(R.string.ribbon_minutes, minutes)
-        } else {
-            stringResource(R.string.ribbon_hours, minutes / 60, minutes % 60)
-        }
-        time(m.start) to when (m.kind) {
-            MomentKind.SLEEP -> stringResource(R.string.ribbon_line_sleep, length)
-            MomentKind.NAP -> stringResource(R.string.ribbon_line_nap, length)
-            MomentKind.WORKOUT -> stringResource(R.string.ribbon_line_workout, sportName(sports[m.start] ?: 0), length)
-            MomentKind.WALK -> stringResource(R.string.ribbon_line_walk, "%,d".format(locale(), m.steps), length)
-            MomentKind.PULSE_HIGH -> stringResource(R.string.ribbon_line_pulse, length)
-            MomentKind.NO_READING -> stringResource(R.string.ribbon_line_gap, length)
-        }
+    return day.moments.map { m -> time(m.start) to momentText(m, sports[m.start] ?: 0) }
+}
+
+/** "Walk, 1,200 steps in 14 min". */
+@Composable
+internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
+    val minutes = ((m.end - m.start) / 60).toInt()
+    val length = if (minutes < 60) {
+        stringResource(R.string.ribbon_minutes, minutes)
+    } else {
+        stringResource(R.string.ribbon_hours, minutes / 60, minutes % 60)
+    }
+    return when (m.kind) {
+        MomentKind.SLEEP -> stringResource(R.string.ribbon_line_sleep, length)
+        MomentKind.NAP -> stringResource(R.string.ribbon_line_nap, length)
+        MomentKind.WORKOUT -> stringResource(R.string.ribbon_line_workout, sportName(sport), length)
+        MomentKind.WALK -> stringResource(R.string.ribbon_line_walk, "%,d".format(locale(), m.steps), length)
+        MomentKind.PULSE_HIGH -> stringResource(R.string.ribbon_line_pulse, length)
+        MomentKind.NO_READING -> stringResource(R.string.ribbon_line_gap, length)
     }
 }
 

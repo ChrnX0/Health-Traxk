@@ -172,4 +172,7 @@
         <item quantity="many">%1$d de apps à mostra</item>
         <item quantity="other">%1$d apps à mostra</item>
     </plurals>
+    <string name="control_words_day_list">hoje fita linha do tempo texto</string>
+    <string name="control_words_day_tone">hoje fundo cor hora</string>
+    <string name="control_words_day_classic">hoje antiga cartões metas início</string>
 </resources>
