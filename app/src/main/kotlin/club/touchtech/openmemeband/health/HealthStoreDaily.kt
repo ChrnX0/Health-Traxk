@@ -273,6 +273,15 @@ fun HealthStore.restingHrs(from: Long, to: Long): List<Pair<Long, Int>> = readab
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
 
+/**
+ * The times of the daily summaries in [from, to) that no band file filled in: their resting heart rate is an
+ * import's. A band summary that lacked the number and got it from an import still counts as the band's.
+ */
+fun HealthStore.importedSummaries(from: Long, to: Long): Set<Long> = readableDatabase.rawQuery(
+    "SELECT ts FROM summaries WHERE ts >= ? AND ts < ? AND updated_at IS NULL",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) } }.toSet()
+
 fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.rawQuery(
     "SELECT ts, kind, value, value2, origin FROM manual WHERE ts >= ? AND ts < ? ORDER BY ts",
     arrayOf(from.toString(), to.toString()),

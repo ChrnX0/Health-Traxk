@@ -93,6 +93,7 @@ import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
@@ -409,6 +410,7 @@ private fun RouteScreen(route: Route) {
         Route.StrengthLog -> StrengthLogScreen()
         is Route.StrengthSession -> StrengthSessionScreen(route.start)
         Route.Symptoms -> SymptomsScreen()
+        Route.Discoveries -> DiscoveriesScreen()
         Route.Breathing -> BreathingScreen()
         is Route.Tips -> TipsScreen(route.suggested)
         Route.GoalPauses -> GoalPausesScreen()

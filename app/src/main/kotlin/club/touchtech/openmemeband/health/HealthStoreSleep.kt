@@ -132,6 +132,13 @@ fun HealthStore.stages(session: Long): List<Stage> = readableDatabase.rawQuery(
     arrayOf(session.toString()),
 ).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
 
+/** The stretches awake or out of bed inside the sleeps overlapping [from, to), by the start of the session they belong to. */
+fun HealthStore.awakeStages(from: Long, to: Long): Map<Long, List<Stage>> = readableDatabase.rawQuery(
+    "SELECT session, start, end_ts, stage FROM sleep_stages WHERE stage IN (${SleepStage.AWAKE.ordinal}, ${SleepStage.OUT_OF_BED.ordinal}) " +
+        "AND session IN (SELECT start FROM sleep WHERE end_ts > ? AND start < ?) ORDER BY session, start",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to Stage(it.getLong(1), it.getLong(2), SleepStage.entries[it.getInt(3)]) } }.groupBy({ it.first }, { it.second })
+
 /** Stores a night's HRV, replacing any computed for an overlapping sleep (a re-synced, longer file). */
 fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
     if (deletedSleeps(db).any { it.overlaps(h.start, h.end) }) return@tx

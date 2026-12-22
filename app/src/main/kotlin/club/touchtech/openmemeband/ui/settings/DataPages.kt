@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.localizedHealthExport
 import java.time.LocalDate
@@ -559,7 +560,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                                 feedback = resources.getString(R.string.traxk_delete_requested)
                             }
                             DeleteCategory.DIARY -> {
-                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay)
+                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay) + DiscoveryStore.deleteReasons(context, fromDay, toDay)
                                 feedback = resources.getString(R.string.traxk_delete_done_count, count)
                             }
                             DeleteCategory.CONNECTION_LOG -> {

@@ -58,6 +58,12 @@ public object SelfTrial {
         return Plan(metric, nights)
     }
 
+    /** Whether every planned night is past or already read. Looking at the result before that makes luck look like an effect. */
+    public fun isOver(plan: Plan, readings: List<Reading>, today: Long): Boolean {
+        val last = plan.nights.maxOf { it.day }
+        return last < today || last == today && readings.usable().any { it.day == last }
+    }
+
     /**
      * Compares the two sides within each block. The margin comes from the lot itself: it holds every effect that,
      * once taken away, leaves differences the draw could easily have produced. Dropping nights that weren't

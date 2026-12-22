@@ -1,0 +1,89 @@
+package club.touchtech.openmemeband.protocol.discovery
+
+import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.data.Span
+import java.time.ZoneId
+
+/** Everything the discoveries read, one value per signal and waking day. */
+public data class NightHistory(
+    val readings: Map<NightMetric, List<Reading>>,
+    val sleeps: List<SleepConstancy.Sleep>,
+    /** Diary tags by waking day. A day without an entry is missing here: unknown, not "without". */
+    val tags: Map<Long, Set<String>>,
+    val markers: List<ChangeDay.Marker>,
+) {
+    /** The newest day with something measured during the sleep itself. */
+    val lastNight: Long? get() = readings.filterKeys { it != NightMetric.RESTING_HR }.values.flatten().maxOfOrNull { it.day }
+
+    /** Only what happened on or after [day]. */
+    public fun since(day: Long): NightHistory = NightHistory(
+        readings.mapValues { (_, nights) -> nights.filter { it.day >= day } },
+        sleeps.filter { Math.floorDiv(it.end + it.tzOffsetSeconds, DAY_S) >= day },
+        tags.filterKeys { it >= day },
+        markers.filter { it.day >= day },
+    )
+
+    /** The signals of one waking day, only from the same source as [like] has for each signal. */
+    internal fun night(day: Long, like: Map<NightMetric, String?>): NightSignature.Night = NightSignature.Night(
+        day,
+        like.mapNotNull { (metric, source) ->
+            readings[metric]?.firstOrNull { it.day == day && it.source == source }?.let { metric to it.value }
+        }.toMap(),
+        tags[day],
+    )
+
+    /** A sleep as it was stored. [awake] are the stretches inside it spent awake. */
+    public data class RecordedSleep(
+        val start: Long,
+        val end: Long,
+        val tzOffsetSeconds: Int,
+        val nap: Boolean,
+        val asleepMinutes: Int?,
+        val spo2: Int?,
+        val source: String,
+        val awake: List<Span> = emptyList(),
+    )
+
+    /** A value worked out over the sleep from [start] to [end]. */
+    public data class Measured(val start: Long, val end: Long, val value: Double, val source: String)
+
+    public companion object {
+        private const val DAY_S = 86_400L
+
+        /**
+         * Naps and second stretches are left out of the nightly values and kept for constancy. HRV and breathing
+         * go to the main sleep they overlap the most. [versionsLastSeen] has, for each band and firmware version,
+         * the last day it answered: every one but the newest was replaced around then.
+         */
+        public fun of(
+            sleeps: List<RecordedSleep>,
+            hrv: List<Measured>,
+            breathing: List<Measured>,
+            resting: List<Reading>,
+            tags: Map<Long, Set<String>>,
+            versionsLastSeen: List<Long>,
+            zone: ZoneId,
+        ): NightHistory {
+            val nights = SleepDays.group(sleeps.map { SleepDays.Entry(it, it.start, it.end, it.asleepMinutes ?: 0, it.nap) }, zone)
+                .filter { !it.main.nap }
+                .map { it.date.toEpochDay() to it.main }
+            fun during(values: List<Measured>) = nights.mapNotNull { (day, sleep) ->
+                values.filter { it.start < sleep.end && it.end > sleep.start }
+                    .maxByOrNull { minOf(it.end, sleep.end) - maxOf(it.start, sleep.start) }
+                    ?.let { Reading(day, it.value, it.source) }
+            }
+            return NightHistory(
+                mapOf(
+                    NightMetric.RESTING_HR to resting.sortedBy { it.day },
+                    NightMetric.HRV to during(hrv),
+                    NightMetric.SPO2 to nights.mapNotNull { (day, s) -> s.spo2?.takeIf { it > 0 }?.let { Reading(day, it.toDouble(), s.source) } },
+                    NightMetric.BREATHING to during(breathing),
+                    NightMetric.SLEEP_MINUTES to nights.mapNotNull { (day, s) -> s.asleepMinutes?.takeIf { it > 0 }?.let { Reading(day, it.toDouble(), s.source) } },
+                ),
+                sleeps.map { SleepConstancy.Sleep(it.start, it.end, it.tzOffsetSeconds, it.nap, it.awake) },
+                tags,
+                versionsLastSeen.sorted().dropLast(1).distinct().map { ChangeDay.Marker(it, ChangeDay.Cause.FIRMWARE) },
+            )
+        }
+    }
+}
