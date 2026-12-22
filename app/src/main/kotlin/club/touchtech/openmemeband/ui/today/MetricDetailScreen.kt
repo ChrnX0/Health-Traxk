@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -660,7 +661,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
 private fun LivePill() {
     val c = Omb.colors
     Row(
-        Modifier.height(28.dp).clip(CircleShape).background(c.onRoseContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.onRoseContainer).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

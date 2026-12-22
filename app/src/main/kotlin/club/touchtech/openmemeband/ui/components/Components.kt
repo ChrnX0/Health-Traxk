@@ -400,7 +400,7 @@ fun PillButton(
 @Composable
 fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Omb.colors.surface, content: Color = Omb.colors.text, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(32.dp).clip(CircleShape).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
+        modifier.heightIn(min = 32.dp).clip(CircleShape).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

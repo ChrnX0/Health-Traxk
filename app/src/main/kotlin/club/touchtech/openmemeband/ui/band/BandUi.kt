@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -245,7 +246,7 @@ internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Un
 @Composable
 internal fun CapacityChip(text: String) {
     Box(
-        Modifier.height(28.dp).clip(CircleShape).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.textSecondary)

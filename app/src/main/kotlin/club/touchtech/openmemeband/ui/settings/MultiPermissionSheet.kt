@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -221,7 +222,7 @@ private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: 
 internal fun AllowedChip() {
     val c = Omb.colors
     Row(
-        Modifier.height(28.dp).clip(CircleShape).background(c.mintContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.mintContainer).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -233,7 +234,7 @@ internal fun AllowedChip() {
 @Composable
 private fun SmallPill(text: String, bg: Color, fg: Color, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     Row(
-        Modifier.height(32.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 32.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

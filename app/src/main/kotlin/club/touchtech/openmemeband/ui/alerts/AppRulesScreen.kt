@@ -327,7 +327,7 @@ internal fun WordsField(
         ) {
             words.forEach { word ->
                 Row(
-                    Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(c.primaryContainer).padding(start = 12.dp, end = 6.dp),
+                    Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(10.dp)).background(c.primaryContainer).padding(start = 12.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

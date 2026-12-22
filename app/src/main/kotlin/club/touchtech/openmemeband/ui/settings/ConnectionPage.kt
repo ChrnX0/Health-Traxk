@@ -12,6 +12,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -268,7 +269,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
                     Text(hint)
                     DayOfWeek.values().forEach { day ->
                         val bit = 1 shl (day.value - 1)
-                        Row(Modifier.fillMaxWidth().toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = draft and bit != 0, role = Role.Checkbox, onValueChange = { selected ->
                                 draft = if (selected) draft or bit else draft and bit.inv()
                             }), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = draft and bit != 0, onCheckedChange = null)

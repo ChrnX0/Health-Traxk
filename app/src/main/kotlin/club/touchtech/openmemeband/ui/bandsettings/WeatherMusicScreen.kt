@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -349,7 +348,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
 
 @Composable
 private fun HeroChip(text: String, container: Color, content: Color, bold: Boolean = false) {
-    Box(Modifier.height(30.dp).clip(CircleShape).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 30.dp).clip(CircleShape).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.rowSub.copy(fontWeight = if (bold) Omb.text.rowTitle.fontWeight else Omb.text.meta.fontWeight), color = content)
     }
 }

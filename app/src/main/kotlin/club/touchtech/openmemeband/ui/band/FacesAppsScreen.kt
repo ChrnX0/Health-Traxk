@@ -427,7 +427,7 @@ private fun FaceRow(
         }
         if (face.current) {
             Row(
-                Modifier.height(32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
+                Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
