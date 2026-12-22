@@ -267,7 +267,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
 private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier) {
     val c = Omb.colors
     Row(
-        modifier.height(56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp),
+        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease), onDown)
