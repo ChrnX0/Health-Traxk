@@ -202,7 +202,6 @@
     <string name="band_delete_no_answer">Não foi possível excluir. A pulseira não respondeu.</string>
     <string name="band_delete_task_q">Excluir “%1$s”?</string>
     <string name="band_details">Detalhes</string>
-    <string name="band_display_sub">Levantar para ativar, bloqueio de tela</string>
     <plurals name="band_dupes_confirm">
         <item quantity="one">Remover %d</item>
         <item quantity="other">Remover %d</item>
@@ -283,9 +282,6 @@
     <string name="band_picker_recommended">Mi Band 10</string>
     <string name="band_preview_of">Prévia de %1$s</string>
     <string name="band_quiet_range">silencioso %1$s – %2$s</string>
-    <string name="band_raise_off">Levantar para ativar: desativado</string>
-    <string name="band_raise_on">Levantar para ativar: ativado</string>
-    <string name="band_raise_range">Levantar para ativar: %1$s – %2$s</string>
     <string name="band_repeat">Repetir</string>
     <string name="band_restore_no_answer">Não foi possível restaurar. A pulseira não respondeu.</string>
     <string name="band_retry">Tentar de novo</string>
@@ -511,7 +507,6 @@
     <string name="cycle_predictions">Previsões</string>
     <string name="cycle_predictions_sub">Mostrar a próxima menstruação, a janela fértil e a ovulação</string>
     <string name="cycle_privacy_note">Os registros ficam no armazenamento privado do app e são incluídos nas cópias de backup: o ZIP local não tem senha e o backup opcional no Drive é criptografado. Com o acompanhamento ativado, dados podem ser enviados à pulseira. Desativá-lo interrompe novos envios, mas não apaga os dados já guardados na pulseira.</string>
-    <string name="cycle_row_on">Ativado · enviado ao app Ciclos da pulseira</string>
     <string name="cycle_started">Início da menstruação</string>
     <string name="cycle_switch">Acompanhamento do ciclo</string>
     <string name="cycle_switch_sub">Registre a menstruação aqui e veja na pulseira</string>
@@ -711,7 +706,6 @@
     <string name="settings_hc_status_on_partial">Ativado · %1$d/%2$d tipos · %3$s</string>
     <string name="settings_hc_status_setup">Desativado · toque para configurar</string>
     <string name="settings_hc_unavailable">A Conexão Saúde não está neste celular</string>
-    <string name="settings_health_band_footnote">Os ajustes são enviados à pulseira quando ela está conectada.</string>
     <string name="settings_hide_notification">Ocultar notificação de conexão</string>
     <string name="settings_hide_notification_sub">O app continua conectado</string>
     <string name="settings_hr_every">A cada %1$d min</string>

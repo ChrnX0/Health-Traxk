@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SettingValues
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -65,7 +66,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val music = MusicControl(context, connection, current)
     val alarms = BandAlarms(connection)
     val schedule = BandSchedule(context, connection, scope) { connection.capabilities.value?.tasks }
-    val bandSettings = BandSettingsSync(connection, scope, support) { connection.capabilities.value }
+    val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
+    val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope) { icons.busy }
@@ -81,7 +83,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
     val bandState = BandStateFeed(connection, scope, ::noteWorn)
-    val misc = MiscSettingsFeed(connection, scope)
+    val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state)
@@ -134,13 +136,46 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private fun syncLanguage() {
         val code = bandSettings.phoneLanguage()
         if (code == state.value.bandLanguage) return
-        if (bandSettings.matchPhoneLanguage() != null) update { it.copy(bandLanguage = code) }
+        sendLanguage()
+    }
+
+    /** Sends the phone's language now; false when not connected. The band has no read for it. */
+    fun sendLanguage(): Boolean {
+        val code = bandSettings.matchPhoneLanguage() ?: return false
+        settingMemory.delivered(LANGUAGE)
+        update { it.copy(bandLanguage = code) }
+        return true
     }
 
     /** Sends the saved profile and goals (never anything before the user has saved one). */
     fun sendProfile(): Boolean {
         val profile = state.value.profile ?: return false
-        return connection.send(DeviceSettings.userInfo(profile), "profile and goals")
+        return connection.send(DeviceSettings.userInfo(profile), "profile and goals").also { if (it) settingMemory.delivered(PROFILE) }
+    }
+
+    /** Whether [change] can be taken back: it replaced a known value, and nothing has changed it since. */
+    fun canUndo(change: SettingChange): Boolean {
+        val before = change.before ?: return false
+        if (before == change.after || change.outcome == SettingOutcome.WAITING || change.outcome == SettingOutcome.REFUSED) return false
+        PhoneSettings.byKey[change.key]?.let { return it.get(state.value) == change.after }
+        SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { kind ->
+            val now = bandSettings.values.value[kind] ?: return false
+            return SettingValues.same(kind, now, change.after.hexToByteArray())
+        }
+        return misc.isNow(change.key, change.after)
+    }
+
+    /** Puts back what [change] replaced. False when it can't: see [canUndo]. */
+    fun undo(change: SettingChange): Boolean {
+        val before = change.before?.takeIf { canUndo(change) } ?: return false
+        PhoneSettings.byKey[change.key]?.let { setting ->
+            update { setting.set(it, before) }
+            // The band's list of replies holds this one's entry.
+            if (change.key == PhoneSettings.ANSWER) calls.syncAnswerEntry(before.toBoolean(), force = true)
+            return true
+        }
+        SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { return bandSettings.write(it, before.hexToByteArray()) }
+        return misc.write(change.key, before)
     }
 
     fun start() {
@@ -218,6 +253,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     vibrations.onDisconnected()
                     widgets.onDisconnected()
                     screenshots.onDisconnected()
+                    settingMemory.onDisconnected()
                 }
             }
         }
@@ -239,6 +275,20 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     init {
         scope.launch(wearLog) { runCatching { WearLogStore.closeOpen(context) } }
+        scope.launch {
+            // Straight from the store: the shared state starts with defaults, which nobody chose.
+            var last: FeatureState? = null
+            store.state.collect { now ->
+                last?.let { old ->
+                    PhoneSettings.all.forEach { p ->
+                        val before = p.get(old)
+                        val after = p.get(now)
+                        if (before != after) settingMemory.changedOnPhone(p.key, before, after)
+                    }
+                }
+                last = now
+            }
+        }
         scope.launch {
             state.distinctUntilChangedBy { it.calendarOn }.drop(1).collect { calendar.refresh() }
         }
@@ -310,6 +360,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 bandSettings.onBand(event)
                 camera.onBand(event)
                 misc.onBand(event)
+                if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
+                if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
             is Incoming.HolidayCalendarRequest -> holidayAsks++ // deliberately unanswered, see the spec
@@ -331,6 +383,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             )
 
     companion object {
+        /** What the band has no read for, in [SettingRecords.deliveries]. */
+        const val PROFILE = "profile"
+        const val LANGUAGE = "language"
+
         /** Cycle tracking shows and sends unless the saved profile says male (1). */
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE
 
