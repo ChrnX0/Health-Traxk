@@ -67,4 +67,18 @@
     <string name="day_set_tone_sub">Morning, day, evening and night on Today</string>
     <string name="day_set_classic">Previous Today screen</string>
     <string name="day_set_classic_sub">Goals and cards first, without the ribbon</string>
+    <string name="day_alarm_moved">Alarm moved on the band</string>
+    <string name="day_alarm_hint">Press and hold the alarm and slide it to change the time. Being tested: check it on the band.</string>
+    <string name="day_alarm_earlier">15 minutes earlier</string>
+    <string name="day_alarm_later">15 minutes later</string>
+    <string name="day_alarm_ask">Move the band’s alarm from %1$s to %2$s?</string>
+    <string name="day_alarm_ask_repeats">It changes on every day this alarm rings.</string>
+    <string name="day_alarm_ask_testing">This is being tested: check the time on the band afterwards.</string>
+    <string name="day_alarm_sleep">%1$s in bed</string>
+    <string name="day_alarm_sleep_usual">%1$s in bed, about what you usually sleep</string>
+    <string name="day_alarm_sleep_less">%1$s in bed, %2$s less than you usually sleep</string>
+    <string name="day_alarm_sleep_more">%1$s in bed, %2$s more than you usually sleep</string>
+    <string name="day_alarm_short_usual">about your usual sleep</string>
+    <string name="day_alarm_short_less">%1$s less than usual</string>
+    <string name="day_alarm_short_more">%1$s more than usual</string>
 </resources>

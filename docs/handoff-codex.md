@@ -1,6 +1,6 @@
 # Passagem para o Claude Code — Health-Traxk
 
-Última atualização: 21/12/2026. Comece pela `main` atualizada e leia [AGENTS.md](../AGENTS.md) antes de alterar código. Use os IDs do [roadmap](brainstorm.md) nos commits e PRs.
+Última atualização: 22/12/2026. Comece pela `main` atualizada e leia [AGENTS.md](../AGENTS.md) antes de alterar código. Use os IDs do [roadmap](brainstorm.md) nos commits e PRs.
 
 ## 1. Estado atual e como retomar
 
@@ -50,6 +50,9 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
 | Etapa Controle | — | — | Aba **Controle** no lugar de Pulseira e da engrenagem: catálogo único de ajustes (`ui/control/ControlCatalog.kt`), busca sem acentos e com sinônimos (`ControlSearch.kt`), último valor lido e desfecho de cada mudança (`features/SettingMemory.kt`), histórico com **Desfazer** e metas do app e da pulseira unificadas (`GoalSync.kt`). Para acrescentar um ajuste, inclua um `ControlItem`; o que a pulseira recusa fica só na busca, com a explicação |
 | Regras, motor | — | — | Motor das regras em `:protocol` (`rules/AutomationEngine.kt`, `AutomationRule.kt`, `AutomationLog.kt`), sem Android. "Dormiu" e "tirou do pulso" só agem depois de provados nesta pulseira: `TriggerTrial.kt` compara o que ela avisou ao vivo com a noite gravada e com o carregador. O app já grava o aviso de dormir (`sleep_signal_log.json`, no backup). |
 | Regras, tela | — | — | **Controle → Avisos → Suas regras** (`ui/rules/`): cada regra é uma frase com palavras que se tocam e uma linha com o que ela fez. `features/Automations.kt` guarda as regras e o registro (`automation_rules.json`, `automation_log.json`, no backup) e responde a `NotificationForwarder` e `CallAlerts` se um aviso passa. Nada é gravado na pulseira. Ficaram de fora "vibrar" (exige comando à pulseira) e "antes do treino" (só há reuniões da agenda). A regra do coração só tem leituras com uma tela de batimentos ao vivo aberta. |
+| Etapa Hoje nova | #69 | — | Hoje com uma conclusão por hora do dia (`TodayStory.kt`), o dia como fita viva ou lista e o que ainda vem (`DayAhead.kt`, `ui/today/LivingRibbon.kt`), números com o seu normal ao lado. Chaves em Controle → App: tela antiga, lista e cor pela hora. |
+| Etapa O pulso | #70 | — | Recuperação com as parcelas à vista e **Discordo deste número** (`ReadinessFeedback.kt`), Sono e Treinos abrindo por uma conclusão e uma fita (`NightStoryCards.kt`, `WorkoutStoryCard.kt`), treino ao vivo na tela de bloqueio (`WorkoutNotification.kt`), respirar no escuro pela vibração, perguntas no pulso (`WristQuestions.kt`, `wrist_questions.json`), modos de vida (`LifeModes.kt`, `life_modes.json`) e aviso da Sentinela de manhã (`SentinelMorning.kt`). Os dois JSONs estão no backup. |
+| Etapa Extraordinário | — | — | Segurar e deslizar o despertador na fita, com o sono que sobra (`AlarmDrag.kt`), **Histórico → Dias lado a lado** (7 dias, 30 dias e 1 ano, `RibbonField.kt`) e **Histórico → Explorador** (dois números juntos, `TwoMeasures.kt`). |
 | CI/Docs | #1, #8, #9 | — | Merge do bump Dependabot `cross-spawn` em `bandapp/qr` (#1); `npm audit fix` seguro (sem `--force`) em `bandapp/nav` (#8); criação de `.github/workflows/publish-apk.yml`; atualização de `README.md`, `AGENTS.md`, `docs/auditoria.md` e criação de `docs/handoff-codex.md` (#9). |
 
 ## 3. Convenções, ambiente e armadilhas
@@ -152,3 +155,11 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     - Sem gravar nada na pulseira: abrir **Hoje → Energia do dia** e comparar com o valor que a pulseira mostra no mesmo horário; conferir dias antigos em semana e mês.
     - Abrir **Sono** em várias noites e ver se aparece **Respiração no sono**. Se não aparecer em nenhuma, exportar o diagnóstico e procurar `Breathing:` (quantas leituras vieram em cada arquivo) e `census` (pacotes `0x0a`). A pulseira pode só enviar isso com **Frequência respiratória durante o sono** ligada.
     - Iniciar na pulseira um treino em lugar fechado e ver se o cartão ao vivo mostra batimentos, calorias e tempo; pausar por mais de 1 min e ver o que o cartão mostra.
+  - Etapas Hoje nova, O pulso e Extraordinário (nada confirmado no pulso ainda):
+    - **Treino ao vivo:** iniciar um treino na pulseira e olhar a tela de bloqueio e a barra do Samsung: batimentos e tempo devem andar; dispensar o aviso e ver que ele não volta no mesmo treino.
+    - **Respirar no escuro:** com a pulseira conectada, ligar a vibração e o modo escuro; anotar o atraso entre a tela e o pulso e se as vibrações curtas (100 ms) são sentidas.
+    - **Pergunta no pulso:** criar uma pergunta para daqui a poucos minutos, conferir o aviso na pulseira e responder nela e no celular; anotar quais opções de resposta a pulseira mostra.
+    - **Modos de vida:** com um despertador que possa mudar, ligar **Viagem** ou **Plantão**, ver "confirmado" ou "sem resposta", conferir a pulseira, desligar e ver tudo voltar. Repetir desligando o Bluetooth no meio.
+    - **Despertador na fita:** em Hoje, segurar o despertador da pulseira, deslizar, conferir a pergunta, gravar, olhar a hora na pulseira e usar **Desfazer**. Repetir com um que toca em vários dias.
+    - **Sentinela de manhã:** ligar em **Descobertas** e contar quantos avisos chegam em duas semanas e quantos fizeram sentido.
+    - **Dias lado a lado** e **Explorador** com o histórico real: medir a espera ao abrir 1 ano.

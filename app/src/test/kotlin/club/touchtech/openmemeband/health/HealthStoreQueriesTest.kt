@@ -322,6 +322,21 @@ class HealthStoreQueriesTest {
         assertEquals("the end is open", 2, store.manual(day, day + 1).size)
     }
 
+    @Test
+    fun `half hours average the pulse and add the steps`() {
+        val at = day / 1800 * 1800
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(at, steps = 10, distanceM = 5, heartRate = 60),
+                MinuteSample(at + 1_740, steps = 30, distanceM = 5, heartRate = 80),
+                MinuteSample(at + 1_800, steps = 0, distanceM = 0, heartRate = 0),
+                MinuteSample(at + 3_600, steps = 7, distanceM = 5, heartRate = 0),
+            ),
+        )
+        assertEquals(listOf(Triple(at, 70, 40), Triple(at + 3_600, null, 7)), store.halfHours(at, at + 7_200))
+    }
+
     // --- importing ---
 
     @Test

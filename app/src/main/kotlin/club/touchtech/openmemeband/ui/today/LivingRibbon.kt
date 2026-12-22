@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +16,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +49,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** What a tap on the day leads to. */
 internal sealed interface DayItem {
@@ -53,6 +63,15 @@ internal sealed interface DayItem {
 
     data class Now(override val at: Long) : DayItem
 }
+
+/** Moving the band's alarm along the ribbon. [note] is what the time under the finger leaves for sleep. */
+internal class AlarmMove(
+    val note: String?,
+    /** Five-minute steps away from where the alarm is set. */
+    val onSteps: (Int) -> Unit,
+    val onDrop: () -> Unit,
+    val onCancel: () -> Unit,
+)
 
 private class Label(val item: DayItem, val text: String, val rank: Int)
 
@@ -76,6 +95,7 @@ internal fun LivingRibbon(
     now: Long?,
     nowText: String,
     modifier: Modifier = Modifier,
+    alarm: AlarmMove? = null,
     onOpen: (DayItem) -> Unit,
 ) {
     val c = Omb.colors
@@ -94,7 +114,8 @@ internal fun LivingRibbon(
         .filter { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).let { t -> t.minute == 0 && t.hour % (if (now != null && it > now) 6 else 3) == 0 } }.toList()
     val labelLeft = hourWidth + ribbonWidth + 20.dp
 
-    Box(modifier.fillMaxWidth().height(height)) {
+    val alarmAt = kept.indexOfFirst { it.item.isAlarm }.takeIf { it >= 0 }?.let { tops[it] }
+    Box(modifier.fillMaxWidth().height(height).alarmDrag(alarm, alarmAt, row)) {
         hours.forEach { at ->
             Text(
                 clock.at(at), Modifier.offset(y = scale.at(at).dp - 9.dp).clearAndSetSemantics {},
@@ -131,19 +152,72 @@ internal fun LivingRibbon(
         }
         kept.forEachIndexed { i, label ->
             val open = label.item !is DayItem.Now
+            val move = alarm?.takeIf { label.item.isAlarm }
+            val earlier = stringResource(R.string.day_alarm_earlier)
+            val later = stringResource(R.string.day_alarm_later)
             Box(
                 Modifier.padding(start = labelLeft).offset(y = tops[i].dp).fillMaxWidth().height(row.dp)
-                    .then(if (open) Modifier.clickable(role = Role.Button) { onOpen(label.item) } else Modifier),
+                    .then(if (open) Modifier.clickable(role = Role.Button) { onOpen(label.item) } else Modifier)
+                    .then(
+                        if (move == null) {
+                            Modifier
+                        } else {
+                            // Without a finger on the ribbon: a quarter of an hour at a time.
+                            Modifier.semantics {
+                                customActions = listOf(earlier to -NUDGE_STEPS, later to NUDGE_STEPS).map { (name, steps) ->
+                                    CustomAccessibilityAction(name) { move.onSteps(steps); move.onDrop(); true }
+                                }
+                            }
+                        },
+                    ),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    label.text, style = if (open) Omb.text.rowSub else Omb.text.rowTitle,
+                    if (move?.note != null) "${label.text}\n${move.note}" else label.text, style = if (open) Omb.text.rowSub else Omb.text.rowTitle,
                     color = if (label.item is DayItem.Now) c.primary else c.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
 }
+
+private val DayItem.isAlarm: Boolean get() = this is DayItem.Next && item.kind == DayAhead.Kind.ALARM
+
+/**
+ * Press and hold the alarm's label, then slide. Read on the whole ribbon, which stays put while the label moves:
+ * on the label itself every move would shift the ground it is measured from.
+ */
+@Composable
+private fun Modifier.alarmDrag(move: AlarmMove?, top: Float?, row: Float): Modifier {
+    val now by rememberUpdatedState(move)
+    val at by rememberUpdatedState(top)
+    val haptics = LocalHapticFeedback.current
+    if (move == null) return this
+    return pointerInput(row) {
+        var held = false
+        var moved = 0f
+        detectDragGesturesAfterLongPress(
+            onDragStart = { start ->
+                val from = at
+                held = from != null && start.y.toDp().value in from..from + row
+                moved = 0f
+                if (held) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            },
+            onDragEnd = { if (held) now?.onDrop?.invoke() },
+            onDragCancel = { if (held) now?.onCancel?.invoke() },
+        ) { change, by ->
+            if (held) {
+                change.consume()
+                moved += by.y
+                now?.onSteps?.invoke((moved / STEP_DP.dp.toPx()).roundToInt())
+            }
+        }
+    }
+}
+
+/** Five minutes ahead are about 1 dp on the ribbon, too fine for a finger: it slides this much for them. */
+private const val STEP_DP = 7
+private const val NUDGE_STEPS = 3
 
 @Composable
 private fun labelsOf(day: DayRibbon.Day, sports: Map<Long, Int>, ahead: List<DayAhead.Item>, now: Long?, nowText: String, clock: Clock): List<Label> = buildList {
