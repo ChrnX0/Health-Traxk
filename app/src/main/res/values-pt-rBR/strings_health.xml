@@ -104,8 +104,6 @@
     <string name="readiness_take_it_easy">Pegue leve</string>
     <string name="trends_prev_period">Período anterior</string>
     <string name="trends_next_period">Próximo período</string>
-    <string name="trends_last_7_days">Últimos 7 dias</string>
-    <string name="trends_last_30_days">Últimos 30 dias</string>
     <string name="trends_days_back">Há %1$d dias</string>
     <string name="trends_synced_lower">sincronizado em %1$s</string>
     <string name="trends_synced">Sincronizado em %1$s</string>
@@ -296,7 +294,7 @@
     <string name="trends_load_very_high">Muito alta</string>
     <string name="trends_vitality_title">Vitalidade · últimos 7 dias</string>
     <string name="trends_vitality_info_title">Vitalidade</string>
-    <string name="trends_recovery">Recuperação</string>
+    <string name="trends_recovery">Tempo de recuperação</string>
     <string name="trends_form_title">Forma física</string>
     <string name="trends_form_fitness">Condicionamento %1$d</string>
     <string name="trends_form_fatigue">Fadiga %1$d</string>

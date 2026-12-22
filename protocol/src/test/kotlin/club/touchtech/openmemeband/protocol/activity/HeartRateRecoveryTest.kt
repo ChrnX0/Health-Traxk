@@ -1,30 +1,25 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery.Sample
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class HeartRateRecoveryTest {
     @Test
-    fun `computes 1-minute and 2-minute drops after peak`() {
-        val samples = listOf(
-            HeartRateRecovery.Sample(0, 140),
-            HeartRateRecovery.Sample(60, 175),
-            HeartRateRecovery.Sample(122, 150), // +62s -> drop 25 bpm
-            HeartRateRecovery.Sample(178, 135), // +118s -> drop 40 bpm
-        )
-        val result = HeartRateRecovery.compute(samples)!!
-        assertEquals(175, result.peakBpm)
-        assertEquals(25, result.drop1MinBpm)
-        assertEquals(40, result.drop2MinBpm)
+    fun `counts from the end of the workout, not from a peak in the middle`() {
+        val samples = listOf(Sample(300, 182), Sample(360, 179), Sample(1_795, 160), Sample(1_860, 131), Sample(1_925, 112))
+        assertEquals(HeartRateRecovery(160, 29, 48), HeartRateRecovery.compute(samples, 1_800))
     }
 
     @Test
-    fun `returns null when no post-peak samples exist in window`() {
-        val samples = listOf(
-            HeartRateRecovery.Sample(0, 140),
-            HeartRateRecovery.Sample(30, 170),
-        )
-        assertNull(HeartRateRecovery.compute(samples))
+    fun `needs a reading at the end and one after it`() {
+        assertNull(HeartRateRecovery.compute(listOf(Sample(300, 182), Sample(360, 150), Sample(1_795, 160)), 1_800))
+        assertNull(HeartRateRecovery.compute(listOf(Sample(1_700, 160), Sample(1_860, 131)), 1_800))
+    }
+
+    @Test
+    fun `a heart rate that rose is not a recovery`() {
+        assertNull(HeartRateRecovery.compute(listOf(Sample(1_800, 120), Sample(1_860, 125)), 1_800))
     }
 }

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import android.app.Application
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -70,6 +71,8 @@ data class WorkoutExtras(
     val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
+    /** How the heart rate fell once the workout ended, from the readings around and after its end. */
+    val recovery: HeartRateRecovery? = null,
 )
 
 /**
@@ -108,6 +111,11 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             splits = if (Sports.of(w).distance) splits(route, hr, samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
             samples = samples,
+            recovery = HeartRateRecovery.compute(
+                (hr + health.store.minutes(w.end, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { m.time to it } })
+                    .map { HeartRateRecovery.Sample(it.first, it.second) },
+                w.end,
+            ),
         )
     }
 
@@ -207,6 +215,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val SUGGEST_DAYS = 14L
+
+        /** Two minutes and the slack around them. */
+        private const val RECOVERY_S = 180L
         private const val SETTLED_S = 15 * 60L
 
         private const val MAX_ROUTES = 40

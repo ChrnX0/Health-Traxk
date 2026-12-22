@@ -188,6 +188,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     suspend fun latestExternalVitals() = hub.healthConnect.latestVitals()
 
+    suspend fun externalVitalsHistory() = hub.healthConnect.vitalsHistory()
+
     fun exportAllHistory() {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { hub.healthConnect.exportAll() }

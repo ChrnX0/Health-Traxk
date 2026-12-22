@@ -182,6 +182,52 @@ class PhoneGpsTest {
         assertEquals(1, finished)
     }
 
+    @Test
+    fun `an indoor workout shows as running until it ends`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        pass(5, gps, talking = true)
+        gps.onBand(open(sport = INDOOR))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertFalse(active)
+            assertEquals("the band repeating itself doesn't restart the time", start, startedAt)
+            assertEquals(120, heartRate)
+            assertEquals(10, kcal)
+        }
+        gps.onBand(status(3))
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `time paused is left out`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt!!
+        gps.onBand(status(1))
+        pass(90, gps)
+        assertTrue("a pause is quiet but not the end", gps.state.value.running)
+        gps.onBand(status(2))
+        assertEquals(start + 90_000, gps.state.value.startedAt)
+        assertEquals(null, gps.state.value.pausedAt)
+    }
+
+    @Test
+    fun `an indoor workout that goes quiet or loses the link stops showing`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        pass(5, gps, talking = true)
+        gps.onDisconnected()
+        assertFalse(gps.state.value.running)
+        gps.onBand(stats)
+        assertTrue("its stats say it still runs", gps.state.value.running)
+        pass(80, gps)
+        assertFalse(gps.state.value.running)
+    }
+
     private companion object {
         const val OUTDOOR_RUN = 1
         const val INDOOR = 3

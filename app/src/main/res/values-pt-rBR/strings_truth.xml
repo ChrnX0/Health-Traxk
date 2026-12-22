@@ -7,4 +7,11 @@
     </plurals>
     <string name="truth_conn_erase">Apagar histórico</string>
     <string name="truth_close">Fechar</string>
+    <string name="truth_daily_average">média por dia</string>
+    <string name="truth_sleep_minutes">Das leituras feitas ao longo do dia, minuto a minuto, porque esta noite não tem um arquivo de sono com elas.</string>
+    <string name="truth_sleep_averages_only">Esta noite veio só com as médias, sem as leituras ao longo da noite.</string>
+    <string name="truth_live_paused">Em pausa</string>
+    <string name="truth_weight_title">Peso</string>
+    <string name="truth_external_note">Os últimos 90 dias, como outros apps salvaram no Health Connect.</string>
+    <string name="truth_external_none">Nenhuma medida para mostrar.</string>
 </resources>

@@ -257,7 +257,7 @@ internal fun LazyListScope.sleepPeriod(
 private fun SleepHeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
+        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
         Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
     }
 }

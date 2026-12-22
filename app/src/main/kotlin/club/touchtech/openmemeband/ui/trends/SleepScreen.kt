@@ -479,7 +479,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     }
                     item(key = "stages") {
-                        StageTimeline(mainNight, loaded?.readings, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
+                        StageTimeline(mainNight, loaded?.readings, loaded?.minuteReadings == true, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
                     }
                     loaded?.let { details ->
                         item(key = "evidence") { SleepEvidenceCard(details.main, details.readings, details.readingSources) }
@@ -1100,6 +1100,7 @@ private fun lane(stage: SleepStage): Int = when (stage) {
 private fun StageTimeline(
     n: SleepNight,
     readings: SleepReadings?,
+    minuteReadings: Boolean,
     hrvReadings: SleepReadingSeries?,
     displayZone: ZoneId,
     tzContext: TimelineZone.Context,
@@ -1146,16 +1147,22 @@ private fun StageTimeline(
             readings.oxygen?.let {
                 SleepReadingPlot(R.string.traxk_sleep_oxygen_series, it, s, clockFormat, c.onMintContainer)
             }
+            if (minuteReadings) Text(stringResource(R.string.truth_sleep_minutes), style = Omb.text.rowSub, color = c.textSecondary)
         } else {
-            Text(stringResource(R.string.traxk_sleep_no_series), style = Omb.text.rowSub, color = c.textSecondary)
+            val averages = s.avgHr != null || s.avgSpo2 != null
+            Text(stringResource(if (averages) R.string.truth_sleep_averages_only else R.string.traxk_sleep_no_series), style = Omb.text.rowSub, color = c.textSecondary)
         }
         hrvReadings?.let {
             SleepReadingPlot(R.string.traxk_sleep_hrv_series, it, s, clockFormat, c.primary)
             Text(stringResource(R.string.traxk_sleep_hrv_source), style = Omb.text.rowSub, color = c.textSecondary)
         }
-        TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = 44.dp))
+        TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp))
     }
 }
+
+/** Room for the stage names beside the chart; everything under it starts where the chart does. */
+@Composable
+private fun stageLaneWidth() = with(LocalDensity.current) { 64.sp.toDp() }.coerceAtMost(104.dp)
 
 private data class StageSpan(val start: Long, val end: Long, val stage: SleepStage?)
 
@@ -1257,7 +1264,7 @@ private fun SleepStagesPlot(
     }
     val laneLabels = listOf(R.string.sleep_awake, R.string.sleep_rem, R.string.sleep_light, R.string.sleep_deep).map { stringResource(it) }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Column(Modifier.width(40.dp)) {
+        Column(Modifier.width(stageLaneWidth())) {
             laneLabels.forEach {
                 Box(Modifier.height(26.dp), contentAlignment = Alignment.CenterStart) {
                     Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
@@ -1337,7 +1344,7 @@ private fun SleepReadingPlot(
             val reading = samples[i]
             stringResource(R.string.traxk_sleep_sample_at, title, reading.value, clockFormat.format(Instant.ofEpochSecond(reading.time)))
         },
-        modifier = Modifier.fillMaxWidth().padding(start = 44.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp),
         center = { i -> x(samples[i].time) },
         guide = c.textSecondary.copy(alpha = 0.3f),
     ) { picked ->
