@@ -143,6 +143,9 @@ class HealthStoreQueriesTest {
         assertNull(store.sleepRawFile(day + 1))
         assertEquals(night.id, store.hrvRawFile(day + 10, day + 100)!!.id)
         assertNull(store.hrvRawFile(day - 90_000, day - 70_000))
+        store.putBreathing(HealthStore.Breathing(day, day + 20_000, 0, 14.6, 11, 19, 30), night.id.key())
+        assertEquals(night.id, store.breathingRawFile(day + 10, day + 100)!!.id)
+        assertNull(store.breathingRawFile(day - 90_000, day - 70_000))
         assertEquals(run.id, store.workoutSummaryFile(day + 40_000)!!.id)
         assertNull("no file holds an import", store.workoutSummaryFile(day + 80_000))
     }
@@ -502,6 +505,21 @@ class HealthStoreQueriesTest {
         assertEquals(43.0, store.hrvFor(day + 10_000, day + 20_200)!!, 0.0)
         assertNull(store.hrvFor(day + 30_000, day + 40_000))
         assertEquals("by when the night ended", listOf(43.0), store.hrv(day + 20_100, day + 30_000).map { it.rmssd })
+    }
+
+    @Test
+    fun `the breathing with the most readings stays, and goes with its night`() {
+        val good = HealthStore.Breathing(day, day + 20_000, -10_800, 14.6, 11, 19, 30)
+        store.putBreathing(good, "a")
+        store.putBreathing(good.copy(start = day + 5_000, average = 20.0, samples = 8), "a")
+        assertEquals("a fuller one is kept", listOf(good), store.breathing(0, Long.MAX_VALUE))
+        store.putBreathing(good.copy(start = day + 90_000, end = day + 110_000, average = 15.2), "b")
+        assertEquals(15.2, store.breathingFor(day + 91_000, day + 100_000)!!.average, 0.0)
+        assertNull(store.breathingFor(day + 30_000, day + 40_000))
+
+        store.putSleep(sleep(day, day + 20_000), emptyList(), "a")
+        store.deleteSleepRange(day, day)
+        assertEquals(listOf(15.2), store.breathing(0, Long.MAX_VALUE).map { it.average })
     }
 
     // --- workouts ---
