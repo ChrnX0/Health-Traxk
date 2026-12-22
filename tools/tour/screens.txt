@@ -18,6 +18,7 @@ setup|tall|route:Setup
 hoje|tall|
 hoje-fold||
 treinos||tab:WORKOUTS
+treino-ao-vivo|tall|tab:WORKOUTS>live>wait:1500
 controle|tall|tab:BAND
 spo2|tall|route:Metric:SPO2
 calorias|tall|route:Metric:CALORIES
@@ -29,6 +30,8 @@ hoje-night|tall,night|
 hoje-big|tall,big|
 hist-night|tall,night|tab:TRENDS
 treinos-big|tall,big|tab:WORKOUTS
+treino-ao-vivo-big|tall,big|tab:WORKOUTS>live>wait:1500
+sono-night|tall,night|route:Sleep
 treino-big|tall,big|route:Workout:1797887400
 sono-big|tall,big|route:Sleep
 descobertas-big|tall,big|route:Discoveries

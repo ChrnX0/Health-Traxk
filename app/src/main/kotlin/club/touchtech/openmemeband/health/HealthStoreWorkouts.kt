@@ -269,3 +269,10 @@ fun HealthStore.attachPhoneRoute(workout: Long, end: Long) {
 fun HealthStore.markPhoneGps(start: Long) {
     writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
 }
+
+/** The heart rates in [from, to) of every workout, denser than the all-day minutes. */
+fun HealthStore.workoutHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, hr FROM workout_samples WHERE workout IN (SELECT start FROM workouts WHERE end_ts > ?1 AND start < ?2) " +
+        "AND ts >= ?1 AND ts < ?2 AND hr > 0 ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to it.getInt(1) } }

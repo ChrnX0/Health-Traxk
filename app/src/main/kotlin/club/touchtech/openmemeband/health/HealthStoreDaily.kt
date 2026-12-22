@@ -347,3 +347,9 @@ fun HealthStore.dailySteps(dayWindows: List<Pair<Long, Long>>): List<Int?> = day
     val fromSummary = summary(start - 3 * 3600, start + 3 * 3600)?.steps
     listOfNotNull(fromMinutes, fromSummary).maxOrNull()
 }
+
+/** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */
+fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, hr FROM minutes WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to it.getInt(1) } }

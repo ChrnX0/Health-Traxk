@@ -31,7 +31,13 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
     private val pendingExportLock = Mutex()
     val syncer = ActivitySyncer(context, connection, scope, store)
-    val gps = PhoneGps(context, connection, scope, store) { syncer.sync(background = true) }
+
+    /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
+    var maxHeartRate: () -> Int? = { null }
+    val gps = PhoneGps(
+        context, connection, scope, store,
+        zones = { sport -> EffortCalc.limits(context, maxHeartRate(), sport, System.currentTimeMillis() / 1000) },
+    ) { syncer.sync(background = true) }
     val importer = MiFitnessImport(context, store, scope)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)

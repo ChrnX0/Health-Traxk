@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import club.touchtech.openmemeband.protocol.activity.LiveSession
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -224,7 +225,7 @@ private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: ()
 // ---------------------------------------------------------------- Live
 
 @Composable
-private fun LiveCard(gps: PhoneGps.State) {
+internal fun LiveCard(gps: PhoneGps.State) {
     val c = Omb.colors
     val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
     val elapsed = elapsedSeconds(gps)
@@ -274,6 +275,7 @@ private fun LiveCard(gps: PhoneGps.State) {
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )
+        gps.session?.let { LiveDetails(it, gps) }
         val note = when {
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
             !gps.active -> null
@@ -283,6 +285,47 @@ private fun LiveCard(gps: PhoneGps.State) {
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)
     }
 }
+
+/** What the app adds to the band's numbers: pace, cadence, average and highest pulse, effort, zones and the last kilometres. */
+@Composable
+private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State) {
+    val c = Omb.colors
+    val sport = gps.sport?.let(SportCodes::byCode)
+    val moving = gps.pausedAt == null
+    val cells = listOfNotNull(
+        s.paceSeconds?.takeIf { moving && sport?.pace != false }?.let { stringResource(R.string.live_pace) to pace(it) },
+        s.cadence?.takeIf { moving && it > 0 }?.let { stringResource(R.string.live_cadence) to count(it) },
+        s.averageHeartRate?.let { stringResource(R.string.live_average) to it.toString() },
+        s.maxHeartRate?.let { stringResource(R.string.live_highest) to it.toString() },
+        s.effort?.let { stringResource(R.string.live_effort) to count(it) },
+        // With a distance on screen the calories lost their place above.
+        gps.kcal?.takeIf { gps.active || (gps.distanceM ?: 0) > 0 }?.let { stringResource(R.string.workouts_unit_kcal) to count(it) },
+    )
+    if (cells.isNotEmpty()) StatGrid(cells, 3, c.onPrimary, c.onPrimary, rowGap = 10.dp)
+    val zone = s.zone
+    if (zone != null && s.zoneSeconds.isNotEmpty()) {
+        val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(s.zoneSeconds.size) { i ->
+                    Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = if (i + 1 == zone) 1f else 0.3f)))
+                }
+            }
+            if (spent.isNotEmpty()) Text(spent.joinToString(" · "), style = Omb.text.rowSub, color = c.onPrimary)
+        }
+    }
+    val splits = s.splits.takeLast(SHOWN_SPLITS)
+    if (splits.isNotEmpty() && sport?.pace != false) {
+        val missed = stringResource(R.string.live_split_missed)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.live_splits), style = Omb.text.chip, color = c.onPrimary)
+            splits.reversed().forEach { Text(stringResource(R.string.live_split, it.km, it.seconds?.let(::clock) ?: missed), style = Omb.text.rowSub, color = c.onPrimary) }
+        }
+    }
+}
+
+private const val SHOWN_SPLITS = 3
 
 /** How long the workout has run, counted here every second; it stands still while paused. */
 @Composable
