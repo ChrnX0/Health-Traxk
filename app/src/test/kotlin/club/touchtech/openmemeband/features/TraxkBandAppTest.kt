@@ -96,6 +96,15 @@ class TraxkBandAppTest {
     }
 
     @Test
+    fun `a set from the band joins an exercise with a long name`() {
+        val name = "Desenvolvimento com halteres sentado no banco inclinado"
+        StrengthLogStore.save(context, StrengthLog.Session("$now", now, listOf(StrengthLog.Exercise(name, listOf(StrengthLog.Entry(8, 20.0, now))))))
+        val sent = traxk.config().getJSONArray("x").getJSONObject(0).getString("n")
+        TraxkNotes.take(context, JSONArray("""[{"i":"1","k":"set","st":$now,"at":${now + 90},"x":"$sent","r":7}]"""), now + 90)
+        assertEquals(2, StrengthLogStore.sessions(context).single().exercises.single().sets.size)
+    }
+
+    @Test
     fun `the night goes with its strip and leaves out what isn't known`() {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)

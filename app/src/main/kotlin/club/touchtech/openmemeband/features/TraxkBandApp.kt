@@ -14,7 +14,6 @@ import club.touchtech.openmemeband.protocol.activity.NightStrip
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.features.BandApp
-import club.touchtech.openmemeband.protocol.features.clip
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.time.Instant
 import java.time.LocalDate
@@ -100,9 +99,11 @@ class TraxkBandApp(
 
     /** Language, clock and the exercises done last. */
     internal fun config(): JSONObject {
-        val exercises = StrengthLog.recent(StrengthLogStore.sessions(context), MAX_EXERCISES).map { e ->
+        // The name is what a set comes back with, so it goes whole; the band cuts it only on screen.
+        val done = StrengthLog.recent(StrengthLogStore.sessions(context), Int.MAX_VALUE).filter { it.name.length <= TraxkNotes.MAX_NAME }
+        val exercises = done.take(MAX_EXERCISES).map { e ->
             val last = e.sets.single()
-            JSONObject().put("n", e.name.clip(NAME_MAX)).put("r", last.reps).putOpt("w", last.kg)
+            JSONObject().put("n", e.name).put("r", last.reps).putOpt("w", last.kg)
         }
         return JSONObject().put("t", "cfg")
             .put("l", if (context.resources.configuration.locales[0].language == "pt") "pt" else "en")
@@ -144,7 +145,6 @@ class TraxkBandApp(
     companion object {
         const val APP = "${BandAppLink.OUR_PREFIX}.traxk"
         private const val MAX_EXERCISES = 12
-        private const val NAME_MAX = 40
         private const val HELLO_DEBOUNCE_MS = 1_500L
         private const val LIVE_MS = 10 * 60_000L
     }

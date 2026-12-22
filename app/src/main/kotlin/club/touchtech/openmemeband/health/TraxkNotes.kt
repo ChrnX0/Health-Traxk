@@ -63,7 +63,8 @@ internal object TraxkNotes {
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }
 
     private const val MAX_ID = 40
-    private const val MAX_NAME = 60
+    /** Longer names aren't offered on the band, so they can't come back cut. */
+    const val MAX_NAME = 120
     private const val REMEMBERED = 500
     private const val CLOCK_SLACK_S = 10 * 60L
 

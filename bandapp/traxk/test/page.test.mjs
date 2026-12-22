@@ -211,6 +211,29 @@ test('without storage it works and says nothing was saved', () => {
   assert.match(a.text(), /Não guardou: abra perto do celular/)
 })
 
+test('a slow storage loses no note, neither the old one nor the new', () => {
+  const band = newBand()
+  const a = start(band)
+  a.tap('Mood')
+  a.tap('Good')
+  a.advance(100)
+  a.stop()
+  band.storageMs = 1300
+  const b = runApp(PAGE, band)
+  b.advance(3100)
+  b.tap('Mood')
+  b.tap('Low')
+  b.advance(100)
+  assert.equal(JSON.parse(band.store.out).length, 1)
+  b.advance(3000)
+  assert.deepEqual(JSON.parse(band.store.out).map((e) => e.v), [4, 2])
+  b.stop()
+  band.storageMs = 20
+  const got = phone(band)
+  start(band).advance(5000)
+  assert.deepEqual(got.map((e) => e.v), [4, 2])
+})
+
 test('each set gets its own second', () => {
   const band = newBand()
   const got = phone(band)

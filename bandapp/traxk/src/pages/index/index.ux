@@ -746,6 +746,7 @@ let notedTimer = null
 let sendTimer = null
 let sendTries = 0
 let loaded = false
+let outRead = false // the notes saved earlier are in `out`
 let unsaved = false
 let screenKept = false
 let night = null
@@ -827,17 +828,21 @@ export default {
   onInit() {
     this.tick()
     ticker = setInterval(() => this.tick(), TICK_MS)
-    // Nothing can be noted until what's saved has been read, so a slow read can't be written over.
+    // A slow band shouldn't keep the user waiting: notes saved earlier join in when they're read.
     setTimeout(() => this.begin(), LOAD_WAIT_MS)
     sget(K_CFG, (c) => {
-      if (loaded) return
-      if (c) this.takeConfig(c)
+      if (c && !loaded) this.takeConfig(c)
       sget(K_NIGHT, (n) => {
-        if (loaded) return
-        night = cleanNight(n)
+        if (!loaded) night = cleanNight(n)
         sget(K_OUT, (o) => {
-          if (loaded) return
-          if (Array.isArray(o)) out = o.filter((e) => e && typeof e.i === 'string')
+          outRead = true
+          if (Array.isArray(o)) out = o.filter((e) => e && typeof e.i === 'string').concat(out)
+          if (loaded) {
+            this.saveOut()
+            this.flush()
+            this.drawPending()
+            return
+          }
           sget(K_IRON, (s) => {
             if (loaded) return
             session = resumable(s, Date.now())
@@ -963,6 +968,11 @@ export default {
   },
 
   saveOut() {
+    if (!outRead) {
+      // Writing now would erase the notes that haven't been read yet.
+      unsaved = true
+      return
+    }
     sset(K_OUT, out, (ok) => {
       if (unsaved === !ok) return
       unsaved = !ok
