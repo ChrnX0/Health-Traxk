@@ -6,7 +6,7 @@
     <string name="alerts_title">Alertas e chamadas</string>
     <string name="alerts_favourites_off">Desativado</string>
     <string name="alerts_allow">Permitir</string>
-    <string name="alerts_rules_remove_word">Remover meta de %1$s</string>
+    <string name="alerts_rules_remove_word">Remover %1$s</string>
     <string name="alerts_rules_decrease">Menos</string>
     <string name="alerts_rules_increase">Mais</string>
     <string name="alerts_state_connect">Conecte a pulseira</string>
