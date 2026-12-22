@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.settings.SetupSkip
 import club.touchtech.openmemeband.ui.AppShell
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
         // A small local read, done once before the first frame so the wrong tab never flashes.
         val needsSetup = runCatching {
             runBlocking { bandManager.settings.settings.first().let { it.band == null || it.authKey == null } }
-        }.getOrDefault(true)
+        }.getOrDefault(true) && !SetupSkip.skipped(this)
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()

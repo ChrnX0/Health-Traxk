@@ -1,6 +1,6 @@
 <resources>
     <string name="nav_back">Voltar</string>
-    <string name="stored_on_band">Salvo na pulseira</string>
+    <string name="stored_on_band">Fica na pulseira</string>
     <string name="bn_not_set_up">Pulseira não configurada</string>
     <string name="bn_not_set_up_sub">Selecione a pulseira e adicione a chave.</string>
     <string name="bn_set_up">Configurar</string>

@@ -177,7 +177,8 @@ internal fun PhoneGpsRow(health: HealthViewModel) {
     SettingsSwitchRow(
         stringResource(R.string.h_gps_title),
         sub,
-        checked = enabled,
+        // Without the permission nothing can be recorded, so the switch isn't shown as on.
+        checked = enabled && fine,
         icon = R.drawable.ic_gps_fixed,
         iconContainer = Omb.colors.primaryContainer,
         iconContent = Omb.colors.onPrimaryContainer,
