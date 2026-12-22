@@ -61,7 +61,7 @@
     <string name="control_missing">Até agora, sua pulseira não ofereceu este ajuste.</string>
     <string name="control_missing_offline">Aparece quando a pulseira conectada informa que tem.</string>
     <string name="control_no_raise">A Band 10 não aceita isso pelo celular. Mude na própria pulseira, nas configurações dela.</string>
-    <string name="control_no_aod">A Band 10 não aceita a tela sempre ligada pelo celular. Mude na própria pulseira, nas configurações dela.</string>
+    <string name="control_no_aod">A Band 10 não aceita a tela sempre ativa pelo celular. Mude na própria pulseira, nas configurações dela.</string>
     <string name="control_no_night">A Band 10 não aceita o modo noturno pelo celular. Procure nas configurações da própria pulseira.</string>
     <string name="control_no_sleep_mode">A Band 10 não aceita o modo de sono pelo celular. Ative na própria pulseira.</string>
     <string name="control_no_camera">A Band 10 não respondeu ao controle da câmera, por isso o app não oferece.</string>

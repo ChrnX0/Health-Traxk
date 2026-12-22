@@ -89,7 +89,7 @@
     <string name="settings_theme">Aparência</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
-    <string name="settings_theme_system">Usar tema do sistema</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="settings_off">Desativado</string>
     <string name="settings_profile">Perfil</string>
     <string name="settings_profile_height">Altura</string>
