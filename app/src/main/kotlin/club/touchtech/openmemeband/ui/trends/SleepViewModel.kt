@@ -127,7 +127,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     private val store = application.features.health.store
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
-    private data class PeriodKey(val period: Period, val start: LocalDate)
+    /** [today] is part of it: past midnight, what was the future is not any more. */
+    private data class PeriodKey(val period: Period, val start: LocalDate, val today: LocalDate = LocalDate.now())
 
     private val periodCache = object : LinkedHashMap<PeriodKey, Pair<Long, SleepPeriodData>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PeriodKey, Pair<Long, SleepPeriodData>>?) = size > CACHE

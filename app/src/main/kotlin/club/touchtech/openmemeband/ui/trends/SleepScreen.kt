@@ -84,6 +84,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.WearLogStore
+import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
@@ -159,7 +160,7 @@ import kotlinx.coroutines.launch
  * the metric detail screens' period views; tapping any bar or night opens that day in Day view.
  */
 @Composable
-fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
+fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, sleepVm: SleepViewModel = viewModel()) {
     val health: HealthViewModel = viewModel()
     val features: FeaturesViewModel = viewModel()
     val days by sleepVm.days.collectAsStateWithLifecycle()
@@ -171,9 +172,9 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     val goalHours = settings.dailyGoals.firstOrNull { it.kind == GoalKind.SLEEP }?.target ?: 8
     val title = stringResource(R.string.sleep_title)
     val syncSubtitle = syncText(sync, lower = false)
-    var period by rememberSaveable { mutableStateOf(Period.DAY) }
+    var period by rememberSaveable { mutableStateOf(openPeriod) }
     // The wake-up date shown in Day view (as epochDay); null follows the latest day.
-    var shownDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var shownDay by rememberSaveable { mutableStateOf(openOn?.toEpochDay()) }
     val context = LocalContext.current
     val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
@@ -190,7 +191,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
     var excludeAtypical by rememberSaveable { mutableStateOf(false) }
     var timelineZoneMode by rememberSaveable { mutableStateOf(TimelineZone.Mode.ORIGIN) }
     val noBeatsHiddenThrough by sleepVm.noBeatsHiddenThrough.collectAsStateWithLifecycle()
-    val today = LocalDate.now()
+    val today by health.today.collectAsStateWithLifecycle()
     val firstDay = remember { Period.firstDayOfWeek() }
 
     Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -230,7 +231,7 @@ fun SleepScreen(sleepVm: SleepViewModel = viewModel()) {
             val topZone: ZoneId = remember(topTzContext, timelineZoneMode) {
                 ZoneOffset.ofTotalSeconds(topTzContext.effectiveOffsetSeconds(timelineZoneMode))
             }
-            val subtitle = sleepDaySubtitle(currentDay.main, isLatest = currentIdx == allDays.lastIndex, zone = topZone)
+            val subtitle = sleepDaySubtitle(currentDay.main, endedToday = currentDay.date == today, zone = topZone)
 
             OmbTopBar(
                 title = title,
@@ -942,11 +943,9 @@ private fun zoned(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDa
 private fun HealthStore.Sleep.nightDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     if (nap) zoned(start, zone).toLocalDate() else zoned(end, zone).toLocalDate().minusDays(1)
 
-/** The page for [epochDay]; the latest when it's null or not present. */
-private fun List<SleepDays.Day<HealthStore.Sleep>>.indexOfDate(epochDay: Long?): Int {
-    if (epochDay == null) return lastIndex
-    return indexOfFirst { it.date.toEpochDay() == epochDay }.takeIf { it >= 0 } ?: lastIndex
-}
+/** The page for [epochDay], or the night before it if that day has none; the latest when it's null. */
+private fun List<SleepDays.Day<HealthStore.Sleep>>.indexOfDate(epochDay: Long?): Int =
+    ShownDay.nearestIndex(map { it.date }, epochDay?.let(LocalDate::ofEpochDay))
 
 private fun SleepNight.minutes(stage: SleepStage): Int {
     val s = session
@@ -972,13 +971,13 @@ private fun EmptySleep() {
 }
 
 @Composable
-private fun sleepDaySubtitle(s: HealthStore.Sleep, isLatest: Boolean, zone: ZoneId = ZoneId.systemDefault()): String {
+private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: ZoneId = ZoneId.systemDefault()): String {
     val locale = uiLocale()
     val day = DateTimeFormatter.ofPattern("EEE", locale)
     return when {
-        s.nap && isLatest -> stringResource(R.string.h_last_nap)
+        s.nap && endedToday -> stringResource(R.string.h_last_nap)
         s.nap -> stringResource(R.string.sleep_nap_on, DateTimeFormatter.ofPattern("EEE d MMM", locale).format(s.nightDate(zone)))
-        isLatest -> stringResource(
+        endedToday -> stringResource(
             R.string.today_sub,
             stringResource(R.string.sleep_last_night),
             stringResource(R.string.sleep_night_of, day.format(s.nightDate(zone)), day.format(zoned(s.end, zone))),

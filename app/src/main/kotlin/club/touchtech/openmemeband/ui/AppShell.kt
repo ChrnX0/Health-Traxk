@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -59,7 +60,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.SharedToApp
@@ -114,6 +118,7 @@ import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 
 /** Shows a short message at the bottom of the app (the designs' snackbar). */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("No snackbar host") }
@@ -123,6 +128,9 @@ val LocalFabCount = staticCompositionLocalOf<androidx.compose.runtime.MutableInt
 
 /** A pushed screen and how deep in the stack it is (1 = right on top of a tab). */
 private data class PushedEntry(val depth: Int, val route: Route)
+
+/** How often the open app looks whether the date changed; a check is one comparison. */
+private const val DATE_CHECK_MS = 15_000L
 
 private const val PUSH_MS = 400
 private const val POP_MS = 350
@@ -256,6 +264,8 @@ fun AppShell(startOnSetup: Boolean) {
     val chartFocus = remember { ChartFocus() }
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }
+    FollowDate()
+    BackHandler(enabled = navigator.backGoesToToday) { navigator.select(Tab.TODAY) }
     PredictiveBackHandler(enabled = navigator.stack.isNotEmpty()) { swipe ->
         try {
             swipe.collect { backSwipe = it.progress }
@@ -373,11 +383,25 @@ fun AppShell(startOnSetup: Boolean) {
     }
 }
 
+/** Keeps "today" right while the app is open: past midnight, after a clock change and on coming back to it. */
+@Composable
+private fun FollowDate(health: HealthViewModel = viewModel()) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                health.followDate()
+                delay(DATE_CHECK_MS)
+            }
+        }
+    }
+}
+
 @Composable
 private fun RouteScreen(route: Route) {
     when (route) {
-        Route.Sleep -> SleepScreen()
-        is Route.MetricDetail -> MetricDetailScreen(route.metric)
+        is Route.Sleep -> SleepScreen(route.day, route.period)
+        is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()

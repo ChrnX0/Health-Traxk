@@ -113,7 +113,8 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
     private val store = application.features.health.store
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
-    private data class Key(val period: Period, val start: LocalDate)
+    /** [today] is part of it: past midnight, what was the future is not any more. */
+    private data class Key(val period: Period, val start: LocalDate, val today: LocalDate = LocalDate.now())
 
     /** (store version it was loaded at, data); least recently used dropped past [CACHE]. */
     private val cache = object : LinkedHashMap<Key, Pair<Long, PeriodData>>(16, 0.75f, true) {

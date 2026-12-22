@@ -443,7 +443,7 @@ internal fun GuidancePage() {
                 SettingsNavRow(
                     stringResource(R.string.traxk_learned_adjusted),
                     learned?.let { stringResource(R.string.traxk_learned_adjusted_sub, it.adjusted) },
-                ) { navigator.push(Route.Sleep) }
+                ) { navigator.push(Route.Sleep()) }
             }
             row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }

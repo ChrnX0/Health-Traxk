@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
@@ -101,6 +102,20 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val _day = MutableStateFlow(LocalDate.now())
     val day: StateFlow<LocalDate> = _day.asStateFlow()
 
+    private val _today = MutableStateFlow(_day.value)
+
+    /** The current date. Screens read it from here, so they move on when midnight passes. */
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    /** Looks at the calendar again; a screen that was on today follows it. */
+    fun followDate() {
+        val now = LocalDate.now()
+        val before = _today.value
+        if (now == before) return
+        _today.value = now
+        _day.value = ShownDay.afterDateChange(_day.value, before, now)
+    }
+
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
@@ -136,9 +151,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun shiftDay(days: Long) {
-        val next = _day.value.plusDays(days)
-        if (!next.isAfter(LocalDate.now())) _day.value = next
+    /** Shows [date], unless it hasn't come yet. */
+    fun showDay(date: LocalDate) {
+        if (!date.isAfter(LocalDate.now())) _day.value = date
     }
 
     fun syncNow() {

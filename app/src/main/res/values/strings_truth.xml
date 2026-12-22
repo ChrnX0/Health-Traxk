@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="truth_conn_erase_title">Erase the connection history?</string>
+    <plurals name="truth_conn_erase_body">
+        <item quantity="one">%1$d entry will be erased from this phone. This can’t be undone.</item>
+        <item quantity="other">%1$d entries will be erased from this phone. This can’t be undone.</item>
+    </plurals>
+    <string name="truth_conn_erase">Erase history</string>
+    <string name="truth_close">Close</string>
+</resources>

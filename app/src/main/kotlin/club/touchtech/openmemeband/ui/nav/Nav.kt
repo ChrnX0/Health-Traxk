@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
+import club.touchtech.openmemeband.ui.today.Period
+import java.time.LocalDate
 
 /** The four bottom-bar destinations. */
 enum class Tab { TODAY, TRENDS, WORKOUTS, BAND }
@@ -48,8 +50,11 @@ enum class SettingsPage {
 /** Screens pushed over the tabs (no bottom bar). */
 sealed interface Route {
     // Health
-    data object Sleep : Route
-    data class MetricDetail(val metric: Metric) : Route
+    /** Opens on the night that ended on [day], or on the newest one. */
+    data class Sleep(val day: LocalDate? = null, val period: Period = Period.DAY) : Route
+
+    /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
+    data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route
     data class Workout(val start: Long) : Route
     data object SportZones : Route
     data object TrainingCalendar : Route
@@ -130,6 +135,9 @@ class Navigator : ViewModel() {
         stack.removeAt(stack.lastIndex)
         return true
     }
+
+    /** Whether Back should bring up Today first, instead of leaving the app from another tab. */
+    val backGoesToToday: Boolean get() = !setupRoot && stack.isEmpty() && tab != Tab.TODAY
 
     /** Leaves Setup for the tabs, e.g. once the key is saved. */
     fun finishSetup() {
