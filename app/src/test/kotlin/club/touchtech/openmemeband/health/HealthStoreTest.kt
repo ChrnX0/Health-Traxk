@@ -63,6 +63,20 @@ class HealthStoreTest {
     }
 
     @Test
+    fun `a workout from a file keeps its readings and route through a rebuild`() {
+        val samples = listOf(HealthStore.Sample(1000, 100, 2.5, null), HealthStore.Sample(1060, 110, null, 80))
+        val route = listOf(HealthStore.Point(1000, 1.0, 2.0, 5.0, null), HealthStore.Point(1060, 1.001, 2.0, null, null))
+        assertTrue(store.addFileWorkout(confirmed(1000, 2200), samples, route))
+        assertFalse(store.addFileWorkout(confirmed(2100, 3000), samples, route))
+        store.rebuild { }
+        assertTrue(store.workout(1000)!!.fromFile)
+        assertEquals(samples, store.samples(1000))
+        assertEquals(route, store.route(1000))
+        assertEquals(listOf(1000L..2200L), store.workoutSpans(0, 1500))
+        assertFalse("not a suggestion", store.removeConfirmedWorkout(1000))
+    }
+
+    @Test
     fun `taking back a confirmed workout never touches one from the band`() {
         sync(workoutSummary)
         val band = store.workouts().single()

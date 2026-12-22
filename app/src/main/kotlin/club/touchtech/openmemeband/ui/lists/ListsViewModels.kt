@@ -112,6 +112,13 @@ class CycleViewModel(application: Application) : BandScreenViewModel(application
         say(undo(R.string.cycle_period_deleted) { hub.cycle.restorePeriod(p) })
     }
 
+    /** [found] is null when Health Connect couldn't be read. */
+    fun import(found: List<Period>?) {
+        if (found == null) return say(R.string.traxk_cycle_import_failed)
+        val added = hub.cycle.importPeriods(found)
+        say(if (added > 0) R.string.traxk_cycle_import_done else R.string.traxk_cycle_import_none)
+    }
+
     fun settings(change: (CycleSettings) -> CycleSettings) = hub.cycle.setSettings(change(data.value.settings))
 
     fun setBandReminders(on: Boolean) = hub.cycle.setBandReminders(on)

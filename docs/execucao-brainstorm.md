@@ -13,14 +13,14 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 007 · Perfil de autonomia | Externo | Medir ciclos de carga equivalentes por perfil de sensores na Band física. |
 | 008 · Histórico de conexão | Em código | O celular guarda a hora, a etapa e a duração de até vinte tentativas terminadas. |
 | 009 · Recuperação automatizada | Parcial | A preferência de conexão é preservada quando falta permissão Bluetooth e o app tenta retomar ao voltar à tela. As ações de conexão respeitam a diferença de permissões entre Android 10–11 e 12+. Faltam testes de reinício e revogação no aparelho. |
-| 010 · Origem por valor | Parcial | As séries principais e as medições externas identificam a origem disponível. Outras categorias ainda precisam de rastreabilidade. |
+| 010 · Origem por valor | Parcial | As séries principais, o sono, as medições externas e os treinos identificam a origem: pulseira, exportação do Mi Fitness, arquivo de outro app ou sugestão confirmada. Medições avulsas e VO₂ máx. importados ainda não guardam a origem, porque isso exige mudar o banco. |
 | 011 · Cobertura diária | Em código | Frequência cardíaca, estresse e SpO₂ têm cobertura horária e contagem de amostras. |
 | 012 · Mapa por firmware | Em código | A página “O que a pulseira responde” registra, por modelo e firmware, cada recurso que respondeu ou recusou, com data, e o último registro de cada medida. Falta coletar em outras variantes. |
 | 013 · Indicadores de qualidade | Em código | Lacunas e frações de cobertura aparecem em FC, estresse e SpO₂ por hora, em passos e calorias por hora lida e nas visões de semana e mês por dia com dados. |
 | 014 · Correções reversíveis | Em código | O usuário marca um registro como sono principal, cochilo ou “não era sono”; a linha da pulseira não muda, as contas do app seguem a marca e um registro já enviado à Conexão Saúde é atualizado ou retirado. Falta conferir a retirada no aparelho. |
 | 015 · Fuso do registro | Parcial | A linha do tempo alterna entre o fuso salvo e o fuso vigente no celular; o PDF mantém o fuso salvo. Importações sem fuso usam o do celular na importação. As consultas diárias de tendências e passos usam os dois limites locais do dia, inclusive em mudanças de horário. Falta validar o fluxo em viagens e no aparelho. |
 | 016 · Inspeção de amostras | Em código | Séries com valor e horário no toque, lista em texto por hora, dia ou estágio, e origem das leituras nos sinais vitais. |
-| 017 · Comparação de fontes | Pendente | Selecionar duas fontes autorizadas e alinhar períodos com e sem cobertura. |
+| 017 · Comparação de fontes | Em código | Compara passos, frequência cardíaca ou sono de duas fontes no mesmo dia, hora a hora, e separa as horas com as duas, só com uma e sem nenhuma. As permissões de leitura são pedidas na própria tela, e nada do que é lido fica salvo. Falta validar no aparelho com outro app gravando na Conexão Saúde. |
 | 018 · Auditoria de importação | Parcial | A importação mostra contagens e erros ao terminar. Falta uma prévia antes de alterar o banco. |
 | 019 · Linha do tempo da noite | Em código | Estágios e amostras podem vir de arquivos diferentes da Band e compartilham o período da sessão; janelas de VFC aparecem quando disponíveis. A combinação ainda precisa de validação com a pulseira. |
 | 020 · Cobertura da noite | Em código | O detalhe e o PDF mostram cobertura e origem por série ou informam a ausência de leituras. Cada série usa um arquivo, sem juntar arquivos sobrepostos; seleção testada com dados sintéticos. |
@@ -70,11 +70,11 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 064 · Matriz da Conexão Saúde | Em código | O painel informa autorização por leitura e escrita e contagens por tipo no envio mais recente. Os estágios exportados são limitados à sessão e não se sobrepõem; a regra tem teste sintético. |
 | 065 · Incremental por tipo | Em código | A fila incremental preserva os identificadores e permite reenviar uma categoria. Mudanças durante um envio agendam uma tentativa seguinte; o APK compilou, mas a alteração ainda precisa de teste no Android. |
 | 066 · Medições externas | Em código | Peso e pressão arterial autorizados aparecem com origem e data. |
-| 067 · Duplicação entre apps | Parcial | O reenvio do próprio app usa IDs estáveis. Falta reconciliar registros equivalentes de aplicativos diferentes. |
+| 067 · Duplicação entre apps | Em código | O reenvio usa IDs estáveis. A opção Não repetir treinos, desligada por padrão, deixa de enviar um treino que outro app já gravou e retira o que tiver sido enviado antes. Falta validar no aparelho. |
 | 068 · Cópia cifrada no Drive | Externo | O app implementa o backup. Falta OAuth cadastrado e teste completo no aparelho. |
 | 069 · Restauração verificável | Em código | A validação confere os arquivos e o banco antes de aplicar a cópia. A troca guarda originais para recuperar uma interrupção. |
 | 070 · Migração direta entre celulares | Pendente | Estabelecer uma sessão autorizada entre dois dispositivos e validar a transferência. |
-| 071 · Importação de concorrentes | Parcial | A importação é compatível com exportações do Mi Fitness. Faltam os demais formatos aplicáveis. |
+| 071 · Importação de concorrentes | Em código | Além do Mi Fitness, importa treinos de arquivos GPX, TCX e FIT, também compactados com gzip. Mostra o que há em cada arquivo antes de salvar e não importa o que divide horário com um treino já registrado. |
 | 072 · Preferências portáveis | Em código | Além do backup completo, há exportação e restauração só dos ajustes, com verificação de integridade e sem tocar no banco. Falta testar a restauração no aparelho. |
 | 073 · Tela Hoje configurável | Em código | É possível ordenar, exibir ou ocultar os cartões principais de sono, coração, SpO₂, estresse e atividade; as preferências entram no backup. A normalização e a movimentação têm testes sintéticos. No emulador Android 15, a tela em português foi revisada e uma alteração de visibilidade e ordem persistiu após reiniciar o app; falta revisão com dados reais no aparelho. |
 | 074 · Prioridade do estado | Em código | A tela Hoje resume a conexão. O painel expande horários, progresso e a fila da Conexão Saúde. |
@@ -105,7 +105,7 @@ A numeração acompanha o [brainstorm](brainstorm.md). **Em código** indica uma
 | 099 · Atualizações compatíveis | Externo | Validar instalação e recuperação autorizadas antes de oferecer gravação ao celular. |
 | 100 · Etiquetas de hábitos | Em código | O diário de sono permite escolher etiquetas de hábitos e cadastrar etiquetas próprias para as noites. |
 | 101 · Lembretes por contexto | Parcial | A tentativa de coleta ao despertar e o resumo matinal têm seleções independentes de dias. A janela que cruza a meia-noite tem teste sintético; falta validar os agendamentos e as notificações no aparelho. |
-| 102 · Ciclo opcional | Parcial | Há rastreador local e controles compatíveis. A tela informa que os registros entram nos backups e podem ser enviados à Band. Faltam importação autorizada e validação na variante. |
+| 102 · Ciclo opcional | Em código | Há rastreador local, controles compatíveis e importação autorizada de menstruações já encerradas da Conexão Saúde, sem alterar as registradas no app. Falta validar o envio na variante da Band. |
 | 103 · Diário de sintomas | Em código | Diário com intensidade, horário, duração e nota; compara medianas de sono, repouso e treino em dias com e sem o sintoma, com mínimo de 3 e 7 dias. |
 | 104 · Metas sustentáveis | Em código | Pausas por período; os dias em pausa saem do numerador e do denominador das metas em Tendências. |
 | 105 · Respiração guiada | Em código | Três ritmos, avaliação antes e depois e frequência ao vivo quando a pulseira envia. |

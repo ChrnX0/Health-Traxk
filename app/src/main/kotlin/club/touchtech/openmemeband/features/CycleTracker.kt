@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.features
 import android.content.Context
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.cycle.CycleImport
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.features.CycleMerge
@@ -101,6 +102,13 @@ class CycleTracker(
     fun deletePeriod(p: Period) = change { d -> d.copy(periods = d.periods.filter { it != p }) }
 
     fun restorePeriod(p: Period) = change { d -> d.copy(periods = (d.periods.filter { it.start != p.start } + p).sortedBy { it.start }) }
+
+    /** Adds periods another app logged, leaving out any that touch one already here. Returns how many were added. */
+    fun importPeriods(found: List<Period>): Int {
+        val had = _data.value.periods.size
+        change { d -> d.copy(periods = CycleImport.merge(d.periods, found).map { if (it in d.periods) it else it.copy(updated = now()) }) }
+        return _data.value.periods.size - had
+    }
 
     fun setSettings(settings: CycleSettings) = change(touchHistory = false) { it.copy(settings = settings) }
 

@@ -39,6 +39,8 @@ enum class SettingsPage {
     SENSOR_PROFILES,
     BAND_CONDITION,
     FIRMWARE_MAP,
+    IMPORT_TRACKS,
+    COMPARE_SOURCES,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

@@ -137,6 +137,12 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
                 }
             }
         }
+        if (w.imported) {
+            item(key = "imported") { Footnote(stringResource(R.string.traxk_workout_imported)) }
+        }
+        if (w.fromFile) {
+            item(key = "from-file") { Footnote(stringResource(R.string.traxk_tracks_origin)) }
+        }
         if (tzContext.differsFromCurrent) {
             item(key = "timezone") {
                 TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }
@@ -236,7 +242,13 @@ private fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: 
 private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
     val c = Omb.colors
     Card {
-        CardHead(stringResource(R.string.h_route), stringResource(if (w.phoneGps) R.string.workouts_gps_phone else R.string.workouts_gps_band))
+        CardHead(stringResource(R.string.h_route), stringResource(
+            when {
+                w.fromFile -> R.string.traxk_tracks_gps
+                w.phoneGps -> R.string.workouts_gps_phone
+                else -> R.string.workouts_gps_band
+            },
+        ))
         Box(Modifier.fillMaxWidth().height(168.dp).clip(OmbShapes.inner).background(c.surface)) {
             RouteDrawing(
                 route,

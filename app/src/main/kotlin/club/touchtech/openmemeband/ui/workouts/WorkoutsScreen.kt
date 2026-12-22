@@ -484,7 +484,13 @@ private fun ExpandedCard(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        stringResource(if (w.phoneGps) R.string.workouts_route_phone else R.string.workouts_route_band),
+                        stringResource(
+                            when {
+                                w.fromFile -> R.string.traxk_tracks_gps
+                                w.phoneGps -> R.string.workouts_route_phone
+                                else -> R.string.workouts_route_band
+                            },
+                        ),
                         style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight),
                         color = fg,
                     )

@@ -1,0 +1,48 @@
+package club.touchtech.openmemeband.protocol.data
+
+import club.touchtech.openmemeband.protocol.data.SourceComparison.Counted
+import club.touchtech.openmemeband.protocol.data.SourceComparison.Reading
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SourceComparisonTest {
+    @Test
+    fun `counts split across hours and gaps stay gaps`() {
+        val r = SourceComparison.counted(
+            listOf(Counted(Span(0, 3600), 100.0), Counted(Span(3600, 7200), 50.0)),
+            listOf(Counted(Span(1800, 5400), 200.0), Counted(Span(7200, 10800), 30.0)),
+            0, 14_400,
+        )
+        assertEquals(listOf(100.0, 50.0, null, null), r.hours.map { it.first })
+        assertEquals(listOf(100.0, 100.0, 30.0, null), r.hours.map { it.second })
+        assertEquals(listOf(2, 0, 1), listOf(r.both, r.onlyFirst, r.onlySecond))
+        assertEquals(150.0 to 200.0, r.firstShared to r.secondShared)
+        assertEquals(33.3, Math.round(r.differencePercent!! * 10) / 10.0)
+    }
+
+    @Test
+    fun `readings are averaged per hour`() {
+        val r = SourceComparison.measured(
+            listOf(Reading(10, 60.0), Reading(20, 80.0), Reading(4000, 90.0)),
+            listOf(Reading(30, 75.0), Reading(-5, 10.0)),
+            0, 7200,
+        )
+        assertEquals(70.0 to 75.0, r.firstShared to r.secondShared)
+        assertEquals(listOf(1, 1, 0), listOf(r.both, r.onlyFirst, r.onlySecond))
+        assertNull(SourceComparison.measured(emptyList(), emptyList(), 0, 7200).differencePercent)
+    }
+
+    @Test
+    fun `same session needs most of both`() {
+        val run = Span(1000, 4600)
+        assertTrue(SessionOverlap.same(run, Span(1030, 4500)))
+        assertFalse(SessionOverlap.same(run, Span(2000, 2600)))
+        assertFalse(SessionOverlap.same(run, Span(4600, 8000)))
+        assertEquals(SessionOverlap.Match.SAME, SessionOverlap.match(run, listOf(Span(1000, 4600))))
+        assertEquals(SessionOverlap.Match.OVERLAPS, SessionOverlap.match(run, listOf(Span(4000, 9000))))
+        assertEquals(SessionOverlap.Match.NEW, SessionOverlap.match(run, listOf(Span(0, 1000))))
+    }
+}

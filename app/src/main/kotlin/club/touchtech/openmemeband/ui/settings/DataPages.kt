@@ -106,7 +106,12 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val granted by produceState(emptySet<String>(), tick, status, availability) {
-        value = if (availability == HealthConnectExport.Availability.AVAILABLE) runCatching { health.healthConnectGranted() }.getOrDefault(emptySet()) else emptySet()
+        // The reads for comparing sources are asked for on their own and don't count here.
+        value = if (availability == HealthConnectExport.Availability.AVAILABLE) {
+            runCatching { health.healthConnectGranted().intersect(HealthConnectExport.PERMISSIONS) }.getOrDefault(emptySet())
+        } else {
+            emptySet()
+        }
     }
     var asking by remember { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { result ->
@@ -179,6 +184,16 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                     ) { context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
                 }
             }
+        }
+        settingsSection(R.string.traxk_sources_section) {
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_sources_title),
+                    stringResource(R.string.traxk_sources_sub),
+                    icon = R.drawable.ic_sync,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.COMPARE_SOURCES)) }
+            }
+            row { SkipSharedRow(status) }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -373,6 +388,15 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
                     iconContainer = Omb.colors.primaryContainer,
                     iconContent = Omb.colors.onPrimaryContainer,
                 ) { navigator.push(Route.SettingsSub(SettingsPage.IMPORT_MI_FITNESS)) }
+            }
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_tracks_title),
+                    stringResource(R.string.traxk_tracks_sub),
+                    icon = R.drawable.ic_gps_fixed,
+                    iconContainer = Omb.colors.primaryContainer,
+                    iconContent = Omb.colors.onPrimaryContainer,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.IMPORT_TRACKS)) }
             }
         }
     }

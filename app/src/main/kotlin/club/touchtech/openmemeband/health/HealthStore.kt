@@ -1083,6 +1083,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val vitalityGain: Int? = null,
         /** The user confirmed it from the all-day readings; the band never recorded it as a workout. */
         val confirmed: Boolean = false,
+        /** Read from another app's GPX, TCX or FIT file. */
+        val fromFile: Boolean = false,
+        /** Came with a Mi Fitness export. */
+        val imported: Boolean = false,
     )
 
     /**
@@ -1101,12 +1105,38 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         return added
     }
 
+    /**
+     * Adds a workout read from another app's file, with its readings and route, unless something already
+     * covers that time. Returns whether it was added. No raw file holds it, so [rebuild] leaves it alone.
+     */
+    fun addFileWorkout(w: Workout, samples: List<Sample>, route: List<Point>): Boolean {
+        var added = false
+        tx { db ->
+            val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString()))
+                .use { it.moveToFirst() }
+            if (!taken) {
+                putWorkout(w, TRACK_FILE)
+                putSamples(w.start, samples)
+                putRoute(w.start, route, source = 0)
+            }
+            added = !taken
+        }
+        if (added) notifyChanged()
+        return added
+    }
+
     /** Takes back a workout added by [addConfirmedWorkout]; never touches one the band or an import gave. */
     fun removeConfirmedWorkout(start: Long): Boolean {
         val removed = writableDatabase.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
         if (removed) notifyChanged()
         return removed
     }
+
+    /** The workouts here that share time with [from]..[to]. */
+    fun workoutSpans(from: Long, to: Long): List<LongRange> = readableDatabase.rawQuery(
+        "SELECT start, end_ts FROM workouts WHERE start < ? AND end_ts > ?",
+        arrayOf(to.toString(), from.toString()),
+    ).use { c -> c.map { it.getLong(0)..it.getLong(1) } }
 
     /** Times that hold a workout, a sleep or a workout the user deleted, overlapping [from, to). */
     fun recordedSpans(from: Long, to: Long): List<LongRange> = spans(
@@ -1180,6 +1210,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         c.int(11), c.int(12), c.int(13), c.int(14), c.int(15), c.int(16), c.dbl(17), c.getInt(18) == 1,
         c.int(19), c.int(20), c.int(21), c.dbl(22), c.int(23), c.int(24), c.int(25), c.int(26),
         confirmed = c.getString(27) == CONFIRMED_FILE,
+        fromFile = c.getString(27) == TRACK_FILE,
+        imported = c.getString(27) == IMPORT_FILE,
     )
 
     data class Sample(val time: Long, val hr: Int?, val speed: Double?, val cadence: Int?)
@@ -1522,6 +1554,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** The `file` value on workouts the user confirmed from a suggestion. */
         const val CONFIRMED_FILE = "confirmed-suggestion"
+
+        /** The `file` value on workouts read from another app's GPX, TCX or FIT file. */
+        const val TRACK_FILE = "track-file"
 
         val EXPORT_TABLES = setOf("summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv")
 
