@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.data
 
 import club.touchtech.openmemeband.protocol.session.BandEvent
+import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -33,7 +34,11 @@ class FakeBandLink : BandLink {
     fun count(command: String) = commands.count { it == command }
 
     companion object {
-        /** Every command starts with its type (field 1) and subtype (field 2), each one byte here. */
-        fun commandOf(bytes: ByteArray) = "${bytes[1]}/${bytes[3]}"
+        /** Type is field 1 of every command and subtype field 2, read by the app's own protobuf reader. */
+        fun commandOf(bytes: ByteArray): String {
+            val fields = ProtoDump.describe(bytes).lines()
+            fun number(field: Int) = fields.first { it.startsWith("$field: ") }.substringAfter(": ")
+            return "${number(1)}/${number(2)}"
+        }
     }
 }
