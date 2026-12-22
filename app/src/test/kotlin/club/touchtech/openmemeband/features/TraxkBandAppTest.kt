@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
