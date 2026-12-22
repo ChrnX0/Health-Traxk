@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_control">Controle</string>
+
+    <!-- The search and the tab -->
+    <string name="control_search">Buscar qualquer ajuste</string>
+    <string name="control_search_none">Nada encontrado para “%1$s”. Tente outra palavra, como “vibração”, “sono” ou “backup”.</string>
+    <string name="control_open">Aberto</string>
+    <string name="control_closed">Fechado</string>
+    <string name="control_part_screen">Tela</string>
+    <string name="control_part_strap">No pulso</string>
+    <string name="control_part_sensor">Sensores</string>
+    <string name="control_group_screen">Tela e aparência</string>
+    <string name="control_group_screen_sub">Mostradores, menus, widgets, bloqueio</string>
+    <string name="control_group_alerts">Alertas e vibração</string>
+    <string name="control_group_alerts_sub">O que chega ao pulso, e como</string>
+    <string name="control_group_measures">O que ela mede</string>
+    <string name="control_group_measures_sub">Coração, sono, oxigênio, estresse, levantar</string>
+    <string name="control_group_carries">O que ela leva</string>
+    <string name="control_group_carries_sub">Tarefas, relógios, tempo, mapas, códigos</string>
+    <string name="control_group_you">Você e suas metas</string>
+    <string name="control_group_you_sub">Perfil, metas diárias, avisos de meta</string>
+    <string name="control_group_connection">Conexão e dados</string>
+    <string name="control_group_connection_sub">Pulseira, Conexão Saúde, cópias, firmware</string>
+    <string name="control_group_app">O aplicativo</string>
+    <string name="control_group_app_sub">Tema, privacidade, notificações, atualizações</string>
+
+    <!-- Values -->
+    <string name="control_on">Ativado</string>
+    <string name="control_value">%1$s: %2$s</string>
+    <string name="control_from_to">%1$s → %2$s</string>
+    <string name="control_reordered">Nova ordem</string>
+    <string name="control_notifications">Notificações na pulseira</string>
+    <string name="control_other">Outro ajuste</string>
+    <string name="control_workout_alert">Batimento alto no treino</string>
+    <string name="control_night_title">Modo noturno</string>
+    <string name="control_spo2_frequency">Frequência da medição de oxigênio</string>
+    <string name="control_goal_pauses">Pausas das metas</string>
+    <string name="control_qr_title">Códigos QR</string>
+    <string name="control_qr_sub">Seus códigos no pulso</string>
+    <string name="control_language_sub">Enviar o idioma deste celular à pulseira</string>
+
+    <!-- Where a value comes from, and how a change ended -->
+    <string name="control_on_phone">No celular</string>
+    <string name="control_on_band">Na pulseira · lido %1$s</string>
+    <string name="control_last_read">Último valor lido · %1$s</string>
+    <string name="control_never_read">Ainda não foi lido da pulseira</string>
+    <string name="control_not_answered">A pulseira ainda não respondeu sobre isso</string>
+    <string name="control_sending">Enviado, esperando a pulseira</string>
+    <string name="control_confirmed">Confirmado pela pulseira · %1$s</string>
+    <string name="control_refused">A pulseira recusou · %1$s. O valor voltou ao que era.</string>
+    <string name="control_kept_other">A pulseira ficou com outro valor · %1$s</string>
+    <string name="control_no_reply">Enviado · %1$s, sem resposta</string>
+    <string name="control_on_phone_at">Mudado no celular · %1$s</string>
+    <string name="control_never_sent">Ainda não foi enviado</string>
+    <string name="control_accepted">Enviado · %1$s. A pulseira aceitou, mas não devolve o valor.</string>
+    <string name="control_delivery_refused">A pulseira recusou · %1$s</string>
+    <string name="control_testing">em teste</string>
+
+    <!-- Why a setting is missing -->
+    <string name="control_missing">Até agora, sua pulseira não ofereceu este ajuste.</string>
+    <string name="control_missing_offline">Aparece quando a pulseira conectada informa que tem.</string>
+    <string name="control_no_raise">A Band 10 não aceita isso pelo celular. Mude na própria pulseira, nas configurações dela.</string>
+    <string name="control_no_aod">A Band 10 não aceita a tela sempre ligada pelo celular. Mude na própria pulseira, nas configurações dela.</string>
+    <string name="control_no_night">A Band 10 não aceita o modo noturno pelo celular. Procure nas configurações da própria pulseira.</string>
+    <string name="control_no_sleep_mode">A Band 10 não aceita o modo de sono pelo celular. Ative na própria pulseira.</string>
+    <string name="control_no_camera">A Band 10 não respondeu ao controle da câmera, por isso o app não oferece.</string>
+    <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
+    <string name="control_no_cycle">Oculto por causa do sexo informado no perfil.</string>
+
+    <!-- Change history -->
+    <string name="control_history">Últimas mudanças</string>
+    <string name="control_history_sub">O que foi mudado neste app e como a pulseira respondeu. Fica só neste celular.</string>
+    <string name="control_history_none">Nenhuma mudança ainda</string>
+    <string name="control_history_clear">Limpar histórico</string>
+    <string name="control_history_clear_ask">Limpar a lista de mudanças? Os ajustes ficam como estão.</string>
+    <string name="control_undo_connect">Conecte a pulseira para desfazer</string>
+
+    <!-- Goals -->
+    <string name="control_goals_differ">As metas do app e da pulseira são diferentes</string>
+    <string name="control_goals_app">No app: %1$s</string>
+    <string name="control_goals_band">Na pulseira: %1$s</string>
+    <string name="control_goals_use_app">Usar as do app</string>
+    <string name="control_goals_use_band">Usar as da pulseira</string>
+
+    <!-- Other words for the search, never shown -->
+    <string name="control_words_faces">mostrador papel de parede foto fundo relógio aplicativos instalar tela inicial</string>
+    <string name="control_words_layout">menu ordem ocultar aplicativos lista organizar arrumar</string>
+    <string name="control_words_workout_list">esportes exercícios treinos ordem ocultar</string>
+    <string name="control_words_widgets">cartões atalhos deslizar</string>
+    <string name="control_words_lock">senha PIN segurança código pulso</string>
+    <string name="control_words_worn">pulso cordão pescoço tênis esquerdo direito colar</string>
+    <string name="control_words_language">idioma língua tradução português inglês</string>
+    <string name="control_words_screenshots">print captura foto imagem galeria</string>
+    <string name="control_words_raise">levantar pulso acender ligar tela girar</string>
+    <string name="control_words_aod">sempre ligada AOD tela descanso</string>
+    <string name="control_words_night">noite noturno escuro brilho</string>
+    <string name="control_words_alerts">notificações avisos mensagens WhatsApp aplicativos chamadas ligações</string>
+    <string name="control_words_alarms">despertador acordar alarme</string>
+    <string name="control_words_screen_on">acender ligar tela notificação aviso</string>
+    <string name="control_words_only_locked">celular travado em uso notificações avisos</string>
+    <string name="control_words_only_worn">pulso usando vestida notificações avisos</string>
+    <string name="control_words_vibrations">vibrar vibração padrão toque força intensidade</string>
+    <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>
+    <string name="control_words_screen_off">notificações avisos celular em uso</string>
+    <string name="control_words_dismiss">limpar apagar remover notificação aviso</string>
+    <string name="control_words_dnd">não perturbe silêncio silencioso foco</string>
+    <string name="control_words_find_phone">achar encontrar celular perdido tocar localizar</string>
+    <string name="control_words_calls">ligação telefone chamada tocar recebida</string>
+    <string name="control_words_answer">atender ligação telefone chamada</string>
+    <string name="control_words_mute">silenciar toque ligação chamada</string>
+    <string name="control_words_replies">respostas rápidas SMS mensagem texto</string>
+    <string name="control_words_rules">por aplicativo filtro palavras regra</string>
+    <string name="control_words_camera">foto disparar controle remoto selfie</string>
+    <string name="control_words_sos">emergência socorro ajuda contato</string>
+    <string name="control_words_heart">pulso bpm batimentos frequência cardíaca coração monitoramento alta baixa</string>
+    <string name="control_words_rhythm">arritmia fibrilação coração batimentos</string>
+    <string name="control_words_sleep">dormir sono respiração apneia REM avançado</string>
+    <string name="control_words_spo2">SpO2 oxigênio saturação sangue</string>
+    <string name="control_words_spo2_frequency">SpO2 intervalo minutos saturação</string>
+    <string name="control_words_stress">relaxar tensão calma nervoso</string>
+    <string name="control_words_standing">levantar sedentário sentado mexer lembrete em pé</string>
+    <string name="control_words_standing_pause">levantar almoço intervalo cochilo descanso</string>
+    <string name="control_words_sleep_mode">dormir hora de dormir horário</string>
+    <string name="control_words_send_sleep">dormir noite sincronizar</string>
+    <string name="control_words_briefing">dormir lembrete resumo</string>
+    <string name="control_words_sensors">bateria economia economizar perfil precisão</string>
+    <string name="control_words_tasks">lembretes afazeres lista</string>
+    <string name="control_words_clocks">fuso horário cidade viagem relógio</string>
+    <string name="control_words_weather">previsão temperatura clima chuva cidade</string>
+    <string name="control_words_fahrenheit">celsius graus temperatura unidade</string>
+    <string name="control_words_music">tocar canção volume Spotify</string>
+    <string name="control_words_navigation">mapa direções rota caminho GPS Google</string>
+    <string name="control_words_qr">código de barras ingresso cartão embarque pix</string>
+    <string name="control_words_calendar">eventos compromissos reuniões agenda</string>
+    <string name="control_words_favourites">contatos preferidos pessoas</string>
+    <string name="control_words_cycle">menstruação período menstrual</string>
+    <string name="control_words_goals">objetivo passos calorias sono</string>
+    <string name="control_words_profile">altura peso idade nascimento sexo gênero</string>
+    <string name="control_words_goal_alert">objetivo atingido vibração</string>
+    <string name="control_words_goals_shown">anéis objetivo movimento em pé</string>
+    <string name="control_words_vitality">PAI pontos pontuação</string>
+    <string name="control_words_send_goals">objetivo pulseira sincronizar</string>
+    <string name="control_words_goal_pauses">descanso doente férias folga</string>
+    <string name="control_words_connection">bluetooth parear chave auth token reconectar sincronizar desconectar</string>
+    <string name="control_words_health_connect">Google Fit Samsung Health compartilhar exportar saúde</string>
+    <string name="control_words_data">backup exportar restaurar apagar armazenamento arquivos cópia</string>
+    <string name="control_words_drive">Google Drive backup nuvem cópia</string>
+    <string name="control_words_import">Mi Fitness Xiaomi Strava Samsung histórico dados antigos</string>
+    <string name="control_words_condition">bateria carregando pulso estado</string>
+    <string name="control_words_answers">firmware compatibilidade diagnóstico suporte versão</string>
+    <string name="control_words_theme">escuro claro cores aparência</string>
+    <string name="control_words_contrast">acessibilidade leitura visão</string>
+    <string name="control_words_motion">acessibilidade animação movimento</string>
+    <string name="control_words_app_lock">digital biometria senha privacidade</string>
+    <string name="control_words_sleep_widget">tela inicial ocultar privacidade</string>
+    <string name="control_words_morning">notificação resumo manhã acordar aviso</string>
+    <string name="control_words_gps">localização rota mapa treino</string>
+    <string name="control_words_guidance">dicas tom conselhos recomendações</string>
+    <string name="control_words_ribbon">hoje dia cores experimento</string>
+    <string name="control_words_updates">versão baixar APK nova atualizar</string>
+    <string name="control_words_developer">registro diagnóstico log depuração</string>
+
+    <plurals name="control_shown">
+        <item quantity="one">%1$d à mostra</item>
+        <item quantity="many">%1$d à mostra</item>
+        <item quantity="other">%1$d à mostra</item>
+    </plurals>
+    <plurals name="control_apps_shown">
+        <item quantity="one">%1$d app à mostra</item>
+        <item quantity="many">%1$d de apps à mostra</item>
+        <item quantity="other">%1$d apps à mostra</item>
+    </plurals>
+</resources>

@@ -43,7 +43,6 @@
     <string name="perm_nearby_privacy">Esta permissão não é usada para obter sua localização.</string>
     <string name="snackbar_dismiss">Fechar</string>
     <string name="cancel">Cancelar</string>
-    <string name="tab_band">Pulseira</string>
     <string name="band_your_band">Sua pulseira</string>
     <string name="band_change">Alterar</string>
     <string name="band_grant_permission">Permitir</string>
@@ -87,7 +86,6 @@
     <string name="import_choose_text">Selecione o dispositivo que você quer usar.</string>
     <string name="import_error">Não foi possível ler o arquivo (%1$s).</string>
     <string name="import_unknown_device">Dispositivo desconhecido</string>
-    <string name="settings_title">Configurações</string>
     <string name="settings_theme">Aparência</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
@@ -98,14 +96,6 @@
     <string name="settings_profile_weight">Peso</string>
     <string name="settings_profile_sex">Sexo</string>
     <string name="settings_daily_goals">Metas diárias</string>
-    <string name="settings_section_goals">Metas</string>
-    <string name="settings_section_health">Saúde</string>
-    <string name="settings_section_band_data">Pulseira e dados</string>
-    <string name="settings_section_app">Aplicativo</string>
-    <string name="settings_band_health_title">Monitoramento de saúde</string>
-    <string name="settings_band_health_sub">Frequência cardíaca, sono, SpO₂ e estresse</string>
-    <string name="settings_health_section_monitoring">Monitoramento</string>
-    <string name="settings_health_section_reminders">Lembretes</string>
     <string name="settings_data_hub_title">Dados</string>
     <string name="settings_data_hub_sub_fallback">Histórico, backup e exportação</string>
     <string name="settings_connection_hub_title">Conexão</string>
@@ -189,7 +179,6 @@
     <string name="settings_setup_open_app">Abrir Health-Traxk</string>
     <string name="settings_hr_alerts">Alertas cardíacos</string>
     <string name="settings_spo2_when">Quando medir</string>
-    <string name="settings_state_connect">Conecte a pulseira</string>
     <string name="settings_state_connect_sub">A conexão permite consultar e alterar esta opção.</string>
     <string name="settings_state_connecting_sub">Aguardando a conexão com a pulseira.</string>
     <string name="settings_state_no_answer">Sem resposta</string>

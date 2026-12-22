@@ -1,0 +1,381 @@
+package club.touchtech.openmemeband.ui.control
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.SettingChange
+import club.touchtech.openmemeband.ui.alerts.SearchField
+import club.touchtech.openmemeband.ui.band.AlarmsTile
+import club.touchtech.openmemeband.ui.band.BandTabViewModel
+import club.touchtech.openmemeband.ui.band.CardMode
+import club.touchtech.openmemeband.ui.band.CollectBandMessages
+import club.touchtech.openmemeband.ui.band.ConnectionErrorsSheet
+import club.touchtech.openmemeband.ui.band.DeviceCard
+import club.touchtech.openmemeband.ui.band.EraseBandGroup
+import club.touchtech.openmemeband.ui.band.FacesTile
+import club.touchtech.openmemeband.ui.band.alertsSubtitle
+import club.touchtech.openmemeband.ui.band.cardMode
+import club.touchtech.openmemeband.ui.band.clocksSubtitle
+import club.touchtech.openmemeband.ui.band.rememberConnectAction
+import club.touchtech.openmemeband.ui.band.rememberFixAction
+import club.touchtech.openmemeband.ui.band.rememberNow
+import club.touchtech.openmemeband.ui.band.tasksSubtitle
+import club.touchtech.openmemeband.ui.band.weatherSubtitle
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.ConnectionBanner
+import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.TabScreen
+import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.HealthConnectHubRow
+import club.touchtech.openmemeband.ui.settings.MorningNotificationRow
+import club.touchtech.openmemeband.ui.settings.PhoneGpsRow
+import club.touchtech.openmemeband.ui.settings.ScheduleSheet
+import club.touchtech.openmemeband.ui.settings.ScheduleTimesSheet
+import club.touchtech.openmemeband.ui.settings.SensitiveLockRow
+import club.touchtech.openmemeband.ui.settings.SettingsNavRow
+import club.touchtech.openmemeband.ui.settings.SettingsViewModel
+import club.touchtech.openmemeband.ui.settings.SleepWidgetRow
+import club.touchtech.openmemeband.ui.settings.ThemeRow
+import club.touchtech.openmemeband.ui.settings.bandConnectionSummary
+import club.touchtech.openmemeband.ui.settings.updatesHubSummary
+import club.touchtech.openmemeband.ui.setup.SetupUiState
+import club.touchtech.openmemeband.ui.setup.SetupViewModel
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.DailyGoalsSheet
+import club.touchtech.openmemeband.ui.today.TodayViewModel
+import club.touchtech.openmemeband.updater
+import kotlinx.coroutines.launch
+
+/** Items between the search box and the first group: the band's card, its parts, the tiles, the last change. */
+private const val ITEMS_BEFORE_GROUPS = 5
+
+/**
+ * Every setting of the app and of the band in one place, once each. The search box looks through
+ * all of them, including the ones the band refuses, which say why. Each row tells the value, where
+ * it lives, when it was last read and how the last change ended.
+ */
+@Composable
+fun ControlTab(
+    vm: BandTabViewModel = viewModel(),
+    setup: SetupViewModel = viewModel(),
+    features: FeaturesViewModel = viewModel(),
+    health: HealthViewModel = viewModel(),
+    settingsVm: SettingsViewModel = viewModel(),
+) {
+    val navigator = nav
+    val state by setup.state.collectAsStateWithLifecycle()
+    val s by features.settings.collectAsStateWithLifecycle()
+    val lastSeen by vm.lastSeen.collectAsStateWithLifecycle()
+    val misc by vm.misc.collectAsStateWithLifecycle()
+    val bandState by vm.bandState.collectAsStateWithLifecycle()
+    val finding by vm.findingBand.collectAsStateWithLifecycle()
+    val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
+    val alarms by vm.alarms.collectAsStateWithLifecycle()
+    val faces by vm.faces.collectAsStateWithLifecycle()
+    val apps by vm.apps.collectAsStateWithLifecycle()
+    val facePreviews by vm.facePreviews.collectAsStateWithLifecycle()
+    val live by features.bandSettings.collectAsStateWithLifecycle()
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val support by features.bandSupport.collectAsStateWithLifecycle()
+    val capabilities by features.capabilities.collectAsStateWithLifecycle()
+    val updatesOn = LocalContext.current.updater.enabled
+    val now = rememberNow()
+    CollectBandMessages(vm.messages)
+
+    val mode = cardMode(state)
+    val connected = mode == CardMode.Connected
+    LaunchedEffect(connected) { if (connected) vm.refreshBandState() }
+    val connect = rememberConnectAction(setup)
+    val fix = rememberFixAction(setup, connect)
+
+    var query by rememberSaveable { mutableStateOf("") }
+    var open by rememberSaveable { mutableStateOf(listOf(ControlGroup.ALERTS.name)) }
+    var showErrors by rememberSaveable { mutableStateOf(false) }
+    var sheet by remember { mutableStateOf<Opens?>(null) }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val searching = query.isNotBlank()
+    BackHandler(enabled = query.isNotEmpty()) { query = "" }
+
+    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true)
+    val onOpen: (Opens) -> Unit = { opens ->
+        when (opens) {
+            is Opens.Screen -> navigator.push(opens.route)
+            Opens.SendLanguage -> features.matchPhoneLanguage()
+            Opens.Goals, Opens.Standing, Opens.SleepMode -> sheet = opens
+            Opens.Nothing -> Unit
+        }
+    }
+    val settingRow: @Composable (ControlItem, Boolean) -> Unit = { item, found ->
+        CatalogRow(item, facts, found, vm, features, health, state, onOpen)
+    }
+
+    val resources = LocalResources.current
+    val searchable = ControlCatalog.searchable(facts, updatesOn)
+    val results = remember(query, searchable, resources) {
+        ControlSearch.find(query, searchable) { SearchText(resources.getString(it.title), resources.getString(it.words) + " " + resources.getString(it.group.title)) }
+    }
+    val banner = mode == CardMode.NotSetUp || mode == CardMode.Busy
+
+    TabScreen(state = list) {
+        if (ringing) {
+            item(key = "ringing") {
+                StatusBanner(
+                    tone = Tone.WARN,
+                    indicator = Indicator.DOT,
+                    title = stringResource(R.string.band_ringing_title),
+                    subtitle = stringResource(R.string.band_ringing_sub),
+                    action = stringResource(R.string.find_phone_found),
+                    onAction = vm::stopRinging,
+                )
+            }
+        }
+        item(key = "search") { SearchField(query, { query = it }, stringResource(R.string.control_search)) }
+        if (searching) {
+            item(key = "results") {
+                if (results.isEmpty()) {
+                    Footnote(stringResource(R.string.control_search_none, query.trim()))
+                } else {
+                    RowGroup { results.forEach { item -> row { settingRow(item, true) } } }
+                }
+            }
+            return@TabScreen
+        }
+        item(key = "band") {
+            DeviceCard(
+                mode = mode,
+                state = state,
+                lastSeen = lastSeen,
+                wearing = misc.wearingMode,
+                bandState = bandState,
+                now = now,
+                finding = finding,
+                onFind = { vm.findBand(!finding) },
+                onRefresh = {
+                    setup.refreshBattery()
+                    vm.refreshBandState()
+                },
+                onDisconnect = setup::disconnect,
+                onConnect = connect,
+                onFix = fix,
+                onWhy = { showErrors = true },
+            )
+        }
+        if (banner) {
+            item(key = "banner") { ConnectionBanner(onOpenDetails = { showErrors = true }, vm = setup) }
+        }
+        item(key = "parts") {
+            BandParts { group ->
+                if (group.name !in open) open = open + group.name
+                val before = ITEMS_BEFORE_GROUPS + (if (ringing) 1 else 0) + (if (banner) 1 else 0)
+                scope.launch { list.animateScrollToItem(before + group.ordinal) }
+            }
+        }
+        item(key = "tiles") {
+            AdaptiveCards(
+                first = { AlarmsTile(alarms, connected, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
+                second = { FacesTile(faces, facePreviews, apps?.size, connected, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
+            )
+        }
+        item(key = "changes") {
+            RowGroup {
+                row {
+                    SettingsNavRow(stringResource(R.string.control_history), lastChangeText(records.changes.firstOrNull { it.moved }), R.drawable.ic_history) {
+                        navigator.push(Route.ControlHistory)
+                    }
+                }
+            }
+        }
+        ControlGroup.entries.forEach { group ->
+            item(key = group.name) {
+                val expanded = group.name in open
+                GroupSection(group, expanded, onToggle = { open = if (expanded) open - group.name else open + group.name }) {
+                    RowGroup {
+                        if (group == ControlGroup.YOU && s.goalsDiffer) row { GoalConflict(s, features) }
+                        ControlCatalog.items
+                            .filter { it.group == group && it.listed && it.visible(facts) && (it.id != ControlCatalog.UPDATES || updatesOn) }
+                            .forEach { item -> row { settingRow(item, false) } }
+                        if (group == ControlGroup.CONNECTION && mode != CardMode.NotSetUp) {
+                            val info = (state.link as? LinkState.Connected)?.info
+                            row { FirmwareRow(info?.firmware ?: lastSeen.firmware, info?.model ?: lastSeen.model, fromMemory = info == null) }
+                        }
+                    }
+                    if (group == ControlGroup.CONNECTION && mode != CardMode.NotSetUp) EraseBandGroup(connected, vm::eraseAndUnpair)
+                }
+            }
+        }
+        item(key = "footer") { Footnote(stringResource(R.string.settings_footer, settingsVm.appVersion)) }
+    }
+
+    if (showErrors) {
+        val attempts by vm.attempts.collectAsStateWithLifecycle()
+        ConnectionErrorsSheet(link = state.link, attempts = attempts, onFix = fix, onDismiss = { showErrors = false })
+    }
+    when (sheet) {
+        Opens.Goals -> DailyGoalsSheet(viewModel<TodayViewModel>()) { sheet = null }
+        Opens.Standing -> ScheduleTimesSheet(ScheduleSheet.STANDING, features) { sheet = null }
+        Opens.SleepMode -> ScheduleTimesSheet(ScheduleSheet.SLEEP_MODE, features) { sheet = null }
+        else -> Unit
+    }
+}
+
+@Composable
+private fun lastChangeText(change: SettingChange?): String =
+    if (change == null) stringResource(R.string.control_history_none) else stringResource(R.string.control_value, stringResource(changeTitle(change.key)), changeLine(change).text)
+
+/** A group's header, which opens and closes it, and its [content] while open. */
+@Composable
+private fun GroupSection(group: ControlGroup, expanded: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val c = Omb.colors
+    val (container, onContainer) = group.colors()
+    val said = stringResource(if (expanded) R.string.control_open else R.string.control_closed)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 68.dp)
+                .clip(OmbShapes.group)
+                .background(if (expanded) c.surface else c.surfaceContainer)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics {
+                    heading()
+                    stateDescription = said
+                }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconTile(group.icon, container, onContainer)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(group.title), style = Omb.text.cardTitle, color = c.text)
+                Text(stringResource(group.hint), style = Omb.text.rowSub, color = c.textSecondary)
+            }
+            Icon(painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(24.dp), tint = c.textSecondary)
+        }
+        if (expanded) content()
+    }
+}
+
+/** A catalogue row, or the setting's own row when it asks Android for something or shows more than a switch. */
+@Composable
+private fun CatalogRow(
+    item: ControlItem,
+    f: ControlFacts,
+    found: Boolean,
+    vm: BandTabViewModel,
+    features: FeaturesViewModel,
+    health: HealthViewModel,
+    setup: SetupUiState,
+    onOpen: (Opens) -> Unit,
+) {
+    when (item.id) {
+        ControlCatalog.THEME -> ThemeRow(f.s.themeMode) { mode -> features.update { it.copy(themeMode = mode) } }
+        ControlCatalog.HEALTH_CONNECT -> HealthConnectHubRow(health)
+        ControlCatalog.GPS -> PhoneGpsRow(health)
+        ControlCatalog.SENSITIVE_LOCK -> SensitiveLockRow()
+        ControlCatalog.SLEEP_WIDGET -> SleepWidgetRow()
+        ControlCatalog.MORNING -> MorningNotificationRow()
+        else -> ControlRow(item, f, features, tabValue(item.id, f, vm, health, setup), found, onOpen)
+    }
+}
+
+/** The values that don't come from a single setting. Null leaves the row to the catalogue. */
+@Composable
+private fun tabValue(id: String, f: ControlFacts, vm: BandTabViewModel, health: HealthViewModel, setup: SetupUiState): String? {
+    val s = f.s
+    val notRead = stringResource(if (f.connected) R.string.band_reading else R.string.band_connect_to_read)
+    return when (id) {
+        ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
+        ControlCatalog.WEATHER -> {
+            val weather by vm.weather.collectAsStateWithLifecycle()
+            weatherSubtitle(s.weatherOn, weather?.place?.name ?: s.weatherPlace?.name, weather?.current?.temperatureC, s.fahrenheit, s.musicOn)
+        }
+        ControlCatalog.TASKS -> {
+            val tasks by vm.tasks.collectAsStateWithLifecycle()
+            tasks?.let { tasksSubtitle(it) } ?: notRead
+        }
+        ControlCatalog.CLOCKS -> {
+            val clocks by vm.clocks.collectAsStateWithLifecycle()
+            val cities by vm.cities.collectAsStateWithLifecycle()
+            clocks?.let { clocksSubtitle(it, cities, rememberNow()) } ?: notRead
+        }
+        ControlCatalog.CONNECTION -> bandConnectionSummary(setup)
+        ControlCatalog.DATA -> {
+            val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
+            counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
+                ?: stringResource(R.string.settings_data_hub_sub_fallback)
+        }
+        ControlCatalog.UPDATES -> {
+            val updater = LocalContext.current.updater
+            val state by updater.state.collectAsStateWithLifecycle()
+            val channel by updater.channel.collectAsStateWithLifecycle()
+            updatesHubSummary(state, channel)
+        }
+        ControlCatalog.DEVELOPER -> {
+            val n = setup.inbox.size
+            if (n == 0) stringResource(R.string.settings_developer_hub_sub) else pluralStringResource(R.plurals.settings_developer_hub_sub_count, n, n)
+        }
+        else -> null
+    }
+}
+
+/** The band's version, or the last one it told. */
+@Composable
+private fun FirmwareRow(version: String?, model: String?, fromMemory: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            version?.let { stringResource(R.string.band_firmware, it) } ?: stringResource(R.string.traxk_firmware_unknown),
+            style = Omb.text.rowTitle,
+            color = Omb.colors.text,
+        )
+        if (!model.isNullOrBlank()) Text(stringResource(R.string.traxk_firmware_model, model), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+        if (fromMemory && version != null) Text(stringResource(R.string.traxk_firmware_cached), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        Text(stringResource(R.string.traxk_firmware_status), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}

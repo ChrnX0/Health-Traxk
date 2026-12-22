@@ -414,7 +414,6 @@
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outro (%1$d)</string>
     <string name="widgets_title">Widgets</string>
-    <string name="widgets_row_sub">Ordem e conteúdo das telas de widgets</string>
     <string name="widgets_intro">Toque em um widget para trocá-lo por outro do mesmo tamanho.</string>
     <string name="widgets_screen">Tela %1$d</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
@@ -534,7 +533,7 @@
     <string name="traxk_widget_battery">Bateria da pulseira</string>
     <string name="traxk_widget_battery_about">O último nível de bateria lido da pulseira</string>
     <string name="traxk_widget_sleep">Último sono</string>
-    <string name="traxk_widget_sleep_about">O sono da última noite. Os valores ficam ocultos até você ligar em Ajustes.</string>
+    <string name="traxk_widget_sleep_about">O sono da última noite. Os valores ficam ocultos até você ligar em Controle.</string>
     <string name="traxk_widget_none">Sem leitura</string>
     <string name="traxk_widget_percent">%1$d%%</string>
     <string name="traxk_widget_charging">Carregando</string>
@@ -654,7 +653,7 @@
     <string name="traxk_guide_title">Orientações e referências</string>
     <string name="traxk_guide_sub">Temas, frequência, tom e o que o app aprendeu sobre você</string>
     <string name="traxk_guide_morning">Resumo matinal</string>
-    <string name="traxk_guide_morning_sub">O assunto da notificação da manhã. Ligue ou desligue em Ajustes.</string>
+    <string name="traxk_guide_morning_sub">O assunto da notificação da manhã. Ligue ou desligue em Controle.</string>
     <string name="traxk_guide_topics">Temas</string>
     <string name="traxk_guide_duration">Tempo de sono</string>
     <string name="traxk_guide_bedtime">Horário de dormir</string>

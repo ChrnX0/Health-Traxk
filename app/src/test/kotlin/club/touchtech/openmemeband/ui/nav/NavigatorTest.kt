@@ -62,7 +62,7 @@ class NavigatorTest {
         navigator.start(onSetup = true)
         navigator.finishSetup()
         navigator.select(Tab.TRENDS)
-        navigator.push(Route.Settings)
+        navigator.push(Route.ControlHistory)
         navigator.push(Route.Sleep(LocalDate.of(2026, 12, 14), Period.WEEK))
 
         val restored = Navigator()

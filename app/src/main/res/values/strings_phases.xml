@@ -414,7 +414,6 @@
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other (%1$d)</string>
     <string name="widgets_title">Widgets</string>
-    <string name="widgets_row_sub">Order and contents of the widget screens</string>
     <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
     <string name="widgets_screen">Screen %1$d</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
@@ -534,7 +533,7 @@
     <string name="traxk_widget_battery">Band battery</string>
     <string name="traxk_widget_battery_about">The battery level last read from the band</string>
     <string name="traxk_widget_sleep">Last sleep</string>
-    <string name="traxk_widget_sleep_about">Last night’s sleep. Values stay hidden until you turn them on in Settings.</string>
+    <string name="traxk_widget_sleep_about">Last night’s sleep. Values stay hidden until you turn them on in Control.</string>
     <string name="traxk_widget_none">No reading</string>
     <string name="traxk_widget_percent">%1$d%%</string>
     <string name="traxk_widget_charging">Charging</string>
@@ -654,7 +653,7 @@
     <string name="traxk_guide_title">Guidance and references</string>
     <string name="traxk_guide_sub">Topics, frequency, tone, and what the app learned about you</string>
     <string name="traxk_guide_morning">Morning summary</string>
-    <string name="traxk_guide_morning_sub">What the morning notification talks about. Turn it on or off in Settings.</string>
+    <string name="traxk_guide_morning_sub">What the morning notification talks about. Turn it on or off in Control.</string>
     <string name="traxk_guide_topics">Topics</string>
     <string name="traxk_guide_duration">Time asleep</string>
     <string name="traxk_guide_bedtime">Bedtime</string>

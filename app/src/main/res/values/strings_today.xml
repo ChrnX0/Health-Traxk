@@ -96,7 +96,7 @@
     <string name="today_goals_swap">Swap in instead</string>
     <string name="today_goals_send">Send goals to the band</string>
     <string name="today_goals_send_sub">Steps, calories and standing goals</string>
-    <string name="today_goals_send_no_profile">Set up your profile in Settings first</string>
+    <string name="today_goals_send_no_profile">Set up your profile in Control first</string>
     <string name="today_goals_buzz">Buzz when a goal is reached</string>
     <string name="today_goals_buzz_sub">The band vibrates when you hit a goal</string>
     <string name="today_goals_buzz_connect">Connect your band to change this</string>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Band tab -->
-    <string name="band_settings">Settings</string>
     <string name="band_your_band">Your band</string>
     <string name="band_connected">Connected</string>
     <string name="band_not_connected_chip">Not connected</string>
@@ -31,20 +30,13 @@
     <string name="band_erase_button">Erase band</string>
     <string name="band_erase_done">Erase sent. Forget the band in Android’s Bluetooth settings, then pair it again in Mi Fitness.</string>
     <string name="band_face_unnamed">Face 0x%1$s</string>
-    <string name="band_section_daily">Phone &amp; daily</string>
-    <string name="band_section_customise">Customise band</string>
     <string name="band_row_alerts">Alerts &amp; calls</string>
     <string name="band_row_faces">Faces &amp; apps</string>
-    <string name="band_row_display">Display &amp; lock</string>
     <string name="band_row_weather">Weather &amp; music</string>
     <string name="band_quiet_range">quiet %1$s–%2$s</string>
     <string name="band_none_set">None set</string>
     <string name="band_next_at">next %1$s</string>
     <string name="band_none_yet">None yet</string>
-    <string name="band_display_sub">Raise to wake, screen lock</string>
-    <string name="band_raise_on">Raise to wake on</string>
-    <string name="band_raise_range">Raise to wake %1$s–%2$s</string>
-    <string name="band_raise_off">Raise to wake off</string>
     <string name="band_weather_off">Weather off</string>
     <string name="band_weather_on">Weather on</string>
     <string name="band_music_on">music on</string>

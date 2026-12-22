@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.DailyGoal
+import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -41,6 +43,8 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.control.GoalConflict
+import club.touchtech.openmemeband.ui.control.goalsDiffer
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -102,6 +106,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                 )
             }
         }
+        if (s.goalsDiffer) item { RowGroup { row { GoalConflict(s, features) } } }
         if (p != null) {
             item { SectionTitle(stringResource(R.string.settings_profile_band_goals)) }
             item {
@@ -159,7 +164,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
         }
     }
     if (editing) {
-        ProfileEditorSheet(p, onSave = { features.saveProfile(it); editing = false }, onDismiss = { editing = false })
+        ProfileEditorSheet(p, s.dailyGoals, onSave = { features.saveProfile(it); editing = false }, onDismiss = { editing = false })
     }
 }
 
@@ -173,14 +178,16 @@ private fun ValueRow(label: String, value: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ProfileEditorSheet(current: UserProfile?, onSave: (UserProfile) -> Unit, onDismiss: () -> Unit) {
+internal fun ProfileEditorSheet(current: UserProfile?, goals: List<DailyGoal>, onSave: (UserProfile) -> Unit, onDismiss: () -> Unit) {
+    // A first profile starts from the daily goals already chosen in the app.
+    fun start(saved: Int?, kind: GoalKind) = (saved ?: goals.firstOrNull { it.kind == kind }?.target ?: DailyGoal.defaultTarget(kind)).toString()
     var height by remember { mutableStateOf(current?.heightCm?.toString() ?: "") }
     var weight by remember { mutableStateOf(current?.weightKg?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
     var birthday by remember { mutableStateOf(current?.birthday ?: LocalDate.of(1995, 1, 1)) }
     var sex by remember { mutableIntStateOf(current?.sex ?: 1) }
-    var steps by remember { mutableStateOf((current?.goalSteps ?: 8_000).toString()) }
-    var calories by remember { mutableStateOf((current?.goalCalories ?: 350).toString()) }
-    var standing by remember { mutableStateOf((current?.goalStandingHours ?: 12).toString()) }
+    var steps by remember { mutableStateOf(start(current?.goalSteps, GoalKind.STEPS)) }
+    var calories by remember { mutableStateOf(start(current?.goalCalories, GoalKind.CALORIES)) }
+    var standing by remember { mutableStateOf(start(current?.goalStandingHours, GoalKind.STANDING)) }
     var moving by remember { mutableStateOf((current?.goalMovingMinutes ?: 30).toString()) }
     var pickingDate by remember { mutableStateOf(false) }
 

@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
 import android.app.Application
-import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
@@ -124,8 +123,6 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val misc = hub.misc.values
     val bandState = hub.bandState.state
     val weather = hub.weather.snapshot
-    val bandSettings = hub.bandSettings.values
-    val unsupportedSettings = hub.bandSettings.unsupported
 
     fun refreshBandState() = hub.bandState.refresh()
 

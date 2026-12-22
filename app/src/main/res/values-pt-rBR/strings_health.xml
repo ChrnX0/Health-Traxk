@@ -161,16 +161,12 @@
     <string name="band_reading">Lendo…</string>
     <string name="band_connect_to_read">Conecte para consultar</string>
     <string name="band_not_connected">Pulseira desconectada</string>
-    <string name="band_section_daily">Celular e dia a dia</string>
-    <string name="band_section_customise">Personalização</string>
     <string name="band_row_alerts">Alertas e chamadas</string>
     <string name="band_row_faces">Mostradores e apps</string>
-    <string name="band_row_display">Tela e bloqueio</string>
     <string name="band_row_weather">Clima e música</string>
     <string name="band_tasks_title">Tarefas</string>
     <string name="wc_title">Relógios mundiais</string>
     <string name="bandsettings_layout_title">Organização da pulseira</string>
-    <string name="bandsettings_layout_row_sub">Ordem dos aplicativos e treinos</string>
     <string name="bandsettings_display_title">Tela e bloqueio</string>
     <string name="bandsettings_weather_title">Clima</string>
     <string name="bandsettings_music_title">Música</string>
