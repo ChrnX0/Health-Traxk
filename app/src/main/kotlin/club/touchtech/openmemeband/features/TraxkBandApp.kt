@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
+import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.protocol.activity.NightStrip
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
