@@ -1,0 +1,241 @@
+package club.touchtech.openmemeband.protocol.activity
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.pow
+
+/**
+ * One day as a continuous ribbon: colour is the heart rate against the user's own normal, width is
+ * movement, height is sleep depth, and it breaks where nothing was read. [Moment]s are the same day
+ * as a plain list, so both can be shown side by side.
+ */
+public object DayRibbon {
+    public const val SLOT_SECONDS: Long = 600L
+
+    public data class Reading(val time: Long, val hr: Int?, val steps: Int?, val activeKcal: Int?)
+
+    public data class Span(val start: Long, val end: Long)
+
+    public data class Night(val start: Long, val end: Long, val nap: Boolean, val stages: List<SleepSegment>)
+
+    /**
+     * Ten minutes of the day.
+     * [pulse] is -1 (well below normal) to 1 (well above), null when unknown.
+     * [movement] is 0 to 1. [depth] is null when awake, else 1 (awake in bed) down to -1 (deep).
+     * [read] is false where the band recorded nothing usable: the ribbon breaks there.
+     */
+    public data class Slot(
+        val start: Long,
+        val pulse: Double?,
+        val movement: Double,
+        val depth: Double?,
+        val steps: Int,
+        val read: Boolean,
+    )
+
+    public enum class MomentKind { SLEEP, NAP, WORKOUT, WALK, PULSE_HIGH, NO_READING }
+
+    /** [steps] is only given for walks. */
+    public data class Moment(val kind: MomentKind, val start: Long, val end: Long, val steps: Int = 0)
+
+    public data class Day(
+        val date: LocalDate,
+        val start: Long,
+        val end: Long,
+        val slots: List<Slot>,
+        val moments: List<Moment>,
+    ) {
+        /** The share of the day with something to draw. */
+        val coverage: Double get() = if (slots.isEmpty()) 0.0 else slots.count { it.read }.toDouble() / slots.size
+    }
+
+    // --- the user's own normal ---
+
+    /** Median heart rate and its usual spread, for each hour of the day, apart for asleep and awake. */
+    public class Normal internal constructor(
+        private val asleep: Array<Pair<Double, Double>?>,
+        private val awake: Array<Pair<Double, Double>?>,
+    ) {
+        /** How far [hr] is from normal, from -1 to 1, or null when there is not enough history. */
+        public fun compare(hr: Double, hour: Int, sleeping: Boolean): Double? {
+            val (median, spread) = (if (sleeping) asleep else awake)[hour] ?: return null
+            return ((hr - median) / (2 * spread)).coerceIn(-1.0, 1.0)
+        }
+    }
+
+    /**
+     * Builds the normal from [history]. An hour borrows from the hours next to it; one with readings
+     * from fewer than [MIN_DAYS] days falls back to the whole state, and to nothing without that.
+     * Workouts are left out, and ten minutes count once however often the band measured in them:
+     * otherwise someone who trains every evening would have a training heart rate as their normal.
+     */
+    public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
+        val spans = nights.map { Span(it.start, it.end) }.sortedBy { it.start }
+        class Sample(val hour: Int, val day: Long, val hr: Double, val asleep: Boolean)
+        var next = 0
+        val slots = history.filter { r -> (r.hr ?: 0) > 0 && workouts.none { r.time in it.start..it.end } }
+            .groupBy { it.time / SLOT_SECONDS }.toSortedMap()
+        val samples = slots.map { (slot, rows) ->
+            val time = slot * SLOT_SECONDS + SLOT_SECONDS / 2
+            while (next < spans.size && spans[next].end <= time) next++
+            val local = Instant.ofEpochSecond(time).atZone(zone)
+            Sample(local.hour, local.toLocalDate().toEpochDay(), median(rows.map { it.hr!!.toDouble() }), next < spans.size && spans[next].start <= time)
+        }
+        fun table(asleep: Boolean): Array<Pair<Double, Double>?> {
+            val state = samples.filter { it.asleep == asleep }
+            fun stat(rows: List<Sample>): Pair<Double, Double>? {
+                if (rows.distinctBy { it.day }.size < MIN_DAYS || rows.size < MIN_SAMPLES) return null
+                val median = median(rows.map { it.hr })
+                return median to max(MIN_SPREAD, 1.4826 * median(rows.map { abs(it.hr - median) }))
+            }
+            val whole = stat(state)
+            val byHour = state.groupBy { it.hour }
+            return Array(24) { h -> stat(listOf(h + 23, h, h + 1).flatMap { byHour[it % 24].orEmpty() }) ?: whole }
+        }
+        return Normal(table(asleep = true), table(asleep = false))
+    }
+
+    // --- one day ---
+
+    /** From just before the night's sleep (or midnight, whichever is first) until the end of [date]. */
+    public fun bounds(date: LocalDate, nights: List<Night>, zone: ZoneId): Span {
+        val (midnight, end) = LocalDayWindow.bounds(date, zone)
+        val night = nights.filter { !it.nap && it.end > midnight && it.start < midnight && it.end <= end }.minByOrNull { it.start }
+        val from = minOf(midnight, night?.let { it.start - LEAD_SECONDS } ?: midnight).coerceAtLeast(midnight - MAX_BEFORE_SECONDS)
+        return Span(from - Math.floorMod(from, SLOT_SECONDS), end)
+    }
+
+    /** [readings], [nights] and [workouts] may reach outside the day; only what touches it is used. */
+    public fun build(
+        date: LocalDate,
+        zone: ZoneId,
+        readings: List<Reading>,
+        nights: List<Night>,
+        workouts: List<Span>,
+        normal: Normal,
+    ): Day {
+        val (start, end) = bounds(date, nights, zone)
+        val rows = readings.filter { it.time in start until end }.sortedBy { it.time }
+        val pulses = rows.filter { (it.hr ?: 0) > 0 }.map { it.time to it.hr!! }
+        val bridge = bridgeSeconds(pulses.map { it.first })
+        val bySlot = rows.groupBy { (it.time - start) / SLOT_SECONDS }
+        val raw = (0 until (end - start + SLOT_SECONDS - 1) / SLOT_SECONDS).map { i ->
+            val from = start + i * SLOT_SECONDS
+            val to = from + SLOT_SECONDS
+            val inside = bySlot[i].orEmpty()
+            val steps = inside.sumOf { (it.steps ?: 0).coerceAtLeast(0) }
+            val kcal = inside.sumOf { ((it.activeKcal ?: 0) - 1).coerceAtLeast(0) }
+            val night = nights.firstOrNull { it.start < to - SLOT_SECONDS / 2 && it.end > from + SLOT_SECONDS / 2 }
+            val hr = inside.mapNotNull { r -> r.hr?.takeIf { it > 0 }?.toDouble() }.takeIf { it.isNotEmpty() }?.let(::median)
+                ?: between(pulses, from + SLOT_SECONDS / 2, bridge)
+            val hour = Instant.ofEpochSecond(from + SLOT_SECONDS / 2).atZone(zone).hour
+            Slot(
+                start = from,
+                pulse = hr?.let { normal.compare(it, hour, night != null) },
+                movement = if (night != null) 0.0 else max(steps / FULL_STEPS, kcal / FULL_KCAL).pow(0.7).coerceAtMost(1.0),
+                depth = night?.let { depth(it, from, to) },
+                steps = steps,
+                // A zero step count is also what a band on the table reports, so it proves nothing by itself.
+                read = hr != null || steps > 0,
+            )
+        }
+        // A single step or two would make the edge look like a saw.
+        val slots = raw.mapIndexed { i, s ->
+            if (s.depth != null) return@mapIndexed s
+            val near = listOfNotNull(raw.getOrNull(i - 1), raw.getOrNull(i + 1)).filter { it.read && it.depth == null }
+            s.copy(movement = (2 * s.movement + near.sumOf { it.movement }) / (2 + near.size))
+        }
+        return Day(date, start, end, slots, moments(start, end, slots, nights, workouts))
+    }
+
+    /** Readings this far apart still count as continuous: the band may measure every 1, 10 or 30 minutes. */
+    private fun bridgeSeconds(all: List<Long>): Long {
+        // Workouts are measured every minute whatever the setting, so they count as one reading per slot.
+        val times = all.distinctBy { it / SLOT_SECONDS }
+        if (times.size < 3) return MIN_BRIDGE
+        val usual = median(times.zipWithNext { a, b -> (b - a).toDouble() })
+        return (usual * 3).toLong().coerceIn(MIN_BRIDGE, MAX_BRIDGE)
+    }
+
+    private fun between(pulses: List<Pair<Long, Int>>, at: Long, bridge: Long): Double? {
+        val found = pulses.binarySearch { it.first.compareTo(at) }
+        if (found >= 0) return pulses[found].second.toDouble()
+        val after = pulses.getOrNull(-found - 1) ?: return null
+        val before = pulses.getOrNull(-found - 2) ?: return null
+        if (after.first - before.first > bridge) return null
+        val share = (at - before.first).toDouble() / (after.first - before.first)
+        return before.second + (after.second - before.second) * share
+    }
+
+    private fun depth(night: Night, from: Long, to: Long): Double {
+        var weight = 0L
+        var sum = 0.0
+        night.stages.forEach { s ->
+            val shared = minOf(s.end, to) - maxOf(s.start, from)
+            if (shared > 0) {
+                weight += shared
+                sum += shared * when (s.stage) {
+                    SleepStage.AWAKE, SleepStage.OUT_OF_BED -> 1.0
+                    SleepStage.REM -> 0.35
+                    SleepStage.LIGHT, SleepStage.SLEEPING -> -0.25
+                    SleepStage.DEEP -> -1.0
+                }
+            }
+        }
+        return if (weight == 0L) -0.25 else sum / weight
+    }
+
+    private fun moments(start: Long, end: Long, slots: List<Slot>, nights: List<Night>, workouts: List<Span>): List<Moment> {
+        val result = mutableListOf<Moment>()
+        nights.filter { it.start < end && it.end > start }.forEach {
+            result += Moment(if (it.nap) MomentKind.NAP else MomentKind.SLEEP, it.start, it.end)
+        }
+        val trained = workouts.filter { it.start < end && it.end > start }
+        trained.forEach { result += Moment(MomentKind.WORKOUT, it.start, it.end) }
+        fun training(s: Slot) = trained.any { it.start < s.start + SLOT_SECONDS && it.end > s.start }
+        fun runs(minimum: Int, test: (Slot) -> Boolean): List<List<Slot>> {
+            val found = mutableListOf<MutableList<Slot>>()
+            var open = false
+            slots.forEach { s ->
+                if (test(s)) {
+                    if (open) found.last() += s else found += mutableListOf(s)
+                    open = true
+                } else {
+                    open = false
+                }
+            }
+            return found.filter { it.size >= minimum }
+        }
+        fun List<Slot>.to(kind: MomentKind, steps: Int = 0) = Moment(kind, first().start, minOf(end, last().start + SLOT_SECONDS), steps)
+        runs(1) { it.steps >= WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.WALK, it.sumOf(Slot::steps)) }
+        runs(2) { (it.pulse ?: 0.0) >= HIGH_PULSE && it.steps < WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.PULSE_HIGH) }
+        runs(GAP_SLOTS) { !it.read }.forEach { result += it.to(MomentKind.NO_READING) }
+        return result.sortedWith(compareBy({ it.start }, { it.kind }))
+    }
+
+    internal fun median(values: List<Double>): Double {
+        val sorted = values.sorted()
+        val mid = sorted.size / 2
+        return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
+    }
+
+    private const val MIN_DAYS = 5
+    private const val MIN_SAMPLES = 20
+
+    /** bpm. A very steady history would otherwise paint every beat as unusual. */
+    private const val MIN_SPREAD = 4.0
+    private const val MIN_BRIDGE = 45 * 60L
+    private const val MAX_BRIDGE = 95 * 60L
+    private const val LEAD_SECONDS = 20 * 60L
+    private const val MAX_BEFORE_SECONDS = 6 * 3600L
+
+    /** Steps and active kcal in ten minutes that fill the ribbon's width. */
+    private const val FULL_STEPS = 1200.0
+    private const val FULL_KCAL = 90.0
+    private const val WALK_STEPS = 500
+    private const val HIGH_PULSE = 0.6
+    private const val GAP_SLOTS = 6
+}
