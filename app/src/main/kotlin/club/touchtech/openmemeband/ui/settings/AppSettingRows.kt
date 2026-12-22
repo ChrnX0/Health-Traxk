@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -68,10 +69,15 @@ internal fun ThemeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.settings_theme), style = Omb.text.rowTitle, color = Omb.colors.text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT, Modifier.weight(1f)) { onSelect(ThemeMode.LIGHT) }
-            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK, Modifier.weight(1f)) { onSelect(ThemeMode.DARK) }
-            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM, Modifier.weight(1f)) { onSelect(ThemeMode.SYSTEM) }
+        val options: @Composable (Modifier) -> Unit = { m ->
+            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT, m) { onSelect(ThemeMode.LIGHT) }
+            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK, m) { onSelect(ThemeMode.DARK) }
+            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM, m) { onSelect(ThemeMode.SYSTEM) }
+        }
+        if (largeText) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.fillMaxWidth()) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.weight(1f)) }
         }
     }
 }

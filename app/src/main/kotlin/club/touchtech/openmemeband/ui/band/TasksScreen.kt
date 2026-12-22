@@ -58,6 +58,7 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -475,19 +476,28 @@ private fun nextHour() = ZonedDateTime.now().plusHours(1).withMinute(0).withSeco
 @Composable
 private fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val c = Omb.colors
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(c.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .clip(CircleShape)
-                    .background(if (on) c.primary else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(value) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
+    // Two per line with large text, so no name is cut.
+    val lines = options.chunked(if (largeText) 2 else options.size)
+    Column(
+        Modifier.fillMaxWidth().clip(if (largeText) RoundedCornerShape(28.dp) else CircleShape).background(c.surfaceContainer).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        lines.forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                line.forEach { (value, label) ->
+                    val on = value == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(if (on) c.primary else Color.Transparent)
+                            .clickable(role = Role.Tab) { onSelect(value) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
+                    }
+                }
             }
         }
     }
