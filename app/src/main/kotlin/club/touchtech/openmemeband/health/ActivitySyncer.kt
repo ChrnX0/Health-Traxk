@@ -211,18 +211,22 @@ class ActivitySyncer(
      * Once after the schema-3 upgrade: computes nightly HRV from the stored all-day sleep files, so
      * past nights show it without a sync. Sleep rows are left alone. New files get theirs on ingest.
      * Version 2 runs it again so overlapping sessions keep the most complete night.
+     * The breathing table of schema 8 is filled the same way, in the same pass over the files.
      */
     fun hrvBackfillOnce() = scope.launch(io) {
         val needsHrv = prefs.getInt("hrv_backfill", 0) < HRV_BACKFILL
         val needsSleepReadings = !prefs.getBoolean("sleep_readings_by_session", false)
-        if (!needsHrv && !needsSleepReadings) return@launch
+        val needsBreathing = !prefs.getBoolean("breathing_backfill", false)
+        if (!needsHrv && !needsSleepReadings && !needsBreathing) return@launch
         var files = 0
         var nights = 0
+        var breathing = 0
         val result = runCatching {
             store.allDaySleepRawFiles().forEach { file ->
                 val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: return@forEach
                 files++
                 if (needsHrv) nights += SleepIngest.hrv(store, file, sessions)
+                if (needsBreathing) breathing += SleepIngest.breathing(store, file, sessions)
                 if (needsSleepReadings) store.correctSleepReadings(file, sessions)
             }
         }
@@ -231,8 +235,9 @@ class ActivitySyncer(
             prefs.edit {
                 if (needsHrv) putInt("hrv_backfill", HRV_BACKFILL)
                 if (needsSleepReadings) putBoolean("sleep_readings_by_session", true)
+                if (needsBreathing) putBoolean("breathing_backfill", true)
             }
-            LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights")
+            LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights, $breathing with breathing")
             store.notifyChanged()
         }
     }

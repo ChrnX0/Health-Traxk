@@ -17,6 +17,7 @@ internal object HealthRebuild {
         "sleep_stages" to null,
         "workout_samples" to null,
         "hrv" to null,
+        "breathing" to null,
         "route" to "source = 0",
     )
 
@@ -107,5 +108,6 @@ internal object HealthRebuild {
         )
         db.execSQL("DROP TABLE temp.missing_sleep")
         db.execSQL("INSERT INTO hrv ${missing("hrv")}")
+        db.execSQL("INSERT INTO breathing ${missing("breathing")}")
     }
 }

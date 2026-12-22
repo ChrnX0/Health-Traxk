@@ -21,7 +21,7 @@ import java.time.LocalDate
 enum class Tab { TODAY, TRENDS, WORKOUTS, BAND }
 
 /** What a metric detail screen shows. */
-enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES }
+enum class Metric { STEPS, HEART_RATE, STRESS, SPO2, CALORIES, ENERGY }
 
 /** The band-side health settings and other Settings sub-pages. */
 enum class SettingsPage {

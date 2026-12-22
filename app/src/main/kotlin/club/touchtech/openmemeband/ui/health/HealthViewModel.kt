@@ -80,8 +80,13 @@ data class DayData(
     val heartReadings: List<VitalReading>,
     val stressReadings: List<VitalReading>,
     val oxygenReadings: List<VitalReading>,
+    /** The band's body-energy score, 1–100, minute by minute. */
+    val energyReadings: List<VitalReading>,
     val daySeconds: Int,
-)
+) {
+    /** (seconds since local midnight, score) */
+    val energy: List<Pair<Int, Int>> = energyReadings.map { it.second to it.value }
+}
 
 /** [hrv] is the night's overnight RMSSD in ms, when one could be worked out (never for naps). */
 data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthStore.Stage>, val hrv: Double? = null)
@@ -422,6 +427,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,
+            // Only the band writes this one; no import carries it.
+            energyReadings = minutes.mapNotNull { m -> m.energy?.let { VitalReading(rel(m.time), it, HealthStore.ReadingOrigin.BAND) } },
             daySeconds = (end - start).toInt(),
         )
     }

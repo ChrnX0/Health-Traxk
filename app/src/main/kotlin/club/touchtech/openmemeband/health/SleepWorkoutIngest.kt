@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
@@ -34,6 +35,7 @@ internal object SleepIngest {
             )
         }
         hrv(store, file, parsed.value)
+        breathing(store, file, parsed.value)
         return parsed
     }
 
@@ -52,6 +54,23 @@ internal object SleepIngest {
         }
     }.getOrElse {
         LogBook.w("HRV: computing failed", it)
+        0
+    }
+
+    /**
+     * Stores the breathing of each main sleep (not naps) from the file's 0x0A packets. Logs counts only,
+     * so a log says whether this band sends them. Returns how many nights got a value.
+     */
+    fun breathing(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>): Int = runCatching {
+        val rates = SleepParsers.breathing(file) ?: return@runCatching 0
+        LogBook.i("Breathing: ${rates.size} readings in the sleep file")
+        sessions.filter { !it.nap }.count { s ->
+            val night = NightBreathing.compute(rates, s.start, s.end) ?: return@count false
+            store.putBreathing(HealthStore.Breathing(s.start, s.end, s.zoneOffsetSeconds, night.average, night.low, night.high, night.samples), file.id.key())
+            true
+        }
+    }.getOrElse {
+        LogBook.w("Breathing: reading failed", it)
         0
     }
 }

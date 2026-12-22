@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.health.HealthStore.Breathing
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
@@ -180,6 +181,49 @@ fun HealthStore.hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQu
     arrayOf(end.toString(), start.toString()),
 ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
     .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
+
+/** Stores a night's breathing, keeping the fullest of overlapping sleeps as [putHrv] does. */
+fun HealthStore.putBreathing(b: Breathing, file: String) = tx { db ->
+    if (deletedSleeps(db).any { it.overlaps(b.start, b.end) }) return@tx
+    val overlap = arrayOf(b.end.toString(), b.start.toString())
+    val best = db.rawQuery("SELECT MAX(samples) FROM breathing WHERE start < ? AND end_ts > ?", overlap).use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null
+    }
+    if (best != null && best > b.samples) return@tx
+    db.delete("breathing", "start < ? AND end_ts > ?", overlap)
+    db.insert(
+        "breathing",
+        null,
+        ContentValues().apply {
+            put("start", b.start)
+            put("end_ts", b.end)
+            put("tz", b.tz)
+            put("average", b.average)
+            put("low", b.low)
+            put("high", b.high)
+            put("samples", b.samples)
+            put("file", file)
+        },
+    )
+}
+
+/** Nights whose sleep overlaps [from, to), oldest first, as recorded. */
+fun HealthStore.breathing(from: Long, to: Long): List<Breathing> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, average, low, high, samples FROM breathing WHERE start < ? AND end_ts > ? ORDER BY end_ts",
+    arrayOf(to.toString(), from.toString()),
+).use { c -> c.map { Breathing(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5), it.getInt(6)) } }
+
+/** The breathing of the night overlapping [start, end) the most, if any. */
+fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
+    breathing(start, end).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
+
+/** The sleep file the breathing chosen by [breathingFor] was read from, while it is kept. */
+fun HealthStore.breathingRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
+    "SELECT b.start, b.end_ts, r.bytes FROM breathing b JOIN raw_files r ON r.key = b.file WHERE b.start < ? AND b.end_ts > ?",
+    arrayOf(end.toString(), start.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
+    ?.third?.let { bytes -> runCatching { ActivityFile.parse(bytes) }.getOrNull() }
 
 /** The source of the same overlapping HRV record selected by [hrvFor]. */
 fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(

@@ -246,6 +246,49 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
     dayList(x) { d -> DayRowText(d.avgStress?.toString(), d.avgStress?.let { stressLevel(it) }) }
 }
 
+// ------------------------------------------------------------------ Body energy
+
+internal fun LazyListScope.energyPeriod(x: PeriodContext) {
+    val counted = x.past.filter { it.maxEnergy != null }
+    if (counted.isEmpty()) return emptyPeriod(x)
+    item(key = "heroes") {
+        val c = Omb.colors
+        val best = counted.maxBy { it.maxEnergy ?: 0 }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HeroTile(
+                c.mintContainer, c.onMintContainer, R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_avg_high),
+                x.average { it.maxEnergy }?.toString() ?: DASH,
+                stringResource(R.string.truth_energy_avg_low, x.average { it.minEnergy } ?: 0),
+                end = false, modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+            HeroTile(
+                c.primaryContainer, c.onPrimaryContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
+                best.maxEnergy?.toString() ?: DASH,
+                dayName(best.date),
+                end = true, modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+    }
+    item(key = "chart") {
+        val c = Omb.colors
+        val bars = x.days.map { d ->
+            ChartBar(
+                d.date, null, d.maxEnergy?.toFloat(), c.onMintContainer, listOfNotNull(d.minEnergy?.let { it.toFloat() to c.onSunContainer }),
+                tip = d.maxEnergy?.let { stringResource(R.string.truth_energy_range, it, d.minEnergy ?: it) },
+            )
+        }
+        DetailCard {
+            CardHeader(stringResource(R.string.today_each_day))
+            PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.truth_energy_per_day), x)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LegendItem(c.onMintContainer, stringResource(R.string.truth_energy_high))
+                LegendItem(c.onSunContainer, stringResource(R.string.truth_energy_low))
+            }
+        }
+    }
+    dayList(x) { d -> DayRowText(d.maxEnergy?.toString(), d.minEnergy?.let { stringResource(R.string.truth_energy_lowest, it) }) }
+}
+
 // ------------------------------------------------------------------ Blood oxygen
 
 internal fun LazyListScope.spo2Period(x: PeriodContext) {

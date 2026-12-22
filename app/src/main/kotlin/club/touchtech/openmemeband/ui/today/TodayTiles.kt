@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,7 +68,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
         val card = visible[index]
         val next = visible.getOrNull(index + 1)
         val pair = (card == "oxygen" && next == "stress") || (card == "stress" && next == "oxygen")
-        val healthCard = card == "heart" || card == "oxygen" || card == "stress"
+        val healthCard = card == "energy" || card == "heart" || card == "oxygen" || card == "stress"
         val showHealthTitle = healthCard && !healthSection
         healthSection = healthCard
         key(card) {
@@ -84,6 +86,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
                             second = { if (card == "oxygen") StressTile(d, it) else Spo2Tile(d, it) },
                         )
                     } else when (card) {
+                        "energy" -> EnergyTile(d, Modifier.fillMaxWidth())
                         "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
                         "oxygen" -> Spo2Tile(d, Modifier.fillMaxWidth())
                         "stress" -> StressTile(d, Modifier.fillMaxWidth())
@@ -244,6 +247,30 @@ private fun StressTile(d: DayData, modifier: Modifier) {
             else -> stringResource(R.string.today_no_readings)
         }
         Text(meta, style = Omb.text.meta, color = c.onSunContainer)
+    }
+}
+
+/** The band's body energy: what is left now, and where the day went. */
+@Composable
+private fun EnergyTile(d: DayData, modifier: Modifier) {
+    val c = Omb.colors
+    val navigator = nav
+    val clock = rememberClock()
+    val energy = remember(d) { BodyEnergy.of(d.energy) }
+    Tile(c.mintContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.ENERGY)) }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TileTitle(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy), c.onMintContainer)
+            Spacer(Modifier.weight(1f))
+            TileChevron(c.onMintContainer)
+        }
+        Text(energy?.last?.toString() ?: "—", style = OmbType.figureL, color = c.onMintContainer)
+        Sparkline(d.energy, c.onMintContainer, stringResource(R.string.truth_energy))
+        Text(
+            energy?.let { stringResource(R.string.truth_energy_meta, clock.ofDay(d.date, it.lastSecond), it.high, it.low) }
+                ?: stringResource(R.string.today_no_readings),
+            style = Omb.text.meta,
+            color = c.onMintContainer,
+        )
     }
 }
 
