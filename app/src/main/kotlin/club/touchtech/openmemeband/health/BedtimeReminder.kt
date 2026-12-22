@@ -36,13 +36,18 @@ internal object BedtimeReminder {
 
     fun set(context: Context, enabled: Boolean, minute: Int) {
         prefs(context).edit().putBoolean("enabled", enabled).putInt("minute", minute.coerceIn(0, 1439)).apply()
-        val manager = WorkManager.getInstance(context)
-        if (enabled) manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<BedtimeReminderWorker>(15, TimeUnit.MINUTES).build())
+        if (enabled) schedule(context)
         else {
-            manager.cancelUniqueWork(WORK)
+            WorkManager.getInstance(context).cancelUniqueWork(WORK)
             NotificationManagerCompat.from(context).cancel(ID)
         }
+    }
+
+    /** Also at every start, like the other daily work: with the setting on, something is always waiting. */
+    fun schedule(context: Context) {
+        if (!enabled(context)) return
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<BedtimeReminderWorker>(15, TimeUnit.MINUTES).build())
     }
 
     fun deliver(context: Context, now: ZonedDateTime) {
@@ -59,6 +64,7 @@ internal object BedtimeReminder {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.phase9_routine_notification))
             .setContentText(context.getString(R.string.phase9_routine_notification_body))
+            .setContentIntent(openApp(context, ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true).build()

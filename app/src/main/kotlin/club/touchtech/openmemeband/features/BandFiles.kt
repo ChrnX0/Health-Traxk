@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -133,9 +134,8 @@ class BandFiles(
 
     fun uninstallApp(app: BandApp) = job(text(R.string.traxk_file_removing)) {
         if (!app.canRemove) throw Stop(text(R.string.traxk_file_app_locked))
-        if (!connection.send(QuickApps.uninstall(app), "uninstall band app")) throw Stop(text(R.string.band_not_connected))
         // The band often doesn't answer; give it a moment, then check the list.
-        withTimeoutOrNull(3_000) { replies.mapNotNull { it as? Incoming.AppChanged }.first() }
+        request(QuickApps.uninstall(app), "uninstall band app", 3_000) { it as? Incoming.AppChanged }
         val apps = refreshApps()
         if (apps?.any { it.packageName == app.packageName } == true) throw Stop(text(R.string.traxk_file_app_still))
         text(R.string.traxk_file_app_removed)
@@ -168,10 +168,10 @@ class BandFiles(
             prep.status != Watchfaces.OK -> throw Stop(faceStatusText(prep.status, prep.canReplace))
         }
 
-        upload(DataUpload.TYPE_WATCHFACE, data, "watch face")
-
-        _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
-        val result = withTimeoutOrNull(RESULT_MS) { replies.mapNotNull { it as? Incoming.FaceInstalled }.first() }
+        val result = replies.firstDuring(RESULT_MS, { it as? Incoming.FaceInstalled }) {
+            upload(DataUpload.TYPE_WATCHFACE, data, "watch face")
+            _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
+        }
         LogBook.i("Face install result: ${result?.let { "code ${it.code}, same id ${it.id == id}" } ?: "none within ${RESULT_MS / 1000} s"}")
         if (result != null && result.code !in 2..3) throw Stop(faceStatusText(result.code, false))
         if (result?.code != 3) request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
@@ -192,10 +192,10 @@ class BandFiles(
         LogBook.i("Band answered the app install request: status ${prep.status}")
         if (prep.status != 0) throw Stop(text(R.string.traxk_file_app_refused, prep.status))
 
-        upload(DataUpload.TYPE_APP, data, "band app")
-
-        _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
-        val done = withTimeoutOrNull(RESULT_MS) { replies.mapNotNull { (it as? Incoming.AppChanged)?.takeIf { c -> c.subtype != QuickApps.SUB_UNINSTALL } }.first() }
+        val done = replies.firstDuring(RESULT_MS, { (it as? Incoming.AppChanged)?.takeIf { c -> c.subtype != QuickApps.SUB_UNINSTALL } }) {
+            upload(DataUpload.TYPE_APP, data, "band app")
+            _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
+        }
         LogBook.i("App install result: ${if (done != null) "installed notice" else "none within ${RESULT_MS / 1000} s"}")
         val apps = refreshApps()
         if (apps != null && apps.none { it.packageName == app.packageName }) throw Stop(text(R.string.traxk_file_app_not_kept))
@@ -313,4 +313,14 @@ class BandFiles(
         const val SHORT_MS = 8_000L
         const val RESULT_MS = 80_000L
     }
+}
+
+/**
+ * The first value [pick] accepts from now on, waiting up to [timeoutMs] after [work] is done; null when none came.
+ * It listens during [work] too: the band can say "installed" before we notice the last part has left.
+ */
+internal suspend fun <E, T : Any> Flow<E>.firstDuring(timeoutMs: Long, pick: (E) -> T?, work: suspend () -> Unit): T? = coroutineScope {
+    val answer = async(start = CoroutineStart.UNDISPATCHED) { mapNotNull(pick).first() }
+    work()
+    withTimeoutOrNull(timeoutMs) { answer.await() }.also { answer.cancel() }
 }

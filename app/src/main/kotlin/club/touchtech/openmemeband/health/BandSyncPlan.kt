@@ -2,16 +2,12 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
-import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
-import java.util.concurrent.TimeUnit
 
 internal object BandSyncPlan {
     private const val MORNING_WORK = "band-morning-sync"
@@ -39,20 +35,12 @@ internal object BandSyncPlan {
     fun setWakeAt(context: Context, time: LocalTime?) {
         prefs(context).edit().putInt("wake_minute", time?.toSecondOfDay()?.div(60) ?: -1).apply()
         if (time == null) WorkManager.getInstance(context).cancelUniqueWork(MORNING_WORK)
-        else schedule(context, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+        else schedule(context, DailyWork.Change.MOVE)
     }
 
-    fun schedule(context: Context, policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
+    fun schedule(context: Context, change: DailyWork.Change = DailyWork.Change.KEEP) {
         val time = wakeAt(context) ?: return
-        val now = ZonedDateTime.now()
-        val today = now.toLocalDate().atTime(time).atZone(now.zone)
-        val next = if (today.isAfter(now)) today else now.toLocalDate().plusDays(1).atTime(time).atZone(now.zone)
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            MORNING_WORK, policy,
-            PeriodicWorkRequestBuilder<MorningBandSyncWorker>(1, TimeUnit.DAYS)
-                .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
-                .build(),
-        )
+        DailyWork.schedule(context, MORNING_WORK, MorningBandSyncWorker::class.java, time, change)
     }
 
     fun withinWakeWindow(context: Context): Boolean {
@@ -66,6 +54,7 @@ internal object BandSyncPlan {
 class MorningBandSyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         if (BandSyncPlan.withinWakeWindow(applicationContext)) applicationContext.features.health.syncNearWake()
+        BandSyncPlan.schedule(applicationContext, DailyWork.Change.MOVE)
         return Result.success()
     }
 }

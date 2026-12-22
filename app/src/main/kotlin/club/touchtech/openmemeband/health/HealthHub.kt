@@ -53,6 +53,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
         SleepBriefing.schedule(context)
         BandSyncPlan.schedule(context)
+        BedtimeReminder.schedule(context)
         scope.launch {
             val integrations = SyncIntegrations.get(context)
             integrations.schedule()

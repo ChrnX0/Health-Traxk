@@ -10,6 +10,9 @@ import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
+import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.health.DailyWork
+import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -169,6 +172,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
+    /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
+    fun onClockChanged() {
+        runCatching {
+            WristClock.check(context)
+            SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
+            BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
+        }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
+    }
+
     /** Sends the phone's language if it differs from what we last sent. */
     private fun syncLanguage() {
         val code = bandSettings.phoneLanguage()
@@ -232,7 +244,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         calendar.start()
         contacts.start()
         automations.start()
-        scope.launch(Dispatchers.IO) { runCatching { WristClock.schedule(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
+        scope.launch(Dispatchers.IO) { runCatching { WristClock.check(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
         scope.launch {
             connection.ready.collect {
                 automations.on(Signal.Linked)
