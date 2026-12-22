@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -405,10 +407,14 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
     }
 }
 
-/** A two-or-three-way segmented choice in a pill track (Week / Month, Light / Dark / System). */
+/**
+ * A two-or-three-way segmented choice in a pill track (Week / Month, Light / Dark / System). With
+ * enlarged text an option that no longer fits goes to the next line whole, instead of breaking a word.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(CircleShape).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    FlowRow(modifier.clip(CircleShape).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
@@ -419,7 +425,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = Omb.text.chip, color = if (on) Omb.colors.onPrimary else Omb.colors.textSecondary)
+                Text(label, style = Omb.text.chip, color = if (on) Omb.colors.onPrimary else Omb.colors.textSecondary, maxLines = 1, softWrap = false)
             }
         }
     }

@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -454,9 +455,13 @@ private fun RouteScreen(route: Route) {
     }
 }
 
+/** The most a tab's name grows with Android's font size: past this it would break or be cut at a quarter of the width. */
+private val TAB_LABEL_MAX = 16.dp
+
 /** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    val label = with(LocalDensity.current) { Omb.text.navLabel.copy(fontSize = minOf(Omb.text.navLabel.fontSize.toPx(), TAB_LABEL_MAX.toPx()).toSp()) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -468,7 +473,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { (tab, @StringRes label, @DrawableRes icon) ->
+        tabs.forEach { (tab, @StringRes name, @DrawableRes icon) ->
             val on = tab == selected
             Column(
                 Modifier
@@ -487,10 +492,12 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (on) Omb.colors.onPrimaryContainer else Omb.colors.textSecondary)
                 }
                 Text(
-                    stringResource(label),
-                    style = Omb.text.navLabel.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold),
+                    stringResource(name),
+                    style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold),
                     color = if (on) Omb.colors.text else Omb.colors.textSecondary,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
