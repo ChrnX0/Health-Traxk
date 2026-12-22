@@ -192,11 +192,14 @@ fun TodayTab(health: HealthViewModel = viewModel(), vm: TodayViewModel = viewMod
                             }
                         }
                         if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
-                        SectionTitle(stringResource(R.string.traxk_daily_goals))
-                        if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
-                            Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                        // Without this the card says "waiting for the band" while the day is still being read.
+                        if (dayExtras != null || strip != null || dayLive != null) {
+                            SectionTitle(stringResource(R.string.traxk_daily_goals))
+                            if (Wellbeing.isPaused(pauses, date.toEpochDay())) {
+                                Text(stringResource(R.string.traxk_pause_today), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                            }
+                            GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                         }
-                        GoalCard(progress, goalHeadline(progress, isToday, inputs.hasData || dayLive != null), onEdit = { editing = true })
                     }
                 }
             }
