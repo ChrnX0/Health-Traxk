@@ -3,16 +3,24 @@ package club.touchtech.openmemeband.health
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+
+/** What a notification without a screen of its own opens. */
+internal fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(
+    context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
+)
 
 /**
  * Optional local morning summary notification posted once per main night when enabled by the user.
@@ -95,15 +103,19 @@ internal object MorningNotification {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         ensureChannel(context)
+        // Not told while the user has it switched off in Android, so it isn't marked as told either.
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled() || manager.getNotificationChannelCompat(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_morning_title))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openApp(context, NOTIFICATION_ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        manager.notify(NOTIFICATION_ID, notification)
         p.edit().putLong(KEY_LAST_NIGHT, nightStartSeconds).apply()
     }
 

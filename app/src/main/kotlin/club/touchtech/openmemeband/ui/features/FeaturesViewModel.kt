@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -103,14 +105,20 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     fun searchPlaces(query: String) {
         if (query.isBlank()) return
+        searching?.cancel()
         _search.value = PlaceSearch.Searching
-        viewModelScope.launch {
-            _search.value = runCatching { WeatherFeed.search(query) }
-                .fold({ PlaceSearch.Results(it) }, { PlaceSearch.Error(it.message ?: it.javaClass.simpleName) })
+        searching = viewModelScope.launch {
+            val found = runCatching { WeatherFeed.search(query) }
+            // Replaced by a newer search, or closed: a late answer must not show.
+            ensureActive()
+            _search.value = found.fold({ PlaceSearch.Results(it) }, { PlaceSearch.Error(it.message ?: it.javaClass.simpleName) })
         }
     }
 
+    private var searching: Job? = null
+
     fun clearSearch() {
+        searching?.cancel()
         _search.value = PlaceSearch.Idle
     }
 

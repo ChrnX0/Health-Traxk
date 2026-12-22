@@ -81,6 +81,8 @@ class ActivitySyncer(
     )
     val status: StateFlow<Status> = _status.asStateFlow()
     private val _completedWithData = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+
+    /** A pass over the band's files ended and brought something new since the last time this was said. */
     internal val completedWithData = _completedWithData.asSharedFlow()
 
     private val inbox = Channel<Any>(Channel.UNLIMITED)
@@ -247,6 +249,8 @@ class ActivitySyncer(
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
         var stored = 0
         var complete = false
+        // Every file was asked for, even if one never came: what did come is whole and can be used.
+        var passed = false
         var batterySavingActive = false
         var deferredCount = 0
         var result = "Interrupted"
@@ -310,6 +314,8 @@ class ActivitySyncer(
                 missingFile = missingFile || !received
                 _status.update { it.copy(done = i + 1) }
             }
+            // A dropped link makes every request after it fail at once, before the cancellation gets here.
+            passed = connection.readyAddress == address
             complete = !missingList && !missingFile
             result = when {
                 !complete -> "Incomplete: $stored of ${queue.size} files"
@@ -328,7 +334,10 @@ class ActivitySyncer(
             }
             saveCheckpoint(checkpoint)
             val now = System.currentTimeMillis()
+            // Kept across a cut sync: the next one may find those files already here and store nothing itself.
+            val news = stored > 0 || prefs.getBoolean(KEY_NEWS, false)
             prefs.edit {
+                putBoolean(KEY_NEWS, news && !passed)
                 if (complete) putLong("last_success", now)
                 putString("result", result)
                 putBoolean("interrupted", !complete)
@@ -344,7 +353,7 @@ class ActivitySyncer(
                     deferredCount = deferredCount,
                 )
             }
-            if (complete && stored > 0) _completedWithData.tryEmit(now)
+            if (passed && news) _completedWithData.tryEmit(now)
         }
     }
 
@@ -420,6 +429,7 @@ class ActivitySyncer(
 
     private companion object {
         const val KEY_BATTERY_ADAPTIVE = "battery_adaptive_sync"
+        const val KEY_NEWS = "unannounced_news"
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L

@@ -77,7 +77,7 @@ class DiscoveriesViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     internal fun setFollowed(trial: DiscoveryStore.Trial, day: Long, followed: Boolean) = write {
-        DiscoveryStore.save(getApplication(), trial.copy(notFollowed = if (followed) trial.notFollowed - day else trial.notFollowed + day))
+        DiscoveryStore.setFollowed(getApplication(), trial.id, day, followed)
     }
 
     fun deleteTrial(id: String) = write { DiscoveryStore.deleteTrial(getApplication(), id) }
