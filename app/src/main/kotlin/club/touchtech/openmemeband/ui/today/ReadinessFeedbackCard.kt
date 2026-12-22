@@ -51,8 +51,9 @@ internal fun ReadinessParts(score: Readiness.Score) {
         score.parts.forEach { part ->
             val name = stringResource(readinessFactorName(part.factor))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(name, style = Omb.text.meta, color = c.text, modifier = Modifier.weight(1f))
+                // With enlarged text the score goes under the name instead of squeezing it.
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(name, style = Omb.text.meta, color = c.text)
                     Text(
                         stringResource(R.string.ready_part, part.score, (part.weight * 100f / total).roundToInt()),
                         style = Omb.text.meta,

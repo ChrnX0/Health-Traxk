@@ -278,7 +278,7 @@ private fun LiveCard(gps: PhoneGps.State) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier
-                        .height(24.dp)
+                        .heightIn(min = 24.dp)
                         .clip(CircleShape)
                         .background(if (c.isDark) c.onPrimary else c.sunContainer)
                         .padding(horizontal = 10.dp),
@@ -304,15 +304,18 @@ private fun LiveCard(gps: PhoneGps.State) {
             }
         }
         val none = stringResource(R.string.workouts_none)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure(gps.heartRate?.toString() ?: none, stringResource(R.string.workouts_live_bpm), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            if (gps.active || (gps.distanceM ?: 0) > 0) {
-                Figure(gps.distanceM?.let { km(it, 2) } ?: none, stringResource(R.string.workouts_unit_km), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            } else {
-                Figure(gps.kcal?.let { count(it) } ?: none, stringResource(R.string.workouts_unit_kcal), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            }
-            Figure(elapsed?.let { clock(it) } ?: none, stringResource(R.string.workouts_unit_time), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-        }
+        Figures(
+            listOf(
+                (gps.heartRate?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
+                if (gps.active || (gps.distanceM ?: 0) > 0) {
+                    (gps.distanceM?.let { km(it, 2) } ?: none) to stringResource(R.string.workouts_unit_km)
+                } else {
+                    (gps.kcal?.let { count(it) } ?: none) to stringResource(R.string.workouts_unit_kcal)
+                },
+                (elapsed?.let { clock(it) } ?: none) to stringResource(R.string.workouts_unit_time),
+            ),
+            Omb.text.figureL, c.onPrimary, gap = 8.dp,
+        )
         val note = when {
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
             !gps.active -> null
@@ -405,7 +408,7 @@ private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
     ) {
         IconTile(sportIcon(sport))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(sport.nameRes), style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(sport.nameRes), style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(whenText(w.start), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
             Text(summaryLine(w), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
         }
@@ -463,7 +466,7 @@ private fun ExpandedCard(
                     Icon(painterResource(sportIcon(sport)), null, Modifier.size(24.dp), tint = c.sunContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(sport.nameRes), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(sport.nameRes), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(whenText(w.start), style = Omb.text.rowSub, color = fg)
                 }
             }
@@ -482,10 +485,7 @@ private fun ExpandedCard(
             w.kcal?.takeIf { it > 0 }?.let { count(it) to stringResource(R.string.workouts_unit_kcal) },
             w.avgHr?.takeIf { it > 0 }?.let { it.toString() to stringResource(R.string.workouts_unit_avg_bpm) },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            figures.forEach { (value, unit) -> Figure(value, unit, headlineFigure, fg, Modifier.weight(1f)) }
-            repeat(4 - figures.size) { Spacer(Modifier.weight(1f)) }
-        }
+        Figures(figures, headlineFigure, fg, slots = 4)
 
         val hr = extras?.heartRate.orEmpty()
         if (hr.size > 1) {
@@ -506,7 +506,7 @@ private fun ExpandedCard(
         }
 
         val stats = workoutStats(w, listOf(Stat.PACE, Stat.CADENCE, Stat.ASCENT, Stat.STEPS, Stat.EFFECT, Stat.LOAD))
-        if (stats.isNotEmpty()) StatGrid(stats, columns = 3, labelColor = fg, valueColor = fg, rowGap = 8.dp)
+        if (stats.isNotEmpty()) StatGrid(stats, maxColumns = 3, labelColor = fg, valueColor = fg, rowGap = 8.dp)
 
         val route = extras?.route.orEmpty()
         if (route.size > 1) {

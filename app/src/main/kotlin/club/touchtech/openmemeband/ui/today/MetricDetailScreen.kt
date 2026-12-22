@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.ui.components.TableRow
@@ -12,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -58,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -529,14 +534,14 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
         val active = x.extras?.inputs?.let { if (x.isToday) it.withLive(x.live) else it }?.activeKcal
             ?: d.activity.withLive(x.live.takeIf { x.isToday }).activeKcal
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) } ?: dash, end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, end = true, Modifier.weight(1f).fillMaxHeight())
-            }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let { stringResource(R.string.today_of_h, it, x.vm.target(GoalKind.STANDING)) } ?: dash, end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, end = true, Modifier.weight(1f).fillMaxHeight())
-            }
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) } ?: dash, end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, end = !largeText, m.fillMaxHeight()) },
+            )
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let { stringResource(R.string.today_of_h, it, x.vm.target(GoalKind.STANDING)) } ?: dash, end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, end = !largeText, m.fillMaxHeight()) },
+            )
         }
     }
     weekCard(x, GoalKind.STEPS) { it.steps }
@@ -554,7 +559,7 @@ internal fun stepsText(steps: Int): String = formatInt(steps) + " " + stringReso
 @Composable
 internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-size / 28f).sp), color = color, maxLines = 1)
+        Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color = color, maxLines = 1)
         Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
     }
 }
@@ -632,12 +637,12 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                     Spacer(Modifier.weight(1f))
                     if (liveHr != null) LivePill()
                 }
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val range = if (d.minHr != null && d.maxHr != null) "${d.minHr}–${d.maxHr}" else null
-                    HeroStat(stringResource(R.string.h_resting), d.restingHr?.toString(), Modifier.weight(1f))
-                    HeroStat(stringResource(R.string.h_average), d.avgHr?.toString(), Modifier.weight(1f))
-                    HeroStat(stringResource(R.string.h_range), range, Modifier.weight(1f))
-                }
+                HeroStats(
+                    c.onRoseContainer,
+                    stringResource(R.string.h_resting) to d.restingHr?.toString(),
+                    stringResource(R.string.h_average) to d.avgHr?.toString(),
+                    stringResource(R.string.h_range) to if (d.minHr != null && d.maxHr != null) "${d.minHr}–${d.maxHr}" else null,
+                )
             }
         }
         if (d.heartRate.isNotEmpty()) item(key = "day") { HeartDayCard(d) }
@@ -659,7 +664,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
 private fun LivePill() {
     val c = Omb.colors
     Row(
-        Modifier.height(28.dp).clip(CircleShape).background(c.onRoseContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.onRoseContainer).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -668,12 +673,35 @@ private fun LivePill() {
     }
 }
 
+/** Label-over-figure blocks side by side on a coloured hero; with large text, one line each so no word breaks. */
 @Composable
-internal fun HeroStat(label: String, value: String?, modifier: Modifier, color: Color = Omb.colors.onRoseContainer) {
+internal fun HeroStats(color: Color, vararg stats: Pair<String, String?>) {
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            stats.forEach { (label, value) ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Omb.colors.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.weight(1f))
+                    Text(value ?: "—", style = OmbType.figureM, color = color)
+                }
+            }
+        }
+    } else {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            stats.forEach { (label, value) -> HeroStat(label, value, color, Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
     val c = Omb.colors
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 1)
+        Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 2)
     }
 }
 
@@ -700,9 +728,10 @@ private fun HeartDayCard(d: DayData) {
                     Text(
                         stringResource(R.string.today_resting_label, d.restingHr),
                         style = Omb.text.meta,
-                        color = c.onRoseContainer.copy(alpha = 0.5f),
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth().offset(y = y.coerceIn(0f, 120f).dp),
+                        color = c.onRoseContainer.copy(alpha = 0.7f),
+                        // On its own patch of card colour: late in the day the line runs behind it.
+                        modifier = Modifier.align(Alignment.TopEnd).offset(y = y.coerceIn(0f, 120f).dp)
+                            .clip(RoundedCornerShape(6.dp)).background(c.surfaceContainer.copy(alpha = 0.85f)).padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -771,11 +800,16 @@ internal enum class StressBand(val label: Int) {
     }
 }
 
+/** The bar from lowest to highest heart rate: seen against the card, and the marks seen against it. */
+@Composable
+internal fun rangeColor(): Color = if (Omb.colors.isDark) Omb.colors.onRoseContainer.copy(alpha = 0.3f) else Color(0xFFDDA5B4)
+
 @Composable
 internal fun StressBand.color(): Color = when (this) {
-    StressBand.RELAXED -> Omb.colors.mintContainer
-    StressBand.NORMAL -> Omb.colors.sunContainer
-    StressBand.MEDIUM -> Omb.colors.roseContainer
+    // The container tones all but vanish on a card: "on" tones in the dark, mid tones in the light.
+    StressBand.RELAXED -> if (Omb.colors.isDark) Omb.colors.onMintContainer else Color(0xFF4A957B)
+    StressBand.NORMAL -> if (Omb.colors.isDark) Omb.colors.onSunContainer else Color(0xFFB0822A)
+    StressBand.MEDIUM -> if (Omb.colors.isDark) Omb.colors.onRoseContainer.copy(alpha = 0.55f) else Color(0xFFC0708A)
     StressBand.HIGH -> Omb.colors.onRoseContainer
 }
 
@@ -802,11 +836,12 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
                     c.onSunContainer,
                     size = 64,
                 )
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroStat(stringResource(R.string.today_stress_latest), latest?.toString(), Modifier.weight(1f), color = c.onSunContainer)
-                    HeroStat(stringResource(R.string.h_lowest), min?.toString(), Modifier.weight(1f), color = c.onSunContainer)
-                    HeroStat(stringResource(R.string.today_stress_highest), max?.toString(), Modifier.weight(1f), color = c.onSunContainer)
-                }
+                HeroStats(
+                    c.onSunContainer,
+                    stringResource(R.string.today_stress_latest) to latest?.toString(),
+                    stringResource(R.string.h_lowest) to min?.toString(),
+                    stringResource(R.string.today_stress_highest) to max?.toString(),
+                )
             }
         }
         if (d.stress.isNotEmpty()) item(key = "chart") { StressChartCard(d) }
@@ -932,23 +967,20 @@ private fun LazyListScope.energyDetail(x: DetailContext) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 FigureOf(energy.last.toString(), stringResource(R.string.truth_energy_at, clock.ofDay(d.date, energy.lastSecond)), c.onMintContainer, size = 64)
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroStat(
-                        stringResource(R.string.truth_energy_wake),
-                        woke?.let { BodyEnergy.near(d.energy, it) }?.toString(),
-                        Modifier.weight(1f), color = c.onMintContainer,
-                    )
-                    HeroStat(stringResource(R.string.truth_energy_high), energy.high.toString(), Modifier.weight(1f), color = c.onMintContainer)
-                    HeroStat(stringResource(R.string.truth_energy_low), energy.low.toString(), Modifier.weight(1f), color = c.onMintContainer)
-                }
+                HeroStats(
+                    c.onMintContainer,
+                    stringResource(R.string.truth_energy_wake) to woke?.let { BodyEnergy.near(d.energy, it) }?.toString(),
+                    stringResource(R.string.truth_energy_high) to energy.high.toString(),
+                    stringResource(R.string.truth_energy_low) to energy.low.toString(),
+                )
             }
         }
         item(key = "chart") { EnergyChartCard(d) }
         item(key = "balance") {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_gained), "+${energy.gained}", end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_bolt, stringResource(R.string.truth_energy_spent), "−${energy.spent}", end = true, Modifier.weight(1f).fillMaxHeight())
-            }
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_gained), "+${energy.gained}", end = false, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.truth_energy_spent), "−${energy.spent}", end = true, m.fillMaxHeight()) },
+            )
         }
     }
     item(key = "about") {
@@ -1001,12 +1033,8 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                 val clock = rememberClock()
                 val avg = d.avgSpo2 ?: d.spo2.map { it.second }.average().roundToInt()
                 val lowest = d.spo2.minByOrNull { it.second }
-                Row(
-                    Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.primaryContainer).padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
+                val average: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onPrimaryContainer)
                             Text(
@@ -1015,8 +1043,10 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                                 color = c.onPrimaryContainer,
                             )
                         }
-                        Text(stringResource(R.string.today_percent, avg), style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-2).sp), color = c.onPrimaryContainer, maxLines = 1)
+                        Text(stringResource(R.string.today_percent, avg), style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), color = c.onPrimaryContainer, maxLines = 1)
                     }
+                }
+                val low: @Composable () -> Unit = {
                     if (lowest != null) {
                         val time = clock.ofDay(d.date, lowest.first)
                         val asleep = sleepSpan != null && lowest.first in sleepSpan.first until sleepSpan.second
@@ -1028,6 +1058,18 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                             Text(stringResource(R.string.today_percent, lowest.second), style = OmbType.figureM.copy(fontSize = 22.sp), color = c.onRoseContainer)
                             Text(if (asleep) stringResource(R.string.today_time_asleep, time) else time, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
                         }
+                    }
+                }
+                val hero = Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.primaryContainer).padding(20.dp)
+                if (largeText) {
+                    Column(hero, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        average(Modifier)
+                        low()
+                    }
+                } else {
+                    Row(hero, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        average(Modifier.weight(1f))
+                        low()
                     }
                 }
             }
@@ -1108,7 +1150,7 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?)
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (sleepSpan != null) {
                 LegendItem(c.primaryContainer, stringResource(R.string.today_asleep_range, clock.ofDay(d.date, sleepSpan.first), clock.ofDay(d.date, sleepSpan.second)))
             }
@@ -1186,7 +1228,7 @@ internal fun InverseStat(label: String, value: String, end: Boolean, modifier: M
         horizontalAlignment = if (end) Alignment.End else Alignment.Start,
     ) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.onPrimary.copy(alpha = 0.85f), maxLines = 2)
-        Text(value, style = OmbType.figureM, color = c.onPrimary, maxLines = 1)
+        Text(value, style = OmbType.figureM, color = c.onPrimary, maxLines = 2)
     }
 }
 

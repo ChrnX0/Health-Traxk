@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -127,6 +130,23 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
                 first(Modifier.weight(1f))
                 second(Modifier.weight(1f))
             }
+        }
+    }
+}
+
+/** Closing buttons of a sheet, with [leading] (delete) on the other side. With large text, one per line. */
+@Composable
+fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
+    if (largeText) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons()
+            leading?.invoke()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            leading?.invoke()
+            Spacer(Modifier.weight(1f))
+            buttons()
         }
     }
 }
@@ -382,13 +402,14 @@ fun PillButton(
             .background(bg.copy(alpha = if (enabled) bg.alpha else bg.alpha * 0.4f))
             .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, fg), CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (large) 24.dp else 14.dp),
+            .padding(horizontal = if (large) 24.dp else 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         val tint = fg.copy(alpha = if (enabled) 1f else 0.5f)
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
-        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, maxLines = 1)
+        // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
+        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -396,7 +417,7 @@ fun PillButton(
 @Composable
 fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Omb.colors.surface, content: Color = Omb.colors.text, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(32.dp).clip(CircleShape).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
+        modifier.heightIn(min = 32.dp).clip(CircleShape).background(container).padding(start = if (icon != null) 10.dp else 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -405,10 +426,15 @@ fun InfoChip(text: String, @DrawableRes icon: Int? = null, container: Color = Om
     }
 }
 
-/** A two-or-three-way segmented choice in a pill track (Week / Month, Light / Dark / System). */
+/**
+ * A two-or-three-way segmented choice in a pill track (Week / Month, Light / Dark / System). With
+ * enlarged text an option that no longer fits goes to the next line whole, instead of breaking a word.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(CircleShape).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    // Round enough for one line to be a pill, without cutting the corners of an option on a second line.
+    FlowRow(modifier.clip(RoundedCornerShape(if (largeText) 28.dp else 50.dp)).background(Omb.colors.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
@@ -419,7 +445,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = Omb.text.chip, color = if (on) Omb.colors.onPrimary else Omb.colors.textSecondary)
+                Text(label, style = Omb.text.chip, color = if (on) Omb.colors.onPrimary else Omb.colors.textSecondary, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -442,7 +468,12 @@ fun IndicatorDisc(kind: Indicator, mark: Color, disc: Color, size: Dp = 44.dp, c
                 Canvas(Modifier.size(size - 8.dp)) {
                     drawCircle(mark, style = Stroke(width = 2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
                 }
-                if (count != null) Text(count, style = Omb.text.figureS.copy(fontSize = Omb.text.rowSub.fontSize), color = mark)
+                if (count != null) Text(
+                    count,
+                    // The ring keeps its size, so three digits have to fit at any text size; the title says the same number.
+                    style = Omb.text.figureS.copy(fontSize = with(LocalDensity.current) { 13.dp.toSp() }),
+                    color = mark,
+                )
             }
             Indicator.DASHED -> {
                 Canvas(Modifier.size(size)) {
@@ -522,6 +553,16 @@ enum class BandState { CONNECT_FIRST, LOADING, NOT_OFFERED, DIDNT_ANSWER }
 @Composable
 fun BandStateRow(state: BandState, title: String, subtitle: String?, action: String?, onAction: () -> Unit) {
     val c = Omb.colors
+    val button: @Composable () -> Unit = {
+        if (action != null) {
+            when (state) {
+                BandState.CONNECT_FIRST -> PillButton(action, onAction)
+                BandState.DIDNT_ANSWER -> PillButton(action, onAction, container = c.onRoseContainer, content = c.roseContainer)
+                else -> PillButton(action, onAction, style = PillStyle.TEXT)
+            }
+        }
+    }
+    val below = largeText
     Row(
         Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surface).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -536,14 +577,12 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
         Column(Modifier.weight(1f)) {
             Text(title, style = Omb.text.chip, color = c.text)
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
-        }
-        if (action != null) {
-            when (state) {
-                BandState.CONNECT_FIRST -> PillButton(action, onAction)
-                BandState.DIDNT_ANSWER -> PillButton(action, onAction, container = c.onRoseContainer, content = c.roseContainer)
-                else -> PillButton(action, onAction, style = PillStyle.TEXT)
+            if (action != null && below) {
+                Spacer(Modifier.height(8.dp))
+                button()
             }
         }
+        if (!below) button()
     }
 }
 
@@ -556,8 +595,9 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-            if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
+            if (where != null && !largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
+        if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         content()
     }
 }

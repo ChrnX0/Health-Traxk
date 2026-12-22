@@ -11,9 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
@@ -59,6 +59,7 @@ import club.touchtech.openmemeband.ui.components.OmbDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -74,10 +75,10 @@ import kotlinx.coroutines.launch
 /** Figure sizes the band screens use beyond the shared scale. */
 internal object BandType {
     /** Alarm times in the list: 44 / Bricolage 800. */
-    val alarmTime = Omb.text.figureXL.copy(fontSize = 44.sp, lineHeight = 1.045.em, letterSpacing = (-1.1).sp)
+    val alarmTime = Omb.text.figureXL.copy(fontSize = 44.sp, lineHeight = 1.045.em, letterSpacing = (-0.025).em)
 
     /** The home clock on World clocks: 56. */
-    val homeTime = Omb.text.figureXL.copy(fontSize = 56.sp, lineHeight = 1.036.em, letterSpacing = (-1.4).sp)
+    val homeTime = Omb.text.figureXL.copy(fontSize = 56.sp, lineHeight = 1.036.em, letterSpacing = (-0.025).em)
 
     /** The time in the alarm editor: 64. */
     val editorTime = Omb.text.figureXL.copy(fontSize = 64.sp, lineHeight = 1.2.em, letterSpacing = 0.sp)
@@ -245,7 +246,7 @@ internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Un
 @Composable
 internal fun CapacityChip(text: String) {
     Box(
-        Modifier.height(28.dp).clip(CircleShape).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(Omb.colors.surfaceContainer).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.textSecondary)
@@ -311,11 +312,13 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) {
 /** An editor sheet's bottom row: Delete on the left (when editing), Cancel and "Save to band". */
 @Composable
 internal fun SheetActions(onDelete: (() -> Unit)?, onCancel: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onDelete != null) {
-            PillButton(stringResource(R.string.alarms_delete), onDelete, large = true, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer)
-        }
-        Spacer(Modifier.weight(1f))
+    SheetButtons(
+        leading = if (onDelete == null) {
+            null
+        } else {
+            { PillButton(stringResource(R.string.alarms_delete), onDelete, large = true, style = PillStyle.TEXT, content = Omb.colors.onRoseContainer) }
+        },
+    ) {
         PillButton(stringResource(R.string.cancel), onCancel, large = true, style = PillStyle.TEXT)
         PillButton(stringResource(R.string.band_save_to_band), onSave, large = true, enabled = saveEnabled)
     }

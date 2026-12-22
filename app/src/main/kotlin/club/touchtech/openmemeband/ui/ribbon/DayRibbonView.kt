@@ -162,7 +162,7 @@ private fun momentLines(day: DayRibbon.Day, sports: Map<Long, Int>): List<Pair<S
 /** "Walk, 1,200 steps in 14 min". */
 @Composable
 internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
-    val minutes = ((m.end - m.start) / 60).toInt()
+    val minutes = m.minutes
     val length = if (minutes < 60) {
         stringResource(R.string.ribbon_minutes, minutes)
     } else {

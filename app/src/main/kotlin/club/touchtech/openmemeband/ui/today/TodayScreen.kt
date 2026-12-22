@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -61,6 +64,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -510,6 +514,15 @@ internal fun TodaySyncCard(
     }
     val transient = link is LinkState.Connecting || link is LinkState.LoggingIn
     val iconColor = if (connected) c.onMintContainer else c.textSecondary
+    // Beside the text, or under it when the text is large.
+    val action: @Composable () -> Unit = {
+        when {
+            onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
+            connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
+            retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
+            !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
+        }
+    }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer),
     ) {
@@ -541,13 +554,9 @@ internal fun TodaySyncCard(
                     )
                 }
             }
-            when {
-                onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
-                connected && !sync.running -> TextButton(onClick = onSync) { Text(stringResource(R.string.traxk_sync_now)) }
-                retrying -> TextButton(onClick = onRetry) { Text(stringResource(R.string.conn_retry_now)) }
-                !sync.running && onDetails != null -> TextButton(onClick = onDetails) { Text(stringResource(R.string.traxk_sync_details)) }
-            }
+            if (!largeText) action()
         }
+        if (largeText) Box(Modifier.padding(start = 44.dp, end = 4.dp)) { action() }
         if (sync.running && sync.total > 0) {
             LinearProgressIndicator(
                 progress = { (sync.done.toFloat() / sync.total).coerceIn(0f, 1f) },
@@ -736,8 +745,8 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             }
         }
         if (progress.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
             }
         }
     }
@@ -760,8 +769,8 @@ private fun GoalRingTile(p: GoalProgress, modifier: Modifier) {
             GoalRing(p.fraction, track, arc)
             Icon(painterResource(if (met) R.drawable.ic_check else p.goal.kind.icon), null, Modifier.size(22.dp), tint = fg)
         }
-        Text(p.figure(), style = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.65).sp), color = fg, maxLines = 1)
-        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, maxLines = 1, textAlign = TextAlign.Center)
+        Text(p.figure(), style = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.025).em), color = fg, maxLines = 1)
+        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 

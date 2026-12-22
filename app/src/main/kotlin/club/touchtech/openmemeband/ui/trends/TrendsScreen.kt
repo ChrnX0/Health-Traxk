@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -360,7 +362,7 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
     ) {
         Text(
             goalSentence(rows, range),
-            style = Omb.text.hero.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.55).sp),
+            style = Omb.text.hero.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.025).em),
             color = c.onPrimary,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -383,15 +385,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
     } else {
         stringResource(R.string.trends_goal_row_desc, name, row.count, days)
     }
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
-            Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.onPrimary)
-        }
-        Text(name, style = Omb.text.chip, color = c.onPrimary, maxLines = 1, modifier = Modifier.width(72.dp))
+    val marks: @Composable (Modifier) -> Unit = { m ->
         val met = row.met ?: row.hasData.map { false }
         val outline = c.onPrimary.copy(alpha = 0.3f)
         val ahead = c.onPrimary.copy(alpha = 0.06f)
@@ -404,31 +398,46 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
                 },
             )
         if (range == TrendRange.WEEK) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(m, horizontalArrangement = Arrangement.SpaceBetween) {
                 met.indices.forEach { Box(Modifier.size(22.dp).square(it, RoundedCornerShape(8.dp))) }
             }
         } else if (range == TrendRange.QUARTER) {
             // One mark per week, as strong as the share of its counted days that met the goal.
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(m, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 met.indices.chunked(7).forEach { w ->
-                    val counted = w.filter(row::counts)
+                    val counted = w.filter(row::measured)
                     val share = if (counted.isEmpty()) 0f else counted.count { met[it] } / counted.size.toFloat()
                     Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(4.dp)).background(faint).background(hit.copy(alpha = share)))
                 }
             }
         } else {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(m, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 met.indices.forEach { Box(Modifier.weight(1f).height(22.dp).square(it, RoundedCornerShape(3.dp))) }
             }
         }
-        Text(
-            if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
-            style = Omb.text.figureS.copy(fontSize = 18.sp),
-            color = c.onPrimary,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(if (range == TrendRange.WEEK) 36.dp else 52.dp),
-        )
+    }
+    val below = largeText
+    Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
+                Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.onPrimary)
+            }
+            Text(name, style = Omb.text.chip, color = c.onPrimary, maxLines = 1, modifier = if (below) Modifier.weight(1f) else Modifier.width(72.dp))
+            if (!below) marks(Modifier.weight(1f))
+            Text(
+                if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
+                style = Omb.text.figureS.copy(fontSize = 18.sp),
+                color = c.onPrimary,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = if (below) Modifier else Modifier.width(if (range == TrendRange.WEEK) 36.dp else 52.dp),
+            )
+        }
+        if (below) marks(Modifier.fillMaxWidth())
     }
 }
 
@@ -448,7 +457,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
                 TileTitle(R.drawable.ic_bedtime, stringResource(R.string.trends_sleep_avg), on)
                 Text(
                     t.average { it.sleepMin }?.let { hm(it) } ?: stringResource(R.string.trends_none),
-                    style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.9).sp),
+                    style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.025).em),
                     color = on,
                 )
             }
@@ -509,10 +518,13 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val goalH = barMax * (goalMin / scaleMin)
     val labelStyle = Omb.text.meta.copy(lineHeight = 16.sp)
     val dim = on.copy(alpha = if (c.isDark) 0.5f else 0.7f)
+    val goalText = stringResource(R.string.trends_goal_hours, goalHours)
+    val goalStyle = labelStyle.copy(fontWeight = FontWeight.ExtraBold)
+    val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
     // The day letters grow with the font size, so everything above them moves up.
     val labels = 4.dp + with(LocalDensity.current) { 16.sp.toDp() }
     Box(Modifier.fillMaxWidth().height(barMax + labels + 4.dp)) {
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
                 values = nights,
                 height = barMax,
@@ -525,7 +537,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             ) { i -> barTip(t, i, nights.getOrNull(i)?.let { hm(it) }) }
             AxisLabels(t, week, locale, labelStyle, on, gap = 10.dp)
         }
-        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = 28.dp, bottom = labels + goalH).height(2.dp)) {
+        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth, bottom = labels + goalH).height(2.dp)) {
             drawLine(
                 on.copy(alpha = 0.4f),
                 start = androidx.compose.ui.geometry.Offset(0f, size.height / 2),
@@ -535,8 +547,8 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             )
         }
         Text(
-            stringResource(R.string.trends_goal_hours, goalHours),
-            style = labelStyle.copy(fontWeight = FontWeight.ExtraBold),
+            goalText,
+            style = goalStyle,
             color = on,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - 7.dp).coerceAtLeast(0.dp)),
         )
@@ -616,7 +628,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
                 if (km != null) stringResource(R.string.trends_steps_meta, numbers.format(total), km) else stringResource(R.string.trends_steps_total, numbers.format(total)),
                 on,
             )
-            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, t.past.size), on)
+            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, t.past.count { it.steps != null }), on)
         } else {
             TileMeta(stringResource(R.string.trends_no_data), on)
         }

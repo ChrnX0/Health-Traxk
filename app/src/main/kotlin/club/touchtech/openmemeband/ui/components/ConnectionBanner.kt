@@ -134,6 +134,10 @@ fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)?
     val bluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
     val content = bannerFor(state, now) ?: return
+    val toSetup = {
+        onLeave()
+        navigator.push(Route.Setup)
+    }
     StatusBanner(
         tone = content.tone,
         indicator = content.indicator,
@@ -143,13 +147,11 @@ fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)?
         actionFilled = content.actionFilled,
         count = content.count,
         modifier = modifier,
-        onClick = onOpenDetails,
+        // With no band chosen there are no failed attempts to explain, only Setup to finish.
+        onClick = if (content.onAction == BannerAction.SET_UP) toSetup else onOpenDetails,
         onAction = {
             when (content.onAction) {
-                BannerAction.SET_UP, BannerAction.FIX_KEY -> {
-                    onLeave()
-                    navigator.push(Route.Setup)
-                }
+                BannerAction.SET_UP, BannerAction.FIX_KEY -> toSetup()
                 BannerAction.CONNECT, BannerAction.TRY_AGAIN -> vm.connect()
                 BannerAction.STOP -> vm.disconnect()
                 BannerAction.RETRY_NOW -> vm.retryNow()

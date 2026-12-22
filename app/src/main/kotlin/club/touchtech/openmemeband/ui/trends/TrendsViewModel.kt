@@ -391,9 +391,15 @@ data class GoalDays(
 ) {
     fun counts(i: Int): Boolean = !paused[i] && !future[i]
 
-    /** Days met and days that count; a paused day is in neither (idea 104), nor is one still to come. */
+    /**
+     * Days met and days that count; a paused day is in neither (idea 104), nor is one still to come. A day without
+     * data says nothing about the goal; only a day without a workout is a real "no".
+     */
     val count: Int get() = met?.filterIndexed { i, m -> m && counts(i) }?.size ?: 0
-    val days: Int get() = hasData.indices.count(::counts)
+    val days: Int get() = hasData.indices.count(::measured)
+
+    /** This day enters the "met of days" figure. */
+    fun measured(i: Int): Boolean = counts(i) && (hasData[i] || goal.kind == GoalKind.WORKOUT)
 }
 
 /** Met / not met per day for each goal, from what the store has. */
@@ -431,10 +437,8 @@ enum class GoalVerdict { ON_TRACK, SHORT, MIXED, UNKNOWN }
  * fewer. Workouts count every day of the period (no workout is a real "no").
  */
 fun GoalDays.verdict(): GoalVerdict {
-    val m = met ?: return GoalVerdict.UNKNOWN
-    val counted = if (goal.kind == GoalKind.WORKOUT) days else hasData.filterIndexed { i, has -> has && counts(i) }.size
-    if (counted == 0) return GoalVerdict.UNKNOWN
-    val ratio = count / counted.toFloat()
+    if (met == null || days == 0) return GoalVerdict.UNKNOWN
+    val ratio = count / days.toFloat()
     return when {
         ratio >= 0.7f -> GoalVerdict.ON_TRACK
         ratio <= 0.3f -> GoalVerdict.SHORT

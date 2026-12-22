@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -400,9 +401,11 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onS
             icon = R.drawable.ic_watch,
             content = c.primary,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
-            Spacer(Modifier.weight(1f))
+        SheetButtons(
+            leading = {
+                PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
+            },
+        ) {
             PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
             PillButton(
                 stringResource(R.string.qrc_save),

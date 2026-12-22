@@ -558,7 +558,7 @@
     <string name="traxk_pause_reason">Motivo (opcional)</string>
     <string name="traxk_pause_add">Adicionar pausa</string>
     <string name="traxk_pause_delete">Apagar pausa</string>
-    <string name="traxk_pause_note">Dias em pausa não contam nem a favor nem contra as metas em Tendências. Passos, sono e o resto continuam registrados, e a pulseira mantém as metas dela.</string>
+    <string name="traxk_pause_note">Dias em pausa não contam nem a favor nem contra as metas no Histórico. Passos, sono e o resto continuam registrados, e a pulseira mantém as metas dela.</string>
     <string name="traxk_pause_today">Metas em pausa neste dia</string>
     <string name="traxk_pause_trend">Dias em pausa fora da conta: %1$d</string>
     <string name="traxk_breath_title">Respiração guiada</string>
@@ -675,7 +675,7 @@
     <string name="traxk_prefs_invalid">Este não é um arquivo de ajustes deste app</string>
     <string name="traxk_prefs_confirm">Os ajustes do arquivo substituem os deste celular e o app reinicia. Seu histórico de saúde não é alterado.</string>
     <string name="traxk_table_open">Ver em texto</string>
-    <string name="traxk_table_title">Tendências, dia a dia</string>
+    <string name="traxk_table_title">Histórico, dia a dia</string>
     <string name="traxk_table_nothing">Nada registrado</string>
     <string name="traxk_table_sleep_score">Pontuação do sono</string>
     <string name="traxk_table_hour">Média %1$s · de %2$s a %3$s · leituras: %4$d</string>
@@ -931,6 +931,8 @@
     <string name="traxk_evidence_hide_nights">Ocultar as noites</string>
     <string name="traxk_evidence_before">Período anterior</string>
     <string name="traxk_evidence_now">Este período</string>
+    <string name="traxk_evidence_weekdays">Dias úteis</string>
+    <string name="traxk_evidence_weekends">Fins de semana</string>
     <string name="traxk_interruptions_worn">A pulseira informou que estava fora do pulso: %1$s. Isso só é conhecido enquanto ela estava conectada ao celular.</string>
     <string name="traxk_exp_spread">Metade das noites fica em uma faixa de %1$s (com) e %2$s (sem).</string>
     <string name="traxk_exp_within">A diferença está dentro do que suas noites já variam sozinhas.</string>

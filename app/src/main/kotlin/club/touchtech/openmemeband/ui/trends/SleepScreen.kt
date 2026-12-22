@@ -76,6 +76,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -979,7 +980,8 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
             R.string.sleep_night_of_dated,
             day.format(s.nightDate(zone)),
             day.format(zoned(s.end, zone)),
-            DateTimeFormatter.ofPattern("d MMM", locale).format(s.nightDate(zone)),
+            // The day it ended: the date this night has in every list, in Histórico and in Descobertas.
+            DateTimeFormatter.ofPattern("d MMM", locale).format(zoned(s.end, zone)),
         )
     }
 }
@@ -1007,7 +1009,7 @@ private fun SleepHero(n: SleepNight, score: NightScore?, extras: List<SleepNight
                 stringResource(if (hasRecordedStages) R.string.sleep_asleep else R.string.traxk_sleep_window),
                 style = Omb.text.chip, color = on,
             )
-            Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-2.4).sp), color = on)
+            Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), color = on)
             Text(
                 stringResource(R.string.sleep_in_bed, clock(s.start, locale, displayZone), clock(s.end, locale, displayZone), hm(((s.end - s.start) / 60).toInt())),
                 style = Omb.text.button.copy(fontWeight = FontWeight.Bold),
@@ -1467,7 +1469,7 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, shap
             Box(Modifier.size(12.dp).clip(RoundedCornerShape(2.dp)).background(look.color))
             Text(stringResource(look.label), style = Omb.text.chip, color = on)
         }
-        Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 26.sp, lineHeight = 28.sp, letterSpacing = (-0.65).sp), color = on)
+        Text(hm(minutes), style = Omb.text.figureL.copy(fontSize = 26.sp, lineHeight = 28.sp, letterSpacing = (-0.025).em), color = on)
         Box(
             Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(c.surface),
             contentAlignment = if (end) Alignment.CenterEnd else Alignment.CenterStart,

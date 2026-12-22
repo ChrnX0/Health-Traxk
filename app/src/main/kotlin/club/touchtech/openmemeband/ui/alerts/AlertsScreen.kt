@@ -34,6 +34,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -388,11 +389,11 @@ private fun Hero(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.alerts_hero_title),
-                    style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.55).sp),
+                    style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
                 )
                 Row(
-                    Modifier.then(if (hasAccess) Modifier else Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onAccess)),
+                    Modifier.then(if (hasAccess) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAccess)),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

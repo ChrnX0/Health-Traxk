@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -95,7 +96,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 } }
             }
             Row(
-                Modifier.fillMaxWidth().toggleable(value = includeSleep, role = Role.Checkbox, onValueChange = { includeSleep = it })
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includeSleep, role = Role.Checkbox, onValueChange = { includeSleep = it })
                     .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -116,7 +117,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     if (dates.isEmpty()) Text(stringResource(R.string.phase9_report_no_nights), color = Omb.colors.textSecondary)
                     dates.forEach { date ->
                         Row(
-                            Modifier.fillMaxWidth().toggleable(value = date !in excludedNights, role = Role.Checkbox, onValueChange = { checked ->
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = date !in excludedNights, role = Role.Checkbox, onValueChange = { checked ->
                                 excludedNights = if (checked) excludedNights - date else excludedNights + date
                             }).semantics(mergeDescendants = true) {},
                             verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +129,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().toggleable(value = includeWorkouts, role = Role.Checkbox, onValueChange = { includeWorkouts = it })
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includeWorkouts, role = Role.Checkbox, onValueChange = { includeWorkouts = it })
                     .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -301,7 +302,7 @@ private fun HealthStore.Workout.localDate(): LocalDate {
 @Composable
 private fun SectionToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)

@@ -19,7 +19,8 @@ public object DayRibbon {
 
     public data class Span(val start: Long, val end: Long)
 
-    public data class Night(val start: Long, val end: Long, val nap: Boolean, val stages: List<SleepSegment>)
+    /** [asleepMin] leaves out the time awake; null when the band gave no stages. */
+    public data class Night(val start: Long, val end: Long, val nap: Boolean, val stages: List<SleepSegment>, val asleepMin: Int? = null)
 
     /**
      * Ten minutes of the day.
@@ -38,8 +39,8 @@ public object DayRibbon {
 
     public enum class MomentKind { SLEEP, NAP, WORKOUT, WALK, PULSE_HIGH, NO_READING }
 
-    /** [steps] is only given for walks. */
-    public data class Moment(val kind: MomentKind, val start: Long, val end: Long, val steps: Int = 0)
+    /** [steps] is only given for walks. [minutes] is what to say it lasted: a night leaves out the time awake. */
+    public data class Moment(val kind: MomentKind, val start: Long, val end: Long, val steps: Int = 0, val minutes: Int = ((end - start) / 60).toInt())
 
     public data class Day(
         val date: LocalDate,
@@ -247,7 +248,8 @@ public object DayRibbon {
     private fun moments(start: Long, end: Long, slots: List<Slot>, nights: List<Night>, workouts: List<Span>): List<Moment> {
         val result = mutableListOf<Moment>()
         nights.filter { it.start < end && it.end > start }.forEach {
-            result += Moment(if (it.nap) MomentKind.NAP else MomentKind.SLEEP, it.start, it.end)
+            val kind = if (it.nap) MomentKind.NAP else MomentKind.SLEEP
+            result += Moment(kind, it.start, it.end, minutes = it.asleepMin ?: ((it.end - it.start) / 60).toInt())
         }
         val trained = workouts.filter { it.start < end && it.end > start }
         trained.forEach { result += Moment(MomentKind.WORKOUT, it.start, it.end) }

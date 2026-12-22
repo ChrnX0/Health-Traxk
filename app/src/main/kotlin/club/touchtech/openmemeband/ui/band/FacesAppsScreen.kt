@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.WatchFace
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -68,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -228,26 +230,30 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             }
         }
         item(key = "install") {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(
-                    stringResource(R.string.band_install_face),
-                    { pickFace.launch(arrayOf("*/*")) },
-                    Modifier.weight(1f),
-                    large = true,
-                    enabled = !working,
-                    icon = R.drawable.ic_upload_file,
-                )
-                PillButton(
-                    stringResource(R.string.band_install_app),
-                    { pickApp.launch(arrayOf("*/*")) },
-                    Modifier.weight(1f),
-                    style = PillStyle.OUTLINED,
-                    large = true,
-                    enabled = !working,
-                    icon = R.drawable.ic_upload_file,
-                    content = Omb.colors.primary,
-                )
-            }
+            AdaptiveCards(
+                { modifier ->
+                    PillButton(
+                        stringResource(R.string.band_install_face),
+                        { pickFace.launch(arrayOf("*/*")) },
+                        modifier,
+                        large = true,
+                        enabled = !working,
+                        icon = R.drawable.ic_upload_file,
+                    )
+                },
+                { modifier ->
+                    PillButton(
+                        stringResource(R.string.band_install_app),
+                        { pickApp.launch(arrayOf("*/*")) },
+                        modifier,
+                        style = PillStyle.OUTLINED,
+                        large = true,
+                        enabled = !working,
+                        icon = R.drawable.ic_upload_file,
+                        content = Omb.colors.primary,
+                    )
+                },
+            )
         }
         // Only when the band is low: big files need it above about 20 %.
         if ((lastBattery ?: 100) < 30) item(key = "battery") {
@@ -427,7 +433,7 @@ private fun FaceRow(
         }
         if (face.current) {
             Row(
-                Modifier.height(32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
+                Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -435,7 +441,7 @@ private fun FaceRow(
                 Text(stringResource(R.string.band_in_use), style = Omb.text.chip, color = c.onPrimary)
             }
         } else {
-            PillButton(stringResource(R.string.fa_use), onUse, Modifier.height(32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
+            PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
             if (face.canRemove) {
                 TrashButton(stringResource(R.string.alarms_delete), enabled, onDelete)
             } else if (reserveDelete) {
@@ -515,10 +521,13 @@ private fun OurAppRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (update && largeText) {
+                PillButton(stringResource(R.string.band_update), onUpdate, Modifier.padding(top = 8.dp), enabled = enabled, icon = R.drawable.ic_sync)
+            }
         }
-        if (update) {
+        if (update && !largeText) {
             PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled, icon = R.drawable.ic_sync)
-        } else {
+        } else if (!update) {
             Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
         }
     }

@@ -54,9 +54,11 @@ import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.protocol.features.Tasks
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -193,16 +195,14 @@ private fun DuplicatesCard(count: Int, working: Boolean, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val remove = stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove)
         IconTile(R.drawable.ic_content_copy, container = c.surface, content = c.onPrimaryContainer)
         Column(Modifier.weight(1f)) {
             Text(pluralStringResource(R.plurals.band_dupes_title, count, count), style = Omb.text.tileLabel, color = c.onPrimaryContainer)
             Text(stringResource(R.string.band_dupes_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
+            if (largeText) PillButton(remove, onRemove, Modifier.padding(top = 8.dp), enabled = !working)
         }
-        PillButton(
-            stringResource(if (working) R.string.band_dupes_removing else R.string.band_dupes_remove),
-            onRemove,
-            enabled = !working,
-        )
+        if (!largeText) PillButton(remove, onRemove, enabled = !working)
     }
 }
 
@@ -397,10 +397,12 @@ private fun TaskEditorSheet(
             RowGroup { row { SwitchListRow(stringResource(R.string.band_task_remind), stringResource(R.string.band_task_remind_sub), checked = remind) { remind = it } } }
         }
         if (remind) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PickerField(stringResource(R.string.band_starts), shortDate(date), R.drawable.ic_calendar_today, { pickingDate = true }, Modifier.weight(1f))
-                PickerField(stringResource(R.string.band_at), clockText(time.hour, time.minute, is24, loc).toString(), R.drawable.ic_schedule, { pickingTime = true }, Modifier.weight(1f))
-            }
+            AdaptiveCards(
+                { PickerField(stringResource(R.string.band_starts), shortDate(date), R.drawable.ic_calendar_today, { pickingDate = true }, it) },
+                {
+                    PickerField(stringResource(R.string.band_at), clockText(time.hour, time.minute, is24, loc).toString(), R.drawable.ic_schedule, { pickingTime = true }, it)
+                },
+            )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle(stringResource(R.string.band_repeat), Modifier.padding(top = 0.dp))
                 WideSegmented(
@@ -472,19 +474,28 @@ private fun nextHour() = ZonedDateTime.now().plusHours(1).withMinute(0).withSeco
 @Composable
 private fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val c = Omb.colors
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(c.surfaceContainer).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(36.dp)
-                    .clip(CircleShape)
-                    .background(if (on) c.primary else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(value) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
+    // Two per line with large text, so no name is cut.
+    val lines = options.chunked(if (largeText) 2 else options.size)
+    Column(
+        Modifier.fillMaxWidth().clip(if (largeText) RoundedCornerShape(28.dp) else CircleShape).background(c.surfaceContainer).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        lines.forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                line.forEach { (value, label) ->
+                    val on = value == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(if (on) c.primary else Color.Transparent)
+                            .clickable(role = Role.Tab) { onSelect(value) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
+                    }
+                }
             }
         }
     }

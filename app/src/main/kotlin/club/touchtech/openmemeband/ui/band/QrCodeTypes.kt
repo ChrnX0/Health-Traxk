@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -104,7 +105,7 @@ private fun typeColours(type: CodeType): Pair<Color, Color> {
 internal fun TypeBadge(type: CodeType, modifier: Modifier = Modifier) {
     val (bg, fg) = typeColours(type)
     Row(
-        modifier.height(22.dp).clip(CircleShape).background(if (type == CodeType.TEXT) Omb.colors.surface else bg).padding(horizontal = 8.dp),
+        modifier.heightIn(min = 22.dp).clip(CircleShape).background(if (type == CodeType.TEXT) Omb.colors.surface else bg).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

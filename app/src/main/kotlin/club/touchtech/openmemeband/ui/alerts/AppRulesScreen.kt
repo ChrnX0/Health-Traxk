@@ -267,7 +267,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
 private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier) {
     val c = Omb.colors
     Row(
-        modifier.height(56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp),
+        modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease), onDown)
@@ -327,7 +327,7 @@ internal fun WordsField(
         ) {
             words.forEach { word ->
                 Row(
-                    Modifier.height(32.dp).clip(RoundedCornerShape(10.dp)).background(c.primaryContainer).padding(start = 12.dp, end = 6.dp),
+                    Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(10.dp)).background(c.primaryContainer).padding(start = 12.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {

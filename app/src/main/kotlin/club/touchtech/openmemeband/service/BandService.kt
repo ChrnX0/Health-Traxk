@@ -223,10 +223,22 @@ class BandService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "club.touchtech.openmemeband.STOP"
 
-        /** Starts (or pokes) the service. Swallows the OS refusing a background start. */
+        /**
+         * Starts (or pokes) the service. Swallows the OS refusing a background start.
+         *
+         * A plain start comes first: with the app open it is always allowed, and it carries no
+         * deadline. `startForegroundService` closes the app if [enterForeground] doesn't run within
+         * seconds, which a slow cold start can miss because the first screen is still being drawn.
+         */
         fun start(context: Context) {
+            val intent = Intent(context, BandService::class.java)
             try {
-                context.startForegroundService(Intent(context, BandService::class.java))
+                try {
+                    context.startService(intent)
+                } catch (_: IllegalStateException) {
+                    // In the background only the foreground kind may start.
+                    context.startForegroundService(intent)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't start the connection service", e)
             }

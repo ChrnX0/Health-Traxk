@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -237,7 +241,7 @@ private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean,
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val ok = state == NavState.READY || state == NavState.ACTIVE
             Row(
-                Modifier.height(26.dp).clip(CircleShape).background(c.surface).padding(horizontal = 10.dp),
+                Modifier.heightIn(min = 26.dp).clip(CircleShape).background(c.surface).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -292,17 +296,21 @@ private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean,
 @Composable
 private fun BandPreview() {
     val c = Omb.colors
-    Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).padding(8.dp)) {
-        Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(c.inverseSurface).padding(horizontal = 10.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_turn_left), null, Modifier.size(40.dp), tint = c.mintContainer)
-            Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM.copy(fontSize = 24.sp, lineHeight = 26.sp), color = c.inverseOnSurface)
-            Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta.copy(lineHeight = 15.sp), color = c.inverseOnSurface, textAlign = TextAlign.Center)
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.bandsettings_nav_preview_eta), style = Omb.text.meta, color = c.mintContainer)
+    val density = LocalDensity.current
+    // A picture of a small screen: its text keeps the size of the drawing instead of following the phone's font.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+        Box(Modifier.width(124.dp).height(200.dp).clip(RoundedCornerShape(44.dp)).background(c.text).padding(8.dp)) {
+            Column(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(c.inverseSurface).padding(horizontal = 10.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_turn_left), null, Modifier.size(40.dp), tint = c.mintContainer)
+                Text(stringResource(R.string.bandsettings_nav_preview_distance), style = Omb.text.figureM.copy(fontSize = 24.sp, lineHeight = 26.sp), color = c.inverseOnSurface)
+                Text(stringResource(R.string.bandsettings_nav_preview_street), style = Omb.text.meta.copy(lineHeight = 15.sp), color = c.inverseOnSurface, textAlign = TextAlign.Center)
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.bandsettings_nav_preview_eta), style = Omb.text.meta, color = c.mintContainer)
+            }
         }
     }
 }
@@ -323,7 +331,7 @@ private fun ShowsCard() {
         Text(stringResource(R.string.bandsettings_nav_shows), style = Omb.text.rowTitle, color = c.text)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items.forEach {
-                Box(Modifier.height(30.dp).clip(CircleShape).background(c.surface).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.heightIn(min = 30.dp).clip(CircleShape).background(c.surface).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(it), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
                 }
             }

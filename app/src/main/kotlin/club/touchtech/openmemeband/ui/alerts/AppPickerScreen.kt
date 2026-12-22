@@ -200,7 +200,7 @@ private fun PickRow(app: AppEntry, checked: Boolean, onToggle: () -> Unit, onRul
     Row(
         Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .heightIn(min = 60.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

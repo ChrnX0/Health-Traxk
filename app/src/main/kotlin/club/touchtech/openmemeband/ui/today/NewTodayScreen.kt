@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -193,11 +194,11 @@ internal fun NewTodayTab(
                     }
                 }
             }
-            item(key = "numbers") { Numbers(p, steps, if (isToday) minuteOf(now) else 1440, day, navigator) }
+            item(key = "numbers") { Numbers(p, steps, stepsMinute(p, now.takeIf { isToday }, dayLive?.steps != null), day, navigator) }
         }
         if (connected) item(key = "sync") { syncCard() }
         item(key = "more") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { more = !more }) { Text(stringResource(if (more) R.string.day_less else R.string.day_more)) }
                 TextButton(onClick = { sheet = TodaySheet.TOOLS }) { Text(stringResource(R.string.phase9_tools_title)) }
             }
@@ -356,18 +357,17 @@ private fun toneOf(phase: TodayStory.Phase?): Pair<Color, Color> {
     }
 }
 
+/** The minute of the day the step count reaches: the last reading unless it is [live], the whole day with no [now]. */
+private fun stepsMinute(page: TodayPage, now: Long?, live: Boolean): Int? =
+    if (now == null) 1440 else (if (live) now else page.ribbon.until(now).readUntil)?.let { minuteOf(it) }
+
 /** The conclusion, the number behind it, and why. */
 @Composable
 internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsLive: Boolean, now: Long?, followHour: Boolean) {
     val zone = ZoneId.systemDefault()
     // Steps are only as recent as the last reading, so they are held against the same time on other days.
-    val until = if (now == null || stepsLive) now else page.ribbon.until(now).readUntil
-    val pace = when {
-        now == null -> page.pace.usual(1440)
-        until == null -> null
-        else -> page.pace.usual(minuteOf(until))
-    }
-    val facts = page.facts.copy(steps = steps?.takeIf { now == null || until != null }, stepsNormal = pace)
+    val minute = stepsMinute(page, now, stepsLive)
+    val facts = page.facts.copy(steps = steps?.takeIf { minute != null }, stepsNormal = minute?.let { page.pace.usual(it) })
     val headline = if (now != null) TodayStory.now(facts, now, zone) else TodayStory.past(facts)
     val phase = now?.takeIf { followHour }?.let { TodayStory.phase(Instant.ofEpochSecond(it).atZone(zone).hour) }
     val (container, ink) = toneOf(phase)
@@ -461,10 +461,10 @@ internal fun NightMetric.text(value: Double): String = when (this) {
 
 /** Each of the night's numbers and the day's steps, with what is usual beside it. */
 @Composable
-internal fun Numbers(page: TodayPage, steps: Int?, minute: Int, day: LocalDate, navigator: Navigator) {
+internal fun Numbers(page: TodayPage, steps: Int?, minute: Int?, day: LocalDate, navigator: Navigator) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.day_numbers))
-        val pace = page.pace.usual(minute)
+        val pace = minute?.let { page.pace.usual(it) }
         if (page.vitals.isEmpty() && steps == null) Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
         RowGroup {
             page.vitals.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.forEach { v ->
@@ -491,13 +491,14 @@ internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {
     val high = range?.high?.let { if (v.metric == NightMetric.SPO2) minOf(it, 100.0) else it }
     RangeRow(
         stringResource(v.metric.title), v.metric.text(v.value), v.value, range?.low, high,
-        if (range != null && high != null) "${v.metric.text(range.low)} – ${v.metric.text(high)}" else null, onClick,
+        if (range != null && high != null) "${v.metric.text(range.low)} – ${v.metric.text(high)}" else null,
+        inside = v.position == PersonalRange.Position.WITHIN, onClick = onClick,
     )
 }
 
 /** A number, its usual range in words, and where in that range it falls. */
 @Composable
-internal fun RangeRow(title: String, figure: String, value: Double, low: Double?, high: Double?, usual: String?, onClick: (() -> Unit)? = null) {
+internal fun RangeRow(title: String, figure: String, value: Double, low: Double?, high: Double?, usual: String?, inside: Boolean = low != null && high != null && value in low..high, onClick: (() -> Unit)? = null) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().heightIn(min = 68.dp)
@@ -509,7 +510,7 @@ internal fun RangeRow(title: String, figure: String, value: Double, low: Double?
             Text(title, Modifier.weight(1f), style = Omb.text.rowTitle, color = c.text)
             Text(figure, style = Omb.text.figureS, color = c.text)
         }
-        if (low != null && high != null && high > low) RangeBar(value, low, high)
+        if (low != null && high != null && high > low) RangeBar(value, low, high, inside)
         Text(
             if (usual != null) stringResource(R.string.day_normal, usual) else stringResource(R.string.day_normal_unknown),
             style = Omb.text.rowSub, color = c.textSecondary,
@@ -518,9 +519,8 @@ internal fun RangeRow(title: String, figure: String, value: Double, low: Double?
 }
 
 @Composable
-private fun RangeBar(value: Double, low: Double, high: Double) {
+private fun RangeBar(value: Double, low: Double, high: Double, inside: Boolean) {
     val c = Omb.colors
-    val inside = value in low..high
     // The usual range takes the middle half, so there is room to show how far outside a value fell.
     val place = (0.25 + 0.5 * (value - low) / (high - low)).coerceIn(0.02, 0.98).toFloat()
     Canvas(Modifier.fillMaxWidth().height(12.dp)) {

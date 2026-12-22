@@ -1,13 +1,17 @@
 package club.touchtech.openmemeband
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.settings.SetupSkip
 import club.touchtech.openmemeband.ui.AppShell
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
@@ -55,11 +59,19 @@ class MainActivity : ComponentActivity() {
         // A small local read, done once before the first frame so the wrong tab never flashes.
         val needsSetup = runCatching {
             runBlocking { bandManager.settings.settings.first().let { it.band == null || it.authKey == null } }
-        }.getOrDefault(true)
+        }.getOrDefault(true) && !SetupSkip.skipped(this)
         setContent {
             val features: FeaturesViewModel = viewModel()
             val settings by features.settings.collectAsStateWithLifecycle()
-            OpenMemeBandTheme(isAppDark(settings.themeMode), settings.highContrast, settings.reduceMotion) {
+            val dark = isAppDark(settings.themeMode)
+            // The app's own theme can differ from the phone's, and the clock and battery have to stay readable on it.
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    SystemBarStyle.auto(Color.argb(0xe6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1b, 0x1b, 0x1b)) { dark },
+                )
+            }
+            OpenMemeBandTheme(dark, settings.highContrast, settings.reduceMotion) {
                 SensitiveLockGate { AppShell(startOnSetup = needsSetup) }
             }
         }

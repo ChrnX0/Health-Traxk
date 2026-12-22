@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +44,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.diagnostics.LogExport
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -147,6 +150,7 @@ internal fun rememberFixAction(setup: SetupViewModel, connect: () -> Unit): (Lin
 }
 
 /** What went wrong and what to do: the current error on top, then the other reasons. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (LinkError) -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
@@ -181,7 +185,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                     }
                 }
                 Text(stringResource(errorNote(current)), style = Omb.text.chip.copy(fontWeight = Omb.text.rowSub.fontWeight, lineHeight = 1.43.em), color = c.onRoseContainer)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (current != LinkError.DISCONNECTED && current != LinkError.PROTOCOL) {
                         PillButton(stringResource(fixLabel(current)), { onFix(current) }, Modifier.heightIn(min = 40.dp), container = c.onRoseContainer, content = c.roseContainer)
                     }
@@ -220,6 +224,8 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
         LinkError.UNSUPPORTED -> stringResource(R.string.band_details)
         else -> stringResource(fixLabel(e))
     }
+    val actionStyle = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight)
+    val below = largeText
     Row(
         Modifier
             .fillMaxWidth()
@@ -233,7 +239,8 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
             Text(stringResource(errorTitle(e)), style = Omb.text.rowTitle, color = c.text)
             Text(stringResource(errorSub(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.textSecondary)
             if (expanded) Text(stringResource(errorNote(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.text, modifier = Modifier.padding(top = 4.dp))
+            if (action != null && below) Text(action, style = actionStyle, color = c.primary, modifier = Modifier.padding(top = 4.dp))
         }
-        if (action != null) Text(action, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.primary, maxLines = 1)
+        if (action != null && !below) Text(action, style = actionStyle, color = c.primary, maxLines = 1)
     }
 }

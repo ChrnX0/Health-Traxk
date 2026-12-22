@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.PlaceSearch
 import club.touchtech.openmemeband.ui.nav.nav
@@ -193,8 +194,8 @@ fun WeatherMusicScreen() {
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val privacy: @Composable (Modifier) -> Unit = { m ->
+                Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(painterResource(R.drawable.ic_shield), null, Modifier.padding(top = 1.dp).size(16.dp), tint = Omb.colors.textSecondary)
                     Text(
                         stringResource(R.string.bandsettings_weather_privacy_short),
@@ -202,6 +203,8 @@ fun WeatherMusicScreen() {
                         color = Omb.colors.textSecondary,
                     )
                 }
+            }
+            val send: @Composable () -> Unit = {
                 PillButton(
                     stringResource(R.string.bandsettings_weather_send),
                     onClick = viewModel::sendWeatherNow,
@@ -211,6 +214,18 @@ fun WeatherMusicScreen() {
                     icon = R.drawable.ic_send,
                     content = Omb.colors.primary,
                 )
+            }
+            // Beside the button, large text would leave the note one word wide.
+            if (largeText) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    privacy(Modifier)
+                    send()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    privacy(Modifier.weight(1f))
+                    send()
+                }
             }
         }
         item {
@@ -317,7 +332,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
                 }
                 Text(
                     if (snap != null) stringResource(R.string.bandsettings_weather_temp, s.shown(snap.current.temperatureC)) else stringResource(R.string.bandsettings_weather_no_temp),
-                    style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-1.6).sp),
+                    style = Omb.text.figureHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
                 )
                 val today = snap?.daily?.firstOrNull()
@@ -348,7 +363,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
 
 @Composable
 private fun HeroChip(text: String, container: Color, content: Color, bold: Boolean = false) {
-    Box(Modifier.height(30.dp).clip(CircleShape).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 30.dp).clip(CircleShape).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.rowSub.copy(fontWeight = if (bold) Omb.text.rowTitle.fontWeight else Omb.text.meta.fontWeight), color = content)
     }
 }
@@ -538,9 +553,20 @@ private fun PlaceSheet(
             Box(Modifier.weight(1f)) {
                 SearchField(query, { query = it }, placeholder = stringResource(R.string.bandsettings_place_search), onSearch = { viewModel.searchPlaces(query) })
             }
+            if (!largeText) {
+                PillButton(
+                    stringResource(R.string.feat_weather_search_button),
+                    onClick = { viewModel.searchPlaces(query) },
+                    large = true,
+                    enabled = query.isNotBlank(),
+                )
+            }
+        }
+        if (largeText) {
             PillButton(
                 stringResource(R.string.feat_weather_search_button),
                 onClick = { viewModel.searchPlaces(query) },
+                Modifier.fillMaxWidth(),
                 large = true,
                 enabled = query.isNotBlank(),
             )

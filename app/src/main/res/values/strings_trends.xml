@@ -183,7 +183,7 @@
     <string name="sleep_no_beats_close">Hide</string>
 
     <!-- Durations -->
-    <string name="trends_dur_hm">%1$dh %2$02dm</string>
+    <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$dm</string>
     <string name="trends_span_hmin">%1$d h %2$d min</string>
     <string name="trends_span_min">%1$d min</string>

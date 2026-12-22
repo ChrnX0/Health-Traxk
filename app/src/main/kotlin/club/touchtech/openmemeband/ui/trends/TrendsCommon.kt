@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
@@ -109,7 +110,7 @@ internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, l
 }
 
 /** The tiles' figure: Bricolage 28. */
-internal val tileFigure get() = Omb.text.figureL.copy(fontSize = 28.sp, letterSpacing = (-0.7).sp)
+internal val tileFigure get() = Omb.text.figureL.copy(fontSize = 28.sp, letterSpacing = (-0.025).em)
 
 /**
  * A row of bottom-aligned bars, one per day. A day without data gets a faint stub. When [barWidth]
