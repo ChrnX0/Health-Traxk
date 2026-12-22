@@ -9,13 +9,14 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.GpsLoan
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.PhoneFix
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,9 +35,10 @@ import kotlinx.coroutines.launch
  */
 class PhoneGps(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val store: HealthStore,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
     private val onFinished: () -> Unit,
 ) {
     data class State(
@@ -238,7 +240,7 @@ class PhoneGps(
         // No position or log line: only the count.
         connection.send(LiveWorkout.location(fix, level), "workout location", quiet = true)
         _state.update { it.copy(fixes = it.fixes + 1, note = "Sharing location") }
-        scope.launch(Dispatchers.IO) {
+        scope.launch(io) {
             store.putRoute(0, listOf(HealthStore.Point(t, fix.lat, fix.lon, fix.altitudeM, fix.accuracyM?.toDouble())), source = 1)
         }
     }

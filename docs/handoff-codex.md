@@ -72,6 +72,7 @@ IDs referem-se a [`docs/brainstorm.md`](brainstorm.md).
   ```
 - **`:protocol` usa `explicitApi()`:** toda classe, propriedade, enum e função pública exige o modificador `public`. Testes em `:protocol` usam `kotlin.test.*`.
 - **`:app` unit tests usam JUnit Jupiter:** importe `org.junit.jupiter.api.Test` e `org.junit.jupiter.api.Assertions.*` (não `kotlin.test.Test`). Testes existentes: `AppBackupPolicyTest`, `MiFitnessAuditFlowTest`, `SleepAssistantTest`, `SleepReportExportTest`, `RouteExportPrivacyTest`. Exceção: `HealthStoreTest` usa JUnit 4 porque o Robolectric exige; ele roda o banco num SQLite real, pelo motor `junit-vintage`.
+- **Serviços da pulseira:** recebem `BandLink` (interface de `BandConnection`) e são testados com `FakeBandLink`, sem Bluetooth, com tempo virtual (`runTest` e `backgroundScope`). Um serviço que grava em disco recebe o dispatcher de IO pelo construtor. Exemplos: `ActivitySyncerTest`, `PhoneGpsTest`, `BandSettingsSyncTest`, `BandListsTest`, `CycleTrackerTest`, `NotificationForwarderTest` (JUnit 4, pelo Robolectric). `getString` com recurso do app falha nesses testes.
 - **Banco (`HealthStore`):** toda tabela nova ou mudança de coluna sobe `VERSION`, ganha um passo em `onUpgrade` e um teste de migração. Uma tabela derivada nova que possa receber dados importados também precisa entrar em `HealthRebuild`.
 - **Arquivos que DEVEM ficar fora de `AppBackup.PATHS` (privacidade/segredos):**
   - `shared_prefs/drive_backup.xml`

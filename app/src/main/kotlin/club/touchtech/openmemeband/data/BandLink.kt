@@ -1,0 +1,33 @@
+package club.touchtech.openmemeband.data
+
+import club.touchtech.openmemeband.protocol.session.BandEvent
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * What a feature needs from the band: whether it's there, and a way to send it a command.
+ * [BandConnection] is the real one; tests put a fake here, so a feature can be tried without Bluetooth.
+ * What the band says reaches each feature through its own `onBand`.
+ */
+interface BandLink {
+    val state: StateFlow<LinkState>
+
+    /** Logged in: commands sent now go out. */
+    val isReady: Boolean
+
+    /** The address of the band that is logged in now, or null. */
+    val readyAddress: String?
+
+    /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
+    val activity: SharedFlow<BandEvent>
+
+    /**
+     * Sends an encoded command built by a feature. [label] goes in the log, so it must never
+     * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,
+     * for once-a-second traffic.
+     */
+    fun send(bytes: ByteArray, label: String, quiet: Boolean = false): Boolean
+
+    /** Asks for the battery level; the answer shows up in [state]. */
+    fun refreshBattery()
+}

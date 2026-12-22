@@ -8,7 +8,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandContact
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  */
 class BandContacts(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val state: () -> FeatureState,
 ) {

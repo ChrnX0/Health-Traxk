@@ -13,7 +13,7 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Music
@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
  */
 class MusicControl(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val settings: () -> FeatureState,
 ) {
     private val main = Handler(Looper.getMainLooper())

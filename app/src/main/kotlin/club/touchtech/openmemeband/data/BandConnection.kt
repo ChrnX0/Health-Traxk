@@ -92,9 +92,9 @@ data class Outcome(
  * Bluetooth serial connection to the band. [runOnce] opens the socket, logs in, and keeps the
  * link until it drops or the caller is cancelled. [BandManager] runs it in a reconnect loop.
  */
-class BandConnection(private val context: Context, private val is24Hour: () -> Boolean) {
+class BandConnection(private val context: Context, private val is24Hour: () -> Boolean) : BandLink {
     private val _state = MutableStateFlow<LinkState>(LinkState.Idle)
-    val state: StateFlow<LinkState> = _state.asStateFlow()
+    override val state: StateFlow<LinkState> = _state.asStateFlow()
 
     private val _inbox = MutableStateFlow<List<RawCommand>>(emptyList())
 
@@ -113,8 +113,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     private val _activity = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
 
-    /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
-    val activity: SharedFlow<BandEvent> = _activity.asSharedFlow()
+    override val activity: SharedFlow<BandEvent> = _activity.asSharedFlow()
 
     private val _bulk = MutableSharedFlow<ByteArray>(extraBufferCapacity = 1024)
 
@@ -130,8 +129,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     /** Fires each time a login completes, after the clock sync, so features can push their state. */
     val ready: SharedFlow<Unit> = _ready.asSharedFlow()
 
-    val isReady: Boolean get() = session?.stage == Stage.READY
-    internal val readyAddress: String? get() = addressInUse?.takeIf { isReady }
+    override val isReady: Boolean get() = session?.stage == Stage.READY
+    override val readyAddress: String? get() = addressInUse?.takeIf { isReady }
 
     private val _capabilities = MutableStateFlow<BandCapabilities?>(null)
 
@@ -314,12 +313,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         }
     }
 
-    /**
-     * Sends an encoded command built by a feature. [label] goes in the log, so it must never
-     * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,
-     * for once-a-second traffic.
-     */
-    fun send(bytes: ByteArray, label: String, quiet: Boolean = false): Boolean {
+    override fun send(bytes: ByteArray, label: String, quiet: Boolean): Boolean {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
         // Socket writes can block when the link degrades; never do them on the caller's (often main) thread.
         writer.execute {
@@ -411,7 +405,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         _inbox.value = emptyList()
     }
 
-    fun refreshBattery() {
+    override fun refreshBattery() {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return
         writer.execute {
             if (!isCurrent(s)) return@execute

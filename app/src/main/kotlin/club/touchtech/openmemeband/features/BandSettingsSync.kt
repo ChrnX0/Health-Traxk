@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
  * hidden from the start of the next session.
  */
 class BandSettingsSync(
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val support: BandSupport,
     private val capabilities: () -> BandCapabilities?,

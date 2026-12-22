@@ -19,7 +19,7 @@ import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -43,7 +43,7 @@ data class QuickReplies(val replies: List<String>, val min: Int, val max: Int) {
  */
 class CallAlerts(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val settings: () -> FeatureState,
 ) {
     @Volatile private var ringing = false

@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -23,7 +23,7 @@ import org.json.JSONObject
  * Features register a [Handler] for their app's package.
  */
 class BandAppLink(
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val apps: StateFlow<List<BandApp>?>,
 ) {

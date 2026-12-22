@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.MiscSettings
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
  * Do-not-disturb sync is read for the diagnostics report but not offered: how the band and the
  * phone then exchange the do-not-disturb state isn't known (spec-notifications-calls-find.md §5.2).
  */
-class MiscSettingsFeed(private val connection: BandConnection, private val scope: CoroutineScope) {
+class MiscSettingsFeed(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _values = MutableStateFlow(MiscSettings())
     val values: StateFlow<MiscSettings> = _values.asStateFlow()
 

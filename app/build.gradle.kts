@@ -129,6 +129,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)
+    testImplementation(libs.coroutines.test)
     testRuntimeOnly(libs.junit.vintage.engine)
     testImplementation("org.json:json:20250107")
 }

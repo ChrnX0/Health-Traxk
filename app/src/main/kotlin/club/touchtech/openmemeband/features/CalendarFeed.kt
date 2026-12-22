@@ -7,7 +7,7 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  */
 class CalendarFeed(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val state: () -> FeatureState,
 ) {

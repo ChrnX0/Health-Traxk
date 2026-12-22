@@ -1,0 +1,189 @@
+package club.touchtech.openmemeband.health
+
+import android.Manifest
+import android.content.Context
+import android.location.Location
+import android.location.LocationManager
+import android.os.Looper
+import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.features.Incoming
+import java.time.Duration
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+
+/** Lending the phone's GPS to a workout on the band. JUnit 4, for Robolectric. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class PhoneGpsTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val link = FakeBandLink()
+    private lateinit var store: HealthStore
+    private var finished = 0
+
+    @Before
+    fun prepare() {
+        context.getSharedPreferences("phone_gps", Context.MODE_PRIVATE).edit().clear().commit()
+        context.deleteDatabase("health.db")
+        store = HealthStore(context)
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    @After
+    fun close() {
+        Dispatchers.resetMain()
+        PhoneGps.sharing.value = false
+        store.close()
+    }
+
+    private fun TestScope.gps(): PhoneGps {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        return PhoneGps(context, link, backgroundScope, store, dispatcher) { finished++ }
+    }
+
+    private fun open(sport: Int = OUTDOOR_RUN) = Incoming.Workout(WorkoutMessage.Open(sport, listOf(1, 2), null))
+
+    private fun status(status: Int) = Incoming.Workout(WorkoutMessage.Status(null, OUTDOOR_RUN, status, emptyList()))
+
+    private val stats = Incoming.Workout(WorkoutMessage.Stats(heartRate = 120, calories = 10, steps = 100, distanceM = 80))
+
+    private fun yes(accuracy: Int = LiveWorkout.ACCURACY_HIGH) = LiveWorkout.openReply(LiveWorkout.CODE_OK, 2, accuracy)
+
+    /** Moves the coroutines and the phone's clock together, with stats from the band every second if [talking]. */
+    private fun TestScope.pass(seconds: Int, gps: PhoneGps, talking: Boolean = false) = repeat(seconds) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        if (talking) gps.onBand(stats)
+        advanceTimeBy(1_000)
+        runCurrent()
+    }
+
+    /** [seconds]: GPS time. [elapsed]: the phone's own clock, which Android spaces the updates by. */
+    private fun fix(seconds: Long, elapsed: Long = seconds) {
+        val location = Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = -23.5
+            longitude = -46.6
+            accuracy = 5f
+            time = seconds * 1000
+            elapsedRealtimeNanos = elapsed * 1_000_000_000
+        }
+        shadowOf(context.getSystemService(LocationManager::class.java)).simulateLocation(location)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `an outdoor workout gets a yes within seconds even without a fix`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(3, gps)
+        assertEquals(0, link.sent.size)
+        pass(1, gps)
+        assertArrayEquals(yes(), link.sent.single())
+        assertTrue(PhoneGps.sharing.value)
+        gps.onBand(open())
+        assertEquals("the band repeats itself until it hears back", 2, link.count("8/30"))
+    }
+
+    @Test
+    fun `fixes go to the band, one per second of GPS time`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        runCurrent()
+        fix(1_700_000_000)
+        assertEquals("the first fix answers the band", listOf("8/30", "8/48"), link.commands)
+        fix(1_700_000_001)
+        fix(1_700_000_001, elapsed = 1_700_000_003)
+        assertEquals(2, link.count("8/48"))
+        assertEquals(2, gps.state.value.fixes)
+    }
+
+    @Test
+    fun `an indoor workout never gets the location`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        pass(10, gps)
+        assertArrayEquals(yes(LiveWorkout.ACCURACY_LOW), link.sent.single())
+        assertFalse(gps.state.value.active)
+        assertFalse(PhoneGps.sharing.value)
+    }
+
+    @Test
+    fun `turned off, the band hears no and gets no location`() = runTest {
+        val gps = gps()
+        gps.setEnabled(false)
+        gps.onBand(open())
+        pass(10, gps)
+        assertArrayEquals(LiveWorkout.openReply(LiveWorkout.CODE_NO_PERMISSION, 2, LiveWorkout.ACCURACY_UNKNOWN), link.sent.single())
+        assertFalse(PhoneGps.sharing.value)
+    }
+
+    @Test
+    fun `the end of the workout stops the GPS and then fetches its files`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(5, gps, talking = true)
+        gps.onBand(status(3))
+        runCurrent()
+        assertFalse(gps.state.value.active)
+        assertFalse(PhoneGps.sharing.value)
+        assertEquals(0, finished)
+        pass(5, gps)
+        assertEquals(1, finished)
+        gps.onBand(stats)
+        assertFalse("late stats don't start it again", gps.state.value.active)
+    }
+
+    @Test
+    fun `a workout cut by a dropped link goes on after reconnecting`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(5, gps, talking = true)
+        gps.onDisconnected()
+        assertFalse(PhoneGps.sharing.value)
+        link.sent.clear()
+        gps.onBand(stats)
+        runCurrent()
+        assertTrue(gps.state.value.active)
+        assertTrue(PhoneGps.sharing.value)
+        fix(1_700_000_100)
+        assertEquals("already answered before the drop", listOf("8/48"), link.commands)
+    }
+
+    @Test
+    fun `a band that goes quiet for a minute ends it`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(90, gps, talking = true)
+        assertTrue(gps.state.value.active)
+        pass(75, gps)
+        assertFalse(gps.state.value.active)
+        assertEquals(1, finished)
+    }
+
+    private companion object {
+        const val OUTDOOR_RUN = 1
+        const val INDOOR = 3
+    }
+}

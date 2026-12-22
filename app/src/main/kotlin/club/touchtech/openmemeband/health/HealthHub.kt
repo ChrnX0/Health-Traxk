@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
@@ -25,7 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
-class HealthHub(private val context: Context, private val connection: BandConnection, private val scope: CoroutineScope) {
+class HealthHub(private val context: Context, private val connection: BandLink, private val scope: CoroutineScope) {
     val store = HealthStore.get(context)
     val healthConnect = HealthConnectExport(context, store)
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
