@@ -36,6 +36,12 @@ bash tools/build-band-apps.sh
    - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.
    - Before editing shared files (`HealthStore*.kt`, `SleepScreen.kt`, `DataPages.kt`, `strings*.xml`), check `git status` and recent commits so parallel Codex work is preserved.
 
+6. **Look and hierarchy:**
+   - The answer comes first, then its chart, then the reason. Method, margins and caveats go in `Explain`; rare tools go in a `FoldGroup`.
+   - One hue per subject everywhere: `sleep` violet, `heart` red (HRV and VO₂ too), `move` green (calories, training, energy), `water` blue (steps, oxygen), `energy` amber (stress and "take care"). `sun` and `rose` containers are for warnings, plus the hero of the stress and heart details.
+   - Cards are `surfaceContainer` on a tinted `surface`; tiles share `OmbShapes.tile` and align to the start. Figures use `text`; only icons and charts take the hue. `ContrastTest` checks the colours.
+   - Draw every changed screen with `tools/tour/` in light, dark and 1.5× text before opening a PR.
+
 ## Current Product Context
 
 - **Start here when resuming in Codex:** see `docs/handoff-codex.md` for the full state, backup exclusion list, test conventions, next priorities, and hardware-only checklist.

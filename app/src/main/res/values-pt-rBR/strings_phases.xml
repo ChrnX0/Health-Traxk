@@ -45,7 +45,7 @@
     <string name="traxk_adjust_title">Ajustar horário do sono</string>
     <string name="traxk_adjust_action">Ajustar horários</string>
     <string name="traxk_adjust_badge">Ajustado manualmente · original preservado</string>
-    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes.</string>
+    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. Hoje, Histórico e o widget continuam com o horário da pulseira.</string>
     <string name="traxk_adjust_start">Início do sono</string>
     <string name="traxk_adjust_end">Despertar</string>
     <string name="traxk_adjust_original">Original da Band: %1$s → %2$s</string>

@@ -293,7 +293,7 @@ internal fun ComingUp(ahead: List<DayAhead.Item>, onOpen: (DayItem) -> Unit) {
 
 @Composable
 private fun GoalKind.tint(): Color = when (this) {
-    GoalKind.CALORIES -> Omb.colors.energy
+    GoalKind.CALORIES -> Omb.colors.move
     GoalKind.SLEEP -> Omb.colors.sleep
     GoalKind.STEPS, GoalKind.DISTANCE -> Omb.colors.water
     GoalKind.WORKOUT, GoalKind.STANDING -> Omb.colors.move

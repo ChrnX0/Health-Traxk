@@ -1,0 +1,12 @@
+# Fotos das telas sem aparelho
+
+`ScreenTour` abre a `MainActivity` de verdade no Robolectric, com um banco de dados inventado, e guarda uma foto de cada parada. Serve para comparar antes e depois; não substitui o teste no celular.
+
+```bash
+tools/tour/tour.sh tools/tour/screens.txt /tmp/tour            # 1ª vez: sem banco, grava um vazio em /tmp/tour
+python3 tools/tour/seed.py /tmp/tour/health.db                 # 4 meses de dados inventados
+python3 tools/tour/seed_extra.py /tmp/tour/health.db           # energia e respiração
+tools/tour/tour.sh tools/tour/screens.txt /tmp/tour /tmp/tour/health.db
+```
+
+Cada linha do roteiro é `nome|qualificadores|passo>passo`. Qualificadores: `tall` (tela alta), `night`, `big` (letra 1,5×). Passos: `tab:TODAY|TRENDS|WORKOUTS|BAND`, `route:Sleep`, `route:Metric:STEPS`, `route:Workout:<início>`, `scroll:<dp>`, `wait:<ms>`, `shot:<sufixo>`, `dump`, ou um texto da tela para tocar.
