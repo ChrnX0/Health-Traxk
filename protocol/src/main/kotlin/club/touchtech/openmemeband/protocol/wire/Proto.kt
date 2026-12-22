@@ -139,7 +139,7 @@ internal class ProtoMessage private constructor(private val fields: Map<Int, Lis
             }
 
             fun take(n: Long): ByteArray {
-                if (n < 0 || pos + n > data.size) throw ProtoException("Field runs past the end")
+                if (n < 0 || n > data.size - pos) throw ProtoException("Field runs past the end")
                 return data.copyOfRange(pos, pos + n.toInt()).also { pos += n.toInt() }
             }
 

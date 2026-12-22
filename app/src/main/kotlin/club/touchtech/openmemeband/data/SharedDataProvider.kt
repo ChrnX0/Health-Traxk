@@ -63,7 +63,7 @@ class SharedDataProvider : ContentProvider() {
             }
             Scope.WORKOUTS -> MatrixCursor(arrayOf("start", "end", "sport", "distance_m", "kcal", "avg_hr", "max_hr")).apply {
                 if (range != null) {
-                    store.workouts(Int.MAX_VALUE).filter { it.start in range }.forEach {
+                    store.workoutsIn(from, to).filter { it.start in range }.forEach {
                         addRow(arrayOf<Any?>(it.start, it.end, it.sport, it.distanceM, it.kcal, it.avgHr, it.maxHr))
                     }
                 }

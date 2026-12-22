@@ -106,6 +106,13 @@ public object SensorProfiles {
         }
     }
 
+    /**
+     * Saved fields the band isn't reporting: not read yet after connecting, or the link dropped. Only
+     * reported fields are ever saved, so with any of these left the saved values can't all be put back.
+     */
+    public fun unread(saved: Map<SensorField, Int>, current: Map<SettingKind, ByteArray>): Set<SensorField> =
+        saved.keys - snapshot(current).keys
+
     /** The settings to write for [changes], each patched into the bytes the band sent. */
     public fun writes(changes: List<Change>, current: Map<SettingKind, ByteArray>): Map<SettingKind, ByteArray> =
         changes.groupBy { it.field.kind }.mapNotNull { (kind, list) ->

@@ -119,7 +119,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun probeDisplay() = hub.probeDisplay()
 
     init {
-        viewModelScope.launch { hub.schedule.messages.collect { _toast.value = getApplication<Application>().getString(it) } }
+        viewModelScope.launch { hub.schedule.messages.collect { _toast.value = it } }
     }
 
     /** The switch, and "Answer call" added to or removed from the band's quick replies to match. */

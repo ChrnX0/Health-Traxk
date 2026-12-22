@@ -6,6 +6,8 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandCode
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.features.clip
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -157,10 +159,10 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
 
     private fun change(edit: (List<SavedCode>) -> List<SavedCode>) {
         _codes.update(edit)
-        val snapshot = _codes.value
-        scope.launch(Dispatchers.IO) { lock.withLock { save(snapshot) } }
+        // The list is read inside the lock, so two quick changes can't save the older one last.
+        scope.launch(Dispatchers.IO) { lock.withLock { save(_codes.value) } }
         // The band app is probably still open: send it the change now rather than at its next start.
-        if (System.currentTimeMillis() - lastHello < LIVE_MS) sendList()
+        if (Elapsed.within(System.currentTimeMillis(), lastHello, LIVE_MS)) sendList()
     }
 
     private fun load(): List<SavedCode> = runCatching {
@@ -185,7 +187,7 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
         }
     }
 
-    private fun clean(name: String) = name.trim().replace(Regex("\\s+"), " ").take(BandCodes.NAME_MAX)
+    private fun clean(name: String) = name.trim().replace(Regex("\\s+"), " ").clip(BandCodes.NAME_MAX)
 
     fun report(): List<String> = listOf(
         "QR codes: ${_codes.value.size} saved, band app ${if (installed() != null) "installed" else "not installed"}; $lists lists sent, $asked asked for, $sent codes sent, $shows shows",

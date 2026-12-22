@@ -195,7 +195,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val first = end.minusDays(6)
         val from = start(first)
         val to = start(end.plusDays(1))
-        val workouts = store.workouts(200).filter { it.start in from until to }
+        val workouts = store.workoutsIn(from, to).filter { it.start in from until to }
         val sleeps = store.sleeps(from - 86_400, to)
         return (0L..6L).map { i ->
             val d = first.plusDays(i)
@@ -232,7 +232,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val s = start(date)
         val e = start(date.plusDays(1))
         val minutes = store.minutes(s, e)
-        val allWorkouts = store.workouts(200)
+        val allWorkouts = store.workoutsIn(s, e)
         val sleeps = store.sleeps(s - 86_400, e)
         val hourly = MutableList<Int?>(24) { null }
         minutes.forEach { m ->

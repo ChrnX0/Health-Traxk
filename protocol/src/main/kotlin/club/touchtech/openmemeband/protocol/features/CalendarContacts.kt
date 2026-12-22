@@ -28,9 +28,9 @@ public object CalendarSync {
             message(
                 1,
                 ProtoWriter()
-                    .string(1, e.title.take(TEXT_MAX))
-                    .string(2, e.description.take(TEXT_MAX))
-                    .string(3, e.location.take(TEXT_MAX))
+                    .string(1, e.title.clip(TEXT_MAX))
+                    .string(2, e.description.clip(TEXT_MAX))
+                    .string(3, e.location.clip(TEXT_MAX))
                     .uint(4, e.start)
                     .uint(5, e.end)
                     .bool(6, e.allDay)

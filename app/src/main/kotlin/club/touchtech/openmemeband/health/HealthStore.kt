@@ -18,11 +18,14 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.data.SessionOverlap
+import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Everything synced off the band, kept only on this phone. Raw files are kept so a better parser
@@ -37,7 +40,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     val changes: StateFlow<Long> = _changes.asStateFlow()
 
     fun notifyChanged() {
-        _changes.value = System.currentTimeMillis()
+        // Counted, not timed: two changes in the same millisecond would look like one, and a screen would miss the second.
+        _changes.update { it + 1 }
     }
 
     /**
@@ -1132,6 +1136,18 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         return removed
     }
 
+    /**
+     * Stores a workout the band recorded. It can arrive after the user confirmed the same stretch from a
+     * suggestion; the band's own record then takes its place, so the workout isn't counted twice.
+     */
+    fun putBandWorkout(w: Workout, file: String) = tx { db ->
+        val band = RecordedSpan(w.start, w.end)
+        workoutsIn(w.start, w.end)
+            .filter { it.confirmed && SessionOverlap.same(band, RecordedSpan(it.start, it.end)) }
+            .forEach { db.delete("workouts", "start = ? AND file = ?", arrayOf(it.start.toString(), CONFIRMED_FILE)) }
+        putWorkout(w, file)
+    }
+
     /** The workouts here that share time with [from]..[to]. */
     fun workoutSpans(from: Long, to: Long): List<LongRange> = readableDatabase.rawQuery(
         "SELECT start, end_ts FROM workouts WHERE start < ? AND end_ts > ?",
@@ -1195,9 +1211,16 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         writableDatabase.update("workouts", trainingValues(w), "start = ?", arrayOf(w.start.toString()))
     }
 
-    fun workouts(limit: Int = 100): List<Workout> = readableDatabase.rawQuery(
+    /** Newest first; all of them unless a [limit] is given. */
+    fun workouts(limit: Int = Int.MAX_VALUE): List<Workout> = readableDatabase.rawQuery(
         "SELECT $WORKOUT_COLUMNS FROM workouts ORDER BY start DESC LIMIT $limit",
         null,
+    ).use { c -> c.map(::readWorkout) }
+
+    /** The workouts that share time with [from, to), newest first, however far back that is. */
+    fun workoutsIn(from: Long, to: Long): List<Workout> = readableDatabase.rawQuery(
+        "SELECT $WORKOUT_COLUMNS FROM workouts WHERE start < ? AND end_ts > ? ORDER BY start DESC",
+        arrayOf(to.toString(), from.toString()),
     ).use { c -> c.map(::readWorkout) }
 
     fun workout(start: Long): Workout? = readableDatabase.rawQuery(

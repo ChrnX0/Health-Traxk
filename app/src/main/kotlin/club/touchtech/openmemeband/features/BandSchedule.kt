@@ -111,6 +111,7 @@ object TaskDuplicates {
  * and codes only, never task text.
  */
 class BandSchedule(
+    private val context: Context,
     private val connection: BandConnection,
     private val scope: CoroutineScope,
     /** The to-do capability bit, or null when the band didn't send its capabilities. */
@@ -126,10 +127,10 @@ class BandSchedule(
     /** Null until read on this connection. */
     val tasks: StateFlow<TaskBook?> = _tasks.asStateFlow()
 
-    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     /** Short user-facing notes, e.g. "the band's clock list is full". */
-    val messages: SharedFlow<Int> = _messages.asSharedFlow()
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     /** A tick sent and not yet seen in the band's list. */
     private class PendingTick(val done: Boolean, val sentAt: Long, val viaEdit: Boolean)
@@ -222,7 +223,7 @@ class BandSchedule(
                 else -> {
                     ticks.remove(id)
                     LogBook.w("Band kept task $id as it was after 17/20 and 17/17")
-                    _messages.tryEmit(R.string.schedule_change_refused)
+                    _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
                 }
             }
         }
@@ -237,8 +238,8 @@ class BandSchedule(
             is Incoming.WorldClocksChanged -> {
                 when (event.status) {
                     WorldClocks.STATUS_OK -> Unit
-                    WorldClocks.STATUS_FULL -> _messages.tryEmit(R.string.schedule_clocks_full)
-                    else -> _messages.tryEmit(R.string.schedule_change_refused)
+                    WorldClocks.STATUS_FULL -> _messages.tryEmit(context.getString(R.string.traxk_schedule_clocks_full))
+                    else -> _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
                 }
                 if (event.status != WorldClocks.STATUS_OK) LogBook.w("World clock 17/${event.subtype} status ${event.status}")
                 connection.send(WorldClocks.listRequest(), "world clock list request")
@@ -256,7 +257,7 @@ class BandSchedule(
             is Incoming.TasksChanged -> {
                 if (event.subtype == Tasks.SUB_CREATE && event.newId == null) {
                     LogBook.w("Band refused a new task (error ${event.error})")
-                    _messages.tryEmit(R.string.schedule_task_refused)
+                    _messages.tryEmit(context.getString(R.string.traxk_schedule_task_refused))
                 }
                 refreshTasks()
             }

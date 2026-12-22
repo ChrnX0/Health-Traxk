@@ -229,7 +229,7 @@ internal object RawFields {
             }
         }
         fun skip(n: Long) {
-            if (n < 0 || pos + n > raw.size) throw ProtoException("Field runs past the end")
+            if (n < 0 || n > raw.size - pos) throw ProtoException("Field runs past the end")
             pos += n.toInt()
         }
         while (pos < raw.size) {

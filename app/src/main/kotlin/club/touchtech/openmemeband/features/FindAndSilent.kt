@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -96,7 +97,7 @@ class FindAndSilent(
         val silent = audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
         val now = System.currentTimeMillis()
         // Our own ringer change also fires the system broadcast; don't tell the band twice.
-        if (!force && silent == lastSilentSent && now - lastSilentAt < SILENT_DEDUPE_MS) return
+        if (!force && silent == lastSilentSent && Elapsed.within(now, lastSilentAt, SILENT_DEDUPE_MS)) return
         if (connection.send(Alerts.phoneSilentMode(silent), "phone silent=$silent")) {
             lastSilentSent = silent
             lastSilentAt = now

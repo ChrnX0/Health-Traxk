@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -181,7 +182,7 @@ class MapsNavigation(
     /** At most one send per [MIN_GAP_MS]; Maps re-posts the notification every second or so. */
     private fun schedule() {
         if (pending?.isActive == true) return
-        val wait = (lastSentAt + MIN_GAP_MS - System.currentTimeMillis()).coerceAtLeast(0)
+        val wait = Elapsed.left(System.currentTimeMillis(), lastSentAt, MIN_GAP_MS)
         pending = scope.launch {
             delay(wait)
             sendNow()

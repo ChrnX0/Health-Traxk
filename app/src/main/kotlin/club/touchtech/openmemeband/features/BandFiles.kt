@@ -80,9 +80,9 @@ class BandFiles(
     /** A face or app upload is under way; icon uploads wait. */
     val busy: Boolean get() = running?.isActive == true
 
-    private class Stop(message: String) : Exception(message)
+    /** Ends a job with [text], which the user reads in the app's language. */
+    private class Stop(val text: String) : Exception(text)
 
-    /** Everything a [FileJob] says is shown on screen. */
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
 
     fun refresh() {
@@ -115,38 +115,38 @@ class BandFiles(
         replies.tryEmit(event)
     }
 
-    fun setCurrentFace(face: WatchFace) = job(text(R.string.files_switching_face)) {
+    fun setCurrentFace(face: WatchFace) = job(text(R.string.traxk_file_switching)) {
         val ok = request(Watchfaces.setCurrent(face.id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
         refreshFaces()
-        if (ok?.ok != true) throw Stop(text(R.string.files_face_not_switched))
-        text(R.string.files_face_set)
+        if (ok?.ok != true) throw Stop(text(R.string.traxk_file_no_switch))
+        text(R.string.traxk_file_face_set)
     }
 
-    fun deleteFace(face: WatchFace) = job(text(R.string.files_deleting_face)) {
-        if (!face.canRemove || face.current) throw Stop(text(R.string.files_face_locked))
+    fun deleteFace(face: WatchFace) = job(text(R.string.traxk_file_deleting)) {
+        if (!face.canRemove || face.current) throw Stop(text(R.string.traxk_file_face_locked))
         val ok = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
         refreshFaces()
-        if (ok?.ok != true) throw Stop(text(R.string.files_face_not_deleted))
+        if (ok?.ok != true) throw Stop(text(R.string.traxk_file_no_delete))
         previews.deleteFace(face.id)
-        text(R.string.files_face_deleted)
+        text(R.string.traxk_file_face_deleted)
     }
 
-    fun uninstallApp(app: BandApp) = job(text(R.string.files_removing_app)) {
-        if (!app.canRemove) throw Stop(text(R.string.files_app_locked))
+    fun uninstallApp(app: BandApp) = job(text(R.string.traxk_file_removing)) {
+        if (!app.canRemove) throw Stop(text(R.string.traxk_file_app_locked))
         if (!connection.send(QuickApps.uninstall(app), "uninstall band app")) throw Stop(text(R.string.band_not_connected))
         // The band often doesn't answer; give it a moment, then check the list.
         withTimeoutOrNull(3_000) { replies.mapNotNull { it as? Incoming.AppChanged }.first() }
         val apps = refreshApps()
-        if (apps?.any { it.packageName == app.packageName } == true) throw Stop(text(R.string.files_app_still_there))
-        text(R.string.files_app_removed)
+        if (apps?.any { it.packageName == app.packageName } == true) throw Stop(text(R.string.traxk_file_app_still))
+        text(R.string.traxk_file_app_removed)
     }
 
-    fun installFace(uri: Uri) = job(text(R.string.files_reading)) {
+    fun installFace(uri: Uri) = job(text(R.string.traxk_file_reading)) {
         var data = read(uri)
         val file = BandFilesFormat.face(data)
         LogBook.i("Face file: ${data.size} bytes, format ${file?.format ?: "unknown"}, has id ${file?.id != null}, header ${BandFilesFormat.header(data)}")
-        if (file == null) throw Stop(text(R.string.files_not_a_face))
-        var id = file.id ?: throw Stop(text(R.string.files_face_no_id))
+        if (file == null) throw Stop(text(R.string.traxk_file_not_face))
+        var id = file.id ?: throw Stop(text(R.string.traxk_file_no_face_id))
         if (BandFilesFormat.isPlaceholderId(id)) {
             // An all-zero ID would clash with any other face that has one; give this copy its own.
             id = BandFilesFormat.randomId(id.length)
@@ -154,53 +154,53 @@ class BandFiles(
             LogBook.i("Face file had a placeholder ID; gave it a new ${id.length}-digit one")
         }
 
-        _job.value = FileJob.Working(text(R.string.files_asking))
+        _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val prep = request(Watchfaces.prepare(id, data.size), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
-            ?: throw Stop(text(R.string.band_state_no_answer))
+            ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the face install request: status ${prep.status}, can replace ${prep.canReplace}")
         when {
             prep.status == Watchfaces.ALREADY_INSTALLED -> {
                 request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
                 refreshFaces()
                 withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-                return@job text(R.string.files_face_already_there)
+                return@job text(R.string.traxk_file_face_already)
             }
             prep.status != Watchfaces.OK -> throw Stop(faceStatusText(prep.status, prep.canReplace))
         }
 
         upload(DataUpload.TYPE_WATCHFACE, data, "watch face")
 
-        _job.value = FileJob.Working(text(R.string.files_installing), 0.99f)
+        _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
         val result = withTimeoutOrNull(RESULT_MS) { replies.mapNotNull { it as? Incoming.FaceInstalled }.first() }
         LogBook.i("Face install result: ${result?.let { "code ${it.code}, same id ${it.id == id}" } ?: "none within ${RESULT_MS / 1000} s"}")
         if (result != null && result.code !in 2..3) throw Stop(faceStatusText(result.code, false))
         if (result?.code != 3) request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
         val faces = refreshFaces()
-        if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.files_face_not_kept))
+        if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.traxk_file_face_not_kept))
         withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-        text(R.string.files_face_installed, file.name ?: id)
+        text(R.string.traxk_file_face_installed, file.name ?: id)
     }
 
-    fun installApp(uri: Uri) = job(text(R.string.files_reading)) {
+    fun installApp(uri: Uri) = job(text(R.string.traxk_file_reading)) {
         val data = read(uri)
-        val app = BandFilesFormat.app(data) ?: throw Stop(text(R.string.files_not_an_app))
+        val app = BandFilesFormat.app(data) ?: throw Stop(text(R.string.traxk_file_not_app))
         LogBook.i("App file: ${data.size} bytes, version code ${app.versionCode}")
 
-        _job.value = FileJob.Working(text(R.string.files_asking))
+        _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val prep = request(QuickApps.prepare(app.packageName, app.versionCode, data.size), "band app install request", SHORT_MS) { it as? Incoming.AppPrepared }
-            ?: throw Stop(text(R.string.band_state_no_answer))
+            ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the app install request: status ${prep.status}")
-        if (prep.status != 0) throw Stop(text(R.string.files_app_refused, prep.status))
+        if (prep.status != 0) throw Stop(text(R.string.traxk_file_app_refused, prep.status))
 
         upload(DataUpload.TYPE_APP, data, "band app")
 
-        _job.value = FileJob.Working(text(R.string.files_installing), 0.99f)
+        _job.value = FileJob.Working(text(R.string.traxk_file_installing), 0.99f)
         val done = withTimeoutOrNull(RESULT_MS) { replies.mapNotNull { (it as? Incoming.AppChanged)?.takeIf { c -> c.subtype != QuickApps.SUB_UNINSTALL } }.first() }
         LogBook.i("App install result: ${if (done != null) "installed notice" else "none within ${RESULT_MS / 1000} s"}")
         val apps = refreshApps()
-        if (apps != null && apps.none { it.packageName == app.packageName }) throw Stop(text(R.string.files_app_not_kept))
+        if (apps != null && apps.none { it.packageName == app.packageName }) throw Stop(text(R.string.traxk_file_app_not_kept))
         withContext(Dispatchers.IO) { previews.saveAppIcon(app.packageName, data) }
-        text(R.string.files_app_installed, app.name)
+        text(R.string.traxk_file_app_installed, app.name)
     }
 
     fun clearResult() {
@@ -218,12 +218,12 @@ class BandFiles(
             _job.value = try {
                 FileJob.Done(block())
             } catch (e: Stop) {
-                FileJob.Failed(e.message.orEmpty())
+                FileJob.Failed(e.text)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 LogBook.w("Face/app job failed", e)
-                FileJob.Failed(text(R.string.files_failed, e.javaClass.simpleName))
+                FileJob.Failed(text(R.string.traxk_file_failed, e.javaClass.simpleName))
             } finally {
                 awaitingUploadAnswer = false
             }
@@ -239,11 +239,11 @@ class BandFiles(
                 val n = input.read(buf)
                 if (n < 0) break
                 out.write(buf, 0, n)
-                if (out.size() > BandFilesFormat.MAX_BYTES) throw Stop(text(R.string.files_too_big))
+                if (out.size() > BandFilesFormat.MAX_BYTES) throw Stop(text(R.string.traxk_file_too_big))
             }
             out.toByteArray()
-        } ?: throw Stop(text(R.string.files_cant_open))
-    }.also { if (it.isEmpty()) throw Stop(text(R.string.files_empty)) }
+        } ?: throw Stop(text(R.string.traxk_file_cant_open))
+    }.also { if (it.isEmpty()) throw Stop(text(R.string.traxk_file_empty)) }
 
     /** Sends [bytes] and waits up to [timeoutMs] for the first reply [pick] accepts. */
     private suspend fun <T> request(bytes: ByteArray, label: String, timeoutMs: Long, pick: (Incoming) -> T?): T? = coroutineScope {
@@ -268,40 +268,41 @@ class BandFiles(
             delay(200)
             waited += 200
         }
-        _job.value = FileJob.Working(text(R.string.files_starting))
+        _job.value = FileJob.Working(text(R.string.traxk_file_starting))
         bandCancelled = false
         awaitingUploadAnswer = true
         val md5 = DataUpload.md5(data)
         val ack = request(DataUpload.request(type, data), "$what upload request (${data.size} bytes)", SHORT_MS) { (it as? Incoming.UploadAnswer)?.ack }
-            ?: throw Stop(text(R.string.band_state_no_answer))
+            ?: throw Stop(text(R.string.traxk_file_upload_no_answer))
         LogBook.i("Band answered the $what upload: errno ${ack.errno}, resume ${ack.resumePosition}, chunk ${ack.chunkSize}")
-        if (ack.errno != 0) throw Stop(text(R.string.files_upload_refused, ack.errno))
-        if (ack.md5 != null && !ack.md5.contentEquals(md5)) throw Stop(text(R.string.files_upload_mixed))
-        if (ack.resumePosition > 0) throw Stop(text(R.string.files_upload_resume))
+        if (ack.errno != 0) throw Stop(text(R.string.traxk_file_upload_refused, ack.errno))
+        if (ack.md5 != null && !ack.md5.contentEquals(md5)) throw Stop(text(R.string.traxk_file_upload_other))
+        if (ack.resumePosition > 0) throw Stop(text(R.string.traxk_file_upload_resume))
 
         val parts = DataUpload.parts(type, data, 0, ack.chunkSize)
         val done = CompletableDeferred<String?>()
-        _job.value = FileJob.Working(text(R.string.files_sending), 0f)
+        val sending = text(R.string.traxk_file_sending)
+        _job.value = FileJob.Working(sending, 0f)
         val started = connection.sendBulkPaced(
             parts,
             what,
             cancelled = { bandCancelled },
-            onProgress = { sent, total -> _job.value = FileJob.Working(text(R.string.files_sending), sent.toFloat() / total * 0.98f) },
+            onProgress = { sent, total -> _job.value = FileJob.Working(sending, sent.toFloat() / total * 0.98f) },
             onDone = { done.complete(it) },
         )
         if (!started) throw Stop(text(R.string.band_not_connected))
         done.await()?.let {
-            LogBook.w("Sending stopped: $it")
-            throw Stop(text(R.string.files_sending_stopped))
+            LogBook.w("Sending the $what stopped: $it")
+            throw Stop(text(R.string.traxk_file_stopped))
         }
     }
 
     private fun faceStatusText(code: Int, canReplace: Boolean): String = when (code) {
-        Watchfaces.BUSY -> text(R.string.files_busy)
-        Watchfaces.NO_SPACE -> if (canReplace) text(R.string.files_no_space_one) else text(R.string.files_no_space)
-        Watchfaces.LOW_BATTERY -> text(R.string.files_low_battery)
-        Watchfaces.TOO_MANY -> text(R.string.files_too_many)
-        else -> if (canReplace) text(R.string.files_no_space_one) else text(R.string.files_face_failed, code)
+        Watchfaces.BUSY -> text(R.string.traxk_file_busy)
+        Watchfaces.NO_SPACE -> if (canReplace) text(R.string.traxk_file_no_room_one) else text(R.string.traxk_file_no_room)
+        Watchfaces.LOW_BATTERY -> text(R.string.traxk_file_low_battery)
+        Watchfaces.TOO_MANY -> text(R.string.traxk_file_too_many)
+        else -> if (canReplace) text(R.string.traxk_file_no_room_one) else text(R.string.traxk_file_face_failed, code)
     }
 
     fun report(): List<String> = listOf(

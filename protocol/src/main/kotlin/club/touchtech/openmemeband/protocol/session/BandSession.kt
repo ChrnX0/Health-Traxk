@@ -85,6 +85,9 @@ public sealed interface BandEvent {
         override fun toString(): String = "Bulk(${segment.size} bytes)"
     }
 
+    /** The band sent something we couldn't read. It was acknowledged and skipped; the link goes on. */
+    public data class Dropped(val reason: String) : BandEvent
+
     /** A command we don't handle yet. [command] is the whole decrypted `Command` protobuf. */
     public class Unhandled(public val type: Int, public val subtype: Int, public val command: ByteArray) : BandEvent {
         override fun toString(): String = "Unhandled($type/$subtype, ${command.size} bytes)"
@@ -212,9 +215,22 @@ public class BandSession(
             FrameType.DATA -> {
                 val duplicate = frame.sequence == lastReceivedSequence
                 lastReceivedSequence = frame.sequence
-                if (!duplicate) onData(DataPayload.decode(frame.payload))
+                if (!duplicate) receive(frame.payload)
                 if (stage != Stage.FAILED) send(SppV2Frame.ack(frame.sequence).encode())
             }
+        }
+    }
+
+    /**
+     * Before login a payload we can't read ends the connection: there is nothing to go on with. After
+     * login only that payload is lost, not the link.
+     */
+    private fun receive(payload: ByteArray) {
+        if (stage != Stage.READY) return onData(DataPayload.decode(payload))
+        try {
+            onData(DataPayload.decode(payload))
+        } catch (e: Exception) {
+            onEvent(BandEvent.Dropped(e.message ?: e.javaClass.simpleName))
         }
     }
 

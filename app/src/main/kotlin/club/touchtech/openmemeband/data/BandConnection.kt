@@ -305,9 +305,13 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     /** Re-sends the phone's time and zone, e.g. after the user changes them. */
     fun syncClock() {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return
-        runCatching { s.setClock(ZonedDateTime.now(), is24Hour()) }
-            .onSuccess { note("Clock synced") }
-            .onFailure { note("Clock sync failed: ${it.message}") }
+        // Called on the main thread by a broadcast: a socket write there can freeze the app.
+        writer.execute {
+            if (!isCurrent(s)) return@execute
+            runCatching { s.setClock(ZonedDateTime.now(), is24Hour()) }
+                .onSuccess { note("Clock synced") }
+                .onFailure { note("Clock sync failed: ${it.message}") }
+        }
     }
 
     /**
@@ -394,10 +398,13 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     /** Sends a bare `Command{type, subtype}`; replies show up in [inbox] unless we already decode them. */
     fun request(type: Int, subtype: Int): Boolean {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false
-        return runCatching { s.request(type, subtype) }
-            .onSuccess { note("Sent request $type/$subtype") }
-            .onFailure { note("Request $type/$subtype failed: ${it.message}") }
-            .isSuccess
+        writer.execute {
+            if (!isCurrent(s)) return@execute note("Link went down, dropped request $type/$subtype")
+            runCatching { s.request(type, subtype) }
+                .onSuccess { note("Sent request $type/$subtype") }
+                .onFailure { note("Request $type/$subtype failed: ${it.message}") }
+        }
+        return true
     }
 
     fun clearInbox() {
@@ -406,7 +413,10 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
 
     fun refreshBattery() {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return
-        runCatching { s.requestBattery() }.onFailure { note("Battery request failed: ${it.message}") }
+        writer.execute {
+            if (!isCurrent(s)) return@execute
+            runCatching { s.requestBattery() }.onFailure { note("Battery request failed: ${it.message}") }
+        }
     }
 
     fun showWaiting(lastError: LinkError?, retryAtMillis: Long?) {
@@ -472,6 +482,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             is BandEvent.ActivityFileReceived, is BandEvent.ActivityChunk, is BandEvent.ActivityFileError -> {
                 if (!_activity.tryEmit(event)) note("Activity event dropped: $event")
             }
+            is BandEvent.Dropped -> note("Skipped something from the band we couldn't read: ${event.reason}")
             is BandEvent.Bulk -> if (!_bulk.tryEmit(event.segment)) note("Bulk segment dropped")
             is BandEvent.Capabilities -> {
                 note("Band capabilities: ${event.device?.let { "0x" + it.toString(16) } ?: "none"}, v2 ${event.v2?.let { "0x" + it.toString(16) } ?: "none"}")

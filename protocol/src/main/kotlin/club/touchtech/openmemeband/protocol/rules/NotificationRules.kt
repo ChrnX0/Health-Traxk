@@ -61,7 +61,7 @@ public object NotificationRules {
             if (global.skipWhenScreenOn && at.screenOn) return Verdict.SCREEN_ON
         }
         if (checkCooldown && rule.cooldownSeconds > 0 && at.lastSentMillis != null &&
-            at.nowMillis - at.lastSentMillis < rule.cooldownSeconds * 1000L
+            Elapsed.within(at.nowMillis, at.lastSentMillis, rule.cooldownSeconds * 1000L)
         ) {
             return Verdict.COOLDOWN
         }

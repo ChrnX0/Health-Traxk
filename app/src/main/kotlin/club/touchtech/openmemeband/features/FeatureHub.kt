@@ -64,7 +64,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
     val music = MusicControl(context, connection, current)
     val alarms = BandAlarms(connection)
-    val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
+    val schedule = BandSchedule(context, connection, scope) { connection.capabilities.value?.tasks }
     val bandSettings = BandSettingsSync(connection, scope, support) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.graphics.drawable.toBitmap
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -18,7 +19,10 @@ class AppIcons(
     /** Packages we may have sent notifications for; the band's query can be cut short. */
     private val knownPackages: () -> Collection<String>,
 ) {
-    private class Upload(val packageName: String, val data: ByteArray, val md5: ByteArray)
+    private class Upload(val packageName: String, val data: ByteArray, val md5: ByteArray) {
+        private val startedAt = SystemClock.elapsedRealtime()
+        val expired get() = SystemClock.elapsedRealtime() - startedAt > ANSWER_TIMEOUT_MS
+    }
 
     private var offered: String? = null
     private var upload: Upload? = null
@@ -41,7 +45,7 @@ class AppIcons(
                 if (!Icons.isSupported(event.pixelFormat) || event.size !in 8..512) {
                     return LogBook.w("Band wants an icon in an unknown shape ($lastFormat)")
                 }
-                if (upload != null) return LogBook.i("Icon upload already running; skipping $pkg")
+                if (busy) return LogBook.i("Icon upload already running; skipping $pkg")
                 val data = runCatching { render(pkg, event.size, event.pixelFormat) }
                     .onFailure { LogBook.w("Couldn't draw the icon for $pkg", it) }
                     .getOrNull() ?: return
@@ -61,9 +65,9 @@ class AppIcons(
         }
     }
 
-    /** An icon upload is waiting for the band's answer. */
+    /** An icon upload is waiting for the band's answer. One the band never answered stops counting after a while. */
     val busy: Boolean
-        @Synchronized get() = upload != null
+        @Synchronized get() = upload?.expired == false
 
     /** Called when the link drops: an upload in flight won't be answered. */
     @Synchronized
@@ -90,4 +94,9 @@ class AppIcons(
     }
 
     fun report(): List<String> = listOf("Icons sent since start: $sent; band's icon shape: ${lastFormat ?: "not asked yet"}")
+
+    private companion object {
+        /** Long enough for a slow link; without a limit one lost answer blocks every icon until the next connection. */
+        const val ANSWER_TIMEOUT_MS = 15_000L
+    }
 }
