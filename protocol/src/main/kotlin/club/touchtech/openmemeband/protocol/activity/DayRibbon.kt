@@ -50,6 +50,19 @@ public object DayRibbon {
     ) {
         /** The share of the day with something to draw. */
         val coverage: Double get() = if (slots.isEmpty()) 0.0 else slots.count { it.read }.toDouble() / slots.size
+
+        /** The end of the last ten minutes with a reading: the band may not have been synced since. */
+        val readUntil: Long? get() = slots.lastOrNull { it.read }?.let { minOf(end, it.start + SLOT_SECONDS) }
+
+        /** The day as it stands at [now]: a stretch that is still open is waiting for a sync, not a gap. */
+        public fun until(now: Long): Day {
+            if (now >= end) return this
+            return copy(
+                end = maxOf(now, start),
+                slots = slots.filter { it.start < now },
+                moments = moments.filter { it.start < now && !(it.kind == MomentKind.NO_READING && it.end > now) },
+            )
+        }
     }
 
     // --- the user's own normal ---

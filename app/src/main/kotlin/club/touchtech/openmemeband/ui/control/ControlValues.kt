@@ -148,6 +148,9 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.THEME -> R.string.settings_theme
     PhoneSettings.CONTRAST -> R.string.traxk_contrast
     PhoneSettings.MOTION -> R.string.traxk_motion
+    PhoneSettings.TODAY_CLASSIC -> R.string.day_set_classic
+    PhoneSettings.TODAY_LIST -> R.string.day_set_list
+    PhoneSettings.TODAY_TONE -> R.string.day_set_tone
     MiscSettingsFeed.WAKE_SCREEN -> R.string.gaps_screen_on
     MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn

@@ -1,0 +1,136 @@
+package club.touchtech.openmemeband.protocol.activity
+
+import java.time.Instant
+import java.time.ZoneId
+
+/** What Today opens with: one conclusion for this hour, the number behind it and the user's own normal beside it. */
+public object TodayStory {
+    /** The part of the day, which picks the question worth answering now. */
+    public enum class Phase { MORNING, DAY, EVENING, NIGHT }
+
+    public fun phase(hour: Int): Phase = when (hour) {
+        in 5..10 -> Phase.MORNING
+        in 11..17 -> Phase.DAY
+        in 18..20 -> Phase.EVENING
+        else -> Phase.NIGHT
+    }
+
+    /** The range the user's own days mostly fall in. */
+    public data class Normal(public val low: Double, public val typical: Double, public val high: Double)
+
+    public enum class Kind {
+        SLEPT_LESS, SLEPT_USUAL, SLEPT_MORE,
+
+        /** A night with too little history to say how it compares. */
+        SLEPT,
+        NO_NIGHT,
+        MOVED_LESS, MOVED_USUAL, MOVED_MORE, MOVED,
+
+        /** The value is the minutes until it starts. */
+        WORKOUT_NEXT,
+
+        /** The value is the minutes left until the alarm. */
+        SLEEP_LEFT,
+
+        /** No alarm known: the value is the usual bedtime, in minutes after midnight. */
+        BEDTIME,
+        NOTHING,
+    }
+
+    public data class Headline(public val kind: Kind, public val value: Int = 0, public val normal: Normal? = null)
+
+    public data class Facts(
+        val sleptMinutes: Int? = null,
+        val sleepNormal: Normal? = null,
+        /** Steps up to now, or of the whole day for a past one. */
+        val steps: Int? = null,
+        /** What the user's days had by the same minute. */
+        val stepsNormal: Normal? = null,
+        val workoutAt: Long? = null,
+        val alarmAt: Long? = null,
+        val bedtimeMinute: Int? = null,
+    )
+
+    /** A workout this close is what matters most, whatever the hour. */
+    private const val WORKOUT_SOON_SECONDS = 3 * 3600L
+
+    /** Further away than this, an alarm is not the one that ends the coming night. */
+    private const val ALARM_NIGHT_SECONDS = 14 * 3600L
+
+    public fun now(facts: Facts, now: Long, zone: ZoneId): Headline {
+        val phase = phase(Instant.ofEpochSecond(now).atZone(zone).hour)
+        facts.workoutAt?.takeIf { phase != Phase.NIGHT && it - now in 0..WORKOUT_SOON_SECONDS }
+            ?.let { return Headline(Kind.WORKOUT_NEXT, ((it - now) / 60).toInt()) }
+        return when (phase) {
+            Phase.MORNING -> night(facts) ?: Headline(Kind.NO_NIGHT)
+            Phase.DAY, Phase.EVENING -> movement(facts) ?: night(facts) ?: Headline(Kind.NOTHING)
+            Phase.NIGHT -> {
+                val alarm = facts.alarmAt?.takeIf { it - now in 1..ALARM_NIGHT_SECONDS }
+                when {
+                    alarm != null -> Headline(Kind.SLEEP_LEFT, ((alarm - now) / 60).toInt(), facts.sleepNormal)
+                    facts.bedtimeMinute != null -> Headline(Kind.BEDTIME, facts.bedtimeMinute, facts.sleepNormal)
+                    else -> movement(facts) ?: Headline(Kind.NOTHING)
+                }
+            }
+        }
+    }
+
+    /** A day that is over is told by its night, or by its movement without one. */
+    public fun past(facts: Facts): Headline = night(facts) ?: movement(facts) ?: Headline(Kind.NOTHING)
+
+    private fun night(f: Facts): Headline? {
+        val slept = f.sleptMinutes?.takeIf { it > 0 } ?: return null
+        val normal = f.sleepNormal ?: return Headline(Kind.SLEPT, slept)
+        return Headline(compare(slept, normal, Kind.SLEPT_LESS, Kind.SLEPT_USUAL, Kind.SLEPT_MORE), slept, normal)
+    }
+
+    private fun movement(f: Facts): Headline? {
+        val steps = f.steps ?: return null
+        val normal = f.stepsNormal ?: return Headline(Kind.MOVED, steps)
+        return Headline(compare(steps, normal, Kind.MOVED_LESS, Kind.MOVED_USUAL, Kind.MOVED_MORE), steps, normal)
+    }
+
+    private fun compare(value: Int, normal: Normal, below: Kind, within: Kind, above: Kind): Kind = when {
+        value < normal.low -> below
+        value > normal.high -> above
+        else -> within
+    }
+}
+
+/** How far into their steps the user usually is at each time of day. */
+public class DayPace private constructor(private val days: List<IntArray>) {
+    /** The middle half of the user's days, or null with too few of them. [minute] is counted from midnight; 1440 is the whole day. */
+    public fun usual(minute: Int): TodayStory.Normal? {
+        if (days.size < MIN_DAYS) return null
+        val slot = (minute / SLOT_MINUTES).coerceIn(0, SLOTS)
+        val sorted = days.map { it[slot].toDouble() }.sorted()
+        fun at(share: Double): Double {
+            val place = share * (sorted.size - 1)
+            val low = place.toInt()
+            return sorted[low] + (place - low) * (sorted[minOf(low + 1, sorted.lastIndex)] - sorted[low])
+        }
+        return TodayStory.Normal(at(0.25), at(0.5), at(0.75))
+    }
+
+    public companion object {
+        public const val MIN_DAYS: Int = 10
+        private const val SLOT_MINUTES = 10
+        private const val SLOTS = 144
+
+        /** With fewer steps in a whole day the band was most likely not worn. */
+        private const val WORN_STEPS = 500
+
+        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId): DayPace {
+            val byDay = HashMap<Long, IntArray>()
+            readings.forEach { r ->
+                val steps = r.steps?.takeIf { it > 0 } ?: return@forEach
+                val at = Instant.ofEpochSecond(r.time).atZone(zone)
+                val slots = byDay.getOrPut(at.toLocalDate().toEpochDay()) { IntArray(SLOTS + 1) }
+                slots[(at.hour * 60 + at.minute) / SLOT_MINUTES + 1] += steps
+            }
+            // Slot n holds everything walked before n × 10 minutes.
+            byDay.values.forEach { for (i in 1..SLOTS) it[i] += it[i - 1] }
+            return DayPace(byDay.values.filter { it[SLOTS] >= WORN_STEPS })
+        }
+    }
+}

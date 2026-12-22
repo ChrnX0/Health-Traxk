@@ -83,6 +83,8 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // The render tests draw real screens, with their texts and fonts.
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.useJUnitPlatform()
             // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
