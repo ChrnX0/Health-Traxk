@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet

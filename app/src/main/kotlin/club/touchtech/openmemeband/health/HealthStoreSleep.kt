@@ -1,0 +1,197 @@
+package club.touchtech.openmemeband.health
+
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
+import club.touchtech.openmemeband.health.HealthStore.Hrv
+import club.touchtech.openmemeband.health.HealthStore.Sleep
+import club.touchtech.openmemeband.health.HealthStore.Stage
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepSession
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
+import kotlinx.coroutines.flow.update
+
+// Sleep sessions, their stages and the nightly HRV.
+// One subject of [HealthStore], which holds the database itself.
+
+/** Repairs readings only on the sessions that still come from the same raw file revision. */
+internal fun HealthStore.correctSleepReadings(
+    file: ActivityFile,
+    sessions: List<SleepSession>,
+) = tx { db ->
+    val key = file.id.key()
+    val current = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use {
+        it.moveToFirst() && it.getBlob(0).contentEquals(file.raw)
+    }
+    if (!current) return@tx
+    for (session in sessions) {
+        val values = ContentValues().apply {
+            putOrNull("avg_hr", session.avgHr)
+            putOrNull("avg_spo2", session.avgSpo2)
+        }
+        db.update("sleep", values, "file = ? AND start = ? AND end_ts = ?",
+            arrayOf(key, session.start.toString(), session.end.toString()))
+    }
+}
+
+/** The raw file a stored sleep came from, if the band sent it (not a Mi Fitness import). */
+fun HealthStore.sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
+    "SELECT r.bytes FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
+    arrayOf(start.toString()),
+).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+
+/**
+ * Stores a sleep unless a better source already covers that time; replaces weaker overlapping ones.
+ * One the user deleted stays deleted when the band's file is read again; only an import brings it back.
+ */
+fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db ->
+    if (file != IMPORT_FILE && deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return@tx
+    val overlapping = db.rawQuery(
+        "SELECT start, source FROM sleep WHERE start < ? AND end_ts > ?",
+        arrayOf(s.end.toString(), s.start.toString()),
+    ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+    if (overlapping.any { rank(it.second) > rank(s.source) }) return@tx
+    overlapping.forEach { (old, _) ->
+        db.delete("sleep", "start = ?", arrayOf(old.toString()))
+        db.delete("sleep_stages", "session = ?", arrayOf(old.toString()))
+    }
+    db.insert(
+        "sleep",
+        null,
+        ContentValues().apply {
+            put("start", s.start)
+            put("end_ts", s.end)
+            put("tz", s.tz)
+            putOrNull("deep_min", s.deepMin)
+            putOrNull("light_min", s.lightMin)
+            putOrNull("rem_min", s.remMin)
+            putOrNull("awake_min", s.awakeMin)
+            putOrNull("score", s.score)
+            putOrNull("avg_hr", s.avgHr)
+            putOrNull("avg_spo2", s.avgSpo2)
+            put("is_nap", if (s.nap) 1 else 0)
+            put("file", file)
+            put("source", s.source)
+        },
+    )
+    stages.forEach { st ->
+        db.insertWithOnConflict(
+            "sleep_stages",
+            null,
+            ContentValues().apply {
+                put("session", s.start)
+                put("start", st.start)
+                put("end_ts", st.end)
+                put("stage", st.stage.ordinal)
+            },
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+}
+
+/** Sleep sessions touching [from]–[to], newest first, with the user's corrections ([SleepMarksStore]) applied. */
+fun HealthStore.sleeps(from: Long, to: Long): List<Sleep> {
+    val marks = SleepMarksStore.all(context)
+    val rows = recordedSleeps(from, to)
+    if (marks.isEmpty()) return rows
+    return rows.mapNotNull { s ->
+        when (val kind = SleepMarks.find(marks, s.start, s.end)?.kind) {
+            null -> s
+            SleepMarks.Kind.HIDDEN -> null
+            else -> s.copy(nap = kind == SleepMarks.Kind.NAP, mark = kind)
+        }
+    }
+}
+
+/** The sessions the user hid, as recorded, newest first. */
+fun HealthStore.hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<Sleep> {
+    val marks = SleepMarksStore.all(context)
+    if (marks.none { it.kind == SleepMarks.Kind.HIDDEN }) return emptyList()
+    return recordedSleeps(from, to)
+        .filter { SleepMarks.find(marks, it.start, it.end)?.kind == SleepMarks.Kind.HIDDEN }
+        .map { it.copy(mark = SleepMarks.Kind.HIDDEN) }
+}
+
+/** The sessions exactly as the band or an import recorded them. */
+private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file FROM sleep " +
+        "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
+    arrayOf(from.toString(), to.toString()),
+).use { c ->
+    c.map {
+        Sleep(it.getLong(0), it.getLong(1), it.getInt(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7),
+            it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11), imported = it.getString(12) == IMPORT_FILE)
+    }
+}
+
+fun HealthStore.stages(session: Long): List<Stage> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, stage FROM sleep_stages WHERE session = ? ORDER BY start",
+    arrayOf(session.toString()),
+).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
+
+/** Stores a night's HRV, replacing any computed for an overlapping sleep (a re-synced, longer file). */
+fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
+    if (deletedSleeps(db).any { it.overlaps(h.start, h.end) }) return@tx
+    val overlap = arrayOf(h.end.toString(), h.start.toString())
+    // A broken-up night can come as several overlapping sessions: keep the one with the most
+    // usable windows, whichever order they come in.
+    val best = db.rawQuery("SELECT MAX(used) FROM hrv WHERE start < ? AND end_ts > ?", overlap).use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null
+    }
+    if (best != null && best > h.used) return@tx
+    db.delete("hrv", "start < ? AND end_ts > ?", overlap)
+    db.insert(
+        "hrv",
+        null,
+        ContentValues().apply {
+            put("start", h.start)
+            put("end_ts", h.end)
+            put("tz", h.tz)
+            put("rmssd", h.rmssd)
+            put("windows", h.windows)
+            put("used", h.used)
+            put("file", file)
+        },
+    )
+}
+
+/** Nights whose sleep ended in [from, to), oldest first. */
+fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
+    val rows = recordedHrv(from, to)
+    val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
+    if (hidden.isEmpty()) return rows
+    // A value belongs to the hidden sleep unless one that still counts covers it too.
+    return rows.filter { h -> hidden.none { it.start < h.end && it.end > h.start } || sleeps(h.start, h.end).isNotEmpty() }
+}
+
+/** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
+fun HealthStore.hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
+
+private fun HealthStore.recordedHrv(from: Long, to: Long): List<Hrv> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, rmssd, windows, used FROM hrv WHERE end_ts >= ? AND end_ts < ? ORDER BY end_ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { Hrv(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5)) } }
+
+/** The HRV of the night overlapping [start, end) the most, if any. */
+fun HealthStore.hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQuery(
+    "SELECT start, end_ts, rmssd FROM hrv WHERE start < ? AND end_ts > ?",
+    arrayOf(end.toString(), start.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
+
+/** The source of the same overlapping HRV record selected by [hrvFor]. */
+fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
+    "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
+    arrayOf(end.toString(), start.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
+    ?.third?.let { ActivityFile.parse(it) }
+
+internal fun rank(source: Int) = when (source) {
+    3 -> 3
+    2 -> 2
+    MiFitnessExport.SLEEP_SOURCE -> 0
+    else -> 1
+}

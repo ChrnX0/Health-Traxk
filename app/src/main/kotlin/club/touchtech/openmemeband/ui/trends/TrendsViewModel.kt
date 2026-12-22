@@ -1,5 +1,10 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.hrv
+import club.touchtech.openmemeband.health.latestVo2
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.workoutsIn
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import android.app.Application

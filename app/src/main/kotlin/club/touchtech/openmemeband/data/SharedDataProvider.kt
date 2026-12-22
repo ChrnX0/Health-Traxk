@@ -7,6 +7,8 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Binder
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.data.AccessGrant.Scope
 import club.touchtech.openmemeband.protocol.data.AccessGrants
 

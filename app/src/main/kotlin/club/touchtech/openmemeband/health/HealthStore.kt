@@ -15,12 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
-import club.touchtech.openmemeband.protocol.activity.SleepParsers
-import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
-import club.touchtech.openmemeband.protocol.data.SessionOverlap
-import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
-import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +25,9 @@ import kotlinx.coroutines.flow.update
 /**
  * Everything synced off the band, kept only on this phone. Raw files are kept so a better parser
  * can redo the tables later. Most of the tables are derived from them; imported history is not, see [rebuild].
+ *
+ * This class holds the database, its schema and the record types. Reading and writing each subject are extension
+ * functions in the HealthStore*.kt files next to it.
  *
  * The app shares one instance, from [get]; the constructor is open to the tests only.
  */
@@ -229,26 +227,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
             .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
 
-    /** Repairs readings only on the sessions that still come from the same raw file revision. */
-    internal fun correctSleepReadings(
-        file: ActivityFile,
-        sessions: List<SleepSession>,
-    ) = tx { db ->
-        val key = file.id.key()
-        val current = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use {
-            it.moveToFirst() && it.getBlob(0).contentEquals(file.raw)
-        }
-        if (!current) return@tx
-        for (session in sessions) {
-            val values = ContentValues().apply {
-                putOrNull("avg_hr", session.avgHr)
-                putOrNull("avg_spo2", session.avgSpo2)
-            }
-            db.update("sleep", values, "file = ? AND start = ? AND end_ts = ?",
-                arrayOf(key, session.start.toString(), session.end.toString()))
-        }
-    }
-
     /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
     fun trainingRawFiles(): List<Pair<ActivityFile, Long>> =
         readableDatabase.rawQuery(
@@ -262,18 +240,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         readableDatabase.rawQuery("SELECT received_at FROM raw_files WHERE key = ?", arrayOf(id.key())).use { c ->
             if (c.moveToFirst()) c.getLong(0) / 1000 else null
         }
-
-    /** The raw file a stored sleep came from, if the band sent it (not a Mi Fitness import). */
-    fun sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
-        "SELECT r.bytes FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
-        arrayOf(start.toString()),
-    ).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
-
-    /** The band's summary file for a workout, for fields the workouts table doesn't keep (HR zones). */
-    fun workoutSummaryFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
-        "SELECT r.bytes FROM workouts w JOIN raw_files r ON r.key = w.file WHERE w.start = ?",
-        arrayOf(start.toString()),
-    ).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
 
     /**
      * Writes imported history in one transaction. Band data always wins: imported values only fill
@@ -822,18 +788,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         arrayOf(from.toString(), to.toString()),
     ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
 
-    /** Each workout's start and its own training load, for days whose summary has none. */
-    fun workoutLoads(): List<Pair<Long, Int>> = readableDatabase.rawQuery("SELECT start, load FROM workouts WHERE load IS NOT NULL", null)
-        .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
-
     data class Vo2(val time: Long, val value: Int)
-
-    /** The latest VO₂ max at or before [before]: from a band workout or an imported estimate. */
-    fun latestVo2(before: Long): Vo2? = readableDatabase.rawQuery(
-        "SELECT t, v FROM (SELECT end_ts AS t, vo2_max AS v FROM workouts WHERE vo2_max IS NOT NULL " +
-            "UNION ALL SELECT ts, value FROM vo2max) WHERE t <= ? ORDER BY t DESC LIMIT 1",
-        arrayOf(before.toString()),
-    ).use { c -> c.map { Vo2(it.getLong(0), it.getInt(1)) }.firstOrNull() }
 
     data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 
@@ -900,95 +855,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     data class Stage(val start: Long, val end: Long, val stage: SleepStage)
 
-    /**
-     * Stores a sleep unless a better source already covers that time; replaces weaker overlapping ones.
-     * One the user deleted stays deleted when the band's file is read again; only an import brings it back.
-     */
-    fun putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db ->
-        if (file != IMPORT_FILE && deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return@tx
-        val overlapping = db.rawQuery(
-            "SELECT start, source FROM sleep WHERE start < ? AND end_ts > ?",
-            arrayOf(s.end.toString(), s.start.toString()),
-        ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
-        if (overlapping.any { rank(it.second) > rank(s.source) }) return@tx
-        overlapping.forEach { (old, _) ->
-            db.delete("sleep", "start = ?", arrayOf(old.toString()))
-            db.delete("sleep_stages", "session = ?", arrayOf(old.toString()))
-        }
-        db.insert(
-            "sleep",
-            null,
-            ContentValues().apply {
-                put("start", s.start)
-                put("end_ts", s.end)
-                put("tz", s.tz)
-                putOrNull("deep_min", s.deepMin)
-                putOrNull("light_min", s.lightMin)
-                putOrNull("rem_min", s.remMin)
-                putOrNull("awake_min", s.awakeMin)
-                putOrNull("score", s.score)
-                putOrNull("avg_hr", s.avgHr)
-                putOrNull("avg_spo2", s.avgSpo2)
-                put("is_nap", if (s.nap) 1 else 0)
-                put("file", file)
-                put("source", s.source)
-            },
-        )
-        stages.forEach { st ->
-            db.insertWithOnConflict(
-                "sleep_stages",
-                null,
-                ContentValues().apply {
-                    put("session", s.start)
-                    put("start", st.start)
-                    put("end_ts", st.end)
-                    put("stage", st.stage.ordinal)
-                },
-                SQLiteDatabase.CONFLICT_REPLACE,
-            )
-        }
-    }
-
-    /** Sleep sessions touching [from]–[to], newest first, with the user's corrections ([SleepMarksStore]) applied. */
-    fun sleeps(from: Long, to: Long): List<Sleep> {
-        val marks = SleepMarksStore.all(context)
-        val rows = recordedSleeps(from, to)
-        if (marks.isEmpty()) return rows
-        return rows.mapNotNull { s ->
-            when (val kind = SleepMarks.find(marks, s.start, s.end)?.kind) {
-                null -> s
-                SleepMarks.Kind.HIDDEN -> null
-                else -> s.copy(nap = kind == SleepMarks.Kind.NAP, mark = kind)
-            }
-        }
-    }
-
-    /** The sessions the user hid, as recorded, newest first. */
-    fun hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<Sleep> {
-        val marks = SleepMarksStore.all(context)
-        if (marks.none { it.kind == SleepMarks.Kind.HIDDEN }) return emptyList()
-        return recordedSleeps(from, to)
-            .filter { SleepMarks.find(marks, it.start, it.end)?.kind == SleepMarks.Kind.HIDDEN }
-            .map { it.copy(mark = SleepMarks.Kind.HIDDEN) }
-    }
-
-    /** The sessions exactly as the band or an import recorded them. */
-    private fun recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
-        "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file FROM sleep " +
-            "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
-        arrayOf(from.toString(), to.toString()),
-    ).use { c ->
-        c.map {
-            Sleep(it.getLong(0), it.getLong(1), it.getInt(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7),
-                it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11), imported = it.getString(12) == IMPORT_FILE)
-        }
-    }
-
-    fun stages(session: Long): List<Stage> = readableDatabase.rawQuery(
-        "SELECT start, end_ts, stage FROM sleep_stages WHERE session = ? ORDER BY start",
-        arrayOf(session.toString()),
-    ).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
-
     // --- nightly HRV ---
 
     /**
@@ -996,64 +862,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
      * sleep row: a night file can replace the all-day file's session the RR intervals came from.
      */
     data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
-
-    /** Stores a night's HRV, replacing any computed for an overlapping sleep (a re-synced, longer file). */
-    fun putHrv(h: Hrv, file: String) = tx { db ->
-        if (deletedSleeps(db).any { it.overlaps(h.start, h.end) }) return@tx
-        val overlap = arrayOf(h.end.toString(), h.start.toString())
-        // A broken-up night can come as several overlapping sessions: keep the one with the most
-        // usable windows, whichever order they come in.
-        val best = db.rawQuery("SELECT MAX(used) FROM hrv WHERE start < ? AND end_ts > ?", overlap).use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null
-        }
-        if (best != null && best > h.used) return@tx
-        db.delete("hrv", "start < ? AND end_ts > ?", overlap)
-        db.insert(
-            "hrv",
-            null,
-            ContentValues().apply {
-                put("start", h.start)
-                put("end_ts", h.end)
-                put("tz", h.tz)
-                put("rmssd", h.rmssd)
-                put("windows", h.windows)
-                put("used", h.used)
-                put("file", file)
-            },
-        )
-    }
-
-    /** Nights whose sleep ended in [from, to), oldest first. */
-    fun hrv(from: Long, to: Long): List<Hrv> {
-        val rows = recordedHrv(from, to)
-        val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
-        if (hidden.isEmpty()) return rows
-        // A value belongs to the hidden sleep unless one that still counts covers it too.
-        return rows.filter { h -> hidden.none { it.start < h.end && it.end > h.start } || sleeps(h.start, h.end).isNotEmpty() }
-    }
-
-    /** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
-    fun hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
-
-    private fun recordedHrv(from: Long, to: Long): List<Hrv> = readableDatabase.rawQuery(
-        "SELECT start, end_ts, tz, rmssd, windows, used FROM hrv WHERE end_ts >= ? AND end_ts < ? ORDER BY end_ts",
-        arrayOf(from.toString(), to.toString()),
-    ).use { c -> c.map { Hrv(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5)) } }
-
-    /** The HRV of the night overlapping [start, end) the most, if any. */
-    fun hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQuery(
-        "SELECT start, end_ts, rmssd FROM hrv WHERE start < ? AND end_ts > ?",
-        arrayOf(end.toString(), start.toString()),
-    ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
-        .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
-
-    /** The source of the same overlapping HRV record selected by [hrvFor]. */
-    fun hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
-        "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
-        arrayOf(end.toString(), start.toString()),
-    ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
-        .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
-        ?.third?.let { ActivityFile.parse(it) }
 
     // --- workouts ---
 
@@ -1093,220 +901,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val imported: Boolean = false,
     )
 
-    /**
-     * Adds a workout the user confirmed from a suggestion, unless something already covers that time.
-     * Returns whether it was added. No raw file holds it, so [rebuild] leaves it alone.
-     */
-    fun addConfirmedWorkout(w: Workout): Boolean {
-        var added = false
-        tx { db ->
-            val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString()))
-                .use { it.moveToFirst() }
-            if (!taken) putWorkout(w, CONFIRMED_FILE)
-            added = !taken
-        }
-        if (added) notifyChanged()
-        return added
-    }
-
-    /**
-     * Adds a workout read from another app's file, with its readings and route, unless something already
-     * covers that time. Returns whether it was added. No raw file holds it, so [rebuild] leaves it alone.
-     */
-    fun addFileWorkout(w: Workout, samples: List<Sample>, route: List<Point>): Boolean {
-        var added = false
-        tx { db ->
-            val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString()))
-                .use { it.moveToFirst() }
-            if (!taken) {
-                putWorkout(w, TRACK_FILE)
-                putSamples(w.start, samples)
-                putRoute(w.start, route, source = 0)
-            }
-            added = !taken
-        }
-        if (added) notifyChanged()
-        return added
-    }
-
-    /** Takes back a workout added by [addConfirmedWorkout]; never touches one the band or an import gave. */
-    fun removeConfirmedWorkout(start: Long): Boolean {
-        val removed = writableDatabase.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
-        if (removed) notifyChanged()
-        return removed
-    }
-
-    /**
-     * Stores a workout the band recorded. It can arrive after the user confirmed the same stretch from a
-     * suggestion; the band's own record then takes its place, so the workout isn't counted twice.
-     */
-    fun putBandWorkout(w: Workout, file: String) = tx { db ->
-        val band = RecordedSpan(w.start, w.end)
-        workoutsIn(w.start, w.end)
-            .filter { it.confirmed && SessionOverlap.same(band, RecordedSpan(it.start, it.end)) }
-            .forEach { db.delete("workouts", "start = ? AND file = ?", arrayOf(it.start.toString(), CONFIRMED_FILE)) }
-        putWorkout(w, file)
-    }
-
-    /** The workouts here that share time with [from]..[to]. */
-    fun workoutSpans(from: Long, to: Long): List<LongRange> = readableDatabase.rawQuery(
-        "SELECT start, end_ts FROM workouts WHERE start < ? AND end_ts > ?",
-        arrayOf(to.toString(), from.toString()),
-    ).use { c -> c.map { it.getLong(0)..it.getLong(1) } }
-
-    /** Times that hold a workout, a sleep or a workout the user deleted, overlapping [from, to). */
-    fun recordedSpans(from: Long, to: Long): List<LongRange> = spans(
-        readableDatabase,
-        "SELECT start, end_ts FROM workouts WHERE start < ?1 AND end_ts > ?2 UNION SELECT start, end_ts FROM sleep WHERE start < ?1 AND end_ts > ?2 " +
-            "UNION SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_WORKOUT AND start < ?1 AND end_ts > ?2",
-        to.toString(),
-        from.toString(),
-    ).map { it.start..it.end }
-
-    fun putWorkout(w: Workout, file: String?) {
-        val phoneGps = workout(w.start)?.phoneGps ?: w.phoneGps
-        writableDatabase.insertWithOnConflict(
-            "workouts",
-            null,
-            ContentValues().apply {
-                put("start", w.start)
-                put("end_ts", w.end)
-                put("tz", w.tz)
-                put("sport", w.sport)
-                put("file_subtype", w.fileSubtype)
-                putOrNull("duration_s", w.durationS)
-                putOrNull("distance_m", w.distanceM)
-                putOrNull("kcal", w.kcal)
-                putOrNull("avg_hr", w.avgHr)
-                putOrNull("max_hr", w.maxHr)
-                putOrNull("min_hr", w.minHr)
-                putOrNull("steps", w.steps)
-                putOrNull("avg_pace_s", w.avgPaceS)
-                putOrNull("avg_cadence", w.avgCadence)
-                putOrNull("ascent_m", w.ascentM)
-                putOrNull("descent_m", w.descentM)
-                putOrNull("load", w.load)
-                w.effect?.let { put("effect", it) } ?: putNull("effect")
-                put("file", file)
-                put("phone_gps", if (phoneGps) 1 else 0)
-                putAll(trainingValues(w))
-            },
-            SQLiteDatabase.CONFLICT_REPLACE,
-        )
-    }
-
-    private fun trainingValues(w: Workout) = ContentValues().apply {
-        putOrNull("vo2_max", w.vo2max)
-        putOrNull("vo2_max_level", w.vo2maxLevel)
-        putOrNull("recovery_hours", w.recoveryHours)
-        w.anaerobicEffect?.let { put("anaerobic_effect", it) } ?: putNull("anaerobic_effect")
-        putOrNull("aerobic_level", w.aerobicLevel)
-        putOrNull("anaerobic_level", w.anaerobicLevel)
-        putOrNull("load_level", w.loadLevel)
-        putOrNull("vitality_gain", w.vitalityGain)
-    }
-
-    /** Fills the schema-2 columns of a stored workout from its raw summary. */
-    fun backfillWorkout(w: Workout) {
-        writableDatabase.update("workouts", trainingValues(w), "start = ?", arrayOf(w.start.toString()))
-    }
-
-    /** Newest first; all of them unless a [limit] is given. */
-    fun workouts(limit: Int = Int.MAX_VALUE): List<Workout> = readableDatabase.rawQuery(
-        "SELECT $WORKOUT_COLUMNS FROM workouts ORDER BY start DESC LIMIT $limit",
-        null,
-    ).use { c -> c.map(::readWorkout) }
-
-    /** The workouts that share time with [from, to), newest first, however far back that is. */
-    fun workoutsIn(from: Long, to: Long): List<Workout> = readableDatabase.rawQuery(
-        "SELECT $WORKOUT_COLUMNS FROM workouts WHERE start < ? AND end_ts > ? ORDER BY start DESC",
-        arrayOf(to.toString(), from.toString()),
-    ).use { c -> c.map(::readWorkout) }
-
-    fun workout(start: Long): Workout? = readableDatabase.rawQuery(
-        "SELECT $WORKOUT_COLUMNS FROM workouts WHERE start = ?",
-        arrayOf(start.toString()),
-    ).use { c -> c.map(::readWorkout).firstOrNull() }
-
-    private fun readWorkout(c: Cursor) = Workout(
-        c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.int(5), c.int(6), c.int(7), c.int(8), c.int(9), c.int(10),
-        c.int(11), c.int(12), c.int(13), c.int(14), c.int(15), c.int(16), c.dbl(17), c.getInt(18) == 1,
-        c.int(19), c.int(20), c.int(21), c.dbl(22), c.int(23), c.int(24), c.int(25), c.int(26),
-        confirmed = c.getString(27) == CONFIRMED_FILE,
-        fromFile = c.getString(27) == TRACK_FILE,
-        imported = c.getString(27) == IMPORT_FILE,
-    )
-
     data class Sample(val time: Long, val hr: Int?, val speed: Double?, val cadence: Int?)
 
-    fun putSamples(workout: Long, samples: List<Sample>) = tx { db ->
-        samples.forEach { s ->
-            db.insertWithOnConflict(
-                "workout_samples",
-                null,
-                ContentValues().apply {
-                    put("workout", workout)
-                    put("ts", s.time)
-                    putOrNull("hr", s.hr)
-                    s.speed?.let { put("speed", it) } ?: putNull("speed")
-                    putOrNull("cadence", s.cadence)
-                },
-                SQLiteDatabase.CONFLICT_REPLACE,
-            )
-        }
-    }
-
-    fun samples(workout: Long): List<Sample> = readableDatabase.rawQuery(
-        "SELECT ts, hr, speed, cadence FROM workout_samples WHERE workout = ? ORDER BY ts",
-        arrayOf(workout.toString()),
-    ).use { c -> c.map { Sample(it.getLong(0), it.int(1), if (it.isNull(2)) null else it.getDouble(2), it.int(3)) } }
-
     data class Point(val time: Long, val lat: Double, val lon: Double, val alt: Double?, val accuracy: Double?)
-
-    /** [source] 0 = from the band's GPS file, 1 = recorded by this phone during the workout. */
-    fun putRoute(workout: Long, points: List<Point>, source: Int) = tx { db ->
-        points.forEach { p ->
-            db.insertWithOnConflict(
-                "route",
-                null,
-                ContentValues().apply {
-                    put("workout", workout)
-                    put("ts", p.time)
-                    put("lat", p.lat)
-                    put("lon", p.lon)
-                    p.alt?.let { put("alt", it) } ?: putNull("alt")
-                    p.accuracy?.let { put("accuracy", it) } ?: putNull("accuracy")
-                    put("source", source)
-                },
-                SQLiteDatabase.CONFLICT_REPLACE,
-            )
-        }
-    }
-
-    /** The route for a workout: the band's own track if it has one, else what the phone recorded. */
-    fun route(workout: Long): List<Point> {
-        fun bySource(source: Int) = readableDatabase.rawQuery(
-            "SELECT ts, lat, lon, alt, accuracy FROM route WHERE workout = ? AND source = ? ORDER BY ts",
-            arrayOf(workout.toString(), source.toString()),
-        ).use { c -> c.map { Point(it.getLong(0), it.getDouble(1), it.getDouble(2), it.dbl(3), it.dbl(4)) } }
-        return bySource(0).ifEmpty { bySource(1) }
-    }
-
-    /**
-     * Phone-recorded points are stored under workout 0 until the band's summary arrives; then the
-     * ones inside the workout move to it.
-     */
-    fun attachPhoneRoute(workout: Long, end: Long) {
-        writableDatabase.execSQL(
-            "UPDATE OR REPLACE route SET workout = ? WHERE workout = 0 AND source = 1 AND ts >= ? AND ts <= ?",
-            arrayOf(workout, workout - 60, end + 60),
-        )
-        if (route(workout).isNotEmpty()) markPhoneGps(workout)
-    }
-
-    fun markPhoneGps(start: Long) {
-        writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
-    }
 
     fun pendingHealthExportCount(): Int = readableDatabase.rawQuery(
         "SELECT COUNT(*) FROM health_export_pending",
@@ -1320,128 +917,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     // --- deleting ---
 
-    private data class Span(val start: Long, val end: Long) {
+    internal data class Span(val start: Long, val end: Long) {
         fun overlaps(from: Long, to: Long) = start < to && end > from
-    }
-
-    private fun spans(db: SQLiteDatabase, sql: String, vararg args: String): List<Span> =
-        db.rawQuery(sql, args).use { c -> c.map { Span(it.getLong(0), it.getLong(1)) } }
-
-    private fun deletedSleeps(db: SQLiteDatabase): List<Span> =
-        spans(db, "SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_SLEEP")
-
-    private fun markDeleted(db: SQLiteDatabase, kind: Int, span: Span) = db.execSQL(
-        "INSERT OR REPLACE INTO deleted_records (kind, start, end_ts) VALUES (?, ?, ?)",
-        arrayOf<Any>(kind, span.start, span.end),
-    )
-
-    /** Whether the user deleted the workout whose files carry timestamp [start]. */
-    fun isWorkoutDeleted(start: Long): Boolean = readableDatabase.rawQuery(
-        "SELECT 1 FROM deleted_records WHERE kind = $DELETED_WORKOUT AND start = ?",
-        arrayOf(start.toString()),
-    ).use { it.moveToFirst() }
-
-    private fun deleteRaw(db: SQLiteDatabase, key: String) {
-        db.delete("raw_files", "key = ?", arrayOf(key))
-        db.delete("health_export_pending", "file_key = ?", arrayOf(key))
-    }
-
-    /** Whether nothing in this sleep file is worth keeping: every session in it was deleted. */
-    private fun onlyDeleted(db: SQLiteDatabase, key: String, sessions: List<SleepSession>, deleted: List<Span>): Boolean =
-        sessions.isNotEmpty() && sessions.all { s -> deleted.any { it.overlaps(s.start, s.end) } } &&
-            !db.rawQuery("SELECT 1 FROM sleep WHERE file = ?", arrayOf(key)).use { it.moveToFirst() }
-
-    /**
-     * Drops the raw [file] if it holds nothing but records the user deleted, as when the band sends one
-     * again. [sleeps] are its parsed sessions, for a sleep file. Returns whether it was dropped.
-     */
-    fun discardIfDeleted(file: ActivityFile, sleeps: List<SleepSession>): Boolean {
-        var discarded = false
-        tx { db ->
-            val key = file.id.key()
-            discarded = if (file.id.type == TYPE_WORKOUT) isWorkoutDeleted(file.id.timestamp) else onlyDeleted(db, key, sleeps, deletedSleeps(db))
-            if (discarded) deleteRaw(db, key)
-        }
-        return discarded
-    }
-
-    /**
-     * Deletes sleep sessions (and their stages and HRV) starting within [fromSeconds, toSeconds], and the
-     * raw files that hold nothing else. A file with nights outside the range is kept for those; the
-     * deletion is remembered so reading it again doesn't bring the deleted ones back.
-     */
-    fun deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
-        var deleted = 0
-        tx { db ->
-            val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
-            val rows = spans(db, "SELECT start, end_ts FROM sleep WHERE start >= ? AND start <= ?", *args)
-            val kept = spans(db, "SELECT start, end_ts FROM sleep WHERE NOT (start >= ? AND start <= ?)", *args)
-            val files = sleepFiles(db)
-            // Sessions only a raw file still knows, such as ones deleted before deletions reached the raw files.
-            val gone = rows.toMutableList()
-            val known = deletedSleeps(db)
-            for (s in files.values.flatten()) {
-                if (s.start !in fromSeconds..toSeconds) continue
-                if ((kept + gone + known).none { it.overlaps(s.start, s.end) }) gone += Span(s.start, s.end)
-            }
-            gone.forEach { markDeleted(db, DELETED_SLEEP, it) }
-            db.execSQL("DELETE FROM sleep_stages WHERE session IN (SELECT start FROM sleep WHERE start >= ? AND start <= ?)", args)
-            db.delete("sleep", "start >= ? AND start <= ?", args)
-            // HRV is keyed by the session it was computed for, which can start a little off the one shown.
-            db.execSQL(
-                "DELETE FROM hrv WHERE EXISTS (SELECT 1 FROM deleted_records d WHERE d.kind = $DELETED_SLEEP " +
-                    "AND d.start < hrv.end_ts AND d.end_ts > hrv.start) " +
-                    "OR (start >= ? AND start <= ? AND NOT EXISTS (SELECT 1 FROM sleep s WHERE s.start < hrv.end_ts AND s.end_ts > hrv.start))",
-                args,
-            )
-            val allDeleted = deletedSleeps(db)
-            files.forEach { (key, sessions) -> if (onlyDeleted(db, key, sessions, allDeleted)) deleteRaw(db, key) }
-            deleted = gone.size
-        }
-        if (deleted > 0) notifyChanged()
-        return deleted
-    }
-
-    /** The sessions in each stored sleep file, by file key; files that can't be read are left out. */
-    private fun sleepFiles(db: SQLiteDatabase): Map<String, List<SleepSession>> {
-        val out = LinkedHashMap<String, List<SleepSession>>()
-        db.rawQuery("SELECT key, bytes FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null).use { c ->
-            while (c.moveToNext()) {
-                val sessions = runCatching { SleepParsers.parse(ActivityFile.parse(c.getBlob(1)))?.value }.getOrNull() ?: continue
-                out[c.getString(0)] = sessions
-            }
-        }
-        return out
-    }
-
-    /**
-     * Deletes workouts (and their samples, routes and raw files) starting within [fromSeconds, toSeconds],
-     * and remembers them so the band sending one again doesn't bring it back.
-     */
-    fun deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
-        var deleted = 0
-        tx { db ->
-            val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
-            val gone = LinkedHashMap<Long, Span>()
-            // A workout's raw files all carry its start as their timestamp.
-            spans(db, "SELECT DISTINCT ts, ts FROM raw_files WHERE type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?", *args)
-                .forEach { gone[it.start] = it }
-            spans(db, "SELECT start, end_ts FROM workouts WHERE start >= ? AND start <= ?", *args).forEach { gone[it.start] = it }
-            gone.values.forEach { markDeleted(db, DELETED_WORKOUT, it) }
-            db.delete("workouts", "start >= ? AND start <= ?", args)
-            // Workout 0 is where the phone's own points wait for the band's summary, not a workout.
-            db.delete("workout_samples", "workout > 0 AND workout >= ? AND workout <= ?", args)
-            db.delete("route", "workout > 0 AND workout >= ? AND workout <= ?", args)
-            db.execSQL(
-                "DELETE FROM health_export_pending WHERE file_key IN " +
-                    "(SELECT key FROM raw_files WHERE type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?)",
-                args,
-            )
-            db.delete("raw_files", "type = $TYPE_WORKOUT AND ts >= ? AND ts <= ?", args)
-            deleted = gone.size
-        }
-        if (deleted > 0) notifyChanged()
-        return deleted
     }
 
     /**
@@ -1495,14 +972,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         return files
     }
 
-    private fun rank(source: Int) = when (source) {
-        3 -> 3
-        2 -> 2
-        MiFitnessExport.SLEEP_SOURCE -> 0
-        else -> 1
-    }
-
-    private inline fun tx(block: (SQLiteDatabase) -> Unit) {
+    internal inline fun tx(block: (SQLiteDatabase) -> Unit) {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -1517,11 +987,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         private const val VERSION = 7
         internal const val ORIGIN_BAND = 1
         private const val ORIGIN_IMPORT = 2
-
-        /** [ActivityFileId.type] of workout files. */
-        private const val TYPE_WORKOUT = 1
-        private const val DELETED_SLEEP = 1
-        private const val DELETED_WORKOUT = 2
 
         /**
          * Schema 7: what the user deleted, as times only. Needed because the band can list a file again, and
@@ -1549,9 +1014,6 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** The database schema this build reads; a backup from a newer one can't be restored. */
         const val SCHEMA_VERSION = VERSION
-        private const val WORKOUT_COLUMNS = "start, end_ts, tz, sport, file_subtype, duration_s, distance_m, kcal, avg_hr, max_hr, " +
-            "min_hr, steps, avg_pace_s, avg_cadence, ascent_m, descent_m, load, effect, phone_gps, vo2_max, vo2_max_level, " +
-            "recovery_hours, anaerobic_effect, aerobic_level, anaerobic_level, load_level, vitality_gain, file"
 
         /** Columns added in schema 2 (spec-hrv-vo2-load.md §8.1). */
         private const val SUMMARY_V2 = "recovery_hours INTEGER, updated_at INTEGER, load_level INTEGER, vitality_low INTEGER, " +
@@ -1587,16 +1049,4 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             instance ?: HealthStore(context.applicationContext).also { instance = it }
         }
     }
-}
-
-private fun ContentValues.putOrNull(key: String, value: Int?) = if (value == null) putNull(key) else put(key, value)
-
-private fun Cursor.int(i: Int): Int? = if (isNull(i)) null else getInt(i)
-
-private fun Cursor.dbl(i: Int): Double? = if (isNull(i)) null else getDouble(i)
-
-private inline fun <T> Cursor.map(read: (Cursor) -> T): List<T> {
-    val out = ArrayList<T>(count.coerceAtLeast(0))
-    while (moveToNext()) out += read(this)
-    return out
 }
