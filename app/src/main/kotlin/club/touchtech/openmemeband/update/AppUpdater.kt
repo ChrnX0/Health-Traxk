@@ -9,6 +9,7 @@ import android.content.pm.Signature
 import android.os.Build
 import club.touchtech.openmemeband.BuildConfig
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.io.File
 import java.io.FileNotFoundException
 import java.net.HttpURLConnection
@@ -142,7 +143,7 @@ class AppUpdater(private val context: Context) {
     /** Checks when automatic checks are on and the last one was long enough ago. */
     fun checkIfDue() {
         if (!enabled || !_autoCheck.value) return
-        if (System.currentTimeMillis() - prefs.getLong(K_LAST_CHECK, 0L) < CHECK_EVERY_MS) return
+        if (Elapsed.within(System.currentTimeMillis(), prefs.getLong(K_LAST_CHECK, 0L), CHECK_EVERY_MS)) return
         check()
     }
 

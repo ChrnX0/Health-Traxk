@@ -8,8 +8,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.GpsLoan
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
 import club.touchtech.openmemeband.protocol.activity.PhoneFix
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
@@ -54,12 +56,16 @@ class PhoneGps(
 
     fun setEnabled(on: Boolean) {
         prefs.edit().putBoolean("enabled", on).apply()
-        if (!on) stop("turned off")
+        if (!on) {
+            loan.clear()
+            stop("turned off")
+        }
     }
 
     private val locations = context.getSystemService(LocationManager::class.java)
     private var listening = false
     private var replied = false
+    private val loan = GpsLoan()
     private var version = 2
     private var lastStats = 0L
     private var lastFixTime = 0L
@@ -72,7 +78,10 @@ class PhoneGps(
 
     fun start() = Unit
 
-    fun onDisconnected() = stop("band disconnected")
+    fun onDisconnected() {
+        if (_state.value.active) loan.cut(answered = replied)
+        stop("band disconnected")
+    }
 
     fun onBand(event: Incoming) {
         if (event !is Incoming.Workout) return
@@ -80,10 +89,10 @@ class PhoneGps(
             is WorkoutMessage.Open -> onOpen(m)
             is WorkoutMessage.Status -> onStatus(m)
             is WorkoutMessage.Stats -> {
-                lastStats = System.currentTimeMillis()
+                lastStats = SystemClock.elapsedRealtime()
                 _state.update { it.copy(heartRate = m.heartRate ?: it.heartRate, distanceM = m.distanceM ?: it.distanceM) }
                 // Reconnected mid-workout: the band won't ask again, so pick the stream back up.
-                if (!_state.value.active && enabled && canLocate() && replied) resume()
+                if (!_state.value.active && enabled && canLocate()) loan.resume()?.let(::resume)
             }
         }
     }
@@ -92,11 +101,13 @@ class PhoneGps(
 
     private fun onOpen(m: WorkoutMessage.Open) {
         opens++
+        loan.clear()
         version = LiveWorkout.pickVersion(m.versions)
         LogBook.i("Workout: band asks for GPS (sport ${m.sport}, versions ${m.versions})")
         if (!Sports.wantsGps(m.sport)) {
             // The band asks at the start of every workout. Say yes but lend no
             // location to an indoor or strength workout, so it never gets a route.
+            stop("another workout started")
             connection.send(LiveWorkout.openReply(LiveWorkout.CODE_OK, version, LiveWorkout.ACCURACY_LOW), "workout GPS not needed (sport ${m.sport})")
             return
         }
@@ -136,6 +147,7 @@ class PhoneGps(
             1 -> _state.update { it.copy(note = "Paused") }
             2 -> _state.update { it.copy(note = "Running") }
             3 -> {
+                loan.clear()
                 stop("workout finished")
                 scope.launch {
                     delay(FILES_READY_DELAY_MS)
@@ -145,7 +157,8 @@ class PhoneGps(
         }
     }
 
-    private fun resume() {
+    private fun resume(answered: Boolean) {
+        replied = answered
         LogBook.i("Workout: stats without a GPS session; resuming location")
         _state.update { it.copy(active = true, note = "Resumed after reconnect") }
         startListening()
@@ -154,11 +167,11 @@ class PhoneGps(
 
     private fun startWatchdog() {
         watchdog?.cancel()
-        lastStats = System.currentTimeMillis()
+        lastStats = SystemClock.elapsedRealtime()
         watchdog = scope.launch {
             while (true) {
                 delay(10_000)
-                if (System.currentTimeMillis() - lastStats > STATS_TIMEOUT_MS) {
+                if (SystemClock.elapsedRealtime() - lastStats > STATS_TIMEOUT_MS) {
                     stop("no workout stats for a minute")
                     onFinished()
                     break
@@ -171,14 +184,16 @@ class PhoneGps(
     private fun startListening() {
         if (listening || !canLocate()) return
         sharing.value = true
+        // Set before the request runs, so a stop() that comes first still takes the listener off after it.
+        listening = true
         scope.launch(Dispatchers.Main) {
             runCatching {
                 val provider = LocationManager.GPS_PROVIDER
                 locations.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
-                listening = true
                 // A recent fix lets the band start right away.
                 locations.getLastKnownLocation(provider)?.takeIf { System.currentTimeMillis() - it.time < 10_000 }?.let(::onFix)
             }.onFailure {
+                listening = false
                 LogBook.w("Workout: location updates failed", it)
                 _state.update { s -> s.copy(note = "Location unavailable") }
             }

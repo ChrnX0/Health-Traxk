@@ -44,7 +44,10 @@ class SensorProfileSwitch(
     /** Puts back the values from before the profile, and forgets them only once every write went out. */
     fun restore() = run { key ->
         val saved = SensorProfileStore.read(context, key) ?: return@run true
-        val sent = write(saved.before)
+        // Before every setting is read there is nothing to compare with, and "no change" would look like "done".
+        if (SensorProfiles.unread(saved.before, settings.values.value).isNotEmpty()) return@run false
+        // Checked again after: a link that dropped midway takes the readings with it.
+        val sent = write(saved.before) && SensorProfiles.unread(saved.before, settings.values.value).isEmpty()
         if (sent) SensorProfileStore.save(context, key, null)
         sent
     }
