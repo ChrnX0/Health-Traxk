@@ -15,6 +15,6 @@
     <string name="restore_too_new">Este backup é de uma versão mais recente. Atualize o app antes de restaurar.</string>
     <string name="restore_confirm_title">Restaurar este backup?</string>
     <string name="restore_confirm_from">Criado em %1$s na versão %2$s.</string>
-    <string name="restore_confirm_body">Os dados de saúde, os códigos QR, os dados de ciclo e as configurações serão substituídos. O app vai reiniciar. Depois, configure novamente a pulseira com a chave de autenticação.</string>
+    <string name="restore_confirm_body">Os dados de saúde, os códigos QR, os dados de ciclo e as configurações serão substituídos. O app vai reiniciar. A pulseira e a chave não entram na cópia: em outro celular, configure-as de novo.</string>
     <string name="restore_confirm_button">Restaurar e reiniciar</string>
 </resources>

@@ -17,6 +17,6 @@
     <string name="restore_too_new">This backup is from a newer version. Update the app, then restore it.</string>
     <string name="restore_confirm_title">Restore this backup?</string>
     <string name="restore_confirm_from">Made %1$s with version %2$s.</string>
-    <string name="restore_confirm_body">It replaces the health data, QR codes, cycle data and settings in this app, then the app restarts. The band isn’t in a backup: set it up again afterwards with its auth key.</string>
+    <string name="restore_confirm_body">It replaces the health data, QR codes, cycle data and settings in this app, then the app restarts. The band and its auth key aren’t in a backup: on another phone, set them up again.</string>
     <string name="restore_confirm_button">Restore and restart</string>
 </resources>
