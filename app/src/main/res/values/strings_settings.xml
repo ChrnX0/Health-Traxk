@@ -122,7 +122,7 @@
     <string name="settings_perm_hc_title">Allow Health Connect</string>
     <string name="settings_perm_hc_body">Writes steps, sleep, heart rate and workouts to Health Connect after each sync.</string>
     <string name="settings_perm_hc_why1">Use your data in other apps</string>
-    <string name="settings_perm_hc_why2">Write-only, nothing is read back</string>
+    <string name="settings_perm_hc_why2">Reads only weight and blood pressure, if you allow it</string>
     <string name="settings_perm_hc_privacy">You choose which kinds to allow</string>
     <string name="settings_perm_hc_allow">Choose kinds</string>
     <string name="settings_perm_companion_eyebrow">For automatic reconnect</string>
@@ -233,7 +233,7 @@
     <string name="settings_hc_status_on">On · %1$s</string>
     <string name="settings_hc_status_on_partial">On · %1$d/%2$d kinds · %3$s</string>
     <string name="settings_hc_status_exporting">Exporting…</string>
-    <string name="settings_hc_status_off">Off · write-only</string>
+    <string name="settings_hc_status_off">Off</string>
     <string name="settings_hc_status_setup">Off · tap to set up</string>
     <string name="settings_connection_hub_title">Band &amp; connection</string>
     <string name="settings_data_hub_title">Data &amp; backups</string>
