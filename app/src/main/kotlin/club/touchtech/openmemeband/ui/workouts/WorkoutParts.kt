@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import club.touchtech.openmemeband.ui.components.largeText
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
@@ -137,9 +138,10 @@ internal fun StatCell(label: String, value: String, labelColor: Color, valueColo
     }
 }
 
-/** Lays [cells] out in rows of [columns] equal columns. */
+/** Lays [cells] out in rows of [maxColumns] equal columns, two at most with large text. */
 @Composable
-internal fun StatGrid(cells: List<Pair<String, String>>, columns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
+internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
+    val columns = if (largeText) minOf(maxColumns, 2) else maxColumns
     Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
         cells.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(colGap)) {
@@ -156,6 +158,20 @@ internal fun Figure(value: String, unit: String, style: TextStyle, color: Color,
     Column(modifier) {
         Text(value, style = style, color = color, maxLines = 1)
         Text(unit, style = Omb.text.meta, color = color, maxLines = 1)
+    }
+}
+
+/** [figures] in [slots] equal columns, or two to a row with large text, so a time is never cut short. */
+@Composable
+internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, slots: Int = figures.size, gap: Dp = 6.dp) {
+    val columns = if (largeText) 2 else slots
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        figures.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                row.forEach { (value, unit) -> Figure(value, unit, style, color, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 

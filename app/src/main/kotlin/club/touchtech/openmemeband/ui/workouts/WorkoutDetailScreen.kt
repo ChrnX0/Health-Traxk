@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import club.touchtech.openmemeband.ui.today.HeroStats
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -209,13 +212,15 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
             w.shownPace()?.let { stringResource(R.string.workouts_avg_pace) to stringResource(R.string.workouts_value_pace, pace(it)) },
             w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_avg_hr) to stringResource(R.string.workouts_value_bpm, it) },
         ).take(3)
-        if (cells.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (cells.isNotEmpty() && largeText) {
+            HeroStats(fg, *cells.toTypedArray())
+        } else if (cells.isNotEmpty()) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cells.forEach { (label, value) ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        Text(label, style = Omb.text.meta, color = fg, maxLines = 1)
+                        Text(label, style = Omb.text.meta, color = fg, maxLines = 2)
                         Text(value, style = heroStatFigure, color = fg, maxLines = 1)
                     }
                 }
@@ -239,8 +244,14 @@ private fun Card(content: @Composable () -> Unit) {
 private fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 6.dp).size(18.dp), tint = iconTint)
-        Text(title, style = Omb.text.rowTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-        if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary)
+        val noteText: @Composable () -> Unit = {
+            if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
+            if (largeText) noteText()
+        }
+        if (!largeText) noteText()
     }
 }
 
@@ -477,7 +488,7 @@ private fun TrainingCard(w: HealthStore.Workout) {
     if (cells.isEmpty()) return
     Card {
         CardHead(stringResource(R.string.trends_training), null, R.drawable.ic_fitness_center, Omb.colors.primary)
-        StatGrid(cells, columns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
+        StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
     }
 }
 
@@ -512,7 +523,7 @@ private fun ComparisonCard(cmp: WorkoutComparison) {
     )
     Card {
         CardHead(stringResource(R.string.traxk_workout_cmp_title), dayName(cmp.previousStart))
-        StatGrid(cells, columns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 12.dp)
+        StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 12.dp)
         Text(stringResource(R.string.traxk_workout_cmp_note), style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
 }
@@ -522,7 +533,7 @@ private fun MoreStats(w: HealthStore.Workout) {
     val stats = workoutStats(w, listOf(Stat.CADENCE, Stat.STEPS, Stat.STRIDE, Stat.ASCENT))
     if (stats.isEmpty()) return
     Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(18.dp)) {
-        StatGrid(stats, columns = 3, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
+        StatGrid(stats, maxColumns = 3, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
     }
 }
 

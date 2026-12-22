@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -108,9 +111,15 @@ internal fun LazyListScope.trainingSection(t: Trends, training: TrainingPage, on
     val vo2 = training.vo2
     if (recovery != null || vo2 != null) {
         item(key = "training_row") {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (recovery != null) RecoveryTile(recovery, Modifier.weight(1f)) { onInfo(MetricInfo.RECOVERY) }
-                if (vo2 != null) Vo2Tile(vo2, Modifier.weight(1f)) { onInfo(MetricInfo.VO2) }
+            if (recovery != null && vo2 != null) {
+                AdaptiveCards(
+                    { m -> RecoveryTile(recovery, m) { onInfo(MetricInfo.RECOVERY) } },
+                    { m -> Vo2Tile(vo2, m) { onInfo(MetricInfo.VO2) } },
+                )
+            } else {
+                val whole = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                if (recovery != null) RecoveryTile(recovery, whole) { onInfo(MetricInfo.RECOVERY) }
+                if (vo2 != null) Vo2Tile(vo2, whole) { onInfo(MetricInfo.VO2) }
             }
         }
     }
@@ -226,6 +235,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
@@ -272,7 +282,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
                 guide = c.textSecondary.copy(alpha = 0.5f),
             ) { TwoLines(f.fitnessDays, f.fatigueDays, c.primary, fatigueColor, c.textSecondary.copy(alpha = 0.14f), Modifier.fillMaxWidth().height(56.dp)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Legend(c.primary, stringResource(R.string.trends_form_fitness, f.fitness))
             Legend(fatigueColor, stringResource(R.string.trends_form_fatigue, f.fatigue))
         }
