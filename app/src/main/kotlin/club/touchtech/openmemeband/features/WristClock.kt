@@ -1,0 +1,142 @@
+package club.touchtech.openmemeband.features
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.WristQuestionStore
+import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.activity.WristQuestions
+import java.time.ZonedDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+/**
+ * The few things the app says at an hour the user chose: the daily questions, and that a life mode ends today with the
+ * band still changed. One inexact alarm at a time, for whatever comes first, so nothing wakes the phone in between.
+ */
+internal object WristClock {
+    private const val TICK = "club.touchtech.openmemeband.WRIST_TICK"
+    private const val ANSWER = "club.touchtech.openmemeband.WRIST_ANSWER"
+    private const val CHANNEL_QUESTIONS = "wrist_questions"
+    private const val CHANNEL_MODES = "life_modes"
+    private const val ID_QUESTION = 41370
+    private const val ID_MODE = 41371
+
+    /** Sets the alarm for the next moment; called after every change, tick, restart and app update. */
+    fun schedule(context: Context) {
+        val now = ZonedDateTime.now()
+        val mode = LifeModeStore.periods(context).mapNotNull { LifeModes.remindAt(it, now.zone) }.minOrNull()?.coerceAtLeast(now.toEpochSecond() + 5)
+        val next = listOfNotNull(WristQuestions.next(WristQuestionStore.questions(context), now), mode).minOrNull()
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = PendingIntent.getBroadcast(context, 0, Intent(context, Receiver::class.java).setAction(TICK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (next == null) alarms.cancel(intent) else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next * 1000, intent)
+    }
+
+    private fun tick(context: Context) {
+        val now = ZonedDateTime.now()
+        WristQuestions.due(WristQuestionStore.questions(context), WristQuestionStore.asked(context), now).forEach { ask ->
+            WristQuestionStore.setAsked(context, ask.question.id, ask.day)
+            askNow(context, ask)
+        }
+        LifeModeStore.periods(context).filter { p -> LifeModes.remindAt(p, now.zone)?.let { it <= now.toEpochSecond() } == true }.forEach { p ->
+            LifeModeStore.save(context, p.copy(reminded = true))
+            remindMode(context, p)
+        }
+        schedule(context)
+    }
+
+    fun allowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+
+    /** On the phone with Yes and No; on the band, where "Open on phone" is the one button a notification has, as a yes. */
+    private fun askNow(context: Context, ask: WristQuestions.Ask) {
+        val q = ask.question
+        context.features.notifications.ask(q.id, q.text, context.getString(R.string.wrist_ask_body)) { record(context, q.id, ask.day, true) }
+        channel(context, CHANNEL_QUESTIONS, R.string.wrist_title, NotificationManager.IMPORTANCE_DEFAULT)
+        fun action(yes: Boolean) = PendingIntent.getBroadcast(
+            context, 0,
+            // The address keeps one question's buttons from replacing another's.
+            Intent(context, Receiver::class.java).setAction(ANSWER).setData("wrist:${q.id}/${ask.day}/$yes".toUri())
+                .putExtra("id", q.id).putExtra("day", ask.day).putExtra("yes", yes),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        post(
+            context, q.id, ID_QUESTION,
+            NotificationCompat.Builder(context, CHANNEL_QUESTIONS)
+                .setContentTitle(q.text)
+                .setContentText(context.getString(R.string.wrist_ask_phone))
+                .setContentIntent(open(context, RouteRequest.QUESTIONS))
+                .addAction(0, context.getString(R.string.wrist_yes), action(true))
+                .addAction(0, context.getString(R.string.wrist_no), action(false)),
+        )
+    }
+
+    private fun record(context: Context, id: String, day: Long, yes: Boolean) {
+        context.features.scope.launch(Dispatchers.IO) { runCatching { WristQuestionStore.answer(context, id, day, yes) } }
+        NotificationManagerCompat.from(context).cancel(id, ID_QUESTION)
+        context.features.notifications.unask(id)
+        LogBook.i("A daily question was answered")
+    }
+
+    private fun remindMode(context: Context, p: LifeModes.Period) {
+        channel(context, CHANNEL_MODES, R.string.mode_title, NotificationManager.IMPORTANCE_DEFAULT)
+        val body = context.getString(if (p.alarms.isNotEmpty()) R.string.mode_ends_alarms else R.string.mode_ends_sensors)
+        post(
+            context, p.id, ID_MODE,
+            NotificationCompat.Builder(context, CHANNEL_MODES)
+                .setContentTitle(context.getString(R.string.mode_ends_title, context.getString(LifeModeSwitch.name(p.mode))))
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(open(context, RouteRequest.LIFE_MODE)),
+        )
+    }
+
+    private fun open(context: Context, action: String) =
+        PendingIntent.getActivity(context, 0, RouteRequest.intent(context, action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun channel(context: Context, id: String, name: Int, importance: Int) {
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(NotificationChannel(id, context.getString(name), importance))
+    }
+
+    private fun post(context: Context, tag: String, id: Int, builder: NotificationCompat.Builder) {
+        if (!allowed(context)) return
+        val notification = builder.setSmallIcon(R.drawable.ic_stat_band).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).build()
+        try {
+            NotificationManagerCompat.from(context).notify(tag, id, notification)
+        } catch (_: SecurityException) {
+            // The permission was taken back since the check.
+        }
+    }
+
+    class Receiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val app = context.applicationContext
+            val pending = goAsync()
+            app.features.scope.launch(Dispatchers.IO) {
+                try {
+                    when (intent.action) {
+                        TICK -> tick(app)
+                        ANSWER -> intent.getStringExtra("id")?.let { record(app, it, intent.getLongExtra("day", 0), intent.getBooleanExtra("yes", false)) }
+                    }
+                } finally {
+                    pending.finish()
+                }
+            }
+        }
+    }
+}

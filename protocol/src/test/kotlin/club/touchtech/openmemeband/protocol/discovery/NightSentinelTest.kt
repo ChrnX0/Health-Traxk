@@ -111,4 +111,17 @@ class NightSentinelTest {
         assertTrue(share.low in 25.0..35.0 && share.high in 94.0..97.0, "$share")
         assertEquals(null, NightSentinel.justified(alerts, emptyMap()))
     }
+
+    @Test
+    fun `a morning warning waits for enough nights and for the user's answers`() {
+        val cold = NightSentinel.Alert(200, 200, 6.0, emptyList())
+        val old = NightSentinel.Alert(120, 121, 6.0, emptyList())
+        val result = NightSentinel.Result(listOf(old, cold), 4.0, 150, 100, emptyMap())
+        assertEquals(cold, NightSentinel.morning(result, mapOf(120L to true), 200))
+        assertEquals(null, NightSentinel.morning(result, emptyMap(), 200), "the older one is unanswered")
+        assertEquals(null, NightSentinel.morning(result, mapOf(120L to false), 200), "the older one had no reason")
+        assertEquals(null, NightSentinel.morning(result, mapOf(120L to true), 201), "already warned about")
+        assertEquals(null, NightSentinel.morning(result.copy(checked = 59), mapOf(120L to true), 200))
+        assertEquals(NightSentinel.Live.READY, NightSentinel.live(result.copy(alerts = emptyList()), emptyMap()))
+    }
 }

@@ -32,6 +32,7 @@ internal object PreferencesTransfer {
     internal val PATHS = listOf(
         "files/datastore/features.preferences_pb",
         "files/guidance.json",
+        "files/readiness_feedback.json",
         "files/sport_zones.json",
         "shared_prefs/band_sync_plan.xml",
         "shared_prefs/phone_gps.xml",

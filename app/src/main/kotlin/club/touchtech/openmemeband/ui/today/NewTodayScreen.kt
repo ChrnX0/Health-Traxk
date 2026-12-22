@@ -129,6 +129,7 @@ internal fun NewTodayTab(
         }
         // Without the band the first thing to know is that what follows may be old.
         if (!connected) item(key = "sync") { syncCard() }
+        if (isToday) item(key = "mode") { LifeModeRow { navigator.push(Route.LifeModes) } }
         val p = page
         if (p == null) {
             item(key = "loading") { Text(stringResource(R.string.day_loading), Modifier.padding(16.dp), style = Omb.text.body, color = Omb.colors.textSecondary) }
@@ -322,7 +323,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsLi
 }
 
 @Composable
-private fun headlineText(h: TodayStory.Headline, today: Boolean): String = stringResource(
+internal fun headlineText(h: TodayStory.Headline, today: Boolean): String = stringResource(
     when (h.kind) {
         TodayStory.Kind.SLEPT_LESS -> R.string.day_slept_less
         TodayStory.Kind.SLEPT_USUAL -> R.string.day_slept_usual
@@ -396,7 +397,7 @@ internal fun Numbers(page: TodayPage, steps: Int?, minute: Int, day: LocalDate, 
         val pace = page.pace.usual(minute)
         if (page.vitals.isEmpty() && steps == null) Text(stringResource(R.string.h_no_data_body), style = Omb.text.body, color = Omb.colors.textSecondary)
         RowGroup {
-            page.vitals.sortedBy { ORDER.indexOf(it.metric) }.forEach { v ->
+            page.vitals.sortedBy { NIGHT_ORDER.indexOf(it.metric) }.forEach { v ->
                 row { VitalRow(v) { navigator.push(if (v.metric == NightMetric.RESTING_HR) Route.MetricDetail(Metric.HEART_RATE, day) else Route.Sleep(day)) } }
             }
             if (steps != null) {
@@ -411,7 +412,7 @@ internal fun Numbers(page: TodayPage, steps: Int?, minute: Int, day: LocalDate, 
     }
 }
 
-private val ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
+internal val NIGHT_ORDER = listOf(NightMetric.SLEEP_MINUTES, NightMetric.RESTING_HR, NightMetric.HRV, NightMetric.BREATHING, NightMetric.SPO2)
 
 @Composable
 internal fun VitalRow(v: Vital, onClick: (() -> Unit)? = null) {

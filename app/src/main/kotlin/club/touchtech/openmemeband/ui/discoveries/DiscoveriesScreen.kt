@@ -1,5 +1,9 @@
 package club.touchtech.openmemeband.ui.discoveries
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,14 +12,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.WristClock
+import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
@@ -28,6 +36,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -188,7 +197,28 @@ private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolea
             BodyNote(stringResource(R.string.disc_sentinel_justified, it.value.roundToInt(), it.nights, it.low.roundToInt(), it.high.roundToInt()))
         }
         if (result.checked > 0) BodyNote(stringResource(R.string.disc_sentinel_limits))
+        MorningWarning(NightSentinel.live(result, reasons), result.checked)
     }
+
+/** The switch for the warning on the morning itself, or what is still missing for it. */
+@Composable
+private fun MorningWarning(live: NightSentinel.Live, checked: Int) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(SentinelMorning.enabled(context)) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val set = { value: Boolean ->
+        on = value
+        SentinelMorning.setEnabled(context, value)
+        if (value && Build.VERSION.SDK_INT >= 33 && !WristClock.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    when {
+        live == NightSentinel.Live.READY || on ->
+            SwitchListRow(stringResource(R.string.sentinel_morning_title), stringResource(R.string.sentinel_morning_sub), on, onChange = set)
+        live == NightSentinel.Live.TOO_FEW_NIGHTS -> BodyNote(stringResource(R.string.sentinel_morning_nights, checked, NightSentinel.LIVE_NIGHTS))
+        live == NightSentinel.Live.UNANSWERED -> BodyNote(stringResource(R.string.sentinel_morning_unanswered))
+        else -> BodyNote(stringResource(R.string.sentinel_morning_wrong))
+    }
+}
 
 @Composable
 private fun ChangesCard(result: ChangeDay.Result?) = SettingsCard(stringResource(R.string.disc_change_title)) {

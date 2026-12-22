@@ -1,0 +1,152 @@
+package club.touchtech.openmemeband.ui.workouts
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.WorkoutStory
+import club.touchtech.openmemeband.ui.band.locale
+import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.ribbon.drawRibbon
+import club.touchtech.openmemeband.ui.ribbon.ribbonColors
+import club.touchtech.openmemeband.ui.theme.Omb
+import java.text.NumberFormat
+import java.time.ZoneId
+
+/** One exercise of the strength log done during the workout, and how it went the time before. */
+internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?)
+
+/** What opens a workout: how it compares with the user's own, its ribbon, and what it asks of the next one. */
+internal data class WorkoutStoryPage(
+    val story: WorkoutStory.Story,
+    val ribbon: DayRibbon.Day?,
+    /** The ribbon's colour is against the usual heart rate of the sport, not only this workout's middle. */
+    val againstUsual: Boolean,
+    val lifts: List<LiftedExercise>,
+    /** When the band reckons the user is recovered (Unix s); null when it didn't say or it has passed. */
+    val recoveredAt: Long?,
+)
+
+@Composable
+internal fun WorkoutStoryCards(page: WorkoutStoryPage, zone: ZoneId) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Conclusion(page, zone)
+        page.ribbon?.let { Ribbon(it, page) }
+        if (page.lifts.isNotEmpty()) Lifts(page.lifts)
+    }
+}
+
+@Composable
+private fun Conclusion(page: WorkoutStoryPage, zone: ZoneId) {
+    val c = Omb.colors
+    val ink = c.onPrimaryContainer
+    val s = page.story
+    val inPace = s.kind == WorkoutStory.Kind.FASTER_SAME_HEART || s.kind == WorkoutStory.Kind.SLOWER_SAME_HEART
+    val inDrop = s.kind == WorkoutStory.Kind.RECOVERED_FASTER || s.kind == WorkoutStory.Kind.RECOVERED_SLOWER
+
+    @Composable
+    fun figure(value: Int) = if (inPace) stringResource(R.string.workouts_value_pace, pace(value)) else stringResource(R.string.workouts_value_bpm, value)
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primaryContainer).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            stringResource(
+                when (s.kind) {
+                    WorkoutStory.Kind.RECOVERED_FASTER -> R.string.wstory_recovered_faster
+                    WorkoutStory.Kind.RECOVERED_SLOWER -> R.string.wstory_recovered_slower
+                    WorkoutStory.Kind.FASTER_SAME_HEART -> R.string.wstory_faster
+                    WorkoutStory.Kind.SLOWER_SAME_HEART -> R.string.wstory_slower
+                    WorkoutStory.Kind.CALMER_SAME_PACE -> R.string.wstory_calmer
+                    WorkoutStory.Kind.HARDER_SAME_PACE -> R.string.wstory_harder
+                    WorkoutStory.Kind.HEART_HIGHER -> R.string.wstory_heart_higher
+                    WorkoutStory.Kind.HEART_LOWER -> R.string.wstory_heart_lower
+                    WorkoutStory.Kind.USUAL -> R.string.wstory_usual
+                    WorkoutStory.Kind.TOO_FEW -> R.string.wstory_too_few
+                },
+            ),
+            style = Omb.text.sheetTitle, color = ink,
+        )
+        val value = s.value
+        val usual = s.usual
+        if (value != null && usual != null) {
+            Text(if (inDrop) stringResource(R.string.wstory_drop, value) else figure(value), style = Omb.text.figureS, color = ink)
+            Text(stringResource(R.string.wstory_usual_is, figure(usual), s.others), style = Omb.text.body, color = ink)
+        } else if (s.kind == WorkoutStory.Kind.TOO_FEW) {
+            Text(stringResource(R.string.wstory_too_few_why, WorkoutStory.MIN_OTHERS, s.others), style = Omb.text.body, color = ink)
+        }
+        page.recoveredAt?.let {
+            Text(stringResource(R.string.wstory_next, dayName(it, zone).replaceFirstChar(Char::lowercase), timeOfDay(it, zone)), style = Omb.text.body, color = ink)
+        }
+    }
+}
+
+@Composable
+private fun Ribbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
+    val c = Omb.colors
+    val colors = ribbonColors()
+    val about = stringResource(if (page.againstUsual) R.string.wstory_ribbon_usual else R.string.wstory_ribbon_own)
+    val knots = page.lifts.flatMap { it.sets }.filter { it.at in ribbon.start..ribbon.end }.map { it.at }
+    val span = (ribbon.end - ribbon.start).coerceAtLeast(1L)
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.wstory_ribbon), style = Omb.text.cardTitle, color = c.text)
+        Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = about }) {
+            fun x(at: Long) = size.width * (at - ribbon.start) / span
+            drawRibbon(ribbon, colors, across = true, at = ::x)
+            knots.forEach { at ->
+                val centre = Offset(x(at), size.height / 2)
+                drawCircle(c.surfaceContainer, 7.dp.toPx(), centre)
+                drawCircle(c.text, 5.dp.toPx(), centre)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clock(0), style = Omb.text.meta, color = c.textSecondary)
+            Text(clock(span.toInt()), style = Omb.text.meta, color = c.textSecondary)
+        }
+        Text(if (knots.isEmpty()) about else about + " " + stringResource(R.string.wstory_knots), style = Omb.text.rowSub, color = c.textSecondary)
+    }
+}
+
+@Composable
+private fun Lifts(lifts: List<LiftedExercise>) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(stringResource(R.string.wstory_lifts), style = Omb.text.cardTitle, color = c.text)
+        lifts.forEach { lift ->
+            Column {
+                Text(lift.name, style = Omb.text.rowTitle, color = c.text)
+                Text(setsText(lift.sets), style = Omb.text.body, color = c.text)
+                lift.before?.let { Text(stringResource(R.string.wstory_lift_before, setsText(it)), style = Omb.text.rowSub, color = c.textSecondary) }
+            }
+        }
+    }
+}
+
+/** "8 × 40 kg · 8 × 40 kg · 6", in the order they were done. */
+@Composable
+private fun setsText(sets: List<StrengthLog.Entry>): String {
+    val number = NumberFormat.getNumberInstance(locale())
+    return sets.sortedBy { it.at }.map { s -> s.kg?.let { stringResource(R.string.wstory_set, s.reps, number.format(it)) } ?: s.reps.toString() }.joinToString(" · ")
+}

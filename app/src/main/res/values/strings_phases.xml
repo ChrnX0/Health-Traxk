@@ -22,14 +22,6 @@
     <string name="traxk_hc_type_weight">Weight</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
-    <string name="traxk_sleep_conf_title">Night coverage</string>
-    <string name="traxk_sleep_conf_high">High coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_medium">Partial coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_low">Low coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_none">No stage timeline recorded for this night.</string>
-    <string name="traxk_sleep_conf_gaps">Gaps: %1$d · %2$d min without stage data</string>
-    <string name="traxk_sleep_conf_vitals">Overnight samples: %1$d HR · %2$d SpO₂</string>
-    <string name="traxk_sleep_conf_origin_note">Stages are estimated by the band and shown separately from your manual notes or adjustments.</string>
 
     <string name="traxk_diary_title">Morning check-in</string>
     <string name="traxk_diary_open">Quick 10-second log</string>
@@ -94,14 +86,6 @@
     <string name="traxk_morning_hrv_low">Overnight HRV (%1$d ms) is below your usual range (%2$d–%3$d ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
-    <string name="traxk_stage_hr_title">Heart rate by stage</string>
-    <string name="traxk_stage_hr_row">%1$s · %2$d bpm (%3$d samples)</string>
-    <string name="traxk_stage_hr_note">Median from timestamped heart rate samples overlapping each stage.</string>
-    <string name="traxk_stage_deep">Deep</string>
-    <string name="traxk_stage_light">Light</string>
-    <string name="traxk_stage_rem">REM</string>
-    <string name="traxk_stage_awake">Awake</string>
-    <string name="traxk_stage_sleeping">Sleeping</string>
 
     <string name="traxk_reg_title">Weekday vs. weekend</string>
     <string name="traxk_reg_row">%1$s: %2$s → %3$s (%4$d nights)</string>
@@ -189,13 +173,6 @@
     <string name="traxk_interruptions_gaps">Missing-sample gaps: %1$d (%2$d min)</string>
     <string name="traxk_interruptions_note">Awakenings are estimated by the band and shown separately from missing data.</string>
 
-    <string name="traxk_spo2_hist_title">Overnight SpO₂ distribution</string>
-    <string name="traxk_spo2_hist_summary">Min %1$d%% · Median %2$d%% · %3$d%% night coverage (%4$d samples)</string>
-    <string name="traxk_spo2_hist_lt90">&lt;90%</string>
-    <string name="traxk_spo2_hist_90_94">90–94%</string>
-    <string name="traxk_spo2_hist_95_97">95–97%</string>
-    <string name="traxk_spo2_hist_98_100">98–100%</string>
-    <string name="traxk_spo2_hist_bucket_count">%1$d (%2$d%%)</string>
 
     <string name="traxk_exp_title">Compare nights by factor</string>
     <string name="traxk_exp_counts">With: %1$d · Without: %2$d · Evidence: %3$s</string>

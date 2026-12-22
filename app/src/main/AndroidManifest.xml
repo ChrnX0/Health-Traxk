@@ -40,6 +40,8 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the running workout show as a live update on the lock screen (Android 16). -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Optional lock of sensitive data: biometrics or the screen lock before opening or exporting. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -190,6 +192,12 @@
 
         <receiver
             android:name=".update.InstallResultReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".service.WorkoutNotification$Dismissed"
+            android:exported="false" />
+        <receiver
+            android:name=".features.WristClock$Receiver"
             android:exported="false" />
 
         <!-- Optional home-screen widgets. Only the system can send the update action. -->

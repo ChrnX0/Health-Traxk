@@ -109,6 +109,8 @@ import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BreathingScreen
 import club.touchtech.openmemeband.ui.today.GoalPausesScreen
+import club.touchtech.openmemeband.ui.today.LifeModesScreen
+import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
 import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
@@ -427,6 +429,8 @@ private fun RouteScreen(route: Route) {
         Route.Breathing -> BreathingScreen()
         is Route.Tips -> TipsScreen(route.suggested)
         Route.GoalPauses -> GoalPausesScreen()
+        Route.WristQuestions -> WristQuestionsScreen()
+        Route.LifeModes -> LifeModesScreen()
         Route.Alarms -> AlarmsScreen()
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()

@@ -7,15 +7,11 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.TrainingPlanStore
-import club.touchtech.openmemeband.health.minutes
-import club.touchtech.openmemeband.health.sleeps
-import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayPace
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
-import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -23,6 +19,7 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.ui.health.DayCache
+import club.touchtech.openmemeband.ui.ribbon.RibbonSource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -81,34 +78,21 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     fun cached(date: LocalDate): TodayPage? = pages.cached(date)
 
-    private class History(val anchor: LocalDate, val version: Long, val normal: DayRibbon.Normal, val pace: DayPace)
+    private class History(val anchor: LocalDate, val version: Long, val of: RibbonSource.History)
 
     private val histories = ArrayDeque<History>()
 
-    /**
-     * The weeks before the one [date] is in: moving a day over keeps the same normal, so days next to each
-     * other are coloured by the same measure and only one in seven steps has to read it again.
-     */
-    private fun history(date: LocalDate): History {
-        val anchor = date.minusDays(Math.floorMod(date.toEpochDay(), 7L))
+    /** Kept by week, so only one in seven steps has to read it again. */
+    private fun history(date: LocalDate): RibbonSource.History {
+        val anchor = RibbonSource.anchor(date)
         val now = version.value
-        synchronized(histories) { histories.firstOrNull { it.anchor == anchor && it.version == now } }?.let { return it }
-        val from = LocalDayWindow.bounds(anchor.minusDays(HISTORY_DAYS), zone).first
-        val to = LocalDayWindow.bounds(anchor, zone).first
-        val readings = readings(from, to)
-        val normal = DayRibbon.normal(readings, nights(from, to), store.workoutsIn(from, to).map { DayRibbon.Span(it.start, it.end) }, zone)
-        return History(anchor, now, normal, DayPace.of(readings, zone)).also {
+        synchronized(histories) { histories.firstOrNull { it.anchor == anchor && it.version == now } }?.let { return it.of }
+        return RibbonSource.history(store, anchor, zone).also {
             synchronized(histories) {
-                histories.addFirst(it)
+                histories.addFirst(History(anchor, now, it))
                 while (histories.size > 3) histories.removeLast()
             }
         }
-    }
-
-    private fun readings(from: Long, to: Long) = store.minutes(from, to).map { DayRibbon.Reading(it.time, it.hr, it.steps, it.activeKcal) }
-
-    private fun nights(from: Long, to: Long) = store.sleeps(from, to).map { s ->
-        DayRibbon.Night(s.start, s.end, s.nap, store.stages(s.start).map { SleepSegment(it.start, it.end, it.stage) })
     }
 
     private fun load(date: LocalDate): TodayPage {
@@ -130,7 +114,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val from = dayStart - 86_400
         val history = history(date)
         val workouts = store.workoutsIn(from, dayEnd)
-        val whole = DayRibbon.build(date, zone, readings(from, dayEnd), nights(from, dayEnd), workouts.map { DayRibbon.Span(it.start, it.end) }, history.normal)
+        val whole = RibbonSource.day(store, date, zone, history.normal)
 
         val alarms = hub.alarms.book.value?.alarms?.also { lastAlarms = it } ?: lastAlarms
         val band = if (isToday) DayAhead.next(alarms, now) else null
@@ -178,7 +162,6 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
     }
 
     private companion object {
-        const val HISTORY_DAYS = 42L
         const val BEDTIME_NIGHTS = 14
 
         /** The band's alarms as last read, kept while it is out of reach. */

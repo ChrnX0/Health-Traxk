@@ -92,6 +92,7 @@ object ReadinessCalc {
         val form = formZones(loads, days)
         val today = now.atZone(zone).toLocalDate()
         val leftOut = GuidancePrefs.leftOut(store.context)
+        val weights = ReadinessFeedbackStore.weights(store.context)
 
         return days.map { d ->
             fun <T> before(values: Map<LocalDate, T>) = values.filterKeys { it >= d.minusDays(BASELINE_DAYS) && it < d }.values.toList()
@@ -111,7 +112,7 @@ object ReadinessCalc {
             )
             ReadinessDay(
                 date = d,
-                score = Readiness.score(inputs.without(leftOut)),
+                score = Readiness.score(inputs.without(leftOut), weights),
                 hrvMs = hrv[d],
                 hrvBaseline = hrvBaseline,
                 hrvNights = hrvBefore.size,

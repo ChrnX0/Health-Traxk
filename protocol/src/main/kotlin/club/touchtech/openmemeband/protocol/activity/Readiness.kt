@@ -82,23 +82,32 @@ public object Readiness {
     /** [reason] is the part that cost the most points, or null when none is below [LOW_PART]. */
     public data class Score(val value: Int, val level: Level, val parts: List<Part>, val reason: Factor?)
 
+    /** What each input weighs unless the user agreed to change it. */
+    public val DEFAULT_WEIGHTS: Map<Factor, Int> = mapOf(
+        Factor.HRV to WEIGHT_HRV, Factor.SLEEP to WEIGHT_SLEEP, Factor.RESTING_HR to WEIGHT_RESTING_HR, Factor.LOAD to WEIGHT_LOAD,
+    )
+
     /** Null without last night's HRV and its baseline. */
-    public fun score(inputs: Inputs): Score? {
+    public fun score(inputs: Inputs, weights: Map<Factor, Int> = DEFAULT_WEIGHTS): Score? {
         val hrv = inputs.hrvMs?.takeIf { it > 0 } ?: return null
         val baseline = inputs.hrvBaseline ?: return null
         val parts = buildList {
-            add(Part(Factor.HRV, hrvPart(hrv, baseline), WEIGHT_HRV))
-            inputs.sleepScore?.let { add(Part(Factor.SLEEP, sleepPart(it), WEIGHT_SLEEP)) }
+            add(Part(Factor.HRV, hrvPart(hrv, baseline), weights.getValue(Factor.HRV)))
+            inputs.sleepScore?.let { add(Part(Factor.SLEEP, sleepPart(it), weights.getValue(Factor.SLEEP))) }
             val rhr = inputs.restingHr
             val rb = inputs.restingBaseline
-            if (rhr != null && rb != null) add(Part(Factor.RESTING_HR, restingPart(rhr, rb), WEIGHT_RESTING_HR))
+            if (rhr != null && rb != null) add(Part(Factor.RESTING_HR, restingPart(rhr, rb), weights.getValue(Factor.RESTING_HR)))
             val load = inputs.formShare?.let(::formPart) ?: inputs.recoveryHours?.let(::recoveryPart)
-            load?.let { add(Part(Factor.LOAD, it, WEIGHT_LOAD)) }
+            load?.let { add(Part(Factor.LOAD, it, weights.getValue(Factor.LOAD))) }
         }
-        val value = (parts.sumOf { it.score * it.weight }.toDouble() / parts.sumOf { it.weight }).roundToInt()
+        val value = combine(parts)
         val reason = parts.filter { it.score < LOW_PART }.maxByOrNull { (100 - it.score) * it.weight }?.factor
         return Score(value, level(value), parts, reason)
     }
+
+    /** The weighted average of [parts], over the weights there are. */
+    internal fun combine(parts: List<Part>): Int =
+        (parts.sumOf { it.score * it.weight }.toDouble() / parts.sumOf { it.weight }.coerceAtLeast(1)).roundToInt()
 
     public fun level(score: Int): Level = when {
         score >= READY_FROM -> Level.READY

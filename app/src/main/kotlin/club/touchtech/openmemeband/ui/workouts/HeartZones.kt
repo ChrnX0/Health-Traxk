@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -185,4 +186,7 @@ private val NAMES = mapOf(
 
 /** The name of zone [index] (0 lowest) under [method]. */
 @Composable
-internal fun zoneName(method: ZoneMethod, index: Int): String = stringResource(NAMES.getValue(method)[index])
+internal fun zoneName(method: ZoneMethod, index: Int): String = stringResource(zoneNameRes(method, index))
+
+@StringRes
+internal fun zoneNameRes(method: ZoneMethod, index: Int): Int = NAMES.getValue(method)[index]

@@ -67,6 +67,28 @@ public object NightSentinel {
         return Result(alerts, needed, byDay.size, judged.size, usable.mapValues { it.value.size })
     }
 
+    /** Nights of proof before a warning may come in the morning. */
+    public const val LIVE_NIGHTS: Int = 60
+
+    /** Whether the user's own past says a morning warning would be worth the fright. */
+    public enum class Live { TOO_FEW_NIGHTS, UNANSWERED, MOSTLY_WRONG, READY }
+
+    public fun live(result: Result, hadReason: Map<Long, Boolean>): Live {
+        val answers = result.alerts.mapNotNull { hadReason[it.from] }
+        return when {
+            result.checked < LIVE_NIGHTS -> Live.TOO_FEW_NIGHTS
+            answers.size < result.alerts.size -> Live.UNANSWERED
+            answers.isNotEmpty() && answers.count { it } * 2 < answers.size -> Live.MOSTLY_WRONG
+            else -> Live.READY
+        }
+    }
+
+    /** The warning to give on the morning of [today]: only for a stretch that starts with that night, so one cold warns once. */
+    public fun morning(result: Result, hadReason: Map<Long, Boolean>, today: Long): Alert? {
+        val alert = result.alerts.lastOrNull()?.takeIf { it.from == today } ?: return null
+        return alert.takeIf { live(result.copy(alerts = result.alerts - it), hadReason) == Live.READY }
+    }
+
     private fun strain(signals: List<Signal>): Double {
         val n = signals.size
         return signals.sumOf { it.deviations } / sqrt(n + n * (n - 1) * TOGETHER)

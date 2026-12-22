@@ -72,7 +72,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -111,8 +110,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
-import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
-import club.touchtech.openmemeband.protocol.activity.Spo2Histogram
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -163,6 +160,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, sleepVm: SleepViewModel = viewModel()) {
     val health: HealthViewModel = viewModel()
+    val stories: NightStoryViewModel = viewModel()
     val features: FeaturesViewModel = viewModel()
     val days by sleepVm.days.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
@@ -260,6 +258,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val version by sleepVm.version.collectAsStateWithLifecycle()
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
+                val story by produceState<NightStory?>(null, day, version, diaryVersion) {
+                    if (!day.main.nap) value = stories.load(day.date, day.main, version * 31 + diaryVersion)
+                }
                 val mainNight = loaded?.main ?: SleepNight(day.main, emptyList(), null)
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
                 val previousDays = remember(allDays, page) {
@@ -303,13 +304,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         confidence = confidence,
                     )
                 }
-                val stageHrStats = remember(mainNight.stages, loaded?.readings?.heartRate) {
-                    val samples = loaded?.readings?.heartRate?.samples.orEmpty()
-                    SleepStageHeartRate.compute(
-                        mainNight.stages.map { SleepStageHeartRate.StageSpan(it.start, it.end, it.stage) },
-                        samples,
-                    )
-                }
                 val regularity = remember(allDays, page) {
                     val start = day.date.minusDays(28)
                     val nights = allDays.take(page + 1)
@@ -330,9 +324,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         sessionEnd = mainNight.session.end,
                         stages = mainNight.stages.map { SleepInterruptions.StageSpan(it.start, it.end, it.stage) },
                     )
-                }
-                val spo2Histogram = remember(loaded?.readings?.oxygen, mainNight.session.start, mainNight.session.end) {
-                    Spo2Histogram.compute(loaded?.readings?.oxygen, mainNight.session.start, mainNight.session.end)
                 }
                 val allDiary = remember(context, diaryVersion) { SleepDiaryStore.all(context) }
                 val wearChanges by WearLogStore.changes.collectAsStateWithLifecycle()
@@ -406,6 +397,10 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
                 }
                 SleepPage(rememberLazyListState()) {
+                    story?.let { found ->
+                        item(key = "story") { NightStoryCards(found, displayZone) }
+                        item(key = "details") { SectionTitle(stringResource(R.string.night_details)) }
+                    }
                     item(key = "hero") { SleepHero(mainNight, loaded?.score, extras, goalHours, displayZone) }
                     if (mainNight.session.mark != null) {
                         item(key = "markedBadge") {
@@ -433,15 +428,12 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         item(key = "pattern") { SleepPatternCard(mainNight.session, baseline, timing, weekPattern) }
                         item(key = "quickDiary") { SleepDiaryCard(sleepVm, day.date, previousDays) }
                     }
-                    item(key = "confidence") { SleepConfidenceCard(confidence) }
+                    // One card says how much of the night was read, with its oxygen and heart rate by stage.
+                    loaded?.let { details ->
+                        item(key = "evidence") { SleepEvidenceCard(details.main, details.readings, details.readingSources) }
+                    }
                     if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.isNotEmpty()) {
                         item(key = "interruptions") { SleepInterruptionsCard(interruptions, offWrist, displayZone) }
-                    }
-                    spo2Histogram?.let { hist ->
-                        item(key = "spo2Histogram") { Spo2HistogramCard(hist) }
-                    }
-                    if (stageHrStats.isNotEmpty()) {
-                        item(key = "stageHr") { SleepStageHeartRateCard(stageHrStats) }
                     }
                     if (!mainNight.session.nap && (regularity.weekdayCount > 0 || regularity.weekendCount > 0)) {
                         item(key = "regularity") { SleepRegularityCard(regularity) }
@@ -481,9 +473,6 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     item(key = "stages") {
                         StageTimeline(mainNight, loaded?.readings, loaded?.minuteReadings == true, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
-                    }
-                    loaded?.let { details ->
-                        item(key = "evidence") { SleepEvidenceCard(details.main, details.readings, details.readingSources) }
                     }
                     item(key = "stageTiles") { StageTiles(mainNight) }
                     if (mainNight.stages.isNotEmpty()) item(key = "stageTable") {

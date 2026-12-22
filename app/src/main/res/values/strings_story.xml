@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sleep and workouts: the conclusion first, then the ribbon and the numbers. -->
+    <string name="night_resembles">It looks like your nights with “%1$s”: %2$d of the %3$d most alike</string>
+    <string name="night_resembles_note">They go together. That doesn’t show one caused the other.</string>
+    <string name="night_ribbon">Your night as a ribbon</string>
+    <string name="night_ribbon_about">Colour is the heart rate against your usual for the hour. The deeper the sleep, the lower the ribbon.</string>
+    <string name="night_details">The night in detail</string>
+    <string name="wstory_recovered_faster">Your heart settled faster than usual</string>
+    <string name="wstory_recovered_slower">Your heart took longer to settle</string>
+    <string name="wstory_faster">Faster, with the same heart rate</string>
+    <string name="wstory_slower">Slower, with the same heart rate</string>
+    <string name="wstory_calmer">Same pace, lower heart rate</string>
+    <string name="wstory_harder">Same pace, higher heart rate</string>
+    <string name="wstory_heart_higher">Heart rate above your usual</string>
+    <string name="wstory_heart_lower">Heart rate below your usual</string>
+    <string name="wstory_usual">A workout like your others</string>
+    <string name="wstory_too_few">Nothing to compare with yet</string>
+    <string name="wstory_too_few_why">It takes %1$d earlier workouts in this sport and about this long. There are %2$d.</string>
+    <string name="wstory_drop">%1$d bpm down in 1 min</string>
+    <string name="wstory_usual_is">Your usual: %1$s (workouts compared: %2$d)</string>
+    <string name="wstory_next">Next one: by the band’s count, you’ll be recovered %1$s at %2$s.</string>
+    <string name="wstory_ribbon">The workout as a ribbon</string>
+    <string name="wstory_ribbon_usual">Colour is the heart rate against what this sport usually takes from you; width is movement.</string>
+    <string name="wstory_ribbon_own">Colour is the heart rate against the middle of this workout; width is movement.</string>
+    <string name="wstory_knots">Each knot is a set you wrote down.</string>
+    <string name="wstory_lifts">Sets</string>
+    <string name="wstory_lift_before">Time before: %1$s</string>
+    <string name="wstory_set">%1$d × %2$s kg</string>
+</resources>
