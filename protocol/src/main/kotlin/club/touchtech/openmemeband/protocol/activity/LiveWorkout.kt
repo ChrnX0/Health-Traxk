@@ -15,8 +15,33 @@ public sealed interface WorkoutMessage {
     }
 
     /** 8/50: live stats, about once a second while a workout runs. */
-    public data class Stats(val heartRate: Int?, val calories: Int?, val steps: Int?, val distanceM: Int?) : WorkoutMessage
+    public data class Stats(
+        val heartRate: Int?,
+        val calories: Int?,
+        val steps: Int?,
+        val distanceM: Int?,
+        val raw: LiveRaw = LiveRaw(),
+    ) : WorkoutMessage
 }
+
+/**
+ * The rest of 8/50, exactly as sent: no Band 10 has been seen sending it, and the units are guesses. Show one
+ * only once [LiveSession] has checked it against what the distance and the steps say.
+ */
+public data class LiveRaw(
+    val stride: Int? = null,
+    val revolutions: Int? = null,
+    val cadence: Int? = null,
+    val runningStyle: Int? = null,
+    val impact: Int? = null,
+    val groundContact: Int? = null,
+    val airTime: Int? = null,
+    val contactAirRatio: Int? = null,
+    val pace: Int? = null,
+    val speed: Float? = null,
+    /** The numbers of all the other fields in the message, unknown ones too, for the diagnostic report. */
+    val fields: Set<Int> = emptySet(),
+)
 
 /** One phone fix for 8/48. Leave out what the phone doesn't know. */
 public data class PhoneFix(
@@ -35,6 +60,9 @@ public object LiveWorkout {
     public const val SUB_OPEN: Int = 30
     public const val SUB_LOCATION: Int = 48
     public const val SUB_STATS: Int = 50
+
+    /** The fields of 8/50 seen on a real band. */
+    private val CONFIRMED = setOf(1, 2, 3, 4)
 
     public const val CODE_OK: Int = 0
     public const val CODE_BUSY: Int = 1
@@ -78,7 +106,14 @@ public object LiveWorkout {
                 WorkoutMessage.Status(time = s.uint(1), sport = s.int(3), status = s.int(4), fileIds = ids)
             }
             SUB_STATS -> h.message(42)?.let {
-                WorkoutMessage.Stats(heartRate = it.int(1)?.takeIf { hr -> hr in 25..250 }, calories = it.int(2), steps = it.int(3), distanceM = it.int(4))
+                WorkoutMessage.Stats(
+                    heartRate = it.int(1)?.takeIf { hr -> hr in 25..250 }, calories = it.int(2), steps = it.int(3), distanceM = it.int(4),
+                    raw = LiveRaw(
+                        stride = it.int(6), revolutions = it.int(7), cadence = it.int(8), runningStyle = it.int(9), impact = it.int(10),
+                        groundContact = it.int(11), airTime = it.int(12), contactAirRatio = it.int(13), pace = it.int(14),
+                        speed = it.float(15)?.takeIf { v -> v.isFinite() }, fields = it.fieldNumbers - CONFIRMED,
+                    ),
+                )
             }
             else -> null
         }
