@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -42,6 +43,21 @@ class LiveStreamTest : RealUse() {
         band.deafTo -= "8/45"
         ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
         assertTrue("$asked requests: ${texts()}", await { live() })
+    }
+
+    /** A person at rest: neither the pulse nor the steps move, and a band that only tells changes has nothing to say. */
+    @Test
+    fun `a steady pulse stays live when the band tells only what changes`() {
+        band.tellsOnlyChanges = true
+        loggedIn()
+        assertTrue("${texts()}", await { live() })
+        repeat(3) {
+            val before = asked
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(11))
+            var gone = false
+            assertTrue("$asked requests: ${texts()}", await { gone = gone || !live(); asked > before })
+            assertFalse("it came and went", gone)
+        }
     }
 
     @Test

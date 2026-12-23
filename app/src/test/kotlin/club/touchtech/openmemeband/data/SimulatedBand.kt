@@ -230,11 +230,18 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     val memory = BandMemory()
 
+    /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
+    @Volatile var tellsOnlyChanges = false
+    private var told: Counters? = null
+
     /** Says [counters] about once a second for as long as it was asked to. */
     private fun count() {
         if (!counting) return
         val now = counters
-        send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
+        if (!tellsOnlyChanges || now != told) {
+            told = now
+            send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
+        }
         radio.schedule(::count, 1, TimeUnit.SECONDS)
     }
 
@@ -474,9 +481,12 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             "2/6", "8/0" -> write(type, subtype) {}
             "8/30" -> exercise?.takeIf { it.asking }?.let(::begin)
             // Neither gets an answer: the counters themselves are the answer to the first.
-            "8/45" -> if (!counting) {
-                counting = true
-                count()
+            "8/45" -> {
+                told = null
+                if (!counting) {
+                    counting = true
+                    count()
+                }
             }
             "8/46" -> counting = false
             "2/14" -> read(type, subtype) { out ->

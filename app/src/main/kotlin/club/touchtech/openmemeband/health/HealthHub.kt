@@ -249,12 +249,17 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         connection.send(ActivitySync.realtime(true), why)
     }
 
-    /** The band counts aloud once a second. When it goes quiet, its last number isn't live any more, and it is asked again. */
+    /**
+     * Nobody has timed whether the band counts aloud every second or only when a number changes. So when it goes quiet it is
+     * asked again, which tells a steady pulse from one that stopped coming, and that one isn't live any more.
+     */
     private fun renewLive() {
         val now = SystemClock.elapsedRealtime()
-        if (now - liveHeardAt < LIVE_OLD_MS) return
-        _live.value = null
-        if (connection.isReady && now - liveAskedAt >= LIVE_ASK_AGAIN_MS) askLive("live stats on (none came)")
+        val quiet = now - liveHeardAt
+        if (quiet < LIVE_QUIET_MS) return
+        if (quiet >= LIVE_OLD_MS) _live.value = null
+        val gap = if (_live.value != null) LIVE_QUIET_MS else LIVE_ASK_AGAIN_MS
+        if (connection.isReady && now - liveAskedAt >= gap) askLive("live stats on (none came)")
     }
 
     @Synchronized
@@ -297,6 +302,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val OTHERS_GAP_S = 5 * 60L
         const val LIVE_SYNC_MS = 5 * 60_000L
         const val LIVE_CHECK_MS = 5_000L
+        const val LIVE_QUIET_MS = 10_000L
         const val LIVE_OLD_MS = 20_000L
         const val LIVE_ASK_AGAIN_MS = 30_000L
     }
