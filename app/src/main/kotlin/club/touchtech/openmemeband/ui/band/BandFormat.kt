@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
+import club.touchtech.openmemeband.ui.today.currentDate
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.Instant
@@ -139,7 +140,7 @@ internal fun alarmRepeatText(alarm: BandAlarm): String? {
         AlarmRepeat.OTHER -> null
         AlarmRepeat.ONCE -> {
             val next = alarm.copy(enabled = true).nextRing()?.toLocalDate()
-            val today = LocalDate.now()
+            val today = currentDate()
             val day = when (next) {
                 today -> stringResource(R.string.band_today)
                 today.plusDays(1) -> stringResource(R.string.band_tomorrow)
@@ -196,7 +197,7 @@ internal fun BandTask.nextFire(now: ZonedDateTime = ZonedDateTime.now()): ZonedD
 /** "Fri 27 Nov" style short date, with "Today" / "Tomorrow" for the next two days. */
 @Composable
 internal fun shortDate(date: LocalDate): String {
-    val today = LocalDate.now()
+    val today = currentDate()
     return when (date) {
         today -> stringResource(R.string.band_today)
         today.plusDays(1) -> stringResource(R.string.band_tomorrow)

@@ -485,7 +485,7 @@ private fun DetailList(content: LazyListScope.() -> Unit) {
 /** "Today · updates live", "This week · 24–30 Nov", "October 2026". */
 @Composable
 private fun periodSubtitle(metric: Metric, period: Period, start: LocalDate, connected: Boolean): String {
-    val today = LocalDate.now()
+    val today = currentDate()
     return when (period) {
         Period.DAY -> {
             val isToday = start == today
@@ -597,7 +597,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
     item(key = "week") {
         val c = Omb.colors
         val goal = x.vm.target(kind)
-        val today = LocalDate.now()
+        val today = currentDate()
         val counted = week.filter { !it.date.isAfter(today) && value(it) != null }
         val met = counted.count { (value(it) ?: 0) >= goal }
         val steps = kind == GoalKind.STEPS

@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import club.touchtech.openmemeband.ui.components.largeText
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
@@ -47,8 +46,11 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -99,8 +101,10 @@ private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTim
 
 /** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one). */
 @Composable
-internal fun dayName(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+internal fun dayName(epoch: Long, zone: ZoneId = currentZone()): String {
     val dt = at(epoch, zone)
+    // Read for the change of day alone: in [zone] the date can be another one.
+    currentDate()
     val today = LocalDate.now(zone)
     return when (dt.toLocalDate()) {
         today -> stringResource(R.string.workouts_today)
@@ -113,7 +117,7 @@ internal fun dayName(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): String
 }
 
 @Composable
-internal fun timeOfDay(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): String = timeFormat(LocalContext.current).format(at(epoch, zone))
+internal fun timeOfDay(epoch: Long, zone: ZoneId = currentZone()): String = timeFormat(LocalContext.current).format(at(epoch, zone))
 
 /** "Today, 13:10" */
 @Composable

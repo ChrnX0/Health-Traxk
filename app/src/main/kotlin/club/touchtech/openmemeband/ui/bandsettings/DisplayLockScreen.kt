@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -268,7 +269,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(if (on) c.primary else c.surface)
-                        .clickable(role = Role.RadioButton) { if (!on) onSave(wake.copy(mode = mode)) },
+                        .selectable(selected = on, role = Role.RadioButton) { if (!on) onSave(wake.copy(mode = mode)) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

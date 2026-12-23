@@ -1,14 +1,13 @@
 package club.touchtech.openmemeband.ui.trends
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,15 +41,18 @@ import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
-import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.readinessColor
 import club.touchtech.openmemeband.ui.today.readinessReason
 import java.time.Instant
@@ -151,8 +153,8 @@ private fun LevelChip(text: String, container: Color, content: Color) {
 /** "Today" (or "today" mid-sentence) or the day's name: a weekday within the week, else a date. */
 @Composable
 private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): String = when {
-    date == LocalDate.now() -> stringResource(if (lower) R.string.trends_today_lower else R.string.trends_today)
-    date.isAfter(LocalDate.now().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    date == currentDate() -> stringResource(if (lower) R.string.trends_today_lower else R.string.trends_today)
+    date.isAfter(currentDate().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
     else -> ShortDate.DAY.format(locale).format(date)
 }
 
@@ -429,7 +431,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 stub = c.heart.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it " + stringResource(R.string.trends_hrv_unit) }) }
         }
-        val night = if (h.date == LocalDate.now()) {
+        val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
         } else {
             stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
@@ -465,8 +467,8 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
         Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text)
         Spacer(Modifier.weight(1f))
         r.asOf?.let { at ->
-            val date = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate()
-            val text = if (date == LocalDate.now()) {
+            val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
+            val text = if (date == currentDate()) {
                 stringResource(R.string.trends_as_of, clock(at))
             } else {
                 stringResource(R.string.trends_as_of_day, dayWord(date, locale), clock(at))
@@ -500,7 +502,7 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
         }
         Spacer(Modifier.weight(1f))
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }
-        val date = Instant.ofEpochSecond(v.time).atZone(ZoneId.systemDefault()).toLocalDate()
+        val date = Instant.ofEpochSecond(v.time).atZone(currentZone()).toLocalDate()
         Meta(stringResource(R.string.trends_vo2_measured, dayWord(date, locale, lower = true)), c.textSecondary)
     }
 }

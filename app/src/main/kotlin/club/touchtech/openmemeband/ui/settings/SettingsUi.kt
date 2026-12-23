@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -232,7 +233,7 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
                     .background(if (on) Omb.colors.primary else Omb.colors.surface)
                     // On the page itself the surface colour can't be seen.
                     .then(if (on) Modifier else Modifier.border(1.dp, Omb.colors.textSecondary.copy(alpha = 0.4f), CircleShape))
-                    .clickable(enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(value) }
+                    .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(value) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

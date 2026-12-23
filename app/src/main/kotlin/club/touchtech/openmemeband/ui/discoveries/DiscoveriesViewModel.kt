@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
@@ -44,11 +45,11 @@ class DiscoveriesViewModel(application: Application) : AndroidViewModel(applicat
     private val saved: Flow<DiscoveryStore.Saved> = DiscoveryStore.changes.map { DiscoveryStore.read(getApplication()) }.flowOn(Dispatchers.IO)
 
     /** The first day to read: a year back, or further when an old trial needs its nights for the result. */
-    private val firstDay = saved
+    private val firstDay = combine(saved, PhoneDay.current) { s, _ -> s }
         .map { s -> minOf(yearAgo(), s.trials.minOfOrNull { t -> t.plan.nights.minOf { it.day } } ?: Long.MAX_VALUE) }
         .distinctUntilChanged()
 
-    private val findings: Flow<Findings> = combine(firstDay, store.changes, SleepDiaryStore.changes) { first, _, _ ->
+    private val findings: Flow<Findings> = combine(firstDay, store.changes, SleepDiaryStore.changes, PhoneDay.current) { first, _, _, _ ->
         DiscoveryHistory.read(getApplication(), store, LocalDate.ofEpochDay(first), LocalDate.now(zone), zone)
     }
         .distinctUntilChanged()
@@ -61,7 +62,7 @@ class DiscoveriesViewModel(application: Application) : AndroidViewModel(applicat
         }
         .flowOn(Dispatchers.Default)
 
-    internal val state: StateFlow<State?> = combine(findings, saved) { f, s -> State(f, s, tonight()) }
+    internal val state: StateFlow<State?> = combine(findings, saved, PhoneDay.current) { f, s, _ -> State(f, s, tonight()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun yearAgo(): Long = LocalDate.now(zone).minusDays(HISTORY_DAYS).toEpochDay()

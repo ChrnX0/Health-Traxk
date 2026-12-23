@@ -68,7 +68,7 @@ internal fun LifeModesScreen() {
     val values by hub.bandSettings.values.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val profiles by SensorProfileStore.changes.collectAsStateWithLifecycle()
-    val today = LocalDate.now()
+    val today = currentDate()
     val day = today.toEpochDay()
     val active = LifeModes.active(periods, day)
     val owed = LifeModes.toPutBack(periods, day)
@@ -191,7 +191,7 @@ internal fun LifeModeRow(onOpen: () -> Unit) {
     val context = LocalContext.current
     val changed by LifeModeStore.changes.collectAsStateWithLifecycle()
     val periods = remember(changed) { LifeModeStore.periods(context) }
-    val day = LocalDate.now().toEpochDay()
+    val day = currentDate().toEpochDay()
     val active = LifeModes.active(periods, day)
     val owed = LifeModes.toPutBack(periods, day)
     if (active == null && owed == null) return

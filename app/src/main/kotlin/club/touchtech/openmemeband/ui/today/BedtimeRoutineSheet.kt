@@ -31,9 +31,8 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
-import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
-import java.util.Locale
 
 @Composable
 internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit) {
@@ -48,19 +47,22 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         permissionDenied = !granted
         if (granted) { BedtimeReminder.set(context, true, minute); enabled = true }
     }
-    val comparison = remember(nights) {
+    val today = currentDate()
+    val clock = timeFormat()
+    fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
+    val comparison = remember(nights, today) {
         val entries = nights.orEmpty().map { it.session }.filter { !it.nap && it.tz in -64_800..64_800 }
             .map { sleep ->
                 val date = Instant.ofEpochSecond(sleep.start).atOffset(ZoneOffset.ofTotalSeconds(sleep.tz)).toLocalDate()
                 val duration = sleep.recordedSleepMinutes?.toLong() ?: ((sleep.end - sleep.start) / 60).coerceAtLeast(0)
                 SleepRoutineComparison.Start(date, SleepTiming.localMinute(sleep.start, sleep.tz), duration)
             }
-        SleepRoutineComparison.compare(LocalDate.now(), entries)
+        SleepRoutineComparison.compare(today, entries)
     }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.phase9_routine_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(R.string.phase9_routine_explain), style = Omb.text.body, color = Omb.colors.textSecondary)
-        Text(String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60), style = Omb.text.cardTitle, color = Omb.colors.text)
+        Text(time(minute), style = Omb.text.cardTitle, color = Omb.colors.text)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { minute = Math.floorMod(minute - 60, 1440) }) { Text("−1 h") }
             TextButton(onClick = { minute = Math.floorMod(minute + 60, 1440) }) { Text("+1 h") }
@@ -77,8 +79,7 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         if (enabled) TextButton(onClick = { BedtimeReminder.set(context, false, minute); enabled = false }) { Text(stringResource(R.string.phase9_routine_disable)) }
         if (comparison == null) Text(stringResource(R.string.phase9_routine_insufficient), color = Omb.colors.textSecondary)
         else {
-            fun clock(value: Int) = String.format(Locale.ROOT, "%02d:%02d", value / 60, value % 60)
-            Text(stringResource(R.string.phase9_routine_comparison, clock(comparison.recentMinute), counted(R.plurals.count_nights, comparison.recentNights), clock(comparison.earlierMinute), counted(R.plurals.count_nights, comparison.earlierNights)), color = Omb.colors.text)
+            Text(stringResource(R.string.phase9_routine_comparison, time(comparison.recentMinute), counted(R.plurals.count_nights, comparison.recentNights), time(comparison.earlierMinute), counted(R.plurals.count_nights, comparison.earlierNights)), color = Omb.colors.text)
             val delta = comparison.differenceMinutes
             Text(if (delta == 0) stringResource(R.string.phase9_routine_same)
                 else stringResource(if (delta > 0) R.string.phase9_routine_later else R.string.phase9_routine_earlier, kotlin.math.abs(delta)), color = Omb.colors.text)

@@ -104,11 +104,11 @@ private fun BarsCanvas(bars: List<Bar>, height: Dp, description: String, modifie
     }
 }
 
-/** "00 06 12 18 24" under a day-long chart. */
+/** The hours under a day-long chart. */
 @Composable
 fun HourAxis(color: Color, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf("00", "06", "12", "18", "24").forEach { Text(it, style = Omb.text.meta, color = color) }
+        axisHours().forEach { Text(it, style = Omb.text.meta, color = color) }
     }
 }
 

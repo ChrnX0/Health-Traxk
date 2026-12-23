@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.After
 import org.junit.Test
 import java.time.LocalDate
@@ -38,5 +39,19 @@ class TripTest : RealApp() {
         app.features.onClockChanged()
         settle(1500)
         assertSees("Hora de dormir $shown")
+    }
+
+    @Test
+    fun `a night recorded at home says where the phone is now`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Sao_Paulo"))
+        app.features.onClockChanged()
+        val start = LocalDate.now().minusDays(1).atTime(12, 0).atZone(ZoneId.systemDefault()).toEpochSecond()
+        app.features.health.store.putSleep(HealthStore.Sleep(start, start + 25_200, -10_800, 60, 360, 0, 0, null, 55, 96, false), emptyList(), "f")
+        open()
+        go(Route.Sleep(LocalDate.now().minusDays(1)))
+        assertSees("Na cama das 12:00")
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Manaus"))
+        app.features.onClockChanged()
+        assertSees("atualmente em UTC-4")
     }
 }
