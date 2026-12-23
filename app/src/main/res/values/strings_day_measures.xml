@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A day's highest and lowest, and its standing hours, on the metric pages. -->
+<resources>
+    <string name="dayx_highest">Highest</string>
+    <string name="dayx_lowest">Lowest</string>
+    <string name="dayx_no_time">Time not given</string>
+    <string name="dayx_max">Max %1$d</string>
+    <string name="dayx_how_source">Both come from the day\'s summary the band sends, from the readings kept in the app and from what it measures live. The most extreme one counts.</string>
+    <string name="dayx_how_line">The line is the average of every 15 minutes, and the pale band behind it goes from the lowest reading to the highest. A dot with neither line nor band nearby is from a moment whose readings aren\'t in the app.</string>
+    <string name="dayx_summary_title">Only this day\'s summary arrived</string>
+    <string name="dayx_summary_body">The numbers on this page come from it. Without the readings through the day there is no chart.</string>
+
+    <string name="stand_usual">Your usual over the last 28 days: %1$d\u00A0h a day</string>
+    <string name="stand_chart">Standing hours through the day</string>
+    <string name="stand_standing">standing</string>
+    <string name="stand_still">still hour</string>
+    <string name="stand_asleep">asleep</string>
+    <string name="stand_unknown">no reading</string>
+    <string name="stand_key_standing">Standing</string>
+    <string name="stand_key_still">Still hour</string>
+    <string name="stand_key_asleep">Asleep</string>
+    <string name="stand_longest">The longest still stretch was from %1$s to %2$s.</string>
+    <plurals name="stand_waiting">
+        <item quantity="one">%1$d of those hours isn\'t in the chart yet. It comes with the next sync.</item>
+        <item quantity="other">%1$d of those hours aren\'t in the chart yet. They come with the next sync.</item>
+    </plurals>
+    <string name="stand_waiting_all">The chart by the hour comes with the next sync.</string>
+    <string name="stand_count_only">It is only known how many hours there were, not which. That happens with imported days.</string>
+    <string name="stand_how_mark">The band marks an hour when it notices steps together with arm movement. Standing without walking doesn\'t count.</string>
+    <string name="stand_how_hours">The hours asleep come from the recorded sleep. An hour without readings is left blank.</string>
+    <string name="stand_how_usual">Your usual is the middle value of the days with the band on for at least 10 hours, over the last 28 days.</string>
+
+    <string name="stand_a_day">h a day</string>
+    <string name="stand_by_hour">Standing hours, hour by hour</string>
+    <string name="stand_share">standing on %1$d of %2$s</string>
+    <string name="stand_full_bar">Full bar: standing on every day</string>
+    <string name="stand_rare">The stillest stretch is usually from %1$s to %2$s: standing on fewer than half of the days.</string>
+    <string name="stand_how_share">Each bar tells on how many days the band marked that hour. Days when you were asleep, or that have no reading, are left out of that hour\'s count.</string>
+    <string name="stand_how_average">The average is of the days with at least 10 hours measured by the band.</string>
+</resources>

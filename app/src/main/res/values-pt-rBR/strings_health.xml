@@ -93,7 +93,7 @@
     <string name="today_all_day">Dia todo</string>
     <string name="today_on_demand">Sob demanda</string>
     <string name="today_average_today">Média de hoje</string>
-    <string name="today_time_asleep">%1$s, dormindo</string>
+    <string name="today_time_asleep">%1$s · dormindo</string>
     <string name="today_during_sleep">Durante o sono</string>
     <string name="today_goal_met">Meta concluída</string>
     <string name="today_goal_reached">Meta atingida</string>
@@ -212,7 +212,6 @@
     <string name="today_steps_short">Faltam %1$s para a meta</string>
     <string name="today_peak_at">Pico de %1$s às %2$s</string>
     <string name="today_peak_hour">Pico de %1$s</string>
-    <string name="today_of_h">%1$d de %2$d h</string>
     <string name="today_vitality_week">Vitalidade em 7 dias</string>
     <string name="today_goal_met_days">Meta atingida em %1$d de %2$s</string>
     <string name="today_bpm_now">bpm agora</string>
@@ -225,7 +224,7 @@
     <string name="today_alert_below_percent">alerta abaixo de %1$d%%</string>
     <string name="today_alerts_off">sem alertas</string>
     <string name="today_stress_latest">Último</string>
-    <string name="today_stress_highest">Máximo</string>
+    <string name="today_stress_highest">Máxima</string>
     <string name="today_stress_levels">Tempo em cada nível de estresse</string>
     <string name="today_stress_spot">Medição de estresse na pulseira</string>
     <string name="today_relax_on">lembretes para relaxar ativados</string>

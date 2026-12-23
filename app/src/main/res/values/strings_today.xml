@@ -128,7 +128,6 @@
     <string name="today_peak_hour">Peak %1$s</string>
     <string name="today_active_calories">Active calories</string>
     <string name="today_kcal">%1$s kcal</string>
-    <string name="today_of_h">%1$d of %2$d h</string>
     <string name="today_vitality_week">Vitality over 7 days</string>
     <string name="today_this_week">This week</string>
     <string name="today_goal_met_days">Goal met %1$d of %2$s</string>
@@ -168,7 +167,7 @@
     <string name="today_relax_on">relax reminders on</string>
     <string name="today_relax_off">relax reminders off</string>
     <string name="today_average_today">Average today</string>
-    <string name="today_time_asleep">%1$s, asleep</string>
+    <string name="today_time_asleep">%1$s · asleep</string>
     <string name="today_spo2_scale" formatted="false">85 – 100%</string>
     <string name="today_asleep_range">Asleep %1$s–%2$s</string>
     <string name="today_below_percent">Below %1$d%%</string>

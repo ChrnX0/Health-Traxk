@@ -230,7 +230,7 @@ Training slots 14 and 21–33 are covered in more depth in [spec-hrv-vo2-load.md
 
 ### 3.3 Semantics
 
-- **Standing (slot 12)**: one bit per hour of the day in which the wearer stood long enough. Read the three bytes as one integer: byte0 + byte1·2⁸ + byte2·2¹⁶, with **bit 0 = 00:00–01:00** local. So hour *h* is bit *h* mod 8 of byte ⌊*h*/8⌋, LSB-first. "Standing hours" is the popcount. The bit order is **Confirmed on a Band 10**: read this way, every hour standing is an hour with steps.
+- **Standing (slot 12)**: one bit per hour of the day the band marks as spent on one's feet. It takes steps together with arm movement, so standing still leaves no mark ([Xiaomi](https://www.mi.com/sa-en/support/faq/details/KA-592839/)); how many minutes of them, nobody says. Read the three bytes as one integer: byte0 + byte1·2⁸ + byte2·2¹⁶, with **bit 0 = 00:00–01:00** local. So hour *h* is bit *h* mod 8 of byte ⌊*h*/8⌋, LSB-first. "Standing hours" is the popcount. The bit order is **Confirmed on a Band 10**: read this way, every hour standing is an hour with steps.
 - **What a Band 10 fills in** (v5, firmware 3.2.7, two files): everything but recovery time, current SpO₂ and the suggested duration. Current HR came in one of the two.
 - **Resting HR** can arrive with its valid bit **clear** in an early copy of the day's summary, before the band has worked out that day's resting HR. Treat a later file for the same day as an **update** (upsert keyed by day timestamp).
 - **Vitality** is the band's PAI-like activity score: slots 24–26 are the day's low, medium and high-intensity points, their sum is "today", and slot 27 is the rolling 7-day total.

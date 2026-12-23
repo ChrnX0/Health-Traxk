@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.StandingCalc
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inBedOnly
@@ -26,6 +27,7 @@ import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -70,6 +72,12 @@ data class DayExtras(
     /** That morning's readiness, or how far the HRV baseline has got. */
     val readiness: ReadinessDay? = null,
     internal val patterns: DailyPatterns? = null,
+    /** The day's hours on one's feet, when it is known which they were, and how many are usual. */
+    val standing: StandingDay? = null,
+    val usualStanding: Int? = null,
+    /** Every sleep and workout with some of it in the day, to say what was going on at a time. */
+    val sleeps: List<HealthStore.Sleep> = emptyList(),
+    val during: List<HealthStore.Workout> = emptyList(),
 )
 
 /** One day of a detail screen's week chart; without values for days still to come. */
@@ -282,6 +290,10 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
             patterns = DailyPatterns.read(store, date, zone),
+            standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
+            usualStanding = StandingCalc.usual(store, date, zone),
+            sleeps = sleeps,
+            during = allWorkouts,
         )
     }
 }

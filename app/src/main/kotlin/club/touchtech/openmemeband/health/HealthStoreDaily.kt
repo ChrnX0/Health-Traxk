@@ -348,11 +348,16 @@ fun HealthStore.halfHours(from: Long, to: Long): List<Triple<Long, Int?, Int?>> 
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { Triple(it.getLong(0), it.int(1), it.int(2)) } }
 
+/** The newest minute with a heart rate or steps: until when the band's readings are here. */
+fun HealthStore.lastReading(): Long? = readableDatabase.rawQuery("SELECT ts FROM minutes WHERE hr > 0 OR steps > 0 ORDER BY ts DESC LIMIT 1", null)
+    .use { c -> c.map { it.getLong(0) }.firstOrNull() }
+
 /** The summary whose day starts in [from, to). */
 fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQuery(
     "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
         "vitality_total, vitality_today, load_day, load_week, load_level, recovery_hours, updated_at, vitality_low, vitality_medium, " +
-        "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1",
+        "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, min_spo2, min_spo2_ts, max_stress, min_stress " +
+        "FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1",
     arrayOf(from.toString(), to.toString()),
 ).use { c ->
     c.map {
@@ -361,6 +366,7 @@ fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQu
             it.int(10)?.let(Integer::bitCount), it.int(11), it.int(12), it.int(13), it.int(14), it.int(15), it.int(16), it.int(17),
             if (it.isNull(18)) null else it.getLong(18), it.int(19), it.int(20), it.int(21),
             it.int(22) ?: 0, it.int(23), it.int(24) ?: 0, it.int(25),
+            it.long(26), it.long(27), it.int(28), it.long(29), it.int(30), it.int(31), standingMask = it.int(10),
         )
     }.firstOrNull()
 }

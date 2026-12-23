@@ -25,7 +25,7 @@ for i in range(120,-1,-1):
     wo=None
     if d.weekday() in(0,2,4) : wo=(s+18*3600+600,random.randint(28,52),1 if d.weekday()!=2 else 308)
     if d.weekday()==6: wo=(s+9*3600,70,6)
-    steps=0;kc=0;dist=0;hrs=[];strs=[];sp=[];mask=0;rows=[];effort=7
+    steps=0;kc=0;dist=0;hrs=[];strs=[];sp=[];walked=[0]*24;rows=[];effort=7
     for m in range(1440):
         ts=s+m*60
         if ts>NOW: break
@@ -44,7 +44,7 @@ for i in range(120,-1,-1):
         if m%60==30 : o=random.choice([95,96,97,98,97,96,94 if sl else 97,92 if sl and random.random()<.2 else 96])
         k=max(0,int(stp/24+ (hr-100)/12)) if (hr and (stp or inwo)) else int(stp/26)
         steps+=stp;kc+=k;dist+=int(stp*.72)
-        if stp>10: mask|=1<<int(h)
+        walked[int(h)]+=stp
         if hr:hrs.append(hr)
         if stress:strs.append(stress)
         if o:sp.append(o)
@@ -53,10 +53,12 @@ for i in range(120,-1,-1):
         effort=(4 if hr>=146 else 3 if hr>=122 else 7) if inwo else 7
         rows.append((ts,TZ,stp or None,int(stp*.72) or None,k or None,k+1,hr,o,stress,code))
     c.executemany("insert into minutes(ts,tz,steps,distance,active_kcal,total_kcal,hr,spo2,stress,intensity,hr_origin,spo2_origin,stress_origin) values(?,?,?,?,?,?,?,?,?,?,1,1,1)",rows)
+    # An hour with few steps gets no mark. The band also says when the extremes were.
+    mask=sum(1<<h for h,n in enumerate(walked) if n>300); when=lambda field,best: best((r[field],r[0]) for r in rows if r[field])[1]
     load=random.randint(60,140) if wo and wo[0]<NOW else random.randint(0,15)
     vt=random.randint(60,160); 
-    c.execute("insert into summaries(ts,tz,steps,active_kcal,total_kcal,resting_hr,max_hr,min_hr,avg_hr,avg_stress,max_stress,min_stress,standing_mask,max_spo2,min_spo2,avg_spo2,vitality_total,vitality_today,load_day,load_week,recovery_hours,updated_at,load_level,vitality_low,vitality_medium,vitality_high,steps_band,kcal_band) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      (s,TZ,steps,kc,kc+1650,random.randint(54,60),max(hrs),min(hrs),sum(hrs)//len(hrs),sum(strs)//len(strs),max(strs),min(strs),mask,max(sp),min(sp),sum(sp)//len(sp),vt,vt//6,load,load*4,18,min(NOW,s+86400),2,5,9,4,steps,kc))
+    c.execute("insert into summaries(ts,tz,steps,active_kcal,total_kcal,resting_hr,max_hr,min_hr,avg_hr,avg_stress,max_stress,min_stress,standing_mask,max_spo2,min_spo2,avg_spo2,vitality_total,vitality_today,load_day,load_week,recovery_hours,updated_at,load_level,vitality_low,vitality_medium,vitality_high,steps_band,kcal_band,max_hr_ts,min_hr_ts,min_spo2_ts) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      (s,TZ,steps,kc,kc+1650,random.randint(54,60),max(hrs),min(hrs),sum(hrs)//len(hrs),sum(strs)//len(strs),max(strs),min(strs),mask,max(sp),min(sp),sum(sp)//len(sp),vt,vt//6,load,load*4,18,min(NOW,s+86400),2,5,9,4,steps,kc,when(6,max),when(6,min),when(7,min)))
     if wo and wo[0]+wo[1]*60<NOW:
         a,n,sport=wo; e=a+n*60; run=sport in(1,6); dm=int(n*60*(2.75 if sport==1 else 6.2)) if run else None
         w=[r[6] for r in rows if a<=r[0]<e and r[6]]

@@ -237,7 +237,6 @@
     <string name="h_no_data_body">Steps, heart rate, stress and SpO2 come off the band when it syncs: after connecting, when you open this tab (at most every 5 minutes) and every hour.</string>
     <string name="h_steps_of">of %1$s steps</string>
     <string name="h_distance">Distance</string>
-    <string name="h_standing">Standing</string>
     <string name="h_steps_by_hour">Steps by hour</string>
     <string name="h_heart_rate">Heart rate</string>
     <string name="h_resting">Resting</string>

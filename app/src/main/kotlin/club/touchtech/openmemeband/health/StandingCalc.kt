@@ -1,0 +1,70 @@
+package club.touchtech.openmemeband.health
+
+import club.touchtech.openmemeband.protocol.activity.ActiveDay
+import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.data.SessionOverlap
+import club.touchtech.openmemeband.protocol.data.Span
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Reads what [StandingDay] needs from the store. Call off the main thread. */
+internal object StandingCalc {
+    /** How far back what is usual looks. */
+    const val USUAL_DAYS = 28
+
+    /** An hour with this much of it asleep is not one to stand in. */
+    private const val ASLEEP_S = 30 * 60
+
+    /** On how many hours of [date] the band saw the user on their feet, and which; null where it didn't say. */
+    data class Day(val date: LocalDate, val count: Int?, val hours: StandingDay?)
+
+    /** [count] days in a row from [first], as known at [now]. */
+    fun days(store: HealthStore, first: LocalDate, count: Int, zone: ZoneId, now: Long): List<Day> {
+        val from = start(first, zone)
+        val to = start(first.plusDays(count.toLong()), zone)
+        val readings = store.halfHours(from, to).groupBy { (at, _, _) -> clock(at, zone).toLocalDate() }
+        val sleeps = store.sleeps(from, to).map { Span(it.start, it.end) }
+        val current = clock(now, zone)
+        val last = store.lastReading()?.let { clock(it, zone) }
+        return List(count) { i ->
+            val date = first.plusDays(i.toLong())
+            val summary = store.summary(date)
+            val slots = readings[date].orEmpty()
+            // The hour of the newest reading was still going on at the last sync: its mark may have come since.
+            val cut = last?.takeIf { it.toLocalDate() == date }?.hour
+            fun hours(of: List<Triple<Long, Int?, Int?>>) = of.map { clock(it.first, zone).hour }.toSet()
+            Day(
+                date,
+                summary?.standingHours,
+                summary?.standingMask?.let { mask ->
+                    StandingDay.of(
+                        mask,
+                        walked = hours(slots.filter { (_, _, steps) -> (steps ?: 0) > 0 }),
+                        worn = hours(slots) - setOfNotNull(cut),
+                        asleep = (0..23).filter { h -> asleep(date, h, zone, sleeps) }.toSet(),
+                        now = if (date == current.toLocalDate()) minOf(current.hour, cut ?: current.hour) else null,
+                    )
+                },
+            )
+        }
+    }
+
+    /** How many hours are usual before [date], from the days in [USUAL_DAYS] with the band on for long enough. */
+    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId): Int? {
+        val from = date.minusDays(USUAL_DAYS.toLong())
+        val worn = store.halfHours(start(from, zone), start(date, zone)).groupingBy { (at, _, _) -> clock(at, zone).toLocalDate() }.eachCount()
+        val whole = worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys
+        return StandingDay.usual(whole.mapNotNull { store.summary(it)?.standingHours })
+    }
+
+    private fun asleep(date: LocalDate, hour: Int, zone: ZoneId, sleeps: List<Span>): Boolean {
+        val at = date.atTime(hour, 0)
+        val span = Span(at.atZone(zone).toEpochSecond(), at.plusHours(1).atZone(zone).toEpochSecond())
+        return sleeps.sumOf { SessionOverlap.shared(it, span) } >= ASLEEP_S
+    }
+
+    private fun start(date: LocalDate, zone: ZoneId) = date.atStartOfDay(zone).toEpochSecond()
+
+    private fun clock(time: Long, zone: ZoneId) = Instant.ofEpochSecond(time).atZone(zone)
+}

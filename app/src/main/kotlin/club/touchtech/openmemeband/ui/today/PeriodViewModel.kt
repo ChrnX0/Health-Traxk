@@ -3,13 +3,18 @@ package club.touchtech.openmemeband.ui.today
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.StandingCalc
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.StandingDay
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -93,7 +98,25 @@ data class PeriodDay(
     val minEnergy: Int?,
     /** Resolved steps & active-calorie context used when overlaying live counters. */
     val activity: DailyTotals.DailyActivity = DailyTotals.DailyActivity(steps, activeKcal),
-)
+    /** Hours on one's feet, and which they were where that is known. */
+    val standingHours: Int? = null,
+    val standing: StandingDay? = null,
+) {
+    /** The day with what the band counted since the last sync, and the pulses heard live in it. */
+    fun withLive(live: RealtimeStats, counted: Counted?): PeriodDay {
+        val now = activity.withLive(live)
+        val stood = listOfNotNull(standingHours, live.standingHours).maxOrNull()
+        return copy(
+            steps = now.steps,
+            activeKcal = now.activeKcal,
+            activity = now,
+            minHr = if (counted != null) counted.low(minHr) else minHr,
+            maxHr = if (counted != null) counted.high(maxHr) else maxHr,
+            standingHours = stood,
+            standing = if ((stood ?: 0) > (standingHours ?: 0)) standing?.behind() else standing,
+        )
+    }
+}
 
 /** A week or a month of [PeriodDay]s, first day first. */
 data class PeriodData(val period: Period, val start: LocalDate, val days: List<PeriodDay>) {
@@ -232,6 +255,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+        val standing = StandingCalc.days(store, first, known, zone, Instant.now().epochSecond)
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())
             if (i >= known) return@map PeriodDay(date, date.isAfter(today), null, null, null, null, null, null, null, null, null, null, null, null)
@@ -250,14 +274,17 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 distanceM = a.distance.takeIf { a.distanceN > 0 },
                 restingHr = s?.restingHr,
                 avgHr = s?.avgHr ?: avg(a.hr, a.hrN),
-                minHr = s?.minHr ?: a.hrMin.takeIf { a.hrN > 0 },
-                maxHr = s?.maxHr ?: a.hrMax.takeIf { a.hrN > 0 },
+                // The band's summary also counts the minutes that never arrived, and the readings can be newer than it.
+                minHr = listOfNotNull(s?.minHr?.takeIf { it > 0 }, a.hrMin.takeIf { a.hrN > 0 }).minOrNull(),
+                maxHr = listOfNotNull(s?.maxHr?.takeIf { it > 0 }, a.hrMax.takeIf { a.hrN > 0 }).maxOrNull(),
                 avgStress = s?.avgStress ?: avg(a.stress, a.stressN),
                 avgSpo2 = s?.avgSpo2 ?: avg(a.spo2, a.spo2N),
-                minSpo2 = a.spo2Min.takeIf { a.spo2N > 0 },
+                minSpo2 = listOfNotNull(s?.minSpo2?.takeIf { it > 0 }, a.spo2Min.takeIf { a.spo2N > 0 }).minOrNull(),
                 maxEnergy = a.energyMax.takeIf { it != Int.MIN_VALUE },
                 minEnergy = a.energyMin.takeIf { it != Int.MAX_VALUE },
                 activity = activity,
+                standingHours = standing[i].count,
+                standing = standing[i].hours,
             )
         }
         return PeriodData(period, first, days)
