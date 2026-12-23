@@ -293,6 +293,7 @@ private fun answerName(key: String): Int? = when (key) {
         SettingKind.ALWAYS_ON_DISPLAY -> R.string.bandsettings_aod_title
         SettingKind.APP_MENU -> R.string.bandsettings_layout_apps
         SettingKind.WORKOUT_LIST -> R.string.bandsettings_layout_workouts
+        SettingKind.WIDGETS -> R.string.widgets_title
         SettingKind.NIGHT_MODE -> R.string.traxk_fwmap_night
         SettingKind.VITALITY -> R.string.gaps_vitality_title
         SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title

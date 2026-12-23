@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.TextAutoSize
@@ -185,11 +187,7 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
 /** A 64 dp top bar with a back arrow, title (and optional subtitle) and trailing actions. */
 @Composable
 fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    val back: @Composable () -> Unit = {
         if (onBack != null) {
             Box(
                 Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
@@ -200,12 +198,33 @@ fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, ac
         } else {
             Spacer(Modifier.width(8.dp))
         }
-        Column(Modifier.weight(1f).padding(start = 4.dp)) {
+    }
+    val texts: @Composable () -> Unit = {
+        Column(Modifier.padding(start = 4.dp)) {
             Text(title, style = Omb.text.barTitle, color = Omb.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
-        actions()
-        Spacer(Modifier.width(8.dp))
+    }
+    val buttons: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
+    }
+    Layout(listOf(back, texts, buttons), Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { (first, second, third), constraints ->
+        val gap = 4.dp.roundToPx()
+        val end = constraints.maxWidth - 12.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val arrow = first.single().measure(loose)
+        val side = third.single().measure(loose)
+        val room = end - arrow.width - gap
+        val beside = if (side.width == 0) room else room - side.width - gap
+        // A word of the title is never split to make room for a button: then the buttons go under it.
+        val under = side.width > 0 && second.single().minIntrinsicWidth(Constraints.Infinity) > beside
+        val text = second.single().measure(loose.copy(maxWidth = (if (under) room else beside).coerceAtLeast(0)))
+        val line = maxOf(64.dp.roundToPx(), arrow.height, text.height, if (under) 0 else side.height)
+        layout(constraints.maxWidth, if (under) line + side.height else line) {
+            arrow.placeRelative(0, Alignment.CenterVertically.align(arrow.height, line))
+            text.placeRelative(arrow.width + gap, Alignment.CenterVertically.align(text.height, line))
+            side.placeRelative(end - side.width, if (under) line else Alignment.CenterVertically.align(side.height, line))
+        }
     }
 }
 

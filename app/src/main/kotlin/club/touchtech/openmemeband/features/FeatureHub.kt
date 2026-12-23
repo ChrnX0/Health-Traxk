@@ -127,7 +127,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(context, connection, scope) { edit, outcome -> settingMemory.noted(BandListKeys.VIBRATIONS, edit, outcome) }
-    val widgets = WidgetsFeed(connection, scope) { settingMemory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, it) }
+    val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
     internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
@@ -462,7 +462,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.CycleRecords -> cycle.onBand(event)
             is Incoming.Ignored -> Unit // read and left unanswered on purpose, see the specs
             is Incoming.VibrationList, is Incoming.VibrationPlayed, is Incoming.VibrationChanged -> vibrations.onBand(event)
-            is Incoming.WidgetList, is Incoming.WidgetCatalogue -> widgets.onBand(event)
+            is Incoming.WidgetCatalogue -> widgets.onBand(event)
             is Incoming.Setting -> bandSettings.onBand(event)
             is Incoming.Ack -> {
                 bandSettings.onBand(event)

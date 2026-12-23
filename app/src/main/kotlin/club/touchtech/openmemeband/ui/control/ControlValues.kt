@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.BandMenu
+import club.touchtech.openmemeband.protocol.features.BandWidget
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
@@ -35,6 +36,7 @@ import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.protocol.features.VitalitySettings
+import club.touchtech.openmemeband.protocol.features.WidgetList
 import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
 import club.touchtech.openmemeband.protocol.features.WorkoutList
 import club.touchtech.openmemeband.ui.alerts.clockText
@@ -124,6 +126,10 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
         val shown = WorkoutList.read(raw).shownCount
         listOf(stringResource(R.string.bandsettings_layout_workouts) to pluralStringResource(R.plurals.control_shown, shown, shown))
     }
+    SettingKind.WIDGETS -> {
+        val names = WidgetList.read(raw).widgets.map { widgetName(it) }
+        listOf(stringResource(R.string.widgets_title) to names.joinToString().ifEmpty { stringResource(R.string.bandsettings_layout_none) })
+    }
     SettingKind.NIGHT_MODE -> emptyList() // no screen of ours changes it
     SettingKind.VITALITY -> VitalitySettings.read(raw).let {
         listOf(stringResource(R.string.gaps_vitality_week) to onOff(it.sevenDay), stringResource(R.string.gaps_vitality_day) to onOff(it.daily))
@@ -139,6 +145,10 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
     }
     SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(stringResource(R.string.gaps_screen_on) to onOff(ScreenOnSettings.read(raw).enabled))
 }
+
+/** The band's own name for [widget], or its number when it has none. */
+@Composable
+internal fun widgetName(widget: BandWidget): String = widget.name ?: stringResource(R.string.widgets_unnamed, widget.id ushr 16, widget.id and 0xFFFF)
 
 /**
  * The name of what [change] changed. One of the band's settings can hold several of the app's:
@@ -200,7 +210,6 @@ internal fun changeTitle(key: String): Int = when (key) {
     BandListKeys.DAYS_OFF -> R.string.daysoff_title
     BandListKeys.TASKS -> R.string.band_tasks_title
     BandListKeys.CLOCKS -> R.string.wc_title
-    BandListKeys.WIDGETS -> R.string.widgets_title
     BandListKeys.VIBRATIONS -> R.string.vib_title
     BandListKeys.REPLIES -> R.string.alerts_quick_replies
     BandListKeys.SOS -> R.string.sos_title
@@ -216,6 +225,7 @@ internal fun changeTitle(key: String): Int = when (key) {
         SettingKind.ALWAYS_ON_DISPLAY -> R.string.bandsettings_aod_title
         SettingKind.APP_MENU -> R.string.bandsettings_layout_apps
         SettingKind.WORKOUT_LIST -> R.string.bandsettings_layout_workouts
+        SettingKind.WIDGETS -> R.string.widgets_title
         SettingKind.NIGHT_MODE -> R.string.control_night_title
         SettingKind.VITALITY -> R.string.gaps_vitality_title
         SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title
@@ -229,7 +239,7 @@ internal fun settingKind(key: String): SettingKind? = SettingKind.entries.firstO
 internal fun hexBytes(text: String): ByteArray? = runCatching { text.hexToByteArray() }.getOrNull()
 
 private val LISTS = setOf(
-    BandListKeys.ALARMS, BandListKeys.DAYS_OFF, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.WIDGETS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,
+    BandListKeys.ALARMS, BandListKeys.DAYS_OFF, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,
 )
 
 /** A remembered value in words, for anything that isn't one of the band's byte settings. */

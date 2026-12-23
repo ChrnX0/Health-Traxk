@@ -14,7 +14,6 @@ object BandListKeys {
     const val ALARMS = "list_alarms"
     const val TASKS = "list_tasks"
     const val CLOCKS = "list_clocks"
-    const val WIDGETS = "list_widgets"
     const val VIBRATIONS = "list_vibrations"
     const val REPLIES = "list_replies"
     const val SOS = "list_sos"

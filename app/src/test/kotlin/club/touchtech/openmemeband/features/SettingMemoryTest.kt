@@ -267,11 +267,11 @@ class SettingMemoryTest {
     @Test
     fun `a list is proven to work once the band keeps a change to it`() = runTest {
         val memory = memory()
-        memory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, SettingOutcome.KEPT_OTHER)
-        memory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, SettingOutcome.NO_REPLY)
+        memory.noted(BandListKeys.TASKS, ListEdit.SAVE, SettingOutcome.KEPT_OTHER)
+        memory.noted(BandListKeys.TASKS, ListEdit.SAVE, SettingOutcome.NO_REPLY)
         assertTrue(memory.records.value.proven.isEmpty())
-        memory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, SettingOutcome.CONFIRMED)
-        assertEquals(setOf(BandListKeys.WIDGETS), memory.records.value.proven)
+        memory.noted(BandListKeys.TASKS, ListEdit.SAVE, SettingOutcome.CONFIRMED)
+        assertEquals(setOf(BandListKeys.TASKS), memory.records.value.proven)
     }
 
     @Test
