@@ -40,11 +40,8 @@ class PhoneGps(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     /** Where each heart-rate zone of a sport starts; null while unknown. */
     private val zones: (sport: Int) -> List<Int>? = { null },
-    /**
-     * True: the workout's own messages (8/50) bring no pulse, so it has to come from the band's general live stream (8/47).
-     * Said again while that stream stays silent. False: no longer needed.
-     */
-    private val onNeedsPulse: (Boolean) -> Unit = {},
+    /** See [WorkoutPulse]. */
+    onNeedsPulse: (Boolean) -> Unit = {},
     private val onFinished: () -> Unit,
 ) {
     data class State(
@@ -73,7 +70,7 @@ class PhoneGps(
         val byPhone: Boolean = false,
     ) {
         /** The pulse of the moment [now], on the clock of [startedAt]; null once the last one is too old to pass for it. */
-        fun pulse(now: Long): Int? = heartRate?.takeIf { pulseAt == null || now - pulseAt <= PULSE_OLD_MS }
+        fun pulse(now: Long): Int? = heartRate?.takeIf { pulseAt == null || now - pulseAt <= WorkoutPulse.OLD_MS }
 
         /**
          * [lostAt] while the workout may still be going on out of reach. Both this and [pulse] go by the clock, since no timer of
@@ -134,19 +131,7 @@ class PhoneGps(
     /** The band said that it ended, so an 8/50 still on its way says nothing. Until the link drops: another may begin unheard then. */
     private var over = false
 
-    /** When 8/50 last brought a pulse. */
-    private var statsPulseAt: Long? = null
-
-    /** Since when it has brought one without a gap. */
-    private var steadySince = 0L
-
-    /** From when on 8/50 could have brought its first pulse. */
-    private var pulseDueSince = 0L
-
-    /** The last pulse of 8/47 and when it came. */
-    private var livePulse: Pair<Long, Int>? = null
-    private var needsPulse = false
-    private var askedAt = 0L
+    private val pulses = WorkoutPulse(onNeedsPulse)
 
     /** When the app first heard of this workout, in seconds since 1970, to find its file after a sync. */
     private var startedOn: Long? = null
@@ -249,18 +234,15 @@ class PhoneGps(
     fun onPulse(stats: RealtimeStats) {
         if (!_state.value.running) return
         stats.calories?.let { counts.dayCalories = (counts.dayCalories?.first ?: it)..it }
-        val bpm = stats.heartRate?.takeIf { it in PULSE } ?: return
+        val bpm = stats.heartRate?.takeIf { it in WorkoutPulse.POSSIBLE } ?: return
         val now = SystemClock.elapsedRealtime()
         counts.livePulses++
-        livePulse = now to bpm
-        if (recent(statsPulseAt, now)) return
+        if (!pulses.other(now, bpm)) return
         // While 8/50 arrives without a pulse, the session takes this one along with it.
-        if (!heardStats || now - lastStats > SAME_MOMENT_MS) session.add(now, WorkoutMessage.Stats(bpm, null, null, null))
+        if (!heardStats || now - lastStats > WorkoutPulse.SAME_MOMENT_MS) session.add(now, WorkoutMessage.Stats(bpm, null, null, null))
         _state.update { it.copy(heartRate = bpm, pulseAt = now, session = session.snapshot()) }
         keep()
     }
-
-    private fun recent(at: Long?, now: Long) = at != null && now - at <= SAME_MOMENT_MS
 
     /**
      * After a sync: the band writes a workout's file when it ends, so finding it means the end was missed. Without one,
@@ -270,7 +252,7 @@ class PhoneGps(
         val since = startedOn ?: return
         // The first to end after that. Its start says less: it may lie long before the app heard of it, and the workout before can have begun a moment ago.
         val file = withContext(io) {
-            store.workoutsIn(since, System.currentTimeMillis() / 1000 + CLOCK_SLACK_S).lastOrNull { !it.confirmed && !it.fromFile && !it.imported }
+            store.workoutsIn(since, System.currentTimeMillis() / 1000 + CLOCK_SLACK_S).lastOrNull { it.fromBand }
         }
         settle(file, reconnected)
     }
@@ -315,7 +297,7 @@ class PhoneGps(
         watchQuiet()
         watchPulse()
         // It has brought no pulse so far, so there is nothing to wait for.
-        if (statsPulseAt == null) needPulse(true)
+        if (pulses.ownAt == null) pulses.ask(SystemClock.elapsedRealtime())
         if (!_state.value.active && enabled && canLocate()) loan.resume()?.let(::resume)
         keep(now = true)
     }
@@ -355,13 +337,9 @@ class PhoneGps(
                 heardStats = true
                 counts.stats++
                 if (m.calories != null) counts.statsCalories++
-                val own = m.heartRate?.takeIf { it in PULSE }
-                if (own != null) {
-                    counts.statsPulses++
-                    if (statsPulseAt?.let { now - it <= PULSE_WAIT_MS } != true) steadySince = now
-                    statsPulseAt = now
-                }
-                val bpm = own ?: livePulse?.takeIf { recent(it.first, now) }?.second
+                val own = m.heartRate?.takeIf { it in WorkoutPulse.POSSIBLE }
+                if (own != null) counts.statsPulses++
+                val bpm = pulses.own(now, own)
                 session.add(now, m.copy(heartRate = bpm))
                 unknownFields += m.raw.fields
                 _state.update {
@@ -423,8 +401,7 @@ class PhoneGps(
         session = LiveSession(zones(sport ?: SportZones.ALL_SPORTS), from)
         unknownFields = emptySet()
         heardStats = false
-        statsPulseAt = null
-        livePulse = null
+        pulses.begin(SystemClock.elapsedRealtime())
         counts = Counts(whole)
     }
 
@@ -433,23 +410,15 @@ class PhoneGps(
         quietWatch?.cancel()
         pulseWatch?.cancel()
         lostTimer?.cancel()
-        needPulse(false)
+        pulses.letGo()
         if (_state.value.running) lastWorkout.edit().putString("streams", streams()).putInt("rise", counts.dayCalories?.takeIf { counts.whole }?.let { it.last - it.first } ?: 0).remove("ratio").apply()
         _state.update { it.copy(running = false, lostAt = lostAt, heartRate = it.heartRate.takeIf { lostAt == null }) }
         if (lostAt == null) KeptWorkout.forget(context)
     }
 
-    private fun needPulse(on: Boolean) {
-        if (!on && !needsPulse) return
-        needsPulse = on
-        if (on) askedAt = SystemClock.elapsedRealtime()
-        onNeedsPulse(on)
-    }
-
     /** [lookForPulse] every few seconds while the phone is awake. Asleep, only a message from the band makes it look. */
     private fun watchPulse() {
         pulseWatch?.cancel()
-        pulseDueSince = SystemClock.elapsedRealtime()
         pulseWatch = watch(PULSE_CHECK_MS) {
             lookForPulse()
             askAgain()
@@ -473,14 +442,7 @@ class PhoneGps(
         val s = _state.value
         if (s.heartRate != null && s.pulse(now) == null) _state.update { it.copy(heartRate = null) }
         val forgotten = s.pausedAt != null && now - s.pausedAt > SAME_WORKOUT_MS
-        val last = statsPulseAt
-        when {
-            forgotten -> needPulse(false)
-            now - (last ?: pulseDueSince) > PULSE_WAIT_MS ->
-                if (!needsPulse || now - maxOf(askedAt, livePulse?.first ?: 0L) > PULSE_ASK_AGAIN_MS) needPulse(true)
-            // One pulse now and then would switch the other stream on and off all the time.
-            last != null && now - steadySince >= STEADY_MS -> needPulse(false)
-        }
+        if (forgotten) pulses.letGo() else pulses.look(now)
     }
 
     /** Without the phone's location nothing else notices a workout whose end never arrives. */
@@ -562,7 +524,7 @@ class PhoneGps(
                 markStart()
                 _state.update { it.copy(note = "Workout running", startedAt = SystemClock.elapsedRealtime(), pausedAt = null, session = null) }
                 // Not left to a timer: with the phone in a pocket none runs, and a workout that sends no 8/50 wakes it no more.
-                if (!needsPulse) needPulse(true)
+                if (!pulses.needed) pulses.ask(SystemClock.elapsedRealtime())
             }
             1 -> {
                 joinUnheard(m.sport)
@@ -753,20 +715,7 @@ class PhoneGps(
         /** Set once the band has answered 8/29 with a workout begun on the wrist. */
         private const val NAMES_THEM = "names_wrist_workouts"
 
-        /** What can be a person's pulse; the band sends 0 while it is still measuring. */
-        private val PULSE = 25..250
-
-        /** Two messages this close speak of the same moment. */
-        private const val SAME_MOMENT_MS = 5_000L
         private const val PULSE_CHECK_MS = 5_000L
-
-        /** An 8/50 pulse gets this long to come before the general stream is asked for. */
-        private const val PULSE_WAIT_MS = 8_000L
-        private const val PULSE_ASK_AGAIN_MS = 30_000L
-        private const val STEADY_MS = 30_000L
-
-        /** From this age on a pulse is no longer the current one. */
-        private const val PULSE_OLD_MS = 20_000L
         private const val CLOCK_SLACK_S = 60L
         private const val GROWING_S = 120L
     }

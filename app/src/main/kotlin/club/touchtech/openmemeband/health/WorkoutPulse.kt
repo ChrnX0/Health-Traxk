@@ -22,7 +22,10 @@ internal class WorkoutPulse(
 
     /** The last one of the general stream and when it came. */
     private var other: Pair<Long, Int>? = null
-    private var needed = false
+
+    /** Whether the general stream is asked for now. */
+    var needed = false
+        private set
     private var askedAt = 0L
 
     fun begin(now: Long) {

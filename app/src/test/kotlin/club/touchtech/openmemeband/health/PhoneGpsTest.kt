@@ -1140,6 +1140,19 @@ class PhoneGpsTest {
     }
 
     @Test
+    fun `the phone's own workout ended later doesn't end the one on the wrist`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        pass(30, gps)
+        val now = System.currentTimeMillis() / 1000
+        store.putPhoneWorkout(HealthStore.Workout(now - 600, now + 5, 0, INDOOR, 0, 605, null, 3, null, null, null, null, null, null, null, null, null, null))
+        gps.onSynced(reconnected = true)
+        assertTrue(gps.state.value.running)
+    }
+
+    @Test
     fun `a pause heard after reconnecting says it still runs`() = runTest {
         val gps = gps()
         gps.onBand(open(sport = INDOOR))
