@@ -1,8 +1,11 @@
 package club.touchtech.openmemeband.ui
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import java.time.Duration
 import java.time.Instant
@@ -45,6 +48,10 @@ class LiveStreamTest : RealUse() {
         assertTrue("$asked requests: ${texts()}", await { live() })
     }
 
+    /** When the app last heard the band, by the phone's clock. */
+    private val heardAt
+        get() = HealthHub::class.java.getDeclaredField("liveHeardAt").apply { isAccessible = true }.getLong(app.features.health)
+
     /** A person at rest: neither the pulse nor the steps move, and a band that only tells changes has nothing to say. */
     @Test
     fun `a steady pulse stays live when the band tells only what changes`() {
@@ -52,12 +59,19 @@ class LiveStreamTest : RealUse() {
         loggedIn()
         assertTrue("${texts()}", await { live() })
         repeat(3) {
-            val before = asked
             ShadowSystemClock.advanceBy(Duration.ofSeconds(11))
+            // Drawing moves the phone's clock three times as fast as the app's own looks at it go by, so nothing is drawn here.
+            val limit = System.nanoTime() + Duration.ofSeconds(20).toNanos()
             var gone = false
-            assertTrue("$asked requests: ${texts()}", await { gone = gone || !live(); asked > before })
+            while (heardAt != SystemClock.elapsedRealtime() && System.nanoTime() < limit) {
+                gone = gone || app.features.health.live.value == null
+                Thread.sleep(5)
+            }
+            assertEquals("not asked again, $asked requests", SystemClock.elapsedRealtime(), heardAt)
             assertFalse("it came and went", gone)
         }
+        settle(300)
+        assertTrue("${texts()}", live())
     }
 
     @Test
