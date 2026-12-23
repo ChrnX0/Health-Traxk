@@ -260,7 +260,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
         }
         health.maxHeartRate = { state.value.profile?.maxHeartRate }
-        WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.gps.state)
+        WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.gps.state, connection.state)
         scope.launch { health.gps.state.map { it.running }.distinctUntilChanged().collect { automations.on(Signal.Workout(it)) } }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }

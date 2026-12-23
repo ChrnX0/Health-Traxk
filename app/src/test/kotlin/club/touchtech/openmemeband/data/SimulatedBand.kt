@@ -117,6 +117,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
      * settings asked for in one burst. 0 takes everything.
      */
     @Volatile var busyMs = 0L
+
+    /** How long the band takes to answer. */
+    @Volatile var answerMs = 40L
     private val lastWrite = mutableMapOf<Int, Long>()
 
     /** "type/subtype", oldest first. */
@@ -249,7 +252,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {
         val event = BandEvent.Unhandled(type, subtype, Fields().int(1, type).int(2, subtype).also(body).encode())
         val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
-        radio.schedule({ deliver.invoke(connection, event) }, 40, TimeUnit.MILLISECONDS)
+        radio.schedule({ deliver.invoke(connection, event) }, answerMs, TimeUnit.MILLISECONDS)
     }
 
     private fun receive(command: ByteArray) {

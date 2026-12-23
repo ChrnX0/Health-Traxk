@@ -22,12 +22,13 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.PhoneGps
-import club.touchtech.openmemeband.ui.band.bandModelName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -80,7 +81,8 @@ class BandService : Service() {
             val notifications = getSystemService(NotificationManager::class.java)
             manager.link.collect { state ->
                 // Idle/Failed mean we're about to stop; posting then would leave an orphaned notification.
-                if (state !is LinkState.Idle && state !is LinkState.Failed) {
+                // During a workout its notification stands in for this one.
+                if (state !is LinkState.Idle && state !is LinkState.Failed && WorkoutNotification.current.value == null) {
                     notifications.notify(NOTIFICATION_ID, buildNotification(state))
                 }
             }
@@ -89,8 +91,11 @@ class BandService : Service() {
             // A band workout borrowing the phone's GPS needs the location type while it runs.
             PhoneGps.sharing.collect { on ->
                 locationMode = on && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                enterForeground(buildNotification(manager.link.value))
+                showForeground()
             }
+        }
+        scope.launch {
+            WorkoutNotification.current.map { it != null }.distinctUntilChanged().collect { showForeground() }
         }
         scope.launch {
             runUntilNoStartIsWaiting({ manager.runUntilStopped() }, { stopSelfResult(lastStartId) })
@@ -123,10 +128,20 @@ class BandService : Service() {
     private var locationMode = false
     private var lastStartId = 0
 
-    private fun enterForeground(notification: Notification): Boolean = try {
+    /** One notification at a time: the workout's while there is one, else the connection's. */
+    private fun showForeground() {
+        val workout = WorkoutNotification.current.value
+        if (workout == null) {
+            enterForeground(buildNotification(manager.link.value))
+        } else if (enterForeground(workout, WorkoutNotification.ID)) {
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        }
+    }
+
+    private fun enterForeground(notification: Notification, id: Int = NOTIFICATION_ID): Boolean = try {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
             if (locationMode) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
-        startForeground(NOTIFICATION_ID, notification, types)
+        startForeground(id, notification, types)
         true
     } catch (e: Exception) {
         // E.g. Bluetooth permission revoked, or the OS refused a start from the background.
@@ -163,7 +178,6 @@ class BandService : Service() {
                 .setSmallIcon(R.drawable.ic_stat_band)
                 .setContentTitle(getString(R.string.notif_workout_gps))
                 .setContentText(getString(R.string.workouts_notif_text))
-                .setSubText(getString(R.string.workouts_notif_sub))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -181,32 +195,25 @@ class BandService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val title = when (state) {
+        val title = getString(
+            when (state) {
+                is LinkState.Connected -> R.string.notif_connected
+                LinkState.Connecting, is LinkState.LoggingIn, LinkState.Idle -> R.string.notif_connecting
+                is LinkState.Waiting -> if (state.lastError == LinkError.BLUETOOTH_OFF) R.string.notif_bluetooth_off else R.string.notif_waiting
+                is LinkState.Failed -> R.string.notif_stopped
+            },
+        )
+        val text = when (state) {
             is LinkState.Connected -> state.battery?.let {
-                getString(
-                    if (it.charging == true) R.string.band_notif_connected_charging else R.string.notif_connected_battery,
-                    it.levelPercent,
-                )
-            } ?: getString(R.string.notif_connected)
-            LinkState.Connecting, is LinkState.LoggingIn -> getString(R.string.notif_connecting)
-            is LinkState.Waiting -> getString(
-                if (state.lastError == LinkError.BLUETOOTH_OFF) R.string.notif_bluetooth_off else R.string.notif_waiting,
-            )
-            is LinkState.Failed -> getString(R.string.notif_stopped)
-            LinkState.Idle -> getString(R.string.notif_connecting)
-        }
-        val text = when {
-            state is LinkState.Connected -> getString(
-                R.string.band_notif_in_reach,
-                bandModelName(state.info?.model, null) ?: getString(R.string.band_your_band),
-            )
+                getString(if (it.charging == true) R.string.notif_battery_charging else R.string.notif_battery, it.levelPercent)
+            }
+            is LinkState.Waiting -> getString(if (state.lastError == LinkError.BLUETOOTH_OFF) R.string.notif_bluetooth_off_text else R.string.notif_waiting_text)
             else -> null
         }
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
             .setContentText(text)
-            .setSubText(getString(R.string.band_notif_sub))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

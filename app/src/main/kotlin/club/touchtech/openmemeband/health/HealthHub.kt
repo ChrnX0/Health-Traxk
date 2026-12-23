@@ -44,6 +44,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     val gps = PhoneGps(
         context, connection, scope, store,
         zones = { sport -> EffortCalc.limits(context, maxHeartRate(), sport, System.currentTimeMillis() / 1000) },
+        onNeedsPulse = ::workoutPulse,
     ) { syncer.sync(background = true) }
     val importer = MiFitnessImport(context, store, scope)
 
@@ -63,6 +64,10 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     @Volatile
     private var liveWatchers = 0
+
+    /** A running workout takes its pulse from 8/47, with or without a screen open. */
+    @Volatile
+    private var workoutPulse = false
     private var liveSync: Job? = null
 
     fun start() {
@@ -105,6 +110,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillDroppedOnce()
         syncer.fillSummaryFieldsOnce()
         gps.start()
+        scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
         scope.launch {
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
                 if (!connected) return@collectLatest
@@ -114,7 +120,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
                     syncAutomatically()
-                    if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
+                    if (liveWatchers > 0 || workoutPulse) connection.send(ActivitySync.realtime(true), "live stats on")
+                    syncer.awaitSync()
+                    gps.onSynced(reconnected = true)
                 }
             }
         }
@@ -168,9 +176,15 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.ActivityFileIds -> syncer.onBand(event)
-            is Incoming.Realtime -> if (liveWatchers > 0) {
-                _live.value = event.stats
-                _liveUpdates.tryEmit(event.stats)
+            // One still in the queue when the link dropped would come back as a live reading.
+            is Incoming.Realtime -> if (!connection.isReady) {
+                return
+            } else if (liveWatchers > 0 || workoutPulse) {
+                gps.onPulse(event.stats)
+                if (liveWatchers > 0) {
+                    _live.value = event.stats
+                    _liveUpdates.tryEmit(event.stats)
+                }
             } else {
                 connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
             }
@@ -197,8 +211,18 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         if (!on && liveWatchers == 0) {
             liveSync?.cancel()
             liveSync = null
-            connection.send(ActivitySync.realtime(false), "live stats off")
+            if (!workoutPulse) connection.send(ActivitySync.realtime(false), "live stats off")
             _live.value = null
+        }
+    }
+
+    @Synchronized
+    private fun workoutPulse(on: Boolean) {
+        workoutPulse = on
+        if (on) {
+            connection.send(ActivitySync.realtime(true), "live stats on (workout)")
+        } else if (liveWatchers == 0) {
+            connection.send(ActivitySync.realtime(false), "live stats off (workout)")
         }
     }
 

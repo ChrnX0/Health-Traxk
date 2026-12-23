@@ -277,10 +277,7 @@
     <string name="band_none_set">Nenhuma definida</string>
     <string name="band_none_yet">Nada ainda</string>
     <string name="band_not_connected_chip">Desconectada</string>
-    <string name="band_notif_connected_charging">Conectada · bateria %1$d%% (carregando)</string>
     <string name="band_notif_hide">Ocultar</string>
-    <string name="band_notif_in_reach">%1$s está ao alcance</string>
-    <string name="band_notif_sub">conexão da pulseira</string>
     <string name="band_on_band">%1$d na pulseira</string>
     <string name="band_once">Uma vez</string>
     <string name="band_once_on">Uma vez · %1$s</string>
@@ -589,7 +586,7 @@
     <string name="inspector_subtype">Subtipo</string>
     <string name="inspector_title">Mensagens da pulseira</string>
     <string name="inspector_type">Tipo</string>
-    <string name="notif_workout_gps">Compartilhando a localização com o treino da pulseira</string>
+    <string name="notif_workout_gps">GPS do celular em uso</string>
     <string name="nr_no_rules">Sem regras</string>
     <string name="ok">OK</string>
     <string name="prof_birthday">Data de nascimento</string>
@@ -1023,7 +1020,6 @@
     <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
     <string name="workouts_notif_open">Abrir</string>
-    <string name="workouts_notif_sub">GPS do treino</string>
     <string name="workouts_notif_text">Somente durante o treino</string>
     <string name="workouts_stride">Passada</string>
     <string name="workouts_tcx">TCX</string>

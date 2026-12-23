@@ -64,10 +64,9 @@
     <string name="companion_failed">O Android não registrou a pulseira (%1$s).</string>
     <string name="notif_channel_connection">Conexão com a pulseira</string>
     <string name="notif_channel_connection_desc">Exibida enquanto o Health-Traxk mantém a conexão.</string>
-    <string name="notif_connected">Conectado</string>
-    <string name="notif_connected_battery">Conectado · %1$d%% de bateria</string>
+    <string name="notif_connected">Pulseira conectada</string>
     <string name="notif_connecting">Conectando…</string>
-    <string name="notif_waiting">Pulseira fora de alcance. Vamos tentar reconectar.</string>
+    <string name="notif_waiting">Pulseira fora de alcance</string>
     <string name="notif_bluetooth_off">Bluetooth desligado</string>
     <string name="notif_stopped">Conexão pausada</string>
     <string name="conn_connect">Conectar</string>
@@ -265,4 +264,8 @@
     <string name="h_import_password">Senha</string>
     <string name="chart_next_value">Próximo valor</string>
     <string name="chart_previous_value">Valor anterior</string>
+    <string name="notif_battery">Bateria %1$d%%</string>
+    <string name="notif_battery_charging">Bateria %1$d%%, carregando</string>
+    <string name="notif_waiting_text">Reconecta sozinha</string>
+    <string name="notif_bluetooth_off_text">Ligue para falar com a pulseira</string>
 </resources>

@@ -2,7 +2,6 @@
 <resources>
     <!-- What reaches the wrist or the lock screen, and the days that are not ordinary -->
     <string name="live_workout_channel">Workout in progress</string>
-    <string name="live_workout_paused">Paused</string>
     <string name="live_workout_no_pulse">Waiting for the heart rate</string>
     <string name="dark_breath_title">In the dark: the band leads</string>
     <string name="dark_breath_sub">Black screen. Taps on the wrist to breathe in, one long vibration to breathe out. Being tested: not confirmed on this band yet.</string>
@@ -72,4 +71,17 @@
         <item quantity="one">%1$d signal of your body moved. Take the day as you feel, and see what changed.</item>
         <item quantity="other">%1$d signals of your body moved together. Take the day as you feel, and see what changed.</item>
     </plurals>
+    <string name="live_workout_no_pulse_since">No heart rate since %1$s</string>
+    <string name="live_workout_lost_since">Out of touch with the band since %1$s</string>
+    <string name="live_workout_title_paused">Paused · %1$s</string>
+    <string name="live_workout_title_lost">No contact · %1$s</string>
+    <string name="live_workout_battery">Band %1$d%%</string>
+    <string name="live_workout_gps">Phone GPS on</string>
+    <string name="live_workout_time">Time %1$s</string>
+    <string name="live_workout_zone">bpm · Z%1$d</string>
+    <string name="live_workout_time_label">Time</string>
+    <string name="live_workout_band">Band</string>
+    <string name="live_workout_percent">%1$d%%</string>
+    <string name="live_workout_battery_short">%1$d%% 🔋</string>
+    <string name="live_workout_hours">%1$dh%2$02d</string>
 </resources>
