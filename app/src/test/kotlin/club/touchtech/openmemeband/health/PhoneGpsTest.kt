@@ -14,8 +14,10 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -171,6 +173,18 @@ class PhoneGpsTest {
         assertTrue(PhoneGps.sharing.value)
         fix(1_700_000_100)
         assertEquals("already answered before the drop", listOf("8/48"), link.commands)
+    }
+
+    @Test
+    fun `a dropped link doesn't look like the end, not even for a moment`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val seen = mutableListOf<PhoneGps.State>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { gps.state.collect { seen += it } }
+        gps.onDisconnected()
+        assertTrue("$seen", seen.all { it.running || it.lostAt != null })
+        assertFalse(gps.state.value.running)
     }
 
     @Test

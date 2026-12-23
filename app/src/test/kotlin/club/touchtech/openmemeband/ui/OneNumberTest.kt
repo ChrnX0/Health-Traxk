@@ -13,7 +13,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.TimeZone
 
 /** The band counts on between one sync and the next. Whatever it said last is today's number on every screen. */
@@ -30,13 +32,14 @@ class OneNumberTest : RealApp() {
     }
 
     /** What the last sync brought: 7,900 of the 8,000 steps of the goal. */
-    private fun synced(steps: Int = 7_900) {
+    private fun synced(steps: Int = 7_900, bpm: Int? = null) {
         val zone = ZoneId.systemDefault()
         val at = LocalDate.now().atStartOfDay(zone).toEpochSecond()
         val row = ContentValues().apply {
             put("ts", at)
             put("tz", zone.rules.getOffset(Instant.now()).totalSeconds)
             put("steps", steps)
+            bpm?.let { put("hr", it) }
         }
         app.features.health.store.writableDatabase.insertOrThrow("minutes", null, row)
     }
@@ -80,7 +83,63 @@ class OneNumberTest : RealApp() {
         assertSees("8.100")
         // The minutes on the ribbon stay those of the last sync: "7.900 passos 00:00 · 10 min".
         assertFalse("${texts().filter { "7.900" in it }}", "7.900" in texts())
-        assertFalse("a heart rate is only the moment's", sees("88 bpm"))
+    }
+
+    @Test
+    fun `the pulse heard last stays, with its time`() {
+        synced(bpm = 74)
+        live()
+        assertSees("Ao vivo 88 bpm")
+        val from = minute()
+        band.disconnect()
+        assertGone("Ao vivo")
+        assertTrue("${texts()}", listOf(from, minute()).any { sees("88 bpm Última leitura às $it") })
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        assertTrue("${texts()}", await { listOf(from, minute()).any { sees("88") && sees("bpm às $it") } })
+    }
+
+    @Test
+    fun `a day with no pulse stored has the one heard`() {
+        synced()
+        live()
+        val from = minute()
+        band.disconnect()
+        assertGone("Ao vivo")
+        assertTrue("${texts()}", listOf(from, minute()).any { sees("88 bpm Última leitura às $it") })
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        assertTrue("${texts()}", await { listOf(from, minute()).any { sees("88") && sees("bpm às $it") } })
+    }
+
+    @Test
+    fun `a band off the wrist isn't live`() {
+        synced(bpm = 74)
+        live()
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        assertSees("ao vivo da pulseira")
+        val from = minute()
+        band.counters = band.counters.copy(heartRate = 0)
+        assertTrue("${texts()}", await { listOf(from, minute()).any { sees("bpm às $it") } })
+        assertFalse("${texts()}", sees("ao vivo da pulseira"))
+    }
+
+    private fun minute() = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+
+    @Test
+    fun `the day's range takes in the pulse on the screen`() {
+        synced(bpm = 74)
+        live(Counters(steps = 8_100, kcal = 300, heartRate = 131, standingHours = 5))
+        assertSees("Ao vivo 131 bpm 74 – 131 bpm")
+        band.counters = band.counters.copy(heartRate = 90)
+        assertSees("Ao vivo 90 bpm 74 – 131 bpm")
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        assertSees("74–131")
+        assertSees("Máxima de 131 às ")
+        band.disconnect()
+        settle(1500)
+        assertSees("74–131")
+        tap("Semana")
+        tap("Ver em texto")
+        assertSees("mínima 74 bpm · máxima 131 bpm")
     }
 
     @Test

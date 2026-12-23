@@ -1,0 +1,162 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.data.SimulatedBand.Telling
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.protocol.rules.Action
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationLog.Event
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Trigger
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** A workout started on the wrist, from its first second to its place in the list, while the link comes and goes. */
+class WholeWorkoutTest : RealUse() {
+    private fun begin(telling: Telling = Telling.NUMBERS, bpm: Int = 112) {
+        band.counters = Counters(4_000, 210, bpm, 5)
+        band.startWorkout(STRENGTH, telling)
+        assertTrue("the app never heard of it", await { app.features.health.gps.state.value.running })
+    }
+
+    /** The first sync is over, and what the band had stored is on the screens. */
+    private fun synced() = assertTrue("no sync came", await { app.features.health.syncer.status.value.lastSyncMillis != null })
+
+    private fun walkAway() {
+        band.carryAway()
+        await { app.bandManager.link.value !is LinkState.Connected }
+    }
+
+    private fun walkBack() {
+        band.turnOn()
+        connected()
+    }
+
+    /** The workout's notification; the connection's own isn't there at the same time. */
+    private fun shown(): String = shade().single { "Treino de força" in it }
+
+    /** The time on the card: "0:07". */
+    private fun time(): String = texts().first { Regex("\\d+:\\d\\d").matches(it) }
+
+    @Test
+    fun `the card and the notification say the same all along`() {
+        use()
+        begin()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        fun bothSay(bpm: Int) {
+            assertSees("$bpm")
+            assertTrue(shown(), await { "$bpm bpm" in shown() })
+        }
+        bothSay(112)
+        band.counters = band.counters.copy(heartRate = 131)
+        bothSay(131)
+
+        band.pauseWorkout()
+        assertSees("Em pausa")
+        assertTrue(shown(), "Pausado" in shown())
+        val at = time()
+        settle(6_000)
+        assertEquals("the time stands still", at, time())
+
+        band.resumeWorkout()
+        assertGone("Em pausa")
+        assertTrue(shown(), await { "Pausado" !in shown() })
+        assertTrue("the time goes on", await { time() != at })
+
+        val done = band.finishWorkout()
+        assertGone("AO VIVO")
+        assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
+        assertTrue("its file never came", await { app.features.health.store.workoutsIn(0, Long.MAX_VALUE).isNotEmpty() })
+        assertSees("Treino de força")
+        with(app.features.health.store.workoutsIn(0, Long.MAX_VALUE).single()) {
+            assertEquals(done.kcal, kcal)
+            assertEquals(131, maxHr)
+        }
+    }
+
+    @Test
+    fun `out of reach, the card says what the notification says`() {
+        use()
+        begin()
+        tap("Treinos")
+        assertSees("112")
+
+        walkAway()
+        assertTrue("${shade()}", await { "Sem contato" in shown() })
+        assertSees("SEM CONTATO")
+        // "Sem contato com a pulseira desde 12:29"
+        assertSees(shown().substringAfter(" | "))
+        assertFalse("${texts()}", sees("AO VIVO"))
+        assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
+        assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })
+        val at = time()
+        settle(6_000)
+        assertEquals("nobody knows what came after", at, time())
+
+        band.counters = band.counters.copy(heartRate = 140)
+        walkBack()
+        assertSees("AO VIVO")
+        assertSees("140")
+        assertGone("SEM CONTATO")
+    }
+
+    @Test
+    fun `the highest pulse of a workout in the pocket is the day's highest`() {
+        atHour(12)
+        band.memory.add(Instant.now().epochSecond - 600, BandMinute(steps = 3_900, heartRate = 74))
+        use()
+        synced()
+        begin()
+        leave()
+        band.counters = band.counters.copy(heartRate = 151)
+        assertTrue(shown(), await { "151 bpm" in shown() })
+        band.counters = band.counters.copy(heartRate = 120)
+        assertTrue(shown(), await { "120 bpm" in shown() })
+        comeBack()
+        assertSees("Ao vivo 120 bpm 74 – 151 bpm")
+    }
+
+    private fun quietWhileTraining(telling: Telling) {
+        use()
+        val rules = app.features.automations
+        synced()
+        await { rules.view.value != null }
+        rules.edit { listOf(AutomationRule("quiet", Trigger.WorkoutStarted, Action.LetThrough(Audience.NOBODY))) }
+        fun log() = rules.view.value?.log.orEmpty().map { it.event }
+        fun buzzes() = rules.lets(call = false, name = "Ana")
+        assertTrue(buzzes())
+
+        begin(telling)
+        assertTrue("${log()}", await { log() == listOf(Event.ACTED) })
+        assertFalse(buzzes())
+        walkAway()
+        settle(1_000)
+        walkBack()
+        assertFalse("the workout goes on, and so does the quiet", buzzes())
+        assertTrue("the app never found it again", await { app.features.health.gps.state.value.running })
+        assertFalse(buzzes())
+        assertEquals("one workout, one line in the history", listOf(Event.ACTED), log())
+
+        band.finishWorkout()
+        assertTrue("${log()}", await { log() == listOf(Event.ACTED, Event.ENDED) })
+        assertTrue(buzzes())
+    }
+
+    @Test
+    fun `a rule for workouts lasts through a lost connection`() = quietWhileTraining(Telling.NUMBERS)
+
+    @Test
+    fun `it lasts too for a workout that sends no numbers`() = quietWhileTraining(Telling.NOTHING)
+
+    private companion object {
+        const val STRENGTH = 308
+    }
+}

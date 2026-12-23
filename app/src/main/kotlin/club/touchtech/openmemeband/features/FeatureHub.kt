@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -265,7 +266,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         health.maxHeartRate = { state.value.profile?.maxHeartRate }
         WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.gps.state, connection.state)
-        scope.launch { health.gps.state.map { it.running }.distinctUntilChanged().collect { automations.on(Signal.Workout(it)) } }
+        scope.launch {
+            // Out of reach nobody knows (null), and the rule goes on. Back in contact it has to be told again that the workout does.
+            health.gps.state.map { if (it.running) true else if (it.lostAt != null) null else false }.distinctUntilChanged().filterNotNull()
+                .collect { automations.on(Signal.Workout(it)) }
+        }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
         scope.launch(Dispatchers.IO) {

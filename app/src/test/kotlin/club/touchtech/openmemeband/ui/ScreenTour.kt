@@ -119,6 +119,7 @@ class ScreenTour {
                 step.startsWith("scroll:") -> scroll(step.drop(7).toFloat())
                 step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
                 step == "live" -> run(app)
+                step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
                 else -> tap(step)

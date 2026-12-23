@@ -177,6 +177,7 @@ internal fun TodayDayCards(
 ) {
     val isToday = date == today
     val live by health.live.collectAsStateWithLifecycle()
+    val counted by health.counted.collectAsStateWithLifecycle()
     val strip by vm.strip.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
@@ -212,7 +213,7 @@ internal fun TodayDayCards(
         when {
             d == null -> Unit
             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()
-            else -> HealthTiles(d, dayExtras, dayLive, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder, titles = alone)
+            else -> HealthTiles(d, dayExtras, dayLive, counted, isToday, vm, settings.hiddenTodayCards, settings.todayCardOrder, titles = alone)
         }
         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
         dayExtras?.readiness?.takeIf { alone && it.hasHrv }?.let { ReadinessCard(it) }

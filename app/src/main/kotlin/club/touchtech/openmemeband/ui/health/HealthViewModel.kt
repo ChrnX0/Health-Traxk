@@ -7,6 +7,8 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
+import club.touchtech.openmemeband.health.Heard
+import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -99,6 +102,23 @@ data class DayData(
 ) {
     /** (seconds since local midnight, score) */
     val energy: List<Pair<Int, Int>> = energyReadings.map { it.second to it.value }
+
+    /** The day with the pulse heard live in it: "131 bpm now" can't stand beside a day that never went over 74. */
+    internal fun heard(counted: Counted?): DayData =
+        if (counted?.date == date) copy(minHr = counted.low(minHr), maxHr = counted.high(maxHr)) else this
+
+    /** The day's last pulse and its second, as in [heartRate]: those end at the last sync, and the band may have said one since. */
+    internal fun lastPulse(counted: Counted?): Pair<Int, Int>? =
+        listOfNotNull(heartRate.lastOrNull(), counted?.heardHere { it.last }).maxByOrNull { it.first }
+
+    /** The day's highest pulse and its second, likewise. */
+    internal fun highestPulse(counted: Counted?): Pair<Int, Int>? =
+        listOfNotNull(heartRate.maxByOrNull { it.second }, counted?.heardHere { it.highest }).maxByOrNull { it.second }
+
+    private fun Counted.heardHere(which: (Pulses) -> Heard): Pair<Int, Int>? {
+        val heard = pulses?.takeIf { date == this@DayData.date }?.let(which) ?: return null
+        return (heard.at - date.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()).toInt() to heard.bpm
+    }
 }
 
 /** [hrv] is the night's overnight RMSSD in ms, when one could be worked out (never for naps). */
@@ -151,10 +171,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val days = DayCache(store.changes, ::load)
 
     /** What's already known about [date], to show before [dayData] has loaded it afresh. */
-    fun cachedDay(date: LocalDate): DayData? = days.cached(date)
+    fun cachedDay(date: LocalDate): DayData? = days.cached(date)?.heard(counted.value)
 
     /** One day's data for a pager page, reloaded when the store changes. */
-    fun dayData(date: LocalDate): Flow<DayData> = days.flow(date)
+    fun dayData(date: LocalDate): Flow<DayData> = combine(days.flow(date), counted) { day, counted -> day.heard(counted) }.distinctUntilChanged()
 
     /** Reads the days next to [date] ahead of time, so stepping to one shows it without a wait. */
     fun warmAround(date: LocalDate) {
