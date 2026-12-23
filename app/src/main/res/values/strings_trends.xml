@@ -61,7 +61,7 @@
     <string name="trends_steps">Steps</string>
     <string name="trends_steps_meta">%1$s total · %2$s</string>
     <string name="trends_steps_total">%1$s total</string>
-    <string name="trends_goal_met_days">Goal met %1$d/%2$s</string>
+    <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting HR</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_lowest_on">Lowest %1$d on %2$s</string>

@@ -497,9 +497,9 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
             if (scored.isNotEmpty()) stringResource(R.string.trends_score_chip, Math.round(scored.map { it.value }.average()).toInt()) else null,
             t.average { it.deepMin }?.let { stringResource(R.string.trends_deep_chip, hm(it)) },
             t.average { it.remMin }?.let { stringResource(R.string.trends_rem_chip, hm(it)) },
-            pluralStringResource(R.plurals.trends_nights, nights, nights),
+            if (nights > 0) pluralStringResource(R.plurals.trends_nights, nights, nights) else null,
         )
-        TileMeta(parts.joinToString(" · "))
+        if (parts.isNotEmpty()) TileMeta(parts.joinToString(" · "))
         NightlyChart(t, goalHours)
     }
 }

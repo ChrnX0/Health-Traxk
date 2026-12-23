@@ -274,7 +274,7 @@
     <string name="trends_sleep_avg">Sono · média por noite</string>
     <string name="trends_deep_chip">Profundo %1$s</string>
     <string name="trends_score_chip">Pontuação média %1$d</string>
-    <string name="trends_goal_met_days">Meta atingida em %1$d/%2$s</string>
+    <string name="trends_goal_met_days">Meta atingida em %1$d de %2$s</string>
     <string name="trends_resting_hr">FC em repouso</string>
     <string name="trends_stress">Estresse</string>
     <string name="trends_no_data">Ainda sem dados</string>

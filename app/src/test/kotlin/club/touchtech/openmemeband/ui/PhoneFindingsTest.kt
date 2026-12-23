@@ -16,6 +16,8 @@ import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.stretches
 import club.touchtech.openmemeband.ui.workouts.ribbonLength
@@ -160,6 +162,16 @@ class PhoneFindingsTest : RealApp() {
     }
 
     @Test
+    fun `days that met the goal are counted in words, as on the other pages`() {
+        summary(today.minusDays(1), "steps" to 900)
+        open()
+        tap("Histórico")
+        tap("Trimestre")
+        assertSees("Meta atingida em 0 de 1 dia")
+        assertFalse(texts().any { "0 noite" in it })
+    }
+
+    @Test
     fun `days without a night are told as stretches`() {
         val middle = today.minusMonths(1).withDayOfMonth(15)
         night(0)
@@ -191,6 +203,12 @@ class PhoneFindingsTest : RealApp() {
         assertEquals(1_800, ribbonLength(1_803, 1_800))
         assertEquals(1_800, ribbonLength(1_790, 1_800))
         assertEquals(2_400, ribbonLength(2_400, 1_800))
+    }
+
+    @Test
+    fun `none of something is in the plural`() {
+        assertEquals("0 noites", app.counted(R.plurals.count_nights, 0))
+        assertEquals("1 noite", app.counted(R.plurals.count_nights, 1))
     }
 
     @Test
