@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
@@ -22,8 +23,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.junit.runner.Description
+import org.junit.runner.RunWith
 import org.junit.runner.Runner
 import org.junit.runner.notification.RunNotifier
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +33,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
-import java.time.Duration
 
 /** Robolectric's Android 17 needs Java 21; on an older one the test is skipped instead of failing. */
 class Android17Runner(test: Class<*>) : Runner() {

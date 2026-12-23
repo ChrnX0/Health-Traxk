@@ -238,7 +238,7 @@ class PhoneGps(
      * while it grows, and nobody has checked that it never does so with a workout's.
      */
     private fun goesOnDespite(file: HealthStore.Workout) =
-        heardStats && SystemClock.elapsedRealtime() - lastStats <= STATS_TIMEOUT_MS ||
+        (heardStats && SystemClock.elapsedRealtime() - lastStats <= STATS_TIMEOUT_MS) ||
             file.end - (startedOn ?: 0) > (SystemClock.elapsedRealtime() - startedOnClock) / 1000 - GROWING_S
 
     /** The band shows that the workout cut by the lost link still runs. */
@@ -512,7 +512,7 @@ class PhoneGps(
         watchdog = watch(QUIET_CHECK_MS) {
             // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
             // The same goes for a workout that began and never sent any numbers: its silence says nothing.
-            val limit = if (_state.value.pausedAt != null || begun && !heardStats) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
+            val limit = if (_state.value.pausedAt != null || (begun && !heardStats)) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
             val quiet = SystemClock.elapsedRealtime() - lastStats > limit
             if (quiet) {
                 wentQuiet()
