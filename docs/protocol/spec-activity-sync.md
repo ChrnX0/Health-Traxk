@@ -255,7 +255,7 @@ That is total 1 and index 1; the file ID (manual measurement, v2); the reserved 
 
 ### 4.8 Ordering, concurrency and timeouts
 
-- Run one sync at a time per band. A new trigger while a sync is running is ignored.
+- Run one sync at a time per band. The lists are read at the start, so a workout that ends during a sync isn't in them: a trigger that knows of something new (the end of a workout, a pull to refresh) is remembered and one more pass follows. The timed triggers are ignored while a sync is running.
 - Keep at most one file in flight in one-at-a-time mode.
 - Request oldest first, and for one workout: summary, then details, then GPS (§2.5).
 - **Per-file timeout:** 10 s with no chunk, counted from the request and from each chunk. This matches the 10 s send timeout in the v2 session config. Then give up on that file, leave it unacked, and move on.
@@ -447,7 +447,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
   2. when the user opens a health screen, at most every 5 minutes;
   3. every hour in the background while connected, with reason = 1 in 8/1;
   4. 5 s after the band reports a finished workout (8/26 status 3), so the workout files exist;
-  5. every minute while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead.
+  5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead.
 - Avoid syncing while a file upload (watch face, icons) is using the link.
 
 ---

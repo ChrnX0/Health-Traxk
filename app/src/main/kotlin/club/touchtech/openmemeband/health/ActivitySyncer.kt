@@ -89,6 +89,9 @@ class ActivitySyncer(
 
     @Volatile
     private var job: Job? = null
+
+    /** Someone asked while a pass was running. Its file lists are older than that, so one more pass follows. */
+    private var again = false
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
@@ -139,19 +142,34 @@ class ActivitySyncer(
         if (job?.isActive == true) inbox.trySend(event) else LogBook.i("Activity: unrequested file list (${event.ids?.size} ids)")
     }
 
-    /** Syncs unless one ran within [minGapMillis]. Returns false when nothing was started. */
+    /**
+     * Syncs unless one ran within [minGapMillis]. Returns false when nothing was started. Without a gap the caller
+     * knows of something new, like the end of a workout: during a pass that request waits for its end.
+     */
     @Synchronized
     fun sync(background: Boolean, minGapMillis: Long = 0L): Boolean {
         val address = connection.readyAddress ?: return false
-        if (job?.isCompleted == false) return false
+        if (job?.isCompleted == false) {
+            if (minGapMillis <= 0L) again = true
+            return false
+        }
         val now = System.currentTimeMillis()
         if (Elapsed.within(now, lastAuto, minGapMillis) || Elapsed.within(now, status.value.lastSyncMillis ?: 0L, minGapMillis)) return false
         lastAuto = now
-        job = scope.launch(io) {
+        again = false
+        val pass = scope.launch(io) {
             recoverSavedFiles.join()
             if (connection.readyAddress == address) run(background, address)
         }
+        job = pass
+        // Cancelled means the link dropped: the next connection syncs by itself.
+        pass.invokeOnCompletion { cause -> if (cause == null) syncAgain() }
         return true
+    }
+
+    @Synchronized
+    private fun syncAgain() {
+        if (again) sync(background = true)
     }
 
     @Synchronized
@@ -311,9 +329,10 @@ class ActivitySyncer(
                 val target = if (today) current else earlier
                 target += list.filter { it.type != 0 || it.subtype != SUBTYPE_PROFILE }
             }
-            // Today can change under the same file ID. Only reuse completed earlier files
-            // during a short reconnect, and only after confirming which IDs are current.
-            val reusable = if (missingList) emptySet() else saved.intersect(earlier) - current
+            // Today can change under the same file ID, and so can the night, which the band lists with the
+            // earlier files while it grows. Only reuse the other completed earlier files, during a short
+            // reconnect, and only after confirming which IDs are current.
+            val reusable = if (missingList) emptySet() else saved.intersect(earlier).filterNot { it in current || SyncBatteryPolicy.isSleepKind(it.kind) }.toSet()
             val bandBattery = (connection.state.value as? LinkState.Connected)?.battery?.levelPercent
             val decision = SyncBatteryPolicy.plan(
                 enabled = batteryAdaptiveEnabled,
