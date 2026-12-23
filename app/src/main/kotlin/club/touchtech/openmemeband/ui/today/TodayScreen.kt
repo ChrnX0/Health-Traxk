@@ -431,6 +431,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
         "oxygen" to R.string.today_blood_oxygen,
         "stress" to R.string.h_stress,
         "activity" to R.string.traxk_activity_overview,
+        "active" to R.string.active_title,
     )
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.traxk_today_customize), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -440,7 +441,10 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
             val moveUp = stringResource(R.string.traxk_today_move_up, labelText)
             val moveDown = stringResource(R.string.traxk_today_move_down, labelText)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(labelText, modifier = Modifier.weight(1f), style = Omb.text.body, color = Omb.colors.text)
+                Column(Modifier.weight(1f)) {
+                    Text(labelText, style = Omb.text.body, color = Omb.colors.text)
+                    if (id == "energy") Text(stringResource(R.string.today_card_energy_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                }
                 TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
                     modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
                 TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },

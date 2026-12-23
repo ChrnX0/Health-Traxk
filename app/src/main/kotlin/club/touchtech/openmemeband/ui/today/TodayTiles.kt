@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,7 +35,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -61,7 +65,9 @@ const val SPO2_LOW = 93
 /** The day's measurements, with the most recent sleep session above the other metrics. */
 @Composable
 fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>, order: List<String>, titles: Boolean = true) {
-    val visible = TodayCardOrder.normalize(order).filterNot(hidden::contains)
+    val energy = remember(d) { BodyEnergy.of(d.energy) }
+    // Not every band sends its energy, and a tile that is always empty only takes room.
+    val visible = TodayCardOrder.normalize(order).filterNot { it in hidden || (it == "energy" && energy == null) }
     var index = 0
     var healthSection = false
     while (index < visible.size) {
@@ -78,6 +84,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
                     if (titles) SectionTitle(stringResource(R.string.traxk_activity_overview))
                     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
                 }
+                "active" -> ActiveTile(d.date, Modifier.fillMaxWidth())
                 else -> {
                     if (showHealthTitle && titles) SectionTitle(stringResource(R.string.traxk_health_overview))
                     if (pair) {
@@ -86,7 +93,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
                             second = { if (card == "oxygen") StressTile(d, it) else Spo2Tile(d, it) },
                         )
                     } else when (card) {
-                        "energy" -> EnergyTile(d, Modifier.fillMaxWidth())
+                        "energy" -> if (energy != null) EnergyTile(d, energy, Modifier.fillMaxWidth())
                         "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
                         "oxygen" -> Spo2Tile(d, Modifier.fillMaxWidth())
                         "stress" -> StressTile(d, Modifier.fillMaxWidth())
@@ -252,22 +259,45 @@ private fun StressTile(d: DayData, modifier: Modifier) {
 
 /** The band's body energy: what is left now, and where the day went. */
 @Composable
-private fun EnergyTile(d: DayData, modifier: Modifier) {
+private fun EnergyTile(d: DayData, energy: BodyEnergy, modifier: Modifier) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
-    val energy = remember(d) { BodyEnergy.of(d.energy) }
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.ENERGY)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_battery_charging, stringResource(R.string.truth_energy), c.move, c.text)
             Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
-        Text(energy?.last?.toString() ?: "—", style = OmbType.figureL, color = c.text)
+        Text(energy.last.toString(), style = OmbType.figureL, color = c.text)
         Sparkline(d.energy, c.move, stringResource(R.string.truth_energy))
         Text(
-            energy?.let { stringResource(R.string.truth_energy_meta, clock.ofDay(d.date, it.lastSecond), it.high, it.low) }
-                ?: stringResource(R.string.today_no_readings),
+            stringResource(R.string.truth_energy_meta, clock.ofDay(d.date, energy.lastSecond), energy.high, energy.low),
+            style = Omb.text.meta,
+            color = c.textSecondary,
+        )
+    }
+}
+
+/** What the day added to the week's active minutes, read apart from the rest of the day. */
+@Composable
+private fun ActiveTile(date: LocalDate, modifier: Modifier, active: ActiveViewModel = viewModel()) {
+    val c = Omb.colors
+    val navigator = nav
+    val first = Period.WEEK.startOf(date)
+    val week by remember(first) { active.week(first) }.collectAsStateWithLifecycle(remember(first) { active.cachedWeek(first) })
+    val day = week?.days?.firstOrNull { it.date == date }?.minutes
+    Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.ActiveMinutes(date)) }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TileTitle(R.drawable.ic_directions_run, stringResource(R.string.active_title), c.move, c.text)
+            Spacer(Modifier.weight(1f))
+            TileChevron(c.textSecondary)
+        }
+        Text(day?.let { minutesText(it.points) } ?: "—", style = OmbType.figureL, color = c.text)
+        val counts = week?.takeIf { it.quality.usable }
+        Track((counts?.points ?: 0) / ActiveWeek.MINIMUM.toFloat(), c.move.copy(alpha = 0.18f), c.move, 8.dp)
+        Text(
+            counts?.let { stringResource(R.string.active_week_of, formatInt(it.points), ActiveWeek.MINIMUM) } ?: week?.let { weekText(it) }.orEmpty(),
             style = Omb.text.meta,
             color = c.textSecondary,
         )

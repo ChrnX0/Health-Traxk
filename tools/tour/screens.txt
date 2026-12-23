@@ -50,3 +50,7 @@ outros-peso|tall|route:OtherApp:weight>90 dias
 outros-pressao-escuro|tall night|route:OtherApp:pressure
 outros-passos|tall|route:OtherApp:steps
 outros-passos-ano|tall big|route:OtherApp:steps>1 ano
+ativos|tall|route:ActiveMinutes
+ativos-antes|tall|route:ActiveMinutes>Semana anterior
+ativos-escuro|tall night|route:ActiveMinutes>Semana anterior
+ativos-grande|tall big|route:ActiveMinutes>Semana anterior
