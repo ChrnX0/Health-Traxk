@@ -166,6 +166,7 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
                 val right = account.message(32)?.bytes(1).contentEquals(checkNotNull(keys).appConfirmation())
                 say(Fields().int(1, 1).int(2, 27).message(3, Fields().message(33, Fields().bool(1, right).int(2, capabilities.toInt()).int(3, 5))).encode())
                 ready = right
+                if (right) band.greet()
             }
         }
     }

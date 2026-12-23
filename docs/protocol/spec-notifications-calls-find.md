@@ -220,7 +220,7 @@ How to implement: listen to `TelephonyCallback` (API 31+) or `PhoneStateListener
 
 | Band button | Command | Payload | Expected phone reaction |
 |---|---|---|---|
-| Reject | 7/2 | none | End the ringing call: `TelecomManager.endCall()` (API 28+, needs `ANSWER_PHONE_CALLS`). Then send 2.2. |
+| Reject | 7/2 | none | Turn down the ringing call and no other: see "Turning down only the call that rings" below. Then send 2.2. |
 | Mute / ignore | 7/5 | none | Silence only the ringer and keep the call ringing: `TelecomManager.silenceRinger()` if permitted, otherwise mute the ring stream until the call state changes and then restore it. |
 | Quick reply (SMS) | 7/13 | `notificationReply` (field 12) = `NotificationReply`, see below | Send the SMS, reject the call, then answer with 7/14. |
 | Accept | none | The band has no accept command. The Band 10 has no mic or speaker. | See "Answer from the band" below. |
@@ -233,12 +233,18 @@ How to implement: listen to `TelephonyCallback` (API 31+) or `PhoneStateListener
 
 After a 7/13 reply:
 1. Send the SMS to `number` with `SmsManager`.
-2. End the call.
+2. Turn down the ringing call.
 3. Send 7/14 with `notificationReplyStatus` (field 13) = 0 on success or 1 on failure.
 
 Ack after the `SmsManager` sent-intent fires. How long the band waits for 7/14, and what it shows on timeout, is not known. If `number` or `message` is missing, ack 1 at once.
 
-**Answer from the band.** OpenMemeBand adds an "Answer call" entry to the canned replies (7/12). A 7/13 with that text answers the call with `TelecomManager.acceptRingingCall()`. Seen on a Band 10: after any quick reply the band itself sends 7/2 (reject) about 60 ms later, so the phone ignores a 7/2 for 5 s after "Answer call". Moving the answered call to the speaker from a companion app doesn't work on Android 17 (`setCommunicationDevice` returns true but the call stays on the earpiece, because the dialer owns the route). It would need an `InCallService` bound through `MANAGE_ONGOING_CALLS`, i.e. the companion-device watch profile.
+**Answer from the band.** OpenMemeBand adds an "Answer call" entry to the canned replies (7/12). A 7/13 with that text answers the call with `TelecomManager.acceptRingingCall()`. Seen on a Band 10: after any quick reply the band itself sends 7/2 (reject) about 60 ms later, so the phone ignores the one 7/2 that comes within 5 s of a quick reply it could act on. Moving the answered call to the speaker from a companion app doesn't work on Android 17 (`setCommunicationDevice` returns true but the call stays on the earpiece, because the dialer owns the route). It would need an `InCallService` bound through `MANAGE_ONGOING_CALLS`, i.e. the companion-device watch profile.
+
+**Turning down only the call that rings.** `TelecomManager.endCall()` (API 28+, needs `ANSWER_PHONE_CALLS`) [rejects a single ringing call, but ends the active call first when there is one](https://developer.android.com/reference/android/telecom/TelecomManager#endCall()). So the app:
+- does nothing on a 7/2 when the phone says that nothing is ringing: the band may still show the call screen of a call that was answered on the phone;
+- in the middle of another call, presses "Decline" on the phone app's own incoming-call notification (`Notification.EXTRA_DECLINE_INTENT`, needs notification access). Without that button the second call is left ringing. Whether Samsung's phone app has it is **not confirmed**; the log says `The phone app offers no way to decline` when it doesn't.
+
+Rejecting any call by itself also needs the `InCallService` above (`Call.reject`).
 
 ## 3. Find band (phone makes the band vibrate): 2/18
 
@@ -319,7 +325,7 @@ Every one of these must be routed to a handler, even if it only logs. Unknown ty
 | Command | Meaning | Required reply |
 |---|---|---|
 | 7/1 | dismissed on the band | none; cancel on the phone if enabled |
-| 7/2 | reject call | none; end the call, then send the 2.2 dismiss |
+| 7/2 | reject call | none; turn down the ringing call (§2.3), then send the 2.2 dismiss |
 | 7/5 | mute call | none; silence the ringer |
 | 7/8 | open on phone | none |
 | 7/13 | SMS quick reply | **required: 7/14** with status 0 or 1 |
