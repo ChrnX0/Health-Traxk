@@ -1350,8 +1350,9 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
     val c = Omb.colors
     val clock = rememberClock()
     val navigator = nav
-    val workouts = ex.workouts.filter { (it.kcal ?: 0) > 0 }
-    val fromWorkouts = workouts.sumOf { it.kcal ?: 0 }.coerceAtMost(active)
+    fun kcal(w: HealthStore.Workout) = ex.workoutKcal[w.start] ?: 0
+    val workouts = ex.workouts.filter { kcal(it) > 0 }
+    val fromWorkouts = workouts.sumOf(::kcal).coerceAtMost(active)
     val movement = (active - fromWorkouts).coerceAtLeast(0)
     DetailCard {
         Text(stringResource(R.string.today_sources), style = Omb.text.cardTitle, color = c.text)
@@ -1363,7 +1364,7 @@ private fun SourcesCard(ex: DayExtras, active: Int) {
                     R.drawable.ic_directions_run, c.sunContainer, c.onSunContainer,
                     stringResource(Sports.of(w).nameRes),
                     stringResource(R.string.today_sub, clock.at(w.start), formatMinutes(minutes)),
-                    w.kcal ?: 0,
+                    kcal(w),
                 ) { navigator.push(Route.Workout(w.start)) }
             }
             SourceRow(

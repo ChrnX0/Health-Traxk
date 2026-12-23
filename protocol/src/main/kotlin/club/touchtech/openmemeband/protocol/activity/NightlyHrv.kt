@@ -126,8 +126,6 @@ public object NightlyHrv {
     /** The usual range, as RMSSD in ms: [low] and [high] are one SD either side of [typical]. */
     public data class Baseline(val typical: Double, val low: Double, val high: Double, val nights: Int)
 
-    public enum class Position { BELOW, WITHIN, ABOVE }
-
     public const val MIN_BASELINE_NIGHTS: Int = 14
 
     /**
@@ -142,11 +140,5 @@ public object NightlyHrv {
         val mean = logs.average()
         val sd = sqrt(logs.sumOf { (it - mean) * (it - mean) } / (logs.size - 1))
         return Baseline(exp(mean), exp(mean - sd), exp(mean + sd), logs.size)
-    }
-
-    public fun position(value: Double, baseline: Baseline): Position = when {
-        value < baseline.low -> Position.BELOW
-        value > baseline.high -> Position.ABOVE
-        else -> Position.WITHIN
     }
 }

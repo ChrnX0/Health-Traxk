@@ -156,14 +156,14 @@
     <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination.</string>
     <string name="traxk_personal_patterns">Your patterns</string>
     <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than your median of the last 14 days. If short nights repeat, check whether you can make more time for sleep.</string>
-    <string name="traxk_pattern_rest_high">Your resting heart rate is above your recent pattern. Compare a few days and note changes in sleep, activity or routine.</string>
-    <string name="traxk_pattern_hrv_low">Your overnight HRV is below your recent range. Look at several nights before drawing a conclusion.</string>
+    <string name="traxk_pattern_rest_high">Your resting heart rate is above your recent average. Compare a few days and note changes in sleep, activity or routine.</string>
+    <string name="traxk_pattern_hrv_low">Your overnight HRV is below your recent average. Look at several nights before drawing a conclusion.</string>
     <string name="traxk_pattern_review">Review today’s readings against your own recent history.</string>
     <string name="traxk_pattern_learning">Your comparisons will appear as more readings sync.</string>
     <string name="traxk_pattern_evidence">See readings and references</string>
     <string name="traxk_pattern_sleep_reference">Median %1$s · %2$s in the previous 14 days</string>
     <string name="traxk_pattern_rest_reference">Average %1$d bpm · %2$s in the previous 30 days</string>
-    <string name="traxk_pattern_hrv_reference">Typical %1$d–%2$d ms · %3$s in the previous 30 days</string>
+    <string name="traxk_pattern_hrv_reference">Average %1$d ms · %2$s in the previous 30 days</string>
     <string name="traxk_pattern_missing">No usable reading for this date</string>
     <string name="traxk_pattern_no_reference">Not enough prior readings for a reference</string>
     <string name="traxk_pattern_method">Sleep duration uses the reported stage totals. Heart rate uses the resting summary. HRV is calculated from recorded beat intervals. Comparisons update locally after syncing.</string>

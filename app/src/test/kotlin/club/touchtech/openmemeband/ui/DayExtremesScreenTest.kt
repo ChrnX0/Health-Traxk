@@ -175,6 +175,36 @@ class DayExtremesScreenTest : RealApp() {
         assertSees("88%")
     }
 
+    /** Hoje on the day before, whose cards open the pages above. */
+    private fun hoje() {
+        open("pt-rBR", height = 5200, width = 384)
+        tap("Dia anterior")
+    }
+
+    @Test
+    fun `the oxygen card has the lowest of its page`() {
+        (0..23).forEach { minute(at(it, 30), "spo2" to 97) }
+        summary("avg_spo2" to 97, "min_spo2" to 88, "min_spo2_ts" to at(3, 12))
+        hoje()
+        assertSees("Mínima de 88% às 03:12")
+    }
+
+    @Test
+    fun `the oxygen card makes up no time either`() {
+        summary("avg_spo2" to 96, "min_spo2" to 91)
+        hoje()
+        assertSees("Mínima de 91%")
+        assertFalse("${texts()}", sees("Mínima de 91% às"))
+    }
+
+    @Test
+    fun `the stress card has the range of its page`() {
+        (0..23).forEach { minute(at(it, 30), "stress" to 20 + it) }
+        summary("avg_stress" to 31, "max_stress" to 88, "min_stress" to 5)
+        hoje()
+        assertSees("Relaxado · 5 – 88")
+    }
+
     private fun look(fontScale: Float = 1f, language: String = "pt-rBR") {
         aDay()
         show(fontScale = fontScale, language = language)

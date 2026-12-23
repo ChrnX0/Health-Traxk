@@ -16,4 +16,10 @@ class SleepStageAveragesTest {
         )))
         assertNull(SleepStageAverages.from(listOf(missing, invalid)))
     }
+
+    @Test
+    fun `half a minute is rounded up as in every other average`() {
+        val nights = listOf(SleepStageMinutes(100, 200, 100, 10), SleepStageMinutes(101, 203, 101, 11))
+        assertEquals(SleepStageAverages(101, 202, 101, 11, 2), SleepStageAverages.from(nights))
+    }
 }

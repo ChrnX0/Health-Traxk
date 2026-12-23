@@ -38,9 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
-import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
@@ -395,9 +395,9 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
     val chip: @Composable () -> Unit = {
         when (h.position) {
-            NightlyHrv.Position.WITHIN -> LevelChip(stringResource(R.string.trends_hrv_within), c.primaryContainer, c.onPrimaryContainer)
-            NightlyHrv.Position.BELOW -> LevelChip(stringResource(R.string.trends_hrv_below), c.sunContainer, c.onSunContainer)
-            NightlyHrv.Position.ABOVE -> LevelChip(stringResource(R.string.trends_hrv_above), c.mintContainer, c.onMintContainer)
+            PersonalRange.Position.WITHIN -> LevelChip(stringResource(R.string.trends_hrv_within), c.primaryContainer, c.onPrimaryContainer)
+            PersonalRange.Position.BELOW -> LevelChip(stringResource(R.string.trends_hrv_below), c.sunContainer, c.onSunContainer)
+            PersonalRange.Position.ABOVE -> LevelChip(stringResource(R.string.trends_hrv_above), c.mintContainer, c.onMintContainer)
             null -> Unit
         }
     }
@@ -438,13 +438,13 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
             stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
         }
         Meta(night + (h.weekAvg?.let { " · " + stringResource(R.string.trends_hrv_week, it) } ?: ""), c.textSecondary)
-        val b = h.baseline
-        if (b != null) {
-            Meta(stringResource(R.string.trends_hrv_range, Math.round(b.low).toInt(), Math.round(b.high).toInt()), c.textSecondary)
+        val usual = h.usual
+        if (usual != null) {
+            Meta(stringResource(R.string.trends_hrv_range, usual.low.roundToInt(), usual.high.roundToInt()), c.textSecondary)
         } else {
             // The range comes from the nights before, but the one shown is a night the user has too.
             Meta(
-                pluralStringResource(R.plurals.trends_hrv_range_pending, h.baselineNights + 1, h.baselineNights + 1, NightlyHrv.MIN_BASELINE_NIGHTS + 1),
+                pluralStringResource(R.plurals.trends_hrv_range_pending, h.nightsBefore + 1, h.nightsBefore + 1, PersonalRange.MIN_NIGHTS + 1),
                 c.textSecondary,
             )
         }

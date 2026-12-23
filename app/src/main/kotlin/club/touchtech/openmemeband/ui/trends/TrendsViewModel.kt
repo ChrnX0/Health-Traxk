@@ -35,11 +35,13 @@ import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
-import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -213,23 +215,22 @@ data class RecoverySnapshot(val hours: Int, val asOf: Long?) {
 
 /**
  * Overnight HRV (RMSSD, ms) for the newest night in the window, which ended on [date]. [weekAvg]
- * averages the nights of the 7 days up to it (needs [HRV_WEEK_MIN] of them); [baseline] is the
- * usual range from the 30 days before it (needs 14 nights), with [position] of this night in it.
- * [days] is index for index with the window: each day's night, rounded.
+ * averages the nights of the 7 days up to it (needs [HRV_WEEK_MIN] of them); [usual] is what the
+ * [nightsBefore] it make normal, the same range every other page holds the night against, with
+ * [position] of this night in it. [days] is index for index with the window: each day's night, rounded.
  */
 data class HrvSnapshot(
     val date: LocalDate,
     val last: Int,
     val weekAvg: Int?,
-    val baseline: NightlyHrv.Baseline?,
-    val position: NightlyHrv.Position?,
-    val baselineNights: Int,
+    val usual: PersonalRange?,
+    val position: PersonalRange.Position?,
+    val nightsBefore: Int,
     val days: List<Int?>,
 )
 
 private const val HRV_WEEK_MIN = 3
 private const val READINESS_WEEK_MIN = 3
-private const val HRV_BASELINE_DAYS = 30L
 
 /** [rating] needs a profile with a birthday and sex. */
 data class Vo2Snapshot(val value: Int, val time: Long, val rating: Training.Vo2Rating?)
@@ -419,20 +420,19 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun hrv(days: List<LocalDate>, to: Long, zone: ZoneId): HrvSnapshot? {
         val first = days.first()
-        val since = first.minusDays(HRV_BASELINE_DAYS + 1).atStartOfDay(zone).toEpochSecond()
+        val since = first.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond()
         val byDay = store.hrv(since, to).byMorning(zone)
         val date = days.lastOrNull { it in byDay } ?: return null
         val last = byDay.getValue(date)
         val week = byDay.filterKeys { it in date.minusDays(6)..date }.values
-        val before = byDay.filterKeys { it >= date.minusDays(HRV_BASELINE_DAYS) && it < date }.values.toList()
-        val baseline = NightlyHrv.baseline(before)
+        val usual = PersonalRange.before(NightMetric.HRV, byDay.map { (day, ms) -> Reading(day.toEpochDay(), ms) }, date.toEpochDay())
         return HrvSnapshot(
             date = date,
             last = Math.round(last).toInt(),
             weekAvg = week.takeIf { it.size >= HRV_WEEK_MIN }?.average()?.let { Math.round(it).toInt() },
-            baseline = baseline,
-            position = baseline?.let { NightlyHrv.position(last, it) },
-            baselineNights = before.size,
+            usual = usual,
+            position = usual?.position(last),
+            nightsBefore = byDay.keys.count { it >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) && it < date },
             days = days.map { d -> byDay[d]?.let { Math.round(it).toInt() } },
         )
     }

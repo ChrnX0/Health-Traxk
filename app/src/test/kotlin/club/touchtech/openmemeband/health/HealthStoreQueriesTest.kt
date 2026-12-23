@@ -405,6 +405,32 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `a day's steps are not counted twice after a zero that was no reset`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 5_000)))
+        // Right after a reconnect the band can say 0 once and then go on from where it was.
+        listOf(5_000L, 0L, 5_000L).forEach { store.putSummary(DailySummary(day, 0, steps = it), day) }
+        val date = LocalDate.ofEpochDay(day / 86_400)
+        assertEquals("the zero is stored as a reset", 10_000, store.summary(date)?.steps)
+        assertEquals(listOf(5_000), store.dailySteps(listOf(date), ZoneId.of("UTC")))
+    }
+
+    @Test
+    fun `a period's averages count what was measured by hand, as the day's page does`() {
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 10, heartRate = 60, stress = 20), MinuteSample(day + 60, heartRate = 64)))
+        store.putManual(
+            listOf(
+                ManualSample(day + 30, ManualKind.HEART_RATE, 80),
+                ManualSample(day + 30, ManualKind.STRESS, 41),
+                ManualSample(day + 30, ManualKind.SPO2, 97),
+                ManualSample(day + 40, ManualKind.SPO2, 94),
+                ManualSample(day + 50, ManualKind.TEMPERATURE, 3_310, 3_655),
+                ManualSample(day + 600, ManualKind.SPO2, 80),
+            ),
+        )
+        assertEquals(HealthStore.Aggregate(10, null, null, null, 68, 31, 96), store.aggregate(day, day + 600))
+    }
+
+    @Test
     fun `spot readings keep both values and where they came from`() {
         store.putManual(listOf(ManualSample(day + 1, ManualKind.TEMPERATURE, 3_310, 3_655), ManualSample(day, ManualKind.SPO2, 97)))
         store.importBatch { it.manual(day, ManualKind.SPO2, 90); it.manual(day, ManualKind.STRESS, 30) }

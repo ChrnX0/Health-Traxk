@@ -24,10 +24,12 @@ import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -40,6 +42,7 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +64,8 @@ data class DayExtras(
     val hourlyKcal: List<Int?>,
     /** Workouts that started that day, oldest first. */
     val workouts: List<HealthStore.Workout>,
+    /** What each of [workouts] took of the day's active kcal, by its start. Its own total counts the body at rest too. */
+    val workoutKcal: Map<Long, Int>,
     /** The night that ended that morning (naps only when there was no night). */
     val night: SleepNight?,
     /** Set when the night came without stages, so only its time in bed is known. */
@@ -279,11 +284,13 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
                 WeekDay(d, totals)
             }
         }
+        val workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start }
         return DayExtras(
             date = date,
             inputs = inputs(date, minutes, allWorkouts, sleeps),
             hourlyKcal = hourly,
-            workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start },
+            workouts = workouts,
+            workoutKcal = workouts.associate { it.start to (store.workoutFields(it.start)[WorkoutField.ACTIVE_KCAL]?.roundToInt() ?: it.kcal ?: 0) },
             night = night,
             inBedMin = slept?.inBedOnly,
             nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
