@@ -62,6 +62,21 @@ class LiveSessionTest {
     }
 
     @Test
+    fun `a saved session goes on from where it was`() {
+        val before = LiveSession(limits)
+        before.run(0..600)
+        val after = LiveSession(limits, before.save())
+        assertEquals(before.snapshot().copy(zone = null, paceSeconds = null, cadence = null), after.snapshot())
+        // Another app start, so another clock could be running too: only the gaps between messages count.
+        after.run(700..1300)
+        val s = after.snapshot()
+        assertEquals(150, s.averageHeartRate)
+        assertEquals(1200, s.zoneSeconds.sum())
+        assertEquals(60, s.effort)
+        assertEquals(listOf(400, null, 400), s.splits.map { it.seconds })
+    }
+
+    @Test
     fun `joining late doesn't time the kilometre under way`() {
         val live = LiveSession(null)
         live.run(100..900)

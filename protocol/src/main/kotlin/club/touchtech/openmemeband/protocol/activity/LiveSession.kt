@@ -13,7 +13,20 @@ import kotlin.math.roundToInt
 public class LiveSession(
     /** Where each heart-rate zone starts, or null when unknown: then there are no zones and no effort. */
     limits: List<Int>?,
+    /** What an earlier session of the same workout had counted; this one goes on from there. */
+    from: Saved? = null,
 ) {
+    /** What [save] writes down. Pace and cadence are not in it: they are of the last half minute and fill up again by themselves. */
+    public data class Saved(
+        public val clock: Long,
+        public val heartRateMillis: Long,
+        public val heartRateSum: Double,
+        public val maxHeartRate: Int?,
+        public val zoneMillis: List<Long>,
+        public val distance: Int?,
+        public val splits: List<Split>,
+    )
+
     /** [seconds] is null when the band was out of reach during that kilometre. */
     public data class Split(public val km: Int, public val seconds: Int?)
 
@@ -40,24 +53,27 @@ public class LiveSession(
     private class Point(val clock: Long, val distance: Int?, val steps: Int?)
 
     private val limits = limits?.takeIf(SportZones::valid)
-    private val zoneMillis = LongArray(SportZones.COUNT)
+    private val zoneMillis = LongArray(SportZones.COUNT) { from?.zoneMillis?.getOrNull(it) ?: 0L }
     private val window = ArrayDeque<Point>()
-    private val splits = mutableListOf<Split>()
+    private val splits = from?.splits.orEmpty().toMutableList()
     private val fits = Field.entries.associateWith { IntArray(UNITS.getValue(it).size) }
     private val compared = IntArray(Field.entries.size)
 
     /** Time spent in the workout, pauses left out. */
-    private var clock = 0L
+    private var clock = from?.clock ?: 0L
     private var last: Long? = null
     private var paused = false
     private var heartRate: Int? = null
-    private var heartRateMillis = 0L
-    private var heartRateSum = 0.0
-    private var maxHeartRate: Int? = null
-    private var distance: Int? = null
+    private var heartRateMillis = from?.heartRateMillis ?: 0L
+    private var heartRateSum = from?.heartRateSum ?: 0.0
+    private var maxHeartRate: Int? = from?.maxHeartRate
+    private var distance: Int? = from?.distance
 
-    /** When the current kilometre began, or null when that was missed. */
+    /** When the current kilometre began, or null when that was missed, as it is after a restart. */
     private var splitFrom: Long? = null
+
+    /** What it takes for another session to go on from here. */
+    public fun save(): Saved = Saved(clock, heartRateMillis, heartRateSum, maxHeartRate, zoneMillis.toList(), distance, splits.toList())
 
     public fun pause() {
         paused = true

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Context
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
@@ -12,11 +13,13 @@ import club.touchtech.openmemeband.protocol.rules.Audience
 import club.touchtech.openmemeband.protocol.rules.AutomationLog.Event
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Trigger
+import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
 
 /** A workout started on the wrist, from its first second to its place in the list, while the link comes and goes. */
 class WholeWorkoutTest : RealUse() {
@@ -123,6 +126,43 @@ class WholeWorkoutTest : RealUse() {
         comeBack()
         assertSees("Ao vivo 120 bpm 74 – 151 bpm")
     }
+
+    /** The time on the card, in seconds. */
+    private fun seconds() = time().split(":").fold(0) { sum, part -> sum * 60 + part.toInt() }
+
+    private fun closedInTheMiddle(telling: Telling) {
+        use()
+        synced()
+        begin(telling, bpm = 151)
+        tap("Treinos")
+        assertSees("AO VIVO")
+        assertSees("151")
+        // What it has counted is written down every half minute.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
+        assertTrue("never written down", await { "151" in app.getSharedPreferences("live_workout", Context.MODE_PRIVATE).all.toString() })
+        val before = seconds()
+
+        closedByAndroid(away = 20)
+        assertTrue("${shade()}", await { runServices(); shade().any { "Treino de força | Sem contato" in it } })
+        band.counters = band.counters.copy(heartRate = 120)
+        connected()
+        open()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        assertTrue("${texts()}", await { sees("120") && seconds() >= before + 20 })
+        assertTrue("the highest came before: ${texts()}", sees("151"))
+        assertTrue(shown(), await { "120 bpm" in shown() })
+
+        band.finishWorkout()
+        assertGone("AO VIVO")
+        assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
+    }
+
+    @Test
+    fun `Android closes the app in the middle of a workout`() = closedInTheMiddle(Telling.NUMBERS)
+
+    @Test
+    fun `and of one that sends no numbers`() = closedInTheMiddle(Telling.NOTHING)
 
     private fun quietWhileTraining(telling: Telling) {
         use()
