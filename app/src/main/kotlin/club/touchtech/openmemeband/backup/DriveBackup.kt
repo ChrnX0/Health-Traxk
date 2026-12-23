@@ -34,7 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class DriveBackup(private val context: Context) {
-    enum class Issue { AUTHORIZATION, PASSWORD, CONNECTION, EMPTY_HISTORY }
+    enum class Issue { AUTHORIZATION, PASSWORD, CONNECTION, EMPTY_HISTORY, STORAGE_FULL }
     data class Status(
         val email: String?,
         val automatic: Boolean,
@@ -141,9 +141,9 @@ internal class DriveBackup(private val context: Context) {
                     }
                     val token = accessToken(email)
                     AppBackup.backupEncrypted(context, file, password)
-                    DriveBackupApi.upload(token, file)
+                    val copy = DriveBackupApi.upload(token, file, prefs.getString("copy", null))
                     val now = System.currentTimeMillis()
-                    prefs.edit().putLong("last_upload", now).apply()
+                    prefs.edit().putLong("last_upload", now).putString("copy", copy).apply()
                     state.value = state.value.copy(lastUpload = now)
                     updateIssue(null)
                     true
@@ -158,8 +158,8 @@ internal class DriveBackup(private val context: Context) {
             updateIssue(Issue.AUTHORIZATION)
             true
         } catch (failure: DriveBackupApi.HttpFailure) {
-            updateIssue(if (failure.status == 401 || failure.status == 403) Issue.AUTHORIZATION else Issue.CONNECTION)
-            failure.status in listOf(401, 403)
+            updateIssue(failure.issue)
+            failure.issue != Issue.CONNECTION
         } catch (_: Exception) {
             updateIssue(Issue.CONNECTION)
             false
@@ -168,25 +168,32 @@ internal class DriveBackup(private val context: Context) {
         }
     }
 
-    sealed interface Restore {
-        data object NoCopy : Restore
-        data class Checked(val result: AppBackup.RestoreResult) : Restore
+    /** The copies in the account, newest first, for the user to choose which one to bring back. */
+    suspend fun copies(): List<DriveBackupApi.Copy> = operation.withLock {
+        val email = state.value.email ?: throw AuthorizationRequired()
+        withContext(Dispatchers.IO) { signedIn { DriveBackupApi.copies(accessToken(email)) } }
     }
 
-    suspend fun restore(password: String): Restore = operation.withLock {
+    suspend fun restore(copy: DriveBackupApi.Copy, password: String): AppBackup.RestoreResult = operation.withLock {
         val email = state.value.email ?: throw AuthorizationRequired()
         withContext(Dispatchers.IO) {
-            val token = accessToken(email)
             val archive = File.createTempFile("drive-restore-", ".zip", context.cacheDir)
             val secret = password.toCharArray()
             try {
-                if (!DriveBackupApi.download(token, archive)) return@withContext Restore.NoCopy
-                Restore.Checked(AppBackup.stageRestoreEncrypted(context, archive, secret))
+                signedIn { DriveBackupApi.download(accessToken(email), copy.id, archive) }
+                AppBackup.stageRestoreEncrypted(context, archive, secret)
             } finally {
                 archive.delete()
                 secret.fill('\u0000')
             }
         }
+    }
+
+    private inline fun <T> signedIn(action: () -> T): T = try {
+        action()
+    } catch (failure: DriveBackupApi.HttpFailure) {
+        if (failure.issue == Issue.AUTHORIZATION) throw AuthorizationRequired()
+        throw failure
     }
 
     private suspend fun accessToken(email: String): String {

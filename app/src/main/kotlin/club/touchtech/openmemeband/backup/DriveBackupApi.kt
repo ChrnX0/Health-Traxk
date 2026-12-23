@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.backup
 
 import java.io.File
 import java.io.IOException
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -20,13 +21,27 @@ internal object DriveBackupApi {
     private val upload = "https://www.googleapis.com/upload/drive/v3/".toHttpUrl()
     private val json = "application/json; charset=utf-8".toMediaType()
     private val zip = "application/zip".toMediaType()
-    private val http = OkHttpClient.Builder()
+
+    /** Tests put a pretend Drive here. */
+    internal var http = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
         .callTimeout(3, TimeUnit.MINUTES)
         .build()
 
-    class HttpFailure(val status: Int) : IOException("Drive HTTP $status")
+    /** [reason] is Google's word for what went wrong, such as storageQuotaExceeded. */
+    class HttpFailure(val status: Int, val reason: String? = null) : IOException("Drive HTTP $status") {
+        /** A 403 also means a full Drive or too many requests, which signing in again doesn't fix. */
+        val issue: DriveBackup.Issue
+            get() = when {
+                status == 403 && reason == "storageQuotaExceeded" -> DriveBackup.Issue.STORAGE_FULL
+                status == 403 && reason in TEMPORARY -> DriveBackup.Issue.CONNECTION
+                status == 401 || status == 403 -> DriveBackup.Issue.AUTHORIZATION
+                else -> DriveBackup.Issue.CONNECTION
+            }
+    }
+
+    private val TEMPORARY = setOf("userRateLimitExceeded", "rateLimitExceeded", "dailyLimitExceeded", "sharingRateLimitExceeded")
 
     fun account(token: String): String {
         val url = api.newBuilder().addPathSegment("about").addQueryParameter("fields", "user(emailAddress)").build()
@@ -35,56 +50,81 @@ internal object DriveBackupApi {
         }
     }
 
-    private fun latest(token: String): String? {
-        val url = api.newBuilder().addPathSegment("files")
-            .addQueryParameter("spaces", "appDataFolder")
-            .addQueryParameter("q", "name = '$FILE_NAME' and trashed = false")
-            .addQueryParameter("fields", "files(id)")
-            .addQueryParameter("orderBy", "modifiedTime desc")
-            .addQueryParameter("pageSize", "1")
-            .build()
-        return response(request(token).url(url).build()) {
-            bodyJson(it).getJSONArray("files").optJSONObject(0)?.getString("id")
-        }
+    /** One saved copy. [size] is in bytes. */
+    data class Copy(val id: String, val modifiedAt: Long, val size: Long)
+
+    /** Every copy in the account, newest first. */
+    fun copies(token: String): List<Copy> {
+        val found = ArrayList<Copy>()
+        var page: String? = null
+        do {
+            val url = api.newBuilder().addPathSegment("files")
+                .addQueryParameter("spaces", "appDataFolder")
+                .addQueryParameter("q", "name = '$FILE_NAME' and trashed = false")
+                .addQueryParameter("fields", "nextPageToken,files(id,modifiedTime,size)")
+                .addQueryParameter("orderBy", "modifiedTime desc")
+                .addQueryParameter("pageSize", "100")
+                .apply { page?.let { addQueryParameter("pageToken", it) } }
+                .build()
+            val result = response(request(token).url(url).build()) { bodyJson(it) }
+            val files = result.getJSONArray("files")
+            for (i in 0 until files.length()) {
+                val file = files.getJSONObject(i)
+                val modified = runCatching { Instant.parse(file.optString("modifiedTime")).toEpochMilli() }.getOrDefault(0L)
+                found += Copy(file.getString("id"), modified, file.optString("size").toLongOrNull() ?: 0L)
+            }
+            page = result.optString("nextPageToken").takeIf { it.isNotEmpty() }
+        } while (page != null)
+        return found
     }
 
-    fun upload(token: String, archive: File) {
-        val id = latest(token)
-        val url = upload.newBuilder().addPathSegment("files").apply { id?.let { addPathSegment(it) } }
-            .addQueryParameter("uploadType", "resumable").build()
+    /**
+     * Sends [archive] and returns the id of the copy that now holds it. It only ever writes over [own], the copy
+     * this installation made, and not even that when the new one is much smaller: a fresh or emptied app must not
+     * replace the history saved before it. Every other copy stays as it is.
+     */
+    fun upload(token: String, archive: File, own: String?): String {
+        val replaced = own?.let { id -> copies(token).firstOrNull { it.id == id } }?.takeIf { replaces(archive.length(), it.size) }?.id
+        val url = upload.newBuilder().addPathSegment("files").apply { replaced?.let { addPathSegment(it) } }
+            .addQueryParameter("uploadType", "resumable").addQueryParameter("fields", "id").build()
         val metadata = JSONObject().put("name", FILE_NAME)
-        if (id == null) metadata.put("parents", JSONArray().put("appDataFolder"))
+        if (replaced == null) metadata.put("parents", JSONArray().put("appDataFolder"))
         val initialize = request(token).url(url)
             .header("X-Upload-Content-Type", "application/zip")
             .header("X-Upload-Content-Length", archive.length().toString())
-            .method(if (id == null) "POST" else "PATCH", metadata.toString().toRequestBody(json))
+            .method(if (replaced == null) "POST" else "PATCH", metadata.toString().toRequestBody(json))
             .build()
         val session = response(initialize) { result ->
             result.header("Location")?.toHttpUrl()?.takeIf {
                 it.isHttps && it.host == upload.host && it.encodedPath.startsWith("/upload/drive/v3/")
             } ?: throw IOException("Invalid Drive upload session")
         }
-        response(request(token).url(session).put(archive.asRequestBody(zip)).build()) {}
+        return response(request(token).url(session).put(archive.asRequestBody(zip)).build()) { bodyJson(it).getString("id") }
     }
 
-    fun download(token: String, target: File): Boolean {
-        val id = latest(token) ?: return false
+    /** Whether an archive of [size] bytes may take the place of one of [old] bytes. */
+    private fun replaces(size: Long, old: Long) = size * 2 >= old
+
+    fun download(token: String, id: String, target: File) {
         val url = api.newBuilder().addPathSegment("files").addPathSegment(id).addQueryParameter("alt", "media").build()
-        return response(request(token).url(url).build()) { result ->
+        response(request(token).url(url).build()) { result ->
             val body = result.body ?: throw IOException("Missing Drive backup")
             body.byteStream().use { input ->
                 target.outputStream().buffered().use { output -> AppBackup.copyRestoreArchive(input, output) }
             }
-            true
         }
     }
 
     private fun request(token: String) = Request.Builder().header("Authorization", "Bearer $token")
 
     private fun <T> response(request: Request, action: (Response) -> T): T = http.newCall(request).execute().use {
-        if (!it.isSuccessful) throw HttpFailure(it.code)
+        if (!it.isSuccessful) throw HttpFailure(it.code, reason(it))
         action(it)
     }
+
+    private fun reason(response: Response): String? = runCatching {
+        bodyJson(response).getJSONObject("error").getJSONArray("errors").getJSONObject(0).getString("reason")
+    }.getOrNull()
 
     private fun bodyJson(response: Response) = JSONObject(response.body?.string() ?: throw IOException("Missing Drive response"))
 }
