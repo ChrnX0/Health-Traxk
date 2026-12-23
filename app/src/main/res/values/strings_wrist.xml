@@ -17,7 +17,7 @@
     <string name="wrist_no">No</string>
     <string name="wrist_unanswered">No answer</string>
     <string name="wrist_none_yet">No answers in the last 7 days.</string>
-    <string name="wrist_week">Last 7 days: yes on %1$d of the %2$d days you answered.</string>
+    <string name="wrist_week">Last 7 days: yes on %1$d of the %2$s you answered.</string>
     <string name="wrist_delete">Delete this question and its answers?</string>
     <string name="wrist_no_permission">Notifications are off for this app, so the question can only appear on the band.</string>
     <string name="wrist_how">The question arrives as a notification on the phone and on the band. On the band, tap “Open on phone” to say yes; nothing opens. To say no, use the phone. A day without an answer stays unknown, never a no. The hour can slip some minutes when the phone is asleep. The answer from the band is being tested.</string>

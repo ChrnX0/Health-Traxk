@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.SleepRoutineComparison
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
@@ -77,7 +78,7 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         if (comparison == null) Text(stringResource(R.string.phase9_routine_insufficient), color = Omb.colors.textSecondary)
         else {
             fun clock(value: Int) = String.format(Locale.ROOT, "%02d:%02d", value / 60, value % 60)
-            Text(stringResource(R.string.phase9_routine_comparison, clock(comparison.recentMinute), comparison.recentNights, clock(comparison.earlierMinute), comparison.earlierNights), color = Omb.colors.text)
+            Text(stringResource(R.string.phase9_routine_comparison, clock(comparison.recentMinute), counted(R.plurals.count_nights, comparison.recentNights), clock(comparison.earlierMinute), counted(R.plurals.count_nights, comparison.earlierNights)), color = Omb.colors.text)
             val delta = comparison.differenceMinutes
             Text(if (delta == 0) stringResource(R.string.phase9_routine_same)
                 else stringResource(if (delta > 0) R.string.phase9_routine_later else R.string.phase9_routine_earlier, kotlin.math.abs(delta)), color = Omb.colors.text)

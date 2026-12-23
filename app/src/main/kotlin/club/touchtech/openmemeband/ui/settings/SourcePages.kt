@@ -53,11 +53,11 @@ import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -280,7 +280,7 @@ internal fun CompareSourcesPage() {
         item {
             PickerField(
                 stringResource(R.string.traxk_sources_day),
-                date.format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalConfiguration.current.locales[0])),
+                date.format(ShortDate.YEAR.format(LocalConfiguration.current.locales[0])),
                 R.drawable.ic_calendar_today,
                 { picking = true },
                 Modifier.fillMaxWidth(),

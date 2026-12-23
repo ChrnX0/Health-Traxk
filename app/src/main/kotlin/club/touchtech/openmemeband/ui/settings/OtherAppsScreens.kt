@@ -47,12 +47,15 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
@@ -249,7 +252,7 @@ private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: External
             val sign = if (change < 0) "−" else "+"
             Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayText(known.first().from)), style = Omb.text.body, color = c.text)
         }
-        if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, known.size, reach.count))
+        if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, known.size, counted(R.plurals.count_days, reach.count)))
     }
 }
 
@@ -328,7 +331,7 @@ private fun ExternalRow.reading(key: String, zone: ZoneId): ExternalDays.Reading
 @Composable
 private fun dayText(day: Long): String {
     val locale = uiLocale()
-    return remember(day, locale) { LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
+    return remember(day, locale) { LocalDate.ofEpochDay(day).format(ShortDate.DAY.format(locale)) }
 }
 
 @Composable

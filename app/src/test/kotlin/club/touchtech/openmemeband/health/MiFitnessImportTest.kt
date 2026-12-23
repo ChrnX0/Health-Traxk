@@ -77,7 +77,7 @@ class MiFitnessImportTest {
                 "1,2,heart_rate,$minute,${json("time" to minute, "bpm" to 61, "type" to 0)},$minute\n" +
                 "1,2,steps,$minute,${json("time" to minute, "steps" to 42, "distance" to 30, "calories" to 1.5)},$minute\n",
         )
-        val done = app.getString(R.string.traxk_import_done, app.getString(R.string.traxk_import_minutes, 1))
+        val done = app.getString(R.string.traxk_import_done, app.resources.getQuantityString(R.plurals.traxk_import_minutes, 1, 1))
         assertEquals(done, run { start(listOf(file), CharArray(0)) {} }.result)
         assertEquals(42, store.minutes(minute, minute + 60).single().steps)
         assertEquals("nothing left to add", app.getString(R.string.traxk_import_empty), run { start(listOf(file), CharArray(0)) {} }.result)

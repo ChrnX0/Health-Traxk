@@ -20,7 +20,7 @@
     <string name="hcx_state_off">Permission off</string>
     <string name="hcx_state_waiting">Allowed · nothing sent yet</string>
     <string name="hcx_state_empty">Allowed · no records</string>
-    <string name="hcx_records">%1$s records kept</string>
+    <string name="hcx_records">Records kept: %1$s</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_intensity" formatted="false">Activity minutes come from the band: 100 steps a minute is moderate and 130 vigorous. During a workout 64% and 77% of your highest heart rate count too.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>
@@ -38,7 +38,7 @@
     <string name="hcx_average_day">Average a day</string>
     <string name="hcx_lowest">Lowest</string>
     <string name="hcx_highest">Highest</string>
-    <string name="hcx_days_with">%1$d of %2$d days with records</string>
+    <string name="hcx_days_with">%1$d of %2$s with records</string>
     <string name="hcx_change">%1$s since %2$s</string>
     <string name="hcx_readings">Records</string>
     <string name="hcx_nothing_here">Nothing recorded in this period.</string>

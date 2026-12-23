@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.today
 
+import android.content.Context
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,11 +25,45 @@ import java.util.Locale
 /** 8412 → "8,412" in the phone's locale. */
 fun formatInt(value: Int): String = NumberFormat.getIntegerInstance().format(value)
 
-/** 444 → "7h 24m"; under an hour "38m". */
-fun formatMinutes(minutes: Int): String = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+/** 425 → "7h 05m"; under an hour "38 min". The one way the app writes how long something took. */
+fun formatMinutes(minutes: Int): String = if (minutes >= 60) "%dh\u00A0%02dm".format(Locale.getDefault(), minutes / 60, minutes % 60) else "$minutes\u00A0min"
+
+/** A time of day the way the phone is set: 24 hours or AM/PM, whatever the language would choose. */
+fun timeFormat(context: Context, locale: Locale): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", locale)
+
+@Composable
+fun timeFormat(): DateTimeFormatter = timeFormat(LocalContext.current, LocalConfiguration.current.locales[0])
+
+/** The short dates of lists and charts, with the month first where the language puts it first ("Dec 21", "21 dez."). */
+enum class ShortDate(private val dayFirst: String, private val monthFirst: String) {
+    DAY("d MMM", "MMM d"),
+    WEEKDAY("EEE d MMM", "EEE, MMM d"),
+    YEAR("d MMM yyyy", "MMM d, yyyy");
+
+    fun format(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern(if (monthFirst(locale)) monthFirst else dayFirst, locale)
+
+    companion object {
+        fun monthFirst(locale: Locale): Boolean =
+            DateFormat.getBestDateTimePattern(locale, "dMMM").let { it.indexOf('M') in 0 until it.indexOf('d') }
+    }
+}
+
+/** How long ago, to sit inside a sentence: "4 min ago", "há 4 min", "agora". */
+@Composable
+fun ago(millis: Long, now: Long = System.currentTimeMillis(), short: Boolean = false): String {
+    if (now - millis < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.day_now)
+    val flags = if (short) DateUtils.FORMAT_ABBREV_RELATIVE else 0
+    return DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS, flags).toString().replaceFirstChar { it.lowercase() }
+}
 
 /** Metres as kilometres with one decimal: "6.1". */
 fun formatKm(metres: Int): String = "%.1f".format(Locale.getDefault(), metres / 1000.0)
+
+/** Kilometres walked; [partial] when some of the day's steps have no distance, so there were at least these. */
+@Composable
+internal fun kmText(metres: Int, partial: Boolean): String =
+    stringResource(if (partial) R.string.today_km_at_least else R.string.today_km, formatKm(metres))
 
 /** Formats times of day the way the phone is set (24 h or AM/PM). */
 class Clock(private val pattern: DateTimeFormatter, private val zone: ZoneId) {
@@ -46,7 +82,7 @@ fun rememberClock(): Clock {
     val h24 = DateFormat.is24HourFormat(context)
     val zone by PhoneZone.current.collectAsStateWithLifecycle()
     return remember(h24, locale, zone) {
-        Clock(DateTimeFormatter.ofPattern(if (h24) "HH:mm" else "h:mm a", locale), zone)
+        Clock(timeFormat(context, locale), zone)
     }
 }
 
@@ -68,7 +104,7 @@ fun dayName(day: LocalDate): String {
     return when (day) {
         LocalDate.now() -> stringResource(R.string.h_today)
         LocalDate.now().minusDays(1) -> stringResource(R.string.h_yesterday)
-        else -> DateTimeFormatter.ofPattern("EEE d MMM", locale).format(day)
+        else -> ShortDate.WEEKDAY.format(locale).format(day)
     }
 }
 
@@ -87,9 +123,10 @@ fun weekdayLetter(day: LocalDate): String = day.dayOfWeek.getDisplayName(TextSty
 @Composable
 fun dateRange(first: LocalDate, last: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
-    val dayMonth = DateTimeFormatter.ofPattern("d MMM", locale)
+    val dayMonth = ShortDate.DAY.format(locale)
     return if (first.month == last.month) {
-        stringResource(R.string.today_day_range, first.dayOfMonth.toString(), dayMonth.format(last))
+        if (ShortDate.monthFirst(locale)) stringResource(R.string.today_day_range, dayMonth.format(first), last.dayOfMonth.toString())
+        else stringResource(R.string.today_day_range, first.dayOfMonth.toString(), dayMonth.format(last))
     } else {
         stringResource(R.string.today_date_range, dayMonth.format(first), dayMonth.format(last))
     }

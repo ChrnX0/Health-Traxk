@@ -59,11 +59,13 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.tint
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -291,7 +293,7 @@ internal fun Answer(pair: MeasurePair) {
             ThirdBar(stringResource(R.string.ux_explore_low, a), measureText(pair.second, low), low / top, ink.copy(alpha = 0.5f))
         }
         Explain(
-            stringResource(R.string.explore_days_used, r.days) + " " + stringResource(R.string.ux_explore_thirds),
+            stringResource(R.string.explore_days_used, counted(R.plurals.count_days, r.days)) + " " + stringResource(R.string.ux_explore_thirds),
             stringResource(R.string.explore_when_note),
             stringResource(R.string.explore_caution),
         )
@@ -369,11 +371,14 @@ private fun LineTitle(name: String, measure: Measure, values: List<Double?>, ink
 @Composable
 private fun pairRows(pair: MeasurePair): List<TableRow> {
     val language = uiLocale()
-    val format = remember(language) { DateTimeFormatter.ofPattern("d MMM yyyy", language) }
+    val format = remember(language) { ShortDate.YEAR.format(language) }
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
+    val short = remember(language) { ShortDate.DAY.format(language) }
+    // The second number belongs to another day than the line's own.
+    val later = List(pair.b.size) { i -> if (pair.lag == 0) name2 else stringResource(R.string.explore_on_day, name2, pair.day(i + pair.lag).format(short)) }
     return pair.a.indices.reversed().filter { pair.a[it] != null || pair.b[it] != null }.map { i ->
-        val parts = listOfNotNull(pair.a[i]?.let { "$name1: ${measureText(pair.first, it)}" }, pair.b[i]?.let { "$name2: ${measureText(pair.second, it)}" })
+        val parts = listOfNotNull(pair.a[i]?.let { "$name1: ${measureText(pair.first, it)}" }, pair.b[i]?.let { "${later[i]}: ${measureText(pair.second, it)}" })
         TableRow(pair.day(i).format(format), parts.joinToString(". "))
     }
 }

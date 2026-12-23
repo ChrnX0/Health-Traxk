@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
@@ -47,6 +47,7 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.localizedHealthExport
+import club.touchtech.openmemeband.ui.today.ago
 import java.time.LocalDate
 import java.time.ZoneId
 import club.touchtech.openmemeband.ui.components.BandState
@@ -90,7 +91,7 @@ internal fun lastExportLine(lastMillis: Long?): String =
     } else {
         stringResource(
             R.string.settings_hc_last,
-            DateUtils.getRelativeTimeSpanString(lastMillis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+            ago(lastMillis),
         )
     }
 
@@ -427,10 +428,8 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
                     Text(state.step ?: stringResource(R.string.settings_import_running), style = Omb.text.rowTitle, color = Omb.colors.text)
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
                     BodyNote(
-                        stringResource(
-                            if (state.auditing) R.string.traxk_import_audit_progress else R.string.h_import_progress,
-                            state.records,
-                        ),
+                        if (state.auditing) stringResource(R.string.traxk_import_audit_progress, state.records)
+                        else counted(R.plurals.h_import_progress, state.records),
                     )
                 } else {
                     state.result?.let { Text(it, style = Omb.text.rowTitle, color = Omb.colors.text) }

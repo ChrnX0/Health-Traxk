@@ -62,14 +62,14 @@
 
     <!-- Health Connect -->
     <string name="settings_hc_unavailable">Health Connect isn’t on this phone</string>
-    <string name="settings_hc_last">Last export %1$s</string>
+    <string name="settings_hc_last">Last export: %1$s</string>
     <string name="settings_hc_never">Nothing exported yet</string>
     <string name="settings_gps_off">Off</string>
     <string name="settings_gps_always">Location allowed all the time</string>
     <string name="settings_gps_in_use">Allowed while in use · tap to allow all the time</string>
 
     <!-- Your data -->
-    <string name="settings_data_summary">%1$d files · %2$d sleeps · %3$d workouts</string>
+    <string name="settings_data_summary">Files: %1$d · sleep: %2$d · workouts: %3$d</string>
     <string name="settings_csv_sub">Daily totals, minutes, sleep, routes</string>
     <string name="settings_import_sub">Bring in your old history once</string>
     <string name="settings_import_running">Importing…</string>
@@ -249,7 +249,7 @@
     <!-- Connection page -->
     <string name="settings_conn_section_pairing">Band &amp; key</string>
     <string name="settings_conn_section_background">Background connection</string>
-    <string name="settings_conn_footnote">OpenMemeBand keeps a lightweight background link so alerts, weather and sync keep working.</string>
+    <string name="settings_conn_footnote">Health-Traxk keeps a lightweight background link so alerts, weather and sync keep working.</string>
 
     <!-- Updates page -->
     <string name="settings_upd_section_version">Installed version</string>

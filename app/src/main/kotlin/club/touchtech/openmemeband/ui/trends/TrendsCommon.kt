@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.dateRange
-import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,10 +45,11 @@ import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ago
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -65,18 +66,11 @@ internal fun bandConnected(): Boolean {
 
 /** "7h 24m" / "28m", as the designs write durations. */
 @Composable
-internal fun hm(minutes: Int): String =
-    if (minutes >= 60) stringResource(R.string.trends_dur_hm, minutes / 60, minutes % 60) else stringResource(R.string.trends_dur_m, minutes)
+internal fun hm(minutes: Int): String = formatMinutes(minutes)
 
-/** "1 h 12 min" / "36 min", for sentences. */
 @Composable
-internal fun span(minutes: Int): String =
-    if (minutes >= 60) stringResource(R.string.trends_span_hmin, minutes / 60, minutes % 60) else stringResource(R.string.trends_span_min, minutes)
-
-internal fun clock(seconds: Long, locale: Locale): String = clock(seconds, locale, ZoneId.systemDefault())
-
-internal fun clock(seconds: Long, locale: Locale, zone: ZoneId): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(Instant.ofEpochSecond(seconds).atZone(zone))
+internal fun clock(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    timeFormat().format(Instant.ofEpochSecond(seconds).atZone(zone))
 
 /** "Synced 4 min ago" (or lower-case, to follow another phrase); ticks every minute. */
 @Composable
@@ -94,8 +88,7 @@ internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
         status.interrupted -> stringResource(R.string.traxk_sync_interrupted)
         last == null -> stringResource(if (lower) R.string.trends_never_synced_lower else R.string.trends_never_synced)
         else -> {
-            val ago = DateUtils.getRelativeTimeSpanString(last, maxOf(now, last), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-            stringResource(if (lower) R.string.trends_synced_lower else R.string.trends_synced, ago)
+            stringResource(if (lower) R.string.trends_synced_lower else R.string.trends_synced, ago(last, now, short = true))
         }
     }
 }
@@ -173,7 +166,7 @@ internal fun dayTip(t: Trends, index: Int, value: String?): String? {
     val name = if (t.range == TrendRange.WEEK) {
         day.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
     } else {
-        DateTimeFormatter.ofPattern("d MMM", locale).format(day.date)
+        ShortDate.DAY.format(locale).format(day.date)
     }
     return stringResource(R.string.today_sub, name, value)
 }

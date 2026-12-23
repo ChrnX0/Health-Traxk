@@ -77,6 +77,8 @@ data class TrendDay(
     val remMin: Int?,
     /** A night was read, also when it came without stages and so without a sleep time. */
     val nightRead: Boolean = false,
+    /** Some of the day's steps have no distance, so [distanceM] is a minimum. */
+    val distancePartial: Boolean = false,
 ) {
     /** Anything at all was read that day. */
     val recorded: Boolean get() = nightRead || listOf(steps, activeKcal, distanceM, restingHr, avgStress, avgSpo2, sleepMin).any { it != null }
@@ -276,6 +278,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 deepMin = stretches.mapNotNull { it.deepMin }.takeIf { it.isNotEmpty() }?.sum(),
                 remMin = stretches.mapNotNull { it.remMin }.takeIf { it.isNotEmpty() }?.sum(),
                 nightRead = night != null,
+                distancePartial = activity.steps != null && (a.distance == null || activity.distanceIsPartial),
             )
         }
         val scores = days.map { date ->

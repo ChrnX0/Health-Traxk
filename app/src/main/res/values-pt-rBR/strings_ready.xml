@@ -7,7 +7,7 @@
     <string name="ready_same">Bate</string>
     <string name="ready_worse">Estou pior</string>
     <string name="ready_offer">Você discordou em %1$d de %2$d manhãs</string>
-    <string name="ready_offer_why">Passar %1$d pontos de peso de “%2$s” para “%3$s” teria chegado mais perto do que você disse. Os dias passados são recalculados com os pesos novos.</string>
+    <string name="ready_offer_why">Passar %1$s de peso de “%2$s” para “%3$s” teria chegado mais perto do que você disse. Os dias passados são recalculados com os pesos novos.</string>
     <string name="ready_apply">Mudar os pesos</string>
     <string name="ready_not_now">Agora não</string>
     <string name="ready_applied">Pesos da recuperação alterados</string>

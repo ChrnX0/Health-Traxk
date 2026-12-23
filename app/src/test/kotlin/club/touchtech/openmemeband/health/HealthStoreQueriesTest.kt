@@ -529,12 +529,18 @@ class HealthStoreQueriesTest {
                 HealthStore.Measured.HEART_RATE to day,
                 HealthStore.Measured.SPO2 to day,
                 HealthStore.Measured.STRESS to day,
-                HealthStore.Measured.VO2 to day + 5,
+                HealthStore.Measured.VO2 to day + 1_800,
                 HealthStore.Measured.WORKOUT to day + 1_800,
                 HealthStore.Measured.VITALITY to day - 86_400,
             ),
             store.lastMeasured(),
         )
+    }
+
+    @Test
+    fun `a workout that measured VO2 max counts as a measurement of it`() {
+        store.putWorkout(workout(day).copy(vo2max = 44), null)
+        assertEquals(day + 1_800, store.lastMeasured()[HealthStore.Measured.VO2])
     }
 
     @Test

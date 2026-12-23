@@ -38,7 +38,7 @@
     <string name="need_basis_raised">You usually sleep %1$s. The estimate goes up to the 7 hours advised for adults.</string>
     <string name="need_basis_lowered">You usually sleep %1$s. The estimate stops at 9h 30m, because more than that can be recovery and not need.</string>
     <string name="need_rebound">On free days you sleep %1$s longer, a hint that the other nights fall short.</string>
-    <string name="need_bars_spoken">%1$d days short, %2$d days with enough, %3$d without a record</string>
+    <string name="need_bars_spoken">%1$s short, %2$s with enough, %3$d without a record</string>
     <string name="need_legend_over">Slept more</string>
     <string name="need_legend_under">Slept less</string>
     <string name="need_how_need">The need is the middle of your last 90 days, naps included, and never under 7 hours (Watson et al., 2015).</string>
@@ -63,9 +63,9 @@
     <string name="jetlag_how_limits">It describes your schedule and is not a diagnosis. Nights in another time zone are left out.</string>
     <string name="low_title">Lowest heart rate</string>
     <string name="low_at">at %1$s</string>
-    <string name="low_within">Within your usual, %1$d to %2$d bpm.</string>
-    <string name="low_above">Above your usual, %1$d to %2$d bpm.</string>
-    <string name="low_below">Below your usual, %1$d to %2$d bpm.</string>
+    <string name="low_within">Within your usual of the last 60 days, %1$d to %2$d bpm.</string>
+    <string name="low_above">Above your usual of the last 60 days, %1$d to %2$d bpm.</string>
+    <string name="low_below">Below your usual of the last 60 days, %1$d to %2$d bpm.</string>
     <string name="low_learning">Your usual shows after %1$d nights measured.</string>
     <string name="low_drop">Your heart averaged %1$d%% slower asleep than during the day before.</string>
     <string name="low_no_drop">Your heart didn’t slow down from the day before to the night.</string>

@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDebt
 import club.touchtech.openmemeband.protocol.activity.SleepNeed
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.activity.TodayStory
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.labelWidth
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
@@ -124,6 +125,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
+import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -177,6 +180,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, sleepVm: SleepViewModel = viewModel()) {
+    val hour = timeFormat()
     val health: HealthViewModel = viewModel()
     val stories: NightStoryViewModel = viewModel()
     val features: FeaturesViewModel = viewModel()
@@ -223,7 +227,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 item(key = "empty") { EmptySleep() }
                 if (hidden.isNotEmpty()) item(key = "hidden") { HiddenButton(hidden.size) { showHidden = true } }
             }
-            if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it) }, { sleepVm.mark(it, null) }) { showHidden = false }
+            if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it, hour) }, { sleepVm.mark(it, null) }) { showHidden = false }
             return@Column
         }
 
@@ -610,9 +614,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
         SleepAdjustSheet(session, existing, displayZone = adjustZone, onChanged = { sleepVm.timesCorrected(session) }, onDismiss = { adjustStart = null })
     }
     session(markStart)?.let { session ->
-        SleepMarkSheet(session, sessionText(session), { sleepVm.mark(session, it) }) { markStart = null }
+        SleepMarkSheet(session, sessionText(session, hour), { sleepVm.mark(session, it) }) { markStart = null }
     }
-    if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it) }, { sleepVm.mark(it, null) }) { showHidden = false }
+    if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it, hour) }, { sleepVm.mark(it, null) }) { showHidden = false }
 }
 
 @Composable
@@ -624,14 +628,15 @@ private fun HiddenButton(count: Int, onClick: () -> Unit) {
  * "21 Dec 2026 · 13:10 → 13:40", or "21 Dec 2026, 23:10 → 22 Dec 2026, 06:40" past midnight, in the time zone the
  * session was recorded in.
  */
-internal fun sessionText(s: HealthStore.Sleep): String {
+internal fun sessionText(s: HealthStore.Sleep, clock: DateTimeFormatter): String {
     val zone = ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(TimelineZone.Mode.ORIGIN))
     val locale = java.util.Locale.getDefault()
     val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     val from = dates.format(zoned(s.start, zone))
     val to = dates.format(zoned(s.end, zone))
-    return if (from == to) "$from · ${clock(s.start, locale, zone)} → ${clock(s.end, locale, zone)}"
-    else "$from, ${clock(s.start, locale, zone)} → $to, ${clock(s.end, locale, zone)}"
+    val start = clock.format(zoned(s.start, zone))
+    val end = clock.format(zoned(s.end, zone))
+    return if (from == to) "$from · $start → $end" else "$from, $start → $to, $end"
 }
 
 @Composable
@@ -668,11 +673,11 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
                 val duration = stats.duration
                 Text(
                     if (duration == null) stringResource(R.string.traxk_sleep_compare_missing)
-                    else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), duration.nights),
+                    else stringResource(R.string.traxk_sleep_pattern_history, hm(duration.medianMinutes), counted(R.plurals.count_nights_earlier, duration.nights)),
                     style = Omb.text.rowSub, color = c.textSecondary,
                 )
                 stats.bedtime?.let { timing ->
-                    Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, timing.nights),
+                    Text(stringResource(R.string.traxk_sleep_compare_regularity, timing.usualDeviationMinutes, counted(R.plurals.count_nights, timing.nights)),
                         style = Omb.text.rowSub, color = c.textSecondary)
                 }
                 if (stats.rated > 0) {
@@ -680,7 +685,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
                         style = Omb.text.rowSub, color = c.textSecondary)
                 }
             }
-            Text(stringResource(R.string.traxk_sleep_compare_same_days, current.past.size),
+            Text(stringResource(R.string.traxk_sleep_compare_same_days, counted(R.plurals.count_days, current.past.size)),
                 style = Omb.text.meta, color = c.textSecondary)
         }
     }
@@ -775,8 +780,8 @@ private fun SleepDiaryCard(
         val tired = record?.tired
         if (rested != null && tired != null) {
             Text(
-                stringResource(R.string.traxk_sleep_diary_comparison, hm(rested.medianMinutes), rested.nights,
-                    hm(tired.medianMinutes), tired.nights),
+                stringResource(R.string.traxk_sleep_diary_comparison, hm(rested.medianMinutes), counted(R.plurals.count_nights, rested.nights),
+                    hm(tired.medianMinutes), counted(R.plurals.count_nights, tired.nights)),
                 style = Omb.text.rowSub,
                 color = c.textSecondary,
             )
@@ -824,16 +829,16 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, baseline:
         Text(stringResource(R.string.traxk_sleep_pattern), style = Omb.text.cardTitle, color = c.text)
         if (baseline != null) {
             Text(
-                stringResource(R.string.traxk_sleep_pattern_history, hm(baseline.medianMinutes), baseline.nights),
+                stringResource(R.string.traxk_sleep_pattern_history, hm(baseline.medianMinutes), counted(R.plurals.count_nights_earlier, baseline.nights)),
                 style = Omb.text.rowSub, color = c.textSecondary,
             )
         }
         Text(guidance, style = Omb.text.body, color = c.text)
         if (timing != null) {
-            val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+            val clock = timeFormat()
             val localTime = LocalTime.ofSecondOfDay(timing.typicalMinute * 60L)
             val difference = timing.difference(SleepTiming.localMinute(sleep.start, sleep.tz))
-            Text(stringResource(R.string.traxk_sleep_bedtime, clock.format(localTime), timing.nights),
+            Text(stringResource(R.string.traxk_sleep_bedtime, clock.format(localTime), counted(R.plurals.count_nights, timing.nights)),
                 style = Omb.text.rowTitle, color = c.text)
             val observation = when {
                 abs(difference) < maxOf(30, timing.usualDeviationMinutes) -> stringResource(R.string.traxk_sleep_bedtime_close)
@@ -843,12 +848,12 @@ private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, baseline:
             Text(observation, style = Omb.text.rowSub, color = c.textSecondary)
         }
         if (weekPattern != null) {
-            val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+            val clock = timeFormat()
             fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
             Text(stringResource(R.string.traxk_sleep_week_pattern), style = Omb.text.rowTitle, color = c.text)
             listOf(R.string.traxk_sleep_weekdays to weekPattern.weekdays, R.string.traxk_sleep_weekends to weekPattern.weekends)
                 .forEach { (label, pattern) ->
-                    Text(stringResource(R.string.traxk_sleep_week_pattern_row, stringResource(label), pattern.bedtime.nights,
+                    Text(stringResource(R.string.traxk_sleep_week_pattern_row, stringResource(label), counted(R.plurals.count_nights, pattern.bedtime.nights),
                         time(pattern.bedtime.typicalMinute), time(pattern.midpoint.typicalMinute), time(pattern.wake.typicalMinute)),
                         style = Omb.text.rowSub, color = c.textSecondary)
                 }
@@ -897,7 +902,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
             val hasDetails = nap.stages.isNotEmpty()
             val label = stringResource(if (s.nap) R.string.sleep_nap else R.string.sleep_extra)
             val metaParts = buildList {
-                add("${clock(s.start, locale, napZone)} → ${clock(s.end, locale, napZone)}")
+                add("${clock(s.start, napZone)} → ${clock(s.end, napZone)}")
                 if (!s.nap && s.recordedSleepMinutes == null) add(stringResource(R.string.day_in_bed))
                 s.avgHr?.let { add(stringResource(R.string.sleep_nap_hr, it)) }
             }.joinToString(" · ")
@@ -1020,9 +1025,9 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
     val day = DateTimeFormatter.ofPattern("EEE", locale)
     return when {
         s.nap && endedToday -> stringResource(R.string.h_last_nap)
-        s.nap -> stringResource(R.string.sleep_nap_on, DateTimeFormatter.ofPattern("EEE d MMM", locale).format(s.nightDate(zone)))
+        s.nap -> stringResource(R.string.sleep_nap_on, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
         s.nightDate(zone) == zoned(s.end, zone).toLocalDate() ->
-            stringResource(R.string.sleep_same_day, DateTimeFormatter.ofPattern("EEE d MMM", locale).format(s.nightDate(zone)))
+            stringResource(R.string.sleep_same_day, ShortDate.WEEKDAY.format(locale).format(s.nightDate(zone)))
         endedToday -> stringResource(
             R.string.today_sub,
             stringResource(R.string.sleep_last_night),
@@ -1033,7 +1038,7 @@ private fun sleepDaySubtitle(s: HealthStore.Sleep, endedToday: Boolean, zone: Zo
             day.format(s.nightDate(zone)),
             day.format(zoned(s.end, zone)),
             // The day it ended: the date this night has in every list, in Histórico and in Descobertas.
-            DateTimeFormatter.ofPattern("d MMM", locale).format(zoned(s.end, zone)),
+            ShortDate.DAY.format(locale).format(zoned(s.end, zone)),
         )
     }
 }
@@ -1070,7 +1075,7 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
             )
             Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), color = on)
             Text(
-                stringResource(R.string.sleep_in_bed, clock(s.start, locale, displayZone), clock(s.end, locale, displayZone), hm(((s.end - s.start) / 60).toInt())),
+                stringResource(R.string.sleep_in_bed, clock(s.start, displayZone), clock(s.end, displayZone), hm(((s.end - s.start) / 60).toInt())),
                 style = Omb.text.body,
                 color = on,
             )
@@ -1085,8 +1090,8 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
                 val goal = goalHours * 60
                 Text(
                     when {
-                        asleep < goal -> stringResource(R.string.sleep_short_of_goal, span(goal - asleep), goalHours)
-                        asleep > goal -> stringResource(R.string.sleep_over_goal, span(asleep - goal), goalHours)
+                        asleep < goal -> stringResource(R.string.sleep_short_of_goal, hm(goal - asleep), goalHours)
+                        asleep > goal -> stringResource(R.string.sleep_over_goal, hm(asleep - goal), goalHours)
                         else -> stringResource(R.string.sleep_met_goal, goalHours)
                     },
                     style = Omb.text.rowSub,
@@ -1178,7 +1183,7 @@ private fun StageTimeline(
         else -> looks.getValue(stage).color
     }
     val s = n.session
-    val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(displayZone)
+    val clockFormat = timeFormat().withZone(displayZone)
     fun at(time: Long) = ((time - s.start).toFloat() / (s.end - s.start)).coerceIn(0f, 1f)
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
@@ -1259,7 +1264,7 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
             .forEach { (label, coverage, source) ->
                 if (coverage != null) {
                     Text(
-                        stringResource(R.string.traxk_sleep_evidence_samples, stringResource(label), coverage.count, coverage.percent),
+                        stringResource(R.string.traxk_sleep_evidence_samples, stringResource(label), counted(R.plurals.count_readings, coverage.count), coverage.percent),
                         style = Omb.text.rowSub, color = c.textSecondary,
                     )
                     if (source != null) Text(
@@ -1294,7 +1299,7 @@ private fun SleepEvidenceCard(night: SleepNight, readings: SleepReadings?, sourc
                 Text(
                     stringResource(
                         R.string.traxk_sleep_evidence_stage_row, stringResource(names.getValue(average.stage).label),
-                        average.medianBpm, average.samples,
+                        average.medianBpm, counted(R.plurals.count_readings, average.samples),
                     ),
                     style = Omb.text.rowSub, color = c.textSecondary,
                 )
@@ -1401,7 +1406,7 @@ private fun SleepReadingPlot(
     val c = Omb.colors
     Text(title, style = Omb.text.tileLabel, color = c.text)
     Text(
-        stringResource(R.string.traxk_sleep_sample_range, samples.size, min, max),
+        stringResource(R.string.traxk_sleep_sample_range, counted(R.plurals.count_readings, samples.size), min, max),
         style = Omb.text.rowSub,
         color = c.textSecondary,
     )
@@ -1484,7 +1489,7 @@ private fun stageRows(n: SleepNight, zone: ZoneId): List<TableRow> {
     val names = sleepStageLooks().associate { it.stage to stringResource(it.label) }
     return n.stages.sortedBy { it.start }.map {
         TableRow(
-            stringResource(R.string.traxk_table_span, clock(it.start, locale, zone), clock(it.end, locale, zone)),
+            stringResource(R.string.traxk_table_span, clock(it.start, zone), clock(it.end, zone)),
             stringResource(R.string.today_sub, names[it.stage] ?: stringResource(if (it.stage == SleepStage.OUT_OF_BED) R.string.traxk_table_stage_out else R.string.traxk_table_stage_unknown), hm(((it.end - it.start) / 60).toInt())),
         )
     }
@@ -1589,7 +1594,7 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
 private fun BreathingCard(night: HealthStore.Breathing, readings: SleepReadingSeries?, s: HealthStore.Sleep, displayZone: ZoneId) {
     val c = Omb.colors
     val locale = uiLocale()
-    val clockFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(displayZone)
+    val clockFormat = timeFormat().withZone(displayZone)
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

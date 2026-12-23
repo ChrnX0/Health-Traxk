@@ -2,9 +2,11 @@ package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.RestingBurn
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -375,7 +377,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
             QualityMark(mark)
         }
         Text(
-            stringResource(R.string.traxk_readings_summary, formatInt(readings.size), counts.size, hoursSoFar(hours, isToday)),
+            pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday))),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
@@ -383,7 +385,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
             slots = hours,
             modifier = Modifier.fillMaxWidth(),
             tip = { hour ->
-                val base = stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counts[hour] ?: 0)
+                val base = stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counted(R.plurals.count_readings, counts[hour] ?: 0))
                 when {
                     quality != null && hour in quality.isolatedHourIndices ->
                         "$base · ${stringResource(R.string.traxk_quality_tag_isolated)}"
@@ -425,7 +427,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
                     if (q.isolatedSamples > 0) add(stringResource(R.string.traxk_quality_isolated_count, q.isolatedSamples))
                     if (q.sparseHours > 0) add(stringResource(R.string.traxk_quality_sparse_hours, q.sparseHours))
                     if (q.longestGapMinutes >= 60) {
-                        add(stringResource(R.string.traxk_quality_longest_gap, q.longestGapMinutes / 60, q.longestGapMinutes % 60))
+                        add(stringResource(R.string.traxk_quality_longest_gap, formatMinutes(q.longestGapMinutes)))
                     }
                 }.joinToString(" · ")
                 val noteText = stringResource(R.string.traxk_quality_unchanged_note)
@@ -526,7 +528,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
             Track(steps / goal.toFloat(), c.surface, c.onWaterContainer, 12.dp)
             val note = when {
                 left <= 0 -> stringResource(R.string.today_goal_reached)
-                x.isToday -> stringResource(R.string.today_steps_to_go, formatInt(left), (left + STEPS_PER_MINUTE - 1) / STEPS_PER_MINUTE)
+                x.isToday -> stringResource(R.string.today_steps_to_go, formatInt(left), counted(R.plurals.count_minutes, (left + STEPS_PER_MINUTE - 1) / STEPS_PER_MINUTE))
                 else -> stringResource(R.string.today_steps_short, formatInt(left))
             }
             Text(note, style = noteStyle(), color = c.onWaterContainer)
@@ -556,7 +558,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
             ?: d.activity.withLive(x.live.takeIf { x.isToday }).activeKcal
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdaptiveCards(
-                { m -> StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) } ?: dash, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_straighten, stringResource(R.string.h_distance), d.distanceM?.let { kmText(it, d.activity.distanceIsPartial) } ?: dash, m.fillMaxHeight()) },
                 { m -> StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, m.fillMaxHeight()) },
             )
             AdaptiveCards(
@@ -612,7 +614,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         DetailCard {
             // The week of an older day has its dates, not "this week".
             val title = if (week.any { it.date == today }) stringResource(R.string.today_this_week) else dateRange(week.first().date, week.last().date)
-            CardHeader(title, if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted.size) else null)
+            CardHeader(title, if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted(R.plurals.count_days, counted.size)) else null)
             WeekBars(
                 bars, x.day,
                 height = if (steps) 76.dp else 120.dp,
@@ -1122,7 +1124,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                             Text(stringResource(if (recordedAverage != null) R.string.traxk_sleep_oxygen_night_average else R.string.traxk_sleep_oxygen_day_average, avg),
                                 style = Omb.text.rowSub, color = c.textSecondary)
                             if (during.isNotEmpty()) Text(
-                                stringResource(R.string.traxk_sleep_oxygen_day_below, during.count { it.second < SPO2_LOW }, during.size, SPO2_LOW),
+                                stringResource(R.string.traxk_sleep_oxygen_day_below, during.count { it.second < SPO2_LOW }, counted(R.plurals.count_readings, during.size), SPO2_LOW),
                                 style = Omb.text.rowSub, color = c.textSecondary,
                             )
                         }
@@ -1241,10 +1243,12 @@ private fun CaloriesHero(active: Int, total: Int?, x: DetailContext) {
             Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
-        if (total != null && total >= active) {
+        val hours = if (x.isToday) x.nowHour ?: 0 else 24
+        val rest = total?.let { RestingBurn.of(it, active, hours) }
+        if (total != null && rest != null) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InverseStat(stringResource(R.string.today_total_burned), stringResource(R.string.today_kcal, formatInt(total)), Modifier.weight(1f))
-                InverseStat(stringResource(R.string.today_resting_estimated), stringResource(R.string.today_kcal, formatInt(total - active)), Modifier.weight(1f))
+                InverseStat(stringResource(R.string.today_resting_estimated), stringResource(R.string.today_kcal, formatInt(rest)), Modifier.weight(1f))
             }
         }
     }

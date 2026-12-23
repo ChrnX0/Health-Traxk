@@ -42,10 +42,10 @@
     <string name="traxk_adjust_title">Ajustar horário do sono</string>
     <string name="traxk_adjust_action">Ajustar horários</string>
     <string name="traxk_adjust_badge">Ajustado manualmente · original preservado</string>
-    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. A página desta noite usa os novos; Hoje, Histórico, o widget e as médias continuam com os da Band.</string>
+    <string name="traxk_adjust_body">Ajuste início e fim se a pulseira confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. A página desta noite usa os novos; Hoje, Histórico, o widget e as médias continuam com os da Band.</string>
     <string name="traxk_adjust_start">Início do sono</string>
     <string name="traxk_adjust_end">Despertar</string>
-    <string name="traxk_adjust_original">Original da Band: %1$s → %2$s</string>
+    <string name="traxk_adjust_original">Original da pulseira: %1$s → %2$s</string>
     <string name="traxk_adjust_save">Salvar ajuste</string>
     <string name="traxk_adjust_restore">Restaurar original</string>
     <string name="traxk_adjust_invalid">O fim deve ser pelo menos 15 minutos após o início.</string>
@@ -70,9 +70,9 @@
     <string name="traxk_morning_evidence_coverage">Noite com estágios: %1$d%% · sem estágios: %2$d min</string>
     <string name="traxk_morning_hide_evidence">Ocultar evidências</string>
     <string name="traxk_morning_local_note">Gerado localmente sem chave de API a partir das suas leituras sincronizadas.</string>
-    <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana recente (%2$s).</string>
-    <string name="traxk_morning_sleep_long">Você dormiu %1$s a mais que sua mediana recente (%2$s).</string>
-    <string name="traxk_morning_sleep_on_target">A duração do sono ficou próxima da sua mediana recente (%1$s).</string>
+    <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana dos últimos 14 dias (%2$s).</string>
+    <string name="traxk_morning_sleep_long">Você dormiu %1$s a mais que sua mediana dos últimos 14 dias (%2$s).</string>
+    <string name="traxk_morning_sleep_on_target">A duração do sono ficou próxima da sua mediana dos últimos 14 dias (%1$s).</string>
     <string name="traxk_morning_sleep_missing">Faltam totais por estágio nesta noite para comparar a duração.</string>
     <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
     <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário habitual.</string>
@@ -80,7 +80,7 @@
     <string name="traxk_morning_coverage_good">A linha do tempo cobre %1$d%% da noite. Lacunas: %2$d.</string>
     <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite. Lacunas: %2$d.</string>
     <string name="traxk_morning_rest_high">A FC em repouso (%1$d bpm) está acima da sua média recente (%2$d bpm).</string>
-    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa habitual (%2$d–%3$d ms).</string>
+    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa dos últimos 30 dias (%2$d–%3$d ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
 
@@ -109,7 +109,7 @@
     <string name="traxk_morning_notif_off">Desativada · ative para receber um resumo breve ao sincronizar.</string>
     <string name="traxk_morning_notif_fallback">Sono principal registrado: %1$s.</string>
 
-    <string name="traxk_sleep_cmp_summary">Últimos 28d: %1$s (%2$d noites) · Ant. 28d: %3$s (%4$d noites)</string>
+    <string name="traxk_sleep_cmp_summary">Últimos 28d: %1$s (%2$s) · Ant. 28d: %3$s (%4$s)</string>
     <string name="traxk_sleep_cmp_regularity">Desvio do horário de dormir: %1$s × %2$s</string>
     <string name="traxk_sleep_cmp_need_more">Faltam mais noites completas ou diários para calcular a variação.</string>
     <string name="traxk_sleep_cmp_exclude_atypical">Excluir noites atípicas</string>
@@ -134,7 +134,7 @@
 
     <!-- Phase 7: Sync queue (001), reconnect diagnostics (004), interruptions (026), SpO2 histogram (030), experiments (038-040), context tags (041), workout comparison (058), granular delete (088) -->
     <string name="traxk_sync_queue_title">Fila de sincronização</string>
-    <string name="traxk_sync_queue_band">Downloads da Band: %1$s</string>
+    <string name="traxk_sync_queue_band">Downloads da pulseira: %1$s</string>
     <string name="traxk_sync_queue_band_idle">Parada · arquivos por ler: %1$d</string>
     <string name="traxk_sync_queue_local">Arquivos locais salvos: %1$d</string>
     <string name="traxk_sync_queue_hc">Lotes pendentes p/ Conexão Saúde: %1$d</string>
@@ -161,7 +161,7 @@
     <string name="traxk_interruptions_awake">Despertares estimados: %1$d (%2$d min)</string>
     <string name="traxk_interruptions_off_wrist">Fora do pulso / cama: %1$d (%2$d min)</string>
     <string name="traxk_interruptions_gaps">Lacunas sem amostras: %1$d (%2$d min)</string>
-    <string name="traxk_interruptions_note">Os despertares são estimados pela Band e ficam separados das lacunas de dados.</string>
+    <string name="traxk_interruptions_note">Os despertares são estimados pela pulseira e ficam separados das lacunas de dados.</string>
 
 
     <string name="traxk_exp_title">Comparar noites por fator</string>
@@ -208,7 +208,7 @@
     <string name="traxk_quality_tag_isolated">isolada</string>
     <string name="traxk_quality_isolated_count">Leituras isoladas: %1$d</string>
     <string name="traxk_quality_sparse_hours">Horas com poucas leituras: %1$d</string>
-    <string name="traxk_quality_longest_gap">maior lacuna %1$dh %2$dm</string>
+    <string name="traxk_quality_longest_gap">maior lacuna %1$s</string>
     <string name="traxk_quality_unchanged_note">Os indicadores sinalizam apenas lacunas e períodos esparsos. Os valores recebidos não são alterados.</string>
 
     <string name="traxk_tz_title">Fuso horário da sessão</string>
@@ -263,7 +263,7 @@
     <string name="phase9_routine_update">Salvar horário do lembrete</string>
     <string name="phase9_routine_disable">Desativar lembrete</string>
     <string name="phase9_routine_insufficient">São necessárias pelo menos três noites registradas em cada uma das duas semanas anteriores para comparar o início do sono.</string>
-    <string name="phase9_routine_comparison">Início habitual do sono: %1$s (%2$d noites) nos últimos sete dias completos; %3$s (%4$d noites) nos sete dias anteriores.</string>
+    <string name="phase9_routine_comparison">Início habitual do sono: %1$s (%2$s) nos últimos sete dias completos; %3$s (%4$s) nos sete dias anteriores.</string>
     <string name="phase9_routine_caveat">Os horários registrados usam o fuso salvo em cada sessão. Mudanças não demonstram que o lembrete as causou.</string>
     <string name="phase9_report_title">Relatório de saúde em PDF</string>
     <string name="phase9_report_intro">Escolha o período e as seções e revise o texto antes de compartilhar.</string>
@@ -279,13 +279,13 @@
     <string name="phase9_report_source_import">importação Mi Fitness</string>
     <string name="phase9_report_source_band">sincronização da pulseira</string>
     <string name="phase9_report_no_average">Nenhuma duração de sono está disponível na seleção.</string>
-    <string name="phase9_report_average">Duração média registrada: %1$dh %2$02dmin em %3$d noites com duração.</string>
-    <string name="phase9_report_trend">Primeira parte: %1$dh %2$02dmin em %3$d noites; segunda parte: %4$dh %5$02dmin em %6$d noites.</string>
+    <string name="phase9_report_average">Duração média registrada: %1$s em %2$s com duração.</string>
+    <string name="phase9_report_trend">Primeira parte: %1$s em %2$s; segunda parte: %3$s em %4$s.</string>
     <string name="phase9_report_gap">Sem registro local de noite</string>
     <string name="phase9_report_no_duration">Noite registrada; duração indisponível</string>
-    <string name="phase9_report_duration">%1$dh %2$02dmin registrados</string>
+    <string name="phase9_report_duration">%1$s registrados</string>
     <string name="phase9_report_day">%1$s: %2$s</string>
-    <string name="phase9_report_workout_summary">%1$d treinos registrados; %2$d minutos em %3$d treinos com duração.</string>
+    <string name="phase9_report_workout_summary">%1$s; %2$s em %3$s com duração.</string>
     <string name="phase9_report_workout_limit">São considerados só os treinos guardados no app; ausência de registros não comprova inatividade.</string>
     <string name="phase9_report_context_label">Contexto informado pela pessoa: %1$s</string>
     <string name="phase9_report_preview">Revise antes de compartilhar</string>
@@ -393,7 +393,7 @@
     <string name="widgets_not_offered_sub">Ela respondeu sem uma lista de widgets</string>
     <string name="sleep_to_band_section">Sono na pulseira</string>
     <string name="sleep_to_band_title">Enviar a última noite à pulseira</string>
-    <string name="sleep_to_band_sub">Experimental. Após sincronizar, o app envia os horários, as médias de batimentos e oxigênio e a nota do sono.</string>
+    <string name="sleep_to_band_sub">Experimental. Após sincronizar, o app envia os horários, as médias de batimentos e oxigênio e a pontuação do sono.</string>
     <string name="set_hr_irregular">Verificar ritmo irregular</string>
     <string name="set_hr_irregular_sub">Quem verifica é a pulseira. Não é um diagnóstico.</string>
     <string name="set_spo2_frequency">Frequência</string>
@@ -411,7 +411,7 @@
     <string name="traxk_suggest_title">Isto foi um treino?</string>
     <string name="traxk_suggest_when">%1$s, das %2$s às %3$s (%4$d min)</string>
     <string name="traxk_suggest_why_steps">Em %1$d destes %2$d minutos você deu pelo menos %3$d passos. O ritmo típico foi de %4$d passos por minuto.</string>
-    <string name="traxk_suggest_why_heart">Seus batimentos ficaram altos: média de %1$d bpm em %2$d leituras, com poucos passos.</string>
+    <string name="traxk_suggest_why_heart">Seus batimentos ficaram altos: média de %1$d bpm em %2$s, com poucos passos.</string>
     <string name="traxk_suggest_add">Adicionar treino</string>
     <string name="traxk_suggest_dismiss">Não foi</string>
     <string name="traxk_suggest_origin">Você confirmou este treino. Os números vêm das leituras diárias da pulseira, menos detalhadas que as de um treino gravado.</string>
@@ -645,7 +645,7 @@
     <string name="traxk_guide_reset">Restaurar temas, frequência e tom</string>
     <string name="traxk_learned_title">O que o app aprendeu</string>
     <string name="traxk_learned_none">Ainda não há noites suficientes</string>
-    <string name="traxk_learned_value">%1$s, a partir de %2$d dias</string>
+    <string name="traxk_learned_value">%1$s, a partir de %2$s</string>
     <string name="traxk_learned_sleep">Tempo de sono usual</string>
     <string name="traxk_learned_bedtime">Horário usual de dormir</string>
     <string name="traxk_learned_hrv">VFC noturna usual</string>
@@ -674,13 +674,13 @@
     <string name="traxk_table_span">%1$s – %2$s</string>
     <string name="traxk_table_stage_unknown">Dormindo, sem estágio registrado</string>
     <string name="traxk_table_stage_out">Fora da cama</string>
-    <string name="traxk_cover_days">%1$d de %2$d dias têm dados. As médias usam só esses dias.</string>
-    <string name="traxk_cover_hours">%1$d de %2$d horas têm leitura. Uma hora sem leitura é desconhecida, não zero.</string>
+    <string name="traxk_cover_days">Dias com dados: %1$d de %2$d. As médias usam só esses dias.</string>
+    <string name="traxk_cover_hours">Horas com leitura: %1$d de %2$d. Uma hora sem leitura é desconhecida, não zero.</string>
     <string name="traxk_trend_quarter">Trimestre</string>
     <string name="traxk_trend_last_quarter">Estas 13 semanas</string>
     <string name="traxk_trend_week_avg">média de %1$s por dia</string>
     <string name="traxk_trend_mixed_quarter">As metas variaram ao longo do trimestre.</string>
-    <string name="traxk_trend_steady_quarter">Firme durante todo o trimestre</string>
+    <string name="traxk_trend_steady_quarter">Estável durante todo o trimestre</string>
     <string name="traxk_trend_below_quarter">%1$d abaixo das 13 semanas anteriores</string>
     <string name="traxk_trend_above_quarter">%1$d acima das 13 semanas anteriores</string>
     <string name="traxk_trend_same_quarter">O mesmo que nas 13 semanas anteriores</string>
@@ -690,7 +690,7 @@
     <string name="traxk_patterns_thin">Há poucos dias registrados aqui ou nos %1$d dias anteriores para comparar.</string>
     <string name="traxk_patterns_weekend">Fins de semana em relação aos dias úteis</string>
     <string name="traxk_patterns_coverage">Quanto foi registrado</string>
-    <string name="traxk_patterns_days">%1$s: %2$d de %3$d dias</string>
+    <string name="traxk_patterns_days">%1$s: %2$d de %3$s</string>
     <string name="traxk_patterns_note">Médias dos dias com dados. Uma mudança aqui não diz o que a causou.</string>
     <string name="traxk_patterns_sleep">Sono</string>
     <string name="traxk_patterns_bedtime">Início do sono</string>
@@ -719,7 +719,7 @@
     <string name="traxk_ready_choose">O que conta na sua recuperação</string>
     <string name="traxk_ready_choose_sub">Deixe de fora o que não representa você. As outras partes mantêm a proporção entre si, e os dias passados são recalculados. A VFC sempre conta: sem ela não há nota.</string>
     <string name="traxk_ready_hrv">VFC da noite</string>
-    <string name="traxk_ready_sleep">Nota do sono</string>
+    <string name="traxk_ready_sleep">Pontuação do sono</string>
     <string name="traxk_ready_resting">Frequência em repouso</string>
     <string name="traxk_ready_load">Treino recente</string>
     <string name="traxk_ready_weight">%1$d%% da nota com os ajustes atuais</string>
@@ -937,7 +937,7 @@
     <string name="traxk_ai_cat_heart">Frequência cardíaca</string>
     <string name="traxk_ai_cat_hrv">VFC</string>
     <string name="traxk_ai_cat_oxygen">Oxigênio</string>
-    <string name="traxk_ai_cat_score">Nota do sono</string>
+    <string name="traxk_ai_cat_score">Pontuação do sono</string>
     <string name="traxk_ai_cat_stages">Estágios do sono</string>
     <string name="traxk_export_preview_title">Arquivo %1$s</string>
     <string name="traxk_export_preview_has">No arquivo: %1$s.</string>
@@ -966,7 +966,7 @@
     <string name="traxk_report_avg_hr">média de %1$d bpm</string>
     <string name="traxk_report_max_hr">máxima de %1$d bpm</string>
     <string name="traxk_report_reading_none">%1$s: sem leituras neste período.</string>
-    <string name="traxk_report_reading_average">%1$s: média %2$d, de %3$d a %4$d, em %5$d de %6$d dias.</string>
+    <string name="traxk_report_reading_average">%1$s: média %2$d, de %3$d a %4$d, em %5$d de %6$s.</string>
     <string name="traxk_report_reading_note">Frequência cardíaca em bpm, oxigênio em %. As leituras no pulso são estimativas.</string>
     <string name="traxk_file_switching">Trocando o mostrador</string>
     <string name="traxk_file_face_set">Mostrador definido</string>
@@ -1040,4 +1040,98 @@
         <item quantity="many">%1$d meses antes</item>
         <item quantity="other">%1$d meses antes</item>
     </plurals>
+    <plurals name="count_nights">
+        <item quantity="one">%1$d noite</item>
+        <item quantity="many">%1$d noites</item>
+        <item quantity="other">%1$d noites</item>
+    </plurals>
+    <plurals name="count_days">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="count_readings">
+        <item quantity="one">%1$d leitura</item>
+        <item quantity="many">%1$d leituras</item>
+        <item quantity="other">%1$d leituras</item>
+    </plurals>
+    <plurals name="count_hours">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="count_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="count_workouts">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="many">%1$d treinos</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
+    <plurals name="count_signals">
+        <item quantity="one">%1$d sinal</item>
+        <item quantity="many">%1$d sinais</item>
+        <item quantity="other">%1$d sinais</item>
+    </plurals>
+    <plurals name="count_points">
+        <item quantity="one">%1$d ponto</item>
+        <item quantity="many">%1$d pontos</item>
+        <item quantity="other">%1$d pontos</item>
+    </plurals>
+    <plurals name="count_nights_checked">
+        <item quantity="one">%1$d noite conferida</item>
+        <item quantity="many">%1$d noites conferidas</item>
+        <item quantity="other">%1$d noites conferidas</item>
+    </plurals>
+    <plurals name="count_workouts_recorded">
+        <item quantity="one">%1$d treino registrado</item>
+        <item quantity="many">%1$d treinos registrados</item>
+        <item quantity="other">%1$d treinos registrados</item>
+    </plurals>
+    <plurals name="count_nights_earlier">
+        <item quantity="one">%1$d noite anterior</item>
+        <item quantity="many">%1$d noites anteriores</item>
+        <item quantity="other">%1$d noites anteriores</item>
+    </plurals>
+    <plurals name="traxk_import_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="traxk_import_days">
+        <item quantity="one">%1$d total diário</item>
+        <item quantity="many">%1$d totais diários</item>
+        <item quantity="other">%1$d totais diários</item>
+    </plurals>
+    <plurals name="traxk_import_nights">
+        <item quantity="one">%1$d sessão de sono (%2$d com pontuação)</item>
+        <item quantity="many">%1$d sessões de sono (%2$d com pontuação)</item>
+        <item quantity="other">%1$d sessões de sono (%2$d com pontuação)</item>
+    </plurals>
+    <plurals name="traxk_import_workouts">
+        <item quantity="one">%1$d treino</item>
+        <item quantity="many">%1$d treinos</item>
+        <item quantity="other">%1$d treinos</item>
+    </plurals>
+    <plurals name="traxk_import_measurements">
+        <item quantity="one">%1$d medição</item>
+        <item quantity="many">%1$d medições</item>
+        <item quantity="other">%1$d medições</item>
+    </plurals>
+    <plurals name="traxk_import_vo2">
+        <item quantity="one">%1$d leitura de VO₂ máx.</item>
+        <item quantity="many">%1$d leituras de VO₂ máx.</item>
+        <item quantity="other">%1$d leituras de VO₂ máx.</item>
+    </plurals>
+    <string name="aqi_good">boa</string>
+    <string name="aqi_moderate">moderada</string>
+    <string name="aqi_sensitive">ruim para grupos sensíveis</string>
+    <string name="aqi_unhealthy">ruim</string>
+    <string name="aqi_very">muito ruim</string>
+    <string name="aqi_hazardous">perigosa</string>
+    <string name="today_km_at_least">pelo menos %1$s km</string>
+    <string name="ux_vital_reference">Comparados com os seus últimos 60 dias</string>
+    <string name="explore_on_day">%1$s (%2$s)</string>
 </resources>

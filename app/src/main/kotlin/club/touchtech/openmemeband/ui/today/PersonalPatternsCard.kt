@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
 
@@ -60,19 +61,19 @@ internal fun PersonalPatternsCard(day: DayExtras) {
                 label = stringResource(R.string.h_sleep),
                 observed = sleep?.let { formatMinutes(it) },
                 reference = sleepRef?.let {
-                    stringResource(R.string.traxk_pattern_sleep_reference, formatMinutes(it.medianMinutes), it.nights)
+                    stringResource(R.string.traxk_pattern_sleep_reference, formatMinutes(it.medianMinutes), counted(R.plurals.count_nights, it.nights))
                 },
             )
             PatternEvidence(
                 label = stringResource(R.string.trends_resting_hr),
                 observed = rest?.let { stringResource(R.string.today_bpm_value, it) },
-                reference = restRef?.let { stringResource(R.string.traxk_pattern_rest_reference, it.mean.roundToInt(), it.days) },
+                reference = restRef?.let { stringResource(R.string.traxk_pattern_rest_reference, it.mean.roundToInt(), counted(R.plurals.count_days, it.days)) },
             )
             PatternEvidence(
                 label = stringResource(R.string.sleep_hrv),
                 observed = hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
                 reference = hrvRef?.let {
-                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), it.nights)
+                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.nights))
                 },
             )
             Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)

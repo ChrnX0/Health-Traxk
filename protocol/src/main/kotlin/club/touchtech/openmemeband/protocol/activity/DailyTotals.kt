@@ -85,6 +85,12 @@ public object DailyTotals {
         val kcalBand: Int? = null,
     ) {
         /**
+         * Distance only comes minute by minute. True when the day's own count of steps runs well ahead of the
+         * stored minutes, so that the distance beside it is a minimum.
+         */
+        public val distanceIsPartial: Boolean get() = steps != null && minuteSteps != null && minuteSteps * 20L < steps * 19L
+
+        /**
          * Overlays live counters for today without letting a post-reset watch counter drop totals.
          *
          * Only steps come from the live stream. Its calorie field doesn't match what the band shows: on a

@@ -26,7 +26,7 @@
     <string name="explore_none">No clear link</string>
     <string name="explore_together">They rise together</string>
     <string name="explore_opposite">One rises, the other falls</string>
-    <string name="explore_days_used">%1$d days with both numbers.</string>
+    <string name="explore_days_used">%1$s with both numbers.</string>
     <string name="explore_caution">Going together doesn’t say which causes which, or if a third thing causes both. About 1 in 100 unrelated pairs would show a link by chance.</string>
     <string name="explore_chart_about">%1$s above, %2$s below, day by day</string>
 </resources>

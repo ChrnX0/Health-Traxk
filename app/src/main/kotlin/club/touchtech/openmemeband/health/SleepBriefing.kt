@@ -22,6 +22,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
 import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -103,13 +105,13 @@ internal object SleepBriefing {
             .map { SleepMorningNight(it.date, it.sleptMinutes, diary[it.date.toEpochDay()]?.isAtypicalContext() == true) }
         val reference = SleepMorningReference.from(day, past)
         val lines = buildList {
-            add(context.getString(R.string.traxk_sleep_briefing_duration, minutes / 60, minutes % 60))
+            add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             if (stages.isNotEmpty()) {
                 val evidence = SleepEvidence.of(night.main.start, night.main.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
             if (reference != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
-                reference.medianMinutes / 60, reference.medianMinutes % 60, reference.nights))
+                formatMinutes(reference.medianMinutes), context.counted(R.plurals.count_nights, reference.nights)))
         }
         val notifications = context.getSystemService(NotificationManager::class.java) ?: return
         if (!notifications.areNotificationsEnabled()) return
@@ -129,7 +131,7 @@ internal object SleepBriefing {
         val card = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.traxk_sleep_briefing_duration, minutes / 60, minutes % 60))
+            .setContentText(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             .setStyle(Notification.BigTextStyle().bigText(lines.joinToString("\n")))
             .setContentIntent(open)
             .setAutoCancel(true)

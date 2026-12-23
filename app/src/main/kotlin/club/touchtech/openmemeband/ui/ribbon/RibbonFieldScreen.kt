@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -159,7 +160,7 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
     val colors = ribbonColors()
     val language = locale()
     val about = stringResource(R.string.field_about)
-    val dayFormat = remember(language) { DateTimeFormatter.ofPattern("EEE d MMM", language) }
+    val dayFormat = remember(language) { ShortDate.WEEKDAY.format(language) }
     val hours = listOf(0, 6, 12, 18, 24)
     val gutter = labelWidth(hours.map { "$it h" }, Omb.text.meta) + 6.dp
     val height = 340.dp

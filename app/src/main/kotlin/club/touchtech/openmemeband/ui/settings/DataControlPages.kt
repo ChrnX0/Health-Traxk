@@ -63,6 +63,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -407,7 +408,7 @@ internal fun GuidancePage() {
                 val base = learned?.sleep?.baseline
                 ListRow(
                     title = stringResource(R.string.traxk_learned_sleep),
-                    subtitle = base?.let { stringResource(R.string.traxk_learned_value, formatMinutes(it.medianMinutes), it.nights) }
+                    subtitle = base?.let { stringResource(R.string.traxk_learned_value, formatMinutes(it.medianMinutes), counted(R.plurals.count_days, it.nights)) }
                         ?: stringResource(R.string.traxk_learned_none),
                 )
             }
@@ -416,7 +417,7 @@ internal fun GuidancePage() {
                 ListRow(
                     title = stringResource(R.string.traxk_learned_bedtime),
                     subtitle = timing?.let {
-                        stringResource(R.string.traxk_learned_value, formatDayTime(DayTime(it.typicalMinute / 60, it.typicalMinute % 60)), it.nights)
+                        stringResource(R.string.traxk_learned_value, formatDayTime(DayTime(it.typicalMinute / 60, it.typicalMinute % 60)), counted(R.plurals.count_days, it.nights))
                     } ?: stringResource(R.string.traxk_learned_none),
                 )
             }
@@ -424,7 +425,7 @@ internal fun GuidancePage() {
                 val hrv = learned?.day?.hrvBaseline
                 ListRow(
                     title = stringResource(R.string.traxk_learned_hrv),
-                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()} ms", it.nights) }
+                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()} ms", counted(R.plurals.count_days, it.nights)) }
                         ?: stringResource(R.string.traxk_learned_none),
                 )
             }
@@ -432,7 +433,7 @@ internal fun GuidancePage() {
                 val resting = learned?.day?.restingBaseline
                 ListRow(
                     title = stringResource(R.string.traxk_learned_resting),
-                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()} bpm", it.days) }
+                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()} bpm", counted(R.plurals.count_days, it.days)) }
                         ?: stringResource(R.string.traxk_learned_none),
                 )
             }

@@ -1,0 +1,49 @@
+package club.touchtech.openmemeband.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+/** Rules every written string follows, checked on the resource files themselves. */
+class StringsTest {
+    private val res = listOf("src/main/res", "app/src/main/res").map(::File).first { it.isDirectory }
+
+    private fun strings(folder: String): Map<String, String> = File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+        Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(file.readText()).map { it.groupValues[1] to it.groupValues[2] }
+    }.toMap()
+
+    @Test
+    fun `the app calls itself by one name`() {
+        assertEquals(emptyList<String>(), listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues { "OpenMemeBand" in it }.keys })
+    }
+
+    /** "1 noites": a number next to a noun needs a plural, unless the number is one the code fixes above one. */
+    @Test
+    fun `a counted noun can be singular`() {
+        val fixed = setOf(
+            "disc_alike_missing", "disc_sentinel_missing", "explore_too_few_why", "jetlag_not_enough", "trends_days_back", "traxk_alert_resting_body",
+            "traxk_alert_hrv_body", "traxk_alert_sleep_body", "traxk_alert_days_n", "disc_usual_intro", "disc_change_missing",
+            "disc_change_intro", "disc_change_none", "disc_alike_intro", "disc_alike_no_tags", "disc_alike_tag", "disc_trial_length",
+            "disc_trial_wait", "rules_minutes", "rules_heart_body", "rules_heart_breathe_body", "explore_days", "ux_symptom_why_sub",
+            "phase9_report_days", "traxk_suggest_why_steps", "traxk_symptom_few", "traxk_symptom_compare_note", "traxk_keep_days",
+            "traxk_keep_confirm_body", "traxk_patterns_against", "traxk_patterns_steady", "traxk_patterns_thin", "need_debt_unknown",
+            "need_debt_sentence", "need_debt_none_sentence", "low_learning", "cycle_lengths_value", "sentinel_morning_nights",
+            "wstory_too_few_why", "effort_bars_spoken",
+            // A number with decimals: "1.0 days".
+            "traxk_band_state_rate_sub", "traxk_band_state_left_sub",
+        )
+        val nouns = "noites|dias|horas|leituras|treinos|medições|registros|minutos|sessões|pontos|nights|days|hours|readings|workouts|records|minutes|sessions|points"
+        val found = listOf("values", "values-pt-rBR").flatMap { f ->
+            strings(f).filter { (name, text) -> name !in fixed && Regex("%\\d\\\$[ds] ($nouns)\\b").containsMatchIn(text) }.map { "$f ${it.key}: ${it.value}" }
+        }
+        assertEquals(emptyList<String>(), found)
+    }
+
+    @Test
+    fun `durations are written in one way`() {
+        val found = listOf("values", "values-pt-rBR").flatMap { f ->
+            strings(f).filterValues { Regex("%\\d\\\$d ?h[ \\\\u0A]*%\\d\\\$(02)?d ?(m|min)\\b").containsMatchIn(it) }.map { "$f ${it.key}: ${it.value}" }
+        }
+        assertEquals(listOf("values", "values-pt-rBR").map { "$it trends_dur_hm: %1\$dh\\u00A0%2\$02dm" }, found)
+    }
+}

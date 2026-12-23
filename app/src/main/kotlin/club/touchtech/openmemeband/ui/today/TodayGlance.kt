@@ -102,7 +102,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
             dials.forEach { d ->
                 Row(
                     Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
-                        .clearAndSetSemantics { contentDescription = "${d.name}: ${d.spoken}, ${d.note}" },
+                        .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Ring(d.fraction, d.color, Modifier.size(48.dp))
@@ -120,7 +120,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
         dials.forEach { d ->
             Column(
                 Modifier.weight(1f).clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(vertical = 10.dp)
-                    .clearAndSetSemantics { contentDescription = "${d.name}: ${d.spoken}, ${d.note}" },
+                    .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -185,6 +185,9 @@ internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = n
     if (shown.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(stringResource(R.string.ux_vital_section))
+        if (shown.any { it.position != null }) {
+            Text(stringResource(R.string.ux_vital_reference), Modifier.padding(horizontal = 4.dp), style = Omb.text.meta, color = Omb.colors.textSecondary)
+        }
         shown.chunked(if (largeText) 1 else 2).forEach { pair ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { v -> VitalTile(v, Modifier.weight(1f).fillMaxHeight(), onOpen?.let { { it(v.metric) } }) }

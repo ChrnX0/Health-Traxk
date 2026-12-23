@@ -12,6 +12,10 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -29,13 +33,13 @@ internal object SleepPdfReport {
         val file = withContext(Dispatchers.IO) {
             val locale = context.resources.configuration.locales[0]
             val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-            val clocks = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+            val clocks = timeFormat(context, locale)
             val rows = nights.sortedBy { it.first }
             val sleeps = rows.mapNotNull { it.second }
             val readingSources = sleeps.zip(store.sleepReadingSources(sleeps)).associate { it.first.start to it.second }
             val range = if (rows.size == 1) dates.format(rows.single().first)
             else context.getString(R.string.traxk_sleep_pdf_range, dates.format(rows.first().first), dates.format(rows.last().first))
-            val summary = context.getString(R.string.traxk_sleep_pdf_summary, rows.count { it.second != null }, rows.size)
+            val summary = context.getString(R.string.traxk_sleep_pdf_summary, rows.count { it.second != null }, context.counted(R.plurals.count_days, rows.size))
             val dir = File(context.cacheDir, "shared").apply { mkdirs() }
             val target = File.createTempFile("Health-Traxk-sono-", ".pdf", dir)
             try {
@@ -76,14 +80,14 @@ internal object SleepPdfReport {
                 clocks.withZone(zone).format(Instant.ofEpochSecond(sleep.start)),
                 clocks.withZone(zone).format(Instant.ofEpochSecond(sleep.end))))
             if (asleep == null) add(context.getString(R.string.traxk_sleep_pdf_missing_duration))
-            else add(context.getString(R.string.traxk_sleep_briefing_duration, asleep / 60, asleep % 60))
+            else add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(asleep)))
             add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             add(context.getString(R.string.traxk_sleep_evidence_interruptions, evidence.awakenings, evidence.outOfBed))
             listOf(Triple(R.string.traxk_sleep_hr_series, evidence.heartRate, sources?.heartRate),
                 Triple(R.string.traxk_sleep_oxygen_series, evidence.oxygen, sources?.oxygen))
                 .forEach { (label, samples, source) ->
                     if (samples != null) {
-                        add(context.getString(R.string.traxk_sleep_evidence_samples, context.getString(label), samples.count, samples.percent))
+                        add(context.getString(R.string.traxk_sleep_evidence_samples, context.getString(label), context.counted(R.plurals.count_readings, samples.count), samples.percent))
                         if (source != null) add(context.getString(R.string.traxk_sleep_reading_source, source.file.subtype, source.file.version, source.series.intervalSeconds))
                     } else {
                         add(context.getString(R.string.traxk_sleep_evidence_missing, context.getString(label)))

@@ -103,7 +103,7 @@
     <string name="settings_developer_hub_sub">Compartilhar registros e inspecionar mensagens</string>
     <string name="settings_dev_section_troubleshooting">Solução de problemas</string>
     <string name="settings_dev_section_protocol">Protocolo</string>
-    <string name="settings_hc_last">Último envio em %1$s</string>
+    <string name="settings_hc_last">Último envio: %1$s</string>
     <string name="settings_hc_never">Nenhum envio ainda</string>
     <string name="settings_conn_section_pairing">Pareamento</string>
     <string name="settings_conn_section_background">Segundo plano</string>

@@ -45,15 +45,16 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -100,7 +101,7 @@ private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when
     MorningSummary.Kind.SLEEP_SHORT, MorningSummary.Kind.SLEEP_LONG, MorningSummary.Kind.SLEEP_ON_TARGET ->
         stringResource(R.string.traxk_morning_evidence_sleep, hm(obs.measuredMinutes), hm(obs.referenceMinutes), obs.sampleCount)
     MorningSummary.Kind.BEDTIME_LATE, MorningSummary.Kind.BEDTIME_EARLY, MorningSummary.Kind.BEDTIME_CLOSE -> {
-        val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale())
+        val clock = timeFormat()
         fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
         stringResource(R.string.traxk_morning_evidence_bedtime, time(obs.measuredMinutes), time(obs.referenceMinutes), obs.sampleCount)
     }
@@ -229,7 +230,7 @@ internal fun SleepAdjustSheet(
                 .effectiveOffsetSeconds(club.touchtech.openmemeband.protocol.activity.TimelineZone.Mode.ORIGIN),
         )
     }
-    val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    val clockFmt = timeFormat()
     var startTs by rememberSaveable(session.start) { mutableStateOf(existing?.start ?: session.start) }
     var endTs by rememberSaveable(session.start) { mutableStateOf(existing?.end ?: session.end) }
     val valid = endTs - startTs >= 15 * 60L
@@ -387,9 +388,9 @@ internal fun SleepPeriodComparisonCard(
     val summaryText = stringResource(
         R.string.traxk_sleep_cmp_summary,
         curMed,
-        comparison.current.nights,
+        counted(R.plurals.count_nights, comparison.current.nights),
         prevMed,
-        comparison.previous.nights,
+        counted(R.plurals.count_nights, comparison.previous.nights),
     )
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
@@ -461,8 +462,7 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
             )
         }
         if (offWrist.isNotEmpty()) {
-            val locale = uiLocale()
-            val times = offWrist.joinToString(", ") { "${clock(it.start, locale, zone)}–${clock(it.end, locale, zone)}" }
+            val times = offWrist.map { "${clock(it.start, zone)}–${clock(it.end, zone)}" }.joinToString(", ")
             Text(stringResource(R.string.traxk_interruptions_worn, times), style = Omb.text.body, color = c.text)
         }
         if (interruptions.gapCount > 0) {
@@ -582,7 +582,7 @@ private fun factorName(key: String?): String = when (key) {
 
 @Composable
 private fun ExperimentNights(title: String, days: List<Long>, minutes: Map<Long?, Int?>) {
-    val date = DateTimeFormatter.ofPattern("EEE d MMM", uiLocale())
+    val date = ShortDate.WEEKDAY.format(uiLocale())
     val lines = days.map { day -> "${date.format(LocalDate.ofEpochDay(day))}: ${minutes[day]?.let { hm(it) } ?: "—"}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     if (lines.isNotEmpty()) Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)

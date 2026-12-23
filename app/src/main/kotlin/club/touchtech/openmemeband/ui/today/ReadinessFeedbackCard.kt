@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -123,7 +124,7 @@ internal fun ReadinessFeedbackRow(date: LocalDate, score: Readiness.Score) {
                 Text(
                     stringResource(
                         R.string.ready_offer_why,
-                        proposal.points,
+                        counted(R.plurals.count_points, proposal.points),
                         stringResource(readinessFactorName(proposal.from)),
                         stringResource(readinessFactorName(proposal.to)),
                     ),

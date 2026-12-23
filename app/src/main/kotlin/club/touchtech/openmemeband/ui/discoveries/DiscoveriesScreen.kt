@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
@@ -141,8 +142,8 @@ private fun SentinelCard(result: NightSentinel.Result, reasons: Map<Long, Boolea
         var all by rememberSaveable { mutableStateOf(false) }
         when {
             result.checked == 0 -> Finding(stringResource(R.string.disc_dont_know), stringResource(R.string.disc_sentinel_missing, PersonalRange.MIN_NIGHTS))
-            result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, result.checked))
-            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, result.checked), stringResource(R.string.ux_disc_reason))
+            result.alerts.isEmpty() -> Finding(stringResource(R.string.disc_sentinel_none, counted(R.plurals.count_nights_checked, result.checked)))
+            else -> Finding(stringResource(R.string.disc_sentinel_count, result.alerts.size, counted(R.plurals.count_nights_checked, result.checked)), stringResource(R.string.ux_disc_reason))
         }
         val newestFirst = result.alerts.asReversed()
         newestFirst.take(if (all) newestFirst.size else ALERTS_SHOWN).forEach { alert ->
@@ -259,7 +260,7 @@ private fun AlikeCard(report: DiscoveryReport, onNight: (Long) -> Unit) = Settin
     if (result == null) {
         Finding(
             stringResource(R.string.disc_dont_know),
-            stringResource(R.string.disc_alike_missing, NightSignature.MIN_SIGNALS, NightSignature.MIN_NIGHTS, report.lastSignals, report.comparable),
+            stringResource(R.string.disc_alike_missing, NightSignature.MIN_SIGNALS, NightSignature.MIN_NIGHTS, counted(R.plurals.count_signals, report.lastSignals), counted(R.plurals.count_nights, report.comparable)),
         )
         return@SettingsCard
     }
