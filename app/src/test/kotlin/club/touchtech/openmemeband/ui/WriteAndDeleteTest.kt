@@ -71,6 +71,30 @@ class WriteAndDeleteTest : RealApp() {
     }
 
     @Test
+    fun `an alarm set for Monday to Friday repeats on those days`() {
+        openConnected()
+        go(Route.Alarms)
+        tap("06:30 Todos os dias")
+        tap("Seg. a sex.")
+        tap("Salvar")
+        assertSees("Alarme salvo na pulseira")
+        assertEquals(5 to 31, band.alarmRepeat(1))
+        assertSees("06:30 Seg. a sex.")
+    }
+
+    @Test
+    fun `an alarm the band keeps with other days isn't called saved`() {
+        openConnected()
+        band.keepsDays = false
+        go(Route.Alarms)
+        tap("06:30 Todos os dias")
+        tap("Seg. a sex.")
+        tap("Salvar")
+        assertSees("A pulseira guardou o alarme de outro jeito")
+        assertFalse(sees("Alarme salvo na pulseira"))
+    }
+
+    @Test
     fun `an alarm is deleted and brought back`() {
         openConnected()
         go(Route.Alarms)

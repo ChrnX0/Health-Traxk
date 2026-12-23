@@ -169,6 +169,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** The model the band said it is: what a Band 10 won't do, another may. */
     private var model = BAND_10
 
+    /** False for a band that keeps an alarm's time and loses its days. */
+    @Volatile
+    var keepsDays = true
+
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
@@ -303,6 +307,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     }
 
     fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
+
+    /** How alarm [id] repeats, and its days when it has days of its own. */
+    fun alarmRepeat(id: Int): Pair<Int?, Int?> = Message(alarms.first { it.first == id }.second).let { it.int(3) to it.int(4) }
 
     private val connection = app.bandManager.connection
     private val key = (AuthKey.parse("00112233445566778899aabbccddeeff") as AuthKey.ParseResult.Valid).key
@@ -509,8 +516,12 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
             "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
             "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10))) }
-            "17/1" -> write(type, subtype) { alarms += nextId++ to r.message(19)!!.bytes(2)!! }
-            "17/2", "17/5" -> write(type, subtype) { replace(alarms, r.message(19)!!.message(3)!!) }
+            "17/1" -> write(type, subtype) { alarms += nextId++ to kept(r.message(19)!!.message(2)!!) }
+            "17/2", "17/5" -> write(type, subtype) {
+                val info = r.message(19)!!.message(3)!!
+                val at = alarms.indexOfFirst { it.first == info.int(1) }
+                if (at >= 0) alarms[at] = alarms[at].first to kept(info.message(2)!!)
+            }
             "17/4" -> write(type, subtype) { remove(alarms, r.message(19)!!.message(5)!!) }
             "17/10" -> read(type, subtype) { out -> out.message(19, Fields().message(11, Fields().apply { clocks.forEach { text(1, it) } })) }
             "17/11" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks += r.message(19)!!.message(11)!!.all(1).map { String(it) } }
@@ -525,6 +536,23 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     }
 
     private fun listing(items: List<Pair<Int, ByteArray>>, max: Int) = Fields().apply { items.forEach { (id, own) -> message(1, Fields().int(1, id).bytes(2, own)) } }.int(2, max)
+
+    /** [asked] as firmware 3.2.7 keeps an alarm: by its days, and any repeat it has no days for, 4 included, as one that rings once. */
+    private fun kept(asked: Message): ByteArray {
+        val days = asked.int(4) ?: 0
+        val (repeat, own) = when (asked.int(3)) {
+            1 -> 1 to 0
+            2 -> 2 to 0
+            3 -> 3 to 0
+            5 -> when {
+                !keepsDays || days == 0 -> 0 to 0
+                days == 0x7F -> 1 to 0
+                else -> 5 to days
+            }
+            else -> 0 to 0
+        }
+        return Fields().bytes(2, asked.bytes(2)!!).int(3, repeat).apply { if (own != 0) int(4, own) }.int(5, asked.int(5) ?: 0).int(7, asked.int(7) ?: 0).encode()
+    }
 
     private fun replace(items: MutableList<Pair<Int, ByteArray>>, new: Message) {
         val at = items.indexOfFirst { it.first == new.int(1) }
