@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.trends.averageSleepClock
 import club.touchtech.openmemeband.ui.trends.nightDate
@@ -52,6 +53,37 @@ class NightsTest {
         val day = listOf(sleep("2026-12-21T23:00", "2026-12-22T06:30", null)).byDay(utc).single()
         assertNull(day.sleptMinutes)
         assertEquals(450, day.inBedOnly)
+    }
+
+    @Test
+    fun `the time in bed begins when they lay down`() {
+        val night = sleep("2026-12-21T23:00", "2026-12-22T06:30", null).copy(inBed = at("2026-12-21T22:40"))
+        assertEquals(470, listOf(night).byDay(utc).single().inBedOnly)
+    }
+
+    @Test
+    fun `a night in two stretches is in bed since the first time they lay down`() {
+        val first = sleep("2026-12-21T23:00", "2026-12-22T02:00", 170).copy(inBed = at("2026-12-21T22:45"))
+        val second = sleep("2026-12-22T02:30", "2026-12-22T07:00", 260).copy(inBed = at("2026-12-22T02:20"))
+        assertEquals(at("2026-12-21T22:45"), listOf(first, second).byDay(utc).single().asOne.inBed)
+        assertNull("nobody knows when that was", listOf(first.copy(inBed = null), second).byDay(utc).single().asOne.inBed)
+    }
+
+    @Test
+    fun `lying awake makes no sleep longer`() {
+        val evening = sleep("2026-12-21T23:00", "2026-12-22T02:00", null).copy(inBed = at("2026-12-21T20:10"))
+        val night = sleep("2026-12-22T05:30", "2026-12-22T09:00", null)
+        val day = listOf(evening, night).byDay(utc).single()
+        assertEquals(night, day.main)
+        assertEquals(180, day.napMinutes)
+    }
+
+    @Test
+    fun `how the time in bed went is known when the band says when they lay down`() {
+        val night = sleep("2026-12-21T23:00", "2026-12-22T06:30", 420).copy(awakeMin = 30, inBed = at("2026-12-21T22:40"))
+        assertEquals(TimeInBed(at("2026-12-21T22:40"), night.start, night.end, slept = 420, awake = 30), night.timeInBed)
+        assertNull(night.copy(inBed = null).timeInBed)
+        assertNull("a nap", night.copy(nap = true).timeInBed)
     }
 
     @Test

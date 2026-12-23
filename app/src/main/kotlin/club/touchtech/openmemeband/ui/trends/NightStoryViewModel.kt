@@ -2,9 +2,11 @@ package club.touchtech.openmemeband.ui.trends
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import club.touchtech.openmemeband.health.NightInBed
 import club.touchtech.openmemeband.health.NightLow
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.nightInBed
 import club.touchtech.openmemeband.health.nightLow
 import club.touchtech.openmemeband.health.nightQuality
 import club.touchtech.openmemeband.features
@@ -37,6 +39,8 @@ internal data class NightStory(
     val ribbon: DayRibbon.Day,
     /** Null when the all-day readings hold too little of the night. */
     val low: NightLow? = null,
+    /** Null when nobody knows when they lay down. */
+    val inBed: NightInBed? = null,
 ) {
     data class Resemblance(val factor: SleepDiaryStore.Factor, val hits: Int, val nights: Int)
 
@@ -73,9 +77,11 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
             ),
         )
         val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
-        val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start)
-        val low = store.nightLow(date, sleep, earlier.byDay(zone).map { it.date to it.asOne })
-        return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end), low)
+        val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start).byDay(zone).map { it.date to it.asOne }
+        return NightStory(
+            length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end),
+            store.nightLow(date, sleep, earlier), store.nightInBed(date, sleep, earlier),
+        )
     }
 
     /** Late workouts are recorded, so they count even on nights without a diary; the other factors need one. */

@@ -26,7 +26,7 @@ import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.first
-import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.SleepRoutineComparison
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
@@ -60,7 +60,7 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
             .map { night ->
                 val first = night.first
                 val date = Instant.ofEpochSecond(first.start).atOffset(ZoneOffset.ofTotalSeconds(first.tz)).toLocalDate()
-                SleepRoutineComparison.Start(date, SleepTiming.localMinute(first.start, first.tz), (night.sleptMinutes ?: night.asOne.inBedMinutes).toLong())
+                SleepRoutineComparison.Start(date, SleepTiming.localMinute(first.start, first.tz), (night.sleptMinutes ?: night.asOne.lengthMinutes).toLong())
             }
         SleepRoutineComparison.compare(today, entries)
     }

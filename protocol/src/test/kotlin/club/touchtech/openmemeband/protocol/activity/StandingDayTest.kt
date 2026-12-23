@@ -111,11 +111,4 @@ class StandingDayTest {
         val days = List(4) { i -> day(7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, *(if (i < 2) intArrayOf(13, 14) else intArrayOf())) }
         assertNull(StandingDay.rareStretch(StandingDay.byHour(days)))
     }
-
-    @Test
-    fun `the usual count is the middle one of a week or more`() {
-        assertNull(StandingDay.usual(List(6) { 9 }))
-        assertEquals(9, StandingDay.usual(listOf(4, 9, 9, 10, 12, 8, 14)))
-        assertEquals(10, StandingDay.usual(listOf(4, 9, 9, 10, 12, 10, 14, 13)))
-    }
 }

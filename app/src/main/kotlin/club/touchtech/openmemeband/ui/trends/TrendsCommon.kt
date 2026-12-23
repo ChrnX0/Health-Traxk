@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,8 +39,11 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
@@ -89,6 +93,23 @@ internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, l
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = iconTint)
         Text(label, style = Omb.text.tileLabel, color = labelColor)
+    }
+}
+
+/** A card's [TileTitle] with its [quality] at the end; under it when the text is large, where a long word would break. */
+@Composable
+internal fun SealedTitle(@DrawableRes icon: Int, label: String, iconTint: Color, quality: MetricQuality?) {
+    val c = Omb.colors
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TileTitle(icon, label, iconTint, c.text)
+            quality?.let { QualityMark(it) }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) { TileTitle(icon, label, iconTint, c.text) }
+            quality?.let { QualityMark(it) }
+        }
     }
 }
 

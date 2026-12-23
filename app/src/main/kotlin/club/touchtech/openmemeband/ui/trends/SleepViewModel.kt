@@ -6,7 +6,7 @@ import club.touchtech.openmemeband.health.breathingRawFile
 import club.touchtech.openmemeband.health.breathingFor
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.byMorning
-import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
@@ -239,7 +239,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?: store.sleepRawFile(day.main.recordedStart)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
-            (day.main.recordedSleepMinutes ?: day.main.inBedMinutes) >= MIN_HRV_MINUTES &&
+            (day.main.recordedSleepMinutes ?: day.main.lengthMinutes) >= MIN_HRV_MINUTES &&
             rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
         val fromFile = readingSources.readings
         // A night brought in from another app has no sleep file, and a file can hold only a few readings;

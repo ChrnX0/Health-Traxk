@@ -4,7 +4,7 @@
 
 - **Energia:** a pontuação por minuto (detalhes diários, G5) já era gravada em `minutes.energy`, mas nenhuma tela a mostrava. Hoje ganhou o cartão e a tela de dia, semana e mês. Os dias antigos aparecem sem nova leitura. É rotulada como estimativa da pulseira.
 - **Respiração:** o segundo byte de cada registro dos pacotes `0x0A` do arquivo de sono é a taxa por minuto. O schema 8 cria a tabela `breathing`, uma linha por noite, preenchida uma vez a partir dos arquivos já guardados. Ela segue as regras da VFC em exclusão, releitura e CSV. Noites com menos de 3 leituras ficam sem valor.
-- **Verificação:** testes em `BodyEnergyTest`, `NightlyHrvTest`, `HealthStoreTest` e `HealthStoreQueriesTest`, com dados sintéticos. Pendente no aparelho: confirmar que a Band 10 3.2.7 envia os pacotes `0x0A` e que a energia bate com a tela da pulseira.
+- **Verificação:** testes em `BodyEnergyTest`, `NightlyHrvTest`, `HealthStoreTest` e `HealthStoreQueriesTest`, com dados sintéticos. Conferido depois, em 23/12/2026, nos arquivos de uma Band 10 3.2.7: os pacotes `0x0A` vieram preenchidos nas duas noites, e a energia não veio em minuto nenhum. Sem energia, o cartão dela não aparece.
 
 ## Etapa Verdade: conferência no emulador (22/12/2026)
 

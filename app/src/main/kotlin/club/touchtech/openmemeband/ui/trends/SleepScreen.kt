@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.trends
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.napMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stretches
@@ -473,6 +474,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     if (extras.isNotEmpty()) item(key = "naps") {
                         NapCards(extras, timelineZoneMode) { markStart = it.recordedStart }
                     }
+                    story?.inBed?.let { inBed -> item(key = "inBed") { NightInBedCard(inBed, night, displayZone) } }
                     if (!mainNight.session.nap) {
                         item(key = "need") { SleepNeedCard(need, debt, sleptDays.size) }
                         if (regularity.weekdayCount > 0 || regularity.weekendCount > 0) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
@@ -931,7 +933,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                         Text(label, style = Omb.text.rowTitle, color = c.text)
                         Text(metaParts, style = Omb.text.rowSub, color = c.textSecondary)
                     }
-                    Text(hm(s.recordedSleepMinutes ?: s.inBedMinutes), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.text)
+                    Text(hm(s.recordedSleepMinutes ?: s.lengthMinutes), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.text)
                     if (hasDetails) {
                         Icon(
                             painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
@@ -1083,13 +1085,13 @@ private fun SleepHero(day: SleepDays.Day<HealthStore.Sleep>, score: NightScore?,
             )
             Text(hm(asleep), style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em), color = on)
             Text(
-                stringResource(R.string.sleep_in_bed, clock(whole.start, displayZone), clock(whole.end, displayZone), hm(whole.inBedMinutes)),
+                stringResource(R.string.sleep_in_bed, clock(whole.inBed ?: whole.start, displayZone), clock(whole.end, displayZone), hm(whole.inBedMinutes)),
                 style = Omb.text.body,
                 color = on,
             )
             if (day.stretches.size > 1 && hasRecordedStages) {
                 Text(
-                    stringResource(R.string.sleep_in_parts, day.stretches.size, hm(s.recordedSleepMinutes ?: s.inBedMinutes)),
+                    stringResource(R.string.sleep_in_parts, day.stretches.size, hm(s.recordedSleepMinutes ?: s.lengthMinutes)),
                     style = Omb.text.rowSub, color = on,
                 )
             }
@@ -1344,10 +1346,12 @@ private fun SleepStagesPlot(
         Text(stringResource(R.string.traxk_sleep_stage_gaps), style = Omb.text.rowSub, color = c.textSecondary)
     }
     val laneLabels = stageLaneLabels()
+    // A lane is as tall as its name, however large the text.
+    val lane = (with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 1.4f).coerceAtLeast(26.dp)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.width(stageLaneWidth())) {
             laneLabels.forEach {
-                Box(Modifier.height(26.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.height(lane), contentAlignment = Alignment.CenterStart) {
                     Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, softWrap = false)
                 }
             }
@@ -1382,7 +1386,7 @@ private fun SleepStagesPlot(
                 spans.indexOfFirst { time >= it.start && time < it.end }
             },
         ) { picked ->
-            Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(lane * 4)) {
                 val unit = size.height / 104f
                 for (i in 0 until 4) drawRect(grid, Offset(0f, (12 + 26 * i) * unit), Size(size.width, unit))
                 spans.forEachIndexed { i, st ->
@@ -1449,7 +1453,7 @@ private fun SleepReadingPlot(
 
 /** Start and end, and whole hours between (every 2 h on long nights), at their true positions. */
 @Composable
-private fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTimeFormatter, modifier: Modifier) {
+internal fun TimeAxis(start: Long, end: Long, zone: ZoneId, clockFormat: DateTimeFormatter, modifier: Modifier) {
     val ticks = remember(start, end, zone) {
         val out = mutableListOf(start)
         val hours = (end - start) / 3600f

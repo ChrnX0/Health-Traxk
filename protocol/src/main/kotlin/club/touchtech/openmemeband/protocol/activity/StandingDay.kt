@@ -39,9 +39,8 @@ public data class StandingDay(val hours: List<Hour>) {
     }
 
     public companion object {
-        /** Fewer days than this say nothing of a habit. This app's choice, as the next two. */
+        /** Fewer days than this say nothing of a habit. This app's choice, as the next one. */
         public const val MIN_DAYS: Int = 3
-        private const val MIN_USUAL_DAYS = 7
         private const val MIN_STRETCH = 2
 
         /**
@@ -75,9 +74,6 @@ public data class StandingDay(val hours: List<Hour>) {
 
         /** The longest run of hours marked on fewer than half of their days. Null when no two come together. */
         public fun rareStretch(hours: List<Share>): IntRange? = runsOf(hours.map { it.known >= MIN_DAYS && it.stood * 2 < it.known }).longest()
-
-        /** The middle one of the [counts] of a week of days or more. */
-        public fun usual(counts: List<Int>): Int? = counts.sorted().takeIf { it.size >= MIN_USUAL_DAYS }?.let { it[it.size / 2] }
 
         private fun runsOf(hours: List<Boolean>): List<IntRange> = hours.indices.filter { hours[it] && (it == 0 || !hours[it - 1]) }
             .map { from -> from..(from until hours.size).takeWhile { hours[it] }.last() }

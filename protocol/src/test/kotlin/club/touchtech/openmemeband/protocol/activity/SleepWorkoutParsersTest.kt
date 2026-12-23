@@ -177,7 +177,7 @@ class SleepWorkoutParsersTest {
             fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
             write(flags); write(0)
             write(1); le(start, 4); le(start + 7_200, 4); write(0)
-            le(7, 4); write(0); le(duration, 4); le(inBed, 4); le(secondWake, 4)
+            write(92); le(600, 4); le(duration, 4); le(inBed, 4); le(secondWake, 4)
             for (at in listOf(start, start + 40_000)) {
                 write(hex("FB FA FC FF 11")); le(at, 8); write(0); write(0x11); write(0); write(2)
                 write(hex("10 78")) // 120 minutes of light sleep
@@ -202,7 +202,7 @@ class SleepWorkoutParsersTest {
         assertEquals(none, inBed(allDayV5(start, start + 600, 6_600, wake)), "in bed after falling asleep")
         assertEquals(none, inBed(allDayV5(start, start - 20_000, 27_200, wake)), "hours before")
         assertEquals(none, inBed(allDayV5(start, start - 600, 11_400, wake + 3_600)), "another wake-up time")
-        // Two of version 5's fields are unexplained: the log says they were filled in, and no more.
+        // The log says which of the header's fields came filled in, and never what they hold.
         assertEquals("header 0 1 3 4 5 7", SleepParsers.parse(allDayV5(start, 0, 0, 0, flags = 0xDD))!!.census!!.substringAfter("census: ").substringBefore(";"))
     }
 

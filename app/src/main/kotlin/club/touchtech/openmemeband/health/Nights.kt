@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
+import club.touchtech.openmemeband.protocol.activity.clockMinutes
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.health.SleepNight
 import java.time.Instant
@@ -12,12 +14,19 @@ import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.abs
 
-/** From the first minute to the last, awake or not. All that is known of a sleep without stages. */
-internal val HealthStore.Sleep.inBedMinutes: Int get() = ((end - start) / 60).toInt().coerceAtLeast(0)
+/** From falling asleep to waking up, awake or not in between. All that is known of a sleep without stages. */
+internal val HealthStore.Sleep.lengthMinutes: Int get() = ((end - start) / 60).toInt().coerceAtLeast(0)
+
+/** From lying down to waking up; from falling asleep when nobody knows when they lay down. */
+internal val HealthStore.Sleep.inBedMinutes: Int get() = clockMinutes(inBed ?: start, end)
+
+/** How the time in bed went. Null for a nap, and when nobody knows when they lay down. */
+internal val HealthStore.Sleep.timeInBed: TimeInBed?
+    get() = inBed?.takeIf { !nap }?.let { TimeInBed(it, start, end, recordedSleepMinutes, awakeMin) }
 
 /** The sleeps by the day they ended on. The one place this is decided, so every screen has the same night. */
 internal fun List<HealthStore.Sleep>.byDay(zone: ZoneId): List<SleepDays.Day<HealthStore.Sleep>> =
-    SleepDays.group(map { SleepDays.Entry(it, it.start, it.end, it.recordedSleepMinutes ?: it.inBedMinutes, it.nap) }, zone)
+    SleepDays.group(map { SleepDays.Entry(it, it.start, it.end, it.recordedSleepMinutes ?: it.lengthMinutes, it.nap) }, zone)
 
 /** The stretches the night was slept in, in order; none on a day with only naps. */
 internal val SleepDays.Day<HealthStore.Sleep>.stretches: List<HealthStore.Sleep>
@@ -44,7 +53,7 @@ internal val SleepDays.Day<HealthStore.Sleep>.inBedOnly: Int?
 
 /** Asleep apart from the night. The band often sends a nap without stages, and then its whole length counts. */
 internal val SleepDays.Day<HealthStore.Sleep>.napMinutes: Int
-    get() = naps.sumOf { it.recordedSleepMinutes ?: it.inBedMinutes }
+    get() = naps.sumOf { it.recordedSleepMinutes ?: it.lengthMinutes }
 
 /**
  * The night as one sleep, from lying down to getting up, so one slept in two stretches has the same hours, stages and
@@ -57,7 +66,7 @@ internal val SleepDays.Day<HealthStore.Sleep>.asOne: HealthStore.Sleep
         if (parts.size < 2) return main
         fun sum(of: (HealthStore.Sleep) -> Int?): Int? = of(main)?.let { own -> own + parts.filter { it !== main }.sumOf { of(it) ?: 0 } }
         return main.copy(
-            start = parts.first().start, end = parts.maxOf { it.end },
+            start = parts.first().start, end = parts.maxOf { it.end }, inBed = parts.first().inBed,
             recorded = if (parts.all { it.recorded == null }) null else Span(parts.minOf { it.recordedStart }, parts.maxOf { it.recordedEnd }),
             deepMin = sum { it.deepMin }, lightMin = sum { it.lightMin }, remMin = sum { it.remMin },
             awakeMin = sum { it.awakeMin }?.plus(parts.breaks().sumOf { (from, to) -> to - from }.div(60).toInt()),
