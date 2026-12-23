@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.ui.today.reportDays
+import club.touchtech.openmemeband.ui.today.ReportReading
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
@@ -13,6 +15,9 @@ import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 import java.io.File
 import java.nio.file.Files
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -378,6 +383,24 @@ class HealthStoreQueriesTest {
         assertEquals("the band's night stays", sleep(day + 40_000, day + 60_000).copy(score = 66), store.sleeps(0, Long.MAX_VALUE).single())
         assertThrows(IllegalStateException::class.java) { store.importBatch { it.vo2(day + 1, 40, 1); error("bad row") } }
         assertEquals(1, store.counts()["vo2max"])
+    }
+
+    @Test
+    fun `days recorded in another time zone stay on their own date`() {
+        val usual = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Manaus")) // UTC-4; the band's days began in UTC-3.
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            (0L..3L).forEach { back ->
+                store.putSummary(DailySummary(today.minusDays(back).atStartOfDay(zone).toEpochSecond() - 3_600, -10_800, restingHr = 50 + back.toInt()), day)
+            }
+            assertEquals(listOf(53, 52, 51, 50), reportDays(store, 4).map { it.values[ReportReading.RESTING_HR] })
+            val measured = DailyMeasures.read(store, today.minusDays(2), today, zone).restingHr
+            assertEquals((0L..2L).associate { today.minusDays(it).toEpochDay() to 50.0 + it }, measured)
+        } finally {
+            TimeZone.setDefault(usual)
+        }
     }
 
     @Test

@@ -114,7 +114,7 @@ object RouteExport {
         val sport = Sports.of(w)
         appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
         appendLine(
-            """<gpx version="1.1" creator="OpenMemeBand" xmlns="http://www.topografix.com/GPX/1/1" """ +
+            """<gpx version="1.1" creator="Health-Traxk" xmlns="http://www.topografix.com/GPX/1/1" """ +
                 """xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">""",
         )
         appendLine("  <metadata><time>${time(w.start)}</time></metadata>")

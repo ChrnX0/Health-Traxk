@@ -36,6 +36,21 @@ class TrackFilesTest {
     }
 
     @Test
+    fun `steps a minute survive the strides a FIT file counts on foot`() {
+        fun cadences(sport: Int, vararg cadence: Int) = TrackFiles.parse(
+            FitActivity.encode(FitActivity.Summary(start, start + 60, 0, sport), cadence.mapIndexed { i, c -> FitActivity.Point(start + i, cadence = c) }),
+        ).single().points.map { it.cadence }
+        assertEquals(listOf<Int?>(170, 171, 0), cadences(1, 170, 171, 0))
+        assertEquals(listOf<Int?>(85, 90), cadences(2, 85, 90))
+    }
+
+    @Test
+    fun `a distance no one covers is left out`() {
+        val far = FitActivity.encode(FitActivity.Summary(start, start + 600, 0, sport = 2, distanceM = 9_000_000.0), listOf(FitActivity.Point(start)))
+        assertNull(TrackFiles.parse(far).single().distanceM)
+    }
+
+    @Test
     fun `gzip is opened and damage is noticed`() {
         val zipped = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(fit()) } }.toByteArray()
         assertEquals(1, TrackFiles.parse(zipped).size)

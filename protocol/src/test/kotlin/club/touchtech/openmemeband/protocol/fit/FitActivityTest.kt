@@ -41,7 +41,7 @@ class FitActivityTest {
         val points = listOf(
             FitActivity.Point(start, 28.6139, 77.2090, 216.0, 120, 0.0),
             FitActivity.Point(start + 1, 28.6140, 77.2091, 216.4, 122, 14.2),
-            FitActivity.Point(start + 2, heartRate = 125),
+            FitActivity.Point(start + 2, heartRate = 125, cadence = 171),
         )
         val summary = FitActivity.Summary(start, start + 600, 19_800, sport = 1, timerSeconds = 590, distanceM = 1500.0, kcal = 90, avgHr = 130, maxHr = 150)
         val file = FitActivity.encode(summary, points)
@@ -68,6 +68,7 @@ class FitActivityTest {
         val noFix = messages[4].second
         assertEquals(0x7FFF_FFFFL, noFix[0], "no position is written as invalid")
         assertEquals(125L, noFix[3])
+        assertEquals(85L to 64L, noFix[4] to noFix[53], "85.5 strides a minute, half in 1/128")
 
         val session = messages[7].second
         assertEquals(600_000L, session[7])

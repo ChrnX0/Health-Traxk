@@ -22,6 +22,14 @@ class RoutePrivacyTest {
     }
 
     @Test
+    fun `laps that come by the start again are hidden there too`() {
+        val lap = listOf(0.0, 0.002, 0.004, 0.006, 0.004, 0.002)
+        val pts = (lap + lap + 0.0).map { RoutePrivacy.Point(-23.55 + it, -46.6333) }
+        val masked = RoutePrivacy.maskEndpoints(pts, 200.0, lat = { it.lat }, lon = { it.lon })
+        assertEquals(listOf(0.002, 0.004, 0.006, 0.004, 0.002).let { it + it }, masked.map { Math.round((it.lat + 23.55) * 1000) / 1000.0 })
+    }
+
+    @Test
     fun `maskZones removes points inside home zone`() {
         val home = RoutePrivacy.Zone(-23.5500, -46.6333, 250.0)
         val pts = listOf(
