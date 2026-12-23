@@ -153,7 +153,10 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Paridade de métricas, qualidade das amostras (`013`) e cobertura contra o Mi Fitness.
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.
   - Auditoria e confirmação com um ZIP cifrado real exportado do Mi Fitness (`018`).
-  - Instalação e uso dos miniapps `.rpk` (`omb-nav.rpk` e `omb-qr.rpk`).
+  - Instalação e uso dos miniapps `.rpk` (`omb-nav.rpk` e `omb-qr.rpk`). O caminho entre eles e o app foi conferido só com a pulseira simulada (`OurBandAppsTest`, `BandAppsInUseTest`):
+    1. Começar uma rota no Google Maps com a pulseira longe e voltar: a Navegação abre sozinha, uma vez, já na curva de agora.
+    2. Desligar a navegação no app no meio da rota: a tela da pulseira fecha.
+    3. **Mostrar na pulseira** em um código, com o app QR fechado: ele abre no código pedido. Anotar quantos segundos leva; o app espera até 15.
   - Miniapp Traxk (`omb-traxk.rpk`), nada confirmado no pulso ainda. Pela tela **Mostradores e apps → Traxk na pulseira**:
     1. Instalar e abrir com o celular por perto: a noite aparece em até 10 s, com acentos e os sinais "−" e "×" corretos.
     2. Desligar o Bluetooth do celular, fechar e abrir o miniapp: a noite continua lá. Anotar um humor e religar: ao abrir perto do celular, o humor aparece no app, uma vez só. Apagar no app e abrir de novo na pulseira: ele não volta.
