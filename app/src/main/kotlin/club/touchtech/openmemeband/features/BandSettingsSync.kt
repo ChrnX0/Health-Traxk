@@ -67,8 +67,14 @@ class BandSettingsSync(
 
     private val pending = ConcurrentHashMap<SettingKind, Pending>()
 
-    /** A change made here, kept while the band is asked what it has by now. [shown] is what it was made on, as last read. */
-    private class Held(val shown: ByteArray, val asked: ByteArray) {
+    /**
+     * How many writes of each setting the band hasn't answered yet. An answer doesn't say which one it means: taken in the
+     * order the writes went out, only the last answer is about the last write.
+     */
+    private val unanswered = ConcurrentHashMap<SettingKind, Int>()
+
+    /** A change made here to the [touched] fields, kept while the band is asked what it has by now. [shown] is what it was made on, as last read. */
+    private class Held(val shown: ByteArray, val asked: ByteArray, val touched: Set<Int>) {
         var timer: Job? = null
     }
 
@@ -117,14 +123,15 @@ class BandSettingsSync(
     fun refresh(kind: SettingKind) = read(kind, attempt = if (support.known.value[BandSupport.setting(kind)] == false) MAX_ATTEMPTS else 1)
 
     /**
-     * Reads once more those of [kinds] that the band has answered on this connection, one at a time. It has menus of its
-     * own for them and says nothing when one is changed there.
+     * Reads once more those of [kinds] that the band has answered, one at a time. It has menus of its own for them and says
+     * nothing when one is changed there. One it answers on other days and was silent about on this connection comes back too.
      */
     fun readAgain(kinds: Collection<SettingKind> = SettingKind.entries) {
         scope.launch {
             kinds.forEach { kind ->
+                val answers = kind in _values.value || (kind in silent.value && support.known.value[BandSupport.setting(kind)] == true)
                 // What was written is read back by itself, and several cards of a page can be about the same message.
-                if (kind !in _values.value || pending.containsKey(kind) || held.containsKey(kind) || !claim(kind)) return@forEach
+                if (!answers || pending.containsKey(kind) || held.containsKey(kind) || !claim(kind)) return@forEach
                 connection.send(DeviceSettings.request(kind), "read ${kind.name.lowercase()}", quiet = true)
                 delay(READ_SPACING_MS)
             }
@@ -198,6 +205,7 @@ class BandSettingsSync(
         waiting.clear()
         pending.values.forEach { it.timer?.cancel() }
         pending.clear()
+        unanswered.clear()
         synchronized(held) {
             held.values.forEach { it.timer?.cancel() }
             held.clear()
@@ -235,7 +243,7 @@ class BandSettingsSync(
         val early = held[kind]
         if (early == null && !connection.send(DeviceSettings.request(kind), "read ${kind.name.lowercase()} before a change")) return false
         early?.timer?.cancel()
-        val change = Held(shown, asked)
+        val change = Held(shown, asked, early?.touched.orEmpty() + SettingValues.changed(early?.asked ?: shown, asked))
         held[kind] = change
         _values.update { it + (kind to asked) }
         change.timer = scope.launch {
@@ -251,13 +259,14 @@ class BandSettingsSync(
             if (!held.remove(kind, change)) return
             change.timer?.cancel()
             val base = now ?: change.shown
-            val raw = SettingValues.rebase(change.shown, change.asked, base)
+            val raw = SettingValues.rebase(change.shown, change.asked, base, change.touched)
             if (send(kind, base, raw) && !base.contentEquals(change.shown)) memory?.moved(BandSupport.setting(kind), base.toHexString(), raw.toHexString())
         }
     }
 
     private fun send(kind: SettingKind, shown: ByteArray?, raw: ByteArray): Boolean {
         if (!connection.send(DeviceSettings.write(kind, raw), "write ${kind.name.lowercase()}")) return false
+        unanswered.merge(kind, 1, Int::plus)
         val earlier = pending[kind]
         val write = Pending(before = if (earlier != null) earlier.before else shown, after = raw)
         pending[kind] = write
@@ -267,6 +276,7 @@ class BandSettingsSync(
             // Normally the acknowledgement starts the read-back; without one, ask anyway.
             repeat(MAX_ATTEMPTS) {
                 delay(READ_TIMEOUT_MS)
+                unanswered -= kind
                 write.answered = true
                 refresh(kind)
             }
@@ -344,13 +354,16 @@ class BandSettingsSync(
                 silent.update { it - event.kind }
                 support.record(BandSupport.setting(event.kind), offered = true)
             }
-            is Incoming.Ack -> {
+            is Incoming.Ack -> synchronized(held) {
                 val get = SettingKind.forSet(event.type, event.subtype)
                 if (get != null) {
+                    if (event.status != null && event.status != 0) LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
+                    // One more change is on its way, and it has the earlier ones in it: its answer counts for all.
+                    if (unanswered.merge(get, -1, Int::plus)!! > 0) return
+                    unanswered -= get
                     val write = pending[get]
                     write?.answered = true
                     if (event.status != null && event.status != 0) {
-                        LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
                         if (write != null && pending.remove(get, write)) {
                             write.timer?.cancel()
                             write.before?.let { old -> _values.update { it + (get to old) } }

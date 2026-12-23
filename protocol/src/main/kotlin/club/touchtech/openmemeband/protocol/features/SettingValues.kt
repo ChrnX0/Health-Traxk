@@ -41,17 +41,22 @@ public object SettingValues {
     public fun same(kind: SettingKind, a: ByteArray, b: ByteArray): Boolean =
         runCatching { read(kind, a) == read(kind, b) }.getOrDefault(false)
 
+    /** The fields in which [a] and [b] don't say the same. */
+    public fun changed(a: ByteArray, b: ByteArray): Set<Int> {
+        val old = wireFields(a).groupBy { it.number }
+        val new = wireFields(b).groupBy { it.number }
+        return (old.keys + new.keys).filterTo(mutableSetOf()) { said(old[it]) != said(new[it]) }
+    }
+
     /**
      * [asked] is [shown] with a change in it: this is the same change made to [now], what the band has by then. Only the
-     * fields that the change touched go in, so that what was chosen on the wrist meanwhile stays.
+     * [touched] fields go in, so that what was chosen on the wrist meanwhile stays. One that was touched and put back
+     * is touched all the same.
      */
-    public fun rebase(shown: ByteArray, asked: ByteArray, now: ByteArray): ByteArray {
+    public fun rebase(shown: ByteArray, asked: ByteArray, now: ByteArray, touched: Set<Int> = changed(shown, asked)): ByteArray {
         if (shown.contentEquals(now)) return asked
-        val old = wireFields(shown).groupBy { it.number }
         val new = wireFields(asked).groupBy { it.number }
-        val patch = ProtoPatch(now)
-        (old.keys + new.keys).filter { said(old[it]) != said(new[it]) }.forEach { patch.replace(it, new[it].orEmpty()) }
-        return patch.toByteArray()
+        return ProtoPatch(now).apply { touched.forEach { replace(it, new[it].orEmpty()) } }.toByteArray()
     }
 
     /** What the occurrences of a field say, however they are written. One that is left out says the same as a zero: null. */

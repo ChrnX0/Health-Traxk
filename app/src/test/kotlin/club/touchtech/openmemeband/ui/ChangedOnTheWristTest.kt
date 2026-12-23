@@ -193,5 +193,28 @@ class ChangedOnTheWristTest : RealUse() {
         assertTrue("it is still said to be confirmed: ${texts()}", gone)
     }
 
+    @Test
+    fun `an option shows as the band has it although the answer after login got lost`() {
+        val option = "Avisos com o pulso abaixado"
+        use()
+        tap("Controle")
+        assertRow(option, "Ativado")
+        band.carryAway()
+        val away = await { !app.bandManager.connection.isReady }
+        assertTrue("the band is still in reach", away)
+        leave()
+        band.wristDown = 2
+        band.deafTo += "2/14"
+        val before = band.commands.count { it == "2/14" }
+        band.turnOn()
+        connected()
+        val asked = await { band.commands.count { it == "2/14" } >= before + 3 }
+        assertTrue("not asked after login", asked)
+        settle(3_000) // it is still busy with those for a moment, and the next look is a minute away
+        band.deafTo.clear()
+        comeBack()
+        assertRow(option, "Desativado")
+    }
+
     private fun once(hour: Int, minute: Int, on: Boolean) = Fields().message(2, Fields().int(1, hour).int(2, minute)).int(3, 0).bool(5, on).int(7, 2).encode()
 }

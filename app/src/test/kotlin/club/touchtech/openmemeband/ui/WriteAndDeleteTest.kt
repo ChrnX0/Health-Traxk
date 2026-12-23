@@ -128,6 +128,20 @@ class WriteAndDeleteTest : RealApp() {
     }
 
     @Test
+    fun `a task is ticked at once, before the band has said so`() {
+        openConnected()
+        go(Route.Tasks)
+        assertSees("Pagar a conta de luz")
+        band.reads = Answers.SILENCE
+        tap("Concluir")
+        assertTrue("$texts", nodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Concluída" })
+        // It never does.
+        val told = await { sees("Não foi possível salvar. A pulseira não respondeu.") }
+        assertTrue("$texts", told)
+        assertTrue(await { nodes().any { it.config.getOrNull(SemanticsProperties.StateDescription) == "Pendente" } })
+    }
+
+    @Test
     fun `a city is removed and brought back`() {
         openConnected()
         go(Route.WorldClocks)

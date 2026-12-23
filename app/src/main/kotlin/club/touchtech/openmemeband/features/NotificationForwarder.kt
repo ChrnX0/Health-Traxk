@@ -405,7 +405,10 @@ class NotificationForwarder(
         val late = missed.values.filter { clock() - it.at <= MISSED_FOR_MS }
         missed.clear()
         if (late.isNotEmpty()) LogBook.i("${late.size} notifications came out of reach")
-        late.forEach { if (isWanted(it.sbn)) forward(it.sbn, it.at) }
+        // Of an app that buzzes only now and then just one gets through: from the newest back, the first that its rules let by.
+        val (spaced, free) = late.partition { settings().ruleFor(it.sbn.packageName).cooldownSeconds > 0 }
+        val tries = free.map(::listOf) + spaced.groupBy { it.sbn.packageName }.values.map { it.asReversed() }
+        tries.sortedBy { it.first().at }.flatten().forEach { if (isWanted(it.sbn)) forward(it.sbn, it.at) }
     }
 
     @Synchronized

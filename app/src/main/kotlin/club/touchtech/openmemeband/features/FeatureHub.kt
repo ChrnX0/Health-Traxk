@@ -99,8 +99,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
 
-    /** The band's lists as it last sent them, kept while it is out of reach, whether a screen was open or not. Its alarms: [BandAlarms.last]. */
-    val lastTasks = schedule.tasks.kept()
+    /** The band's lists as it last sent them, kept while it is out of reach, whether a screen was open or not. Its alarms and tasks: [BandAlarms.last], [BandSchedule.lastTasks]. */
     val lastClocks = schedule.clocks.kept()
     val lastFaces = files.faces.kept()
     val lastApps = files.apps.kept()
@@ -145,14 +144,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
 
     /**
-     * Reads once more the lists and settings the band has given on this connection. All of them can be changed on the
-     * wrist, and it tells almost nothing of that.
+     * Reads once more the lists and settings the band gives. All of them can be changed on the wrist, and it tells almost
+     * nothing of that.
      */
     fun readAgain() {
         alarms.readAgain()
         schedule.readClocksAgain()
         schedule.readTasksAgain()
         files.readAgain()
+        misc.readAgain()
         bandSettings.readAgain()
     }
 

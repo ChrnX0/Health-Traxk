@@ -83,6 +83,22 @@ class BandSettingsSyncTest {
     }
 
     @Test
+    fun `a setting that this band answers comes back by itself after a silence`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, answer))
+        settings.onDisconnected()
+        listOf(SettingKind.STRESS, SettingKind.SPO2).forEach(settings::refresh)
+        advanceTimeBy(20_000)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(20))
+        link.sent.clear()
+        settings.readAgain()
+        advanceTimeBy(20_000)
+        assertEquals("not the one it never answered", listOf("8/14"), link.commands)
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, answer))
+        assertFalse(SettingKind.STRESS in settings.noAnswer.value)
+    }
+
+    @Test
     fun `a refused setting is hidden and asked once on the next connection`() = runTest {
         val settings = sync()
         settings.refresh(SettingKind.STRESS)
@@ -198,6 +214,40 @@ class BandSettingsSyncTest {
         assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, now), link.sent.last())
         advanceTimeBy(1_001)
         assertEquals("only once", 1, link.count("8/11"))
+    }
+
+    /** 120, then 110, then 120 again, while the wrist had chosen 140: here the last word is 120, though it is what was shown before. */
+    @Test
+    fun `a value touched and put back is still a choice`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        fun limit(raw: ByteArray, bpm: Int) = HeartRateSettings.read(raw).copy(highThreshold = bpm).applyTo(raw)
+        for (bpm in listOf(110, 120)) settings.write(SettingKind.HEART_RATE, limit(settings.values.value.getValue(SettingKind.HEART_RATE), bpm))
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, limit(onWrist, 140)))
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, limit(onWrist, 120)), link.sent.last())
+    }
+
+    /** Three switches of one page, touched one after the other faster than the band answers. */
+    @Test
+    fun `the answer to an earlier change says nothing about the next one`() = runTest {
+        val settings = sync()
+        fun shown() = settings.values.value.getValue(SettingKind.HEART_RATE)
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        settings.write(SettingKind.HEART_RATE, highAlert(heart))
+        settings.write(SettingKind.HEART_RATE, HeartRateSettings.read(shown()).copy(intervalMinutes = 30).applyTo(shown()))
+        settings.onBand(Incoming.Ack(8, 11, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, highAlert(heart)))
+        assertEquals("the second is still on its way", 30, HeartRateSettings.read(shown()).intervalMinutes)
+
+        val third = IrregularRhythmSettings(true).applyTo(shown())
+        settings.write(SettingKind.HEART_RATE, third)
+        assertArrayEquals("and the third takes it along", DeviceSettings.write(SettingKind.HEART_RATE, third), link.sent.last())
+        assertEquals(HeartRateSettings(true, 30, true, 120, false, 40), HeartRateSettings.read(third))
+
+        repeat(2) { settings.onBand(Incoming.Ack(8, 11, status = 0)) }
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        assertArrayEquals("the band has the last word", heart, shown())
     }
 
     @Test

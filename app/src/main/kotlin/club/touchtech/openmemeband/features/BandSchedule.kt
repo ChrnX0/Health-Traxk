@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -164,8 +165,18 @@ class BandSchedule(
 
     private val _tasks = MutableStateFlow<TaskBook?>(null)
 
-    /** Null until read on this connection. */
+    /** The tasks as the band last sent them; null until read on this connection. */
     val tasks: StateFlow<TaskBook?> = _tasks.asStateFlow()
+
+    private val _shownTasks = MutableStateFlow<TaskBook?>(null)
+
+    /** [tasks] with the ticks on their way already in them, for the screens. */
+    val shownTasks: StateFlow<TaskBook?> = _shownTasks.asStateFlow()
+
+    private val _lastTasks = MutableStateFlow<TaskBook?>(null)
+
+    /** [shownTasks], kept while the band is out of reach. A tick it hadn't kept when it left isn't in here, for it may never have got it. */
+    val lastTasks: StateFlow<TaskBook?> = _lastTasks.asStateFlow()
 
     val clockAnswers = ListAnswers()
     val taskAnswers = ListAnswers()
@@ -173,6 +184,7 @@ class BandSchedule(
     /** A tick sent and not yet seen in the band's list. */
     private class PendingTick(val done: Boolean, val sentAt: Long, val viaEdit: Boolean)
 
+    /** By task. Also the lock for what is shown: taps and lists come at the same time. */
     private val ticks = ConcurrentHashMap<Int, PendingTick>()
     private var reread: Job? = null
     private var ticksByMark = 0
@@ -194,27 +206,31 @@ class BandSchedule(
         connection.send(Tasks.listRequest(), "task list request")
     }
 
-    /** Asks once more for the cities, if the band has given them on this connection: it says nothing when one is changed on the wrist. */
+    /** Asks once more for the cities: the band says nothing when one is changed on the wrist. */
     fun readClocksAgain() {
-        if (_clocks.value == null) return
+        if (!clockAnswers.worthAsking) return
         clockAnswers.asked(routine = true)
         connection.send(WorldClocks.listRequest(), "world clock list request", quiet = true)
     }
 
     /** As [readClocksAgain], for the tasks: the band only tells when one is ticked. */
     fun readTasksAgain() {
-        if (_tasks.value == null) return
+        if (!taskAnswers.worthAsking) return
         taskAnswers.asked(routine = true)
         connection.send(Tasks.listRequest(), "task list request", quiet = true)
     }
 
     fun onDisconnected() {
         _clocks.value = null
-        _tasks.value = null
-        ticks.clear()
-        reread?.cancel()
-        clockAnswers.clear()
-        taskAnswers.clear()
+        synchronized(ticks) {
+            _tasks.value?.let { _lastTasks.value = it }
+            _tasks.value = null
+            _shownTasks.value = null
+            ticks.clear()
+            reread?.cancel()
+        }
+        clockAnswers.onDisconnected()
+        taskAnswers.onDisconnected()
     }
 
     fun addClock(code: String): Boolean {
@@ -224,14 +240,24 @@ class BandSchedule(
 
     fun removeClock(code: String): Boolean = connection.send(WorldClocks.remove(listOf(code)), "remove world clock")
 
-    /** A new entry ([task] null) or an edit of [task] as the band last sent it. */
+    /** What the band last said, with the ticks on their way already in it. */
+    private fun showTasks() {
+        val book = _tasks.value ?: return
+        val shown = book.copy(tasks = book.tasks.map { task -> ticks[task.id]?.takeIf { it.done != task.done }?.let { task.marked(it.done) } ?: task })
+        _shownTasks.value = shown
+        _lastTasks.value = shown
+    }
+
+    /** A new entry ([task] null) or an edit of [task] as it was when the page was opened. */
     fun saveTask(task: BandTask?, draft: TaskDraft): Boolean {
         val zone = ZoneId.systemDefault()
         val asTask = _tasks.value?.tickable ?: (tasksCapable() == true)
         return if (task == null) {
             connection.send(Tasks.create(draft, zone, asTask, now()), "new task")
         } else {
-            connection.send(Tasks.edit(task, draft, zone, now(), stampIt = asTask), "edit task ${task.id}")
+            // It may have been ticked since, and the whole task goes out.
+            val current = _shownTasks.value?.tasks?.firstOrNull { it.id == task.id } ?: task
+            connection.send(Tasks.edit(task, draft, zone, now(), stampIt = asTask, now = current), "edit task ${task.id}")
         }
     }
 
@@ -245,14 +271,17 @@ class BandSchedule(
     }
 
     /**
-     * Ticks or unticks [task] with 17/20, then reads the list back. If the band
+     * Ticks or unticks [task] with 17/20 and shows it so, then reads the list back. If the band
      * kept the old state, the same change goes once more as an edit (17/17 with only field 8 and
      * the stamp changed).
      */
     fun setDone(task: BandTask, done: Boolean): Boolean {
         if (!connection.send(Tasks.mark(task, done, now()), "tick task ${task.id} (${if (done) "done" else "open"})")) return false
         ticksByMark++
-        ticks[task.id] = PendingTick(done, clock(), viaEdit = false)
+        synchronized(ticks) {
+            ticks[task.id] = PendingTick(done, clock(), viaEdit = false)
+            showTasks()
+        }
         rereadSoon()
         return true
     }
@@ -262,6 +291,12 @@ class BandSchedule(
         reread = scope.launch {
             delay(TICK_SETTLE_MS)
             refreshTasks()
+            // Without a list, show what the band last said.
+            delay(ANSWER_MS)
+            synchronized(ticks) {
+                ticks.clear()
+                showTasks()
+            }
         }
     }
 
@@ -294,7 +329,7 @@ class BandSchedule(
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.WorldClockList -> {
-                clockAnswers.clear()
+                clockAnswers.given()
                 if (!clockAnswers.routine || event.codes != _clocks.value) LogBook.i("Band has ${event.codes.size} world clocks")
                 _clocks.value = event.codes
             }
@@ -308,7 +343,7 @@ class BandSchedule(
                 refreshClocks()
             }
             is Incoming.TaskList -> {
-                taskAnswers.clear()
+                taskAnswers.given()
                 val book = TaskBook(event.tasks, event.max, tasksCapable() ?: event.tasks.any { it.hasStatus })
                 if (!taskAnswers.routine || book != _tasks.value) {
                     LogBook.i(
@@ -316,8 +351,11 @@ class BandSchedule(
                             "${event.tasks.count { it.status == null }} without a done state, sources ${event.tasks.groupingBy { it.source }.eachCount()}",
                     )
                 }
-                _tasks.value = book
-                checkTicks(book)
+                synchronized(ticks) {
+                    _tasks.value = book
+                    checkTicks(book)
+                    showTasks()
+                }
                 if (ticks.isNotEmpty()) rereadSoon()
             }
             is Incoming.TasksChanged -> {
@@ -333,9 +371,15 @@ class BandSchedule(
                 else -> Unit
             }
             is Incoming.TaskMarked -> {
-                // Ticked on the band: its list has the new state, so just read it again.
+                // Ticked on the band, after anything that was still on its way from here. One that says the same as that is no proof yet.
+                val mark = event.mark
+                synchronized(ticks) {
+                    if (ticks[mark.id]?.done != mark.done) ticks.remove(mark.id)
+                    _tasks.update { book -> book?.copy(tasks = book.tasks.map { if (it.id == mark.id && it.done != mark.done) it.marked(mark.done) else it }) }
+                    showTasks()
+                }
                 bandTicks++
-                LogBook.i("Band ticked task ${event.mark.id} (${if (event.mark.done) "done" else "open"})")
+                LogBook.i("Band ticked task ${mark.id} (${if (mark.done) "done" else "open"})")
                 rereadSoon()
             }
             else -> Unit
@@ -355,5 +399,8 @@ class BandSchedule(
 
     private companion object {
         const val TICK_SETTLE_MS = 1_500L
+
+        /** With the wait before it, as long as the screen waits before it says that the band didn't answer. */
+        const val ANSWER_MS = 6_500L
     }
 }

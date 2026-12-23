@@ -46,14 +46,27 @@ class ListAnswers {
     @Volatile var routine = false
         private set
 
+    @Volatile private var askedHere = false
+    @Volatile private var everGiven = false
+
+    /** Asking once more can bring something new: the band has given the list, on this connection or, if it was asked in vain on this one, before. */
+    val worthAsking: Boolean get() = askedHere && everGiven
+
     /** The list is about to be asked for. */
     fun asked(routine: Boolean = false) {
         this.routine = routine
-        if (!routine) clear()
+        askedHere = true
+        if (!routine) _readRefused.value = false
     }
 
     /** The list came. */
-    fun clear() {
+    fun given() {
+        everGiven = true
+        _readRefused.value = false
+    }
+
+    fun onDisconnected() {
+        askedHere = false
         _readRefused.value = false
     }
 

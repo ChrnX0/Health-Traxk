@@ -173,6 +173,21 @@ class NotificationForwarderTest {
         assertEquals("once is enough", 4, link.sent.size)
     }
 
+    /** Only one of them may buzz, and an older one would leave the wrist behind the phone. */
+    @Test
+    fun `of an app that buzzes only now and then the newest goes that its rules let by`() = runTest {
+        state = state.copy(allowedApps = setOf(CHAT, "mail"), appRules = mapOf(CHAT to AppRule(cooldownSeconds = 600, neverIf = listOf("sale"))))
+        val forwarder = forwarder()
+        out()
+        listOf("mail" to "mail 1", CHAT to "chat 1", CHAT to "chat 2", "mail" to "mail 2", CHAT to "a sale").forEachIndexed { i, (app, text) ->
+            forwarder.onPosted(posted(text, app = app, id = i))
+            advanceTimeBy(60_000)
+        }
+        back(forwarder)
+        assertEquals(setOf("mail 1", "chat 2", "mail 2"), link.sent.map(::textOf).toSet())
+        assertEquals("the mails in the order they came", listOf("mail 1", "mail 2"), link.sent.map(::textOf) - "chat 2")
+    }
+
     @Test
     fun `what came more than an hour before the band is back stays on the phone`() = runTest {
         val forwarder = forwarder()

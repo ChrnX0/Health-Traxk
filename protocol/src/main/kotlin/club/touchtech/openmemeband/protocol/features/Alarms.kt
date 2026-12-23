@@ -175,7 +175,7 @@ public object Alarms {
     internal const val SUB_CREATE = 1
     internal const val SUB_EDIT = 2
     internal const val SUB_DELETE = 4
-    internal const val SUB_TOGGLE = 5
+    public const val SUB_TOGGLE: Int = 5
     private const val F_LIST = 1
     private const val F_DETAILS = 2
     private const val F_INFO = 3

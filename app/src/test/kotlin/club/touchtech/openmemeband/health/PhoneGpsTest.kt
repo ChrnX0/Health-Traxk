@@ -574,6 +574,34 @@ class PhoneGpsTest {
         assertEquals(null, gps.state.value.lostAt)
     }
 
+    /** Out of reach for longer than the app waits, it is forgotten. A pause brings it back, but since when it runs nobody knows. */
+    @Test
+    fun `a workout heard of only halfway ends with its file too`() = runTest {
+        val gps = gps()
+        gps.onBand(status(1))
+        assertTrue(gps.state.value.running)
+        gps.onDisconnected()
+        pass(30, gps)
+        val now = System.currentTimeMillis() / 1000
+        store.putWorkout(HealthStore.Workout(now - 2_400, now + 5, 0, OUTDOOR_RUN, 0, 2_400, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        gps.onSynced(reconnected = true)
+        assertFalse(gps.state.value.running)
+        assertEquals(null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `the file of the workout before doesn't end the one begun right after it`() = runTest {
+        val gps = gps()
+        val now = System.currentTimeMillis() / 1000
+        store.putWorkout(HealthStore.Workout(now - 40, now - 5, 0, INDOOR, 0, 35, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onSynced(reconnected = true)
+        assertTrue(gps.state.value.running)
+    }
+
     @Test
     fun `a pause heard after reconnecting says it still runs`() = runTest {
         val gps = gps()
@@ -706,7 +734,7 @@ class PhoneGpsTest {
         repeat(2) { gps.onPulse(pulse(143)) }
         gps.onBand(status(3))
         val text = gps.report().joinToString()
-        assertTrue(text, "2 pulses of 8/47, its start said, counted since the app reopened" in text)
+        assertTrue(text, "2 pulses of 8/47, its start said, not counted from its start" in text)
     }
 
     private companion object {

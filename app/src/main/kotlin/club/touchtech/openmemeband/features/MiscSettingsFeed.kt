@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The band's general settings ([MiscSettings]): asked once after login, and updated when the band
+ * The band's general settings ([MiscSettings]): asked after login and again with the app open, and updated when the band
  * reports a change. Screens offer only the values the band has sent on this connection.
  * Do-not-disturb sync is read for the diagnostics report but not offered: how the band and the
  * phone then exchange the do-not-disturb state isn't known (spec-notifications-calls-find.md §5.2).
@@ -28,31 +28,46 @@ class MiscSettingsFeed(
 
     private var reading: Job? = null
 
-    /** A change on its way to the band, and the values it replaced. */
-    private class Write(val group: Int, val change: MiscSettings, val before: MiscSettings) {
+    /** What the band last said: what to go back to when it doesn't take a change. */
+    private var sentByBand = MiscSettings()
+
+    /** A change on its way to the band. */
+    private class Write(val group: Int, val change: MiscSettings) {
         var timer: Job? = null
     }
 
-    /** Oldest first: acknowledgements don't say which change they answer. */
+    /** Oldest first: acknowledgements don't say which change they answer. Also the lock for all of this: taps and answers come at the same time. */
     private val inFlight = ArrayDeque<Write>()
 
-    /** Answered or given up on, and asked for again; the next reading settles them. */
-    private val readingBack = mutableSetOf<Write>()
+    /** Taken or given up on, and asked for again, oldest first; the next reading settles them. */
+    private val readingBack = mutableListOf<Write>()
 
-    fun onReady() {
+    fun onReady() = read(GROUPS, afterMs = READ_DELAY_MS)
+
+    /**
+     * Asks once more for what this band gives. An answer can get lost, and of all that can be changed on the wrist it was
+     * only seen telling how it is worn.
+     */
+    fun readAgain() {
+        if (reading?.isActive == true || synchronized(inFlight) { inFlight.isNotEmpty() || readingBack.isNotEmpty() }) return
+        val given = sentByBand.byKey().keys + memory?.records?.value?.values.orEmpty().keys
+        read(KEYS.filterValues { keys -> keys.any(given::contains) }.keys, quiet = true)
+    }
+
+    /** One at a time: the band drops the second of two System requests sent together. */
+    private fun read(groups: Collection<Int>, afterMs: Long = 0, quiet: Boolean = false) {
         reading?.cancel()
         reading = scope.launch {
-            delay(READ_DELAY_MS)
-            // One at a time: the band drops the second of two System requests sent together.
-            GROUPS.forEach {
-                read(it)
+            delay(afterMs)
+            groups.forEach {
+                read(it, quiet)
                 delay(READ_SPACING_MS)
             }
         }
     }
 
-    private fun read(group: Int) {
-        if (connection.isReady) connection.send(MiscSettings.request(group), "read general setting $group")
+    private fun read(group: Int, quiet: Boolean = false) {
+        if (connection.isReady) connection.send(MiscSettings.request(group), "read general setting $group", quiet)
     }
 
     /** Sends the options for alerts set in [change] and shows them right away. */
@@ -75,59 +90,61 @@ class MiscSettingsFeed(
     /** Whether the band's value for [key] on this connection is [value]. */
     fun isNow(key: String, value: String): Boolean = _values.value.byKey()[key] == value
 
-    private fun write(group: Int, command: ByteArray, change: MiscSettings): Boolean {
-        val before = _values.value
+    private fun write(group: Int, command: ByteArray, change: MiscSettings): Boolean = synchronized(inFlight) {
         if (!connection.send(command, "write general setting $group")) return false
-        val write = Write(group, change, before)
-        synchronized(inFlight) { inFlight.addLast(write) }
-        _values.value = before.with(change)
-        val old = before.byKey()
+        val old = _values.value.byKey()
+        val write = Write(group, change)
+        inFlight += write
+        show()
         change.byKey().forEach { (key, value) -> memory?.sent(key, old[key], value) }
         write.timer = scope.launch {
             delay(ANSWER_MS)
             // No acknowledgement: ask what the band has.
-            if (!synchronized(inFlight) { inFlight.remove(write) }) return@launch
-            readBack(write)
+            synchronized(inFlight) { if (inFlight.remove(write)) readBack(write) }
         }
-        return true
+        true
     }
 
+    /** Only the next reading says what the band kept of [write]. */
     private fun readBack(write: Write) {
-        synchronized(inFlight) { readingBack += write }
+        readingBack += write
         read(write.group)
         scope.launch {
             delay(ANSWER_MS)
-            if (!synchronized(inFlight) { readingBack.remove(write) } || isWaiting(write)) return@launch
-            // Nobody answered: show what the band last said, not what was asked of it.
-            _values.value = _values.value.with(write.before.only(write.change))
-            write.change.byKey().keys.forEach { memory?.ended(it, SettingOutcome.NO_REPLY) }
+            synchronized(inFlight) { if (readingBack.remove(write)) end(write, SettingOutcome.NO_REPLY) }
         }
     }
 
-    /** Whether a newer change to the same settings is on its way. */
-    private fun isWaiting(write: Write) = synchronized(inFlight) { inFlight.any { it.group == write.group } }
+    /** The band didn't take [write], or never said. What was changed again since is still open. */
+    private fun end(write: Write, outcome: SettingOutcome) {
+        show()
+        (write.change.byKey().keys - changing()).forEach { memory?.ended(it, outcome) }
+    }
+
+    private fun changing(): Set<String> = inFlight.flatMapTo(mutableSetOf()) { it.change.byKey().keys }
+
+    /** What the band last said, with the changes on their way already in it. */
+    private fun show() {
+        _values.value = (readingBack + inFlight).fold(sentByBand) { all, write -> all.with(write.change) }
+    }
 
     fun onBand(event: Incoming) {
         when (event) {
-            is Incoming.Misc -> {
-                val waiting = synchronized(inFlight) { inFlight.fold(MiscSettings()) { all, w -> all.with(w.change) } }
+            is Incoming.Misc -> synchronized(inFlight) {
+                sentByBand = sentByBand.with(event.settings)
+                val said = event.settings.byKey()
+                readingBack.removeAll { it.change.byKey().keys.any(said::containsKey) }
+                show()
                 // Values the user changed since this was asked for stay as the user left them.
-                _values.value = _values.value.with(event.settings).with(waiting)
-                val changing = waiting.byKey().keys
-                val read = event.settings.byKey().keys
-                synchronized(inFlight) { readingBack.removeAll { it.change.byKey().keys.any(read::contains) } }
-                event.settings.byKey().filterKeys { it !in changing }.forEach { (key, value) -> memory?.read(key, value) }
+                said.filterKeys { it !in changing() }.forEach { (key, value) -> memory?.read(key, value) }
             }
-            // Read back what the band actually kept.
-            is Incoming.Ack -> if (event.type == TYPE_SYSTEM && event.subtype == SUB_SET) {
-                val write = synchronized(inFlight) { inFlight.removeFirstOrNull() } ?: return
+            is Incoming.Ack -> if (event.type == TYPE_SYSTEM && event.subtype == SUB_SET) synchronized(inFlight) {
+                val write = inFlight.removeFirstOrNull() ?: return
                 write.timer?.cancel()
-                if (event.status != null && event.status != 0) {
-                    LogBook.w("Band refused general setting ${write.group} (status ${event.status})")
-                    _values.value = _values.value.with(write.before.only(write.change))
-                    write.change.byKey().keys.forEach { memory?.ended(it, SettingOutcome.REFUSED) }
-                }
-                readBack(write)
+                if (event.status == null || event.status == 0) return readBack(write)
+                LogBook.w("Band refused general setting ${write.group} (status ${event.status})")
+                end(write, SettingOutcome.REFUSED)
+                read(write.group)
             }
             else -> Unit
         }
@@ -139,8 +156,9 @@ class MiscSettingsFeed(
             inFlight.forEach { it.timer?.cancel() }
             inFlight.clear()
             readingBack.clear()
+            sentByBand = MiscSettings()
+            show()
         }
-        _values.value = MiscSettings()
     }
 
     fun report(): List<String> = listOf("General settings: ${_values.value}")
@@ -153,6 +171,12 @@ class MiscSettingsFeed(
         const val WRIST_DOWN = "misc_wrist_down"
 
         private val GROUPS = listOf(MiscSettings.NOTIFICATIONS, MiscSettings.DND_SYNC, MiscSettings.WEARING_MODE)
+
+        /** What comes with each group that a screen shows. */
+        private val KEYS = mapOf(
+            MiscSettings.NOTIFICATIONS to listOf(WAKE_SCREEN, ONLY_LOCKED, ONLY_WORN, WRIST_DOWN),
+            MiscSettings.WEARING_MODE to listOf(WEARING),
+        )
         private const val READ_DELAY_MS = 2_000L
         private const val READ_SPACING_MS = 400L
         private const val ANSWER_MS = 5_000L
@@ -168,13 +192,4 @@ class MiscSettingsFeed(
         wearingMode?.let { put(WEARING, it.toString()) }
         whenWristDown?.let { put(WRIST_DOWN, it.toString()) }
     }
-
-    /** These values, only where [change] sets one. */
-    private fun MiscSettings.only(change: MiscSettings) = MiscSettings(
-        wakeScreen = wakeScreen.takeIf { change.wakeScreen != null },
-        onlyWhenLocked = onlyWhenLocked.takeIf { change.onlyWhenLocked != null },
-        onlyWhenWorn = onlyWhenWorn.takeIf { change.onlyWhenWorn != null },
-        wearingMode = wearingMode.takeIf { change.wearingMode != null },
-        whenWristDown = whenWristDown.takeIf { change.whenWristDown != null },
-    )
 }

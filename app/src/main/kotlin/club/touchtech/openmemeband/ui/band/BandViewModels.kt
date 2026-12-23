@@ -235,7 +235,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     /** The calendars of days off that the band's alarms go by. */
     val daysOff = hub.daysOff.held
     val daysOffState = hub.daysOff.state
-    val tasks: StateFlow<TaskBook?> = hub.lastTasks
+    val tasks: StateFlow<TaskBook?> = hub.schedule.lastTasks
     val clocks: StateFlow<List<String>?> = hub.lastClocks
     val faces: StateFlow<List<WatchFace>?> = hub.lastFaces
     val apps: StateFlow<List<BandApp>?> = hub.lastApps
@@ -352,7 +352,10 @@ class DaysOffViewModel(application: Application) : BandScreenViewModel(applicati
  * store). Every change goes out, then the band's list is read back to confirm it.
  */
 class TasksViewModel(application: Application) : BandScreenViewModel(application) {
-    val book: StateFlow<TaskBook?> = hub.schedule.tasks
+    val book: StateFlow<TaskBook?> = hub.schedule.shownTasks
+
+    /** What the band itself said: only this confirms a change. */
+    private val said = hub.schedule.tasks
     val readRefused = hub.schedule.taskAnswers.readRefused
     override val refusals = hub.schedule.taskAnswers.refusals
     override val listKey = BandListKeys.TASKS
@@ -363,19 +366,19 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
 
     /** A new task ([task] null) or an edit of [task] as the band sent it. */
     fun save(task: BandTask?, draft: TaskDraft) =
-        sendAndConfirm(book, R.string.band_task_saved, ListEdit.SAVE) { hub.schedule.saveTask(task, draft) }
+        sendAndConfirm(said, R.string.band_task_saved, ListEdit.SAVE) { hub.schedule.saveTask(task, draft) }
 
     /** Deletes [task]; the snackbar's Undo puts it back exactly as it was (under a new id). */
     fun delete(task: BandTask) =
-        sendAndConfirm(book, undoable(R.string.band_task_deleted) { restore(task) }, ListEdit.DELETE) {
+        sendAndConfirm(said, undoable(R.string.band_task_deleted) { restore(task) }, ListEdit.DELETE) {
             hub.schedule.deleteTasks(listOf(task.id))
         }
 
     private fun restore(task: BandTask) =
-        sendAndConfirm(book, R.string.band_task_restored, ListEdit.RESTORE) { hub.schedule.restoreTask(task) }
+        sendAndConfirm(said, R.string.band_task_restored, ListEdit.RESTORE) { hub.schedule.restoreTask(task) }
 
     fun setDone(task: BandTask, done: Boolean) =
-        switchAndConfirm(book, holds = { book.value?.tasks?.firstOrNull { it.id == task.id }?.done != !done }) { hub.schedule.setDone(task, done) }
+        switchAndConfirm(said, holds = { said.value?.tasks?.firstOrNull { it.id == task.id }?.done != !done }) { hub.schedule.setDone(task, done) }
 
     fun full(max: Int) = say(BandMessage(R.string.band_full, listOf(max)))
 
@@ -390,14 +393,14 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
      */
     fun removeDuplicates() {
         if (_cleaning.value) return
-        val before = book.value ?: return
+        val before = said.value ?: return
         val ids = TaskDuplicates.extras(before.tasks, ZoneId.systemDefault()).map { it.id }.toSet()
         if (ids.isEmpty()) return
         _cleaning.value = true
         viewModelScope.launch {
             try {
                 val changed = async(start = CoroutineStart.UNDISPATCHED) {
-                    withTimeoutOrNull(CONFIRM_MS) { book.first { it != null && it != before } }
+                    withTimeoutOrNull(CONFIRM_MS) { said.first { it != null && it != before } }
                 }
                 if (!hub.schedule.deleteTasks(ids.toList())) {
                     changed.cancel()
@@ -407,12 +410,12 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
                 if (changed.await() == null) {
                     // No new list yet: ask once more before deciding.
                     val again = async(start = CoroutineStart.UNDISPATCHED) {
-                        withTimeoutOrNull(REREAD_MS) { book.first { it != null && it != before } }
+                        withTimeoutOrNull(REREAD_MS) { said.first { it != null && it != before } }
                     }
                     hub.schedule.refresh()
                     again.await()
                 }
-                val after = book.value
+                val after = said.value
                 val left = after?.tasks?.count { it.id in ids } ?: ids.size
                 val removed = ids.size - left
                 if (removed > 0) hub.settingMemory.noted(listKey, ListEdit.DELETE, SettingOutcome.CONFIRMED)

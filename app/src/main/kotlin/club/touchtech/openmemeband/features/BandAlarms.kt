@@ -39,12 +39,15 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
 
     val answers = ListAnswers()
 
-    /** The list as the band last sent it: what to go back to when it doesn't take a switch. */
+    /** The list as the band last sent it, with the switches it has said yes to since: what to go back to when it doesn't take one. */
     private var sentByBand: AlarmBook? = null
     private var unconfirmed: Job? = null
 
-    /** A switch went out and the band hasn't said a word about it: a list that comes now was asked for before. */
-    @Volatile private var switching = false
+    /**
+     * Switches on their way, each with its alarm's id, oldest first. An answer doesn't say which one it means and is taken for
+     * the oldest one's; the list read after it says how it is. Also the lock for all of this: taps and answers come at the same time.
+     */
+    private val switches = ArrayDeque<Pair<Int, Boolean>>()
 
     /** What the clock showed when the band last sent its alarms. One that rings once is off after that, and the band doesn't tell. */
     @Volatile var readAt: LocalDateTime? = null
@@ -55,51 +58,53 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
         return connection.send(Alarms.listRequest(), "alarm list request")
     }
 
-    /** Asks once more for the list, if the band has given it on this connection: it says nothing when an alarm is changed on the wrist. */
+    /** Asks once more for the list: the band says nothing when an alarm is changed on the wrist. */
     fun readAgain() {
-        if (_book.value == null || switching) return
+        if (!answers.worthAsking || synchronized(switches) { switches.isNotEmpty() }) return
         answers.asked(routine = true)
         connection.send(Alarms.listRequest(), "alarm list request", quiet = true)
     }
 
-    fun onDisconnected() {
+    fun onDisconnected() = synchronized(switches) {
         unconfirmed?.cancel()
-        switching = false
+        switches.clear()
         sentByBand?.let { _last.value = it }
         sentByBand = null
         _book.value = null
-        answers.clear()
+        answers.onDisconnected()
     }
 
     fun save(alarm: BandAlarm): Boolean =
         connection.send(if (alarm.id == null) Alarms.create(alarm) else Alarms.edit(alarm), if (alarm.id == null) "new alarm" else "edit alarm ${alarm.id}")
 
     fun setEnabled(alarm: BandAlarm, enabled: Boolean): Boolean {
-        if (alarm.id == null) return false
-        if (!connection.send(Alarms.setEnabled(alarm, enabled), "alarm ${alarm.id} ${if (enabled) "on" else "off"}")) return false
-        // Show the change right away; the list is re-read when the band confirms.
-        _book.value?.let { b -> show(b.copy(alarms = b.alarms.map { if (it.id == alarm.id) it.copy(enabled = enabled) else it })) }
-        unconfirmed?.cancel()
-        switching = true
-        unconfirmed = scope.launch {
-            // No answer: ask what the band has, and without that either, show what it last said.
-            delay(ANSWER_MS)
-            switching = false
-            refresh()
-            delay(ANSWER_MS)
-            putBack()
+        val id = alarm.id ?: return false
+        synchronized(switches) {
+            if (!connection.send(Alarms.setEnabled(alarm, enabled), "alarm $id ${if (enabled) "on" else "off"}")) return false
+            switches += id to enabled
+            // Show the change right away; the list is re-read when the band confirms.
+            show()
+            unconfirmed?.cancel()
+            unconfirmed = scope.launch {
+                // No answer: ask what the band has, and without that either, show what it last said.
+                delay(ANSWER_MS)
+                synchronized(switches) { switches.clear() }
+                refresh()
+                delay(ANSWER_MS)
+                synchronized(switches) { show() }
+            }
         }
         return true
     }
 
-    private fun putBack() {
-        sentByBand?.let(::show)
-    }
-
-    private fun show(book: AlarmBook) {
+    /** What the band last said, with the switches on their way already where they go. */
+    private fun show() {
+        val book = switches.fold(sentByBand ?: return) { book, switch -> book.with(switch) }
         _book.value = book
         _last.value = book
     }
+
+    private fun AlarmBook.with(switch: Pair<Int, Boolean>) = copy(alarms = alarms.map { if (it.id == switch.first) it.copy(enabled = switch.second) else it })
 
     fun delete(alarm: BandAlarm): Boolean {
         val id = alarm.id ?: return false
@@ -108,23 +113,26 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
 
     fun onBand(event: Incoming) {
         when (event) {
-            is Incoming.AlarmList -> {
-                if (switching) return
-                unconfirmed?.cancel()
-                answers.clear()
+            is Incoming.AlarmList -> synchronized(switches) {
+                answers.given()
                 val book = AlarmBook(event.alarms.sortedWith(compareBy({ it.hour }, { it.minute })), event.max, event.calendar)
                 if (!answers.routine || book != sentByBand) LogBook.i("Band has ${event.alarms.size} alarms (max ${event.max})")
                 sentByBand = book
                 readAt = LocalDateTime.now()
-                show(book)
+                show()
+                // Asked for before the switch that is on its way: it says nothing about that one.
+                if (switches.isNotEmpty()) return
+                unconfirmed?.cancel()
                 _reads.value++
             }
-            is Incoming.AlarmsChanged -> {
-                switching = false
+            is Incoming.AlarmsChanged -> synchronized(switches) {
+                val switch = if (event.subtype == Alarms.SUB_TOGGLE) switches.removeFirstOrNull() else null
                 if (event.status != null && event.status != 0) {
                     LogBook.w("Band answered alarm change 17/${event.subtype} with status ${event.status}")
-                    putBack()
+                    show()
                     answers.refused()
+                } else if (switch != null) {
+                    sentByBand = sentByBand?.with(switch)
                 }
                 refresh()
             }
