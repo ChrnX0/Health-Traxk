@@ -237,8 +237,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
             if (i >= known) return@map PeriodDay(date, date.isAfter(today), null, null, null, null, null, null, null, null, null, null, null, null)
             val a = accs[i]
             val ds = starts[i]
-            // The band dates its summary at local midnight in its own zone; allow some slack.
-            val s: HealthStore.Summary? = store.summary(ds - 3 * 3600, ds + 3 * 3600)
+            val s: HealthStore.Summary? = store.summary(date)
             val minuteSteps = a.steps.takeIf { a.stepsN > 0 }
             val minuteKcal = a.kcal.takeIf { a.kcalN > 0 }
             val minuteKcalFloor = a.kcalFloor.takeIf { a.kcalN > 0 }

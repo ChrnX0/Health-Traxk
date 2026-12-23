@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -232,8 +233,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** What the zone editor starts from: the profile's max heart rate and the usual resting one. */
     suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis() / 1000
-        val resting = health.store.restingHrs(now - 30 * 86_400L, now).map { it.second }.sorted()
+        val today = LocalDate.now()
+        val resting = health.store.restingHrs(today.minusDays(30), today).map { it.bpm }.sorted()
         hub.state.value.profile?.maxHeartRate to resting.getOrNull(resting.size / 2)
     }
 

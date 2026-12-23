@@ -212,7 +212,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     private fun inputs(date: LocalDate, minutes: List<HealthStore.Minute>, workouts: List<HealthStore.Workout>, sleeps: List<HealthStore.Sleep>): GoalInputs {
         val s = start(date)
         val e = start(date.plusDays(1))
-        val summary = store.summary(s - 3 * 3600, s + 3 * 3600)
+        val summary = store.summary(date)
         fun sumOf(pick: (HealthStore.Minute) -> Int?) = minutes.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
         val nights = nightsEnding(date, sleeps)
         val minuteSteps = sumOf { it.steps }
@@ -259,7 +259,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 val ds = start(d)
                 val a = store.aggregate(ds, start(d.plusDays(1)))
-                val summary = store.summary(ds - 3 * 3600, ds + 3 * 3600)
+                val summary = store.summary(d)
                 val totals = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary?.toSummaryCounters())
                 // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
                 WeekDay(d, totals.steps, totals.activeKcal)

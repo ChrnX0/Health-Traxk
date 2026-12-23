@@ -125,9 +125,9 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         return manualInsert.executeInsert() != -1L
     }
 
-    /** Adds a workout unless one already covers that time. Returns whether it was added. */
+    /** Adds a workout unless one already covers that time or the user deleted it. Returns whether it was added. */
     fun workout(w: Workout): Boolean {
-        val taken = db.rawQuery("SELECT 1 FROM workouts WHERE start < ? AND end_ts > ? LIMIT 1", arrayOf(w.end.toString(), w.start.toString())).use { it.moveToFirst() }
+        val taken = spans(db, WORKOUT_TIMES).any { it.overlaps(w.start, w.end) }
         if (!taken) store.putWorkout(w, IMPORT_FILE)
         return !taken
     }
@@ -151,6 +151,9 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
     }
 }
 
+/** Times an imported workout can't take: those of the workouts here, and of the ones the user deleted. */
+private const val WORKOUT_TIMES = "SELECT start, end_ts FROM workouts UNION SELECT start, end_ts FROM deleted_records WHERE kind = $DELETED_WORKOUT"
+
 data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean, val staged: Boolean)
 
 /** What a stored minute or day holds: its field mask and the counts an import can still raise. */
@@ -166,6 +169,7 @@ class ImportAuditSnapshot(
     val vo2Times: Set<Long>,
     val workoutIntervals: List<Pair<Long, Long>>,
     val sleepSessions: List<ExistingSleep>,
+    val deletedSleeps: List<Pair<Long, Long>> = emptyList(),
 ) {
     fun toLookup(minuteOf: (Long) -> StoredFields): MiFitnessImportAudit.ExistingLookup =
         object : MiFitnessImportAudit.ExistingLookup {
@@ -178,7 +182,7 @@ class ImportAuditSnapshot(
             override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
                 workoutIntervals.any { it.first < end && it.second > start }
             override fun hasCoveredSleep(start: Long, end: Long): Boolean =
-                sleepSessions.any { s ->
+                deletedSleeps.any { start < it.second && end > it.first } || sleepSessions.any { s ->
                     // The same rules the import itself goes by, see putSleep.
                     val stored = SleepOverlap.Session(s.start, s.end, s.rank, s.staged)
                     val imported = SleepOverlap.Session(start, end, rank(MiFitnessExport.SLEEP_SOURCE), staged = true)
@@ -230,13 +234,11 @@ fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     db.rawQuery("SELECT ts FROM vo2max", null).use { c ->
         while (c.moveToNext()) vo2Times += c.getLong(0)
     }
-    val workoutIntervals = db.rawQuery("SELECT start, end_ts FROM workouts", null).use { c ->
-        c.map { it.getLong(0) to it.getLong(1) }
-    }
+    val workoutIntervals = spans(db, WORKOUT_TIMES).map { it.start to it.end }
     val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep", null).use { c ->
         c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3), it.getInt(4) > 0) }
     }
-    return ImportAuditSnapshot(summaries, manualKeys, vo2Times, workoutIntervals, sleepSessions)
+    return ImportAuditSnapshot(summaries, manualKeys, vo2Times, workoutIntervals, sleepSessions, deletedSleeps(db).map { it.start to it.end })
 }
 
 /** Looks up what existing minutes hold in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */

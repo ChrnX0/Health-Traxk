@@ -97,16 +97,12 @@ internal data class DailyMeasures(val sleepMin: Map<Long, Double>, val restingHr
             val sleep = store.sleeps(start - 86_400, end).filter { !it.nap }
                 .mapNotNull { s -> s.recordedSleepMinutes?.let { day(s.end) to it.toDouble() } }
                 .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }.filterKeys { it in days }
-            // A summary recorded in another time zone starts a few hours off this midnight, on either side.
-            val rest = store.restingHrs(start - SUMMARY_SLACK_S, end - SUMMARY_SLACK_S)
-                .associate { (ts, bpm) -> day(ts + SUMMARY_SLACK_S) to bpm.toDouble() }
+            val rest = store.restingHrs(from, to).associate { it.day.toEpochDay() to it.bpm.toDouble() }
             val active = store.workoutsIn(start, end).filter { it.start in start until end }
                 .groupBy { day(it.start) }.mapValues { (_, w) -> w.sumOf { (it.durationS ?: (it.end - it.start).toInt()) / 60.0 } }
             // A day the band recorded without a workout is a real zero; a day with no data at all is unknown.
             val known = sleep.keys + rest.keys + active.keys
             return DailyMeasures(sleep, rest, known.associateWith { active[it] ?: 0.0 })
         }
-
-        private const val SUMMARY_SLACK_S = 3 * 3600L
     }
 }

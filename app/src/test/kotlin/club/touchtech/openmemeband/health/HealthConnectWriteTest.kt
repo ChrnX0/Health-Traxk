@@ -6,8 +6,10 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.PlannedExerciseSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
@@ -92,6 +94,26 @@ class HealthConnectWriteTest {
         assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
         assertTrue("steps stay", connect.there<StepsRecord>().isNotEmpty())
     }
+
+    @Test
+    fun `one impossible reading, or one record refused, doesn't hold back the rest`() = runBlocking {
+        walk(110)
+        store.putMinutes(-10_800, listOf(MinuteSample(hour + 300, heartRate = 400, spo2 = 130)))
+        connect.fake.overrides.insertRecords = Stub { handed ->
+            val records = handed.map { it as Record }
+            sentIds += ids(records)
+            if (records.any { it is StepsRecord }) throw IllegalArgumentException("refused")
+            taken += records
+            InsertRecordsResponse(records.map { "hc" })
+        }
+        assertTrue(export.export().startsWith("Exported"))
+        assertTrue("steps-$hour" in sentIds)
+        assertEquals(List(9) { 100L }, taken.filterIsInstance<HeartRateRecord>().single().samples.map { it.beatsPerMinute })
+        assertTrue(taken.none { it is StepsRecord || it is OxygenSaturationRecord })
+    }
+
+    private val sentIds = HashSet<String>()
+    private val taken = ArrayList<Record>()
 
     @Test
     fun `guided breathing is sent and taken back with its deletion`() = runBlocking {

@@ -84,6 +84,17 @@ class MiFitnessImportTest {
     }
 
     @Test
+    fun `a night keeps its score when the totals come before it`() {
+        val bed = day + 80_000
+        val totals = "Uid,Sid,Tag,Key,Time,Value,UpdateTime\n" +
+            "1,2,daily_report,sleep,$day,\"{\"\"sleep_score\"\":81,\"\"segment_details\"\":[{\"\"bedtime\"\":$bed,\"\"wake_up_time\"\":${bed + 20_000}}]}\",$day\n"
+        val nights = "Uid,Sid,Key,Time,Value,UpdateTime\n" +
+            "1,2,sleep,$bed,${json("bedtime" to bed, "wake_up_time" to bed + 20_000, "duration" to 333, "sleep_deep_duration" to 90, "sleep_light_duration" to 243)},$bed\n"
+        run { start(listOf(zip("hlth_center_aggregated_fitness_data", totals), zip("hlth_center_fitness_data", nights)), CharArray(0)) {} }
+        assertEquals(81, store.sleeps(day, day + 200_000).single().score)
+    }
+
+    @Test
     fun `the preview offers a day the file knows more of`() {
         val file = zip(
             "hlth_center_aggregated_fitness_data",

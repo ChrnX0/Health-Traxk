@@ -84,7 +84,12 @@ object RouteExport {
     private fun stamp(w: HealthStore.Workout) =
         DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT).format(Instant.ofEpochSecond(w.start).atOffset(ZoneOffset.ofTotalSeconds(w.tz)))
 
-    internal fun sharedDir(context: Context) = File(context.cacheDir, "shared").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+    /** Where a file waits for the app it is shared with, which can still be reading the one before: only old ones go. */
+    internal fun sharedDir(context: Context) = File(context.cacheDir, "shared").apply {
+        mkdirs()
+        val old = System.currentTimeMillis() - 3_600_000
+        listFiles()?.forEach { if (it.lastModified() < old) it.delete() }
+    }
 
     internal fun shareFile(context: Context, file: File, mime: String) {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)

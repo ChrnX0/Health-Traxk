@@ -261,9 +261,10 @@ class HealthStoreQueriesTest {
         store.putSummary(DailySummary(day + 86_400, 0, restingHr = 51), day)
         store.putSummary(DailySummary(day, 0, restingHr = 50, trainingLoadDay = 9), day)
         store.putSummary(DailySummary(day - 86_400, 0, restingHr = 0, trainingLoadDay = 4), day)
-        assertEquals(listOf(day - 86_400 to 4, day to 9, day + 86_400 to null), store.dayLoads())
-        assertEquals(listOf(day to 50, day + 86_400 to 51), store.restingHrs(0, Long.MAX_VALUE))
-        assertEquals(listOf(day to 50), store.restingHrs(day, day + 86_400))
+        val date = LocalDate.ofEpochDay(day / 86_400)
+        assertEquals(listOf(date.minusDays(1) to 4, date to 9, date.plusDays(1) to null), store.dayLoads())
+        assertEquals(listOf(RestingDay(date, 50, false), RestingDay(date.plusDays(1), 51, false)), store.restingHrs(date.minusDays(9), date.plusDays(9)))
+        assertEquals(listOf(RestingDay(date, 50, false)), store.restingHrs(date, date))
         store.putWorkout(workout(day), null)
         store.putWorkout(workout(day + 9_000).copy(load = null), null)
         assertEquals(listOf(day to 88), store.workoutLoads())
@@ -273,9 +274,46 @@ class HealthStoreQueriesTest {
     fun `only days no band file filled in count as imported`() {
         store.importBatch { it.day(day, -10_800, List(13) { i -> if (i == 2) 52 else null }) }
         store.putSummary(DailySummary(day + 86_400, 0, restingHr = 51), day)
-        assertEquals(listOf(day to 52, day + 86_400 to 51), store.restingHrs(0, Long.MAX_VALUE))
-        assertEquals(setOf(day), store.importedSummaries(0, Long.MAX_VALUE))
-        assertEquals(emptySet<Long>(), store.importedSummaries(day + 1, Long.MAX_VALUE))
+        val date = LocalDate.ofEpochDay(day / 86_400)
+        assertEquals(listOf(RestingDay(date, 52, true), RestingDay(date.plusDays(1), 51, false)), store.restingHrs(date.minusDays(9), date.plusDays(9)))
+    }
+
+    @Test
+    fun `a day's summary is found by its own date, wherever it was recorded`() {
+        val date = LocalDate.of(2026, 12, 10)
+        val zones = listOf("America/Sao_Paulo", "Asia/Tokyo", "Pacific/Kiritimati", "Etc/GMT+12").map(ZoneId::of)
+        zones.forEachIndexed { i, zone ->
+            val midnight = date.plusDays(i * 2L).atStartOfDay(zone)
+            store.putSummary(DailySummary(midnight.toEpochSecond(), midnight.offset.totalSeconds, steps = 100L + i, restingHr = 50 + i, trainingLoadDay = i), day)
+        }
+        val days = List(9) { date.plusDays(it - 1L) }
+        assertEquals(listOf(null, 100, null, 101, null, 102, null, 103, null), days.map { store.summary(it)?.steps })
+        zones.forEach { assertEquals(listOf(null, 100, null, 101, null, 102, null, 103, null), store.dailySteps(days, it)) }
+        assertEquals(List(4) { date.plusDays(it * 2L) to 50 + it }, store.restingHrs(days.first(), days.last()).map { it.day to it.bpm })
+        assertEquals(List(4) { date.plusDays(it * 2L) to it }, store.dayLoads())
+    }
+
+    @Test
+    fun `hours on foot an import only counted aren't added to the band's`() {
+        fun import() = store.importBatch { it.day(day, -10_800, List(13) { i -> if (i == 12) (1 shl 10) - 1 else null }) }
+        val eight = 0xFF shl 9
+        import()
+        store.putSummary(DailySummary(day, -10_800, standingMask = eight), day + 60_000)
+        assertEquals("the band has less of the day so far", 10, store.summary(day, day + 1)!!.standingHours)
+        val twelve = 0xFFF shl 9
+        store.putSummary(DailySummary(day, -10_800, standingMask = twelve), day + 70_000)
+        assertEquals(12, store.summary(day, day + 1)!!.standingHours)
+    }
+
+    @Test
+    fun `an import doesn't bring back a workout the user deleted`() {
+        store.putWorkout(workout(day), null)
+        assertEquals(1, store.deleteWorkoutsRange(day, day + 1))
+        assertTrue(store.readImportAuditSnapshot().toLookup { StoredFields.NONE }.hasOverlappingWorkout(day, day + 60))
+        var added = true
+        store.importBatch { added = it.workout(workout(day)) }
+        assertFalse(added)
+        assertEquals(emptyList<HealthStore.Workout>(), store.workouts())
     }
 
     @Test
@@ -307,8 +345,8 @@ class HealthStoreQueriesTest {
         store.putMinutes(0, listOf(MinuteSample(day, steps = 300), MinuteSample(day + 60, steps = 40), MinuteSample(day + 86_400, steps = 90)))
         store.putSummary(DailySummary(day, 0, steps = 250), day)
         store.putSummary(DailySummary(day + 86_400, 0, steps = 100), day)
-        val windows = (0L..2L).map { day + it * 86_400 to day + (it + 1) * 86_400 }
-        assertEquals(listOf(340, 100, null), store.dailySteps(windows))
+        val days = (0L..2L).map { LocalDate.ofEpochDay(day / 86_400 + it) }
+        assertEquals(listOf(340, 100, null), store.dailySteps(days, ZoneId.of("UTC")))
     }
 
     @Test
