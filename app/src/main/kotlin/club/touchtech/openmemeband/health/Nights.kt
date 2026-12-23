@@ -75,6 +75,19 @@ internal fun SleepDays.Day<HealthStore.Sleep>.whole(stages: (HealthStore.Sleep) 
 private fun List<HealthStore.Sleep>.breaks(): List<Pair<Long, Long>> =
     zipWithNext { a, b -> a.end to b.start }.filter { (from, to) -> to > from }
 
+/** The band has to have recorded this much after the last stretch for the night to be over. */
+private const val OVER_AFTER_S = 3_600L
+
+/**
+ * Whether the night that ended on [date] is over, going by what the band sent and not by the clock: it sends a night
+ * while it is still being slept, and part of a night always looks short. False without a night on that day.
+ */
+internal fun HealthStore.nightIsOver(date: LocalDate, zone: ZoneId): Boolean {
+    val day = date.atStartOfDay(zone).toEpochSecond()
+    val night = sleeps(day - 86_400, day + 86_400).byDay(zone).firstOrNull { it.date == date && !it.main.nap } ?: return false
+    return minutes(night.last.end + OVER_AFTER_S, night.last.end + 86_400).isNotEmpty()
+}
+
 /** The moment closest to [from] that the clock reads [time] in [zone]: setting 23:40 back from 00:10 is the evening before. */
 internal fun nearest(from: Long, time: LocalTime, zone: ZoneId): Long {
     val day = Instant.ofEpochSecond(from).atZone(zone).toLocalDate()
