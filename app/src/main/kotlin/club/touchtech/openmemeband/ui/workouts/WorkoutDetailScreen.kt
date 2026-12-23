@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -519,7 +519,7 @@ private fun TrainingCard(w: HealthStore.Workout) {
         },
         w.load?.takeIf { it > 0 }?.let { stringResource(R.string.h_load) to withLevel(count(it), loadLevelLabel(w.loadLevel)) },
         w.recoveryHours?.let { stringResource(R.string.workouts_recovery) to stringResource(R.string.workouts_value_hours, it) },
-        w.vitalityGain?.let { stringResource(R.string.workouts_vitality) to pluralStringResource(R.plurals.workouts_value_points, it, it) },
+        w.vitalityGain?.let { stringResource(R.string.workouts_vitality) to counted(R.plurals.workouts_value_points, it) },
         w.vo2max?.let { stringResource(R.string.trends_vo2) to stringResource(R.string.workouts_value_vo2, it) },
     )
     if (cells.isEmpty()) return

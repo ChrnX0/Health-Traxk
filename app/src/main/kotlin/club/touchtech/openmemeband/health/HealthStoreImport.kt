@@ -81,13 +81,17 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         return minuteUpdate.executeUpdateDelete() > 0
     }
 
-    /** [ts] is local midnight, like the band's own daily summaries. Returns whether the day gained anything. */
-    fun day(ts: Long, tz: Int, values: List<Int?>): Boolean {
-        require(values.size == 13)
+    /** Where that day is stored. The band may have dated it at another zone's midnight: a second row would hide the first. */
+    private fun dayRow(ts: Long, tz: Int): Long = summaryRow(db, dayOf(ts, tz))?.ts ?: ts.also {
         dayInsert.bindLong(1, ts)
         dayInsert.bindLong(2, tz.toLong())
         dayInsert.executeInsert()
-        dayUpdate.bindLong(1, ts)
+    }
+
+    /** [ts] is local midnight, like the band's own daily summaries. Returns whether the day gained anything. */
+    fun day(ts: Long, tz: Int, values: List<Int?>): Boolean {
+        require(values.size == 13)
+        dayUpdate.bindLong(1, dayRow(ts, tz))
         values.forEachIndexed { i, v -> dayUpdate.bind(i + 2, v) }
         return dayUpdate.executeUpdateDelete() > 0
     }
@@ -100,10 +104,7 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
     fun dayTraining(ts: Long, tz: Int, values: List<Int?>): Boolean {
         require(values.size == 9)
         if (values.all { it == null }) return false
-        dayInsert.bindLong(1, ts)
-        dayInsert.bindLong(2, tz.toLong())
-        dayInsert.executeInsert()
-        trainingUpdate.bindLong(1, ts)
+        trainingUpdate.bindLong(1, dayRow(ts, tz))
         val today = values.subList(4, 7).filterNotNull().takeIf { it.isNotEmpty() }?.sum()
         (values.take(7) + today + values.drop(7)).forEachIndexed { i, v -> trainingUpdate.bind(i + 2, v) }
         return trainingUpdate.executeUpdateDelete() > 0
@@ -171,12 +172,14 @@ class ImportAuditSnapshot(
     val sleepSessions: List<ExistingSleep>,
     val deletedSleeps: List<Pair<Long, Long>> = emptyList(),
 ) {
-    fun toLookup(minuteOf: (Long) -> StoredFields): MiFitnessImportAudit.ExistingLookup =
+    /** [dayRow] is where the day that starts at a time is stored, when that is not the time itself. */
+    fun toLookup(dayRow: (Long) -> Long? = { null }, minuteOf: (Long) -> StoredFields): MiFitnessImportAudit.ExistingLookup =
         object : MiFitnessImportAudit.ExistingLookup {
             override fun minuteFieldMask(time: Long): Int = minuteOf(time).mask
             override fun minuteCounts(time: Long): MiFitnessImportAudit.Counts = minuteOf(time).counts
-            override fun summaryFieldMask(dayStart: Long): Int = summaries[dayStart]?.mask ?: 0
-            override fun summaryCounts(dayStart: Long): MiFitnessImportAudit.Counts = (summaries[dayStart] ?: StoredFields.NONE).counts
+            private fun day(start: Long) = summaries[start] ?: dayRow(start)?.let(summaries::get) ?: StoredFields.NONE
+            override fun summaryFieldMask(dayStart: Long): Int = day(dayStart).mask
+            override fun summaryCounts(dayStart: Long): MiFitnessImportAudit.Counts = day(dayStart).counts
             override fun hasManual(time: Long, kindOrdinal: Int): Boolean = (time to kindOrdinal) in manualKeys
             override fun hasVo2Max(time: Long): Boolean = time in vo2Times
             override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =

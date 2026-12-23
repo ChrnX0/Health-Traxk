@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import club.touchtech.openmemeband.ui.components.ticked
@@ -274,7 +275,8 @@ internal fun SharedAccessPage() {
         }
     }
     var making by rememberSaveable { mutableStateOf(false) }
-    var key by rememberSaveable { mutableStateOf<String?>(null) }
+    // Shown once: turning the phone keeps it, and it never goes to the saved state on disk.
+    var key by retain { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<AccessGrant?>(null) }
     var revoking by remember { mutableStateOf<AccessGrant?>(null) }
     val now = System.currentTimeMillis() / 1000

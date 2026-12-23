@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,7 +103,8 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
     var text by rememberSaveable { mutableStateOf(if (start == CodeType.TEXT) initial.orEmpty() else "") }
     var number by rememberSaveable { mutableStateOf("") }
     var ssid by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Kept out of the saved state, which Android writes to disk.
+    var password by retain { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
     var named by rememberSaveable { mutableStateOf(false) }
 

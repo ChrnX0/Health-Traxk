@@ -146,6 +146,7 @@
     <string name="band_task_deleted">Task deleted</string>
     <string name="band_task_restored">Task put back</string>
     <string name="band_task_other_note">This task’s repeat was set in another app. Saving keeps it unless you pick a new one.</string>
+    <string name="band_task_past_note">This time has already passed, so the band won’t remind you.</string>
     <string name="band_delete_task_q">Delete “%1$s”?</string>
     <string name="band_starts">Starts</string>
     <string name="band_at">At</string>

@@ -37,6 +37,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.QualityMark
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.hm
@@ -62,7 +63,7 @@ internal fun EffortCard(day: EffortDay, isToday: Boolean, onProfile: () -> Unit)
         if (!effort.quality.usable) {
             Text(stringResource(R.string.effort_not_enough), style = Omb.text.body, color = c.textSecondary)
         } else {
-            Text(pluralStringResource(R.plurals.effort_points, effort.points, effort.points), style = Omb.text.figureL, color = c.text)
+            Text(counted(R.plurals.effort_points, effort.points), style = Omb.text.figureL, color = c.text)
             Text(verdict(effort.points, day, isToday), style = Omb.text.body, color = c.text)
         }
         if (day.recent.any { it != null }) EffortBars(day)
@@ -104,7 +105,7 @@ private fun EffortBars(day: EffortDay) {
     val known = day.recent.dropLast(1).mapNotNull { it?.points }
     val spoken = when {
         known.isEmpty() -> ""
-        known.min() == known.max() -> pluralStringResource(R.plurals.effort_bars_spoken_same, known.max(), known.max())
+        known.min() == known.max() -> counted(R.plurals.effort_bars_spoken_same, known.max())
         else -> stringResource(R.string.effort_bars_spoken, known.min(), known.max())
     }
     Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {

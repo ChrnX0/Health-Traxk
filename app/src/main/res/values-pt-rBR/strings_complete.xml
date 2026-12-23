@@ -312,6 +312,7 @@
     <string name="band_task_needs_title">Dê um título à tarefa para salvar</string>
     <string name="band_task_new">Nova tarefa</string>
     <string name="band_task_other_note">A repetição desta tarefa foi definida em outro app. Ao salvar, ela é mantida, a menos que você escolha outra.</string>
+    <string name="band_task_past_note">Esta hora já passou, então a pulseira não vai avisar.</string>
     <string name="band_task_remind">Lembrar</string>
     <string name="band_task_remind_sub">A pulseira vibra neste horário</string>
     <string name="band_task_restored">Tarefa restaurada</string>

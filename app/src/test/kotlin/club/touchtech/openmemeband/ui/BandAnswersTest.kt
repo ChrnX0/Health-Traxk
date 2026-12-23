@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.LinkError
@@ -50,6 +51,42 @@ class BandAnswersTest : RealApp() {
         band.reads = Answers.YES
         tap("Tentar novamente")
         assertSees("Não posso falar agora")
+    }
+
+    @Test
+    fun `apps and workouts changed together both reach the band`() {
+        openConnected()
+        go(Route.BandLayout)
+        assertSees("Clima")
+        flip(0)
+        tap("Treinos")
+        await { nodes().any { it.config.getOrNull(SemanticsProperties.ToggleableState) == ToggleableState.On } }
+        flip(0)
+        val menu = band.appMenu.value
+        val workouts = band.workoutList.value
+        band.busyMs = 100
+        tap("Salvar")
+        assertTrue("the apps", await { !menu.contentEquals(band.appMenu.value) })
+        assertTrue("the workouts", await { !workouts.contentEquals(band.workoutList.value) })
+    }
+
+    @Test
+    fun `no apps on the band is in the plural`() {
+        openConnected()
+        tap("Controle")
+        assertTrue("${texts()}", await { texts().any { "2 mostradores · 0 apps" in it.replace('\u00A0', ' ') } })
+    }
+
+    @Test
+    fun `a task for a time already gone says the band won't remind`() {
+        openConnected()
+        band.tasks[0] = 1 to SimulatedBand.task("Pagar a conta de luz", year = 2024)
+        go(Route.Tasks)
+        tap("Pagar a conta de luz")
+        assertSees("Esta hora já passou")
+        tap("Anual")
+        settle(500)
+        assertFalse(sees("Esta hora já passou"))
     }
 
     @Test

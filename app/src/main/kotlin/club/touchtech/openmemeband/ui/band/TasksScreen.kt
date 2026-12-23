@@ -424,6 +424,7 @@ private fun TaskEditorSheet(
                 ) { repeat = it }
                 if (repeat == TaskRepeat.WEEKLY) DayCircles(days, loc) { bit -> days = days xor bit }
                 if (repeat == TaskRepeat.OTHER) Footnote(stringResource(R.string.band_task_other_note))
+                if (repeat == TaskRepeat.ONCE && date.atTime(time).atZone(zone).isBefore(ZonedDateTime.now(zone))) Footnote(stringResource(R.string.band_task_past_note))
             }
         }
         if (task != null && task.checklistItems > 0) Footnote(stringResource(R.string.band_task_checklist_note))

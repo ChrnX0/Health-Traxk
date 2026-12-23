@@ -523,12 +523,8 @@ class HealthConnectExport internal constructor(
             }
         }
         if (can(RestingHeartRateRecord::class)) {
-            var day = from / 86_400 * 86_400 - 86_400
-            while (day < to) {
-                store.summary(day, day + 86_400)?.let { s ->
-                    s.restingHr?.let { add("resting HR") { RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}")) } }
-                }
-                day += 86_400
+            store.summaries(from / 86_400 * 86_400 - 86_400, to).forEach { s ->
+                s.restingHr?.let { add("resting HR") { RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}")) } }
             }
         }
         if (can(SleepSessionRecord::class)) {

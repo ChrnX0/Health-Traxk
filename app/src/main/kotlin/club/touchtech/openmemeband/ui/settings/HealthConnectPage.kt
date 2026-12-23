@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -238,7 +239,7 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
                         when {
                             !allowed -> stringResource(R.string.hcx_state_off)
                             kind.lastExportMillis == null -> stringResource(R.string.hcx_state_waiting)
-                            else -> pluralStringResource(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, kind.lastCount ?: 0, ago(kind.lastExportMillis))
+                            else -> counted(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, ago(kind.lastExportMillis))
                         },
                         // The route goes with its workout.
                         trailing = if (on && allowed && kind.key != "route") ({
