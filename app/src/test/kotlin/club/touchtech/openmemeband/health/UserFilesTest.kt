@@ -22,6 +22,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -121,7 +122,7 @@ class UserFilesTest {
         val damaged = "{\"20000\": {\"quality\": 4, \"no"
         listOf("sleep_diary.json", "sleep_adjustments.json", "route_privacy.json").forEach { File(context.filesDir, it).writeText(damaged) }
         SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(3, 3))
-        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 2_000, 9_000))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 9_500, 2_000, 9_000))
         RoutePrivacyStore.setDefaultTrimMeters(context, 200.0)
         assertEquals(setOf(20_001L), SleepDiaryStore.all(context).keys)
         assertEquals(1, SleepAdjustmentsStore.count(context))
@@ -137,14 +138,25 @@ class UserFilesTest {
         File(context.filesDir, "sleep_adjustments.json").writeText("""{"1000":{"start":2000,"end":9000,"updatedAt":7}}""")
         File(context.filesDir, "route_privacy.json").writeText("""{"defaultTrimMeters":150,"zones":[{"id":"z","label":"Home","lat":1.5,"lon":2.5,"radiusMeters":300}]}""")
         assertEquals(mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7)), SleepDiaryStore.all(context))
-        assertEquals(SleepAdjustmentsStore.Adjustment(2_000, 9_000, 7), SleepAdjustmentsStore.get(context, 1_000))
+        assertEquals(SleepAdjustmentsStore.Adjustment(2_000, 9_000, 7), SleepAdjustmentsStore.find(context, 1_000, 9_500))
         assertEquals(RoutePrivacyStore.Config(150.0, listOf(RoutePrivacyStore.SavedZone("z", "Home", 1.5, 2.5, 300.0))), RoutePrivacyStore.load(context))
         SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(5, 5))
-        SleepAdjustmentsStore.save(context, 1_500, 2_500, 9_500)
+        SleepAdjustmentsStore.save(context, 90_000, 99_000, 91_000, 98_000)
         assertEquals(setOf(20_000L, 20_001L), SleepDiaryStore.all(context).keys)
         assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
-        SleepAdjustmentsStore.remove(context, 1_000)
+        SleepAdjustmentsStore.remove(context, 1_000, 9_500)
         assertEquals(1, SleepAdjustmentsStore.count(context))
+    }
+
+    @Test
+    fun `a corrected night keeps its times when the band sends it again with another start`() {
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 30_000, 2_000, 29_000))
+        assertEquals(2_000L, SleepAdjustmentsStore.find(context, 1_300, 30_000)?.start)
+        assertNull("a nap after it", SleepAdjustmentsStore.find(context, 28_000, 33_000))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_300, 30_000, 3_000, 29_000))
+        assertEquals("the older correction is replaced", 1, SleepAdjustmentsStore.count(context))
+        SleepAdjustmentsStore.remove(context, 1_600, 30_000)
+        assertEquals(0, SleepAdjustmentsStore.count(context))
     }
 
     @Test

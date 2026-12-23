@@ -244,6 +244,18 @@ class ActivitySyncer(
         }
     }
 
+    /** Once: brings back the nights that a nap or a short piece of sleep had replaced, see [rereadSleepFiles]. */
+    fun recoverNightsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("nights_recovered", false)) return@launch
+        runCatching { store.rereadSleepFiles { SleepIngest.ingest(store, it) } }
+            .onSuccess {
+                prefs.edit { putBoolean("nights_recovered", true) }
+                LogBook.i("Activity: read $it sleep files again")
+                store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: reading the sleep files again failed", it) }
+    }
+
     /** Once after the schema-9 upgrade: see [fillDropped]. */
     fun fillDroppedOnce() = scope.launch(io) {
         if (prefs.getBoolean("dropped_fields_backfill", false)) return@launch

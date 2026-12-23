@@ -526,6 +526,33 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `a nap or a piece of the night never takes the whole night out`() {
+        val night = sleep(day, day + 28_800, 8)
+        fun starts() = store.sleeps(0, Long.MAX_VALUE).map { it.start }
+        store.putSleep(night, emptyList(), "a")
+        store.putSleep(sleep(day + 28_740, day + 30_600, 2).copy(nap = true), emptyList(), "b")
+        assertEquals(listOf(day + 28_740, day), starts())
+        for (source in listOf(8, 2, 3)) store.putSleep(sleep(day + 25_200, day + 28_800, source), emptyList(), "c")
+        assertEquals(listOf(day + 28_740, day), starts())
+    }
+
+    @Test
+    fun `a night sent again keeps the score an import gave it`() {
+        store.putSleep(sleep(day, day + 20_000).copy(score = null), emptyList(), "band")
+        store.importBatch { it.sleepScore(day, 81) }
+        store.putSleep(sleep(day, day + 20_600).copy(score = null), emptyList(), "band")
+        assertEquals(81, store.sleeps(0, Long.MAX_VALUE).single().score)
+    }
+
+    @Test
+    fun `reading the band's files again keeps an imported night that a piece of sleep overlaps`() {
+        store.putSleep(sleep(day, day + 28_800, MiFitnessExport.SLEEP_SOURCE), listOf(HealthStore.Stage(day, day + 600, SleepStage.DEEP)), HealthStore.IMPORT_FILE)
+        store.rebuild { store.putSleep(sleep(day + 25_200, day + 28_800, 8), emptyList(), "none") }
+        assertEquals(listOf(day), store.sleeps(0, Long.MAX_VALUE).map { it.start })
+        assertEquals(1, store.stages(day).size)
+    }
+
+    @Test
     fun `the hrv with the most usable windows stays, and the closest night is found`() {
         val good = HealthStore.Hrv(day, day + 20_000, -10_800, 41.5, 12, 9)
         store.putHrv(good, "a")

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 
 /**
  * Rebuilds the derived tables from the raw files without losing what no raw file can bring back:
@@ -92,21 +93,27 @@ internal object HealthRebuild {
         db.execSQL("INSERT OR IGNORE INTO summaries SELECT * FROM temp.old_summaries")
     }
 
+    private fun unaccounted(row: String) = "NOT EXISTS (SELECT 1 FROM raw_files r WHERE r.key = $row.file AND r.parsed = 1)"
+
     private fun restoreSleep(db: SQLiteDatabase) {
         // An import can score a night the band left unscored.
         db.execSQL(
             "UPDATE sleep SET score = (SELECT o.score FROM temp.old_sleep o WHERE o.start = sleep.start) WHERE score IS NULL",
         )
-        // Sessions no raw file accounts for come back, unless a rebuilt one covers that time.
-        fun missing(table: String) = "SELECT o.* FROM temp.old_$table o " +
-            "WHERE NOT EXISTS (SELECT 1 FROM raw_files r WHERE r.key = o.file AND r.parsed = 1) " +
+        // Sessions no raw file accounts for come back, unless a rebuilt one is a better record of that time.
+        fun missing(table: String) = "SELECT o.* FROM temp.old_$table o WHERE ${unaccounted("o")} " +
             "AND NOT EXISTS (SELECT 1 FROM $table n WHERE n.start < o.end_ts AND n.end_ts > o.start)"
-        db.execSQL("CREATE TEMP TABLE missing_sleep AS ${missing("sleep")}")
-        db.execSQL("INSERT INTO sleep SELECT * FROM temp.missing_sleep")
-        db.execSQL(
-            "INSERT OR IGNORE INTO sleep_stages SELECT * FROM temp.old_sleep_stages WHERE session IN (SELECT start FROM temp.missing_sleep)",
-        )
-        db.execSQL("DROP TABLE temp.missing_sleep")
+        val old = db.rawQuery(
+            "SELECT start, end_ts, source, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) " +
+                "FROM temp.old_sleep o WHERE ${unaccounted("o")} ORDER BY start",
+            null,
+        ).use { c -> c.map { SleepOverlap.Session(it.getLong(0), it.getLong(1), rank(it.getInt(2)), it.getInt(3) > 0) } }
+        for (session in old) {
+            if (!settleSleep(db, session, newer = false)) continue
+            val start = arrayOf(session.start.toString())
+            db.execSQL("INSERT INTO sleep SELECT * FROM temp.old_sleep WHERE start = ?", start)
+            db.execSQL("INSERT OR IGNORE INTO sleep_stages SELECT * FROM temp.old_sleep_stages WHERE session = ?", start)
+        }
         db.execSQL("INSERT INTO hrv ${missing("hrv")}")
         db.execSQL("INSERT INTO breathing ${missing("breathing")}")
     }

@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -45,21 +46,41 @@ fun HealthStore.sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQ
     arrayOf(start.toString()),
 ).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
 
+private fun overlapSession(start: Long, end: Long, source: Int, stagedMinutes: Int) =
+    SleepOverlap.Session(start, end, rank(source), staged = stagedMinutes > 0)
+
 /**
- * Stores a sleep unless a better source already covers that time; replaces weaker overlapping ones.
+ * Makes room for the sleep [new] among the stored ones ([SleepOverlap]): takes out those it replaces, and returns
+ * whether it may go in. Unless it is [newer], one that is only as good as what is there stays out.
+ */
+internal fun settleSleep(db: SQLiteDatabase, new: SleepOverlap.Session, newer: Boolean = true): Boolean {
+    val clashing = db.rawQuery(
+        "SELECT start, end_ts, source, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep " +
+            "WHERE start < ? AND end_ts > ?",
+        arrayOf(new.end.toString(), new.start.toString()),
+    ).use { c -> c.map { overlapSession(it.getLong(0), it.getLong(1), it.getInt(2), it.getInt(3)) } }
+        .filter { it.start == new.start || SleepOverlap.clash(it, new) }
+    val wins = clashing.all { if (newer) SleepOverlap.replaces(new, it) else !SleepOverlap.replaces(it, new) }
+    if (wins) clashing.forEach {
+        db.delete("sleep", "start = ?", arrayOf(it.start.toString()))
+        db.delete("sleep_stages", "session = ?", arrayOf(it.start.toString()))
+    }
+    return wins
+}
+
+internal fun Sleep.forOverlap() =
+    overlapSession(start, end, source, (deepMin ?: 0) + (lightMin ?: 0) + (remMin ?: 0))
+
+/**
+ * Stores a sleep unless a better record already covers that time; replaces weaker ones of the same stretch.
  * One the user deleted stays deleted when the band's file is read again; only an import brings it back.
  */
 fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db ->
     if (file != IMPORT_FILE && deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return@tx
-    val overlapping = db.rawQuery(
-        "SELECT start, source FROM sleep WHERE start < ? AND end_ts > ?",
-        arrayOf(s.end.toString(), s.start.toString()),
-    ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
-    if (overlapping.any { rank(it.second) > rank(s.source) }) return@tx
-    overlapping.forEach { (old, _) ->
-        db.delete("sleep", "start = ?", arrayOf(old.toString()))
-        db.delete("sleep_stages", "session = ?", arrayOf(old.toString()))
-    }
+    // The band doesn't score every night; an import may have, and the band sending the night again keeps that.
+    val score = s.score ?: db.rawQuery("SELECT score FROM sleep WHERE start = ?", arrayOf(s.start.toString()))
+        .use { c -> if (c.moveToFirst()) c.int(0) else null }
+    if (!settleSleep(db, s.forOverlap())) return@tx
     db.insert(
         "sleep",
         null,
@@ -71,7 +92,7 @@ fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db 
             putOrNull("light_min", s.lightMin)
             putOrNull("rem_min", s.remMin)
             putOrNull("awake_min", s.awakeMin)
-            putOrNull("score", s.score)
+            putOrNull("score", score)
             putOrNull("avg_hr", s.avgHr)
             putOrNull("avg_spo2", s.avgSpo2)
             put("is_nap", if (s.nap) 1 else 0)
@@ -92,6 +113,11 @@ fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db 
             SQLiteDatabase.CONFLICT_REPLACE,
         )
     }
+}
+
+/** Takes out the figures of a night that [file] turned out to hold as a nap. */
+internal fun HealthStore.dropNightFigures(start: Long, file: String) = tx { db ->
+    for (table in listOf("hrv", "breathing")) db.delete(table, "start = ? AND file = ?", arrayOf(start.toString(), file))
 }
 
 /** Sleep sessions touching [from]–[to], newest first, with the user's corrections ([SleepMarksStore]) applied. */

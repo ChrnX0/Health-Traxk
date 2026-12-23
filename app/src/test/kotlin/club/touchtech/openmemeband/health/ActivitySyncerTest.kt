@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.session.BandEvent
+import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -79,6 +80,38 @@ class ActivitySyncerTest {
     private fun requested(file: ActivityFile) = link.sent.count { it.contentEquals(ActivitySync.request(listOf(file.id))) }
 
     private fun acked(file: ActivityFile) = link.sent.count { it.contentEquals(ActivitySync.ack(file.id)) }
+
+    /** An all-day sleep file with one stretch of 90 minutes (30 light, 60 deep) from each of [starts], in UTC. */
+    private fun allDaySleep(timestamp: Long, vararg starts: Long): ActivityFile {
+        val body = ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            write(ActivityFileId(timestamp, 0, version = 4, type = 0, subtype = 8, detailType = 0).toBytes()); write(0)
+            write(0b1111_0000); write(1)
+            le(starts.first(), 4); le(starts.last() + 5_400, 4); write(80)
+            le(60, 2); le(3, 2); le(starts.first(), 4); write(byteArrayOf(60, 58, 0))
+            for (start in starts) {
+                write(byteArrayOf(-5, -6, -4, -1, 0x11)); le(start, 8); write(byteArrayOf(0, 0x11, 0, 4, 0x10, 0x1E, 0x20, 0x3C))
+            }
+        }.toByteArray()
+        val crc = CRC32().apply { update(body) }.value
+        return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
+    @Test
+    fun `a night an earlier version threw out for a nap comes back from its file`() = runTest {
+        val night = 1_795_212_600L
+        store.putRaw(allDaySleep(night, night, night + 5_340))
+        // What the old rule left: only the second stretch, which begins a minute before the first ends.
+        store.putSleep(HealthStore.Sleep(night + 5_340, night + 10_740, 0, 60, 30, 0, 0, null, null, null, nap = false), emptyList(), "old")
+        start()
+        syncer.recoverNightsOnce()
+        runCurrent()
+        assertEquals(listOf(night + 5_340, night), store.sleeps(0, Long.MAX_VALUE).map { it.start })
+        assertTrue(store.stages(night).isNotEmpty())
+        val again = syncer.recoverNightsOnce()
+        runCurrent()
+        assertTrue(again.isCompleted)
+    }
 
     @Test
     fun `every listed file is stored before the band may drop it`() = runTest {

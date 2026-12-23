@@ -93,6 +93,23 @@ fun HealthStore.allDaySleepRawFiles(): List<ActivityFile> =
     readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
         .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
 
+/**
+ * Passes every stored sleep file to [ingest] again, oldest first, without emptying anything: nights an earlier version
+ * let a shorter sleep take the place of come back, and what no file holds stays. Returns how many files were read.
+ */
+internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
+    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null)
+        .use { c -> c.map { it.getString(0) } }
+    var files = 0
+    for (key in keys) {
+        val bytes = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
+            .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: continue
+        ingest(runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue)
+        files++
+    }
+    return files
+}
+
 /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
 fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
     readableDatabase.rawQuery(

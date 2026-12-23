@@ -34,6 +34,7 @@ internal object SleepIngest {
                 s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
                 file.id.key(),
             )
+            if (s.nap) store.dropNightFigures(s.start, file.id.key())
         }
         hrv(store, file, parsed.value)
         breathing(store, file, parsed.value)

@@ -291,8 +291,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val weekPattern = remember(previous) {
                     SleepWeekPattern.from(previous.map { SleepTimingSample(it.start, it.end, it.tz) })
                 }
-                val adjustment = remember(context, mainNight.session.start, adjustVersion) {
-                    SleepAdjustmentsStore.get(context, mainNight.session.start)
+                val adjustment = remember(context, mainNight.session, adjustVersion) {
+                    SleepAdjustmentsStore.find(context, mainNight.session.start, mainNight.session.end)
                 }
                 val diaryEntry = remember(context, day.date, diaryVersion) {
                     SleepDiaryStore.get(context, day.date.toEpochDay())
@@ -597,7 +597,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
         SleepDiarySheet(epochDay, existing, onDismiss = { diaryDay = null })
     }
     adjustSession?.let { session ->
-        val existing = remember(context, session.start, adjustVersion) { SleepAdjustmentsStore.get(context, session.start) }
+        val existing = remember(context, session, adjustVersion) { SleepAdjustmentsStore.find(context, session.start, session.end) }
         val tzContext = remember(session.start, session.tz) { session.timelineZoneContext() }
         val adjustZone: ZoneId = remember(tzContext, timelineZoneMode) {
             ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
