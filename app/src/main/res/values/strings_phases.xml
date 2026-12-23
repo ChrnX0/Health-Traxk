@@ -8,7 +8,6 @@
     <string name="traxk_hc_type_steps">Steps</string>
     <string name="traxk_hc_type_distance">Distance</string>
     <string name="traxk_hc_type_active_kcal">Active calories</string>
-    <string name="traxk_hc_type_total_kcal">Total calories</string>
     <string name="traxk_hc_type_hr">Heart rate</string>
     <string name="traxk_hc_type_rhr">Resting heart rate</string>
     <string name="traxk_hc_type_spo2">Blood oxygen (SpO₂)</string>

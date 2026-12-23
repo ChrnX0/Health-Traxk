@@ -176,8 +176,9 @@
     <string name="today_spo2_settings">Blood oxygen measuring</string>
     <string name="today_kcal_left">%1$s left to hit your goal</string>
     <string name="today_kcal_short">%1$s short of your goal</string>
-    <string name="today_total_burned">Total burned</string>
+    <string name="today_total_burned">Total burned, estimated</string>
     <string name="today_resting_estimated">Resting, estimated</string>
+    <string name="today_resting_how">Rest comes from the weight, height, age and sex in your profile, by the Mifflin-St Jeor equation. For 1 in 5 people it is off by more than 10%.</string>
     <string name="today_calories_by_hour">Active calories by hour</string>
     <string name="today_sources">Where it came from</string>
     <string name="today_everyday_movement">Everyday movement</string>

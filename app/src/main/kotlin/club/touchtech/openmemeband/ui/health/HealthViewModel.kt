@@ -75,7 +75,6 @@ data class DayData(
     val activeKcal: Int?,
     /** Resolved steps & active-calorie context used when overlaying live counters. */
     val activity: DailyTotals.DailyActivity = DailyTotals.DailyActivity(steps, activeKcal),
-    val totalKcal: Int?,
     val standingHours: Int?,
     val restingHr: Int?,
     val avgHr: Int?,
@@ -472,7 +471,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             distanceM = minutes.mapNotNull { it.distance }.takeIf { it.isNotEmpty() }?.sum(),
             activeKcal = activity.activeKcal,
             activity = activity,
-            totalKcal = summary?.totalKcal,
             standingHours = summary?.standingHours,
             restingHr = summary?.restingHr,
             avgHr = summary?.avgHr ?: avg(hrs),
