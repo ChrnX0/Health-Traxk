@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.discovery
 
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
@@ -51,15 +52,8 @@ public class PersonalRange internal constructor(
 
         /** Null with fewer than [MIN_NIGHTS] usable nights. */
         public fun of(metric: NightMetric, nights: List<Reading>): PersonalRange? {
-            val values = nights.usable().map { metric.scaled(it.value) }.toDoubleArray()
-            if (values.size < MIN_NIGHTS) return null
-            values.sort()
-            val centre = quantile(values, 0.5)
-            val floor = quantile(values, 0.1)
-            val ceiling = quantile(values, 0.9)
-            val pulled = values.map { it.coerceIn(floor, ceiling) }
-            val mean = pulled.average()
-            val spread = maxOf(metric.step, sqrt(pulled.sumOf { (it - mean) * (it - mean) } / (values.size - 1)) / PULLED_IN_SD)
+            val values = nights.usable().map { metric.scaled(it.value) }
+            val (centre, spread) = middle(values, metric.step) ?: return null
             val margin = MEDIAN_MARGIN * spread / sqrt(values.size.toDouble())
             return PersonalRange(
                 metric,
@@ -69,6 +63,22 @@ public class PersonalRange internal constructor(
                 centre,
                 spread,
             )
+        }
+
+        /** The same range for a number that isn't a [NightMetric], never is below zero and is shown whole. */
+        public fun ofWhole(nights: List<Double>): IntRange? = middle(nights, step = 1.0)?.let { (centre, spread) ->
+            (centre - WIDTH * spread).roundToInt().coerceAtLeast(0)..(centre + WIDTH * spread).roundToInt()
+        }
+
+        /** The middle one of [values] and how far from it they usually are, [step] at least. */
+        private fun middle(values: List<Double>, step: Double): Pair<Double, Double>? {
+            if (values.size < MIN_NIGHTS) return null
+            val sorted = values.toDoubleArray().apply { sort() }
+            val floor = quantile(sorted, 0.1)
+            val ceiling = quantile(sorted, 0.9)
+            val pulled = sorted.map { it.coerceIn(floor, ceiling) }
+            val mean = pulled.average()
+            return quantile(sorted, 0.5) to maxOf(step, sqrt(pulled.sumOf { (it - mean) * (it - mean) } / (sorted.size - 1)) / PULLED_IN_SD)
         }
 
         /** What was usual on the morning of [day], from the [WINDOW_DAYS] before it and only from the same [source]. */

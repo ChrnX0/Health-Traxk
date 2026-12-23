@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- How long sleep took to come and how much of the time in bed was sleep. -->
+<!-- How long sleep took to come, how much of the time in bed was sleep, and how much the arm moved. -->
 <resources>
     <string name="bed_title">Time to fall asleep</string>
     <string name="bed_under_a_minute">under 1\u00A0min</string>
@@ -22,4 +22,30 @@
     <string name="bed_how_good">For the National Sleep Foundation, in the United States, falling asleep within 30 minutes and sleeping at least 85% of the time in bed are signs of good quality sleep.</string>
     <string name="bed_how_usual">Your usual is the middle value of the nights of the 28 days before, once there are at least 7.</string>
     <string name="bed_how_limits">In 24 studies that compared bands and watches with a sleep test in a laboratory, the average difference was 3 minutes in the time to fall asleep and 5 points in the share of sleep. On a single night it can be larger.</string>
+    <string name="move_title">Movement in sleep</string>
+    <string name="move_lane">Movement</string>
+    <plurals name="move_an_hour">
+        <item quantity="one">%1$d time an hour</item>
+        <item quantity="other">%1$d times an hour</item>
+    </plurals>
+    <string name="move_under_one">less than once an hour</string>
+    <string name="move_within">Within your usual of the last 60 days, %1$d to %2$d.</string>
+    <string name="move_above">Above your usual of the last 60 days, %1$d to %2$d.</string>
+    <string name="move_below">Below your usual of the last 60 days, %1$d to %2$d.</string>
+    <string name="move_dots">The nights before went from %1$d to %2$d times an hour</string>
+    <string name="move_total">Your arm moved for %1$s in all.</string>
+    <string name="move_still">The longest time still was %1$s, from %2$s to %3$s.</string>
+    <string name="move_still_length">The longest time still was %1$s.</string>
+    <string name="move_chart">Movement through the night</string>
+    <string name="move_bar">%1$s · %2$s–%3$s</string>
+    <string name="move_moved">%1$s of movement</string>
+    <string name="move_seconds">%1$d\u00A0s</string>
+    <string name="move_none">No movement</string>
+    <string name="move_unrecorded">Not recorded</string>
+    <string name="move_nights">Movements an hour, night by night</string>
+    <string name="move_average">Average of %1$s</string>
+    <string name="move_how">The band notes, second by second, whether your arm moves while you sleep. Movements less than 30 seconds apart count as one.</string>
+    <string name="move_how_lane">In the Movement lane, beside the sleep stages, each bar is 5 minutes: the taller, the more seconds of movement. From 30 seconds on it is full.</string>
+    <string name="move_how_seal">The mark tells how much of your sleep has this record.</string>
+    <string name="move_how_limits">Moving in your sleep is normal, and there is no right number. Only the arm with the band counts. Compare it with your other nights; it can\'t diagnose anything.</string>
 </resources>

@@ -60,6 +60,20 @@ class PersonalRangeTest {
     }
 
     @Test
+    fun `a whole number that isn't a night metric has the same kind of range`() {
+        val nights = List(20) { 8.0 + it % 5 }
+        val heart = assertNotNull(PersonalRange.of(NightMetric.RESTING_HR, nights.mapIndexed { i, n -> Reading(i.toLong(), n) }))
+        assertEquals(Math.round(heart.low).toInt()..Math.round(heart.high).toInt(), PersonalRange.ofWhole(nights))
+        assertNull(PersonalRange.ofWhole(nights.take(13)))
+        assertNotNull(PersonalRange.ofWhole(nights.take(14)))
+    }
+
+    @Test
+    fun `for a whole number nothing is a value too, and less than nothing is not`() {
+        assertEquals(0..2, PersonalRange.ofWhole(List(14) { 0.0 }))
+    }
+
+    @Test
     fun `about nine in ten later nights fall inside and the margin holds the true middle`() {
         var inside = 0
         var held = 0

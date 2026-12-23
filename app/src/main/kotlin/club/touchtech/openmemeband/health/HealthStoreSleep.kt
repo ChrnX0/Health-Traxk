@@ -9,14 +9,17 @@ import club.touchtech.openmemeband.health.HealthStore.Motion
 import club.touchtech.openmemeband.health.HealthStore.Sleep
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepOverlap
+import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.between
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import kotlinx.coroutines.flow.update
 
@@ -305,6 +308,15 @@ fun HealthStore.motion(from: Long, to: Long): List<Motion> = readableDatabase.ra
         )
     }
 }
+
+/** How the wrist moved between [start] and [end], oldest first, from the band's files of the nights measured there. Nothing where none tells. */
+fun HealthStore.motionStretches(start: Long, end: Long): List<MotionStretch> = readableDatabase.rawQuery(
+    "SELECT r.bytes FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? GROUP BY r.key ORDER BY MIN(m.start)",
+    arrayOf(end.toString(), start.toString()),
+).use { c -> c.map { it.getBlob(0) } }
+    .mapNotNull { bytes -> runCatching { SleepParsers.motion(ActivityFile.parse(bytes)) }.getOrNull()?.stretches }
+    // The same second is the same in every file that tells of it.
+    .fold(emptyList()) { known, more -> known + more.between(known.lastOrNull()?.end ?: start, end) }
 
 /**
  * Breathing of the nights whose sleep overlaps [from, to), oldest first, as recorded. A night with its movement on record has only what

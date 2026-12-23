@@ -168,6 +168,7 @@ internal fun LazyListScope.sleepPeriod(
     }
 
     inBedPeriod(data, today, selected, onOpenDay)
+    motionPeriod(data, today, selected, onOpenDay)
 
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
@@ -274,11 +275,11 @@ internal fun List<LocalDate>.stretches(): List<ClosedRange<LocalDate>> = sorted(
     if (last != null && day == last.endInclusive.plusDays(1)) runs.dropLast(1) + listOf(last.start..day) else runs + listOf(day..day)
 }
 
-/** One bar a night with its [minutes], a stub where they aren't known, and a dashed [line] at a length worth comparing with. */
+/** One bar a night with its [value], a stub where it isn't known, and a dashed [line] at one worth comparing with. Touched, a bar [say]s its value: a length in minutes, or else. */
 @Composable
 internal fun NightBars(
     data: SleepPeriodData,
-    minutes: (SleepPeriodDay) -> Int?,
+    value: (SleepPeriodDay) -> Int?,
     color: (Int) -> Color,
     line: Int,
     height: Dp,
@@ -286,11 +287,12 @@ internal fun NightBars(
     selected: LocalDate?,
     description: String,
     onOpenDay: (LocalDate) -> Unit,
+    say: @Composable (Int) -> String = { lengthOf(it) },
 ) {
     val c = Omb.colors
     val days = data.days
     val month = data.period == Period.MONTH
-    val most = maxOf(line / 0.85f, data.past.maxOf { minutes(it) ?: 0 }.toFloat())
+    val most = maxOf(line / 0.85f, data.past.maxOf { value(it) ?: 0 }.toFloat(), 1f)
     val gapDp = if (month) 3.dp else 8.dp
     val stub = c.textSecondary.copy(alpha = 0.2f)
     val lineColor = c.textSecondary.copy(alpha = 0.7f)
@@ -300,10 +302,10 @@ internal fun NightBars(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
             slots = days.size,
-            // Touch a night for its length; the arrow says a second tap opens it.
+            // Touch a night for its value; the arrow says a second tap opens it.
             tip = { i ->
                 days.getOrNull(i)?.let { d ->
-                    minutes(d)?.let { stringResource(R.string.today_sub, shortDay.format(d.date), lengthOf(it) + if (opens(d)) " ›" else "") }
+                    value(d)?.let { stringResource(R.string.today_sub, shortDay.format(d.date), say(it) + if (opens(d)) " ›" else "") }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -318,7 +320,7 @@ internal fun NightBars(
                 drawLine(lineColor, Offset(0f, at), Offset(size.width, at), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
                 days.forEachIndexed { i, d ->
                     val left = i * (w + gap)
-                    val v = minutes(d)
+                    val v = value(d)
                     if (v == null) {
                         val h = 6.dp.toPx()
                         drawRoundRect(stub, Offset(left, size.height - h), Size(w, h), CornerRadius(min(h, w) / 2))

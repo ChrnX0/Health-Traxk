@@ -386,6 +386,40 @@ abstract class RealApp {
         settle(400)
     }
 
+    /** Opens the explanation of the card called [title]: most cards of a page have one. */
+    protected fun explain(title: String, label: String = "Como é calculado") {
+        assertSees(title)
+        nodes().dropWhile { words(it) != title }.first { label in words(it) && it.config.getOrNull(SemanticsActions.OnClick) != null }
+            .config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+    }
+
+    /** What the chart called [name] says when it is touched [part] of the way across. */
+    protected fun touched(name: String, part: Float): String? {
+        assertSees(name)
+        fun plot() = nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && it.children.any { inside -> words(inside) == name } }
+        val at = plot().boundsInRoot
+        val view = plot().root as View
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val now = SystemClock.uptimeMillis()
+            MotionEvent.obtain(now, now, action, at.left + at.width * part, at.center.y, 0).let {
+                view.dispatchTouchEvent(it)
+                it.recycle()
+            }
+        }
+        settle(240)
+        return plot().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
+    }
+
+    /** The chart called [name] as it is drawn. */
+    protected fun picture(name: String): Bitmap {
+        assertSees(name)
+        val chart = nodes().last { words(it) == name }
+        val at = chart.boundsInRoot
+        return Bitmap.createBitmap(at.width.toInt(), at.height.toInt(), Bitmap.Config.ARGB_8888)
+            .also { (chart.root as View).draw(Canvas(it).apply { translate(-at.left, -at.top) }) }
+    }
+
     /** What the chart called [name] says at each of its values, as a screen reader steps through them; the empty places it passes over. */
     protected fun tips(name: String): List<String> {
         fun chart() = nodes().firstOrNull { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(n).any { words(it) == name } }
