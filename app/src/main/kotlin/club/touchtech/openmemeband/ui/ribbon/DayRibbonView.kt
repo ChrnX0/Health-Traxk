@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
+import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
@@ -164,11 +165,7 @@ private fun momentLines(day: DayRibbon.Day, sports: Map<Long, Int>): List<Pair<S
 @Composable
 internal fun momentText(m: DayRibbon.Moment, sport: Int): String {
     val minutes = m.minutes
-    val length = if (minutes < 60) {
-        stringResource(R.string.ribbon_minutes, minutes)
-    } else {
-        stringResource(R.string.ribbon_hours, minutes / 60, minutes % 60)
-    }
+    val length = formatMinutes(minutes)
     return when (m.kind) {
         MomentKind.SLEEP -> stringResource(R.string.ribbon_line_sleep, length)
         MomentKind.NAP -> stringResource(R.string.ribbon_line_nap, length)

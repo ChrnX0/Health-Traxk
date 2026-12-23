@@ -96,7 +96,7 @@
     <!-- Workout detail: training card (the band's own numbers) -->
     <string name="workouts_aerobic">Aerobic effect</string>
     <string name="workouts_anaerobic">Anaerobic effect</string>
-    <string name="workouts_recovery">Recovery</string>
+    <string name="workouts_recovery">Recovery time</string>
     <string name="workouts_vitality">Vitality</string>
     <!-- A value and its level: "3.2 · Improving" -->
     <string name="workouts_value_level">%1$s · %2$s</string>

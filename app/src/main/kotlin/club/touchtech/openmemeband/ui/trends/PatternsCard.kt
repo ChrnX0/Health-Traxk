@@ -24,12 +24,13 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.MonthlyPatterns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.abs
 
 /** Routine changes against the period before and how much was recorded, in one panel (idea 106). */
@@ -58,7 +59,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
         }
         Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
         val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }
-            .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, it.of) }
+            .map { stringResource(R.string.traxk_patterns_days, stringResource(it.kind.label()), it.days, counted(R.plurals.count_days, it.of)) }
         Text(parts.joinToString("\n"), style = Omb.text.rowSub, color = c.textSecondary)
         Text(stringResource(R.string.traxk_patterns_note), style = Omb.text.meta, color = c.textSecondary)
     }
@@ -97,7 +98,7 @@ private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.tr
 /** The days a typical value came from, each with its own figure (idea 045). */
 @Composable
 private fun SampleDays(title: String, kind: MonthlyPatterns.Kind, days: List<MonthlyPatterns.Sample>) {
-    val date = DateTimeFormatter.ofPattern("EEE d MMM", uiLocale())
+    val date = ShortDate.WEEKDAY.format(uiLocale())
     val lines = days.sortedByDescending { it.date }.map { "${date.format(LocalDate.ofEpochDay(it.date))}: ${written(kind, it.value)}" }
     Text("$title (${days.size})", style = Omb.text.meta, color = Omb.colors.text)
     Text(lines.joinToString("\n"), style = Omb.text.meta, color = Omb.colors.textSecondary)
@@ -116,7 +117,7 @@ private fun written(kind: MonthlyPatterns.Kind, value: Int): String = when (kind
     MonthlyPatterns.Kind.STEPS -> NumberFormat.getIntegerInstance(uiLocale()).format(value)
     MonthlyPatterns.Kind.SLEEP -> hm(value)
     MonthlyPatterns.Kind.BEDTIME, MonthlyPatterns.Kind.WAKE ->
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(uiLocale()).format(LocalTime.of(value / 60, value % 60))
+        timeFormat().format(LocalTime.of(value / 60, value % 60))
     MonthlyPatterns.Kind.RESTING_HR -> stringResource(R.string.today_bpm_value, value)
 }
 
@@ -125,7 +126,7 @@ private fun written(kind: MonthlyPatterns.Kind, value: Int): String = when (kind
 internal fun trendRows(page: TrendPage): List<TableRow> {
     val locale = uiLocale()
     val numbers = NumberFormat.getIntegerInstance(locale)
-    val date = DateTimeFormatter.ofPattern("EEE d MMM", locale)
+    val date = ShortDate.WEEKDAY.format(locale)
     val resources = LocalResources.current
     return page.trends.past.mapIndexed { i, d ->
         val parts = listOfNotNull(

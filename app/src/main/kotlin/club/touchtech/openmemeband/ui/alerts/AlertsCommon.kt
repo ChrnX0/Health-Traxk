@@ -73,9 +73,8 @@ import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.settings.MultiPermissionItem
 import club.touchtech.openmemeband.ui.settings.MultiPermissionSheet
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -113,8 +112,9 @@ fun Context.openListenerSettings() {
 }
 
 /** A minute of the day in the phone's short time format ("23:00", "11:00 PM"). */
+@Composable
 fun clockText(minuteOfDay: Int): String =
-    LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+    LocalTime.of(minuteOfDay / 60 % 24, minuteOfDay % 60).format(timeFormat())
 
 /** The app's label, or the package name if it's gone. */
 fun Context.appLabel(packageName: String): String = runCatching {

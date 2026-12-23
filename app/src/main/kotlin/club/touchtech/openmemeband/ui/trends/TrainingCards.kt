@@ -50,12 +50,12 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.readinessColor
 import club.touchtech.openmemeband.ui.today.readinessReason
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -153,7 +153,7 @@ private fun LevelChip(text: String, container: Color, content: Color) {
 private fun dayWord(date: LocalDate, locale: Locale, lower: Boolean = false): String = when {
     date == LocalDate.now() -> stringResource(if (lower) R.string.trends_today_lower else R.string.trends_today)
     date.isAfter(LocalDate.now().minusDays(7)) -> date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
-    else -> DateTimeFormatter.ofPattern("d MMM", locale).format(date)
+    else -> ShortDate.DAY.format(locale).format(date)
 }
 
 @Composable
@@ -467,9 +467,9 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate()
             val text = if (date == LocalDate.now()) {
-                stringResource(R.string.trends_as_of, clock(at, locale))
+                stringResource(R.string.trends_as_of, clock(at))
             } else {
-                stringResource(R.string.trends_as_of_day, dayWord(date, locale), clock(at, locale))
+                stringResource(R.string.trends_as_of_day, dayWord(date, locale), clock(at))
             }
             Meta(text, c.textSecondary)
         }

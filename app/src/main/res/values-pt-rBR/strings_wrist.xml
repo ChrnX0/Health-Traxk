@@ -17,7 +17,7 @@
     <string name="wrist_no">Não</string>
     <string name="wrist_unanswered">Sem resposta</string>
     <string name="wrist_none_yet">Nenhuma resposta nos últimos 7 dias.</string>
-    <string name="wrist_week">Últimos 7 dias: sim em %1$d dos %2$d dias que você respondeu.</string>
+    <string name="wrist_week">Últimos 7 dias: sim em %1$d dos %2$s que você respondeu.</string>
     <string name="wrist_delete">Excluir esta pergunta e as respostas dela?</string>
     <string name="wrist_no_permission">As notificações deste app estão desligadas, então a pergunta só pode aparecer na pulseira.</string>
     <string name="wrist_how">A pergunta chega como notificação no celular e na pulseira. Na pulseira, toque em “Abrir no celular” para dizer sim; nada se abre. Para dizer não, use o celular. Um dia sem resposta fica como desconhecido, nunca como não. A hora pode atrasar alguns minutos com o celular parado. A resposta pela pulseira está em teste.</string>

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
+import androidx.annotation.StringRes
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,9 +75,8 @@ import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.PlaceSearch
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 /** Weather sent to the band (place, units) and the band's music controls. */
@@ -172,7 +172,7 @@ fun WeatherMusicScreen() {
                             snap != null && snap.place == place -> stringResource(
                                 R.string.bandsettings_weather_place_sub,
                                 name,
-                                snap.fetchedAt.atZone(ZoneId.systemDefault()).toLocalTime().format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)),
+                                snap.fetchedAt.atZone(ZoneId.systemDefault()).toLocalTime().format(timeFormat()),
                             )
                             else -> name
                         },
@@ -353,7 +353,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
         if (snap != null || error != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (aqi != null) {
-                    HeroChip(stringResource(R.string.bandsettings_weather_aqi, aqi, Weather.aqiLabel(aqi).lowercase()), c.sunContainer, c.onSunContainer, bold = true)
+                    HeroChip(stringResource(R.string.bandsettings_weather_aqi, aqi, stringResource(aqiName(aqi))), c.sunContainer, c.onSunContainer, bold = true)
                 }
                 if (error != null) HeroChip(stringResource(R.string.bandsettings_weather_failed), c.roseContainer, c.onRoseContainer, bold = true)
             }
@@ -599,4 +599,15 @@ private fun PlaceSheet(
 @Composable
 private fun InUse() {
     Icon(painterResource(R.drawable.ic_check_circle), stringResource(R.string.bandsettings_place_active), Modifier.size(22.dp), tint = Omb.colors.primary)
+}
+
+/** The air quality bands of the US index, as [Weather.aqiLabel] cuts them, in the app's language. */
+@StringRes
+internal fun aqiName(aqi: Int): Int = when {
+    aqi <= 50 -> R.string.aqi_good
+    aqi <= 100 -> R.string.aqi_moderate
+    aqi <= 150 -> R.string.aqi_sensitive
+    aqi <= 200 -> R.string.aqi_unhealthy
+    aqi <= 300 -> R.string.aqi_very
+    else -> R.string.aqi_hazardous
 }

@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -75,7 +76,7 @@ internal fun WristQuestionsScreen() {
                 val (yes, answered) = WristQuestions.tally(answers, q.id, today.toEpochDay())
                 SettingsCard(q.text) {
                     BodyNote(
-                        if (answered == 0) stringResource(R.string.wrist_none_yet) else stringResource(R.string.wrist_week, yes, answered),
+                        if (answered == 0) stringResource(R.string.wrist_none_yet) else stringResource(R.string.wrist_week, yes, counted(R.plurals.count_days, answered)),
                     )
                     val now = answers.firstOrNull { it.question == q.id && it.day == today.toEpochDay() }?.yes
                     ChoicePills(

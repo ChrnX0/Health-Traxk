@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,13 +46,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-
-@Composable
-internal fun ago(millis: Long): String {
-    val now = System.currentTimeMillis()
-    if (now - millis in 0 until DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.day_now)
-    return DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString()
-}
+import club.touchtech.openmemeband.ui.today.ago
 
 /** Health Connect: whether both ways work, what is missing, then every kind that goes out or comes in. */
 @Composable

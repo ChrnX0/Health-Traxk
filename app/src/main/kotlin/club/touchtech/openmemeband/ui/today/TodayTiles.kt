@@ -133,7 +133,7 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
     val steps = d.activity.withLive(live).steps
     val standing = listOfNotNull(d.standingHours, live?.standingHours).maxOrNull()
     val chips: @Composable () -> Unit = {
-        d.distanceM?.let { InfoChip(stringResource(R.string.today_km, formatKm(it)), R.drawable.ic_straighten, content = c.text) }
+        d.distanceM?.let { InfoChip(kmText(it, d.activity.distanceIsPartial), R.drawable.ic_straighten, content = c.text) }
         standing?.let {
             // Past the goal, "13 of 12 h" reads as a mistake.
             val stood = if (it > standingTarget) stringResource(R.string.truth_stood, it) else stringResource(R.string.today_stood, it, standingTarget)

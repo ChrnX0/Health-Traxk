@@ -47,12 +47,12 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -110,7 +110,7 @@ private fun DebtBars(debt: SleepDebt) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val most = maxOf(debt.days.maxOf { abs(it ?: 0) }, 60)
     val known = debt.days.filterNotNull()
-    val spoken = stringResource(R.string.need_bars_spoken, known.count { it > 0 }, known.count { it <= 0 }, debt.days.size - known.size)
+    val spoken = stringResource(R.string.need_bars_spoken, counted(R.plurals.count_days, known.count { it > 0 }), counted(R.plurals.count_days, known.count { it <= 0 }), debt.days.size - known.size)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(72.dp).semantics { contentDescription = spoken }) {
             val gap = 5.dp.toPx()
@@ -142,7 +142,7 @@ private fun DebtBars(debt: SleepDebt) {
 internal fun SocialJetLagCard(lag: SocialJetLag?, usual: SleepRegularity, free: Set<DayOfWeek>) {
     val c = Omb.colors
     val locale = uiLocale()
-    val clock = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    val clock = timeFormat()
     fun at(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
     var picking by rememberSaveable { mutableStateOf(false) }
     Column(

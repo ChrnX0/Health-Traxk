@@ -190,12 +190,12 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                 store.notifyChanged()
                 LogBook.i("Import: $stats")
                 val summary = buildList {
-                    if (counts.minutes > 0) add(context.getString(R.string.traxk_import_minutes, counts.minutes))
-                    if (counts.days > 0) add(context.getString(R.string.traxk_import_days, counts.days))
-                    if (counts.sleeps > 0) add(context.getString(R.string.traxk_import_nights, counts.sleeps, counts.scores))
-                    if (counts.workouts > 0) add(context.getString(R.string.traxk_import_workouts, counts.workouts))
-                    if (counts.manual > 0) add(context.getString(R.string.traxk_import_measurements, counts.manual))
-                    if (counts.vo2 > 0) add(context.getString(R.string.traxk_import_vo2, counts.vo2))
+                    if (counts.minutes > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_minutes, counts.minutes, counts.minutes))
+                    if (counts.days > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_days, counts.days, counts.days))
+                    if (counts.sleeps > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_nights, counts.sleeps, counts.sleeps, counts.scores))
+                    if (counts.workouts > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_workouts, counts.workouts, counts.workouts))
+                    if (counts.manual > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_measurements, counts.manual, counts.manual))
+                    if (counts.vo2 > 0) add(context.resources.getQuantityString(R.plurals.traxk_import_vo2, counts.vo2, counts.vo2))
                 }
                 val result = when {
                     counts.tables == 0 -> context.getString(R.string.traxk_import_no_tables)

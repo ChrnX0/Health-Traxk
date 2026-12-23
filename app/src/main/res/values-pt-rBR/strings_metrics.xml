@@ -38,7 +38,7 @@
     <string name="need_basis_raised">Você costuma dormir %1$s. A estimativa sobe para as 7 horas recomendadas para adultos.</string>
     <string name="need_basis_lowered">Você costuma dormir %1$s. A estimativa para em 9h 30m, porque acima disso pode ser recuperação, e não necessidade.</string>
     <string name="need_rebound">Nos dias livres você dorme %1$s a mais, um sinal de que as outras noites ficam curtas.</string>
-    <string name="need_bars_spoken">%1$d dias abaixo, %2$d dias com o suficiente, %3$d sem registro</string>
+    <string name="need_bars_spoken">%1$s abaixo, %2$s com o suficiente, %3$d sem registro</string>
     <string name="need_legend_over">Dormiu mais</string>
     <string name="need_legend_under">Dormiu menos</string>
     <string name="need_how_need">A necessidade é o meio dos seus últimos 90 dias, com cochilos, e nunca fica abaixo de 7 horas (Watson et al., 2015).</string>
@@ -63,9 +63,9 @@
     <string name="jetlag_how_limits">Descreve seu horário e não é diagnóstico. Noites em outro fuso ficam de fora.</string>
     <string name="low_title">Menor frequência da noite</string>
     <string name="low_at">às %1$s</string>
-    <string name="low_within">No seu normal, de %1$d a %2$d bpm.</string>
-    <string name="low_above">Acima do seu normal, de %1$d a %2$d bpm.</string>
-    <string name="low_below">Abaixo do seu normal, de %1$d a %2$d bpm.</string>
+    <string name="low_within">No seu normal dos últimos 60 dias, de %1$d a %2$d bpm.</string>
+    <string name="low_above">Acima do seu normal dos últimos 60 dias, de %1$d a %2$d bpm.</string>
+    <string name="low_below">Abaixo do seu normal dos últimos 60 dias, de %1$d a %2$d bpm.</string>
     <string name="low_learning">Seu normal aparece depois de %1$d noites medidas.</string>
     <string name="low_drop">Dormindo, seu coração bateu em média %1$d%% mais devagar que no dia anterior.</string>
     <string name="low_no_drop">Seu coração não desacelerou do dia anterior para a noite.</string>

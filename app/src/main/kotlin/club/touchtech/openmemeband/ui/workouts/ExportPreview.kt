@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.protocol.fit.ExportFields
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** What the file will hold, shown before it leaves the app (idea 062). [route] already has the privacy choices applied. */
@@ -46,7 +47,7 @@ internal fun ExportPreviewSheet(
     val absent = ExportFields.Field.entries.filter { it !in fields }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.traxk_export_preview_title, format.name), style = Omb.text.sheetTitle, color = c.text)
-        val points = stringResource(R.string.traxk_route_preview_count, route.size)
+        val points = counted(R.plurals.traxk_route_preview_count, route.size)
         if (route.size > 1) {
             RouteDrawing(
                 points = route,

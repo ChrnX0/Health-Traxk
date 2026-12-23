@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Shortcuts
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.trends.DayBars
@@ -72,7 +73,6 @@ import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /** More than this at once would push the workouts themselves off the screen. */
@@ -383,7 +383,7 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
         // The first and the last week, by the day they begin on.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             listOf(weeks.first(), weeks.last()).forEach { w ->
-                Text(DateTimeFormatter.ofPattern("d MMM", uiLocale()).format(w.window.start), style = Omb.text.meta, color = c.textSecondary)
+                Text(ShortDate.DAY.format(uiLocale()).format(w.window.start), style = Omb.text.meta, color = c.textSecondary)
             }
         }
         Text(

@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthReportPdf
@@ -155,13 +156,13 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                         HealthReportPeriod.Night(night.date, night.sleptMinutes, if (night.main.imported) HealthReportPeriod.Origin.IMPORT else HealthReportPeriod.Origin.BAND)
                     }, excludedNights)
                     sections += "\n" + resources.getString(R.string.phase9_report_sleep)
-                    sections += report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, average / 60, average % 60, report.nightsWithDuration) }
+                    sections += report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, formatMinutes(average), resources.counted(R.plurals.count_nights, report.nightsWithDuration)) }
                         ?: resources.getString(R.string.phase9_report_no_average)
                     val earlier = report.earlier
                     val recent = report.recent
                     if (earlier != null && recent != null) {
-                        sections += resources.getString(R.string.phase9_report_trend, earlier.minutes / 60, earlier.minutes % 60, earlier.nights,
-                            recent.minutes / 60, recent.minutes % 60, recent.nights)
+                        sections += resources.getString(R.string.phase9_report_trend, formatMinutes(earlier.minutes), resources.counted(R.plurals.count_nights, earlier.nights),
+                            formatMinutes(recent.minutes), resources.counted(R.plurals.count_nights, recent.nights))
                     }
                     report.days.forEach { row ->
                         val duration = row.recordedMinutes
@@ -169,7 +170,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                             row.omitted -> resources.getString(R.string.phase9_report_omitted)
                             !row.hasNight -> resources.getString(R.string.phase9_report_gap)
                             duration == null -> resources.getString(R.string.phase9_report_no_duration)
-                            else -> resources.getString(R.string.phase9_report_duration, duration / 60, duration % 60)
+                            else -> resources.getString(R.string.phase9_report_duration, formatMinutes(duration))
                         }
                         val rendered = if (row.hasNight) resources.getString(R.string.phase9_report_with_source, value,
                             resources.getString(if (row.origin == HealthReportPeriod.Origin.IMPORT) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
@@ -184,7 +185,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     }
                     val summary = HealthReportPeriod.workouts(today, days, entries)
                     sections += "\n" + resources.getString(R.string.phase9_report_workouts)
-                    sections += resources.getString(R.string.phase9_report_workout_summary, summary.workouts, summary.totalMinutes, summary.withDuration)
+                    sections += resources.getString(R.string.phase9_report_workout_summary, resources.counted(R.plurals.count_workouts_recorded, summary.workouts), resources.counted(R.plurals.count_minutes, summary.totalMinutes.toInt()), resources.counted(R.plurals.count_workouts, summary.withDuration))
                     workouts.orEmpty().map { it to it.localDate() }.filter { (_, date) -> date in first..today }.sortedBy { it.first.start }.forEach { (workout, date) ->
                         val parts = listOfNotNull(
                             resources.getString(Sports.of(workout).nameRes),
@@ -212,7 +213,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                         sections += if (values.isEmpty()) {
                             resources.getString(R.string.traxk_report_reading_none, name)
                         } else {
-                            resources.getString(R.string.traxk_report_reading_average, name, values.average().roundToInt(), values.min(), values.max(), values.size, days)
+                            resources.getString(R.string.traxk_report_reading_average, name, values.average().roundToInt(), values.min(), values.max(), values.size, resources.counted(R.plurals.count_days, days))
                         }
                     }
                     rows.forEach { row ->

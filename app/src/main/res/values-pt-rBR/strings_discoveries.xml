@@ -26,8 +26,8 @@
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
     <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d noites anteriores.</string>
-    <string name="disc_sentinel_none">Nenhum aviso em %1$d noites conferidas</string>
-    <string name="disc_sentinel_count">Avisos: %1$d, em %2$d noites conferidas</string>
+    <string name="disc_sentinel_none">Nenhum aviso em %1$s</string>
+    <string name="disc_sentinel_count">Avisos: %1$d, em %2$s</string>
     <string name="disc_sentinel_signal">%1$s: %2$s (normal %3$s)</string>
     <string name="disc_sentinel_yes">Teve motivo</string>
     <string name="disc_sentinel_no">Sem motivo</string>
@@ -55,7 +55,7 @@
     <string name="disc_constancy_down">Menos constante que nos 30 dias anteriores (%1$d%%).</string>
     <string name="disc_alike_title">Noites parecidas com a última</string>
     <string name="disc_alike_intro">Noite de %1$s. As mais parecidas entre %2$d noites:</string>
-    <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d noites para comparar. Agora: %3$d sinais e %4$d noites.</string>
+    <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d noites para comparar. Agora: %3$s e %4$s.</string>
     <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
     <string name="disc_alike_nothing">Nenhuma etiqueta do diário aparece mais nessas noites do que o normal.</string>
     <string name="disc_alike_tag">Em %1$d%% das %2$d noites mais parecidas, contra %3$d%% de %4$d noites no geral</string>

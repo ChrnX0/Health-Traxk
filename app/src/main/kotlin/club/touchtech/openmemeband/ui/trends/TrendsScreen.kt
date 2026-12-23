@@ -2,7 +2,10 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.kmText
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -282,11 +285,14 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
 @Composable
 private fun periodLabel(start: LocalDate, end: LocalDate, today: LocalDate, locale: Locale): String {
     val withYear = start.year != end.year || end.year != today.year
-    val full = DateTimeFormatter.ofPattern(if (withYear) "d MMM yyyy" else "d MMM", locale)
+    val full = (if (withYear) ShortDate.YEAR else ShortDate.DAY).format(locale)
     val first = when {
         withYear && start.year != end.year -> full.format(start)
-        start.month == end.month -> DateTimeFormatter.ofPattern("d", locale).format(start)
-        else -> DateTimeFormatter.ofPattern("d MMM", locale).format(start)
+        // "Dec 13 – 19": where the month comes first it is said once, at the start.
+        start.month == end.month && !withYear && ShortDate.monthFirst(locale) ->
+            return stringResource(R.string.trends_range, full.format(start), end.dayOfMonth.toString())
+        start.month == end.month && !ShortDate.monthFirst(locale) -> DateTimeFormatter.ofPattern("d", locale).format(start)
+        else -> ShortDate.DAY.format(locale).format(start)
     }
     return stringResource(R.string.trends_range, first, full.format(end))
 }
@@ -399,7 +405,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
     val description = if (row.met == null) {
         stringResource(R.string.trends_goal_row_unknown_desc, name)
     } else {
-        stringResource(R.string.trends_goal_row_desc, name, row.count, days)
+        stringResource(R.string.trends_goal_row_desc, name, row.count, counted(R.plurals.count_days, days))
     }
     val marks: @Composable (Modifier) -> Unit = { m ->
         val met = row.met ?: row.hasData.map { false }
@@ -554,7 +560,7 @@ private fun AxisLabels(t: Trends, week: Boolean, locale: Locale, style: androidx
             }
         }
     } else {
-        val f = DateTimeFormatter.ofPattern("d MMM", locale)
+        val f = ShortDate.DAY.format(locale)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             listOf(t.days.first(), t.days[t.days.size / 2], t.days.last()).forEach { Text(f.format(it.date), style = style, color = color) }
         }
@@ -582,7 +588,7 @@ private fun averageLabel(t: Trends, pick: (TrendDay) -> Int?): Int =
 private fun TileMeta(text: String) = Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary)
 
 private fun dayName(d: TrendDay, range: TrendRange, locale: Locale): String =
-    if (range == TrendRange.WEEK) d.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale) else DateTimeFormatter.ofPattern("d MMM", locale).format(d.date)
+    if (range == TrendRange.WEEK) d.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale) else ShortDate.DAY.format(locale).format(d.date)
 
 @Composable
 private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> Unit) {
@@ -609,11 +615,11 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
         ) { i -> barTip(t, i, bars.getOrNull(i)?.let { numbers.format(it) }) }
         val total = t.total { it.steps }
         if (total != null) {
-            val km = t.total { it.distanceM }?.let { stringResource(R.string.trends_km, String.format(locale, "%.1f", it / 1000.0)) }
+            val km = t.total { it.distanceM }?.let { kmText(it, t.past.any { d -> d.distancePartial }) }
             TileMeta(
                 if (km != null) stringResource(R.string.trends_steps_meta, numbers.format(total), km) else stringResource(R.string.trends_steps_total, numbers.format(total)),
             )
-            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, t.past.count { it.steps != null }))
+            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, counted(R.plurals.count_days, t.past.count { it.steps != null })))
         } else {
             TileMeta(stringResource(R.string.trends_no_data))
         }

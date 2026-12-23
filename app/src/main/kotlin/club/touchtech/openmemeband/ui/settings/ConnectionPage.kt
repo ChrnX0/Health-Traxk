@@ -2,9 +2,8 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.app.TimePickerDialog
 import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -300,7 +299,7 @@ private fun MorningSyncRow() {
         stringResource(R.string.traxk_band_morning_sync),
         if (time != null) stringResource(
             R.string.traxk_band_morning_time,
-            time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)),
+            time.format(timeFormat()),
         ) else stringResource(R.string.traxk_band_morning_off),
         checked = time != null,
         icon = R.drawable.ic_sync,

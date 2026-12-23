@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.ui.today.formatMinutes
 
 /** What a notification without a screen of its own opens. */
 internal fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(
@@ -69,11 +70,7 @@ internal object MorningNotification {
     }
 
     private fun formatHm(context: Context, minutes: Int): String =
-        if (minutes >= 60) {
-            context.getString(R.string.trends_dur_hm, minutes / 60, minutes % 60)
-        } else {
-            context.getString(R.string.trends_dur_m, minutes)
-        }
+        formatMinutes(minutes)
 
     private fun formatObservation(context: Context, obs: MorningSummary.Observation): String = when (obs.kind) {
         MorningSummary.Kind.SLEEP_SHORT ->

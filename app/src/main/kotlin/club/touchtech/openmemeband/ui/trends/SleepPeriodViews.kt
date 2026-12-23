@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,9 +58,11 @@ import club.touchtech.openmemeband.ui.today.DetailCard
 import club.touchtech.openmemeband.ui.today.NoDataCard
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.ShareBar
+import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.StatCard
 import club.touchtech.openmemeband.ui.today.Swatch
 import club.touchtech.openmemeband.ui.today.dayName
+import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.weekdayLetter
 import java.time.Instant
 import java.time.LocalDate
@@ -67,7 +70,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.min
 
@@ -115,7 +117,7 @@ internal fun LazyListScope.sleepPeriod(
             HeroStats(
                 on,
                 stringResource(R.string.sleep_avg_score) to avgScore?.toString(),
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
             )
         }
     }
@@ -160,8 +162,8 @@ internal fun LazyListScope.sleepPeriod(
         item(key = "schedule") {
             val locale = uiLocale()
             AdaptiveCards(
-                { m -> StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed, locale), m.fillMaxHeight()) },
-                { m -> StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake, locale), m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed), m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake), m.fillMaxHeight()) },
             )
         }
     }
@@ -208,7 +210,7 @@ internal fun LazyListScope.sleepPeriod(
     if (missing.isNotEmpty()) {
         item(key = "missing-nights") {
             val locale = uiLocale()
-            val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
+            val formatter = remember(locale) { ShortDate.DAY.format(locale) }
             DetailCard {
                 Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
                 Text(missing.joinToString(" · ") { formatter.format(it) }, style = Omb.text.rowSub, color = Omb.colors.text)
@@ -233,7 +235,7 @@ internal fun LazyListScope.sleepPeriod(
                                 if (main != null && !main.nap && d.asleepMin == null) add(stringResource(R.string.day_in_bed))
                                 val from = d.first
                                 val to = d.last
-                                if (from != null && to != null) add("${clock(from.start, locale, from.zone)} → ${clock(to.end, locale, to.zone)}")
+                                if (from != null && to != null) add("${clock(from.start, from.zone)} → ${clock(to.end, to.zone)}")
                                 d.score?.let { add(stringResource(R.string.sleep_row_score, it.value)) }
                                 val naps = d.naps.count { it !== main }
                                 if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
@@ -346,7 +348,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
     val percents = entries.map { it.first }.zip(Shares.percents(entries.map { it.second })).toMap()
     DetailCard {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
-        Text(stringResource(R.string.traxk_sleep_complete_stages, averages.nights), style = Omb.text.rowSub, color = c.textSecondary)
+        Text(stringResource(R.string.traxk_sleep_complete_stages, counted(R.plurals.count_nights, averages.nights)), style = Omb.text.rowSub, color = c.textSecondary)
         ShareBar(entries.map { it.second.toFloat() to looks.getValue(it.first).color }, 16.dp, 3.dp, roundEach = false)
         entries.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -389,5 +391,6 @@ internal fun averageSleepClock(times: List<Pair<Long, ZoneId>>, shiftHour: Int):
     return LocalTime.of(totalMin / 60, totalMin % 60)
 }
 
-private fun formatLocalTime(time: LocalTime, locale: Locale): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time)
+@Composable
+private fun formatLocalTime(time: LocalTime): String =
+    timeFormat().format(time)

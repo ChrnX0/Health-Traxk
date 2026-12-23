@@ -26,8 +26,8 @@
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
     <string name="disc_sentinel_missing">It takes two signals on the same night, each with %1$d earlier nights.</string>
-    <string name="disc_sentinel_none">No warnings in %1$d nights checked</string>
-    <string name="disc_sentinel_count">Warnings: %1$d, in %2$d nights checked</string>
+    <string name="disc_sentinel_none">No warnings in %1$s</string>
+    <string name="disc_sentinel_count">Warnings: %1$d, in %2$s</string>
     <string name="disc_sentinel_signal">%1$s: %2$s (usual %3$s)</string>
     <string name="disc_sentinel_yes">Had a reason</string>
     <string name="disc_sentinel_no">No reason</string>
@@ -55,7 +55,7 @@
     <string name="disc_constancy_down">Less steady than in the 30 days before (%1$d%%).</string>
     <string name="disc_alike_title">Nights like the last one</string>
     <string name="disc_alike_intro">Night of %1$s. The most alike among %2$d nights:</string>
-    <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d nights to compare. Now: %3$d signals and %4$d nights.</string>
+    <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d nights to compare. Now: %3$s and %4$s.</string>
     <string name="disc_alike_no_tags">No diary tag has %1$d nights yet. Fill in the sleep diary to find out what they share.</string>
     <string name="disc_alike_nothing">No diary tag shows up more in these nights than it usually does.</string>
     <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d nights usually</string>

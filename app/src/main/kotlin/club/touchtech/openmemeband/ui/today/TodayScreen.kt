@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -558,7 +559,7 @@ private fun healthConnectLine(enabled: Boolean, status: HealthConnectExport.Stat
         status.issue == HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> stringResource(R.string.h_hc_missing)
         status.lastResult?.startsWith("Failed:") == true -> stringResource(R.string.traxk_hc_failed)
         last == null -> stringResource(R.string.traxk_hc_waiting)
-        else -> stringResource(R.string.traxk_hc_last, java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
+        else -> stringResource(R.string.traxk_hc_last, DateUtils.formatDateTime(LocalContext.current, last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
     }
 }
 

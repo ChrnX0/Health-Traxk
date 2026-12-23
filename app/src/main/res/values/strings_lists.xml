@@ -25,11 +25,11 @@
     <string name="sos_on_band">Also on the band</string>
     <string name="sos_fall">Fall detection</string>
     <string name="sos_text_location">Text my location</string>
-    <string name="sos_text_location_on">On, but OpenMemeBand doesn’t send texts</string>
+    <string name="sos_text_location_on">On, but Health-Traxk doesn’t send texts</string>
     <string name="sos_services">Call emergency services</string>
     <string name="sos_value_on">On</string>
     <string name="sos_value_off">Off</string>
-    <string name="sos_on_band_note">Shown as the band reports them. OpenMemeBand leaves these as they are.</string>
+    <string name="sos_on_band_note">Shown as the band reports them. Health-Traxk leaves these as they are.</string>
     <string name="sos_on_saved">Emergency SOS on</string>
     <string name="sos_off_saved">Emergency SOS off</string>
     <string name="sos_contact_saved">Emergency contacts saved to band</string>

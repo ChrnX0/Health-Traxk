@@ -13,7 +13,7 @@
     <string name="restore_title">Restore</string>
     <string name="restore_sub">Replace this app’s data with a backup</string>
     <string name="restore_reading">Reading the backup…</string>
-    <string name="restore_not_a_backup">That file isn’t an OpenMemeBand backup</string>
+    <string name="restore_not_a_backup">That file isn’t a Health-Traxk backup</string>
     <string name="restore_too_new">This backup is from a newer version. Update the app, then restore it.</string>
     <string name="restore_confirm_title">Restore this backup?</string>
     <string name="restore_confirm_from">Made %1$s with version %2$s.</string>

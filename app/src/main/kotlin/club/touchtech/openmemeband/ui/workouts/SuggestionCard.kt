@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions.Kind
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** Idea 055: a stretch that looks like a workout, why it was noticed, and the choice to add it or not. */
@@ -44,7 +45,7 @@ internal fun SuggestionCard(s: WorkoutSuggestions.Suggestion, recentSports: List
     val cadence = s.cadence
     val average = s.avgHeartRate
     val reason = when {
-        s.kind == Kind.CARDIO && average != null -> stringResource(R.string.traxk_suggest_why_heart, average, s.heartRateReadings)
+        s.kind == Kind.CARDIO && average != null -> stringResource(R.string.traxk_suggest_why_heart, average, counted(R.plurals.count_readings, s.heartRateReadings))
         cadence != null -> stringResource(R.string.traxk_suggest_why_steps, s.activeMinutes, s.minutes, WorkoutSuggestions.WALK_CADENCE, cadence)
         else -> null
     }

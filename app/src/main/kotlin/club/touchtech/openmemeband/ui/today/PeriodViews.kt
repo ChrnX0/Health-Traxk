@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.today
 import androidx.annotation.StringRes
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -122,7 +123,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             HeroStats(
                 c.onWaterContainer,
                 stringResource(x.averageLabel { it.steps }) to x.dailyAverage { it.steps }?.let(::formatInt),
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
             )
         }
     }
@@ -145,7 +146,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             { m ->
                 StatCard(
                     R.drawable.ic_straighten, stringResource(R.string.h_distance),
-                    x.total { it.distanceM }?.let { stringResource(R.string.today_km, formatKm(it)) } ?: DASH,
+                    x.total { it.distanceM }?.let { kmText(it, counted.any { d -> d.distanceM == null || d.activity.distanceIsPartial }) } ?: DASH,
                     m.fillMaxHeight(),
                 )
             },
@@ -157,7 +158,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             },
         )
     }
-    dayList(x) { d -> DayRowText(d.steps?.let(::formatInt), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) }) }
+    dayList(x) { d -> DayRowText(d.steps?.let(::formatInt), d.distanceM?.let { kmText(it, d.activity.distanceIsPartial) }) }
 }
 
 // ------------------------------------------------------------------ Heart rate
@@ -401,7 +402,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
                     x.dailyAverage { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: DASH,
                     Modifier.weight(1f),
                 )
-                InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted.size), Modifier.weight(1f))
+                InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)), Modifier.weight(1f))
             }
         }
     }

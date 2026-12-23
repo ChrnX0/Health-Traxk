@@ -11,7 +11,7 @@ import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.protocol.rules.TriggerTrial
-import club.touchtech.openmemeband.ui.trends.span
+import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.workouts.timeOfDay
 import club.touchtech.openmemeband.ui.workouts.whenText
 
@@ -83,7 +83,7 @@ internal fun proofText(proof: AutomationProof): String = when (proof) {
         val ran = tally.lastSeconds?.let { (it / 60).toInt() }?.takeIf { it > 0 }
         listOfNotNull(
             pluralStringResource(R.plurals.rules_proof_done, tally.acted, tally.acted),
-            if (ran == null) stringResource(R.string.rules_proof_last, last) else stringResource(R.string.rules_proof_last_for, last, span(ran)),
+            if (ran == null) stringResource(R.string.rules_proof_last, last) else stringResource(R.string.rules_proof_last_for, last, hm(ran)),
             tally.lost.takeIf { it > 0 }?.let { stringResource(R.string.rules_proof_lost, it) },
             tally.failed.takeIf { it > 0 }?.let { stringResource(R.string.rules_proof_failed, it) },
         ).joinToString(" ")

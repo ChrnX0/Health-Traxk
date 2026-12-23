@@ -20,7 +20,7 @@
     <string name="hcx_state_off">Permissão desligada</string>
     <string name="hcx_state_waiting">Permitido · nada enviado ainda</string>
     <string name="hcx_state_empty">Permitido · sem registros</string>
-    <string name="hcx_records">%1$s registros guardados</string>
+    <string name="hcx_records">Registros guardados: %1$s</string>
     <string name="hcx_why_twice">Um treino ou uma noite que outro app já gravou não é enviado de novo. Passos, distância e calorias são: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos de atividade vêm da pulseira: 100 passos por minuto é moderado e 130, vigoroso. Durante um treino valem também 64% e 77% da sua frequência cardíaca máxima.</string>
     <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca saem do app.</string>
@@ -38,7 +38,7 @@
     <string name="hcx_average_day">Média por dia</string>
     <string name="hcx_lowest">Menor</string>
     <string name="hcx_highest">Maior</string>
-    <string name="hcx_days_with">%1$d de %2$d dias com registros</string>
+    <string name="hcx_days_with">%1$d de %2$s com registros</string>
     <string name="hcx_change">%1$s desde %2$s</string>
     <string name="hcx_readings">Registros</string>
     <string name="hcx_nothing_here">Nada gravado neste período.</string>
