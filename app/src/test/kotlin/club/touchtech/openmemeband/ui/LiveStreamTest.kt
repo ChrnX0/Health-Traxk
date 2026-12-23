@@ -84,6 +84,20 @@ class LiveStreamTest : RealUse() {
         assertSees("4.200")
     }
 
+    /** The phone can be left open on the week, which holds today. */
+    @Test
+    fun `an open week goes on counting with the wrist`() {
+        loggedIn()
+        tap("Histórico")
+        assertSees("4.200")
+        band.counters = band.counters.copy(steps = 4_350, kcal = 188)
+        assertSees("4.350")
+        assertSees("188 kcal")
+        val off = band.commands.count { it == "8/46" }
+        tap("Período anterior")
+        assertTrue("an earlier week needs no live count", await { band.commands.count { it == "8/46" } > off })
+    }
+
     /** Late in the evening, with the band's clock a few seconds away from the phone's. */
     private fun beforeMidnight() {
         atHour(23, 57)

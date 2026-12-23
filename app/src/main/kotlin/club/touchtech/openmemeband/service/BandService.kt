@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 /**
  * Foreground service that keeps the band connected while the app is in the background.
  * It owns no connection logic itself: it keeps the process alive, runs the manager's reconnect
- * loop, mirrors the link state into its notification, and forwards clock and Bluetooth changes.
+ * loop, mirrors the link state into its notification, and forwards clock, screen and Bluetooth changes.
  */
 class BandService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -44,6 +44,7 @@ class BandService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> manager.connection.syncClock()
+                Intent.ACTION_SCREEN_ON -> manager.onPhoneInHand()
             }
         }
     }
@@ -66,6 +67,7 @@ class BandService : Service() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
         }
         val bluetoothFilter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

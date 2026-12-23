@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.BandLink
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.CoroutineScope
@@ -55,8 +56,10 @@ class BandStateFeed(
         now.worn?.let(onWorn)
         now.asleep?.let(onAsleep)
         if (before != null && before != now) changes++
-        // The battery reading owns the charging icon; ask for a new one when the charger comes or goes.
-        if (before?.charging != null && before.charging != now.charging) connection.refreshBattery()
+        // The battery reading owns the charging icon; ask for a new one when it no longer says what the band does. A band put on
+        // the charger as it connects says so before it was asked how it is.
+        val shown = (connection.state.value as? LinkState.Connected)?.battery?.charging ?: before?.charging
+        if (shown != null && now.charging != null && shown != now.charging) connection.refreshBattery()
     }
 
     fun onDisconnected() {

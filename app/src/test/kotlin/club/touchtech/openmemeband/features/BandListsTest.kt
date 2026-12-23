@@ -1,12 +1,14 @@
 package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.WorldClocks
+import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -198,6 +200,19 @@ class BandListsTest {
         assertEquals("what an update leaves out stays", DeviceState(true, false, false), feed.state.value)
         feed.onBand(Incoming.BandState(DeviceState(charging = null, worn = true, asleep = null)))
         assertEquals(1, link.batteryRequests)
+    }
+
+    @Test
+    fun `a band that is on the charger before it was asked anything asks for the battery too`() = runTest {
+        val feed = BandStateFeed(link, backgroundScope)
+        link.state.value = LinkState.Connected(battery = BatteryStatus(72, false))
+        feed.onBand(Incoming.BandState(DeviceState(charging = null, worn = false, asleep = null)))
+        assertEquals("nothing about the charger yet", 0, link.batteryRequests)
+        feed.onBand(Incoming.BandState(DeviceState(charging = true, worn = null, asleep = null)))
+        assertEquals(1, link.batteryRequests)
+        link.state.value = LinkState.Connected(battery = BatteryStatus(72, true))
+        feed.onBand(Incoming.BandState(DeviceState(charging = true, worn = false, asleep = false)))
+        assertEquals("the battery already says so", 1, link.batteryRequests)
     }
 
     @Test

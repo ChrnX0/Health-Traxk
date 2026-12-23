@@ -260,7 +260,7 @@ class PhoneGps(
 
     /**
      * After a sync: the band writes a workout's file when it ends, so finding it means the end was missed. Without one,
-     * [reconnected] brings back a workout that never sent 8/50, since nothing else would say that it goes on.
+     * [reconnected] brings back a workout that sends no 8/50, as one that is paused, since nothing else would say that it goes on.
      */
     suspend fun onSynced(reconnected: Boolean = false) {
         val from = (startedOn ?: return) - START_SLACK_S
@@ -288,7 +288,7 @@ class PhoneGps(
                 if (rise > 0 && kcal > 0) lastWorkout.edit().putInt("ratio", rise * 100 / kcal).apply()
                 startedOn = null
             }
-            reconnected && s.lostAt != null && !heardStats -> goOn { it }
+            reconnected && s.lostAt != null && (!heardStats || s.pausedAt != null) -> goOn { it }
         }
     }
 

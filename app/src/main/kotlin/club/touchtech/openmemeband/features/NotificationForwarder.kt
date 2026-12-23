@@ -104,8 +104,10 @@ class NotificationForwarder(
         judged = judged,
     ).write(context)
 
-    // Starts from the clock so ids from before an app restart don't collide with new ones on the band.
-    private val nextId = AtomicInteger(((System.currentTimeMillis() / 1000) % 1_000_000).toInt() + 1)
+    // Past the clock, and past the ones the band still has from before an app restart: under the same id, a new one would take an older one's place.
+    private val nextId = AtomicInteger(
+        maxOf(((System.currentTimeMillis() / 1000) % 1_000_000).toInt(), byId.keys.maxOrNull() ?: 0, cleared.maxOfOrNull { it.id } ?: 0) + 1,
+    )
 
     private val _recentApps = MutableStateFlow<List<String>>(emptyList())
 

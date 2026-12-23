@@ -30,6 +30,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 class BandManager(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val nudges = Channel<Unit>(Channel.CONFLATED)
+
+    /** Someone has the app open. */
+    @Volatile
+    private var looking = false
     private val connectionOwner = Mutex()
     internal val history = BandLinkHistory(context)
 
@@ -62,9 +66,22 @@ class BandManager(private val context: Context) {
         }
     }
 
-    /** Someone is looking at the app: they shouldn't have to wait for the next try. */
+    /** Someone is looking at the app: they shouldn't have to wait for the next try, nor long for the ones after it. */
     fun onAppOpened() {
+        looking = true
         resumeIfEnabled()
+        onPhoneInHand()
+    }
+
+    fun onAppLeft() {
+        looking = false
+    }
+
+    /**
+     * The phone's screen went on. After a while apart the tries are minutes away from each other, and the band may be back
+     * on the wrist since the last one. This is one more try: if it fails, the wait goes on growing as before.
+     */
+    fun onPhoneInHand() {
         if (link.value is LinkState.Waiting) nudge()
     }
 
@@ -142,7 +159,7 @@ class BandManager(private val context: Context) {
             if (outcome.error.isFatal) return stopWith(outcome.error)
 
             failures = if (outcome.reachedReady) 0 else failures + 1
-            val wait = BACKOFF_MS[minOf(failures, BACKOFF_MS.lastIndex)]
+            val wait = BACKOFF_MS[minOf(failures, BACKOFF_MS.lastIndex)].coerceAtMost(if (looking) LOOKING_MS else Long.MAX_VALUE)
             connection.note("Retrying in ${wait / 1000} s")
             connection.showWaiting(outcome.error, System.currentTimeMillis() + wait)
             waitOrNudge(wait)
@@ -173,6 +190,9 @@ class BandManager(private val context: Context) {
         /** After a drop from a working link, retry fast; after repeated failures, back off to 5 min. */
         val BACKOFF_MS = longArrayOf(3_000, 10_000, 30_000, 60_000, 120_000, 300_000)
         const val BLUETOOTH_POLL_MS = 30_000L
+
+        /** The longest wait while the app is open: the band may be on its way back, and its values stand still until then. */
+        const val LOOKING_MS = 30_000L
 
         /** How soon after waking up the phone notices that a wait is over. */
         const val LOOK_MS = 5_000L

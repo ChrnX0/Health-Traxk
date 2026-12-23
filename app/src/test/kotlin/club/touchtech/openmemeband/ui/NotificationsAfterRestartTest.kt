@@ -80,7 +80,10 @@ class NotificationsAfterRestartTest : RealUse() {
 
     private val wrist get() = band.notices.values.map { it.body }.sorted()
 
-    private fun wristShows(vararg texts: String) = assertTrue("$wrist, ${band.commands}", await { wrist == texts.toList() })
+    private fun wristShows(vararg texts: String) {
+        val fine = await { wrist == texts.toList() }
+        assertTrue("the wrist has $wrist, sent ${band.commands}", fine)
+    }
 
     private fun buzzes() = band.commands.count { it == "7/0" }
 
@@ -114,6 +117,20 @@ class NotificationsAfterRestartTest : RealUse() {
         restart { comes(2) }
         wristShows("mensagem 1", "mensagem 2")
         assertEquals(2, buzzes())
+    }
+
+    /** The band tells them apart by a number the app gives each one, and a new app must not start over. */
+    @Test
+    fun `what comes after a restart leaves the others on the wrist`() {
+        start()
+        comes(1)
+        comes(2)
+        comes(3)
+        wristShows("mensagem 1", "mensagem 2", "mensagem 3")
+        restart()
+        comes(4)
+        val fine = await { wrist == listOf("mensagem 1", "mensagem 2", "mensagem 3", "mensagem 4") }
+        assertTrue("$wrist", fine)
     }
 
     /** Both waits in one: out of reach when it came, and the app closed before the band was back. */
