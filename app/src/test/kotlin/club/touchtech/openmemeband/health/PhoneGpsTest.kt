@@ -184,6 +184,26 @@ class PhoneGpsTest {
     }
 
     @Test
+    fun `a long pause keeps the workout and its GPS`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        pass(5, gps, talking = true)
+        gps.onBand(status(1))
+        pass(180, gps)
+        assertTrue(gps.state.value.running)
+        gps.onBand(status(2))
+        pass(30, gps)
+        assertTrue("the band gets a minute to speak up", gps.state.value.active)
+        pass(10, gps, talking = true)
+        assertTrue(gps.state.value.active)
+        gps.onBand(status(1))
+        pass(2 * 3_600 + 20, gps)
+        assertFalse("nobody pauses that long: the end was missed", gps.state.value.active)
+        assertEquals(1, finished)
+    }
+
+    @Test
     fun `an indoor workout shows as running until it ends`() = runTest {
         val gps = gps()
         gps.onBand(open(sport = INDOOR))

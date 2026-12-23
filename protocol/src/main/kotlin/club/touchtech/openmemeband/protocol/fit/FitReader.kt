@@ -9,6 +9,7 @@ internal object FitReader {
 
     private const val ACTIVITY_FILE = 4L
     private const val TIMESTAMP = 253
+    private const val MAX_STRIDES = 125
 
     fun isFit(b: ByteArray): Boolean =
         b.size >= 14 && b[8] == '.'.code.toByte() && b[9] == 'F'.code.toByte() && b[10] == 'I'.code.toByte() && b[11] == 'T'.code.toByte()
@@ -83,7 +84,7 @@ internal object FitReader {
         if (sessions.isEmpty()) {
             if (points.isEmpty()) return emptyList()
             return listOf(
-                TrackFiles.finish(TrackActivity(TrackSport.OTHER, points.minOf { it.time }, points.maxOf { it.time }, offset, points = points)),
+                TrackFiles.finish(TrackActivity(TrackSport.OTHER, points.minOf { it.time }, points.maxOf { it.time }, offset, points = points.map(::undoubled))),
             )
         }
         return sessions.mapNotNull { activity(it, points, offset) }
@@ -93,6 +94,9 @@ internal object FitReader {
         val start = s[2]?.plus(FitWriter.EPOCH_OFFSET) ?: return null
         val elapsed = s[7]?.div(1000)
         val end = elapsed?.takeIf { it > 0 }?.let { start + it } ?: s[TIMESTAMP]?.plus(FitWriter.EPOCH_OFFSET) ?: return null
+        val points = all.filter { it.time in start..end }
+        // Strides on foot, by the format; some apps write steps there all the same, which no stride rate reaches.
+        val strides = s[5]?.toInt() in FitActivity.ON_FOOT && points.all { (it.cadence ?: 0) <= MAX_STRIDES * 2 }
         return TrackFiles.finish(
             TrackActivity(
                 sport = sport(s[5], s[6]),
@@ -106,10 +110,12 @@ internal object FitReader {
                 maxHr = s[17]?.toInt(),
                 ascentM = s[22]?.toInt(),
                 descentM = s[23]?.toInt(),
-                points = all.filter { it.time in start..end },
+                points = if (strides) points else points.map(::undoubled),
             ),
         )
     }
+
+    private fun undoubled(p: FitActivity.Point) = p.copy(cadence = p.cadence?.div(2))
 
     private fun point(v: Map<Int, Long>): FitActivity.Point? {
         val time = v[TIMESTAMP]?.plus(FitWriter.EPOCH_OFFSET) ?: return null
@@ -122,7 +128,8 @@ internal object FitReader {
             heartRate = v[3]?.toInt(),
             distanceM = v[5]?.let { it / 100.0 },
             speedMs = (v[73] ?: v[6])?.let { it / 1000.0 },
-            cadence = v[4]?.toInt(),
+            // Doubled, half strides included; [undoubled] where it isn't strides.
+            cadence = v[4]?.let { (it * 2 + ((v[53] ?: 0) + 32) / 64).toInt() },
         )
     }
 

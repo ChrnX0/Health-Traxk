@@ -101,7 +101,7 @@ public object TrackFiles {
         }
         return raw.copy(
             points = points,
-            distanceM = raw.distanceM?.takeIf { it > 0 } ?: along?.roundToInt()?.takeIf { it > 0 },
+            distanceM = raw.distanceM?.takeIf { it in DISTANCE } ?: along?.roundToInt()?.takeIf { it in DISTANCE },
             kcal = raw.kcal?.takeIf { it > 0 },
             avgHr = raw.avgHr?.takeIf { it in HEART } ?: hr.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
             maxHr = raw.maxHr?.takeIf { it in HEART } ?: hr.maxOrNull(),
@@ -110,6 +110,9 @@ public object TrackFiles {
     }
 
     private val HEART = 25..250
+
+    /** Up to 5,000 km; more is a damaged file. */
+    private val DISTANCE = 1..5_000_000
 
     private fun clean(p: FitActivity.Point): FitActivity.Point {
         val lat = p.lat

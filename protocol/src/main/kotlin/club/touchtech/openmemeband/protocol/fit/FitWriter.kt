@@ -90,6 +90,7 @@ public object FitActivity {
         val heartRate: Int? = null,
         val distanceM: Double? = null,
         val speedMs: Double? = null,
+        /** Steps a minute on foot, turns or strokes a minute otherwise. */
         val cadence: Int? = null,
     )
 
@@ -125,6 +126,9 @@ public object FitActivity {
     private const val FILE_ACTIVITY = 4L
     private const val MANUFACTURER_DEVELOPMENT = 255L
 
+    /** Running, walking and hiking: FIT counts strides there, half of the steps. */
+    internal val ON_FOOT: Set<Int> = setOf(1, 11, 17)
+
     public fun encode(s: Summary, points: List<Point>): ByteArray {
         val w = FitWriter()
         fun t(unix: Long) = unix - FitWriter.EPOCH_OFFSET
@@ -144,7 +148,8 @@ public object FitActivity {
         w.define(1, EVENT, listOf(f(TIMESTAMP, u32), f(0, e), f(1, e)))
         w.write(1, t(s.start), EVENT_TIMER, TYPE_START)
 
-        w.define(2, RECORD, listOf(f(TIMESTAMP, u32), f(0, s32), f(1, s32), f(2, u16), f(3, u8), f(4, u8), f(5, u32), f(6, u16)))
+        w.define(2, RECORD, listOf(f(TIMESTAMP, u32), f(0, s32), f(1, s32), f(2, u16), f(3, u8), f(4, u8), f(5, u32), f(6, u16), f(53, u8)))
+        val onFoot = s.sport in ON_FOOT
         points.sortedBy { it.time }.forEach { p ->
             val hasFix = p.lat != null && p.lon != null
             w.write(
@@ -154,9 +159,11 @@ public object FitActivity {
                 if (hasFix) semicircles(p.lon) else null,
                 p.altitudeM?.let { Math.round((it + 500) * 5).coerceIn(0, 0xFFFE) },
                 p.heartRate?.toLong()?.coerceIn(0, 254),
-                p.cadence?.toLong()?.coerceIn(0, 254),
+                p.cadence?.let { if (onFoot) it / 2 else it }?.toLong()?.coerceIn(0, 254),
                 p.distanceM?.let { Math.round(it * 100) },
                 p.speedMs?.let { Math.round(it * 1000).coerceIn(0, 0xFFFE) },
+                // The half stride of an odd step count, in 1/128.
+                p.cadence?.takeIf { onFoot }?.let { it % 2 * 64L },
             )
         }
 

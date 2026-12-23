@@ -266,22 +266,23 @@ private enum class ReportWorkoutField(val label: Int) {
     CALORIES(R.string.traxk_field_calories),
 }
 
-private enum class ReportReading(val label: Int) {
+internal enum class ReportReading(val label: Int) {
     RESTING_HR(R.string.trends_resting_hr),
     SPO2(R.string.trends_spo2),
     STRESS(R.string.trends_stress),
     STEPS(R.string.trends_steps),
 }
 
-private class ReportDay(val date: LocalDate, val values: Map<ReportReading, Int>)
+internal class ReportDay(val date: LocalDate, val values: Map<ReportReading, Int>)
 
 /** The last [days] days, oldest first, with whatever each one has. */
-private fun reportDays(store: HealthStore, days: Int): List<ReportDay> {
+internal fun reportDays(store: HealthStore, days: Int): List<ReportDay> {
     val today = LocalDate.now()
     return (days - 1 downTo 0).map { back ->
         val date = today.minusDays(back.toLong())
         val (start, end) = LocalDayWindow.bounds(date, ZoneId.systemDefault())
-        val summary = store.summary(start, end)
+        // A summary recorded in another time zone starts a few hours off this phone's midnight.
+        val summary = store.summary(start - 3 * 3600, start + 3 * 3600)
         val day = store.aggregate(start, end)
         val steps = DailyTotals.resolve(day.steps, day.activeKcal, day.activeKcalFloor, summary?.toSummaryCounters()).steps
         val values = listOf(

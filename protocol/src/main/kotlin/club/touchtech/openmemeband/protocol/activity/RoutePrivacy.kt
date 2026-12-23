@@ -6,7 +6,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Masks start/end segments of a workout GPS route near chosen privacy zones or route endpoints.
+ * Hides the parts of a workout GPS route near chosen privacy zones or near where it starts and ends.
  * Idea 061: Route privacy by zone before sharing GPX/TCX/FIT.
  */
 public object RoutePrivacy {
@@ -14,6 +14,7 @@ public object RoutePrivacy {
 
     public data class Zone(val lat: Double, val lon: Double, val radiusMeters: Double)
 
+    /** Drops every point near the start or the end, also where the route comes by again midway. */
     public fun <T> maskEndpoints(
         points: List<T>,
         radiusMeters: Double,
@@ -21,12 +22,7 @@ public object RoutePrivacy {
         lon: (T) -> Double,
     ): List<T> {
         if (points.size < 2 || radiusMeters <= 0.0) return points
-        val start = points.first()
-        val end = points.last()
-        val firstOutside = points.indexOfFirst { distanceMeters(lat(start), lon(start), lat(it), lon(it)) > radiusMeters }
-        val lastOutside = points.indexOfLast { distanceMeters(lat(end), lon(end), lat(it), lon(it)) > radiusMeters }
-        if (firstOutside < 0 || lastOutside < firstOutside) return emptyList()
-        return points.subList(firstOutside, lastOutside + 1)
+        return maskZones(points, listOf(points.first(), points.last()).map { Zone(lat(it), lon(it), radiusMeters) }, lat, lon)
     }
 
     public fun <T> maskZones(
