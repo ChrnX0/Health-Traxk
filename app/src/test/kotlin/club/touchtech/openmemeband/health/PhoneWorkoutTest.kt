@@ -1023,6 +1023,7 @@ class PhoneWorkoutTest {
         pass(60)
         carryAway()
         phone.onBand(Incoming.Workout(WorkoutMessage.Stats(120, 6, 183, 183)))
+        phone.onBand(Incoming.Workout(WorkoutMessage.Running(TREADMILL, paused = false, usesGps = null, byPhone = true)))
         pass(6)
         phone.onPulse(pulse(120))
         assertNotNull(live!!.lostAt)

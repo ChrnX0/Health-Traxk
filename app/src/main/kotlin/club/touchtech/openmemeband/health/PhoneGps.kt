@@ -121,6 +121,13 @@ class PhoneGps(
     /** Whether the band said that it began. Backing out while it still looks for the GPS may end it without a word. */
     private var begun = false
 
+    /** The band asked for the phone's location, as it does before any workout begins. A start without that is of one already going. */
+    private var asked = false
+
+    /** When the band last said that it has this one going, and when it was last asked or came back. */
+    private var saidAt = 0L
+    private var checkedAt = 0L
+
     /** The band said that it ended, so an 8/50 still on its way says nothing. Until the link drops: another may begin unheard then. */
     private var over = false
 
@@ -155,6 +162,8 @@ class PhoneGps(
         var statsPulses = 0
         var statsCalories = 0
         var livePulses = 0
+        var asked = 0
+        var answers = 0
         var dayCalories: IntRange? = null
     }
 
@@ -186,6 +195,7 @@ class PhoneGps(
     @Synchronized
     fun onDisconnected() {
         over = false
+        asked = false
         if (_state.value.active) loan.cut(answered = replied)
         stop("band disconnected")
         // Said again on every step of the reconnecting; only the first one cuts the workout.
@@ -297,6 +307,7 @@ class PhoneGps(
         cutAt = null
         lostTimer?.cancel()
         lastStats = SystemClock.elapsedRealtime()
+        checkedAt = lastStats
         _state.update { change(it.copy(running = true, lostAt = null)) }
         watchQuiet()
         watchPulse()
@@ -318,7 +329,11 @@ class PhoneGps(
                 onStatus(m)
                 keep(now = true)
             }
-            is WorkoutMessage.Answer, is WorkoutMessage.Running -> Unit
+            is WorkoutMessage.Running -> {
+                onRunning(m)
+                keep(now = true)
+            }
+            is WorkoutMessage.Answer -> Unit
             is WorkoutMessage.Stats -> {
                 // Still in the queue when the link dropped or the workout ended: it says nothing about now.
                 if (!connection.isReady || over) return
@@ -364,6 +379,12 @@ class PhoneGps(
         }
     }
 
+    /** The band has one of the phone's own going ([PhoneWorkout]), so none of the wrist's any more. */
+    @Synchronized
+    fun giveWay() {
+        if (_state.value.running || cutAt != null) missedEnd("the phone's own took its place")
+    }
+
     private fun canLocate() = location.allowed()
 
     /** The state for a workout of [sport]; the band repeats 8/30, which must not start the time again. */
@@ -378,6 +399,7 @@ class PhoneGps(
             newSession(sport)
             begun = false
             markStart()
+            checkedAt = SystemClock.elapsedRealtime()
             watchPulse()
         }
         return State(
@@ -427,9 +449,19 @@ class PhoneGps(
         pulseDueSince = SystemClock.elapsedRealtime()
         pulseWatch = watch(PULSE_CHECK_MS) {
             lookForPulse()
+            askAgain()
             keep()
             true
         }
+    }
+
+    /** The band tells of no pause and no end when the workout began, or went on, away from the phone. */
+    private fun askAgain() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - checkedAt < CHECK_EVERY_MS) return
+        checkedAt = now
+        counts.asked++
+        connection.send(LiveWorkout.ask(), "is the workout still going on?", quiet = true)
     }
 
     /** Drops a pulse that got old, and asks for the general live stream for as long as the workout's own messages bring none. */
@@ -455,7 +487,8 @@ class PhoneGps(
         quietWatch = watch(QUIET_CHECK_MS) {
             val s = _state.value
             val now = SystemClock.elapsedRealtime()
-            val quiet = !s.active && s.pausedAt == null && if (heardStats) now - lastStats > STATS_TIMEOUT_MS else now - since > NO_STATS_TIMEOUT_MS
+            val quiet = !s.active && s.pausedAt == null &&
+                if (heardStats) now - maxOf(lastStats, saidAt) > STATS_TIMEOUT_MS else now - maxOf(since, saidAt) > NO_STATS_TIMEOUT_MS
             if (quiet) wentQuiet()
             !quiet
         }
@@ -471,6 +504,7 @@ class PhoneGps(
 
     private fun onOpen(m: WorkoutMessage.Open) {
         opens++
+        asked = true
         loan.clear()
         version = LiveWorkout.pickVersion(m.versions)
         LogBook.i("Workout: band asks for GPS (sport ${m.sport}, versions ${m.versions})")
@@ -515,11 +549,10 @@ class PhoneGps(
 
     private fun onStatus(m: WorkoutMessage.Status) {
         LogBook.i("Workout: status ${m.status} (sport ${m.sport}, ${m.fileIds.size} files)")
-        // Outdoors the band says it again once the link is back, to get the phone's location for the workout it has going.
-        // A new one asks for the location first, so by now it would be running here.
-        if (m.status == 0 && begun && stillCut() && m.sport == _state.value.sport) return goOn { it }
         when (m.status) {
             0 -> {
+                if (!asked) return again(m.sport)
+                asked = false
                 if (!_state.value.running) _state.value = started(m.sport ?: 0, _state.value.active, null)
                 begun = true
                 newSession(_state.value.sport)
@@ -547,28 +580,79 @@ class PhoneGps(
                 _state.update { it.copy(note = "Running", startedAt = it.startedAt?.plus(now - (it.pausedAt ?: now)), pausedAt = null) }
             }
             3 -> {
-                loan.clear()
-                stop("workout finished")
-                cutAt = null
-                over = true
-                ended()
+                finished()
                 LogBook.i(liveFields())
-                scope.launch {
-                    delay(FILES_READY_DELAY_MS)
-                    onFinished()
-                }
             }
         }
     }
 
-    /** A pause or its end, of a workout nobody knew of: it began while the link or the app was down. How long it has run isn't known. */
+    /** The band says that it is over, and has its files ready in a moment. */
+    private fun finished() {
+        loan.clear()
+        stop("workout finished")
+        cutAt = null
+        over = true
+        ended()
+        scope.launch {
+            delay(FILES_READY_DELAY_MS)
+            onFinished()
+        }
+    }
+
+    private fun missedEnd(why: String) {
+        LogBook.i("Workout: its end was missed, $why")
+        finished()
+    }
+
+    /** Of a workout nobody knew of: it began while the link or the app was down. How long it has run isn't known. */
     private fun joinUnheard(sport: Int?) {
         if (_state.value.running || stillCut()) return
         _state.value = State(sport = sport)
         newSession(sport, whole = false)
         begun = true
+        over = false
         markStart()
         goOn { it }
+    }
+
+    /** The band has [sport] going, and it didn't begin just now. */
+    private fun hasGoing(sport: Int) {
+        val known = _state.value.sport
+        if ((_state.value.running || stillCut()) && known != null && known != sport) missedEnd("another one is going")
+        joinUnheard(sport)
+        if (stillCut()) goOn { it }
+        begun = true
+        _state.update { it.copy(sport = sport) }
+        saidAt = SystemClock.elapsedRealtime()
+    }
+
+    /** Outdoors the band says the start again once the link is back, to get the phone's location for the workout it has going. */
+    private fun again(sport: Int?) {
+        hasGoing(sport ?: return)
+        if (_state.value.active || !Sports.wantsGps(sport) || !enabled || !canLocate()) return
+        loan.clear()
+        resume(answered = true)
+    }
+
+    /** What the band has going, when asked. It says neither since when nor how long it stood still. */
+    private fun onRunning(m: WorkoutMessage.Running) {
+        // Still in the queue when the link dropped: it says nothing about now.
+        if (!connection.isReady) return
+        counts.answers++
+        val sport = m.sport
+        if (sport == null) {
+            // While it waits for the phone's location it hasn't begun. And a band that never named one of the wrist's may not
+            // do so at all: nobody has seen a real one answer this.
+            val known = _state.value.running && begun || cutAt != null
+            if (known && prefs.getBoolean(NAMES_THEM, false)) missedEnd("the band has none going")
+            return
+        }
+        prefs.edit().putBoolean(NAMES_THEM, true).apply()
+        hasGoing(sport)
+        if (m.paused == (_state.value.pausedAt != null)) return
+        if (m.paused) session.pause() else session.resume()
+        // It changed and nobody heard when.
+        _state.update { it.copy(startedAt = null, pausedAt = if (m.paused) saidAt else null) }
     }
 
     private fun stillCut() = cutAt?.let { SystemClock.elapsedRealtime() - it < SAME_WORKOUT_MS } == true
@@ -588,7 +672,7 @@ class PhoneGps(
             // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
             // The same goes for a workout that began and never sent any numbers: its silence says nothing.
             val limit = if (_state.value.pausedAt != null || (begun && !heardStats)) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
-            val quiet = SystemClock.elapsedRealtime() - lastStats > limit
+            val quiet = SystemClock.elapsedRealtime() - maxOf(lastStats, saidAt) > limit
             if (quiet) {
                 wentQuiet()
                 onFinished()
@@ -636,7 +720,11 @@ class PhoneGps(
     )
 
     /** How much each stream brought. Never the values. */
-    private fun streams(): String = with(counts) { "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47, ${if (begun) "its start said" else "no word of its start"}${if (whole) "" else ", not counted from its start"}" }
+    private fun streams(): String = with(counts) {
+        "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47, " +
+            "${if (begun) "its start said" else "no word of its start"}${if (whole) "" else ", not counted from its start"}" +
+            ", asked $asked times whether it went on, $answers answers"
+    }
 
     /** Which unconfirmed 8/50 fields came, and in what unit each fits what distance and steps say. Never their values. */
     private fun liveFields(): String = "Live workout fields beyond 1-4: ${unknownFields.sorted().ifEmpty { "none" }}" +
@@ -656,7 +744,11 @@ class PhoneGps(
         private const val QUIET_CHECK_MS = 10_000L
         private const val LOST_CHECK_MS = 30_000L
         private const val KEEP_MS = 30_000L
+        private const val CHECK_EVERY_MS = 60_000L
         private const val FILES_READY_DELAY_MS = 5_000L
+
+        /** Set once the band has answered 8/29 with a workout begun on the wrist. */
+        private const val NAMES_THEM = "names_wrist_workouts"
 
         /** What can be a person's pulse; the band sends 0 while it is still measuring. */
         private val PULSE = 25..250

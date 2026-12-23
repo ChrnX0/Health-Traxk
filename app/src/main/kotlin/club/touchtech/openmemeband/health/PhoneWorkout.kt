@@ -350,9 +350,11 @@ class PhoneWorkout(
     }
 
     private fun onRunning(m: WorkoutMessage.Running): Boolean {
-        asking = false
         val sport = m.sport
         val r = record
+        // Still in the queue when the link dropped: it says nothing about now.
+        if (!connection.isReady) return m.byPhone || r != null
+        asking = false
         val starting = _state.value.starting
         if (r != null || starting != null) count("8/29 ${if (sport == null) "none" else if (m.byPhone) "by the phone" else "by the wrist"}")
         when {
