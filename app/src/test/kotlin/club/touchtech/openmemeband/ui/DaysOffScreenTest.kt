@@ -139,10 +139,12 @@ class DaysOffScreenTest : RealApp() {
         DaysOffStore.setOnBand(app, true)
         band.alarms.clear()
         band.alarms += 1 to Fields().message(2, SimulatedBand.time(6, 30)).int(3, WORKING_DAYS).bool(5, true).int(7, 2).encode()
+        band.alarms += 2 to Fields().message(2, SimulatedBand.time(9, 0)).int(3, DAYS_OFF).bool(5, true).int(7, 2).encode()
         openWithBand()
         go(Route.Alarms)
         assertSees("Próximo toque")
         assertGone("Toca em feriado")
+        assertGone("Não toca em feriado")
         tap("Feriados e folgas")
         assertSees("A pulseira aceitou ${today.year} e ${today.year + 1}")
         assertFalse(band.daysOff.works(holiday.second))
@@ -150,7 +152,8 @@ class DaysOffScreenTest : RealApp() {
         assertSees("toca também em feriado")
         assertTrue(await { band.daysOff.works(holiday.second) })
         back()
-        assertSees("Toca em feriado")
+        assertSees("06:30 Dias de trabalho Toca em feriado")
+        assertSees("09:00 Dias de folga Não toca em feriado")
         tap("06:30 Dias de trabalho")
         assertSees("de segunda a sexta, mesmo em feriado")
     }
@@ -164,9 +167,50 @@ class DaysOffScreenTest : RealApp() {
         assertFalse("kept out of the way", sees("Corpus Christi"))
         val corpusChristi = BrazilHoliday.CORPUS_CHRISTI.date(today.year + 1)
         assertTrue(band.daysOff.works(corpusChristi))
-        tap("Pontos facultativos")
+        tap("Pontos facultativos Nenhum marcado como folga")
         tap("Corpus Christi")
         assertTrue(await { !band.daysOff.works(corpusChristi) })
+        assertSees("Pontos facultativos Corpus Christi")
+    }
+
+    @Test
+    fun `the holiday that comes next is on top`() {
+        openDaysOff(onBand = false)
+        assertSees("Feriados nacionais")
+        val next = listOf("Ano-Novo" to (1 to 1), "Tiradentes" to (4 to 21), "Natal" to (12 to 25)).sortedBy { (_, day) ->
+            listOf(today.year, today.year + 1).map { LocalDate.of(it, day.first, day.second) }.first { it >= today }
+        }.map { it.first }
+        assertEquals(next, texts().filter { it in next })
+    }
+
+    @Test
+    fun `without the band it says what will happen when it is back`() {
+        openDaysOff(onBand = true)
+        assertSees("A pulseira aceitou")
+        band.disconnect()
+        settle(1000)
+        tap("Dia do Trabalho")
+        assertSees("Vai para a pulseira assim que ela estiver por perto")
+        flip(0)
+        assertSees("Sai da pulseira assim que ela estiver por perto")
+        band.connect()
+        assertSees("Desligado: a pulseira segue de segunda a sexta")
+        assertTrue(band.daysOff.works(holiday.second))
+    }
+
+    @Test
+    fun `until a band has said that it takes them nothing is promised, and one that doesn't gets nothing`() {
+        band.alarmsByDaysOff = false
+        open()
+        go(Route.DaysOff)
+        assertSees("Desligado")
+        flip(0)
+        assertSees("Conecte a pulseira para ela dizer se aceita a lista")
+        flip(0)
+        band.connect()
+        assertSees("Esta pulseira não tem alarme que siga feriados")
+        assertTrue(nodes().first { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }.config.contains(SemanticsProperties.Disabled))
+        assertFalse("${band.commands}", "17/6" in band.commands)
     }
 
     @Test
@@ -215,7 +259,9 @@ class DaysOffScreenTest : RealApp() {
         openWithBand()
         tap("Controle")
         type("Buscar qualquer ajuste", "feriado")
+        assertSees("Feriados e folgas em teste")
         tap("Feriados e folgas")
+        assertSees("Mandar para a pulseira")
         assertSees("em teste")
         assertFalse(sees("No primeiro feriado"))
         flip(0)
@@ -224,6 +270,7 @@ class DaysOffScreenTest : RealApp() {
         assertGone("em teste")
         go(Route.ControlHistory)
         assertSees("Feriados e folgas")
+        assertSees("Salvo")
     }
 
     @Test
@@ -232,15 +279,17 @@ class DaysOffScreenTest : RealApp() {
         val (monday, tuesday, wednesday, thursday) = week
         assertTrue(await { band.daysOff.years.keys == bothYears && week.take(5).all(band.daysOff::works) })
         tap("Adicionar datas")
-        type("Nome (opcional)", "Viagem")
+        type("Nome (opcional)", "Viagem ")
         pick("De ", tuesday)
         pick("Até ", thursday) { assertTrue("an end before the start", inCalendar(monday).config.contains(SemanticsProperties.Disabled)) }
         tap("Salvar")
         assertTrue(await { listOf(tuesday, wednesday, thursday).none(band.daysOff::works) })
         assertTrue(band.daysOff.works(monday))
+        assertEquals(listOf("Viagem"), DaysOffStore.own(app).map { it.name })
 
         tap("Viagem")
         assertSees("Editar datas")
+        assertTrue("nothing to save yet", find("Salvar") { it.config.getOrNull(SemanticsActions.OnClick) != null }.config.contains(SemanticsProperties.Disabled))
         // The same three days, from another start.
         pick("De ", monday)
         tap("Salvar")
@@ -267,7 +316,8 @@ class DaysOffScreenTest : RealApp() {
         flip(0)
         tap("Salvar")
         assertTrue(await { band.daysOff.works(saturday) })
-        assertTrue("${texts()}", texts().any { it.startsWith("Dia de trabalho sáb., ${saturday.dayOfMonth} de") && it.endsWith(" · todo ano") })
+        val row = texts().first { it.startsWith("Dia de trabalho ") }
+        assertTrue(row, Regex("Dia de trabalho sáb\\., ${saturday.dayOfMonth} de \\w+\\.( de \\d+)? · todo ano").matches(row))
     }
 
     @Test

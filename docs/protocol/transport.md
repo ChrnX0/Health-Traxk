@@ -108,7 +108,7 @@ A test Xiaomi Smart Band 10, model `M2459B1`, firmware `3.2.7`. It was bound wit
 |---|---|---|
 | `2/42` | a band setting changed on the band | [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §4.1 |
 | `18/0` | music service: the band asking for the player state | [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §2 |
-| `17/7` (twice) | schedule service: holiday calendar request for this year and next | [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §3.2 |
+| `17/7` (twice) | schedule service: asks for the calendar of days off of this year and the next, given with a `17/6` | [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §3.2 |
 | `10/3` (twice) | weather: the band asking for current conditions for a location | [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §1.3 |
 
 So the band asks for weather and music as soon as a phone logs in.
