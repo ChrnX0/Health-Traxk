@@ -9,6 +9,7 @@ import androidx.health.connect.client.records.MenstruationPeriodRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import club.touchtech.openmemeband.protocol.cycle.Period
@@ -118,7 +119,7 @@ class HealthConnectSources(private val context: Context, private val store: Heal
         val WORKOUT_PERMISSION: String = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
 
         /** Every record of [type] that touches [from]..[until], page by page. */
-        internal suspend fun <T : Record> readAll(client: HealthConnectClient, type: KClass<T>, from: Long, until: Long): List<T> {
+        internal suspend fun <T : Record> readAll(client: HealthConnectClient, type: KClass<T>, from: Long, until: Long, app: String? = null): List<T> {
             val all = ArrayList<T>()
             var page: String? = null
             do {
@@ -126,6 +127,7 @@ class HealthConnectSources(private val context: Context, private val store: Heal
                     ReadRecordsRequest(
                         recordType = type,
                         timeRangeFilter = TimeRangeFilter.between(Instant.ofEpochSecond(from), Instant.ofEpochSecond(until)),
+                        dataOriginFilter = setOfNotNull(app?.let(::DataOrigin)),
                         pageToken = page,
                     ),
                 )

@@ -47,13 +47,13 @@ fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx 
         "key = ?",
         arrayOf(id.key()),
     )
-    if (ok) {
-        db.execSQL(
-            "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
-            arrayOf<Any>(id.key(), id.timestamp),
-        )
-    }
+    if (ok) queueHealthExport(id)
 }
+
+private fun HealthStore.queueHealthExport(id: ActivityFileId) = writableDatabase.execSQL(
+    "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
+    arrayOf<Any>(id.key(), id.timestamp),
+)
 
 internal fun HealthStore.pendingHealthFileCount(): Int = readableDatabase.rawQuery(
     "SELECT COUNT(*) FROM health_export_pending", null,
@@ -104,7 +104,9 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
     for (key in keys) {
         val bytes = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
             .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: continue
-        ingest(runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue)
+        val file = runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue
+        ingest(file)
+        queueHealthExport(file.id)
         files++
     }
     return files
