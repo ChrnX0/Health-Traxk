@@ -65,7 +65,6 @@ object ReadinessCalc {
     ): List<ReadinessDay> {
         if (days.isEmpty()) return emptyList()
         fun startOf(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
-        fun dateOf(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone).toLocalDate()
         val first = days.first()
         val last = days.last()
         val since = startOf(first.minusDays(BASELINE_DAYS + 1))
@@ -77,9 +76,9 @@ object ReadinessCalc {
 
         val scores = sleepScores ?: run {
             val sleeps = store.sleeps(startOf(first) - 2 * 86_400L, to)
-            val nights = sleeps.filter { !it.nap }.groupBy { dateOf(it.end) }
+            val nights = sleeps.byDay(zone).associateBy { it.date }
             days.filter { it in hrv }.associateWith { d ->
-                nights[d]?.maxByOrNull { it.end - it.start }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
+                nights[d]?.whole { store.stages(it.start) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
             }
         }
 

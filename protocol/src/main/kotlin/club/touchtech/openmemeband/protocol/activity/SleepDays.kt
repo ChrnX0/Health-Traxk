@@ -82,4 +82,21 @@ public object SleepDays {
                 Day(date = date, main = main.item, extras = extras)
             }
     }
+
+    /**
+     * The stretches one night was slept in, in order: [main], and each of [others] that comes within 3 hours of one
+     * already in. A sleep further away, such as the sofa the evening after, isn't part of the night. Leave naps out of
+     * [others].
+     */
+    public fun <T> stretches(main: T, others: List<T>, start: (T) -> Long, end: (T) -> Long): List<T> {
+        val night = mutableListOf(main)
+        val left = others.toMutableList()
+        while (true) {
+            val from = night.minOf(start) - EVENING_GAP_S
+            val to = night.maxOf(end) + EVENING_GAP_S
+            val next = left.indexOfFirst { start(it) <= to && end(it) >= from }
+            if (next < 0) return night.sortedBy(start)
+            night += left.removeAt(next)
+        }
+    }
 }

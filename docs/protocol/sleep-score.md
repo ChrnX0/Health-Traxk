@@ -21,9 +21,11 @@ The estimate uses the stored sleep session, which OpenMemeBand builds from the 0
 | Wake-ups | awake stretches between the first and last time asleep in the stored stages. With no stages: 1 if there are any minutes awake, else 0. |
 | Bedtime | session start, in the session's own local time (the file's zone offset) |
 | Stage at the end | the last stored stage that is not "out of bed" |
-| Previous bedtime | the earliest bedtime among the stored sleeps of 3 h or more (naps excluded) that ended on the day before this one ended |
+| Previous bedtime | when the night that ended the day before began, in its first stretch, if it had 3 h or more asleep in all |
 
 Each night is scored on its own. Naps get no score.
+
+A night slept in two or more stretches (up to 3 h apart) gets one score, for all of it: the stretches' minutes are added up, the bedtime is the first one's, and the time up in between counts as awake and as a wake-up. The original app also gives one score a day for all its segments (`daily_report` / `sleep`, [spec-mi-fitness-export.md](spec-mi-fitness-export.md) §5.3), so an imported score stays the whole night's. `health/Nights.kt` puts the stretches together (`asOne`, `whole`) for the score and for every screen, notice and export.
 
 ## 3. The points table
 

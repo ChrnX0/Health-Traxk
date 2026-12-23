@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
@@ -250,7 +251,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         val slept = night(date, sleeps)
-        val night = slept?.main
+        val night = slept?.whole { store.stages(it.start) }
         val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val weekStart = date.with(TemporalAdjusters.previousOrSame(firstDay))
         val today = LocalDate.now()
@@ -267,15 +268,14 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
                 WeekDay(d, totals.steps, totals.activeKcal)
             }
         }
-        val nightData = night?.let { SleepNight(it, store.stages(it.start)) }
         return DayExtras(
             date = date,
             inputs = inputs(date, minutes, allWorkouts, sleeps),
             hourlyKcal = hourly,
             workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start },
-            night = nightData,
+            night = night,
             inBedMin = slept?.inBedOnly,
-            nightScore = nightData?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
+            nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
             patterns = DailyPatterns.read(store, date, zone),

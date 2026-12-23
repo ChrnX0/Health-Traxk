@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.TrainingPlanStore
+import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayPace
@@ -177,7 +178,8 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
                 .map { s -> s to date.atStartOfDay(zone).plusMinutes(s.minuteOfDay!!.toLong()).toEpochSecond() }
                 .filter { it.second > now.toEpochSecond() }.sortedBy { it.second }
         }
-        val bedtime = SleepTiming.from(nightHistory.sleeps.filter { !it.nap }.takeLast(BEDTIME_NIGHTS).map { SleepTiming.localMinute(it.start, it.tzOffsetSeconds) })
+        val nights = store.sleeps(dayStart - (PersonalRange.WINDOW_DAYS + 1L) * 86_400, dayEnd).byDay(zone)
+        val bedtime = SleepTiming.from(nights.filter { !it.main.nap }.takeLast(BEDTIME_NIGHTS).map { SleepTiming.localMinute(it.first.start, it.first.tz) })
             ?.typicalMinute
         val end = if (isToday) DayAhead.end(now, alarmAt) else dayEnd
         val ahead = if (!isToday) {
@@ -194,7 +196,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             date = date,
             facts = TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt(),
-                inBedMinutes = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }?.inBedOnly,
+                inBedMinutes = nights.firstOrNull { it.date == date }?.inBedOnly,
                 sleepNormal = usualSleep?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,

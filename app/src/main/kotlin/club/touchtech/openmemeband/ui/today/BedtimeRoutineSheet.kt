@@ -23,7 +23,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.BedtimeReminder
-import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.health.asOne
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.first
+import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.SleepRoutineComparison
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -50,12 +54,13 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
     val today = currentDate()
     val clock = timeFormat()
     fun time(minute: Int) = clock.format(LocalTime.ofSecondOfDay(minute * 60L))
-    val comparison = remember(nights, today) {
-        val entries = nights.orEmpty().map { it.session }.filter { !it.nap && it.tz in -64_800..64_800 }
-            .map { sleep ->
-                val date = Instant.ofEpochSecond(sleep.start).atOffset(ZoneOffset.ofTotalSeconds(sleep.tz)).toLocalDate()
-                val duration = sleep.recordedSleepMinutes?.toLong() ?: ((sleep.end - sleep.start) / 60).coerceAtLeast(0)
-                SleepRoutineComparison.Start(date, SleepTiming.localMinute(sleep.start, sleep.tz), duration)
+    val zone = currentZone()
+    val comparison = remember(nights, today, zone) {
+        val entries = nights.orEmpty().map { it.session }.filter { it.tz in -64_800..64_800 }.byDay(zone).filter { !it.main.nap }
+            .map { night ->
+                val first = night.first
+                val date = Instant.ofEpochSecond(first.start).atOffset(ZoneOffset.ofTotalSeconds(first.tz)).toLocalDate()
+                SleepRoutineComparison.Start(date, SleepTiming.localMinute(first.start, first.tz), (night.sleptMinutes ?: night.asOne.inBedMinutes).toLong())
             }
         SleepRoutineComparison.compare(today, entries)
     }

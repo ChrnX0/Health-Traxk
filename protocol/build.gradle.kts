@@ -18,4 +18,6 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // The machines that run this are in UTC, where a wrong time zone gives the right hour.
+    systemProperty("user.timezone", "America/Sao_Paulo")
 }

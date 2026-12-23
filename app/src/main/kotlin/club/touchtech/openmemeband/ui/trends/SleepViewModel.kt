@@ -8,7 +8,6 @@ import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
-import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.health.minutes
@@ -29,9 +28,11 @@ import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -69,6 +70,7 @@ import kotlinx.coroutines.withContext
 /** One day on the Sleep screen with full stage/HRV/score details loaded for display. */
 data class LoadedSleepDay(
     val date: LocalDate,
+    /** The longest stretch, which the averages, the HRV and the user's corrections are about. */
     val main: SleepNight,
     val score: NightScore?,
     val extras: List<SleepNight>,
@@ -124,7 +126,10 @@ data class SleepPeriodDay(
     val avgSpo2: Int?,
     val hrv: Int?,
     val breathing: Double?,
-)
+) {
+    /** The night in all its stretches, with the naps of the day; null on a day without sleep. */
+    internal val night: SleepDays.Day<HealthStore.Sleep>? get() = main?.let { SleepDays.Day(date, it, extras) }
+}
 
 /** A week or month of sleep data for [SleepScreen]. */
 data class SleepPeriodData(
@@ -215,10 +220,11 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val mainStages = store.stages(day.main.start)
         val mainHrv = if (day.main.nap) null else store.hrvFor(day.main.start, day.main.end)
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
-        val score = SleepScores.of(store, day.main, mainStages)
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
+        val (night, stages) = day.whole { s -> if (s === day.main) mainStages else extras.first { it.session === s }.stages }
+        val score = SleepScores.of(store, night, stages)
         val readingFiles = if (day.main.imported) emptyList() else sleepFiles(version)
-        val readingSources = store.sleepReadingSources(day.main, readingFiles)
+        val readingSources = store.sleepReadingSources(night, readingFiles)
         val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
         val source = store.hrvRawFile(day.main.start, day.main.end)
             ?: readingFiles.firstOrNull { it.id == readingFileId }
@@ -230,9 +236,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val fromFile = readingSources.readings
         // A night brought in from another app has no sleep file, and a file can hold only a few readings;
         // the day's minutes may still have the night.
-        val minutes = store.minutes(day.main.start, day.main.end)
+        val minutes = store.minutes(night.start, night.end)
         fun fuller(file: SleepReadingSeries?, values: List<Pair<Long, Int?>>) =
-            MinuteSleepReadings.fuller(file, MinuteSleepReadings.series(values, day.main.start, day.main.end), day.main.start, day.main.end)
+            MinuteSleepReadings.fuller(file, MinuteSleepReadings.series(values, night.start, night.end), night.start, night.end)
         val readings = SleepReadings(
             fuller(fromFile.heartRate, minutes.map { it.time to it.hr }),
             fuller(fromFile.oxygen, minutes.map { it.time to it.spo2 }),
@@ -244,8 +250,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             readingSources.oxygen?.takeIf { it.series == readings.oxygen },
         )
         val hrvReadings = rr?.let {
-            val stages = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
-            val windows = NightlyHrv.compute(it, day.main.start, day.main.end, stages).cleanWindows
+            val segments = mainStages.map { st -> SleepSegment(st.start, st.end, st.stage) }
+            val windows = NightlyHrv.compute(it, day.main.start, day.main.end, segments).cleanWindows
             val points = windows.map { (start, value) ->
                 val end = minOf(start + NightlyHrv.WINDOW_S, day.main.end)
                 SleepReading(start + (end - start) / 2, value.roundToInt())
@@ -260,7 +266,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?.let { SleepReadingSeries(SleepParsers.BREATHING_WINDOW_S.toInt(), it) }
         LoadedSleepDay(
             day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingReadings,
-            if (day.main.nap) null else store.nightHeart(day.main.start, readings.heartRate?.samples.orEmpty()),
+            if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
@@ -302,7 +308,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val ratings = regular.mapNotNull { notes.getString("rating_${it.date.toEpochDay()}", null) }
         SleepComparison(
             SleepBaseline.from(regular.map { it.asleepMin }),
-            SleepTiming.from(regular.mapNotNull { row -> row.main?.let { SleepTiming.localMinute(it.start, it.tz) } }),
+            SleepTiming.from(regular.mapNotNull { row -> row.night?.first?.let { SleepTiming.localMinute(it.start, it.tz) } }),
             rested = ratings.count { it == SleepRating.RESTED.name },
             rated = ratings.size,
         )
@@ -395,12 +401,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             val day = grouped[date]
             val main = day?.main
-            val stages = main?.let { store.stages(it.start) }.orEmpty()
-            val score = main?.let { SleepScores.of(it, stages, rawSleeps) }
-            val stretches = day?.stretches.orEmpty().map { it to if (it === main) stages else store.stages(it.start) }
+            val night = day?.whole { store.stages(it.start) }
             // The stages of the whole night, so they add up to its length. A second stretch without any adds none.
-            fun minutes(stage: SleepStage): Int? = main?.takeIf { !it.nap }?.let { stageMin(it, stages, stage) }
-                ?.let { own -> own + stretches.filter { it.first !== main }.sumOf { (s, st) -> stageMin(s, st, stage) ?: 0 } }
+            fun minutes(stage: SleepStage): Int? = night?.takeIf { !it.session.nap }?.let { stageMin(it.session, it.stages, stage) }
             SleepPeriodDay(
                 date = date,
                 future = false,
@@ -411,7 +414,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 lightMin = minutes(SleepStage.LIGHT),
                 remMin = minutes(SleepStage.REM),
                 awakeMin = minutes(SleepStage.AWAKE),
-                score = score,
+                score = night?.let { SleepScores.of(it.session, it.stages, rawSleeps) },
                 avgHr = main?.avgHr,
                 avgSpo2 = main?.avgSpo2,
                 hrv = hrvByDay[date],

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,8 +24,22 @@ internal fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.g
     context, id, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
 )
 
+/** Minutes more of sleep that make a night worth telling again after its notice was dismissed. */
+private const val GREW_MIN = 30
+
 /**
- * Optional local morning summary notification posted once per main night when enabled by the user.
+ * Whether the night told in notice [id] is worth telling again. The band sends a night while it is still being slept,
+ * and a second stretch hours later: the notice on screen follows it, and one already dismissed comes back only when
+ * much more was slept than it said.
+ */
+internal fun nightMoved(context: Context, id: Int, text: String, toldMinutes: Int, minutes: Int?): Boolean {
+    val shown = context.getSystemService(NotificationManager::class.java)?.activeNotifications?.firstOrNull { it.id == id }
+    return if (shown != null) shown.notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() != text
+    else toldMinutes > 0 && minutes != null && minutes - toldMinutes >= GREW_MIN
+}
+
+/**
+ * Optional local morning summary notification, one for each night, when enabled by the user.
  * Idea 081: Opt-in morning summary notification. Off by default.
  */
 internal object MorningNotification {
@@ -32,6 +47,7 @@ internal object MorningNotification {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LAST_NIGHT = "last_night_start"
     private const val KEY_LAST_NIGHT_END = "last_night_end"
+    private const val KEY_LAST_NIGHT_MINUTES = "last_night_minutes"
     private const val CHANNEL_ID = "morning_sleep_summary"
     private const val NOTIFICATION_ID = 41081
 
@@ -47,11 +63,9 @@ internal object MorningNotification {
         if (!isEnabled(context)) return
         val now = System.currentTimeMillis() / 1000L
         val latest = SleepReferences.latest(store, now) ?: return
-        val night = latest.night
-        if (now - night.end > 86_400L) return
-        if (alreadyTold(context, night.start, night.end)) return
-        val stages = store.stages(night.start).map { SleepConfidence.Span(it.start, it.end) }
-        val confidence = SleepConfidence.evaluate(night.start, night.end, stages)
+        if (now - latest.night.last.end > 86_400L) return
+        val (night, stages) = latest.night.whole { store.stages(it.start) }
+        val confidence = SleepConfidence.evaluate(night.start, night.end, stages.map { SleepConfidence.Span(it.start, it.end) })
         val observations = MorningSummary.build(
             recordedSleepMinutes = latest.sleptMinutes,
             sleepBaseline = latest.baseline,
@@ -66,7 +80,7 @@ internal object MorningNotification {
             val minutes = latest.sleptMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
         }
-        postIfNew(context, night.start, night.end, body)
+        postIfNew(context, night.start, night.end, body, latest.sleptMinutes)
     }
 
     private fun formatHm(context: Context, minutes: Int): String =
@@ -100,9 +114,10 @@ internal object MorningNotification {
         return start == lastStart || (start < lastEnd && end > lastStart)
     }
 
-    fun postIfNew(context: Context, nightStartSeconds: Long, nightEndSeconds: Long, body: String) {
+    fun postIfNew(context: Context, nightStartSeconds: Long, nightEndSeconds: Long, body: String, minutes: Int? = null) {
         if (!isEnabled(context)) return
-        if (alreadyTold(context, nightStartSeconds, nightEndSeconds)) return
+        val told = alreadyTold(context, nightStartSeconds, nightEndSeconds)
+        if (told && !nightMoved(context, NOTIFICATION_ID, body, prefs(context).getInt(KEY_LAST_NIGHT_MINUTES, 0), minutes)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -117,10 +132,12 @@ internal object MorningNotification {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp(context, NOTIFICATION_ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOnlyAlertOnce(told)
             .setAutoCancel(true)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
-        prefs(context).edit().putLong(KEY_LAST_NIGHT, nightStartSeconds).putLong(KEY_LAST_NIGHT_END, nightEndSeconds).apply()
+        prefs(context).edit().putLong(KEY_LAST_NIGHT, nightStartSeconds).putLong(KEY_LAST_NIGHT_END, nightEndSeconds)
+            .putInt(KEY_LAST_NIGHT_MINUTES, minutes ?: 0).apply()
     }
 
     private fun ensureChannel(context: Context) {

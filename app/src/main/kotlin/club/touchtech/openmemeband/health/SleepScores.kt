@@ -9,8 +9,9 @@ import java.time.ZoneId
 data class NightScore(val value: Int, val estimated: Boolean)
 
 /**
- * Sleep scores for stored sessions: the band's or an imported Mi Fitness score when there is one,
- * otherwise [SleepScore]'s estimate. Naps and sleeps under 3 h get none.
+ * Sleep scores for stored nights: the band's or an imported Mi Fitness score when there is one,
+ * otherwise [SleepScore]'s estimate. Naps and sleeps under 3 h get none. A night slept in stretches is scored
+ * whole ([whole]), never by its longest one.
  */
 object SleepScores {
     /**
@@ -55,14 +56,13 @@ object SleepScores {
         return count
     }
 
-    /** The earliest bedtime among the 3 h+ nights that ended the day before this one did. */
+    /** When the night before began, if it had 3 h or more. */
     private fun previousBedtime(sleep: HealthStore.Sleep, earlier: List<HealthStore.Sleep>): Long? {
         val zone = ZoneId.systemDefault()
-        fun endDay(s: HealthStore.Sleep) = Instant.ofEpochSecond(s.end).atZone(zone).toLocalDate()
-        val dayBefore = endDay(sleep).minusDays(1)
-        return earlier
-            .filter { !it.nap && it.start < sleep.start && endDay(it) == dayBefore && asleepMin(it) >= SleepScore.MIN_ASLEEP_MIN }
-            .minOfOrNull { it.start }
+        val dayBefore = Instant.ofEpochSecond(sleep.end).atZone(zone).toLocalDate().minusDays(1)
+        return earlier.filter { it.start < sleep.start && it.end > sleep.start - 3 * 86_400L }.byDay(zone)
+            .firstOrNull { night -> night.date == dayBefore && night.stretches.sumOf(::asleepMin) >= SleepScore.MIN_ASLEEP_MIN }
+            ?.first?.start
     }
 
     private fun asleepMin(s: HealthStore.Sleep): Int =

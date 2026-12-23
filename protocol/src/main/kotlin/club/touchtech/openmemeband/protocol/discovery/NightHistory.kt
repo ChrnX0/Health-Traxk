@@ -78,10 +78,10 @@ public data class NightHistory(
                     NightMetric.HRV to during(hrv),
                     NightMetric.SPO2 to nights.mapNotNull { (day, s) -> s.spo2?.takeIf { it > 0 }?.let { Reading(day, it.toDouble(), s.source) } },
                     NightMetric.BREATHING to during(breathing),
-                    NightMetric.SLEEP_MINUTES to days.mapNotNull { d ->
+                    NightMetric.SLEEP_MINUTES to days.filter { (it.main.asleepMinutes ?: 0) > 0 }.map { d ->
                         // A night slept in two stretches is as long as both.
-                        d.main.asleepMinutes?.takeIf { it > 0 }
-                            ?.let { Reading(d.date.toEpochDay(), (it + d.extras.filter { s -> !s.nap }.sumOf { s -> s.asleepMinutes ?: 0 }).toDouble(), d.main.source) }
+                        val night = SleepDays.stretches(d.main, d.extras.filter { !it.nap }, { it.start }, { it.end })
+                        Reading(d.date.toEpochDay(), night.sumOf { it.asleepMinutes ?: 0 }.toDouble(), d.main.source)
                     },
                 ),
                 sleeps.map { SleepConstancy.Sleep(it.start, it.end, it.tzOffsetSeconds, it.nap, it.awake) },
