@@ -354,12 +354,14 @@ internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (Healt
 /** Minutes one tap moves the start or the end of a night. */
 private const val ADJUST_STEP = 5
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick: (LocalTime) -> Unit, onMinus: () -> Unit, onPlus: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    Row(
+    // With large text the buttons go under the time instead of breaking in two.
+    FlowRow(
         Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(
