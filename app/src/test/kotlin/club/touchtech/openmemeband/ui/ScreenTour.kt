@@ -63,6 +63,7 @@ class ScreenTour {
     fun tour() {
         val script = System.getenv("TOUR")?.let(::File)?.takeIf { it.isFile }
         assumeTrue("TOUR is not set", script != null)
+        readOnePicture(out)
         val app = RuntimeEnvironment.getApplication() as OpenMemeBandApp
         TourHealthConnect.turnOn(app)
         val dbFile = app.getDatabasePath("health.db")

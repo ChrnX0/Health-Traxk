@@ -426,7 +426,7 @@ private fun FaceRow(
             contentDescription = stringResource(R.string.band_preview_of, name),
         )
         Column(Modifier.weight(1f)) {
-            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val sub = when {
                 face.current -> stringResource(R.string.band_current_face)
                 face.name.isBlank() -> stringResource(R.string.band_face_no_name)
@@ -466,7 +466,7 @@ private fun AppRow(app: BandApp, icon: Picture?, enabled: Boolean, onRemove: () 
         // Only apps installed from a file through this app have an icon we know; the rest get a tile.
         AppIcon(icon) { IconTile(R.drawable.ic_apps) }
         Column(Modifier.weight(1f)) {
-            Text(app.name.ifBlank { app.packageName }, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(app.name.ifBlank { app.packageName }, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 app.packageName + (app.versionCode?.let { " · v$it" } ?: ""),
                 style = Omb.text.rowSub,
@@ -517,7 +517,7 @@ private fun OurAppRow(
     ) {
         AppIcon(icon) { IconTile(fallback) }
         Column(Modifier.weight(1f)) {
-            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 if (update && bundled != null) stringResource(R.string.band_nav_app_update, bundled.manifest.versionName) else sub,
                 style = Omb.text.rowSub,

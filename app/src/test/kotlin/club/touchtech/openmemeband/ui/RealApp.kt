@@ -65,7 +65,7 @@ abstract class RealApp {
     protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false) {
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
-        readOnePicture()
+        readOnePicture(app.cacheDir)
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", !setup).commit()
         runBlocking {
             if (setup) app.bandManager.settings.clearAuthKey()
@@ -82,17 +82,6 @@ abstract class RealApp {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
-    }
-
-    /**
-     * Robolectric sets up its picture reader on first use, and keeps the wrong thread's state when two threads get there
-     * together, which kills the whole test process. The app reads its face pictures on several threads, so one goes first here.
-     */
-    private fun readOnePicture() {
-        val file = File(app.cacheDir, "first.png")
-        file.outputStream().use { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        checkNotNull(BitmapFactory.decodeFile(file.path))
-        file.delete()
     }
 
     /** The database and the marks are kept once per process: without this, a test reads the nights of the one before it. */
@@ -282,4 +271,15 @@ abstract class RealApp {
             HealthConnectAccess.replacement = ::TourHealthConnect
         }
     }
+}
+
+/**
+ * Robolectric sets up its picture reader on first use, and keeps the wrong thread's state when two threads get there
+ * together, which kills the whole test process. The app reads its face pictures on several threads, so one goes first here.
+ */
+internal fun readOnePicture(folder: File) {
+    val file = File(folder, "first.png")
+    file.outputStream().use { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    checkNotNull(BitmapFactory.decodeFile(file.path))
+    file.delete()
 }

@@ -230,7 +230,7 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         TaskTitle(r, Omb.text.chip, if (r.title.isBlank()) c.textSecondary else c.text)
-                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                     Text(stringResource(R.string.band_dupes_group, group.size), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary)
                 }

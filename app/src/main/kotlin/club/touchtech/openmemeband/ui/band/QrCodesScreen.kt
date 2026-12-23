@@ -235,7 +235,7 @@ private fun CodeRow(code: SavedCode, onClick: () -> Unit, handle: @Composable ()
     ) {
         CodeThumb(code.band, 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(code.name.ifBlank { stringResource(type.label) }, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(code.name.ifBlank { stringResource(type.label) }, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TypeBadge(type)
                 if (detail != null) Text(detail, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
