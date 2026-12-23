@@ -181,9 +181,12 @@ class ActivitySyncer(
         job?.takeIf { it.isCancelled }?.join()
     }
 
-    /** Waits for the sync that is running, if any. */
+    /** Waits for the sync that is running, if any, and for the pass that was asked for meanwhile. */
     suspend fun awaitSync() {
-        job?.join()
+        do {
+            val pass = job
+            pass?.join()
+        } while (job !== pass)
     }
 
     /** Re-parses every stored raw file, e.g. after a parser fix. Imported history stays. */
