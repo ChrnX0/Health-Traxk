@@ -198,7 +198,7 @@ class PhoneWorkoutByHandTest : RealUse() {
         tap("Treinos")
         assertSees("Treino encerrado sem aviso")
         assertSees(BEGIN)
-        tap("Ver treino")
+        tap("Ver")
         assertSees("Começado pelo celular")
         back()
         assertGone("Treino encerrado sem aviso")
@@ -328,19 +328,36 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertGone("em teste")
     }
 
-    @Test
-    fun `nothing is cut on a narrow phone with large text`() {
+    /** Treinos on a phone as narrow as the S25+, for someone who needs large text. */
+    private fun treinosInLargeText() {
         use()
         band.counters = Counters(4_000, 210, 112, 5)
         dropScreen()
         open(width = 384, fontScale = 1.5f)
         tap("Treinos")
-        fun whole(where: String) {
-            assertEquals(where, emptyList<String>(), cutTexts())
-            assertEquals(where, emptyList<String>(), brokenWords())
-            assertEquals(where, emptyList<String>(), unnamed())
-        }
         assertSees(BEGIN)
+    }
+
+    private fun whole(where: String) {
+        assertEquals(where, emptyList<String>(), cutTexts())
+        assertEquals(where, emptyList<String>(), brokenWords())
+        assertEquals(where, emptyList<String>(), unnamed())
+    }
+
+    @Test
+    fun `nor is the card of one begun on the wrist`() {
+        treinosInLargeText()
+        band.startWorkout(308, Telling.NUMBERS)
+        assertSees("Treino de força na pulseira")
+        whole("live")
+        band.carryAway()
+        assertSees("SEM CONTATO")
+        whole("out of reach")
+    }
+
+    @Test
+    fun `nothing is cut on a narrow phone with large text`() {
+        treinosInLargeText()
         whole("the tab")
         tap(BEGIN)
         whole("the sheet")

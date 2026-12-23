@@ -124,6 +124,9 @@ class ScreenTour {
                 step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
                 step == "live" -> run(app)
                 step == "lost" -> app.features.health.gps.onDisconnected()
+                step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
+                step == "away" -> band!!.disconnect()
+                step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
                 step.startsWith("type:") -> type(step.drop(5).substringBefore('='), step.substringAfter('='))

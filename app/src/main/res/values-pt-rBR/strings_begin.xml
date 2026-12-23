@@ -30,7 +30,7 @@
     <string name="begin_too_short">Com menos de 1 minuto, o treino não foi guardado.</string>
     <string name="begin_cut_title">Treino encerrado sem aviso</string>
     <string name="begin_cut_sub">Guardado até %1$s, quando veio o último sinal dele.</string>
-    <string name="begin_cut_open">Ver treino</string>
+    <string name="begin_cut_open">Ver</string>
 
     <!-- On the card of the running workout. -->
     <string name="begin_live_lost">Sem contato com a pulseira desde %1$s. O treino segue no celular.</string>

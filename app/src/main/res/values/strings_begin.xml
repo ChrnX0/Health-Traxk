@@ -30,7 +30,7 @@
     <string name="begin_too_short">Under 1 minute long, the workout wasn’t kept.</string>
     <string name="begin_cut_title">Workout ended without notice</string>
     <string name="begin_cut_sub">Kept until %1$s, when it was last heard of.</string>
-    <string name="begin_cut_open">See workout</string>
+    <string name="begin_cut_open">View</string>
 
     <!-- On the card of the running workout. -->
     <string name="begin_live_lost">Out of touch with the band since %1$s. The workout goes on here.</string>
