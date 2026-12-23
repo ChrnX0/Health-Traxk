@@ -823,7 +823,7 @@ The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep
 - Writing a route needs the extra `WRITE_EXERCISE_ROUTE` permission. Without it, write the session without the route.
 - Pauses (gaps between details segments) can go in as `ExerciseSegment`s of type pause, or be left out.
 
-Companion records over the same interval: `HeartRateRecord` (per-second HR from the details file, or at least avg/min/max), `DistanceRecord` (field 5), `ActiveCaloriesBurnedRecord` (field 6), `TotalCaloriesBurnedRecord` (field 7), `StepsRecord` (field 13, step sports), `ElevationGainedRecord` (field 19, only if non-zero), `SpeedRecord` and `CyclingPedalingCadenceRecord` / `StepsCadenceRecord` from the details, and `Vo2MaxRecord` (field 27, when valid).
+Companion records over the same interval: `HeartRateRecord` (per-second HR from the details file, or at least avg/min/max), `DistanceRecord` (field 5), `ActiveCaloriesBurnedRecord` (field 6), `StepsRecord` (field 13, step sports), `ElevationGainedRecord` (field 19, only if non-zero), `SpeedRecord` and `CyclingPedalingCadenceRecord` / `StepsCadenceRecord` from the details, and `Vo2MaxRecord` (field 27, when valid).
 
 ### 9.2 GPX 1.1 (route plus HR)
 

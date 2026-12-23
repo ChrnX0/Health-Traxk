@@ -104,6 +104,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import java.time.LocalDate
@@ -1249,7 +1250,7 @@ private fun LazyListScope.caloriesDetail(x: DetailContext, onEditGoals: () -> Un
     if (active == null) {
         item(key = "empty") { NoDataCard() }
     } else {
-        item(key = "hero") { CaloriesHero(active, d.totalKcal, x) }
+        item(key = "hero") { CaloriesHero(active, x) }
         if (ex != null) {
             item(key = "hours") { CaloriesHoursCard(ex, x) }
             item(key = "sources") { SourcesCard(ex, active) }
@@ -1267,7 +1268,7 @@ private fun LazyListScope.caloriesDetail(x: DetailContext, onEditGoals: () -> Un
 }
 
 @Composable
-private fun CaloriesHero(active: Int, total: Int?, x: DetailContext) {
+private fun CaloriesHero(active: Int, x: DetailContext) {
     val c = Omb.colors
     val goal = x.vm.target(GoalKind.CALORIES)
     val left = goal - active
@@ -1291,13 +1292,16 @@ private fun CaloriesHero(active: Int, total: Int?, x: DetailContext) {
             Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
-        val hours = if (x.isToday) x.nowHour ?: 0 else 24
-        val rest = total?.let { RestingBurn.of(it, active, hours) }
-        if (total != null && rest != null) {
+        val settings by x.vm.settings.collectAsStateWithLifecycle()
+        settings.profile?.let { profile ->
+            val now = rememberMillis(60_000L)
+            val gone = if (x.isToday) ((now / 1000 - x.dayStart) / 86_400.0).coerceIn(0.0, 1.0) else 1.0
+            val rest = (RestingBurn.perDay(profile, x.day) * gone).roundToInt()
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InverseStat(stringResource(R.string.today_total_burned), stringResource(R.string.today_kcal, formatInt(total)), Modifier.weight(1f))
+                InverseStat(stringResource(R.string.today_total_burned), stringResource(R.string.today_kcal, formatInt(active + rest)), Modifier.weight(1f))
                 InverseStat(stringResource(R.string.today_resting_estimated), stringResource(R.string.today_kcal, formatInt(rest)), Modifier.weight(1f))
             }
+            Text(stringResource(R.string.today_resting_how), style = Omb.text.rowSub, color = c.onMintContainer.copy(alpha = 0.85f))
         }
     }
 }

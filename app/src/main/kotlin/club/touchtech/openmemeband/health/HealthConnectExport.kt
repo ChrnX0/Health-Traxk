@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Percentage
@@ -291,6 +292,7 @@ class HealthConnectExport internal constructor(
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
         for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
         withdrawReplacedOnce(writes)
+        withdrawTotalsOnce()
         ranges.lastOrNull()?.let { recheckIntensityOnce(writes, it.last) }
         // A set or a plan added later to a workout the export no longer goes back to.
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
@@ -484,7 +486,6 @@ class HealthConnectExport internal constructor(
             val steps = mins.sumOf { it.steps ?: 0 }
             val dist = mins.sumOf { it.distance ?: 0 }
             val kcal = mins.sumOf { it.activeKcal ?: 0 }
-            val totalKcal = mins.sumOf { it.totalKcal ?: 0 }
             if (steps > 0 && can(StepsRecord::class)) add("steps") { StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")) }
             if (dist > 0 && can(DistanceRecord::class)) add("distance") { DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")) }
             val zoneSeconds = mins.first().tz
@@ -492,9 +493,6 @@ class HealthConnectExport internal constructor(
             val dayStart = date.toEpochDay() * 86_400L - zoneSeconds
             if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
                 add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(date, dayStart) }), meta("kcal-$start")) }
-            }
-            if (totalKcal > 0 && can(TotalCaloriesBurnedRecord::class)) {
-                add("total kcal") { TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")) }
             }
         }
         if (can(HeartRateRecord::class)) {
@@ -706,6 +704,24 @@ class HealthConnectExport internal constructor(
         if (withdrawReplaced(writes, store.earliest() ?: return, now)) prefs.edit().putString("replaced_checked", access.installation).apply()
     }
 
+    /**
+     * Versions before this one sent what the band calls total calories, which leaves out most of what the body burns at rest.
+     * Health Connect works the total out by itself, from the active calories and the body, wherever no app wrote one. So once,
+     * all of ours go; it never takes another app's.
+     */
+    private suspend fun withdrawTotalsOnce() {
+        val type = TotalCaloriesBurnedRecord::class
+        if (prefs.getString("totals_withdrawn", null) == access.installation || HealthPermission.getWritePermission(type) !in granted()) return
+        try {
+            client().deleteRecords(type, TimeRangeFilter.before(Instant.now()))
+            prefs.edit().putString("totals_withdrawn", access.installation).apply()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: the total calories of earlier versions weren't taken back (${failure.javaClass.simpleName})")
+        }
+    }
+
     /** Takes back the copies [HealthConnectReplaced] finds. Returns false if Health Connect couldn't be read. */
     private suspend fun withdrawReplaced(writes: Set<String>, from: Long, to: Long): Boolean {
         val client = client()
@@ -820,7 +836,6 @@ class HealthConnectExport internal constructor(
             MetricSpec("steps", HealthPermission.getWritePermission(StepsRecord::class)),
             MetricSpec("distance", HealthPermission.getWritePermission(DistanceRecord::class)),
             MetricSpec("active kcal", HealthPermission.getWritePermission(ActiveCaloriesBurnedRecord::class)),
-            MetricSpec("total kcal", HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class)),
             MetricSpec("heart rate", HealthPermission.getWritePermission(HeartRateRecord::class)),
             MetricSpec("resting HR", HealthPermission.getWritePermission(RestingHeartRateRecord::class)),
             MetricSpec("SpO2", HealthPermission.getWritePermission(OxygenSaturationRecord::class)),

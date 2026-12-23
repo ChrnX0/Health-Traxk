@@ -384,7 +384,7 @@ Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `end
 | `StepsRecord` | MinuteSample.steps | Merge runs of consecutive non-zero minutes, or fixed 15-minute buckets, into interval records with the summed count | Do **not** also write the daily summary total: HC would count it twice. Use the summary only to check against. |
 | `DistanceRecord` | distance_m | Same bucketing as steps | Check against the band's daily distance screen. |
 | `ActiveCaloriesBurnedRecord` | active_kcal | Same bucketing | Integer kcal per minute. The bucket sums can drift from summary slot 1. |
-| `TotalCaloriesBurnedRecord` | total_kcal per minute, or summary slot 13 | Pick **one** source | HC also derives totals from BMR + active, so test the aggregate before turning this on. |
+| `TotalCaloriesBurnedRecord` | – | **Not written** | What the band calls total leaves out most of the energy burned at rest (§2.5). HC's own total is active plus basal, worked out from the active calories and the body, but only where no app has written a total: ours would stand in its way. |
 | `HeartRateRecord` | hr_bpm (+ manual HR) | One series record per hour or per file. Each valid minute becomes a sample at the minute start. | Skip 0 and 255. Manual HR can go in as its own single-sample records. |
 | `OxygenSaturationRecord` | spo2_pct (+ manual SpO₂) | One instantaneous record per valid reading | Skip 0. |
 | `RestingHeartRateRecord` | summary slot 3 | One record per day at the summary timestamp | Only when valid. It can arrive in a later file for the same day, hence the upsert. |
