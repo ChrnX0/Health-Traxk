@@ -165,7 +165,10 @@ class SettingMemory(
     fun noted(key: String, edit: ListEdit, outcome: SettingOutcome) = change { r ->
         val now = clock()
         val id = maxOf(now, (r.changes.firstOrNull()?.id ?: 0) + 1)
-        r.copy(changes = (listOf(SettingChange(id, key, null, edit.name, now, outcome, now)) + r.changes).take(MAX_CHANGES))
+        r.copy(
+            changes = (listOf(SettingChange(id, key, null, edit.name, now, outcome, now)) + r.changes).take(MAX_CHANGES),
+            proven = if (outcome == SettingOutcome.CONFIRMED) r.proven + key else r.proven,
+        )
     }
 
     private fun SettingRecords.with(key: String, before: String?, after: String, outcome: SettingOutcome): List<SettingChange> {

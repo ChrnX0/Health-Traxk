@@ -23,7 +23,7 @@ class BandVibrations {
     /** The longest name it keeps. It cuts the rest off. */
     var nameLength = Int.MAX_VALUE
 
-    /** What it was told to play, and "stop". */
+    /** What it was told to play: a rhythm, or "event:id" for one it already has. And "stop". */
     val played = CopyOnWriteArrayList<String>()
 
     /** The answer to 2/46. */
@@ -57,7 +57,7 @@ class BandVibrations {
 
     /** A real one says nothing to these two. */
     fun play(system: Message?) {
-        played += system?.message(41)?.let { written(it.all(1)) } ?: "stop"
+        played += system?.message(41)?.let { play -> play.message(2)?.let { "${it.int(1)}:${it.int(2)}" } ?: written(play.all(1)) } ?: "stop"
     }
 
     private fun written(segments: List<ByteArray>) = segments.map(::Message).joinToString(" ") {

@@ -40,8 +40,9 @@ class VibrationPatternsTest {
     private var refuses = emptySet<Int>()
     private var noRoomFor = emptySet<Int>()
 
-    /** The band has nothing to say. */
+    /** The band has nothing to say, or won't once it has taken this change. */
     private var silent = false
+    private var silentAfter: Int? = null
 
     private val rhythm = listOf(VibrationSegment(200), VibrationSegment(100, null), VibrationSegment(300, VibrationStrength.LIGHT))
 
@@ -58,6 +59,7 @@ class VibrationPatternsTest {
     private fun reply(command: Message): Incoming? {
         if (silent) return null
         val subtype = command.int(2)!!
+        if (subtype == silentAfter) silent = true
         val answer = Fields().int(1, 2).int(2, subtype)
         when (subtype) {
             46 -> answer.message(4, band.list())
@@ -77,6 +79,22 @@ class VibrationPatternsTest {
 
     /** Long enough for any change here to end. */
     private fun TestScope.wait() = advanceTimeBy(20_000)
+
+    /** [change] gets to the band, which says nothing from then on. */
+    private fun TestScope.loseTheAnswerTo(subtype: Int, change: () -> Unit) {
+        silentAfter = subtype
+        change()
+        wait()
+    }
+
+    /** The connection was gone and is back. */
+    private fun TestScope.comeBack(patterns: VibrationPatterns) {
+        silentAfter = null
+        silent = false
+        patterns.onDisconnected()
+        patterns.refresh()
+        wait()
+    }
 
     private fun TestScope.deletions(patterns: VibrationPatterns) = mutableListOf<DeletedVibration>().also { list ->
         backgroundScope.launch { patterns.deleted.collect { list += it } }
@@ -175,6 +193,85 @@ class VibrationPatternsTest {
         assertEquals(VibrationStatus.NO_ANSWER, saved.await())
         assertEquals(VibrationStatus.NO_ANSWER, patterns.status.value)
         assertEquals(listOf(ListEdit.SAVE to SettingOutcome.NO_REPLY), ended)
+    }
+
+    @Test
+    fun `trying again after the band kept the rhythm but not its use stores no second copy`() = runTest {
+        ignores = setOf(47)
+        val patterns = patterns()
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        assertEquals(VibrationStatus.NOT_SAVED, patterns.status.value)
+        ignores = emptySet()
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        assertEquals(VibrationStatus.IDLE, patterns.status.value)
+        assertEquals("[1 Corrida +200/0 -100/0 +300/2 for 4]", band.stored.toString())
+        assertEquals(1, band.uses[4])
+    }
+
+    @Test
+    fun `trying again after a silence finds the rhythm the band had kept`() = runTest {
+        val patterns = patterns()
+        loseTheAnswerTo(58) { patterns.create("Corrida", rhythm, eventType = 4) }
+        assertEquals(VibrationStatus.NO_ANSWER, patterns.status.value)
+        comeBack(patterns)
+        assertEquals("the phone knows it now", mapOf("Corrida" to rhythm), patterns.rhythms.value)
+        assertFalse("it is the one being saved", patterns.taken("Corrida", rhythm = rhythm))
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        assertEquals(1, band.stored.size)
+        assertEquals(1, band.uses[4])
+    }
+
+    @Test
+    fun `a name the band already has isn't stored again for another rhythm`() = runTest {
+        val patterns = patterns()
+        patterns.create("Corrida", rhythm, eventType = null)
+        wait()
+        patterns.create("Corrida", listOf(VibrationSegment(900)), eventType = 4)
+        wait()
+        assertEquals(VibrationStatus.NOT_SAVED, patterns.status.value)
+        assertEquals("[1 Corrida +200/0 -100/0 +300/2 for 4]", band.stored.toString())
+        assertEquals(0, band.uses[4])
+        assertEquals(mapOf("Corrida" to rhythm), patterns.rhythms.value)
+    }
+
+    @Test
+    fun `a new name whose answer was lost shows once the band is back`() = runTest {
+        val patterns = patterns()
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        loseTheAnswerTo(60) { patterns.rename(1, "Pulo") }
+        assertEquals(VibrationStatus.NO_ANSWER, patterns.status.value)
+        comeBack(patterns)
+        assertEquals(mapOf("Pulo" to rhythm), patterns.rhythms.value)
+        link.sent.clear()
+        patterns.rename(1, "Pulo")
+        wait()
+        assertEquals("there is nothing left to do", listOf("2/46"), link.commands)
+        assertEquals(VibrationStatus.IDLE, patterns.status.value)
+    }
+
+    @Test
+    fun `a deletion whose answer was lost can still be undone once the band is back`() = runTest {
+        val patterns = patterns()
+        val deleted = deletions(patterns)
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        loseTheAnswerTo(61) { patterns.delete(1) }
+        assertEquals(VibrationStatus.NO_ANSWER, patterns.status.value)
+        assertTrue("nobody knows yet", deleted.isEmpty())
+        assertEquals(setOf("Corrida"), patterns.rhythms.value.keys)
+        comeBack(patterns)
+        assertEquals(listOf(DeletedVibration("Corrida", rhythm, listOf(4))), deleted)
+        assertTrue(patterns.rhythms.value.isEmpty())
+        link.sent.clear()
+        patterns.delete(1)
+        wait()
+        assertEquals("there is nothing left to do", listOf("2/46"), link.commands)
+        assertEquals(VibrationStatus.IDLE, patterns.status.value)
+        assertEquals("it was deleted once", 1, deleted.size)
     }
 
     @Test
@@ -393,6 +490,21 @@ class VibrationPatternsTest {
     }
 
     @Test
+    fun `a deletion the band turns down gives the alerts back what they used`() = runTest {
+        val patterns = patterns()
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        patterns.choose(1, "Corrida")
+        wait()
+        refuses = setOf(61)
+        patterns.delete(1)
+        wait()
+        assertEquals(1, band.uses[1])
+        assertEquals(1, band.uses[4])
+        assertEquals(VibrationStatus.REFUSED, patterns.status.value)
+    }
+
+    @Test
     fun `a vibration that stayed on the band stays on the phone`() = runTest {
         val patterns = patterns()
         val deleted = deletions(patterns)
@@ -418,13 +530,16 @@ class VibrationPatternsTest {
     }
 
     @Test
-    fun `a rhythm kept only by the phone can be forgotten`() = runTest {
+    fun `a rhythm kept only by the phone can be forgotten, and taken back`() = runTest {
         val patterns = patterns()
         patterns.create("Corrida", rhythm, eventType = null)
         wait()
         patterns.forget("Corrida")
         runCurrent()
         assertTrue(patterns.rhythms.value.isEmpty())
+        patterns.keep("Corrida", rhythm)
+        runCurrent()
+        assertEquals(mapOf("Corrida" to rhythm), patterns.rhythms.value)
     }
 
     @Test
@@ -432,7 +547,8 @@ class VibrationPatternsTest {
         val patterns = patterns()
         assertTrue(patterns.play(rhythm))
         assertTrue(patterns.stop())
-        assertEquals(listOf("+200/0 -100/0 +300/2", "stop"), band.played)
+        assertTrue("one the band has, as for an alarm", patterns.playStored(3, 251))
+        assertEquals(listOf("+200/0 -100/0 +300/2", "stop", "3:251"), band.played)
         assertTrue(band.stored.isEmpty())
         link.isReady = false
         assertFalse(patterns.play(rhythm))
@@ -449,5 +565,8 @@ class VibrationPatternsTest {
         assertTrue(patterns.taken("HT Short"))
         assertFalse(patterns.taken("Pulo"))
         assertFalse("its own name", patterns.taken("corrida", except = "Corrida"))
+        assertFalse("the same rhythm under the same name", patterns.taken("Corrida", rhythm = rhythm))
+        assertTrue(patterns.taken("Corrida", rhythm = listOf(VibrationSegment(900))))
+        assertTrue(patterns.taken("Sono", rhythm = rhythm))
     }
 }

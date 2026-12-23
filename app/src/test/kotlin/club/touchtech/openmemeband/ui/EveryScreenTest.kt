@@ -11,7 +11,7 @@ class EveryScreenTest : RealApp() {
     private val routes = listOf(
         Route.LifeModes, Route.Alarms, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
         Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
-        Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.FavouriteContacts, Route.SosContacts,
+        Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
         Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory,
     ) + SettingsPage.entries.map(Route::SettingsSub)
 

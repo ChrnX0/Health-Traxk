@@ -102,6 +102,9 @@ class VibrationPatterns(
     /** Plays [rhythm] on the band once; nothing is stored. */
     fun play(rhythm: List<VibrationSegment>, quiet: Boolean = false): Boolean = connection.send(Vibration.play(rhythm), "play vibration", quiet)
 
+    /** Plays the pattern [id], which the band already has, as it would for [eventType]. Not seen working on a band yet. */
+    fun playStored(eventType: Int, id: Int): Boolean = connection.send(Vibration.playStored(eventType, id), "play vibration $id")
+
     fun stop(): Boolean = connection.send(Vibration.stop(), "stop vibration")
 
     /** Uses [preset] for [eventType], storing it on the band first if it isn't there yet. */
@@ -126,25 +129,30 @@ class VibrationPatterns(
     }
 
     fun rename(id: Int, name: String): Deferred<VibrationStatus>? = change(ListEdit.SAVE) { now ->
+        val wanted = name.trim()
         val old = now.own(id)?.name ?: return@change false
-        connection.send(Vibration.rename(id, name.trim()), "rename vibration $id")
-        delay(SETTLE_MS)
-        val new = read()?.own(id)?.name
-        (new != null && new != old).also { if (it) RhythmLibrary.rename(context, old, new!!) }
+        old == wanted || send(Vibration.rename(id, wanted), "rename vibration $id") { list ->
+            val new = list.own(id)?.name ?: return@send false
+            if (new != old) RhythmLibrary.rename(context, old, new)
+            new != old
+        }
     }
 
     /** Deletes the stored pattern [id]. The alerts that use it go back to the default first. */
     fun delete(id: Int): Deferred<VibrationStatus>? = change(ListEdit.DELETE) { now ->
+        if (now.patterns.none { it.id == id }) return@change true
         val pattern = now.own(id) ?: return@change false
         val events = now.assignments.filter { it.patternId == id }.map { it.eventType }
         if (!events.all { use(it, 0) }) return@change false
-        connection.send(Vibration.delete(id), "delete vibration $id")
-        delay(SETTLE_MS)
-        if (read()?.patterns?.none { it.id == id } != true) return@change false
-        val preset = VibrationPreset.of(pattern.name)
-        _deleted.tryEmit(DeletedVibration(preset?.bandName ?: pattern.name, preset?.rhythm ?: rhythms.value[pattern.name], events))
-        if (preset == null) RhythmLibrary.forget(context, pattern.name)
-        true
+        val gone = send(Vibration.delete(id), "delete vibration $id") { list ->
+            if (list.patterns.any { it.id == id }) return@send false
+            val preset = VibrationPreset.of(pattern.name)
+            _deleted.tryEmit(DeletedVibration(preset?.bandName ?: pattern.name, rhythmOf(pattern.name), events))
+            if (preset == null) RhythmLibrary.forget(context, pattern.name)
+            true
+        }
+        if (!gone && answered) events.forEach { use(it, id) }
+        gone
     }
 
     /** Stores [deleted] again and gives it back to the alerts that used it. */
@@ -159,9 +167,18 @@ class VibrationPatterns(
         scope.launch { RhythmLibrary.forget(context, name) }
     }
 
-    /** Whether another vibration already goes by [name]: two alike couldn't be told apart. [except] is the one being renamed. */
-    fun taken(name: String, except: String? = null): Boolean {
+    /** Takes back what [forget] dropped. */
+    fun keep(name: String, rhythm: List<VibrationSegment>) {
+        scope.launch { RhythmLibrary.keep(context, name, rhythm) }
+    }
+
+    /**
+     * Whether another vibration already goes by [name]: two alike couldn't be told apart. [except] is the one being
+     * renamed. One with the very [rhythm] being saved is no other: an earlier try got that far.
+     */
+    fun taken(name: String, except: String? = null, rhythm: List<VibrationSegment>? = null): Boolean {
         val asked = name.trim()
+        if (rhythm != null && rhythms.value[asked] == rhythm) return false
         val used = settings.value?.patterns.orEmpty().map { it.name } + rhythms.value.keys - setOfNotNull(except)
         return VibrationPreset.of(asked) != null || used.any { it.trim().equals(asked, ignoreCase = true) }
     }
@@ -204,20 +221,43 @@ class VibrationPatterns(
         return kept == id
     }
 
-    /** Stores [rhythm] and gives back what the band lists for it; null when it isn't there. */
+    /** Stores [rhythm] and gives back what the band lists for it; null when it isn't there, or when another has the name. */
     private suspend fun store(now: VibrationSettings, name: String, rhythm: List<VibrationSegment>, eventType: Int): StoredVibration? {
+        now.patterns.firstOrNull { !it.builtIn && it.name == name }?.let { there -> return there.takeIf { rhythmOf(name) == rhythm } }
         val id = Vibration.freeId(now)
         if (id == null) {
             refusal = VibrationStatus.FULL
             return null
         }
-        connection.send(Vibration.create(id, name, rhythm, eventType), "store vibration $id")
-        delay(SETTLE_MS)
-        val kept = read()?.own(id) ?: return null
-        if (kept.name != name) LogBook.w("The band kept ${kept.name.length} of the ${name.length} letters of a vibration's name")
-        if (VibrationPreset.of(kept.name) == null) RhythmLibrary.keep(context, kept.name, rhythm)
+        var kept: StoredVibration? = null
+        send(Vibration.create(id, name, rhythm, eventType), "store vibration $id") { list ->
+            kept = list.own(id)?.also {
+                if (it.name != name) LogBook.w("The band kept ${it.name.length} of the ${name.length} letters of a vibration's name")
+                if (VibrationPreset.of(it.name) == null) RhythmLibrary.keep(context, it.name, rhythm)
+            }
+            kept != null
+        }
         return kept
     }
+
+    /**
+     * Sends a change and reads the list back. [seen] says whether a list shows the change and, if so, brings the phone's
+     * copy up to date. When no list comes, the band may have made the change all the same: the next one to come decides.
+     */
+    private suspend fun send(message: ByteArray, label: String, seen: (VibrationSettings) -> Boolean): Boolean {
+        var done = false
+        unseen = { done = seen(it) }
+        connection.send(message, label)
+        delay(SETTLE_MS)
+        read()
+        return done
+    }
+
+    /** What the next list has to say about the last change. */
+    @Volatile private var unseen: ((VibrationSettings) -> Unit)? = null
+
+    /** How [name] feels, when the app knows. */
+    private fun rhythmOf(name: String): List<VibrationSegment>? = VibrationPreset.of(name)?.rhythm ?: RhythmLibrary.all(context)[name]
 
     /** The pattern [id] when it is one that can be changed; the band's own can't. */
     private fun VibrationSettings.own(id: Int) = patterns.firstOrNull { it.id == id && !it.builtIn }
@@ -230,6 +270,10 @@ class VibrationPatterns(
             lists.onSubscription { connection.send(Vibration.request(), "read vibrations") }.first()
         }
         answered = list != null
+        if (list != null) {
+            unseen?.invoke(list)
+            unseen = null
+        }
         return list
     }
 

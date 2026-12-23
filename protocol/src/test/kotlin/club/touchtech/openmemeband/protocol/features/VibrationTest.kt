@@ -51,6 +51,13 @@ class VibrationTest {
     }
 
     @Test
+    fun `a pattern the band already has is played by its id`() {
+        // Command{1: 2, 2: 59, 4: System{41: Play{2: Assignment{1: call, 2: 253}}}}
+        assertEquals("0802103b" + "220a" + "ca0207" + "1205" + "080110fd01", Vibration.playStored(1, 253).toHex())
+        assertFailsWith<IllegalArgumentException> { Vibration.playStored(1, 0) }
+    }
+
+    @Test
     fun `stop is a bare 2 slash 103`() {
         assertEquals("08021067", Vibration.stop().toHex())
     }

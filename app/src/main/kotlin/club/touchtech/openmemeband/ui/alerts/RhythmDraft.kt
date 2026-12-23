@@ -17,7 +17,8 @@ internal data class RhythmDraft(
     /** A finger down since [since]; [gap] is the pause that comes before it. */
     internal data class Hold(val strength: VibrationStrength, val since: Long, val gap: Int)
 
-    val holding: Boolean get() = hold != null
+    /** The strength being held now. */
+    val held: VibrationStrength? get() = hold?.strength
     val totalMs: Int get() = segments.sumOf { it.ms }
     private val room: Int get() = Vibration.MAX_TOTAL_MS - totalMs
 

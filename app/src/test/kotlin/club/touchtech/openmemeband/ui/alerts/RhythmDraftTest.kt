@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.features.VibrationStrength.MEDIUM
 import club.touchtech.openmemeband.protocol.features.VibrationStrength.STRONG
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -72,8 +73,8 @@ class RhythmDraftTest {
     fun `what is being held shows before it ends`() {
         val held = empty.press(MEDIUM, 1_000)
         assertEquals(listOf(on(400, MEDIUM)), held.at(1_400))
-        assertTrue(held.holding)
-        assertFalse(held.release(1_400).holding)
+        assertEquals(MEDIUM, held.held)
+        assertNull(held.release(1_400).held)
     }
 
     @Test

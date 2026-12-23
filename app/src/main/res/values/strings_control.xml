@@ -105,7 +105,7 @@
     <string name="control_words_screen_on">light up screen notification wake</string>
     <string name="control_words_only_locked">phone locked in use notifications</string>
     <string name="control_words_only_worn">wrist wearing notifications</string>
-    <string name="control_words_vibrations">vibrate buzz haptic pattern intensity strength</string>
+    <string name="control_words_vibrations">vibrate buzz haptic pattern intensity strength rhythm create custom</string>
     <string name="control_words_quiet">do not disturb silent night hours</string>
     <string name="control_words_screen_off">notifications phone in use</string>
     <string name="control_words_dismiss">clear remove delete notification</string>

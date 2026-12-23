@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
@@ -192,7 +193,7 @@ internal object ControlCatalog {
             "workout_list", R.string.bandsettings_layout_workouts, ControlGroup.SCREEN, R.drawable.ic_fitness_center, R.string.control_words_workout_list, Opens.Screen(Route.BandLayout),
             listed = false, kind = SettingKind.WORKOUT_LIST, value = oneValue(SettingKind.WORKOUT_LIST),
         ),
-        ControlItem("widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets), proof = "widgets", value = { stringResource(R.string.control_widgets_sub) }),
+        ControlItem("widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets), proof = BandListKeys.WIDGETS, value = { stringResource(R.string.control_widgets_sub) }),
         ControlItem(
             "lock", R.string.set_lock, ControlGroup.SCREEN, R.drawable.ic_lock, R.string.control_words_lock, Opens.Screen(Route.DisplayLock),
             kind = SettingKind.OFF_WRIST_LOCK,
@@ -255,7 +256,7 @@ internal object ControlCatalog {
         ),
         ControlItem(
             "vibrations", R.string.vib_title, ControlGroup.ALERTS, R.drawable.ic_vibration, R.string.control_words_vibrations, Opens.Screen(Route.Vibrations),
-            proof = "vibrations", visible = { it.vibrationPatterns }, missing = R.string.control_missing_offline, value = { stringResource(R.string.vib_row_sub) },
+            proof = BandListKeys.VIBRATIONS, visible = { it.vibrationPatterns }, missing = R.string.control_missing_offline, value = { stringResource(R.string.vib_row_sub) },
         ),
         ControlItem(
             "quiet", R.string.alerts_quiet, ControlGroup.ALERTS, R.drawable.ic_bedtime, R.string.control_words_quiet, Opens.Screen(Route.Alerts), listed = false,

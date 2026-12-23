@@ -69,6 +69,15 @@ public object Vibration {
         return command(SUB_PLAY, F_PLAY, play)
     }
 
+    /**
+     * 2/59 with field 2: plays the pattern [patternId], which the band already has, as it would for [eventType].
+     * The message and the firmware's log ("test vib id type") have room for it, but no band was seen doing it yet.
+     */
+    public fun playStored(eventType: Int, patternId: Int): ByteArray {
+        require(patternId > 0) { "Bad pattern id $patternId" }
+        return command(SUB_PLAY, F_PLAY, ProtoWriter().message(F_PLAY_STORED, ProtoWriter().uint(1, eventType).uint(2, patternId)))
+    }
+
     /** 2/103: the band stops vibrating now. */
     public fun stop(): ByteArray = ProtoWriter().uint(1, Alerts.TYPE_SYSTEM).uint(2, SUB_STOP).toByteArray()
 
@@ -188,6 +197,7 @@ public object Vibration {
     private const val F_PATTERNS = 3
     private const val F_VERSION = 4
     private const val F_SEGMENTS = 1
+    private const val F_PLAY_STORED = 2
     private const val F_SEGMENT_ON = 1
     private const val F_SEGMENT_MS = 2
     private const val F_SEGMENT_STRENGTH = 3
