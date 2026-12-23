@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.UsualCalories
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -42,6 +43,8 @@ internal data class WorkoutStoryPage(
     val lifts: List<LiftedExercise>,
     /** When the band reckons the user is recovered (Unix s); null when it didn't say or it has passed. */
     val recoveredAt: Long?,
+    /** What workouts like this one burn a minute; null with too few of them. */
+    val usualCalories: UsualCalories? = null,
 )
 
 @Composable

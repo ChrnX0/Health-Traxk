@@ -30,6 +30,12 @@ fun HealthStore.workoutSummaryFile(start: Long): ActivityFile? = readableDatabas
     arrayOf(start.toString()),
 ).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
 
+/** The band's file with every second of a workout, for what the samples table doesn't keep (calories). */
+fun HealthStore.workoutDetailsFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
+    "SELECT r.bytes FROM workouts w JOIN raw_files r ON r.type = 1 AND r.ts = w.start AND r.subtype = w.file_subtype AND r.detail = 0 WHERE w.start = ?",
+    arrayOf(start.toString()),
+).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+
 /** Each workout's start and its own training load, for days whose summary has none. */
 fun HealthStore.workoutLoads(): List<Pair<Long, Int>> = readableDatabase.rawQuery("SELECT start, load FROM workouts WHERE load IS NOT NULL", null)
     .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
@@ -232,7 +238,7 @@ fun HealthStore.putWorkoutFields(workout: Long, fields: Map<Int, Number>) = tx {
             insert.bindLong(1, workout)
             insert.bindLong(2, field.toLong())
             // A Float goes through its text: 41.3 stored as the nearest Double, not as 41.29999923706055.
-            if (value is Float) insert.bindDouble(3, value.toString().toDouble()) else insert.bindLong(3, value.toLong())
+            if (value is Float || value is Double) insert.bindDouble(3, value.toString().toDouble()) else insert.bindLong(3, value.toLong())
             insert.executeInsert()
         }
     }

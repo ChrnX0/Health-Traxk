@@ -135,7 +135,7 @@ v1 has no SpO₂, stress, light or body momentum.
 |---|---|---|---|
 | steps | count per minute | sub-field invalid | 0 is a real value |
 | active calories (G1.B) | integer kcal per minute | invalid | Coarse: per-minute rounding means the sum will not match the daily summary exactly |
-| total calories (G6.A) | integer kcal per minute | invalid | Probably includes resting energy (not confirmed). Matches the summary's "active" vs "total" calories pair. |
+| total calories (G6.A) | integer kcal per minute | invalid | Matches the summary's "active" vs "total" calories pair. **Not** shown to be active plus resting energy: on a Band 10 the total is zero in the minutes asleep, and in a workout the difference follows no resting formula. |
 | distance | metres per minute | invalid | Unit not yet confirmed on hardware, but consistent with the daily totals |
 | heart rate | bpm | invalid, **0** or 255 | Treat 0 and 255 as "no reading" |
 | SpO₂ | % | invalid, **0**, or > 100 | |
@@ -401,6 +401,6 @@ Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `end
 1. Which manual-sample version the Band 10 sends, and whether it sends temperature samples at all.
 2. Whether a v6 daily summary appears on newer firmware.
 3. How much of the day a details file spans, and whether a file is re-sent as the day goes on (overlap and upsert behaviour).
-4. Units: distance in metres, total calories with or without resting energy, recovery time in hours, suggested activity duration in minutes.
+4. Units: distance in metres, what the total calories hold besides the active ones (§2: not resting energy as it is usually worked out), recovery time in hours, suggested activity duration in minutes.
 5. The meaning of G0.A ("include sleep") and the G1.A activity-type codes.
 6. Whether 255 ever shows up as an HR, SpO₂ or body-energy sentinel.

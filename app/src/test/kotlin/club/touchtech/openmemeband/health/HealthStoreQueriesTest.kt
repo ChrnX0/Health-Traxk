@@ -160,6 +160,20 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `a workout leads to the file with its seconds, whatever order the files came in`() {
+        val start = day + 40_000
+        val seconds = raw(start, 1, 22, 0)
+        // Its summary and its route, another sport's file from the same second, and what a deleted workout left behind.
+        listOf(raw(start, 1, 22, 1), raw(start, 1, 22, 2), raw(start, 1, 3, 0), seconds, raw(day, 1, 22, 0), raw(day + 60_000, 0, 22, 0)).forEach(store::putRaw)
+        store.putWorkout(workout(start), null)
+        store.putWorkout(workout(day + 60_000), null)
+
+        assertEquals(seconds.id, store.workoutDetailsFile(start)?.id)
+        assertNull("its workout was deleted", store.workoutDetailsFile(day))
+        assertNull("only a file of another kind is that old", store.workoutDetailsFile(day + 60_000))
+    }
+
+    @Test
     fun `corrected sleep readings only reach the sessions of that exact file`() {
         val file = raw(day, 0, 8, 0)
         store.putRaw(file)
@@ -843,8 +857,8 @@ class HealthStoreQueriesTest {
 
     @Test
     fun `a workout's other fields come back by name, and only the last file's`() {
-        store.putWorkoutFields(day, mapOf(5 to 30_000L, 12 to 41.3f, 28 to 9L))
-        assertEquals(mapOf(WorkoutField.DISTANCE to 30_000.0, WorkoutField.MAX_SPEED to 41.3), store.workoutFields(day))
+        store.putWorkoutFields(day, mapOf(5 to 30_000L, 11 to 24.3, 12 to 41.3f, 28 to 9L))
+        assertEquals(mapOf(WorkoutField.DISTANCE to 30_000.0, WorkoutField.AVG_SPEED to 24.3, WorkoutField.MAX_SPEED to 41.3), store.workoutFields(day))
         assertEquals("one nobody can name is kept too", "9", text("SELECT value FROM workout_fields WHERE workout = $day AND field = 28"))
         store.putWorkoutFields(day, mapOf(5 to 31_000L))
         assertEquals(mapOf(WorkoutField.DISTANCE to 31_000.0), store.workoutFields(day))

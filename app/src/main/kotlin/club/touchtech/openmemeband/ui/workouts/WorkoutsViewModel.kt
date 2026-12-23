@@ -22,6 +22,8 @@ import club.touchtech.openmemeband.health.restingHrs
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.workout
+import club.touchtech.openmemeband.health.workoutDetailsFile
+import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
@@ -30,6 +32,9 @@ import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.UsualCalories
+import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
@@ -37,6 +42,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -75,6 +81,10 @@ data class WorkoutExtras(
     val samples: List<HealthStore.Sample> = emptyList(),
     /** How the heart rate fell once the workout ended, from the readings around and after its end. */
     val recovery: HeartRateRecovery? = null,
+    /** Where in the workout its calories went; null when the band's seconds aren't there or don't add up. */
+    val calories: WorkoutCalories? = null,
+    /** What the band filled in about the workout, by the name of the field. */
+    val fields: Map<WorkoutField, Double> = emptyMap(),
 )
 
 /**
@@ -98,6 +108,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         val fromMinutes = own.isEmpty()
         val hr = if (!fromMinutes) own else health.store.minutes(w.start, w.end + 1).mapNotNull { m -> m.hr?.takeIf { it > 0 }?.let { m.time to it } }
         val summary = health.store.workoutSummaryFile(w.start)?.let { runCatching { WorkoutParsers.summary(it)?.value }.getOrNull() }
+        val fields = health.store.workoutFields(w.start)
+        val seconds = health.store.workoutDetailsFile(w.start)?.let { runCatching { WorkoutParsers.details(it)?.value }.getOrNull() }
         WorkoutExtras(
             heartRate = hr,
             route = route,
@@ -118,6 +130,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                     .map { HeartRateRecovery.Sample(it.first, it.second) },
                 w.end,
             ),
+            calories = seconds?.let { WorkoutCalories.of(it, w.start, fields[WorkoutField.ACTIVE_KCAL]?.roundToInt()) },
+            fields = fields,
         )
     }
 
@@ -147,6 +161,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             againstUsual = usual != null,
             lifts = lifts,
             recoveredAt = w.recoveryHours?.takeIf { it > 0 }?.let { w.end + it * 3600L }?.takeIf { it > System.currentTimeMillis() / 1000 },
+            usualCalories = UsualCalories.of(
+                alike.map { health.store.workoutFields(it) }.mapNotNull { f -> f[WorkoutField.ACTIVE_KCAL]?.let { kcal -> f[WorkoutField.DURATION]?.let { kcal to it } } },
+            ),
         )
     }
 

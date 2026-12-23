@@ -23,7 +23,7 @@ for i in range(120,-1,-1):
     if d.weekday()==5:
         a=s+14*3600+1800; c.execute("insert into sleep(start,end_ts,tz,deep_min,light_min,rem_min,awake_min,score,avg_hr,avg_spo2,is_nap,file,source) values(?,?,?,?,?,?,?,?,?,?,1,'seed',2)",(a,a+2700,TZ,8,30,7,0,None,58,96)); c.execute("insert into sleep_stages values(?,?,?,1)",(a,a,a+2700))
     wo=None
-    if d.weekday() in(0,2,4) : wo=(s+18*3600+600,random.randint(28,52),1 if d.weekday()!=2 else 28)
+    if d.weekday() in(0,2,4) : wo=(s+18*3600+600,random.randint(28,52),1 if d.weekday()!=2 else 308)
     if d.weekday()==6: wo=(s+9*3600,70,6)
     steps=0;kc=0;dist=0;hrs=[];strs=[];sp=[];mask=0;rows=[];effort=7
     for m in range(1440):
@@ -32,7 +32,7 @@ for i in range(120,-1,-1):
         h=m/60; sl=ts<wake or (ts>s+86400-1500)
         inwo=wo and wo[0]<=ts<wo[0]+wo[1]*60
         stp=0
-        if inwo: stp=random.randint(140,168) if wo[2]!=28 else random.randint(0,20)
+        if inwo: stp=random.randint(140,168) if wo[2]!=308 else random.randint(0,20)
         elif not sl:
             p={7:.25,8:.35,12:.4,13:.25,18:.3}.get(int(h),.12)
             if random.random()<p: stp=random.randint(8,105)
@@ -61,7 +61,7 @@ for i in range(120,-1,-1):
         a,n,sport=wo; e=a+n*60; run=sport in(1,6); dm=int(n*60*(2.75 if sport==1 else 6.2)) if run else None
         w=[r[6] for r in rows if a<=r[0]<e and r[6]]
         c.execute("insert into workouts(start,end_ts,tz,sport,file_subtype,duration_s,distance_m,kcal,avg_hr,max_hr,min_hr,steps,avg_pace_s,avg_cadence,ascent_m,descent_m,load,effect,file,phone_gps,vo2_max,vo2_max_level,recovery_hours,anaerobic_effect,load_level) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-          (a,e,TZ,sport,sport,n*60,dm,n*10,sum(w)//len(w),max(w),min(w),n*155 if sport==1 else None,int(1000/2.75) if sport==1 else None,160 if sport==1 else None,34 if run else None,31 if run else None,load,3.1,'seed',1 if run else 0,46 if sport==1 else None,4 if sport==1 else None,22,1.2,2))
+          (a,e,TZ,sport,{1:22,6:23,308:8}[sport],n*60,dm,n*10,sum(w)//len(w),max(w),min(w),n*155 if sport==1 else None,int(1000/2.75) if sport==1 else None,160 if sport==1 else None,34 if run else None,31 if run else None,load,3.1,'seed',1 if run else 0,46 if sport==1 else None,4 if sport==1 else None,22,1.2,2))
         for q in range(0,n*60,10):
             c.execute("insert into workout_samples values(?,?,?,?,?)",(a,a+q,int(128+22*math.sin(q/500)+random.gauss(0,3)),2.75+random.gauss(0,.2) if run else None,160 if sport==1 else None))
             if run:

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A página do treino: as calorias ao longo dele, os números do próprio esporte e os tempos de prova que a pulseira prevê. -->
+    <string name="wcal_title">Calorias por minuto</string>
+    <string name="wcal_avg_max">média %1$s · máx. %2$s</string>
+    <string name="wcal_rate">%1$s\u00A0kcal/min</string>
+    <string name="wcal_usual">Linha tracejada: seu normal, %1$s (treinos comparados:\u00A0%2$d)</string>
+    <string name="wcal_of_total">%1$s\u00A0kcal de atividade, das %2$s\u00A0kcal do treino</string>
+    <string name="wcal_how">A pulseira anota as calorias de cada segundo. O app soma tudo e só mostra este gráfico quando a soma bate com o total de atividade da própria pulseira.</string>
+    <string name="wcal_bars">Cada barra é a média de %1$s de treino. Espaço vazio é pausa ou tempo sem registro.</string>
+    <string name="wcal_total">As barras têm só as calorias da atividade. A pulseira também manda um total maior para o treino e não diz do que é feita a diferença.</string>
+    <string name="wcal_estimate">São estimativas da pulseira. Num estudo com sete outros aparelhos de pulso, nenhum acertou as calorias com erro menor que 20%. Use para comparar seus treinos entre si.</string>
+    <string name="wmeasure_title">Mais medidas deste treino</string>
+    <string name="wmeasure_max">máx. %1$s</string>
+    <string name="wmeasure_per_min">%1$s\u00A0por\u00A0min</string>
+    <string name="wmeasure_best">melhor: %1$s</string>
+    <string name="wmeasure_lengths">Piscinas</string>
+    <string name="wmeasure_pool">de %1$s\u00A0m</string>
+    <string name="wmeasure_strokes">Braçadas</string>
+    <string name="wmeasure_swolf">SWOLF médio</string>
+    <string name="wmeasure_swolf_how">SWOLF soma os segundos e as braçadas de uma piscina: quanto menor, melhor. Em piscina mais longa, o número é maior.</string>
+    <string name="wmeasure_rowing">Remadas</string>
+    <string name="wmeasure_jumps">Pulos</string>
+    <string name="wmeasure_interruptions">Interrupções</string>
+    <string name="wmeasure_sets">Séries</string>
+    <string name="wmeasure_punches">Socos</string>
+    <string name="wmeasure_punches_perfect">Perfeitos</string>
+    <string name="wmeasure_punches_good">Bons</string>
+    <string name="wmeasure_punches_missed">Errados</string>
+    <string name="wmeasure_throws_light">Arremessos leves</string>
+    <string name="wmeasure_throws_medium">Arremessos médios</string>
+    <string name="wmeasure_throws_hard">Arremessos fortes</string>
+    <string name="wmeasure_speed">Velocidade média</string>
+    <string name="workouts_value_rpm">%1$d\u00A0rpm</string>
+    <string name="wmeasure_ground">Contato com o solo</string>
+    <string name="wmeasure_ground_how">Contato com o solo é quanto tempo o pé fica no chão em cada passo.</string>
+    <string name="wmeasure_ms">%1$s\u00A0ms</string>
+    <string name="wmeasure_fastest">Ritmo mais rápido</string>
+    <string name="wmeasure_descent">descida: %1$s\u00A0m</string>
+    <string name="wmeasure_top">Ponto mais alto</string>
+    <string name="wmeasure_bottom">mais baixo: %1$s\u00A0m</string>
+    <string name="wrace_title">Previsão de prova</string>
+    <string name="wrace_half">Meia maratona</string>
+    <string name="wrace_marathon">Maratona</string>
+    <string name="wrace_how">Quem calcula esses tempos é a pulseira, e ela não diz como. Vale de referência, não de promessa.</string>
+</resources>
