@@ -93,6 +93,8 @@ abstract class RealApp {
         tables.forEach { db.delete(it, null, null) }
         for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
+        // The view models are made by one factory per process, which would keep handing them the app of the first test.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         wakeCompose()
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -227,7 +228,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
                             .fillMaxHeight()
                             .clip(CircleShape)
                             .background(if (on) c.primary else c.surface)
-                            .clickable(role = Role.RadioButton) { edit { it.copy(cooldownSeconds = seconds) } },
+                            .selectable(selected = on, role = Role.RadioButton) { edit { it.copy(cooldownSeconds = seconds) } },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

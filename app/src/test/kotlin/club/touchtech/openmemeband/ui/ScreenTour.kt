@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -94,7 +95,9 @@ class ScreenTour {
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
         val height = if ("tall" in qualifiers) 3600 else 891
         val theme = if ("night" in qualifiers) "night" else "notnight"
-        RuntimeEnvironment.setQualifiers("+pt-rBR-w411dp-h${height}dp-$theme-xhdpi")
+        val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
+        RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-$theme-xhdpi")
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if ("ampm" in qualifiers) "12" else "24")
         RuntimeEnvironment.setFontScale(if (qualifiers.contains("big")) 1.5f else 1f)
         runBlocking { FeatureSettings(app).let { s -> s.update { it.copy(themeMode = ThemeMode.SYSTEM, reduceMotion = true) } } }
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()

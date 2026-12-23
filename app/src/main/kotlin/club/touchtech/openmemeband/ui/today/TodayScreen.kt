@@ -600,9 +600,9 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
         sync.running -> stringResource(R.string.today_syncing)
         last == null -> stringResource(R.string.h_never_synced)
         !connected -> {
-            val date = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate()
+            val date = Instant.ofEpochMilli(last).atZone(currentZone()).toLocalDate()
             val time = clock.at(last / 1000)
-            if (date == LocalDate.now()) stringResource(R.string.today_last_synced, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
+            if (date == currentDate()) stringResource(R.string.today_last_synced, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
         }
         else -> {
             val minutes = ((now - last) / 60_000).toInt().coerceAtLeast(0)
@@ -610,9 +610,9 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
                 minutes < 1 -> stringResource(R.string.today_synced_now)
                 minutes < 60 -> pluralStringResource(R.plurals.today_synced_min_ago, minutes, minutes)
                 else -> {
-                    val date = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate()
+                    val date = Instant.ofEpochMilli(last).atZone(currentZone()).toLocalDate()
                     val time = clock.at(last / 1000)
-                    if (date == LocalDate.now()) stringResource(R.string.today_synced_at, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
+                    if (date == currentDate()) stringResource(R.string.today_synced_at, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
                 }
             }
         }
@@ -663,7 +663,7 @@ private fun WeekStrip(
     onSelect: (LocalDate) -> Unit,
 ) {
     val c = Omb.colors
-    val today = LocalDate.now()
+    val today = currentDate()
     val days = strip ?: (6L downTo 0L).map { StripDay(today.minusDays(it), GoalInputs.EMPTY) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEach { sd ->

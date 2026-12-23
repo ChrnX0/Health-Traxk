@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,8 +50,9 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
-import androidx.compose.ui.res.pluralStringResource
 import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.trends.hm
 import java.time.Instant
 import java.time.LocalDate
@@ -81,9 +83,10 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
     val sessions = remember(changed) { TrainingPlanStore.sessions(context) }
     val goals = remember(changed) { TrainingPlanStore.goals(context) }
     val workouts by health.workouts.collectAsStateWithLifecycle()
-    val done = remember(workouts) { workouts.orEmpty().map(::recorded) }
+    val zone = currentZone()
+    val done = remember(workouts, zone) { workouts.orEmpty().map(::recorded) }
     val matched = remember(sessions, done) { TrainingPlan.match(sessions, done) }
-    val today = LocalDate.now().toEpochDay()
+    val today = currentDate().toEpochDay()
     var weekStart by rememberSaveable { mutableLongStateOf(TrainingPlan.weekStart(today, Period.firstDayOfWeek())) }
     val week = remember(weekStart, today, sessions, done) { TrainingPlan.week(weekStart, today, sessions, done) }
     var editing by rememberSaveable { mutableStateOf<TrainingPlan.Session?>(null) }

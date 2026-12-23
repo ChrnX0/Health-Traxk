@@ -125,6 +125,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.SleepRegularity
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
@@ -252,7 +253,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
             LaunchedEffect(allDays, currentIdx) {
                 listOf(currentIdx - 1, currentIdx + 1).forEach { i -> allDays.getOrNull(i)?.let { sleepVm.loadDay(it) } }
             }
-            val topTzContext = remember(currentDay.main.start, currentDay.main.tz) { currentDay.main.timelineZoneContext() }
+            val topTzContext = remember(currentDay.main.start, currentDay.main.tz, currentZone()) { currentDay.main.timelineZoneContext() }
             val topZone: ZoneId = remember(topTzContext, timelineZoneMode) {
                 ZoneOffset.ofTotalSeconds(topTzContext.effectiveOffsetSeconds(timelineZoneMode))
             }
@@ -432,7 +433,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     SleepPeriodComparison.compare(currentNights, previousNights)
                 }
-                val tzContext = remember(mainNight.session.start, mainNight.session.tz) {
+                val tzContext = remember(mainNight.session.start, mainNight.session.tz, currentZone()) {
                     mainNight.session.timelineZoneContext()
                 }
                 val displayZone: ZoneId = remember(tzContext, timelineZoneMode) {
@@ -607,7 +608,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     }
     session(adjustStart)?.let { session ->
         val existing = remember(context, session, adjustVersion) { SleepAdjustmentsStore.find(context, session.start, session.end) }
-        val tzContext = remember(session.start, session.tz) { session.timelineZoneContext() }
+        val tzContext = remember(session.start, session.tz, currentZone()) { session.timelineZoneContext() }
         val adjustZone: ZoneId = remember(tzContext, timelineZoneMode) {
             ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
         }
@@ -895,7 +896,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
         SectionTitle(stringResource(R.string.sleep_naps))
         naps.forEach { nap ->
             val s = nap.session
-            val napZone = remember(s.start, s.tz, zoneMode) {
+            val napZone = remember(s.start, s.tz, zoneMode, currentZone()) {
                 ZoneOffset.ofTotalSeconds(s.timelineZoneContext().effectiveOffsetSeconds(zoneMode))
             }
             var expanded by remember(s.start) { mutableStateOf(false) }
@@ -940,7 +941,7 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                         .map { it to nap.minutes(it) }
                         .filter { it.second > 0 }
                     if (parts.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             parts.forEach { (stage, min) ->
                                 val look = looks.getValue(stage)
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

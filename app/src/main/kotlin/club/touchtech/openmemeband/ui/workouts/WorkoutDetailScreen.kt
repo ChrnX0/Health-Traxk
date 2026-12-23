@@ -1,10 +1,5 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import androidx.compose.foundation.layout.IntrinsicSize
-import club.touchtech.openmemeband.protocol.activity.Shares
-import club.touchtech.openmemeband.ui.today.HeroStats
-import club.touchtech.openmemeband.ui.components.labelWidth
-import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +33,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +51,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
@@ -62,6 +58,7 @@ import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
@@ -73,16 +70,20 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.labelWidth
+import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.HeroStats
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.trends.effectLevelLabel
 import club.touchtech.openmemeband.ui.trends.loadLevelLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
-import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -115,7 +116,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
     var exporting by rememberSaveable(w.start) { mutableStateOf(false) }
     var zoneMode by rememberSaveable(w.start) { mutableStateOf(TimelineZone.Mode.ORIGIN) }
-    val currentOffset = remember(w.start) { ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds }
+    val currentOffset = currentZone().let { zone -> remember(w.start, zone) { zone.rules.getOffset(Instant.ofEpochSecond(w.start)).totalSeconds } }
     val tzContext = remember(w.tz, currentOffset) { TimelineZone.resolve(w.tz, currentOffset) }
     val displayZone: ZoneId = remember(tzContext, zoneMode) { ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(zoneMode)) }
     val comparison = remember(w, workouts) {

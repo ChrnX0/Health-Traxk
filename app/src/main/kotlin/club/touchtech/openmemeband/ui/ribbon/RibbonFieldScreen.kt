@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.health.halfHours
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.RibbonField
+import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -54,6 +55,7 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.axisHours
 import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -162,16 +164,17 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
     val about = stringResource(R.string.field_about)
     val dayFormat = remember(language) { ShortDate.WEEKDAY.format(language) }
     val hours = listOf(0, 6, 12, 18, 24)
-    val gutter = labelWidth(hours.map { "$it h" }, Omb.text.meta) + 6.dp
+    val marks = if (is24Hour()) hours.map { "$it h" } else axisHours()
+    val gutter = labelWidth(marks, Omb.text.meta) + 6.dp
     val height = 340.dp
     val line = with(LocalDensity.current) { (Omb.text.meta.fontSize * 1.4f).toDp() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.width(gutter).height(height)) {
-                hours.forEach { h ->
+                hours.forEachIndexed { i, h ->
                     // The first and last stay inside the picture.
                     val top = when (h) { 0 -> 0.dp; 24 -> height - line; else -> height * (h / 24f) - line / 2 }
-                    Text("$h h", Modifier.padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
+                    Text(marks[i], Modifier.padding(top = top), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
                 }
             }
             ChartScrub(

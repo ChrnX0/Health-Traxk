@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -63,7 +63,7 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(if (on) c.primary else c.surface)
-                        .clickable(role = Role.RadioButton) { if (!on) onSave(aod.copy(mode = mode)) },
+                        .selectable(selected = on, role = Role.RadioButton) { if (!on) onSave(aod.copy(mode = mode)) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
