@@ -167,7 +167,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** Says what [session] really is, or takes that back with null. The recorded session stays as it is. */
     fun mark(session: HealthStore.Sleep, kind: SleepMarks.Kind?) {
         viewModelScope.launch(Dispatchers.IO) {
-            SleepMarksStore.set(getApplication(), session.start, session.end, kind)
+            SleepMarksStore.set(store.context, session.start, session.end, kind)
             store.notifyChanged()
             getApplication<Application>().features.health.healthConnect.correctSleep(session.start, session.end)
         }
