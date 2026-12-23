@@ -116,6 +116,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BreathingScreen
 import club.touchtech.openmemeband.ui.today.GoalPausesScreen
 import club.touchtech.openmemeband.ui.today.LifeModesScreen
+import club.touchtech.openmemeband.ui.today.ActiveScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
 import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
@@ -440,6 +441,7 @@ private fun RouteScreen(route: Route) {
     when (route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
+        is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         is Route.OtherAppMetric -> OtherAppMetricScreen(route.kind)
         Route.SportZones -> SportZonesScreen()

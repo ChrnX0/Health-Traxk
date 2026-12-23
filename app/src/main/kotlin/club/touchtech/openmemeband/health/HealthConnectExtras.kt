@@ -33,17 +33,18 @@ import java.time.ZoneOffset
 internal object HealthConnectExtras {
     class Made(val id: String, val start: Long, val hash: Int, val record: Record)
 
+    /** [minutes] are the ones that may be active, each with its time zone ([maybeActive]). */
     fun intensity(
-        minutes: List<HealthStore.Minute>,
+        minutes: List<Pair<ActivityIntensity.Minute, Int>>,
         workouts: List<HealthStore.Workout>,
         maxHeartRate: Int?,
         meta: (String) -> Metadata,
     ): List<Made> {
-        val zones = minutes.associate { it.time to it.tz }
-        val read = minutes.map { ActivityIntensity.Minute(it.time, it.steps, it.hr) }
-        return ActivityIntensity.bouts(read, workouts.map { Span(it.start, it.end) }, maxHeartRate).map { b ->
+        val zones = minutes.associate { (minute, tz) -> minute.time to tz }
+        return ActivityIntensity.bouts(minutes.map { it.first }, workouts.map { Span(it.start, it.end) }, maxHeartRate).map { b ->
             val id = "intensity-${b.start}"
-            val zone = offsetOf(zones.getValue(b.start))
+            // In a workout what a minute was is in the record after it, and that may be the only one here.
+            val zone = offsetOf(zones[b.start] ?: zones.getValue(b.start + 60))
             val type = when (b.level) {
                 ActivityIntensity.Level.MODERATE -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE
                 ActivityIntensity.Level.VIGOROUS -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS

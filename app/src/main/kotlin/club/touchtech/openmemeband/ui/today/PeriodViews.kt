@@ -460,7 +460,7 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
 
 /** "Thu 20" for compact labels. */
 @Composable
-private fun shortDay(date: LocalDate): String = DateTimeFormatter.ofPattern("EEE d", LocalConfiguration.current.locales[0]).format(date)
+internal fun shortDay(date: LocalDate): String = DateTimeFormatter.ofPattern("EEE d", LocalConfiguration.current.locales[0]).format(date)
 
 /**
  * One day of a period chart: a bar from [from] (or the chart's floor) up to [to], or a flat stub

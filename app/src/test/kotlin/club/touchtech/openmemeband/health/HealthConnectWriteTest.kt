@@ -19,6 +19,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
+import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -94,6 +95,79 @@ class HealthConnectWriteTest {
         export.export()
         assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
         assertTrue("steps stay", connect.there<StepsRecord>().isNotEmpty())
+    }
+
+    private suspend fun activeStretches() = connect.there<ActivityIntensityRecord>().map { Triple(it.startTime.epochSecond, it.endTime.epochSecond, it.activityIntensityType) }.sortedBy { it.first }
+
+    @Test
+    fun `active minutes are the ones the band measured, whatever the steps say`() = runBlocking {
+        fun coded(start: Long, vararg codes: Int) = store.putMinutes(-10_800, codes.mapIndexed { i, code -> MinuteSample(start + i * 60L, steps = 140, heartRate = 100, intensity = code) })
+        coded(hour, 3, 3, 7)
+        coded(hour + 3_600, 7, 3, 4, 7)
+        store.putWorkout(workout(hour + 3_600, hour + 3_720), "band")
+        export.export()
+        assertEquals(
+            "in a workout each code tells of the minute before",
+            listOf(
+                Triple(hour, hour + 120, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE),
+                Triple(hour + 3_600, hour + 3_660, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE),
+                Triple(hour + 3_660, hour + 3_720, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS),
+            ),
+            activeStretches(),
+        )
+    }
+
+    @Test
+    fun `a workout across two parts of a long export has each of its minutes once`() = runBlocking {
+        // Nothing yet, so the one check of what earlier versions sent is over and can't put anything right here.
+        export.export()
+        // A full export goes back thirty days, fourteen at a time.
+        val now = System.currentTimeMillis() / 1000
+        val first = (now - 30 * 86_400).let { it - it % 3_600 }
+        val across = first + 14 * 86_400
+        val ending = first + 28 * 86_400
+        fun trained(start: Long, end: Long) {
+            store.putWorkout(workout(start, end), "band $start")
+            store.putMinutes(-10_800, (start + 60..end step 60).map { MinuteSample(it, steps = 0, heartRate = 130, intensity = 3) })
+        }
+        trained(across - 180, across + 120)
+        trained(ending - 180, ending)
+        export.export(full = true)
+        val moderate = ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE
+        assertEquals(
+            listOf(Triple(across - 180, across, moderate), Triple(across, across + 120, moderate), Triple(ending - 180, ending, moderate)),
+            activeStretches(),
+        )
+    }
+
+    @Test
+    fun `a file that arrives late leaves the walk right after its days whole`() = runBlocking {
+        val day = (hour / 86_400 - 10) * 86_400
+        val next = day + 2 * 86_400
+        store.putMinutes(-10_800, List(5) { MinuteSample(next + it * 60L, steps = 110, intensity = 3) })
+        export.export()
+        val walk = listOf(Triple(next, next + 300, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE))
+        assertEquals(walk, activeStretches())
+        store.markParsed(ActivityFileId(day + 3 * 3_600, -12, 4, 0, 0, 0), ok = true, note = null)
+        export.export()
+        assertEquals(walk, activeStretches())
+    }
+
+    @Test
+    fun `active minutes sent by earlier versions are held once against what the band measured`() = runBlocking {
+        val old = hour - 20 * 86_400
+        fun walked(band: (Int) -> Int?) = store.putMinutes(-10_800, List(5) { MinuteSample(old + it * 60L, steps = 110, intensity = band(it)) })
+        walked { null }
+        export.export()
+        val before = activeStretches()
+        assertEquals(listOf(Triple(old, old + 300, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE)), before)
+
+        walked { if (it == 4) 4 else 7 }
+        export.export()
+        assertEquals("the export doesn't go that far back", before, activeStretches())
+        app.getSharedPreferences("health_connect", Context.MODE_PRIVATE).edit().remove("intensity_checked").commit()
+        export.export()
+        assertEquals(listOf(Triple(old + 240, old + 300, ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS)), activeStretches())
     }
 
     @Test
@@ -268,6 +342,16 @@ class HealthConnectWriteTest {
         val other = FakeHealthConnect(installation = "other")
         HealthConnectExport(app, store, other) { 180 }.export()
         assertTrue(other.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `active minutes older than an export goes back stay with the phone that sent them`() = runBlocking {
+        store.putMinutes(-10_800, List(5) { MinuteSample(hour - 40 * 86_400 + it * 60L, steps = 110, intensity = 3) })
+        export.exportAll()
+        assertEquals(1, activeStretches().size)
+        val other = FakeHealthConnect(installation = "other")
+        HealthConnectExport(app, store, other) { 180 }.export()
+        assertEquals(emptyList<Record>(), other.there<ActivityIntensityRecord>())
     }
 
     @Test

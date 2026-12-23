@@ -162,6 +162,7 @@ class ScreenTour {
             "Settings" -> Route.SettingsSub(SettingsPage.valueOf(arg))
             "Tips" -> Route.Tips()
             "Workout" -> Route.Workout(arg.toLong())
+            "ActiveMinutes" -> Route.ActiveMinutes()
             "OtherApp" -> Route.OtherAppMetric(arg)
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }

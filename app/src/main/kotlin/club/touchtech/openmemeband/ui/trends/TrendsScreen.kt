@@ -4,9 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.today.ActiveViewModel
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.ui.today.kmText
 import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.today.weekText
+import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
@@ -209,17 +213,18 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                 second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2, end, detail)) } },
             )
         }
-        t.dailyAverage { it.activeKcal }?.let { kcal ->
-            item(key = "calories") {
-                val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
-                RowGroup {
+        item(key = "calories") {
+            RowGroup {
+                t.dailyAverage { it.activeKcal }?.let { kcal ->
                     row {
+                        val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
                         NavRow(
                             stringResource(R.string.today_calories), "$figure · ${stringResource(averageLabel(t) { it.activeKcal })}",
                             R.drawable.ic_local_fire_department,
                         ) { navigator.push(Route.MetricDetail(Metric.CALORIES, end, detail)) }
                     }
                 }
+                row { ActiveRow(range, window, end) { navigator.push(Route.ActiveMinutes(end)) } }
             }
         }
         if (goals.isNotEmpty()) item(key = "goals") {
@@ -236,6 +241,22 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
     val shown = data
     if (table && shown != null) DataTableSheet(stringResource(R.string.traxk_table_title), trendRows(shown)) { table = false }
     info?.let { MetricInfoDialog(it) { info = null } }
+}
+
+/** The week's active minutes against what is recommended, or what the weeks of a longer period were worth on average. */
+@Composable
+private fun ActiveRow(range: TrendRange, window: TrendWindow, end: LocalDate, active: ActiveViewModel = viewModel(), onOpen: () -> Unit) {
+    val first = Period.WEEK.startOf(end)
+    val page by remember(first) { active.page(first) }.collectAsStateWithLifecycle(remember(first) { active.cached(first) })
+    val says = page?.let { p ->
+        val average = if (range == TrendRange.WEEK) null else ActiveWeek.average(p.weeks.filter { !it.days.first().date.isBefore(window.start) })
+        when {
+            range == TrendRange.WEEK -> if (p.week.quality.usable) stringResource(R.string.active_week_total, formatInt(p.week.points), ActiveWeek.MINIMUM) else weekText(p.week)
+            average != null -> stringResource(R.string.active_week_average, formatInt(average))
+            else -> stringResource(R.string.active_few)
+        }
+    }
+    NavRow(stringResource(R.string.active_title), says, R.drawable.ic_directions_run, onClick = onOpen)
 }
 
 /** The screens that look at the whole history, so they are here whatever this period has. */

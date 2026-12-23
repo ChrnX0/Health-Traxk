@@ -17,15 +17,15 @@ for i in range(120,-1,-1):
             e=min(wake,t+m*60); st.append((t,e,stage)); tot[stage]+=(e-t)//60; t=e
         cyc=min(cyc+1,4)
     asleep=tot[1]+tot[2]+tot[3]; score=max(45,min(95,int(asleep/480*70+tot[2]/90*15+tot[3]/90*12-tot[0]/4)))
-    c.execute("insert into sleep values(?,?,?,?,?,?,?,?,?,?,0,'seed',3)",(bed,wake,TZ,tot[2],tot[1],tot[3],tot[0],score,random.randint(52,60),random.randint(94,97)))
+    c.execute("insert into sleep(start,end_ts,tz,deep_min,light_min,rem_min,awake_min,score,avg_hr,avg_spo2,is_nap,file,source,in_bed) values(?,?,?,?,?,?,?,?,?,?,0,'seed',3,?)",(bed,wake,TZ,tot[2],tot[1],tot[3],tot[0],score,random.randint(52,60),random.randint(94,97),bed-max(1,int(random.gauss(11,5)))*60))
     c.executemany("insert into sleep_stages values(?,?,?,?)",[(bed,a,b,x) for a,b,x in st])
     c.execute("insert into hrv values(?,?,?,?,60,52,'seed')",(bed,wake,TZ,round(random.gauss(41,6),1)))
     if d.weekday()==5:
-        a=s+14*3600+1800; c.execute("insert into sleep values(?,?,?,?,?,?,?,?,?,?,1,'seed',2)",(a,a+2700,TZ,8,30,7,0,None,58,96)); c.execute("insert into sleep_stages values(?,?,?,1)",(a,a,a+2700))
+        a=s+14*3600+1800; c.execute("insert into sleep(start,end_ts,tz,deep_min,light_min,rem_min,awake_min,score,avg_hr,avg_spo2,is_nap,file,source) values(?,?,?,?,?,?,?,?,?,?,1,'seed',2)",(a,a+2700,TZ,8,30,7,0,None,58,96)); c.execute("insert into sleep_stages values(?,?,?,1)",(a,a,a+2700))
     wo=None
     if d.weekday() in(0,2,4) : wo=(s+18*3600+600,random.randint(28,52),1 if d.weekday()!=2 else 28)
     if d.weekday()==6: wo=(s+9*3600,70,6)
-    steps=0;kc=0;dist=0;hrs=[];strs=[];sp=[];mask=0;rows=[]
+    steps=0;kc=0;dist=0;hrs=[];strs=[];sp=[];mask=0;rows=[];effort=7
     for m in range(1440):
         ts=s+m*60
         if ts>NOW: break
@@ -48,8 +48,11 @@ for i in range(120,-1,-1):
         if hr:hrs.append(hr)
         if stress:strs.append(stress)
         if o:sp.append(o)
-        rows.append((ts,TZ,stp or None,int(stp*.72) or None,k or None,k+1,hr,o,stress))
-    c.executemany("insert into minutes(ts,tz,steps,distance,active_kcal,total_kcal,hr,spo2,stress,hr_origin,spo2_origin,stress_origin) values(?,?,?,?,?,?,?,?,?,1,1,1)",rows)
+        # The band's code for the minute: 3 moderate, 4 vigorous, 7 neither. In a workout it comes in the next minute's record.
+        code=effort if effort!=7 else (3 if stp>=100 and not inwo else 7)
+        effort=(4 if hr>=146 else 3 if hr>=122 else 7) if inwo else 7
+        rows.append((ts,TZ,stp or None,int(stp*.72) or None,k or None,k+1,hr,o,stress,code))
+    c.executemany("insert into minutes(ts,tz,steps,distance,active_kcal,total_kcal,hr,spo2,stress,intensity,hr_origin,spo2_origin,stress_origin) values(?,?,?,?,?,?,?,?,?,?,1,1,1)",rows)
     load=random.randint(60,140) if wo and wo[0]<NOW else random.randint(0,15)
     vt=random.randint(60,160); 
     c.execute("insert into summaries(ts,tz,steps,active_kcal,total_kcal,resting_hr,max_hr,min_hr,avg_hr,avg_stress,max_stress,min_stress,standing_mask,max_spo2,min_spo2,avg_spo2,vitality_total,vitality_today,load_day,load_week,recovery_hours,updated_at,load_level,vitality_low,vitality_medium,vitality_high,steps_band,kcal_band) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",

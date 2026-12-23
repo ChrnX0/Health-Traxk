@@ -27,7 +27,7 @@
     <string name="hcx_state_empty">Permitido · sem registros</string>
     <string name="hcx_records">Registros guardados: %1$s</string>
     <string name="hcx_why_twice">Um treino ou uma noite que outro app já gravou não é enviado de novo. Passos, distância e calorias são: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
-    <string name="hcx_why_intensity" formatted="false">Os minutos de atividade vêm da pulseira: 100 passos por minuto é moderado e 130, vigoroso. Durante um treino valem também 64% e 77% da sua frequência cardíaca máxima.</string>
+    <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100 por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
     <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca saem do app.</string>
     <string name="hcx_why_apart">O que outros apps gravaram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira.</string>
     <string name="hcx_why_kept">Peso, pressão, sono e treinos ficam guardados por inteiro. Tipos com centenas de leituras por dia, como batimentos, guardam os últimos 90 dias. O que for apagado na Conexão Saúde some daqui também.</string>
@@ -84,7 +84,7 @@
     <string name="hcx_k_total_kcal">Calorias totais</string>
     <string name="hcx_k_floors">Andares subidos</string>
     <string name="hcx_k_climb">Elevação acumulada</string>
-    <string name="hcx_k_intensity">Minutos de atividade</string>
+    <string name="hcx_k_intensity">Minutos ativos</string>
     <string name="hcx_k_wheelchair">Impulsos na cadeira de rodas</string>
     <string name="hcx_k_exercise">Treinos</string>
     <string name="hcx_k_planned">Treinos planejados</string>

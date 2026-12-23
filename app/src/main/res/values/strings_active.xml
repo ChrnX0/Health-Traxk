@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The week's active minutes: the page, the tile on Today and the row in Trends. "min" is a moderate minute; a vigorous one counts as two. -->
+    <string name="active_title">Active minutes</string>
+    <string name="active_total">Week\'s total</string>
+    <string name="active_min">%1$s\u00A0min</string>
+    <string name="active_of_minimum">of %1$d\u00A0min</string>
+    <string name="active_week_of">%1$s of %2$d\u00A0min this week</string>
+    <string name="active_week_total">%1$s of %2$d\u00A0min</string>
+    <string name="active_week_average">%1$s\u00A0min a week on average</string>
+    <plurals name="active_left">
+        <item quantity="one">%1$d\u00A0min to go to the recommended minimum.</item>
+        <item quantity="other">%1$d\u00A0min to go to the recommended minimum.</item>
+    </plurals>
+    <string name="active_left_pace">%1$s That is %2$d\u00A0min a day until %3$s.</string>
+    <string name="active_left_last_day">%1$s The week ends today.</string>
+    <string name="active_within">Within what is recommended, %1$d to %2$d\u00A0min a week.</string>
+    <string name="active_above">Above %1$d\u00A0min, the top of what is recommended. Going past it does you even more good.</string>
+    <string name="active_was_below">Ended %1$d\u00A0min below the recommended minimum.</string>
+    <string name="active_was_within">Ended within what is recommended, %1$d to %2$d\u00A0min a week.</string>
+    <string name="active_was_above">Went past %1$d\u00A0min, the top of what is recommended.</string>
+    <plurals name="active_unread">
+        <item quantity="one">No readings on %1$d day, so the week had at least this much.</item>
+        <item quantity="other">No readings on %1$d days, so the week had at least this much.</item>
+    </plurals>
+    <string name="active_few">Too few readings</string>
+    <string name="active_not_enough">Too few readings this week to add up the minutes.</string>
+    <string name="active_usual">Your average over the %1$d weeks before with readings: %2$s\u00A0min.</string>
+    <string name="active_meter">Bar from 0 to %1$d\u00A0min, with the minimum at %2$d</string>
+    <string name="active_moderate">Moderate</string>
+    <string name="active_vigorous">Vigorous, worth 2×</string>
+    <plurals name="active_n_moderate">
+        <item quantity="one">%1$d moderate</item>
+        <item quantity="other">%1$d moderate</item>
+    </plurals>
+    <plurals name="active_n_vigorous">
+        <item quantity="one">%1$d vigorous</item>
+        <item quantity="other">%1$d vigorous</item>
+    </plurals>
+    <string name="active_and">%1$s, %2$s</string>
+    <string name="active_none">No active minutes</string>
+    <string name="active_best_day">Most active: %1$s, %2$s</string>
+    <string name="active_per_day">Active minutes each day</string>
+    <string name="active_strength">Strength training</string>
+    <string name="active_strength_none">No strength training this week. 2\u00A0days or more are recommended.</string>
+    <plurals name="active_strength_some">
+        <item quantity="one">Strength training on %1$d day. 2 or more are recommended.</item>
+        <item quantity="other">Strength training on %1$d days. 2 or more are recommended.</item>
+    </plurals>
+    <plurals name="active_strength_done">
+        <item quantity="one">Strength training on %1$d day, as recommended.</item>
+        <item quantity="other">Strength training on %1$d days, as recommended.</item>
+    </plurals>
+    <string name="active_sources">Where they came from</string>
+    <string name="active_elsewhere">Outside workouts</string>
+    <plurals name="active_more_workouts">
+        <item quantity="one">%1$d more workout</item>
+        <item quantity="other">%1$d more workouts</item>
+    </plurals>
+    <plurals name="active_estimated">
+        <item quantity="one">%1$d\u00A0min was worked out from steps and heart rate, because the band sent no intensity for it.</item>
+        <item quantity="other">%1$d\u00A0min were worked out from steps and heart rate, because the band sent no intensity for them.</item>
+    </plurals>
+    <string name="active_by_week">Week by week</string>
+    <string name="active_by_week_spoken">Active minutes of the last %1$d weeks</string>
+    <string name="active_minimum">Minimum of %1$d\u00A0min</string>
+    <string name="active_how_band" formatted="false">The band grades each minute. In a recorded workout it goes by heart rate: moderate from about 64% of your highest and vigorous from about 77%. Outside workouts it goes by a brisk pace, about 100 steps a minute or more. A vigorous minute counts double, the rule used to add the two up.</string>
+    <string name="active_how_who">The World Health Organization recommends adults 150 to 300 moderate minutes a week, or 75 to 150 vigorous ones, or a mix of the two, and strength training on 2\u00A0days or more (2020 guidelines). Every minute counts, even on its own.</string>
+    <string name="active_how_strength">In strength training the heart speeds up more than the body uses oxygen. So those minutes are worth less as aerobic exercise than running or cycling ones (Collins et al., 1991). A strength day counts with the workout recorded on the band or with sets written down in the app.</string>
+    <string name="active_how_gaps">Without the band on the wrist nothing is counted. The mark shows how much of the days was measured. When a minute comes without its intensity, the app works it out from steps and heart rate and says how many there were.</string>
+    <string name="today_card_energy_note">Only shows when the band sends it</string>
+</resources>
