@@ -1,7 +1,12 @@
 package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.asOne
+import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.last
+import club.touchtech.openmemeband.health.napMinutes
+import club.touchtech.openmemeband.health.naps
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.counted
@@ -149,10 +154,10 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val avgBed = averageSleepClock(nights.mapNotNull { it.first?.let { s -> s.start to s.zone } }, shiftHour = 18)
-    val avgWake = averageSleepClock(nights.mapNotNull { it.last?.let { s -> s.end to s.zone } }, shiftHour = 18)
-    val totalNaps = data.past.sumOf { it.naps.size }
-    val totalNapMin = data.past.sumOf { d -> d.naps.sumOf { it.recordedSleepMinutes ?: it.inBedMinutes } }
+    val avgBed = averageSleepClock(nights.mapNotNull { it.night?.first?.let { s -> s.start to s.zone } }, shiftHour = 18)
+    val avgWake = averageSleepClock(nights.mapNotNull { it.night?.last?.let { s -> s.end to s.zone } }, shiftHour = 18)
+    val totalNaps = data.past.sumOf { it.night?.naps.orEmpty().size }
+    val totalNapMin = data.past.sumOf { it.night?.napMinutes ?: 0 }
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
     val avgHrv = data.average { it.hrv }
@@ -220,11 +225,11 @@ internal fun LazyListScope.sleepPeriod(
                                 val main = d.main
                                 if (main?.nap == true) add(stringResource(R.string.sleep_nap))
                                 if (main != null && !main.nap && d.asleepMin == null) add(stringResource(R.string.day_in_bed))
-                                val from = d.first
-                                val to = d.last
+                                val from = d.night?.first
+                                val to = d.night?.last
                                 if (from != null && to != null) add("${clock(from.start, from.zone)} → ${clock(to.end, to.zone)}")
                                 d.score?.let { add(stringResource(R.string.sleep_row_score, it.value)) }
-                                val naps = d.naps.count { it !== main }
+                                val naps = d.night?.naps.orEmpty().count { it !== main }
                                 if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
                             }.joinToString(" · ").ifEmpty { null }
                             ListRow(
@@ -233,7 +238,7 @@ internal fun LazyListScope.sleepPeriod(
                                 onClick = if (d.main != null) ({ onOpenDay(d.date) }) else null,
                                 trailing = {
                                     Text(
-                                        (d.asleepMin ?: d.main?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) } ?: DASH,
+                                        (d.asleepMin ?: d.night?.asOne?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) } ?: DASH,
                                         style = OmbType.figureM.copy(fontSize = 18.sp),
                                         color = if (d.asleepMin != null) c.text else c.textSecondary,
                                     )
@@ -378,13 +383,6 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
         }
     }
 }
-
-/** The first and the last stretch of the night: when it began and when it was over. On a day with only naps, the longest. */
-private val SleepPeriodDay.first: HealthStore.Sleep? get() = stretches.minByOrNull { it.start } ?: main
-private val SleepPeriodDay.last: HealthStore.Sleep? get() = stretches.maxByOrNull { it.end } ?: main
-private val SleepPeriodDay.stretches: List<HealthStore.Sleep> get() = (listOfNotNull(main) + extras).filter { !it.nap }
-
-private val SleepPeriodDay.naps: List<HealthStore.Sleep> get() = (listOfNotNull(main) + extras).filter { it.nap }
 
 /** The place the night was slept in, so a night away keeps the hours it had there. */
 private val HealthStore.Sleep.zone: ZoneId get() = if (tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(tz) else ZoneId.systemDefault()

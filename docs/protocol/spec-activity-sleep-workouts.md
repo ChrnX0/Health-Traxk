@@ -172,7 +172,7 @@ Fixed part:
 | next | u32 | bed time | ts |
 | next | u32 | wake-up time | ts |
 | next | u8 | sleep quality (**v4+**) | 0–100, probably. Read 0 on a test Band 10. |
-| (v5 only) | 17 | u32 counter (unknown), u8 0, u32 duration (s), u32 second bed time ("into bed"), u32 second wake time | The 17-byte size is **Confirmed on a Band 10**. The meanings are not. |
+| (v5 only) | 17 | f32 and u8 (both unknown), u32 time in bed (s), u32 **into bed**, u32 the wake-up time again | **Confirmed on a Band 10**: into bed comes before the bed time above, which is when the person fell asleep, and the time in bed is exactly the second wake-up time minus into bed. The two unknown fields go to the log as filled in or not. |
 
 Next come three flag fields that **have validity bits but no bytes**: HR series present, SpO₂ series present, and snore series present (snore only from **v3**). For each flag that is set, one series follows, in the order HR, SpO₂, snore:
 
@@ -185,7 +185,7 @@ Next come three flag fields that **have validity bits but no bytes**: HR series 
 
 Where the three flag bits sit:
 
-- **v5**: bits 8, 9 and 10. Bits 0–7 are isSleepFinish, bed time, wake-up time, quality, then five bits for the v5 extra header fields (**Confirmed on a Band 10**).
+- **v5**: bits 8, 9 and 10. Bits 0–7 are bed time, wake-up time, quality, then the five v5 header fields in order, so into bed is bit 6 (**Confirmed on a Band 10**). isSleepFinish has none.
 - **v1–v4**: it is not confirmed whether isSleepFinish has a validity bit. Without one, the flags start at bit 2 (v1–3) or 3 (v4); with one, a bit later. A parser can try both and keep the reading whose series lengths line up with the start of the packets. OpenMemeBand does this.
 
 All bytes after the series and before the CRC are **raw sleep-algorithm packets** (§2.5).
@@ -349,7 +349,7 @@ Field IDs are fixed numbers; each family's list in §3.3 sets the order and size
 | 148 | avg stride | u16 | cm |
 | 149–151 | frisbee throws by force | u16 | |
 | 152 | training experience | u8 | |
-| 153 / 154 / 156 / 155 | race time predictions 5 km / 10 km / half / full (in that **file order**) | u16 | Units unknown, maybe minutes |
+| 153 / 154 / 156 / 155 | race time predictions 5 km / 10 km / half / full (in that **file order**) | u16 | seconds, as Gadgetbridge shows them; not yet seen on a Band 10 |
 | 165 | training pressure | u16 | |
 | 173 / 174 | avg / max running power | u16 | W |
 | 175 / 176 | avg / max grade-adjusted pace | u32 | s/km |
@@ -384,6 +384,7 @@ Notation: `id:size`. `f` = f32. `@v` = present from version v. `[c]` = condition
 
 Notes:
 
+- **How the app keeps them:** every valid field goes to `workout_fields` by its number. `WorkoutField` names those whose meaning is known; the diagnostics list the others by number, with how many workouts had them and never the value.
 - The OutdoorNoStep v6 field list has 52 bits, so the validity is 7 bytes. The example in §8.2 uses that layout.
 - Payload length check: 8 + validity + Σ sizes of the present fields (+ conditional fields) + 4 CRC = file length. Log any bytes left over.
 - The FreeTraining v10 list decodes a test Band 10's strength-training summaries with no bytes left over (**Confirmed on a Band 10**).

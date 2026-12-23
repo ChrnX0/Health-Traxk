@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 import java.io.File
@@ -238,6 +239,39 @@ class HealthStoreQueriesTest {
             store.summary(day, day + 1),
         )
         assertEquals("90 8 99 90 15 1 20 21 22 23 24", hiddenDayColumns())
+    }
+
+    /** Each extreme of the day, and how many seconds into the day it happened. */
+    private fun extremes() = listOf("max_hr", "min_hr", "max_spo2", "min_spo2")
+        .map { text("SELECT $it || '@' || COALESCE(${it}_ts - ts, '?') FROM summaries") }
+
+    @Test
+    fun `when an extreme of the day happened goes with the value that stays`() {
+        store.putSummary(fullDay.copy(maxHrTime = day + 100, minHrTime = day + 200, maxSpo2Time = day + 300, minSpo2Time = day + 400), day + 500)
+        assertEquals(listOf("164@100", "44@200", "99@300", "92@400"), extremes())
+
+        // A lower maximum loses, a lower minimum wins, the same value has a newer time, and a new minimum comes without one.
+        store.putSummary(
+            DailySummary(
+                day, -10_800, maxHr = 150, maxHrTime = day + 1_000, minHr = 40, minHrTime = day + 1_100, maxSpo2 = 99, maxSpo2Time = day + 1_200,
+                minSpo2 = 90,
+            ),
+            day + 2_000,
+        )
+        val gathered = listOf("164@100", "40@1100", "99@1200", "90@?")
+        assertEquals(gathered, extremes())
+
+        store.putSummary(DailySummary(day, -10_800, maxHr = 164, minHr = 40), day + 3_000)
+        store.putSummary(DailySummary(day, -10_800, maxHrTime = day + 9), day + 4_000)
+        assertEquals("the same values undated, and a time without a value", gathered, extremes())
+    }
+
+    @Test
+    fun `an imported extreme has no time until the band gives it one`() {
+        store.importBatch { it.day(day, -10_800, listOf(100, 101, 102, 103, 44, 164, 106, 107, 108, 96, 92, 99, 7)) }
+        assertEquals(listOf("164@?", "44@?", "99@?", "92@?"), extremes())
+        store.putSummary(fullDay.copy(maxHrTime = day + 100, minHr = 50, minHrTime = day + 200), day + 500)
+        assertEquals("only what the band agrees with", listOf("164@100", "44@?", "99@?", "92@?"), extremes())
     }
 
     @Test
@@ -536,6 +570,31 @@ class HealthStoreQueriesTest {
     // --- the whole store ---
 
     @Test
+    fun `what the band fills in is counted for the diagnostics, never told`() {
+        store.putMinutes(0, listOf(MinuteSample(day, light = 321, sportType = 7), MinuteSample(day + 60, light = 654)))
+        store.putSummary(fullDay.copy(maxHrTime = day + 100), day)
+        store.putSleep(sleep(day, day + 20_000).copy(inBed = day - 480), emptyList(), "a")
+        store.putWorkout(workout(day), "band")
+        store.putWorkoutFields(day, mapOf(5 to 4_321L, 28 to 9L, 30 to 0L))
+        // What an import brought says nothing about the band.
+        store.importBatch {
+            it.minute(day + 120, 0, 5, 1, 1, 70, 98, 10)
+            it.day(day - 86_400, 0, List(13) { 50 })
+            it.sleep(sleep(day - 86_400, day - 66_400, MiFitnessExport.SLEEP_SOURCE), emptyList())
+        }
+        assertEquals(
+            listOf(
+                "2 minutes: energy 0, abnormal 0, light 2, body_momentum 0, activity_type 0, sport_type 1, energy_state 0, energy_change 0, hr_before_abnormal 0",
+                "1 days: max_hr_ts 1, min_hr_ts 0, max_spo2_ts 0, min_spo2_ts 0, recovery_hours 1, fitness_status 1, fitness_level 1, " +
+                    "fatigue_level 1, training_stress 1",
+                "1 nights: in_bed 1",
+                "1 workouts: distance_m 1, field 28 1",
+            ),
+            store.filledIn(),
+        )
+    }
+
+    @Test
     fun `the oldest record of any kind is the earliest`() {
         assertNull(store.earliest())
         store.putSummary(DailySummary(day, 0), day)
@@ -613,7 +672,7 @@ class HealthStoreQueriesTest {
 
     @Test
     fun `a night keeps every field and its stages`() {
-        val night = sleep(day, day + 20_000)
+        val night = sleep(day, day + 20_000).copy(inBed = day - 480)
         val stages = listOf(HealthStore.Stage(day, day + 600, SleepStage.LIGHT), HealthStore.Stage(day + 600, day + 1_200, SleepStage.REM))
         store.putSleep(night, stages.reversed(), "a")
         assertEquals(night, store.sleeps(day, day + 1).single())
@@ -657,6 +716,13 @@ class HealthStoreQueriesTest {
         store.importBatch { it.sleepScore(day, 81) }
         store.putSleep(sleep(day, day + 20_600).copy(score = null), emptyList(), "band")
         assertEquals(81, store.sleeps(0, Long.MAX_VALUE).single().score)
+    }
+
+    @Test
+    fun `a night sent again without its time in bed keeps it`() {
+        store.putSleep(sleep(day, day + 20_000).copy(inBed = day - 480), emptyList(), "band")
+        store.putSleep(sleep(day, day + 20_600), emptyList(), "band")
+        assertEquals(day - 480, store.sleeps(0, Long.MAX_VALUE).single().inBed)
     }
 
     @Test
@@ -710,6 +776,16 @@ class HealthStoreQueriesTest {
         )
         store.putWorkout(bare, null)
         assertEquals(listOf(bare, workout(day)), store.workouts())
+    }
+
+    @Test
+    fun `a workout's other fields come back by name, and only the last file's`() {
+        store.putWorkoutFields(day, mapOf(5 to 30_000L, 12 to 41.3f, 28 to 9L))
+        assertEquals(mapOf(WorkoutField.DISTANCE to 30_000.0, WorkoutField.MAX_SPEED to 41.3), store.workoutFields(day))
+        assertEquals("one nobody can name is kept too", "9", text("SELECT value FROM workout_fields WHERE workout = $day AND field = 28"))
+        store.putWorkoutFields(day, mapOf(5 to 31_000L))
+        assertEquals(mapOf(WorkoutField.DISTANCE to 31_000.0), store.workoutFields(day))
+        assertTrue(store.workoutFields(day + 1).isEmpty())
     }
 
     @Test

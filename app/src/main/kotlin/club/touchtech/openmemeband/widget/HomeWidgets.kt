@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.lastSeen
@@ -25,6 +26,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Formatter
+import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -153,7 +155,7 @@ internal object HomeWidgets {
             title = R.string.traxk_widget_sleep,
             value = if (minutes == null) context.getString(R.string.traxk_widget_none) else context.getString(R.string.trends_dur_hm, minutes / 60, minutes % 60),
             // The date is always there, so an old night can't pass for the last one.
-            detail = night?.let { context.getString(R.string.traxk_widget_woke, whenText(context, it.main.end * 1000, it.main.tz)) }.orEmpty(),
+            detail = night?.let { context.getString(R.string.traxk_widget_woke, whenText(context, it.last.end * 1000, it.last.tz)) }.orEmpty(),
         )
     }
 
@@ -166,7 +168,7 @@ internal object HomeWidgets {
     /** In the time of the place it happened when [offsetSeconds] is known, as the Sleep screen has it, else in the phone's. */
     private fun whenText(context: Context, millis: Long, offsetSeconds: Int? = null): String {
         val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR
-        val zone = offsetSeconds?.takeIf { it in -64_800..64_800 }?.let { ZoneOffset.ofTotalSeconds(it).id } ?: ZoneId.systemDefault().id
+        val zone = offsetSeconds?.takeIf { it in -64_800..64_800 }?.let { TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(it)).id } ?: ZoneId.systemDefault().id
         return DateUtils.formatDateRange(context, Formatter(StringBuilder(), context.resources.configuration.locales[0]), millis, millis, flags, zone).toString()
     }
 

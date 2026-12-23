@@ -72,7 +72,7 @@ class TraxkBandAppTest {
         assertEquals(1, sent("cfg").size)
         assertEquals(1, sent("night").size)
         assertFalse("\"d\"" in sent("night").single())
-        assertEquals("no night for today: ask the band for it", 1, syncs)
+        assertEquals(1, syncs)
         millis += 1_000
         // The app repeats hello until it hears welcome.
         fromBand("""{"t":"hello","v":1}""")
@@ -81,6 +81,14 @@ class TraxkBandAppTest {
         millis += 60_000
         fromBand("""{"t":"hello","v":1}""")
         assertEquals(2, sent("cfg").size)
+    }
+
+    @Test
+    fun `opening it asks the band for a night that may not be over`() {
+        store.putSleep(HealthStore.Sleep(now - 4 * 3600, now, 0, 0, 240, 0, 0, null, null, null, nap = false), emptyList(), "a")
+        fromBand("""{"t":"hello","v":1}""")
+        assertTrue("\"m\":240" in sent("night").single())
+        assertEquals(1, syncs)
     }
 
     @Test

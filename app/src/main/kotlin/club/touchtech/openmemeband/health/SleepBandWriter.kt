@@ -28,14 +28,12 @@ class SleepBandWriter(private val connection: BandLink, private val store: Healt
         lastSent = null
     }
 
-    /** The longest night that ended today; naps and imported nights don't count. */
+    /** The night that ended today, in all its stretches; naps and imported nights don't count. */
     private fun latest(now: Long): SleepToBand? {
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
-        val sleep = store.sleeps(now - 36 * 3600, now)
-            .filter { !it.nap && !it.imported && it.end <= now && Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == today }
-            .maxByOrNull { it.end - it.start } ?: return null
-        val stages = store.stages(sleep.start)
+        val (sleep, stages) = store.sleeps(now - 36 * 3600, now).filter { !it.imported && it.end <= now }.byDay(zone)
+            .firstOrNull { it.date == today && !it.main.nap }?.whole { store.stages(it.start) } ?: return null
         return nightOf(sleep, stages, SleepScores.of(store, sleep, stages)?.value)
     }
 

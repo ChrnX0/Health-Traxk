@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.util.JsonWriter
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
 import java.io.FileOutputStream
 import java.io.Writer
@@ -36,6 +37,7 @@ object HealthDataExport {
         Table("sleep", "start", "start", "tz"),
         Table("sleep_stages", "session, start", "start", null, "stage" to { k: Int -> SleepStage.entries.getOrNull(k)?.name?.lowercase() ?: "" }),
         Table("workouts", "start", "start", "tz"),
+        Table("workout_fields", "workout, field", "workout", null, "field" to { k: Int -> WorkoutField.of(k)?.key ?: "" }),
         Table("workout_samples", "workout, ts", "ts", null),
         Table("route", "workout, ts", "ts", null),
         Table("vo2max", "ts", "ts", null),
@@ -47,27 +49,30 @@ object HealthDataExport {
 
     suspend fun shareCsv(context: Context, store: HealthStore) {
         val file = withContext(Dispatchers.IO) {
-            val localZone = ZoneId.systemDefault()
-            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { zip ->
-                ZipOutputStream(FileOutputStream(zip)).use { out ->
-                    TABLES.forEach { t ->
-                        out.putNextEntry(ZipEntry("${t.name}.csv"))
-                        val w = out.writer(Charsets.UTF_8)
-                        store.dump(
-                            t.name,
-                            t.order,
-                            header = { columns -> w.line(listOf("local_time") + columns.toList() + listOfNotNull(t.named?.let { "${it.first}_name" })) },
-                        ) { c ->
-                            val name = t.named?.let { (column, label) -> label(c.getInt(c.getColumnIndexOrThrow(column))) }
-                            w.line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + listOfNotNull(name))
-                        }
-                        w.flush()
-                        out.closeEntry()
-                    }
-                }
-            }
+            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it) }
         }
         RouteExport.shareFile(context, file, "application/zip")
+    }
+
+    /** One CSV file for each table, all in [zip]. */
+    internal fun writeCsv(store: HealthStore, zip: File) {
+        val localZone = ZoneId.systemDefault()
+        ZipOutputStream(FileOutputStream(zip)).use { out ->
+            TABLES.forEach { t ->
+                out.putNextEntry(ZipEntry("${t.name}.csv"))
+                val w = out.writer(Charsets.UTF_8)
+                store.dump(
+                    t.name,
+                    t.order,
+                    header = { columns -> w.line(listOf("local_time") + columns.toList() + listOfNotNull(t.named?.let { "${it.first}_name" })) },
+                ) { c ->
+                    val name = t.named?.let { (column, label) -> label(c.getInt(c.getColumnIndexOrThrow(column))) }
+                    w.line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + listOfNotNull(name))
+                }
+                w.flush()
+                out.closeEntry()
+            }
+        }
     }
 
     suspend fun shareJson(context: Context, store: HealthStore) {

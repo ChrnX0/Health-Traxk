@@ -7,6 +7,8 @@ import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.trends.averageSleepClock
 import club.touchtech.openmemeband.ui.trends.nightDate
 import club.touchtech.openmemeband.ui.trends.sessionText
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -39,6 +42,7 @@ class NightsTest {
 
     @Before
     fun empty() {
+        context.deleteDatabase("health.db")
         context.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE).edit().clear().commit()
         context.filesDir.resolve("sleep_diary.json").delete()
     }
@@ -60,6 +64,66 @@ class NightsTest {
         assertEquals(370, day.sleptMinutes)
         assertEquals(40, day.napMinutes)
         assertEquals(2, day.stretches.size)
+    }
+
+    @Test
+    fun `the time up between two stretches is time awake`() {
+        val day = listOf(
+            sleep("2026-12-21T23:00", "2026-12-22T03:00", 230),
+            sleep("2026-12-22T04:00", "2026-12-22T06:30", 140),
+            sleep("2026-12-22T14:00", "2026-12-22T14:40", null, nap = true),
+        ).byDay(utc).single()
+        val (night, stages) = day.whole { listOf(HealthStore.Stage(it.start, it.end, SleepStage.LIGHT)) }
+        assertEquals(at("2026-12-21T23:00") to at("2026-12-22T06:30"), night.start to night.end)
+        assertEquals(370, night.recordedSleepMinutes)
+        assertEquals(60, night.awakeMin)
+        assertEquals(listOf(SleepStage.LIGHT, SleepStage.AWAKE, SleepStage.LIGHT), stages.map { it.stage })
+        assertEquals(at("2026-12-22T03:00") to at("2026-12-22T04:00"), stages[1].start to stages[1].end)
+    }
+
+    @Test
+    fun `an evening on the sofa is not part of the night it came after`() {
+        val day = listOf(
+            sleep("2026-12-21T23:00", "2026-12-22T06:30", 440),
+            sleep("2026-12-22T20:00", "2026-12-22T20:50", 45),
+        ).byDay(utc).single()
+        assertEquals(440, day.sleptMinutes)
+        assertEquals(45, day.napMinutes)
+        assertEquals(at("2026-12-22T06:30"), day.last.end)
+    }
+
+    @Test
+    fun `a broken night is scored whole, and so is the bedtime of the night before`() {
+        val zone = ZoneId.systemDefault()
+        val away = zone.rules.getOffset(Instant.ofEpochSecond(at("2026-12-21T12:00"))).totalSeconds
+        fun here(from: String, to: String, asleep: Int) = sleep(from, to, asleep, tz = away).let { it.copy(start = it.start - away, end = it.end - away) }
+        fun stages(s: HealthStore.Sleep) = listOf(HealthStore.Stage(s.start, s.end, SleepStage.LIGHT))
+        val store = HealthStore(context)
+        val parts = listOf(here("2026-12-20T21:30", "2026-12-20T23:00", 90), here("2026-12-20T23:45", "2026-12-21T06:15", 390))
+        val evening = here("2026-12-21T21:30", "2026-12-22T06:15", 525)
+        (parts + evening).forEach { store.putSleep(it, stages(it), "file${it.start}") }
+        store.putHrv(HealthStore.Hrv(evening.start, evening.end, 0, 50.0, 60, 50), "a")
+        store.putHrv(HealthStore.Hrv(parts[1].start, parts[1].end, 0, 50.0, 60, 50), "b")
+        val scores = ReadinessCalc.days(store, listOf(LocalDate.of(2026, 12, 21), LocalDate.of(2026, 12, 22)), zone).map { it.sleepScore }
+        val unbroken = here("2026-12-20T21:30", "2026-12-21T06:15", 480).copy(awakeMin = 45)
+        val up = HealthStore.Stage(parts[0].end, parts[1].start, SleepStage.AWAKE)
+        assertEquals(SleepScores.of(unbroken, stages(parts[0]) + up + stages(parts[1]), emptyList())?.value, scores[0])
+        assertEquals(SleepScores.of(evening, stages(evening), listOf(unbroken))?.value, scores[1])
+        store.close()
+    }
+
+    @Test
+    fun `the written report has the whole night`() = runBlocking {
+        val store = HealthStore(context)
+        val night = listOf(sleep("2026-12-21T23:00", "2026-12-22T03:00", 230), sleep("2026-12-22T04:00", "2026-12-22T06:30", 140))
+        night.forEach { store.putSleep(it, listOf(HealthStore.Stage(it.start, it.end, SleepStage.LIGHT)), "file${it.start}") }
+        val report = JSONObject(SleepReportExport.report(store, store.sleeps(0, at("2026-12-23T00:00")).byDay(utc).single()))
+        assertEquals("2026-12-21T23:00Z", report.getString("start"))
+        assertEquals("2026-12-22T06:30Z", report.getString("end"))
+        assertEquals(370, report.getInt("light_minutes"))
+        assertEquals(60, report.getInt("awake_minutes"))
+        assertEquals(3, report.getJSONArray("stages").length())
+        store.close()
     }
 
     @Test

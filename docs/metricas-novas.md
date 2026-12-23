@@ -23,6 +23,18 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 
 A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira e a respiração não diz quantas leituras deveria ter: ficam sem marca.
 
+## O que a pulseira manda e o app agora guarda (schema 11)
+
+Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillSummaryFields`), sem mudar nada do que existe.
+
+| O quê | Onde fica | Como foi conferido |
+| --- | --- | --- |
+| Hora do maior e do menor batimento e oxigênio do dia | `summaries.*_ts` | cai no minuto que tem aquele valor. A hora acompanha o valor guardado: se o maior veio de um importado, não há hora |
+| Hora em que deitou | `sleep.in_bed` | os três números do cabeçalho do arquivo precisam concordar entre si; senão fica vazia |
+| Todos os campos do resumo do treino | `workout_fields`, pelo número da pulseira | nome em `WorkoutField`; sem nome, a tela não mostra e o diagnóstico diz só em quantos treinos veio |
+
+O diagnóstico traz as linhas **Filled in by the band**: quantos minutos, dias, noites e treinos têm cada campo, sem nenhum valor.
+
 ## O que não dizer
 
 - O hábito não é a necessidade: em laboratório, jovens dormiram cerca de 1 h além do hábito ([Kitamura et al. 2016](https://doi.org/10.1038/srep35812)). A tela chama o número de estimativa e avisa quando o hábito foi elevado para 7 h (`Basis.RAISED`) ou quando o sono dos dias livres é bem maior (`freeDayExtraMinutes`).

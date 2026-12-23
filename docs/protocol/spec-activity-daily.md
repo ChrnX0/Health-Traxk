@@ -89,6 +89,7 @@ The header is the same for **every record in the file**, so the record layout is
 - Record *i* covers the minute that starts at file timestamp + 60·*i*. Round the file timestamp down to a whole minute first.
 - A file holds at most 1440 records (one day). OpenMemeBand stops reading there.
 - How much of the day one file spans, and whether files start at local midnight, is **Not yet confirmed on hardware**. Don't assume alignment: always take times from the file timestamp.
+- **What a Band 10 fills in** (firmware 3.2.7, two days, only counted): steps, distance, active and total calories, heart rate, SpO₂, stress, intensity and sport type. It never filled in body energy, energy state, energy change, light, body momentum, activity type, the abnormal-HR flag or the HR before it.
 
 ### 2.3 Record layout, versions 2–4
 
@@ -98,7 +99,7 @@ Groups in byte order. "Min v" is the first file version that contains the group.
 |---|---|---|---|---|---|
 | G0 (0) | u16 | 2 | bit 15: "include sleep" flag (meaning unknown in v2+) | bit 14: **abnormal-HR flag**. If 1, the record has the extra byte below. | bits 0–13: **steps** (0–16383) |
 | G1 (1) | u8 | 2 | bits 6–7: **activity type** (2 bits; values unknown) | bits 0–5: **active calories**, kcal (0–63) | – |
-| G2 (2) | u8 | 2 | bits 5–7: **activity intensity level** (3 bits). Only meaningful from v3. | bits 0–4: **sport type** (5 bits; probably the running workout's subtype, not confirmed) | – |
+| G2 (2) | u8 | 2 | bits 5–7: **activity intensity level** (3 bits). Only meaningful from v3. | bits 0–4: **sport type**: the low 5 bits of the exact sport code of the workout being recorded (**Confirmed on a Band 10**), so several sports share a value | – |
 | G3 (3) | u16 | 2 | **distance**, metres | – | – |
 | G4 (4) | u8 | 2 | **heart rate**, bpm | – | – |
 | G5 (5) | u8 | 2 | **body energy** level (likely 0–100) | – | – |
@@ -142,10 +143,19 @@ v1 has no SpO₂, stress, light or body momentum.
 | body energy | 0–100 (likely) | invalid, 0, or > 100 | |
 | energy state | 0 none, 1 activity, 2 stress, 3 recovery | invalid | |
 | energy change | signed: bit 7 **set = positive**, bits 0–6 = magnitude (v1: bit 10 sign, bits 0–9 magnitude) | invalid | Probably body energy gained or drained this minute (not confirmed) |
-| activity intensity | 0 quiet, 1 light, 2 low, 3 middle, 4 high, 5 severe | invalid | Not yet confirmed on hardware |
+| activity intensity | 0 quiet, 1 light, 2 low, **3 moderate, 4 vigorous**, 5 severe | invalid, or **7** | See §2.5.1 |
 | abnormal-HR flag | 0/1 | invalid | Also controls the extra byte |
 | HR before abnormal | bpm | absent, or 0 | |
 | light value, body momentum | raw u16 | invalid | Useful for sleep analysis only |
+
+#### 2.5.1 Intensity on a Band 10
+
+Measured against the same minutes' heart rate on firmware 3.2.7. The other codes were never seen, so nothing is known about them.
+
+- **3** is moderate and **4** is vigorous: during a workout the code changes at about 64% and about 77% of the maximum heart rate.
+- During a workout the code written in one minute's record describes the **minute before**.
+- Outside a workout walking counts too: every minute with 100 steps or more had a code, in its own record.
+- **7** means the band gave none.
 
 ### 2.6 Reading loop and robustness
 
@@ -175,7 +185,7 @@ The body is a fixed sequence of **slots**. The validity header is a plain bitmap
 
 Every v5 summary from a test Band 10 is exactly 69 bytes (**Confirmed on a Band 10**).
 
-The file timestamp identifies the day. Whether it is always local midnight is **Not yet confirmed on hardware**. Store the file together with its time zone and treat it as "the summary for that day".
+The file timestamp identifies the day and is its local midnight (**Confirmed on a Band 10**). Store the file together with its time zone and treat it as "the summary for that day".
 
 ### 3.2 Slots
 
@@ -186,7 +196,7 @@ The file timestamp identifies the day. Whether it is always local midnight is **
 | 2 | u8 | 1 | current HR | bpm, latest reading |
 | 3 | u8 | 1 | resting HR | bpm |
 | 4 | u8 | 1 | max HR | bpm |
-| 5 | u32 | 1 | max HR time | Unix seconds |
+| 5 | u32 | 1 | max HR time | Unix seconds. This time and those in 7, 17 and 19 fall inside the day, on the minute with that value (**Confirmed on a Band 10**) |
 | 6 | u8 | 1 | min HR | bpm |
 | 7 | u32 | 1 | min HR time | Unix seconds |
 | 8 | u8 | 1 | avg HR | bpm |
@@ -220,7 +230,8 @@ Training slots 14 and 21–33 are covered in more depth in [spec-hrv-vo2-load.md
 
 ### 3.3 Semantics
 
-- **Standing (slot 12)**: one bit per hour of the day in which the wearer stood long enough. Read the three bytes as one integer: byte0 + byte1·2⁸ + byte2·2¹⁶, with **bit 0 = 00:00–01:00** local. So hour *h* is bit *h* mod 8 of byte ⌊*h*/8⌋, LSB-first. "Standing hours" is the popcount. The bit order is **Not yet confirmed on hardware**.
+- **Standing (slot 12)**: one bit per hour of the day in which the wearer stood long enough. Read the three bytes as one integer: byte0 + byte1·2⁸ + byte2·2¹⁶, with **bit 0 = 00:00–01:00** local. So hour *h* is bit *h* mod 8 of byte ⌊*h*/8⌋, LSB-first. "Standing hours" is the popcount. The bit order is **Confirmed on a Band 10**: read this way, every hour standing is an hour with steps.
+- **What a Band 10 fills in** (v5, firmware 3.2.7, two files): everything but recovery time, current SpO₂ and the suggested duration. Current HR came in one of the two.
 - **Resting HR** can arrive with its valid bit **clear** in an early copy of the day's summary, before the band has worked out that day's resting HR. Treat a later file for the same day as an **update** (upsert keyed by day timestamp).
 - **Vitality** is the band's PAI-like activity score: slots 24–26 are the day's low, medium and high-intensity points, their sum is "today", and slot 27 is the rolling 7-day total.
 - **0 values**: even with the valid bit set, 0 can mean "nothing measured" for HR, SpO₂ and stress stats. Treat 0 as missing for those fields.
@@ -391,6 +402,5 @@ Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `end
 2. Whether a v6 daily summary appears on newer firmware.
 3. How much of the day a details file spans, and whether a file is re-sent as the day goes on (overlap and upsert behaviour).
 4. Units: distance in metres, total calories with or without resting energy, recovery time in hours, suggested activity duration in minutes.
-5. The bit order of the standing bitmap (hour 0 = LSB of the first byte?).
-6. The meaning of G0.A ("include sleep"), the G1.A activity-type codes and the G2.B sport type.
-7. Whether 255 ever shows up as an HR, SpO₂ or body-energy sentinel.
+5. The meaning of G0.A ("include sleep") and the G1.A activity-type codes.
+6. Whether 255 ever shows up as an HR, SpO₂ or body-energy sentinel.

@@ -197,6 +197,9 @@ public object DailySummaryParser {
     private val HEADER = intArrayOf(0, 2, 2, 3, 3, 4, 5)
     private val SLOTS_BY_VERSION = intArrayOf(0, 13, 15, 21, 24, 30, 34)
     private val CENSUS_SLOTS = listOf(14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33)
+
+    /** The file is dated at the day's midnight; a day lasts longer than 24 hours only on a trip west. */
+    private const val LONGEST_DAY_S = 36 * 3600L
     private val SLOT_SIZE = intArrayOf(4, 2, 1, 1, 1, 4, 1, 4, 1, 1, 1, 1, 3, 2, 2, 1, 1, 4, 1, 4, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2, 2)
 
     public fun supports(version: Int): Boolean = version in 1..6
@@ -232,7 +235,7 @@ public object DailySummaryParser {
         fun int(i: Int) = values.getOrNull(i)?.toInt()
         fun reading(i: Int) = int(i)?.takeIf { it in 1..254 }
         fun pct(i: Int) = int(i)?.takeIf { it in 1..100 }
-        fun time(i: Int) = values.getOrNull(i)?.takeIf { it > 0 }
+        fun time(i: Int) = values.getOrNull(i)?.takeIf { it - file.id.timestamp in 0..LONGEST_DAY_S }
         // Census of the training slots (spec-hrv-vo2-load.md §8.2): validity only, never values.
         val watched = CENSUS_SLOTS.filter { it < values.size }
         val census = "summary v$v census: valid ${watched.filter { it < decoded && validSlots[it] }.ids()}; " +
