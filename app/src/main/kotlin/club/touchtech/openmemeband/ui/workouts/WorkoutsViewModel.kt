@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.restingHrs
@@ -99,14 +100,11 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     suspend fun workout(start: Long): HealthStore.Workout? = withContext(Dispatchers.IO) { health.store.workout(start) }
 
     suspend fun extras(w: HealthStore.Workout): WorkoutExtras = withContext(Dispatchers.IO) {
-        val samples = health.store.samples(w.start)
+        val readings = health.store.readings(w)
         // Only GPS sports have a route: points recorded during a strength workout are not one.
         val route = if (Sports.hasRoute(w)) health.store.route(w.start) else emptyList()
-        val own = samples.mapNotNull { s -> s.hr?.takeIf { it > 0 }?.let { s.time to it } }
-        // Imported Mi Fitness workouts carry no samples of their own: use the all-day readings
-        // stored for the same time instead (about one a minute).
-        val fromMinutes = own.isEmpty()
-        val hr = if (!fromMinutes) own else health.store.minutes(w.start, w.end + 1).mapNotNull { m -> m.hr?.takeIf { it > 0 }?.let { m.time to it } }
+        val fromMinutes = readings.byTheMinute
+        val hr = readings.pulse
         val summary = health.store.workoutSummaryFile(w.start)?.let { runCatching { WorkoutParsers.summary(it)?.value }.getOrNull() }
         val fields = health.store.workoutFields(w.start)
         val seconds = health.store.workoutDetailsFile(w.start)?.let { runCatching { WorkoutParsers.details(it)?.value }.getOrNull() }
@@ -122,9 +120,9 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
                 maxGapS = if (fromMinutes) HeartZoneMath.MINUTE_GAP_S else HeartZoneMath.MAX_GAP_S,
                 own = SportZones.inForce(SportZonesStore.all(getApplication()), Sports.of(w).code, w.start),
             ),
-            splits = if (Sports.of(w).distance) splits(route, hr, samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
+            splits = if (Sports.of(w).distance) splits(route, hr, readings.samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
-            samples = samples,
+            samples = readings.samples,
             recovery = HeartRateRecovery.compute(
                 (hr + health.store.minutes(w.end, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { m.time to it } })
                     .map { HeartRateRecovery.Sample(it.first, it.second) },

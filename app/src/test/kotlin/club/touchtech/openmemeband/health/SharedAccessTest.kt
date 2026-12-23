@@ -1,13 +1,16 @@
 package club.touchtech.openmemeband.health
 
+import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import club.touchtech.openmemeband.data.SharedAccess
 import club.touchtech.openmemeband.data.SharedDataProvider
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.AccessGrant
 import club.touchtech.openmemeband.protocol.data.AccessGrants.Outcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,5 +46,30 @@ class SharedAccessTest {
         assertEquals(listOf(Outcome.ALLOWED, Outcome.OUT_OF_SCOPE, Outcome.REVOKED, Outcome.UNKNOWN_KEY), outcomes.sortedBy { it.name })
         SharedAccess.forget(context, SharedAccess.grants(context).single().id)
         assertEquals(listOf(Outcome.UNKNOWN_KEY), SharedAccess.reads(context).map { it.outcome })
+    }
+
+    @Test
+    fun `another app reads the night and the workout that the app shows`() {
+        val store = HealthStore.get(context)
+        val start = System.currentTimeMillis() / 1000 - 2 * 86_400
+        // As the band sends one: with its stages and no score. The app gives it one, and has no distance for lifting weights.
+        val night = HealthStore.Sleep(start, start + 8 * 3_600, 0, 100, 280, 90, 10, null, 55, 96, false)
+        store.putSleep(night, listOf(HealthStore.Stage(start, start + 28_800, SleepStage.LIGHT)), "shared-night")
+        store.writableDatabase.insertOrThrow("workouts", null, ContentValues().apply {
+            listOf("start" to start + 36_000, "end_ts" to start + 37_800, "tz" to 0, "sport" to 308, "file_subtype" to 8, "distance_m" to 350, "kcal" to 240)
+                .forEach { (column, value) -> put(column, value.toLong()) }
+        })
+        val provider = Robolectric.setupContentProvider(SharedDataProvider::class.java, SharedAccess.authority(context))
+        val key = SharedAccess.create(context, "Tasker", setOf(AccessGrant.Scope.SLEEP, AccessGrant.Scope.WORKOUTS), validDays = 1, pastDays = 7)
+        fun row(path: String) =
+            provider.query(Uri.parse("content://${SharedAccess.authority(context)}/$path?from=$start&to=${start + 40_000}"), null, null, arrayOf(key), null).use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                c.columnNames.withIndex().associate { (i, name) -> name to c.getString(i) }
+            }
+        assertEquals(SleepScores.of(store, night, store.stages(night))!!.value.toString(), row("sleep")["score"])
+        val workout = row("workouts")
+        assertEquals("240", workout["kcal"])
+        assertNull(workout["distance_m"])
     }
 }

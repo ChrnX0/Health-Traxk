@@ -56,6 +56,8 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.withPulse
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
@@ -211,7 +213,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             FoldGroup(
                 stringResource(if (hasRoute) R.string.ux_workout_export else R.string.ux_workout_export_plain),
                 stringResource(if (hasRoute) R.string.ux_workout_export_sub else R.string.ux_workout_export_plain_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
-                ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+                ExportCard(w.withPulse(hr), route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
                     guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
                 }
             }
@@ -331,14 +333,13 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, recovery: HeartRateRecovery?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
-    val avg = w.avgHr ?: hr.map { it.second }.average().toInt()
-    val max = w.maxHr ?: hr.maxOf { it.second }
+    val told = w.withPulse(hr)
     val colors = zoneColors()
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CardHead(label, stringResource(R.string.workouts_hr_avg_max, avg, max), R.drawable.ic_favorite, c.heart)
+        CardHead(label, stringResource(R.string.workouts_hr_avg_max, told.avgHr ?: 0, told.maxHr ?: 0), R.drawable.ic_favorite, c.heart)
         HeartChart(
             hr,
             line = c.heart,

@@ -53,3 +53,8 @@ object Sports {
 
     fun hasRoute(fileSubtype: Int, sport: Int): Boolean = fileSubtype in GPS_SUBTYPES || sport == OUTDOOR_ROCK_CLIMBING
 }
+
+/**
+ * The workout's distance, only for sports where distance means something (not strength): on its page, and in every file it leaves in.
+ */
+internal fun HealthStore.Workout.shownDistance(): Int? = distanceM?.takeIf { it > 0 && Sports.of(this).distance }

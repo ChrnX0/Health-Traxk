@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.IconTile

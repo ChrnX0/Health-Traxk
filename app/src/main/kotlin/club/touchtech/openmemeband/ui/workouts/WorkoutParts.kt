@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Bricolage
@@ -62,9 +63,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------- Types
-
-/** The workout's distance, only for sports where distance means something (not strength). */
-internal fun HealthStore.Workout.shownDistance(): Int? = distanceM?.takeIf { it > 0 && Sports.of(this).distance }
 
 /** The workout's average pace, only for foot sports with a distance. */
 internal fun HealthStore.Workout.shownPace(): Int? = avgPaceS?.takeIf { it > 0 && shownDistance() != null && Sports.of(this).pace }

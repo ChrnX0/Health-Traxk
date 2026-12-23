@@ -360,7 +360,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun shareCsv() {
         viewModelScope.launch {
-            runCatching { HealthDataExport.shareCsv(getApplication(), store) }.onFailure {
+            runCatching { HealthDataExport.shareCsv(getApplication(), store, hub.counters.state.value) }.onFailure {
                 LogBook.w("CSV export failed", it)
                 _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
             }
@@ -370,7 +370,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun shareJson() {
         viewModelScope.launch {
             try {
-                HealthDataExport.shareJson(getApplication(), store)
+                HealthDataExport.shareJson(getApplication(), store, hub.counters.state.value)
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {

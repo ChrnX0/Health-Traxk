@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.ui.components.counted
@@ -186,7 +187,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                         val parts = listOfNotNull(
                             resources.getString(Sports.of(workout).nameRes),
                             workout.durationS?.let { resources.getString(R.string.traxk_report_minutes, it / 60) },
-                            workout.distanceM?.takeIf { it > 0 && ReportWorkoutField.DISTANCE in workoutFields }
+                            workout.shownDistance()?.takeIf { ReportWorkoutField.DISTANCE in workoutFields }
                                 ?.let { resources.getString(R.string.traxk_report_km, String.format(locale, "%.2f", it / 1000.0)) },
                             workout.avgHr?.takeIf { it > 0 && ReportWorkoutField.HEART_RATE in workoutFields }
                                 ?.let { resources.getString(R.string.traxk_report_avg_hr, it) },
