@@ -97,6 +97,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
+        syncer.recoverNightsOnce()
         syncer.fillDroppedOnce()
         gps.start()
         scope.launch {

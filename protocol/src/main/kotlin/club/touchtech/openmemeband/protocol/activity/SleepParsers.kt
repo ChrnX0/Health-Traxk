@@ -260,8 +260,7 @@ public object SleepParsers {
                 if (merged.isEmpty()) return@forEach
                 val start = merged.first().start
                 val end = merged.last().end
-                val localHour = ((start + file.id.zoneOffsetSeconds) % 86_400) / 3600
-                val nap = end - start < 3 * 3600 && localHour in 8..19
+                val nap = daytimeNap(start, end, file.id.zoneOffsetSeconds)
                 sessions += SleepSession(
                     start, end, file.id.zoneOffsetSeconds, SUB_ALL_DAY, nap, merged,
                     deepMin = merged.minutesOf(SleepStage.DEEP), lightMin = merged.minutesOf(SleepStage.LIGHT),
@@ -273,12 +272,16 @@ public object SleepParsers {
         }
         if (sessions.isEmpty() && finished == 1 && bed > 0 && wake > bed && wake - bed < 20 * 3600) {
             sessions += SleepSession(
-                bed, wake, file.id.zoneOffsetSeconds, SUB_ALL_DAY, nap = false, segments = emptyList(),
+                bed, wake, file.id.zoneOffsetSeconds, SUB_ALL_DAY, daytimeNap(bed, wake, file.id.zoneOffsetSeconds), segments = emptyList(),
                 avgHr = hr?.average(bed, wake, 25..230), avgSpo2 = spo2?.average(bed, wake, 50..100),
             )
         }
         return Parsed(sessions, notes, census(v, all))
     }
+
+    /** The all-day file doesn't tell naps apart: a short sleep begun in the day is one. */
+    private fun daytimeNap(start: Long, end: Long, zoneOffsetSeconds: Int) =
+        end - start < 3 * 3600 && (start + zoneOffsetSeconds) % 86_400 / 3600 in 8..19
 
     /**
      * Packet counts per type and, for RR packets (0x01: one u8 per beat, 10 ms units), the number of

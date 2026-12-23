@@ -19,12 +19,24 @@ internal object SleepAdjustmentsStore {
     private const val MIN_DURATION_SECONDS = 15 * 60L
     val changes: StateFlow<Long> = file.changes
 
-    fun get(context: Context, sessionStart: Long): Adjustment? = all(context)[sessionStart]
+    /**
+     * The adjustment for the session [start]–[end]: the one made on the same start, else one whose times fill most of it.
+     * The band can send a night again with another start, and the correction still belongs to it.
+     */
+    fun find(context: Context, start: Long, end: Long): Adjustment? = entry(context, start, end)?.value
+
+    private fun entry(context: Context, start: Long, end: Long): Map.Entry<Long, Adjustment>? {
+        val all = all(context).entries
+        fun shared(a: Adjustment) = minOf(a.end, end) - maxOf(a.start, start)
+        return all.firstOrNull { it.key == start }
+            ?: all.filter { (_, a) -> shared(a) * 2 >= maxOf(a.end - a.start, end - start) }.maxByOrNull { shared(it.value) }
+    }
 
     fun count(context: Context): Int = all(context).size
 
-    fun save(context: Context, sessionStart: Long, adjustedStart: Long, adjustedEnd: Long): Boolean {
+    fun save(context: Context, sessionStart: Long, sessionEnd: Long, adjustedStart: Long, adjustedEnd: Long): Boolean {
         if (adjustedEnd - adjustedStart < MIN_DURATION_SECONDS) return false
+        remove(context, sessionStart, sessionEnd)
         file.edit(context) { root ->
             root.put(
                 sessionStart.toString(),
@@ -37,8 +49,9 @@ internal object SleepAdjustmentsStore {
         return true
     }
 
-    fun remove(context: Context, sessionStart: Long) {
-        if (get(context, sessionStart) != null) file.edit(context) { it.remove(sessionStart.toString()) }
+    fun remove(context: Context, sessionStart: Long, sessionEnd: Long) {
+        val key = entry(context, sessionStart, sessionEnd)?.key ?: return
+        file.edit(context) { it.remove(key.toString()) }
     }
 
     private fun all(context: Context): Map<Long, Adjustment> {

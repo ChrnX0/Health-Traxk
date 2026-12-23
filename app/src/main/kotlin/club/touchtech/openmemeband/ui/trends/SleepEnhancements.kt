@@ -277,7 +277,7 @@ internal fun SleepAdjustSheet(
             PillButton(
                 text = stringResource(R.string.traxk_adjust_save),
                 onClick = {
-                    if (SleepAdjustmentsStore.save(context, session.start, startTs, endTs)) {
+                    if (SleepAdjustmentsStore.save(context, session.start, session.end, startTs, endTs)) {
                         onChanged()
                         onDismiss()
                     }
@@ -290,7 +290,7 @@ internal fun SleepAdjustSheet(
                 PillButton(
                     text = stringResource(R.string.traxk_adjust_restore),
                     onClick = {
-                        SleepAdjustmentsStore.remove(context, session.start)
+                        SleepAdjustmentsStore.remove(context, session.start, session.end)
                         onChanged()
                         onDismiss()
                     },

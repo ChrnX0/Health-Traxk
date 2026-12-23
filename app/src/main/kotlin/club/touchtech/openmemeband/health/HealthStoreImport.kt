@@ -7,6 +7,8 @@ import club.touchtech.openmemeband.health.HealthStore.Sleep
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.SleepOverlap
+import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 
 // Writing imported history, and looking at what is stored before an import.
@@ -125,7 +127,7 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
     }
 }
 
-data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean)
+data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean, val staged: Boolean)
 
 class ImportAuditSnapshot(
     val summaryMasks: Map<Long, Int>,
@@ -144,7 +146,10 @@ class ImportAuditSnapshot(
                 workoutIntervals.any { it.first < end && it.second > start }
             override fun hasCoveredSleep(start: Long, end: Long): Boolean =
                 sleepSessions.any { s ->
-                    s.start < end && s.end > start && (s.rank > 0 || (s.start == start && s.end == end))
+                    // The same rules the import itself goes by, see putSleep.
+                    val stored = SleepOverlap.Session(s.start, s.end, s.rank, s.staged)
+                    val imported = SleepOverlap.Session(start, end, rank(MiFitnessExport.SLEEP_SOURCE), staged = true)
+                    (s.start == start && s.end == end) || (SleepOverlap.clash(stored, imported) && !SleepOverlap.replaces(imported, stored))
                 }
             override fun sleepScoreState(bedtime: Long): Boolean? =
                 sleepSessions.firstOrNull { it.start == bedtime }?.hasScore
@@ -195,8 +200,8 @@ fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     val workoutIntervals = db.rawQuery("SELECT start, end_ts FROM workouts", null).use { c ->
         c.map { it.getLong(0) to it.getLong(1) }
     }
-    val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score FROM sleep", null).use { c ->
-        c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3)) }
+    val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep", null).use { c ->
+        c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3), it.getInt(4) > 0) }
     }
     return ImportAuditSnapshot(summaryMasks, manualKeys, vo2Times, workoutIntervals, sleepSessions)
 }

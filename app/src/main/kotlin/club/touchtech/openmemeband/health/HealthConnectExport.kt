@@ -509,7 +509,7 @@ class HealthConnectExport internal constructor(
             nights.filter { it.start !in theirs }.forEach { sl ->
                 val zone = offset(sl.tz)
                 // The user's corrected times, under the id of the recorded session, so they replace what was sent before.
-                val adjusted = SleepAdjustmentsStore.get(context, sl.start)
+                val adjusted = SleepAdjustmentsStore.find(context, sl.start, sl.end)
                 val start = adjusted?.start ?: sl.start
                 val end = adjusted?.end ?: sl.end
                 val stages = boundedSleepStages(start, end, store.stages(sl.start).map {

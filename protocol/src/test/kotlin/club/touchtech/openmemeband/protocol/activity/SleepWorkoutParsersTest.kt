@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -86,6 +87,27 @@ class SleepWorkoutParsersTest {
         assertEquals(1795212600L + 90 * 60, s.end)
         assertEquals(listOf(SleepStage.LIGHT, SleepStage.DEEP), s.segments.map { it.stage })
         assertEquals(59, s.avgHr)
+    }
+
+    @Test
+    fun `an all-day file without stages tells a day nap from a night`() {
+        fun nap(startsAt: Int, minutes: Int): Boolean {
+            val start = 1795212600L / 86_400 * 86_400 + startsAt * 3600 // the file's zone is UTC
+            val body = java.io.ByteArrayOutputStream().apply {
+                fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+                write(0b1110_0000) // bed, wake, quality
+                write(1)
+                le(start, 4); le(start + minutes * 60, 4); write(80)
+            }.toByteArray()
+            val raw = hex("38 C5 00 6B 00 04 20 00") + body
+            val crc = java.util.zip.CRC32().apply { update(raw) }.value
+            val session = SleepParsers.parse(ActivityFile.parse(raw + ByteArray(4) { (crc shr (8 * it)).toByte() }))!!.value.single()
+            assertTrue(session.segments.isEmpty())
+            return session.nap
+        }
+        assertTrue(nap(startsAt = 14, minutes = 55))
+        assertFalse(nap(startsAt = 14, minutes = 200))
+        assertFalse(nap(startsAt = 1, minutes = 100))
     }
 
     @Test
