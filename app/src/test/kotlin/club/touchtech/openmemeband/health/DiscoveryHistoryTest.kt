@@ -77,7 +77,7 @@ class DiscoveryHistoryTest {
             it.day(midnight(date.minusDays(1)), -10_800, List(13) { i -> if (i == 2) 52 else null })
         }
         store.putHrv(HealthStore.Hrv(night.start, night.end, -10_800, 44.5, 80, 70), "file")
-        store.putBreathing(HealthStore.Breathing(night.start, night.end, -10_800, 14.2, 11, 18, 400), "file")
+        store.putBreaths(night.start, night.end, -10_800, 14.2, "file")
         store.putSummary(DailySummary(midnight(date), -12, restingHr = 58), midnight(date) + 40_000)
         val h = read()
         assertEquals(listOf(Reading(day - 1, 52.0, "import"), Reading(day, 58.0, "band")), h.readings[NightMetric.RESTING_HR])
@@ -86,6 +86,15 @@ class DiscoveryHistoryTest {
         assertEquals(listOf(Reading(day - 1, 450.0, "import"), Reading(day, 450.0, "band")), h.readings[NightMetric.SLEEP_MINUTES])
         assertEquals(listOf(Reading(day - 1, 96.0, "import"), Reading(day, 96.0, "band")), h.readings[NightMetric.SPO2])
         assertEquals(listOf(Span(night.start + 600, night.start + 1_200)), h.sleeps.first { it.start == night.start }.awake)
+    }
+
+    @Test
+    fun `breathing of the old way is no baseline for the new`() {
+        val (before, night) = sleep(date.minusDays(1)) to sleep(date)
+        listOf(before, night).forEach { store.putSleep(it, emptyList(), "file") }
+        store.putOldBreathing(before.start, before.end, 15.4, "file")
+        store.putBreaths(night.start, night.end, -10_800, 14.2, "file")
+        assertEquals(listOf(Reading(day - 1, 15.4, "band-before"), Reading(day, 14.2, "band")), read().readings[NightMetric.BREATHING])
     }
 
     @Test

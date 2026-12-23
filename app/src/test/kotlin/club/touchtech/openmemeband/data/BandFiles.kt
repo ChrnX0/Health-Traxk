@@ -24,6 +24,12 @@ data class BandSleep(val start: Long, val stages: List<Pair<Int, Int>>) {
     val end: Long get() = start + 60L * stages.sumOf { it.second }
 }
 
+/**
+ * Movement over a night: the seconds of each, in order, and the breaths a minute the band counts over the stillness one ends, given that
+ * stillness's first and last second.
+ */
+data class BandMotion(val moves: List<LongRange>, val breaths: (LongRange) -> Int = { 14 })
+
 /** A workout as the band keeps it: the pulse of each second that wasn't paused, and what it counted. */
 data class BandWorkout(val sport: Int, val start: Long, val end: Long, val pulse: List<Int>, val kcal: Int)
 
@@ -109,9 +115,10 @@ object BandFiles {
 
     /**
      * All-day sleep v5, one 0x10/0x11 pair for each of [sleeps]. The band still says "not finished" long after the person got up, so
-     * this does too. [pulse] is one reading every [PULSE_EVERY_S] seconds from the first sleep on.
+     * this does too. [pulse] is one reading every [PULSE_EVERY_S] seconds from the first sleep on. Without a [motion] it is the file of a
+     * band that keeps no record of movement.
      */
-    fun sleep(sleeps: List<BandSleep>, pulse: Int = 54): ActivityFile {
+    fun sleep(sleeps: List<BandSleep>, pulse: Int = 54, motion: BandMotion? = null): ActivityFile {
         val first = sleeps.first()
         val last = sleeps.last()
         val readings = ((last.end - first.start) / PULSE_EVERY_S).toInt()
@@ -119,6 +126,7 @@ object BandFiles {
             .le(0, 1).le(first.start, 4).le(last.end, 4).le(0, 1)
             .float(0f).le(0, 1).le(last.end - first.start, 4).le(first.start, 4).le(last.end, 4)
             .le(PULSE_EVERY_S, 2).le(readings.toLong(), 2).le(first.start, 4).all(ByteArray(readings) { pulse.toByte() })
+        motion?.let { motion(body, first.start, last.end, it) }
         sleeps.forEachIndexed { i, s ->
             fun minutes(stage: Int) = s.stages.filter { it.first == stage }.sumOf { it.second }.toLong()
             packet(body, 0x10, s.start) {
@@ -127,6 +135,29 @@ object BandFiles {
             packet(body, 0x11, s.start) { s.stages.forEach { (stage, minutes) -> be(((stage shl 12) or minutes).toLong(), 2) } }
         }
         return file(id(first.start, version = 5, type = 0, subtype = 8, detail = 1), body)
+    }
+
+    /**
+     * Every ten minutes the band files which seconds had movement (0x00) and, for each stillness of 4 seconds or more that ended in them,
+     * how fast the person breathed (0x0A). Both carry the time those ten minutes end, in nanoseconds.
+     */
+    private fun motion(body: Body, from: Long, to: Long, motion: BandMotion) {
+        val moves = motion.moves
+        for (start in from until to step MOTION_S) {
+            val time = (start + MOTION_S) * 1_000_000_000L
+            packet(body, 0x00, time) {
+                for (at in start until start + MOTION_S step 4) be((0..3L).fold(0L) { codes, i -> codes shl 2 or if (moves.any { at + i in it }) 1 else 2 }, 1)
+            }
+            val still = moves.indices.filter { moves[it].first in start until start + MOTION_S }
+                .map { (if (it == 0) from else moves[it - 1].last + 1) until moves[it].first }.filter { it.last - it.first >= 3 }
+            if (still.isNotEmpty()) packet(body, 0x0A, time) {
+                for (stretch in still) {
+                    // Written down a second after the movement began.
+                    val second = minOf(stretch.last + 2 - start, MOTION_S - 1)
+                    le(second and 0xFF, 1).le(motion.breaths(stretch).toLong(), 1).le(0x2C, 1).le((second shr 8 shl 4) or 1, 1)
+                }
+            }
+        }
     }
 
     private fun packet(body: Body, type: Int, time: Long, payload: Body.() -> Unit) {
@@ -162,4 +193,7 @@ object BandFiles {
     }
 
     private const val PULSE_EVERY_S = 60L
+
+    /** What one packet of movement covers. */
+    private const val MOTION_S = 600L
 }

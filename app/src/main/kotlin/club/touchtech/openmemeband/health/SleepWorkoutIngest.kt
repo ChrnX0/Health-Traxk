@@ -1,9 +1,10 @@
 package club.touchtech.openmemeband.health
 
-import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Parsed
 import club.touchtech.openmemeband.protocol.activity.SleepParsers
@@ -38,7 +39,7 @@ internal object SleepIngest {
             if (s.nap) store.dropNightFigures(s.start, file.id.key())
         }
         hrv(store, file, parsed.value)
-        breathing(store, file, parsed.value)
+        motion(store, file, parsed.value)
         return parsed
     }
 
@@ -61,19 +62,24 @@ internal object SleepIngest {
     }
 
     /**
-     * Stores the breathing of each main sleep (not naps) from the file's 0x0A packets. Logs counts only,
-     * so a log says whether this band sends them. Returns how many nights got a value.
+     * Stores how each main sleep (not naps) moved, and the breathing counted while it was still. Logs counts only, so a log says whether
+     * this band keeps such a record. [newer] is as for [putMotion]. Returns how many nights were stored.
      */
-    fun breathing(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>): Int = runCatching {
-        val rates = SleepParsers.breathing(file) ?: return@runCatching 0
-        LogBook.i("Breathing: ${rates.size} readings in the sleep file")
+    fun motion(store: HealthStore, file: ActivityFile, sessions: List<SleepSession>, newer: Boolean = true): Int = runCatching {
+        val motion = SleepParsers.motion(file) ?: return@runCatching 0
+        LogBook.i(
+            "Sleep: movement on record for ${motion.stretches.sumOf { it.seconds } / 60} minutes, " +
+                "${motion.breathing.count { it.counts }} of ${motion.breathing.size} breathing readings long enough",
+        )
         sessions.filter { !it.nap }.count { s ->
-            val night = NightBreathing.compute(rates, s.start, s.end) ?: return@count false
-            store.putBreathing(HealthStore.Breathing(s.start, s.end, s.zoneOffsetSeconds, night.average, night.low, night.high, night.samples), file.id.key())
-            true
+            val night = NightMotion.compute(motion.stretches, s.start, s.end) ?: return@count false
+            store.putMotion(
+                HealthStore.Motion(s.start, s.end, s.zoneOffsetSeconds, night, NightBreathing.compute(motion.breathing, s.start, s.end)),
+                file.id.key(), newer,
+            )
         }
     }.getOrElse {
-        LogBook.w("Breathing: reading failed", it)
+        LogBook.w("Sleep: reading the movement failed", it)
         0
     }
 }

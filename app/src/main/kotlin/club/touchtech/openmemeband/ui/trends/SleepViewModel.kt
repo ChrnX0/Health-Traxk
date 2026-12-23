@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.BreathingStretch
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.nightHeart
@@ -86,9 +87,9 @@ data class LoadedSleepDay(
     val readingSources: SourcedSleepReadings? = null,
     /** Some of [readings] are the all-day minute readings, because no sleep file has them. */
     val minuteReadings: Boolean = false,
-    /** The main night's breaths a minute, and the readings behind them when the sleep file is still here. */
+    /** The main night's breaths a minute, and the still stretches they were counted in when the sleep file is still here. */
     val breathing: HealthStore.Breathing? = null,
-    val breathingReadings: SleepReadingSeries? = null,
+    val breathingStretches: List<BreathingStretch> = emptyList(),
     /** The night's lowest heart rate and its drop from the day before. */
     val heart: NightHeart? = null,
 )
@@ -267,13 +268,11 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             points.takeIf { p -> p.isNotEmpty() }?.let { p -> SleepReadingSeries(NightlyHrv.WINDOW_S.toInt(), p) }
         }
         val breathing = if (day.main.nap || day.main.imported) null else store.breathingFor(day.main.start, day.main.end)
-        val breathingReadings = breathing?.let { store.breathingRawFile(it.start, it.end) }
-            ?.let { file -> runCatching { SleepParsers.breathing(file) }.getOrNull() }
-            ?.filter { it.time in day.main.start until day.main.end }
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { SleepReadingSeries(SleepParsers.BREATHING_WINDOW_S.toInt(), it) }
+        val breathingStretches = breathing?.seconds?.let { store.breathingRawFile(day.main.start, day.main.end) }
+            ?.let { file -> runCatching { SleepParsers.motion(file) }.getOrNull() }
+            ?.breathing.orEmpty().filter { it.counts && it.end > day.main.start && it.start < day.main.end }
         LoadedSleepDay(
-            day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingReadings,
+            day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
             if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.

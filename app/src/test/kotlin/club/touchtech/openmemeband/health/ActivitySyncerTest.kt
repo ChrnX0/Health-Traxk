@@ -135,6 +135,37 @@ class ActivitySyncerTest {
     }
 
     @Test
+    fun `past nights are measured again once, and the screens hear of it`() = runTest {
+        val night = 1_795_212_600L
+        val file = nightFile(night, moves = listOf(3_600, 9_000))
+        store.putRaw(file)
+        // Read long ago, by a version that kept only an average of every reading.
+        store.markParsed(file.id, ok = true, note = null)
+        store.putOldBreathing(night, night + 14_400, 15.3, file.id.key())
+        start()
+        val before = store.changes.value
+        syncer.fillMotionOnce()
+        runCurrent()
+        assertEquals(listOf(14.0), store.breathing(0, Long.MAX_VALUE).map { it.average })
+        assertEquals(before + 1, store.changes.value)
+
+        store.writableDatabase.execSQL("DELETE FROM sleep_motion")
+        syncer.fillMotionOnce()
+        runCurrent()
+        assertEquals("once is enough", listOf(15.3), store.breathing(0, Long.MAX_VALUE).map { it.average })
+        assertEquals(before + 1, store.changes.value)
+    }
+
+    @Test
+    fun `with no past night to measure the screens are left alone`() = runTest {
+        start()
+        val before = store.changes.value
+        syncer.fillMotionOnce()
+        runCurrent()
+        assertEquals(before, store.changes.value)
+    }
+
+    @Test
     fun `a night an earlier version threw out for a nap comes back from its file`() = runTest {
         val night = 1_795_212_600L
         store.putRaw(allDaySleep(night, night, night + 5_340))

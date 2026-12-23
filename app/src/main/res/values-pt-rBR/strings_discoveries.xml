@@ -42,7 +42,7 @@
     <string name="disc_change_none">Nenhuma mudança duradoura encontrada</string>
     <string name="disc_change_line">%1$s: de %2$s para %3$s</string>
     <string name="disc_change_window">Por volta de %1$s (entre %2$s e %3$s)</string>
-    <string name="disc_change_source">A fonte trocou entre pulseira e importação nessa época: pode ser o aparelho, não você.</string>
+    <string name="disc_change_source">A fonte ou o jeito de medir mudou nessa época: pode ser o aparelho, não você.</string>
     <string name="disc_change_firmware">O firmware da pulseira mudou nessa época: pode ser o aparelho, não você.</string>
     <string name="disc_change_no_suspect">Sem troca de fonte nem atualização de firmware conhecida nessa época.</string>
     <string name="disc_constancy_title">Constância do sono</string>

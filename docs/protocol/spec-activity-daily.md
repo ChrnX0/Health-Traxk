@@ -391,7 +391,7 @@ Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `end
 | `BodyTemperatureRecord` | manual temp, body half | Location = wrist | The body half is usually 0, so this will rarely be written. |
 | `SkinTemperatureRecord` | manual temp, skin half | – | This HC type stores deltas against a baseline, not single absolute readings, so it does not fit well. Keep skin temperature in the app database. |
 | `BloodPressureRecord` | manual type 5 | – | Not expected on the Band 10. |
-| `RespiratoryRateRecord` | night breathing (sleep file 0x0A packets) | One record per night, the average, at the end of the sleep | Withdrawn when the user hides the night. |
+| `RespiratoryRateRecord` | night breathing (sleep file 0x0A and 0x00 packets) | One record per night, the average, at the end of the sleep | Withdrawn when the user hides the night, or when too little of it was still to count breaths in. |
 | – | stress, body energy and energy state, Vitality, standing hours, training load, intensity, light, body momentum, abnormal-HR events | App database only | HC has no matching types. |
 
 ---

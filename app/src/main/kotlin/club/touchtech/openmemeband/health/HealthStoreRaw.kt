@@ -170,6 +170,25 @@ internal fun HealthStore.fillSummaryFields(): FilledFields {
     return FilledFields(days, nights, workouts)
 }
 
+/**
+ * Fills what schema 12 added, how each past night moved and was breathed, from the all-day sleep files. Nothing else changes: the
+ * latest file is read first, and an older one of the same night, or one already measured, leaves what is there. The nights it
+ * finds go to Health Connect again. Returns how many.
+ */
+internal fun HealthStore.fillMotion(): Int {
+    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts DESC", null)
+        .use { c -> c.map { it.getString(0) } }
+    var nights = 0
+    for (key in keys) {
+        val file = rawFile(key) ?: continue
+        val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: continue
+        val stored = SleepIngest.motion(this, file, sessions.asReversed(), newer = false)
+        if (stored > 0) queueHealthExport(file.id)
+        nights += stored
+    }
+    return nights
+}
+
 /** One stored file, read on its own so years of them don't have to fit in memory; null when it is gone or damaged. */
 private fun HealthStore.rawFile(key: String): ActivityFile? =
     readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getBlob(0) else null }

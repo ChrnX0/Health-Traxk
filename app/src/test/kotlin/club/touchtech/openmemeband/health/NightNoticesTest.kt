@@ -64,7 +64,7 @@ class NightNoticesTest {
         )
         val windows = ((end - start) / 300).toInt()
         store.putHrv(HealthStore.Hrv(start, end, tz, hrv, windows, windows), "night$start")
-        store.putBreathing(HealthStore.Breathing(start, end, tz, breaths, 12, 20, windows), "night$start")
+        store.putBreaths(start, end, tz, breaths, "night$start")
     }
 
     /** Every one a little different, as nights are. */
