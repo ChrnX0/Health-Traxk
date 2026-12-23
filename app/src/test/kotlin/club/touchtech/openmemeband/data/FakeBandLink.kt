@@ -20,11 +20,26 @@ class FakeBandLink : BandLink {
     var batteryRequests = 0
     var onSend: (ByteArray) -> Unit = {}
 
-    override fun send(bytes: ByteArray, label: String, quiet: Boolean): Boolean {
+    /** Carried away without the phone noticing: what is sent now goes nowhere. */
+    var gone = false
+    private val lost = mutableListOf<() -> Unit>()
+
+    override fun send(bytes: ByteArray, label: String, quiet: Boolean, onLost: (() -> Unit)?): Boolean {
         if (!isReady) return false
+        if (gone) {
+            onLost?.let(lost::add)
+            return true
+        }
         sent += bytes
         onSend(bytes)
         return true
+    }
+
+    /** The phone notices that the band is out of reach. */
+    fun lose() {
+        isReady = false
+        gone = false
+        lost.toList().also { lost.clear() }.forEach { it() }
     }
 
     override fun refreshBattery() {

@@ -50,7 +50,8 @@ class NotificationForwarder(
         val id: Int,
         val sbnKey: String,
         val packageName: String,
-        val hash: Int,
+        /** What it says, to tell a repost from news. Null when it never got to the band. */
+        val hash: Int?,
         val open: PendingIntent?,
         val note: BandNotification,
         /** For one of the app's own questions: what "Open on phone" means instead of opening something. */
@@ -60,8 +61,14 @@ class NotificationForwarder(
     private val byKey = LinkedHashMap<String, Sent>()
     private val byId = HashMap<Int, Sent>()
 
-    /** Cleared on the phone and maybe still on the band, with when the band was told; null: it was out of reach. */
-    private val cleared = LinkedHashMap<NotificationRef, Long?>()
+    /** Cleared on the phone with the band out of reach, which goes on showing them. */
+    private val cleared = LinkedHashSet<NotificationRef>()
+
+    /** Came, at a time of [clock], with the band out of reach. */
+    private class Missed(val sbn: StatusBarNotification, val at: Long)
+
+    /** By notification key, the oldest first; one that is cleared on the phone leaves. */
+    private val missed = LinkedHashMap<String, Missed>()
 
     // Starts from the clock so ids from before an app restart don't collide with new ones on the band.
     private val nextId = AtomicInteger(((System.currentTimeMillis() / 1000) % 1_000_000).toInt() + 1)
@@ -88,8 +95,11 @@ class NotificationForwarder(
     /** By notification key. */
     private val repeats = HashMap<String, Repeat>()
 
+    fun onPosted(sbn: StatusBarNotification) = forward(sbn, clock())
+
+    /** [came] is when the phone got it, on [clock]. */
     @Synchronized
-    fun onPosted(sbn: StatusBarNotification) {
+    private fun forward(sbn: StatusBarNotification, came: Long) {
         val pkg = sbn.packageName
         if (pkg == context.packageName) return
         val n = sbn.notification
@@ -129,13 +139,32 @@ class NotificationForwarder(
             key = sbn.key,
             openOnPhone = n.contentIntent != null,
         )
-        if (!connection.send(Alerts.notify(note), "notification $id from $pkg (${note.body.length} chars)")) return
         val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note)
+        val label = "notification $id from $pkg (${note.body.length} chars)"
+        if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, Missed(sbn, came)) })) return miss(Missed(sbn, came))
+        missed.remove(sbn.key)
         remember(sent)
         forwarded++
         lastForwardAt = Instant.now()
         lastSentByApp[pkg] = System.currentTimeMillis()
         scheduleRepeats(sbn.key, rule)
+    }
+
+    /** Keeps the newest ones for when the band is back. */
+    private fun miss(one: Missed) {
+        missed.remove(one.sbn.key)
+        missed[one.sbn.key] = one
+        while (missed.size > MISSED_AT_ONCE) missed.remove(missed.keys.first())
+    }
+
+    /** Sent to a band that was already gone, before the phone noticed. */
+    @Synchronized
+    private fun neverArrived(sent: Sent, one: Missed) {
+        if (byKey[sent.sbnKey] !== sent) return // cleared or changed since
+        // Stays under its id: the band may still show an older text of it.
+        remember(sent.copy(hash = null))
+        lastSentByApp -= sent.packageName // that buzz never happened
+        miss(one)
     }
 
     /** Sends a question of the app's own to the band; [yes] runs when the user taps "Open on phone" there. */
@@ -156,7 +185,7 @@ class NotificationForwarder(
     fun unask(id: String) {
         val sent = byKey.remove("$QUESTION$id") ?: return
         byId.remove(sent.id)
-        clearOnBand(sent, "dismiss daily question")
+        clearOnBand(listOf(sent.ref), "dismiss daily question")
     }
 
     private fun moment(pkg: String): Moment {
@@ -212,7 +241,7 @@ class NotificationForwarder(
         if (verdict != Verdict.SEND || !connection.isReady || !lets(sent.note.title)) return true // try again next round
         val id = nextId.getAndIncrement()
         val note = sent.note.copy(id = id)
-        clearOnBand(sent, "dismiss ${sent.id} before repeat", quiet = true)
+        clearOnBand(listOf(sent.ref), "dismiss ${sent.id} before repeat", quiet = true)
         if (!connection.send(Alerts.notify(note), "repeat $round of notification from ${sent.packageName} as $id")) return true
         byId.remove(sent.id)
         remember(sent.copy(id = id, note = note))
@@ -223,39 +252,38 @@ class NotificationForwarder(
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
         stopRepeats(sbn.key)
+        missed.remove(sbn.key)
         val sent = byKey.remove(sbn.key) ?: return
         byId.remove(sent.id)
-        clearOnBand(sent, "dismiss ${sent.id}")
+        clearOnBand(listOf(sent.ref), "dismiss ${sent.id}")
     }
 
-    /** Takes a notification off the band, now or once it is back in reach. */
-    private fun clearOnBand(sent: Sent, label: String, quiet: Boolean = false) {
-        val ref = NotificationRef(sent.id, sent.packageName, sent.sbnKey)
-        forgetTold()
-        cleared[ref] = clock().takeIf { connection.send(Alerts.dismiss(listOf(ref)), label, quiet) }
-        while (cleared.size > MAX_TRACKED) cleared.remove(cleared.keys.first())
+    private val Sent.ref get() = NotificationRef(id, packageName, sbnKey)
+
+    /** Takes notifications off the band, now or once it is back in reach. */
+    private fun clearOnBand(refs: List<NotificationRef>, label: String, quiet: Boolean = false) {
+        if (!connection.send(Alerts.dismiss(refs), label, quiet, onLost = { stillThere(refs) })) stillThere(refs)
     }
 
-    /** What the band was told long enough ago surely got there. */
-    private fun forgetTold() {
-        val now = clock()
-        cleared.values.removeAll { told -> told != null && now - told > UNNOTICED_MS }
-    }
-
-    /** The band may have been gone for a while before the phone noticed: the last ones it was told of go again too. */
     @Synchronized
-    fun onDisconnected() {
-        forgetTold()
-        cleared.keys.toList().forEach { cleared[it] = null }
+    private fun stillThere(refs: List<NotificationRef>) {
+        cleared += refs
+        while (cleared.size > MAX_TRACKED) cleared.remove(cleared.first())
     }
 
-    /** Clears what was read on the phone meanwhile: the band would go on showing it for good. */
+    /**
+     * The band is back in reach: takes off it what was read on the phone meanwhile, which it would go on showing for
+     * good, and gives it what came meanwhile and wasn't read yet, if the user's rules still let it through.
+     */
     @Synchronized
     fun onReady() {
-        cleared.filterValues { it == null }.keys.chunked(REFS_AT_ONCE).forEach { refs ->
-            if (!connection.send(Alerts.dismiss(refs), "dismiss ${refs.size} cleared out of reach")) return
-            refs.forEach { cleared[it] = clock() }
-        }
+        val gone = cleared.toList()
+        cleared.clear()
+        gone.chunked(REFS_AT_ONCE).forEach { clearOnBand(it, "dismiss ${it.size} cleared out of reach") }
+        val late = missed.values.filter { clock() - it.at <= MISSED_FOR_MS }
+        missed.clear()
+        if (late.isNotEmpty()) LogBook.i("${late.size} notifications came out of reach")
+        late.forEach { forward(it.sbn, it.at) }
     }
 
     @Synchronized
@@ -357,8 +385,9 @@ class NotificationForwarder(
         private const val MAX_TRACKED = 128
         private const val REFS_AT_ONCE = 10
 
-        /** The phone takes up to about 90 seconds to notice that the band is gone (BandConnection's probes). */
-        private const val UNNOTICED_MS = 120_000L
+        /** Each one buzzes: after hours apart, the newest are enough. The rest is on the phone. */
+        private const val MISSED_AT_ONCE = 5
+        private const val MISSED_FOR_MS = 3_600_000L
         private const val QUESTION = "question:"
         private const val MAX_RECENT_APPS = 30
 

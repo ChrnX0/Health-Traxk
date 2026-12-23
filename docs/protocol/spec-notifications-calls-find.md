@@ -152,6 +152,12 @@ If the phone no longer knows the package for an `id`, skip the dismiss; the band
 
 **Band dismissed → phone: 7/1, the same message.** It can list several `NotificationId`s, for example when the user taps "clear all". For each one, look up the `id` and cancel the phone notification with `NotificationListenerService.cancelNotification(sbnKey)`. Make this a user setting ("remove on phone when removed on band"). No reply is sent.
 
+**While the band is out of reach** nothing is kept for it: not by the band, not by Android. The app keeps both ways of missing something and settles them right after the login:
+- What was dismissed on the phone meanwhile goes first, up to 10 ids in one 7/1.
+- Then what came meanwhile and is still on the phone: at most the 5 newest of the last hour, the oldest of them first, each judged again by the user's rules.
+
+The phone takes up to about 90 seconds to notice that the band is gone, and until then every write looks fine. What tells the two apart is the acknowledgement of each DATA frame ([transport.md](transport.md)): what the band never acknowledged when the link ends counts as missed. How a real band shows several notifications that arrive in a row is **not yet confirmed on hardware**.
+
 ### 1.6 "Open on phone" (band → phone)
 
 7/8 carries `openOnPhone` (field 2) = `NotificationId{1: id, 2: package (maybe truncated), 4: key}`. The band only offers this if 7/0 had `key` and `openOnPhone = true`.

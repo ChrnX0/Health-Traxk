@@ -297,8 +297,11 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
             } catch (e: IOException) {
                 if (ending.get() == null) note("Link lost: ${e.message}")
             } finally {
+                val ended = session
                 session = null
                 addressInUse = null
+                // After whatever is being written now, which fails on the closed socket and counts too.
+                if (ended != null) writer.execute { ended.lost().forEach { it() } }
                 // Stops the closer, the login watchdog and the battery ticker so the scope can finish.
                 coroutineContext.cancelChildren()
             }
@@ -323,14 +326,22 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         }
     }
 
-    override fun send(bytes: ByteArray, label: String, quiet: Boolean): Boolean {
+    override fun send(bytes: ByteArray, label: String, quiet: Boolean, onLost: (() -> Unit)?): Boolean {
         val s = session?.takeIf { it.stage == Stage.READY } ?: return false.also { note("Not connected, dropped $label") }
         // Socket writes can block when the link degrades; never do them on the caller's (often main) thread.
         writer.execute {
-            if (!isCurrent(s)) return@execute note("Link went down, dropped $label")
-            runCatching { s.sendEncoded(bytes) }
+            if (!isCurrent(s)) {
+                note("Link went down, dropped $label")
+                onLost?.invoke()
+                return@execute
+            }
+            runCatching { s.sendEncoded(bytes, onLost) }
                 .onSuccess { if (!quiet) note("Sent $label") }
-                .onFailure { note("Sending $label failed: ${it.message}") }
+                .onFailure {
+                    note("Sending $label failed: ${it.message}")
+                    // What fails on the socket was already counted by the session, which tells it when the link ends.
+                    if (it !is IOException) onLost?.invoke()
+                }
         }
         return true
     }

@@ -62,6 +62,10 @@ class NotificationForwarderTest {
         return StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), 1_700_000_000_000)
     }
 
+    /** What the band shows below the title: field 5 inside the command. */
+    private fun textOf(notify: ByteArray): String =
+        Regex("^ +5: \"(.*)\"$", RegexOption.MULTILINE).find(ProtoDump.describe(notify))!!.groupValues[1]
+
     /** The id the band knows a sent notification by: field 7 inside the command. */
     private fun idOf(notify: ByteArray): Int =
         Regex("^ +7: (\\d+)$", RegexOption.MULTILINE).find(ProtoDump.describe(notify))!!.groupValues[1].toInt()
@@ -118,7 +122,7 @@ class NotificationForwarderTest {
     fun `what is cleared out of reach leaves the band once it is back`() = runTest {
         val forwarder = forwarder()
         val ids = arrive(forwarder, 3)
-        out(forwarder)
+        out()
         forwarder.onRemoved(posted("hi", id = 1))
         forwarder.onRemoved(posted("hi", id = 3))
         forwarder.onReady()
@@ -130,17 +134,15 @@ class NotificationForwarderTest {
         assertEquals("once is enough", 1, link.sent.size)
     }
 
-    /** For up to a minute and a half what the phone sends goes nowhere, and it doesn't know. */
+    /** For up to a minute and a half what the phone sends goes nowhere, and only the band's silence tells. */
     @Test
     fun `what was cleared just before the loss was noticed goes again, and nothing older`() = runTest {
         val forwarder = forwarder()
         val ids = arrive(forwarder, 3)
         forwarder.onRemoved(posted("hi", id = 1))
-        advanceTimeBy(10 * 60_000L)
+        link.gone = true
         forwarder.onRemoved(posted("hi", id = 2))
-        advanceTimeBy(90_000L)
-        out(forwarder)
-        advanceTimeBy(3_600_000L)
+        out()
         back(forwarder)
         assertEquals(listOf("7/1"), link.commands)
         assertEquals(listOf(ids[1]), clearedIn(link.sent.single()))
@@ -150,11 +152,66 @@ class NotificationForwarderTest {
     fun `many cleared out of reach go a few at a time`() = runTest {
         val forwarder = forwarder()
         val ids = arrive(forwarder, 25)
-        out(forwarder)
+        out()
         (1..25).forEach { forwarder.onRemoved(posted("hi", id = it)) }
         back(forwarder)
         assertEquals(listOf(10, 10, 5), link.sent.map { clearedIn(it).size })
         assertEquals(ids, link.sent.flatMap(::clearedIn))
+    }
+
+    /** Each one buzzes, so not everything the phone got in a day apart. */
+    @Test
+    fun `the newest that came out of reach go once it is back, in the order they came`() = runTest {
+        val forwarder = forwarder()
+        out()
+        (1..7).forEach { forwarder.onPosted(posted("text $it", id = it)) }
+        forwarder.onPosted(posted("text 3 again", id = 3))
+        forwarder.onRemoved(posted("text 5", id = 5))
+        back(forwarder)
+        assertEquals(listOf("text 4", "text 6", "text 7", "text 3 again"), link.sent.map(::textOf))
+        forwarder.onReady()
+        assertEquals("once is enough", 4, link.sent.size)
+    }
+
+    @Test
+    fun `what came more than an hour before the band is back stays on the phone`() = runTest {
+        val forwarder = forwarder()
+        out()
+        forwarder.onPosted(posted("old"))
+        advanceTimeBy(50 * 60_000L)
+        forwarder.onPosted(posted("new", id = 2))
+        advanceTimeBy(20 * 60_000L)
+        back(forwarder)
+        assertEquals(listOf("new"), link.sent.map(::textOf))
+    }
+
+    @Test
+    fun `a rule that began meanwhile holds it back`() = runTest {
+        val forwarder = forwarder()
+        out()
+        forwarder.onPosted(posted("hi"))
+        lets = { false }
+        back(forwarder)
+        assertEquals(emptyList<String>(), link.commands)
+    }
+
+    /** The band keeps the older text under the same id, and the app's pause between buzzes counts only those that were felt. */
+    @Test
+    fun `what was sent to a band already gone goes again in the place of the older text`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(cooldownSeconds = 600)))
+        val forwarder = forwarder()
+        forwarder.onPosted(posted("on the band"))
+        val id = idOf(link.sent.single())
+        state = state.copy(appRules = emptyMap())
+        link.gone = true
+        forwarder.onPosted(posted("into the void"))
+        state = state.copy(appRules = mapOf(CHAT to AppRule(cooldownSeconds = 600)))
+        out()
+        back(forwarder)
+        assertEquals(listOf("into the void"), link.sent.map(::textOf))
+        assertEquals(id, idOf(link.sent.single()))
+        forwarder.onPosted(posted("into the void"))
+        assertEquals("a repost is no news", 1, link.sent.size)
     }
 
     /** [count] notifications from different chats, and the ids the band has them under. */
@@ -163,9 +220,8 @@ class NotificationForwarderTest {
         return link.sent.map(::idOf).also { assertEquals(count, it.size) }
     }
 
-    private fun out(forwarder: NotificationForwarder) {
-        link.isReady = false
-        forwarder.onDisconnected()
+    private fun out() {
+        link.lose()
         link.sent.clear()
     }
 

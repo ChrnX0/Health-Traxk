@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.protocol.session
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.protocol.hex
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.protocol.messages.Cmd
 import club.touchtech.openmemeband.protocol.messages.DeviceInfo
+import club.touchtech.openmemeband.protocol.messages.Messages
 import club.touchtech.openmemeband.protocol.messages.PhoneInfo
 import club.touchtech.openmemeband.protocol.transport.FrameType
 import club.touchtech.openmemeband.protocol.transport.SppV1
@@ -178,6 +180,22 @@ class BandSessionTest {
         h.band.sendNack()
         h.pump()
         assertEquals(1, h.events.filterIsInstance<BandEvent.Battery>().size)
+    }
+
+    /** The link is gone, and whoever sent something has to know whether it got there. */
+    @Test
+    fun `tells what the band never acknowledged`() {
+        val h = Harness(bandKey = key)
+        h.session.start()
+        h.pump()
+        val lost = mutableListOf<String>()
+        h.session.sendEncoded(Messages.request(Cmd.TYPE_SYSTEM, Cmd.SYSTEM_BATTERY)) { lost += "arrived" }
+        h.pump()
+        h.band.dropNextFromPhone = true
+        h.session.sendEncoded(Messages.request(Cmd.TYPE_SYSTEM, Cmd.SYSTEM_BATTERY)) { lost += "went nowhere" }
+        h.pump()
+        h.session.lost().forEach { it() }
+        assertEquals(listOf("went nowhere"), lost)
     }
 
     private inner class Harness(bandKey: ByteArray, bound: Boolean = true, transportVersion: Int = 2, val chunkSize: Int = 1 shl 20, phone: PhoneInfo = this@BandSessionTest.phone) {

@@ -25,8 +25,11 @@ interface BandLink {
      * Sends an encoded command built by a feature. [label] goes in the log, so it must never
      * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,
      * for once-a-second traffic.
+     *
+     * True only means that it was handed over: the phone goes on writing for up to a minute and a half to a band that
+     * was carried away. [onLost] runs, off the main thread, once the link is down and the band never acknowledged it.
      */
-    fun send(bytes: ByteArray, label: String, quiet: Boolean = false): Boolean
+    fun send(bytes: ByteArray, label: String, quiet: Boolean = false, onLost: (() -> Unit)? = null): Boolean
 
     /** Asks for the battery level; the answer shows up in [state]. */
     fun refreshBattery()

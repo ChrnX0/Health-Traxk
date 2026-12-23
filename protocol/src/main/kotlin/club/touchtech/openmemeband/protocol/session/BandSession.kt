@@ -118,7 +118,9 @@ public class BandSession(
     private var phoneNonce = ByteArray(0)
 
     private var nextSequence = 0
-    private val unacked = ArrayDeque<Pair<Int, ByteArray>>()
+    private class Unacked(val sequence: Int, val frame: ByteArray, val onLost: (() -> Unit)?)
+
+    private val unacked = ArrayDeque<Unacked>()
     private var lastReceivedSequence = -1
     private val activityFiles = ActivityFileAssembler()
 
@@ -155,10 +157,17 @@ public class BandSession(
 
     /**
      * Sends an already encoded `Command` protobuf (built by the feature message builders), encrypted.
-     * Throws [IllegalStateException] before login.
+     * Throws [IllegalStateException] before login. [onLost] is given back by [lost] if the band never acknowledges it.
      */
     @Synchronized
-    public fun sendEncoded(command: ByteArray): Unit = sendCommand(command)
+    public fun sendEncoded(command: ByteArray, onLost: (() -> Unit)? = null): Unit = sendCommand(command, onLost)
+
+    /**
+     * What to run once the link is gone, for everything the band never acknowledged. A band that was carried away
+     * leaves the phone writing into the void for up to a minute and a half, and only this tells what went there.
+     */
+    @Synchronized
+    public fun lost(): List<() -> Unit> = unacked.mapNotNull { it.onLost }
 
     /**
      * Sends one part of a file upload on the bulk-data channel, unencrypted, after the band has
@@ -185,7 +194,7 @@ public class BandSession(
     /** Resends anything the band hasn't acknowledged. Call when the link has gone quiet. */
     @Synchronized
     public fun resendUnacked() {
-        unacked.forEach { send(it.second) }
+        unacked.forEach { send(it.frame) }
     }
 
     // --- transport ---
@@ -267,26 +276,26 @@ public class BandSession(
     }
 
     private fun release(sequence: Int) {
-        if (unacked.none { it.first == sequence }) return
+        if (unacked.none { it.sequence == sequence }) return
         while (unacked.isNotEmpty()) {
-            if (unacked.removeFirst().first == sequence) break
+            if (unacked.removeFirst().sequence == sequence) break
         }
     }
 
-    private fun sendData(command: ByteArray, encrypt: Boolean, channel: Int = DataPayload.CHANNEL_COMMAND) {
+    private fun sendData(command: ByteArray, encrypt: Boolean, channel: Int = DataPayload.CHANNEL_COMMAND, onLost: (() -> Unit)? = null) {
         val body = if (encrypt) keys!!.encryptStream(command) else command
         val payload = DataPayload(channel, encrypt, body).encode()
         val sequence = nextSequence
         nextSequence = (nextSequence + 1) and 0xFF
         val frame = SppV2Frame(FrameType.DATA, sequence, payload).encode()
-        unacked.addLast(sequence to frame)
+        unacked.addLast(Unacked(sequence, frame, onLost))
         while (unacked.size > MAX_UNACKED) unacked.removeFirst()
         send(frame)
     }
 
-    private fun sendCommand(command: ByteArray) {
+    private fun sendCommand(command: ByteArray, onLost: (() -> Unit)? = null) {
         check(stage == Stage.READY) { "Not logged in (stage $stage)" }
-        sendData(command, encrypt = true)
+        sendData(command, encrypt = true, onLost = onLost)
     }
 
     // --- commands ---

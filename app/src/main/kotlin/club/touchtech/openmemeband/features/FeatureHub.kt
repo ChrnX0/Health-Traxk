@@ -317,7 +317,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     saveAnswers()
                 } else {
                     synchronized(answers) { answers.clear() }
-                    notifications.onDisconnected()
                     alarms.onDisconnected()
                     daysOff.onDisconnected()
                     schedule.onDisconnected()
