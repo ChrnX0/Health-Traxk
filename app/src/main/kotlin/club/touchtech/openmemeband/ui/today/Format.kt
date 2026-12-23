@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
 import java.text.NumberFormat
 import java.time.Instant
@@ -75,22 +76,39 @@ class Clock(private val pattern: DateTimeFormatter, private val zone: ZoneId) {
     fun hour(hour: Int): String = pattern.format(LocalTime.of(hour.coerceIn(0, 23), 0))
 }
 
+/** Today's date. What reads it is drawn again when the day changes, also on a page left open past midnight. */
+@Composable
+fun currentDate(): LocalDate = PhoneDay.current.collectAsStateWithLifecycle().value.let { LocalDate.now() }
+
+/** The phone's time zone. What reads it is drawn again after a trip. */
+@Composable
+fun currentZone(): ZoneId = PhoneZone.current.collectAsStateWithLifecycle().value.let { ZoneId.systemDefault() }
+
 @Composable
 fun rememberClock(): Clock {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val h24 = DateFormat.is24HourFormat(context)
-    val zone by PhoneZone.current.collectAsStateWithLifecycle()
+    val zone = currentZone()
     return remember(h24, locale, zone) {
         Clock(timeFormat(context, locale), zone)
     }
+}
+
+/** The hours under a day-long chart, in the phone's own clock: "00 06 12 18 24", or "12 AM 6 12 PM 6 12 AM". */
+@Composable
+fun axisHours(): List<String> {
+    if (DateFormat.is24HourFormat(LocalContext.current)) return listOf("00", "06", "12", "18", "24")
+    val half = DateTimeFormatter.ofPattern("h\u00A0a", LocalConfiguration.current.locales[0])
+    val midnight = half.format(LocalTime.MIDNIGHT)
+    return listOf(midnight, "6", half.format(LocalTime.NOON), "6", midnight)
 }
 
 /** "Thursday" for a day this week, otherwise a short date. */
 @Composable
 fun dayTitle(day: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
-    return if (!day.isBefore(LocalDate.now().minusDays(6))) {
+    return if (!day.isBefore(currentDate().minusDays(6))) {
         day.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
     } else {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(day)
@@ -101,9 +119,10 @@ fun dayTitle(day: LocalDate): String {
 @Composable
 fun dayName(day: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
+    val today = currentDate()
     return when (day) {
-        LocalDate.now() -> stringResource(R.string.h_today)
-        LocalDate.now().minusDays(1) -> stringResource(R.string.h_yesterday)
+        today -> stringResource(R.string.h_today)
+        today.minusDays(1) -> stringResource(R.string.h_yesterday)
         else -> ShortDate.WEEKDAY.format(locale).format(day)
     }
 }
@@ -111,7 +130,7 @@ fun dayName(day: LocalDate): String {
 /** "Today, 08:40" for a reading's time. */
 @Composable
 fun readingTime(epochSeconds: Long, clock: Clock): String {
-    val date = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()).toLocalDate()
+    val date = Instant.ofEpochSecond(epochSeconds).atZone(currentZone()).toLocalDate()
     return stringResource(R.string.today_reading_at, dayName(date), clock.at(epochSeconds))
 }
 

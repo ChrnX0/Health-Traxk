@@ -1,0 +1,350 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.ContentValues
+import android.provider.Settings
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.DiscoveryStore
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.ReadinessFeedbackStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.WorkoutSuggestionStore
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.SelfTrial
+import club.touchtech.openmemeband.ui.nav.Metric
+import club.touchtech.openmemeband.ui.nav.Route
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Buttons that only show up with particular data: each is pressed, and what it promises is looked for. */
+class RareButtonsTest : RealApp() {
+    private val zone = ZoneId.systemDefault()
+    private val today = LocalDate.now()
+    private val db get() = app.features.health.store.writableDatabase
+
+    private fun put(table: String, vararg values: Pair<String, Any>) {
+        val row = ContentValues()
+        values.forEach { (k, v) -> if (v is Double) row.put(k, v) else row.put(k, (v as Number).toLong()) }
+        db.insertOrThrow(table, null, row)
+    }
+
+    private fun at(day: LocalDate, hour: Int, minute: Int = 0) = day.atTime(hour, minute).atZone(zone).toEpochSecond()
+    private fun offset(at: Long) = zone.rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds
+    private fun s(id: Int, vararg args: Any) = activity.getString(id, *args).replace('\u00a0', ' ')
+
+    private fun sleep(start: Long, minutes: Int, nap: Boolean = false) {
+        val end = start + minutes * 60
+        app.features.health.store.putSleep(
+            HealthStore.Sleep(start, end, offset(end), minutes / 5, minutes - minutes / 5, 0, 0, if (nap) null else 80, 55, 96, nap),
+            listOf(HealthStore.Stage(start, start + minutes / 5 * 60, SleepStage.DEEP), HealthStore.Stage(start + minutes / 5 * 60, end, SleepStage.LIGHT)),
+            "file$start",
+        )
+    }
+
+    /** [count] nights ending this morning, with variability and resting heart rate. */
+    private fun nights(count: Int) = repeat(count) { i ->
+        val start = at(today.minusDays(i + 1L), 23, 10)
+        sleep(start, 420 + i % 3 * 10)
+        put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to 40.0 + i % 5, "windows" to 60, "used" to 60)
+        val midnight = at(today.minusDays(i.toLong()), 0)
+        put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000 + i, "resting_hr" to 55 + i % 3, "active_kcal" to 300)
+    }
+
+    private fun workout(start: Long, vararg more: Pair<String, Any>) =
+        put("workouts", "start" to start, "end_ts" to start + 1800, "tz" to offset(start), "sport" to 1, "file_subtype" to 1, "duration_s" to 1800, "avg_hr" to 120, *more)
+
+    @Test
+    fun `the bedtime reminder is told in the phone's own clock and can be turned off`() {
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
+        try {
+            runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
+            nights(15)
+            org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            open()
+            assertSees("12 AM 6 12 PM 6 12 AM")
+            tap("Todas")
+            tap(s(R.string.phase9_routine_title))
+            assertSees("PM")
+            // "7:00 de 8 h" is a length of sleep in the ring of the goal behind the sheet.
+            val twentyFour = texts().filterNot { it.endsWith(" de 8 h") }.filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
+            assertEquals(emptyList<String>(), twentyFour)
+            tap(s(R.string.phase9_routine_enable))
+            tap(s(R.string.phase9_routine_disable))
+            assertGone(s(R.string.phase9_routine_disable))
+            assertSees(s(R.string.phase9_routine_enable))
+        } finally {
+            Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
+        }
+    }
+
+    @Test
+    fun `without a birthday the effort card leads to the profile`() {
+        nights(2)
+        open()
+        runBlocking { app.features.update { it.copy(profile = null) } }
+        assertSees(s(R.string.effort_no_zones))
+        tap(s(R.string.effort_open_profile))
+        assertSees(s(R.string.settings_profile))
+    }
+
+    @Test
+    fun `calories lead to the workout they came from`() {
+        val start = at(today.minusDays(1), 10)
+        workout(start, "kcal" to 200)
+        val midnight = at(today.minusDays(1), 0)
+        put("summaries", "ts" to midnight, "tz" to offset(midnight), "active_kcal" to 350, "steps" to 3000)
+        open()
+        go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
+        assertSees(s(R.string.today_sources))
+        tap("10:00 · 30 min")
+        assertSees("Exportar")
+    }
+
+    @Test
+    fun `the day closes to a strip and opens again moment by moment`() {
+        nights(1)
+        open()
+        tap(s(R.string.ux_day_close))
+        assertGone(s(R.string.ux_day_close))
+        tap(s(R.string.ux_day_open))
+        assertSees(s(R.string.ux_day_close))
+    }
+
+    @Test
+    fun `a day of the week's list opens that day`() {
+        for (i in 0L..13L) put("summaries", "ts" to at(today.minusDays(i), 0), "tz" to offset(at(today.minusDays(i), 0)), "steps" to 4321 + i)
+        open()
+        go(Route.MetricDetail(Metric.STEPS, today.minusDays(7)))
+        tap("Semana")
+        assertSees("4.328")
+        tap(texts().first { "4.328" in it && it.length > 5 })
+        assertSees("Por hora")
+    }
+
+    @Test
+    fun `mornings that disagree offer other weights, which can be taken or refused`() {
+        nights(16)
+        val score = Readiness.Score(
+            50, Readiness.Level.STEADY,
+            listOf(Readiness.Part(Readiness.Factor.HRV, 20, 50), Readiness.Part(Readiness.Factor.SLEEP, 95, 25), Readiness.Part(Readiness.Factor.RESTING_HR, 60, 15)), null,
+        )
+        fun answers() = (1..8).forEach { ReadinessFeedbackStore.setAnswer(app, today.toEpochDay() - it, score, ReadinessFeedback.Felt.BETTER) }
+        answers()
+        assertNotNull(ReadinessFeedbackStore.proposal(app))
+        open()
+        tap(s(R.string.ux_dial_recovery))
+        assertSees(s(R.string.ready_offer, 8, 8))
+        tap(s(R.string.ready_not_now))
+        assertGone(s(R.string.ready_offer, 8, 8))
+        assertEquals(Readiness.DEFAULT_WEIGHTS, ReadinessFeedbackStore.weights(app))
+        ReadinessFeedbackStore.setWeights(app, null, 0)
+        assertSees(s(R.string.ready_offer, 8, 8))
+        tap(s(R.string.ready_apply))
+        assertGone(s(R.string.ready_offer, 8, 8))
+        assertTrue(Readiness.DEFAULT_WEIGHTS != ReadinessFeedbackStore.weights(app))
+        tap(s(R.string.band_undo))
+        assertTrue(await { Readiness.DEFAULT_WEIGHTS == ReadinessFeedbackStore.weights(app) })
+    }
+
+    @Test
+    fun `the classic Hoje leads to the band`() {
+        nights(3)
+        open()
+        runBlocking { app.features.update { it.copy(todayClassic = true) } }
+        assertSees(s(R.string.traxk_today_customize))
+        tap(s(R.string.today_band_button))
+        assertGone(s(R.string.traxk_today_customize))
+        runBlocking { app.features.update { it.copy(todayClassic = false) } }
+    }
+
+    @Test
+    fun `a tip whose day came can wait a week or be answered`() {
+        val day = today.toEpochDay()
+        WellbeingStore.save(app, Wellbeing.Tip("a", "Sem tela na cama", day - 7, day))
+        open()
+        assertSees(s(R.string.traxk_tip_ask))
+        tap(s(R.string.traxk_tip_later))
+        assertGone(s(R.string.traxk_tip_ask))
+        assertEquals(day + 7, WellbeingStore.tips(app).single().review)
+        WellbeingStore.save(app, Wellbeing.Tip("a", "Sem tela na cama", day - 7, day))
+        go(Route.Tips())
+        tap(s(R.string.traxk_tip_helped))
+        assertSees(s(R.string.traxk_tip_done))
+        tap(s(R.string.traxk_tip_delete))
+        assertEquals(0, WellbeingStore.tips(app).size)
+        assertGone(s(R.string.traxk_tip_done))
+    }
+
+    @Test
+    fun `a hidden night comes back, and a corrected one returns to what it was`() {
+        nights(1)
+        open()
+        go(Route.Sleep())
+        tap(s(R.string.traxk_mark_action))
+        tap(s(R.string.traxk_mark_hidden))
+        tap(s(R.string.traxk_mark_hidden_action, 1))
+        tap(s(R.string.traxk_mark_restore))
+        assertSees("Sua noite")
+        tap(s(R.string.traxk_mark_action))
+        tap(s(R.string.traxk_mark_nap))
+        assertGone("Sua noite")
+        tap(s(R.string.traxk_mark_action))
+        tap(s(R.string.traxk_mark_clear))
+        assertSees("Sua noite")
+    }
+
+    @Test
+    fun `a nap opens its stages and can be corrected`() {
+        nights(1)
+        sleep(at(today, 0, 5) - 86_400 + 14 * 3600 - 300, 50, nap = true)
+        sleep(at(today.minusDays(2), 23), 420)
+        open()
+        go(Route.Sleep(today.minusDays(1)))
+        assertSees("14:00 → 14:50")
+        tap("14:00 → 14:50")
+        assertSees("Profundo 10 min")
+        tap(s(R.string.traxk_mark_action))
+        assertSees(s(R.string.traxk_mark_title))
+    }
+
+    @Test
+    fun `the readings of a night have a table`() {
+        nights(1)
+        open()
+        go(Route.Sleep())
+        tap(s(R.string.ux_sleep_readings))
+        tap(s(R.string.traxk_table_open))
+        assertSees("23:10")
+        assertSees("Profundo")
+    }
+
+    @Test
+    fun `nights with and without a habit can be listed and hidden`() {
+        nights(12)
+        repeat(10) {
+            SleepDiaryStore.save(app, today.toEpochDay() - it, SleepDiaryStore.Entry(quality = 3, energy = 3, factors = if (it % 2 == 0) setOf("caffeine", "atypical") else emptySet()))
+        }
+        open()
+        go(Route.Sleep())
+        tap(s(R.string.ux_sleep_compare))
+        tap(s(R.string.traxk_evidence_show_nights))
+        tap(s(R.string.traxk_evidence_hide_nights))
+        assertSees(s(R.string.traxk_evidence_show_nights))
+        tap(s(R.string.traxk_sleep_cmp_exclude_atypical))
+        tap(s(R.string.traxk_sleep_cmp_include_atypical))
+        assertSees(s(R.string.traxk_sleep_cmp_exclude_atypical))
+    }
+
+    @Test
+    fun `the last time of an exercise is shown, and the band's record of the same hour opens`() {
+        val start = at(today.minusDays(2), 18)
+        val now = at(today.minusDays(1), 18)
+        fun session(at: Long, kg: Double) =
+            StrengthLog.Session(at.toString(), at, listOf(StrengthLog.Exercise("Supino", listOf(StrengthLog.Entry(8, kg, at + 600)))))
+        StrengthLogStore.save(app, session(start, 40.0))
+        StrengthLogStore.save(app, session(now, 42.5))
+        workout(now)
+        open()
+        go(Route.StrengthSession(now))
+        type(s(R.string.traxk_strength_exercise), "Supino")
+        assertSees("Da última vez: 8")
+        assertSees(s(R.string.traxk_strength_recorded))
+        tap("30:00")
+        assertSees("Exportar")
+    }
+
+    private fun walk() {
+        val start = at(today.minusDays(1), 9)
+        repeat(20) { put("minutes", "ts" to start + it * 60, "tz" to offset(start), "steps" to 115, "distance" to 80, "active_kcal" to 5, "hr" to 105) }
+    }
+
+    @Test
+    fun `a walk that was noticed can be added, and taken out again`() {
+        walk()
+        open()
+        tap("Treinos")
+        assertSees(s(R.string.traxk_suggest_title))
+        tap(s(R.string.traxk_suggest_add))
+        assertGone(s(R.string.traxk_suggest_title))
+        val added = app.features.health.store.workoutsIn(0, Long.MAX_VALUE / 2).single()
+        go(Route.Workout(added.start))
+        tap(s(R.string.traxk_suggest_undo))
+        assertTrue(await { app.features.health.store.workoutsIn(0, Long.MAX_VALUE / 2).isEmpty() })
+        assertSees(s(R.string.traxk_suggest_title))
+    }
+
+    @Test
+    fun `a walk that was no workout is not offered again`() {
+        walk()
+        open()
+        tap("Treinos")
+        tap(s(R.string.traxk_suggest_dismiss))
+        assertGone(s(R.string.traxk_suggest_title))
+        assertEquals(1, WorkoutSuggestionStore.dismissed(app).size)
+    }
+
+    @Test
+    fun `how much of a route is hidden is remembered`() {
+        val start = at(today.minusDays(1), 10)
+        workout(start)
+        repeat(40) { put("route", "workout" to start, "ts" to start + it * 30, "lat" to -23.5 + it * 0.0005, "lon" to -46.6, "source" to 0) }
+        open()
+        go(Route.Workout(start))
+        tap("Exportar e privacidade da rota")
+        assertSees(s(R.string.traxk_route_privacy_title))
+        tap(s(R.string.traxk_route_privacy_250))
+        assertEquals(250.0, club.touchtech.openmemeband.health.RoutePrivacyStore.load(app).defaultTrimMeters, 0.0)
+    }
+
+    @Test
+    fun `the length picked for a breathing exercise is told as picked`() {
+        open()
+        go(Route.Breathing)
+        tap("10 min")
+        val lengths = nodes().filter { words(it).endsWith(" min") && it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
+        assertEquals(listOf("10 min"), lengths.filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map(::words))
+    }
+
+    private fun trial(firstDay: Long) = DiscoveryStore.Trial("t", "caffeine", SelfTrial.plan(NightMetric.SLEEP_MINUTES, firstDay, SelfTrial.MIN_BLOCKS, 1, 7))
+
+    @Test
+    fun `a night off the plan of a trial can be marked`() {
+        nights(5)
+        DiscoveryStore.save(app, trial(today.toEpochDay() - 3))
+        open()
+        go(Route.Discoveries)
+        assertSees(s(R.string.disc_trial_followed))
+        tap(s(R.string.disc_trial_followed))
+        assertTrue(await { DiscoveryStore.read(app).trials.single().notFollowed.size == 1 })
+    }
+
+    @Test
+    fun `a finished trial gives its answer and can be deleted`() {
+        nights(20)
+        DiscoveryStore.save(app, trial(today.toEpochDay() - 14))
+        open()
+        go(Route.Discoveries)
+        assertGone(s(R.string.disc_trial_stop))
+        tap(s(R.string.disc_trial_delete))
+        assertSees(s(R.string.disc_trial_delete_title))
+        tap(s(R.string.disc_trial_delete))
+        assertTrue(await { DiscoveryStore.read(app).trials.isEmpty() })
+    }
+}

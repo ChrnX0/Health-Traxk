@@ -100,9 +100,9 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
     var editing by rememberSaveable { mutableStateOf<Wellbeing.Symptom?>(null) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = names.firstOrNull { it == chosen } ?: names.firstOrNull()
-    val measures by produceState<DailyMeasures?>(null, stored) {
+    val today = currentDate()
+    val measures by produceState<DailyMeasures?>(null, stored, today) {
         value = withContext(Dispatchers.IO) {
-            val today = LocalDate.now()
             DailyMeasures.read(health.store, today.minusDays(COMPARE_DAYS), today, ZoneId.systemDefault())
         }
     }
@@ -264,7 +264,7 @@ internal fun TipsScreen(suggested: String = "") {
     val tips = remember(changed) { WellbeingStore.tips(context).sortedByDescending { it.since } }
     var text by rememberSaveable { mutableStateOf(suggested) }
     var days by rememberSaveable { mutableIntStateOf(7) }
-    val today = LocalDate.now().toEpochDay()
+    val today = currentDate().toEpochDay()
     PushedScreen(stringResource(R.string.traxk_tip_title), onBack = { n.back() }) {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -352,7 +352,7 @@ internal fun GoalPausesScreen() {
     val context = LocalContext.current
     val changed by WellbeingStore.changes.collectAsStateWithLifecycle()
     val pauses = remember(changed) { WellbeingStore.pauses(context).sortedByDescending { it.from } }
-    val today = LocalDate.now().toEpochDay()
+    val today = currentDate().toEpochDay()
     var from by rememberSaveable { mutableStateOf(today) }
     var days by rememberSaveable { mutableIntStateOf(1) }
     var reason by rememberSaveable { mutableStateOf("") }

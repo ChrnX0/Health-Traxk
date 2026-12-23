@@ -42,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.summary
@@ -53,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -64,7 +66,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
 import club.touchtech.openmemeband.ui.today.tint
@@ -77,6 +78,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -99,7 +101,7 @@ internal class ExplorerData(val last: LocalDate, val values: Map<Measure, Map<Lo
 internal class ExplorerViewModel(application: Application) : AndroidViewModel(application) {
     private val store = application.features.health.store
 
-    val data: StateFlow<ExplorerData?> = store.changes.map { load() }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val data: StateFlow<ExplorerData?> = combine(store.changes, PhoneDay.current) { _, _ -> load() }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun load(): ExplorerData {
         val zone = ZoneId.systemDefault()

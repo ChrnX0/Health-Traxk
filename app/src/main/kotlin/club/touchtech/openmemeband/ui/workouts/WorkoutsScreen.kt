@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import club.touchtech.openmemeband.protocol.activity.LiveSession
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,8 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.protocol.activity.LiveSession
+import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -58,16 +61,15 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import club.touchtech.openmemeband.protocol.activity.WorkoutLog
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Shortcuts
+import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.ui.trends.DayBars
 import club.touchtech.openmemeband.ui.trends.TileTitle
-import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
@@ -102,9 +104,10 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val types = remember(sports) { sports.map { it.name } }
     val active = filter?.takeIf { it in types }
     val shown = remember(all, active) { all?.filter { active == null || Sports.of(it).name == active } }
-    val log = remember(shown) {
+    val zone = currentZone()
+    val log = remember(shown, zone) {
         shown.orEmpty().map { w ->
-            WorkoutLog.Entry(w.start, Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate(), w.seconds(), w.shownDistance(), w.kcal?.takeIf { it > 0 })
+            WorkoutLog.Entry(w.start, Instant.ofEpochSecond(w.start).atZone(zone).toLocalDate(), w.seconds(), w.shownDistance(), w.kcal?.takeIf { it > 0 })
         }
     }
     val months = remember(log) { WorkoutLog.months(log) }
@@ -348,7 +351,7 @@ private fun elapsedSeconds(gps: PhoneGps.State): Int? {
 @Composable
 private fun WeekCard(log: List<WorkoutLog.Entry>) {
     val c = Omb.colors
-    val today = LocalDate.now()
+    val today = currentDate()
     val weeks = remember(log, today) { WorkoutLog.weeks(log, today, Period.firstDayOfWeek(), WEEKS) }
     val usual = remember(weeks) { WorkoutLog.usualSeconds(weeks, log.minOfOrNull { it.date }) }
     val now = weeks.last().totals

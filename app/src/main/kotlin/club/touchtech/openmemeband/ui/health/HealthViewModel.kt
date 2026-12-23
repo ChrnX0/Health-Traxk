@@ -3,29 +3,28 @@ package club.touchtech.openmemeband.ui.health
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.health.ExternalRow
-import java.time.Instant
-import club.touchtech.openmemeband.protocol.data.ExternalDays
-import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalKind
-import club.touchtech.openmemeband.health.external
-import club.touchtech.openmemeband.health.externalCounts
-import club.touchtech.openmemeband.health.newestExternal
+import club.touchtech.openmemeband.health.ExternalKinds
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
-import club.touchtech.openmemeband.health.SleepReportExport
-import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.RouteExport
+import club.touchtech.openmemeband.health.SleepPdfReport
+import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.deleteSleepRange
 import club.touchtech.openmemeband.health.deleteWorkoutsRange
+import club.touchtech.openmemeband.health.external
+import club.touchtech.openmemeband.health.externalCounts
 import club.touchtech.openmemeband.health.hrvFor
 import club.touchtech.openmemeband.health.localizedHealthExport
-import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.pendingHealthExportCount
 import club.touchtech.openmemeband.health.pendingHealthFileCount
 import club.touchtech.openmemeband.health.sleeps
@@ -33,14 +32,17 @@ import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
-import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
+import club.touchtech.openmemeband.protocol.activity.ShownDay
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -48,13 +50,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 data class VitalReading(val second: Int, val value: Int, val origin: HealthStore.ReadingOrigin)
 
@@ -126,6 +127,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Looks at the calendar again; a screen that was on today follows it. */
     fun followDate() {
+        PhoneDay.follow()
         val now = LocalDate.now()
         val before = _today.value
         if (now == before) return
