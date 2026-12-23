@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -155,8 +156,8 @@ class VibrationPatterns(
         gone
     }
 
-    /** Stores [deleted] again and gives it back to the alerts that used it. */
-    fun restore(deleted: DeletedVibration): Deferred<VibrationStatus>? = change(ListEdit.RESTORE) { now ->
+    /** Stores [deleted] again and gives it back to the alerts that used it. An Undo is there for seconds, so it waits for whatever is still being saved. */
+    fun restore(deleted: DeletedVibration): Deferred<VibrationStatus>? = change(ListEdit.RESTORE, waits = true) { now ->
         val rhythm = deleted.rhythm ?: return@change false
         val pattern = store(now, deleted.name, rhythm, deleted.events.firstOrNull() ?: NOTIFICATION) ?: return@change false
         deleted.events.all { use(it, pattern.id) }
@@ -185,14 +186,16 @@ class VibrationPatterns(
 
     /**
      * Runs [work] on the list the band has now; it says whether the band ended up as asked. Null when the band is out
-     * of reach or another change is under way. The answer comes even if the band goes away halfway.
+     * of reach or another change is under way, unless it [waits] for that one. The answer comes even if the band goes
+     * away halfway.
      */
-    private fun change(edit: ListEdit, work: suspend (VibrationSettings) -> Boolean): Deferred<VibrationStatus>? {
-        if (!connection.isReady || saving?.isActive == true) return null
+    private fun change(edit: ListEdit, waits: Boolean = false, work: suspend (VibrationSettings) -> Boolean): Deferred<VibrationStatus>? {
+        val other = saving?.takeIf { it.isActive }
+        if (!connection.isReady || other != null && !waits) return null
         val end = CompletableDeferred<VibrationStatus>()
-        val before = reading
+        val before = listOfNotNull(reading, other)
         saving = scope.launch {
-            before?.join()
+            before.joinAll()
             _status.value = VibrationStatus.SAVING
             refusal = null
             answered = true
@@ -201,7 +204,12 @@ class VibrationPatterns(
             _status.value = status
             onEnd(edit, outcome(status))
             end.complete(status)
-        }.also { job -> job.invokeOnCompletion { if (end.complete(VibrationStatus.NO_ANSWER)) onEnd(edit, SettingOutcome.NO_REPLY) } }
+        }.also { job ->
+            job.invokeOnCompletion { stopped ->
+                if (stopped != null) other?.cancel()
+                if (end.complete(VibrationStatus.NO_ANSWER)) onEnd(edit, SettingOutcome.NO_REPLY)
+            }
+        }
         return end
     }
 
