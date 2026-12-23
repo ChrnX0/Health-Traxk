@@ -301,4 +301,17 @@ class PhoneGpsTest {
         const val OUTDOOR_RUN = 1
         const val INDOOR = 3
     }
+
+    @Test
+    fun `CACA2 pausa de dois minutos nao encerra o GPS`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        pass(5, gps, talking = true)
+        gps.onBand(status(1))
+        pass(120, gps)
+        assertTrue("treino ainda corre", gps.state.value.running)
+        assertTrue("GPS ainda emprestado", gps.state.value.active)
+        assertEquals(0, finished)
+    }
 }
