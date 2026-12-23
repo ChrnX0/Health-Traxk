@@ -1,0 +1,212 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.ExerciseSegment
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.PlannedExerciseSessionRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.response.InsertRecordsResponse
+import androidx.health.connect.client.testing.stubs.Stub
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** What the app sends to a made-up Health Connect, what it takes back, and what it leaves alone. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class HealthConnectWriteTest {
+    private val app: Context = RuntimeEnvironment.getApplication()
+    private lateinit var store: HealthStore
+    private val connect = FakeHealthConnect()
+    private lateinit var export: HealthConnectExport
+
+    /** On the hour, a few hours ago. */
+    private val hour = (System.currentTimeMillis() / 1000 - 6 * 3600).let { it - it % 3600 }
+
+    @Before
+    fun open() {
+        app.deleteDatabase("health.db")
+        app.getSharedPreferences("health_connect", Context.MODE_PRIVATE).edit().clear().commit()
+        StrengthLogStore.sessions(app).forEach { StrengthLogStore.delete(app, it.id) }
+        TrainingPlanStore.sessions(app).forEach { TrainingPlanStore.delete(app, it.id) }
+        WellbeingStore.breathing(app).forEach { WellbeingStore.deleteBreathing(app, it.start) }
+        store = HealthStore(app)
+        export = HealthConnectExport(app, store, connect) { 180 }.apply { enabled = true }
+    }
+
+    @After
+    fun close() = store.close()
+
+    private fun workout(start: Long, end: Long = start + 1_800, sport: Int = 1, distance: Int? = 5_010) = HealthStore.Workout(
+        start = start, end = end, tz = -10_800, sport = sport, fileSubtype = 22, durationS = (end - start).toInt(), distanceM = distance, kcal = 301,
+        avgHr = 141, maxHr = 172, minHr = 91, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
+    )
+
+    private fun walk(steps: Int, minutes: Int = 10) = store.putMinutes(-10_800, List(minutes) { MinuteSample(hour + it * 60L, steps = steps, heartRate = 100) })
+
+    private fun ids(records: List<Record>) = records.mapNotNull { it.metadata.clientRecordId?.removePrefix("health-traxk-") }.toSet()
+
+    @Test
+    fun `active minutes are sent once, changed when they change and taken back when they go`() = runBlocking {
+        walk(110)
+        assertTrue(export.export().contains("intensity"))
+        val sent = connect.there<ActivityIntensityRecord>().single()
+        assertEquals(ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE, sent.activityIntensityType)
+        assertEquals(hour, sent.startTime.epochSecond)
+        assertEquals(hour + 600, sent.endTime.epochSecond)
+        val again = export.export()
+        assertTrue(again, "intensity" !in again)
+
+        walk(140)
+        export.export()
+        assertEquals(ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS, connect.there<ActivityIntensityRecord>().single().activityIntensityType)
+
+        walk(10)
+        export.export()
+        assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
+        assertTrue("steps stay", connect.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `guided breathing is sent and taken back with its deletion`() = runBlocking {
+        WellbeingStore.save(app, Wellbeing.Breathing(hour, 180, "box", null, null, null, null))
+        export.export()
+        val sent = connect.there<MindfulnessSessionRecord>().single()
+        assertEquals(MindfulnessSessionRecord.MINDFULNESS_SESSION_TYPE_BREATHING, sent.mindfulnessSessionType)
+        assertEquals(180, sent.endTime.epochSecond - sent.startTime.epochSecond)
+        WellbeingStore.deleteBreathing(app, hour)
+        export.export()
+        assertTrue(connect.there<MindfulnessSessionRecord>().isEmpty())
+    }
+
+    @Test
+    fun `a plan needs a length, keeps its note here and is tied to the workout that fulfils it`() = runBlocking {
+        val at = Instant.ofEpochSecond(hour).atZone(ZoneId.systemDefault())
+        val plan = TrainingPlan.Session("p", at.toLocalDate().toEpochDay(), at.hour * 60 + at.minute, 1, 30, null, note = "knee hurts")
+        TrainingPlanStore.save(app, listOf(plan, plan.copy(id = "open", minutes = null, day = plan.day + 3)))
+        store.putWorkout(workout(hour), null)
+        // Google's fake can't hold planned sessions, so this looks at what is handed over instead.
+        val sent = ArrayList<Record>()
+        connect.fake.overrides.insertRecords = Stub { handed ->
+            val records = handed.map { it as Record }
+            sent.addAll(records)
+            InsertRecordsResponse(records.map { "hc-${it.metadata.clientRecordId}" })
+        }
+        export.export()
+        val planned = sent.filterIsInstance<PlannedExerciseSessionRecord>().single()
+        assertEquals("health-traxk-plan-p", planned.metadata.clientRecordId)
+        assertNull(planned.notes)
+        assertEquals(1_800, planned.endTime.epochSecond - planned.startTime.epochSecond)
+        assertEquals("hc-health-traxk-plan-p", sent.filterIsInstance<ExerciseSessionRecord>().single().plannedExerciseSessionId)
+
+        sent.clear()
+        TrainingPlanStore.delete(app, "p")
+        export.export()
+        assertTrue(sent.none { it is PlannedExerciseSessionRecord })
+        assertNull(sent.filterIsInstance<ExerciseSessionRecord>().single().plannedExerciseSessionId)
+        assertTrue(store.sent("planned", 0, Long.MAX_VALUE).isEmpty())
+    }
+
+    @Test
+    fun `sets go inside the workout, even one the export no longer goes back to`() = runBlocking {
+        val old = hour - 20 * 86_400L
+        store.putWorkout(workout(old, sport = 1, distance = null), null)
+        export.export()
+        assertTrue(connect.there<ExerciseSessionRecord>().single().segments.isEmpty())
+        val sets = listOf(StrengthLog.Entry(10, 60.0, old + 300), StrengthLog.Entry(8, 65.0, old + 600))
+        StrengthLogStore.save(app, StrengthLog.Session("s", old, listOf(StrengthLog.Exercise("Supino reto", sets))))
+        export.export()
+        val segments = connect.there<ExerciseSessionRecord>().single().segments
+        // Health Connect takes only the segments that suit the sport.
+        val fits = ExerciseSegment.isSegmentTypeCompatibleWithSessionType(
+            ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, connect.there<ExerciseSessionRecord>().single().exerciseType,
+        )
+        assertEquals(if (fits) listOf(10, 8) else emptyList(), segments.map { it.repetitions })
+    }
+
+    @Test
+    fun `a strength session only the phone knows is sent, and the band's own takes its place`() = runBlocking {
+        val sets = listOf(StrengthLog.Entry(10, 60.0, hour + 300), StrengthLog.Entry(8, 65.0, hour + 600))
+        StrengthLogStore.save(app, StrengthLog.Session("s", hour, listOf(StrengthLog.Exercise("Supino reto", sets))))
+        export.export()
+        val alone = connect.there<ExerciseSessionRecord>().single()
+        assertEquals(listOf(10, 8), alone.segments.map { it.repetitions })
+        assertEquals(ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS, alone.segments.first().segmentType)
+        store.putWorkout(workout(hour, sport = 1), null)
+        export.export()
+        assertEquals(setOf("workout-$hour"), ids(connect.there<ExerciseSessionRecord>()))
+    }
+
+    @Test
+    fun `a workout and a night another app already has aren't sent again`() = runBlocking {
+        val zone = ZoneOffset.ofHours(-3)
+        val night = hour - 12 * 3600
+        store.putWorkout(workout(hour), null)
+        store.putSleep(HealthStore.Sleep(night, night + 8 * 3600, -10_800, 61, 302, 93, 14, 77, 55, 96, false, 3), emptyList(), "f")
+        fun at(s: Long) = Instant.ofEpochSecond(s)
+        connect.from("com.other") {
+            insertRecords(
+                listOf(
+                    ExerciseSessionRecord(at(hour + 20), zone, at(hour + 1_790), zone, Metadata.manualEntry("w", 1), ExerciseSessionRecord.EXERCISE_TYPE_RUNNING),
+                    SleepSessionRecord(at(night + 300), zone, at(night + 8 * 3600), zone, Metadata.manualEntry("n", 1)),
+                ),
+            )
+        }
+        export.export()
+        assertTrue(connect.there<ExerciseSessionRecord>().isEmpty())
+        assertTrue(connect.there<SleepSessionRecord>().isEmpty())
+        assertEquals(setOf(hour), export.leftOut)
+        export.skipShared = false
+        export.export()
+        assertEquals(1, connect.there<ExerciseSessionRecord>().size)
+        assertEquals(1, connect.there<SleepSessionRecord>().size)
+        // The night was here first now, so the other app's copy doesn't take it away.
+        export.skipShared = true
+        export.export()
+        assertEquals(1, connect.there<SleepSessionRecord>().size)
+    }
+
+    @Test
+    fun `only what was allowed is written and a phone without a type isn't asked for it`() = runBlocking {
+        walk(110)
+        connect.permissions.replaceGrantedPermissions(setOf(HealthPermission.getWritePermission(StepsRecord::class)))
+        export.export()
+        assertTrue(connect.there<StepsRecord>().isNotEmpty())
+        assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
+        val permission = HealthPermission.getWritePermission(ActivityIntensityRecord::class)
+        assertTrue(permission in export.wanted())
+        connect.missing = setOf(androidx.health.connect.client.HealthConnectFeatures.FEATURE_ACTIVITY_INTENSITY)
+        assertTrue(permission !in export.wanted())
+        assertTrue(export.typeStatuses().none { it.permission == permission })
+    }
+
+    @Test
+    fun `Today's weight and pressure come from the copy`() = runBlocking {
+        assertNull(export.latestVitals().weight)
+        store.putExternal(listOf(ExternalRow("u", "weight", hour, hour, null, 80.4, app = "com.scale")), 1)
+        assertEquals(80.4, export.latestVitals().weight!!.kilograms, 1e-9)
+        assertNotNull(export.latestVitals())
+    }
+}

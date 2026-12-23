@@ -1,0 +1,103 @@
+package club.touchtech.openmemeband.health
+
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+
+// What is in Health Connect: other apps' records, kept apart from everything the band recorded, and which of
+// the app's own records are there. One subject of [HealthStore], which holds the database itself.
+
+/** How far [ExternalRow]s of one kind were read. */
+internal data class ExternalRead(val token: String, val install: String, val history: Boolean, val at: Long)
+
+/** A record of ours in Health Connect that later has to be changed or taken back. */
+internal data class SentRecord(val id: String, val start: Long, val hash: Int, val uid: String?, val install: String)
+
+private const val EXTERNAL_COLUMNS = "uid, kind, start, end_ts, tz, value, value2, value3, detail, app"
+
+private fun Cursor.external() = ExternalRow(
+    getString(0), getString(1), getLong(2), getLong(3), if (isNull(4)) null else getInt(4), getDouble(5),
+    if (isNull(6)) null else getDouble(6), if (isNull(7)) null else getDouble(7), getString(8), getString(9),
+)
+
+private fun put(db: SQLiteDatabase, rows: List<ExternalRow>, pass: Long) = rows.forEach { r ->
+    db.insertWithOnConflict(
+        "external_records", null,
+        ContentValues().apply {
+            put("kind", r.kind); put("uid", r.uid); put("start", r.start); put("end_ts", r.end); put("tz", r.tz)
+            put("value", r.value); put("value2", r.value2); put("value3", r.value3); put("detail", r.detail); put("app", r.app); put("pass", pass)
+        },
+        SQLiteDatabase.CONFLICT_REPLACE,
+    )
+}
+
+private fun put(db: SQLiteDatabase, kind: String, read: ExternalRead) {
+    db.execSQL(
+        "INSERT OR REPLACE INTO external_reads (kind, token, install, history, read_at) VALUES (?, ?, ?, ?, ?)",
+        arrayOf<Any>(kind, read.token, read.install, if (read.history) 1 else 0, read.at),
+    )
+}
+
+internal fun HealthStore.externalRead(kind: String): ExternalRead? = readableDatabase.rawQuery(
+    "SELECT token, install, history, read_at FROM external_reads WHERE kind = ?", arrayOf(kind),
+).use { c -> if (c.moveToFirst()) ExternalRead(c.getString(0), c.getString(1), c.getInt(2) == 1, c.getLong(3)) else null }
+
+/** One page of a full read; [pass] tells its rows from the ones an earlier read left. */
+internal fun HealthStore.putExternal(rows: List<ExternalRow>, pass: Long) = tx { put(it, rows, pass) }
+
+/** Ends a full read: what it covered (from [from] on) and didn't find is gone from Health Connect. */
+internal fun HealthStore.finishExternal(kind: String, from: Long, pass: Long, read: ExternalRead) = tx { db ->
+    db.delete("external_records", "kind = ? AND start >= ? AND pass != ?", arrayOf(kind, from.toString(), pass.toString()))
+    put(db, kind, read)
+}
+
+/** One page of changes, stored together with the place to go on from, so a page is never half taken. */
+internal fun HealthStore.changeExternal(kind: String, rows: List<ExternalRow>, gone: List<String>, read: ExternalRead) = tx { db ->
+    gone.forEach { db.delete("external_records", "kind = ? AND uid = ?", arrayOf(kind, it)) }
+    put(db, rows, read.at)
+    put(db, kind, read)
+}
+
+/** Drops everything of [kind]: the user no longer lets the app read it. */
+internal fun HealthStore.forgetExternal(kind: String) = tx { db ->
+    db.delete("external_records", "kind = ?", arrayOf(kind))
+    db.delete("external_reads", "kind = ?", arrayOf(kind))
+}
+
+internal fun HealthStore.trimExternal(kind: String, before: Long): Int =
+    writableDatabase.delete("external_records", "kind = ? AND end_ts < ?", arrayOf(kind, before.toString()))
+
+/** Other apps' records of [kind] that began in [from]..[to], newest first. */
+internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int = Int.MAX_VALUE): List<ExternalRow> = readableDatabase.rawQuery(
+    "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC LIMIT ?",
+    arrayOf(kind, from.toString(), to.toString(), limit.toString()),
+).use { c -> c.map { it.external() } }
+
+/** The newest record of every kind that has one, up to [until]. */
+internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> = readableDatabase.rawQuery(
+    "SELECT kind, MAX(start) FROM external_records WHERE start <= ? GROUP BY kind", arrayOf(until.toString()),
+).use { c -> c.map { it.getString(0) to it.getLong(1) } }.mapNotNull { (kind, start) -> external(kind, start, start + 1, 1).firstOrNull()?.let { kind to it } }.toMap()
+
+/** How many records of each kind are kept. */
+internal fun HealthStore.externalCounts(): Map<String, Int> =
+    readableDatabase.rawQuery("SELECT kind, COUNT(*) FROM external_records GROUP BY kind", null).use { c -> c.map { it.getString(0) to it.getInt(1) } }.toMap()
+
+/** When any kind was last read on this [install], or null. */
+internal fun HealthStore.lastExternalRead(install: String): Long? = readableDatabase.rawQuery(
+    "SELECT MAX(read_at) FROM external_reads WHERE install = ?", arrayOf(install),
+).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+
+internal fun HealthStore.sent(kind: String, from: Long, to: Long): List<SentRecord> = readableDatabase.rawQuery(
+    "SELECT id, start, hash, uid, install FROM health_sent WHERE kind = ? AND start >= ? AND start < ? ORDER BY start",
+    arrayOf(kind, from.toString(), to.toString()),
+).use { c -> c.map { SentRecord(it.getString(0), it.getLong(1), it.getInt(2), it.getString(3), it.getString(4)) } }
+
+internal fun HealthStore.putSent(kind: String, records: List<SentRecord>, gone: List<String> = emptyList()) = tx { db ->
+    gone.forEach { db.delete("health_sent", "kind = ? AND id = ?", arrayOf(kind, it)) }
+    records.forEach { r ->
+        db.execSQL(
+            "INSERT OR REPLACE INTO health_sent (kind, id, start, hash, uid, install) VALUES (?, ?, ?, ?, ?, ?)",
+            arrayOf<Any?>(kind, r.id, r.start, r.hash, r.uid, r.install),
+        )
+    }
+}

@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -27,6 +28,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -59,6 +61,7 @@ class ScreenTour {
         val script = System.getenv("TOUR")?.let(::File)?.takeIf { it.isFile }
         assumeTrue("TOUR is not set", script != null)
         val app = RuntimeEnvironment.getApplication() as OpenMemeBandApp
+        TourHealthConnect.turnOn(app)
         val dbFile = app.getDatabasePath("health.db")
         val seed = System.getenv("TOUR_DB")?.let(::File)
         if (seed?.isFile != true) {
@@ -115,6 +118,15 @@ class ScreenTour {
         controller.pause().stop().destroy()
     }
 
+    companion object {
+        /** Before the app starts, because it opens Health Connect on its own. */
+        @BeforeClass
+        @JvmStatic
+        fun madeUpHealthConnect() {
+            if (System.getenv("TOUR") != null) HealthConnectAccess.replacement = ::TourHealthConnect
+        }
+    }
+
     /** Plays 26 minutes of an outdoor run as the band would send it, so the live card has something to show. */
     private fun run(app: OpenMemeBandApp) {
         val gps = app.features.health.gps
@@ -137,6 +149,7 @@ class ScreenTour {
             "Settings" -> Route.SettingsSub(SettingsPage.valueOf(arg))
             "Tips" -> Route.Tips()
             "Workout" -> Route.Workout(arg.toLong())
+            "OtherApp" -> Route.OtherAppMetric(arg)
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }

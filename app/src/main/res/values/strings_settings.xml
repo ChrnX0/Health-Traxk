@@ -64,8 +64,6 @@
     <string name="settings_hc_unavailable">Health Connect isn’t on this phone</string>
     <string name="settings_hc_last">Last export %1$s</string>
     <string name="settings_hc_never">Nothing exported yet</string>
-    <string name="settings_hc_kinds">Choose kinds</string>
-    <string name="settings_hc_kinds_sub">%1$d of %2$d kinds allowed</string>
     <string name="settings_gps_off">Off</string>
     <string name="settings_gps_always">Location allowed all the time</string>
     <string name="settings_gps_in_use">Allowed while in use · tap to allow all the time</string>
@@ -117,9 +115,9 @@
     <string name="settings_perm_location_privacy">Only used during a band workout</string>
     <string name="settings_perm_hc_eyebrow">For export</string>
     <string name="settings_perm_hc_title">Allow Health Connect</string>
-    <string name="settings_perm_hc_body">Writes steps, sleep, heart rate and workouts to Health Connect after each sync.</string>
+    <string name="settings_perm_hc_body">Sends your steps, sleep, heart rate and workouts to Health Connect, and shows here what your other apps record there.</string>
     <string name="settings_perm_hc_why1">Use your data in other apps</string>
-    <string name="settings_perm_hc_why2">Reads only weight and blood pressure, if you allow it</string>
+    <string name="settings_perm_hc_why2">Scale, blood pressure and other apps\' data in one place, apart from the band\'s</string>
     <string name="settings_perm_hc_privacy">You choose which kinds to allow</string>
     <string name="settings_perm_hc_allow">Choose kinds</string>
     <string name="settings_perm_companion_eyebrow">For automatic reconnect</string>
@@ -241,9 +239,6 @@
     <!-- Health tracking page -->
 
     <!-- Health Connect page -->
-    <string name="settings_hc_section_sync">Automatic export</string>
-    <string name="settings_hc_section_permissions">Permissions</string>
-    <string name="settings_hc_section_export">Manual export</string>
     <string name="settings_hc_open_sub">Manage permissions or view exported records</string>
 
     <!-- Data & backups page -->

@@ -11,9 +11,6 @@
     <string name="truth_sleep_minutes">Parte destas curvas usa as leituras feitas ao longo do dia, porque o arquivo de sono desta noite tem poucas ou nenhuma.</string>
     <string name="truth_sleep_averages_only">Esta noite veio só com as médias, sem as leituras ao longo da noite.</string>
     <string name="truth_live_paused">Em pausa</string>
-    <string name="truth_weight_title">Peso</string>
-    <string name="truth_external_note">Os últimos 90 dias, como outros apps salvaram no Health Connect.</string>
-    <string name="truth_external_none">Nenhuma medida para mostrar.</string>
     <string name="truth_energy">Energia do dia</string>
     <string name="truth_energy_sub">pontuação da pulseira, de 1 a 100</string>
     <string name="truth_energy_meta">Às %1$s · maior %2$d, menor %3$d</string>

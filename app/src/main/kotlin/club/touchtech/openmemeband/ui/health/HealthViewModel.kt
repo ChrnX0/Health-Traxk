@@ -6,6 +6,14 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.ExternalRow
+import java.time.Instant
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.health.ExternalKinds
+import club.touchtech.openmemeband.health.ExternalKind
+import club.touchtech.openmemeband.health.external
+import club.touchtech.openmemeband.health.externalCounts
+import club.touchtech.openmemeband.health.newestExternal
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.health.SleepPdfReport
@@ -191,9 +199,32 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun healthConnectTypeStatuses() = hub.healthConnect.typeStatuses()
 
-    suspend fun latestExternalVitals() = hub.healthConnect.latestVitals()
+    /** What to ask Health Connect for on this phone. */
+    suspend fun healthConnectWanted(): Set<String> = withContext(Dispatchers.IO) { hub.healthConnect.wanted() }
 
-    suspend fun externalVitalsHistory() = hub.healthConnect.vitalsHistory()
+    suspend fun latestExternalVitals() = withContext(Dispatchers.IO) { hub.healthConnect.latestVitals() }
+
+    /** How the reading of other apps' records is going. */
+    val others = hub.others.state
+
+    fun readOthers(minGapSeconds: Long = 60L) {
+        viewModelScope.launch { hub.readOthers(minGapSeconds = minGapSeconds) }
+    }
+
+    /** The newest of every kind. Of what adds up, the whole day so far by that app: one of its records alone says nothing. */
+    internal suspend fun otherAppsNewest(): Map<String, ExternalRow> = withContext(Dispatchers.IO) {
+        hub.store.newestExternal(System.currentTimeMillis() / 1000).mapValues { (key, row) ->
+            val kind = ExternalKinds.byKey(key)
+            if (kind?.day != ExternalDays.Rule.TOTAL || kind.group !in setOf(ExternalKind.Group.ACTIVITY, ExternalKind.Group.FOOD)) return@mapValues row
+            val day = Instant.ofEpochSecond(row.start).atZone(ZoneId.systemDefault()).toLocalDate()
+            fun at(d: LocalDate) = d.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+            row.copy(value = hub.store.external(key, at(day), at(day.plusDays(1))).filter { it.app == row.app }.sumOf { it.value })
+        }
+    }
+
+    internal suspend fun otherAppsCounts(): Map<String, Int> = withContext(Dispatchers.IO) { hub.store.externalCounts() }
+
+    internal suspend fun otherAppsRows(kind: String, from: Long, to: Long): List<ExternalRow> = withContext(Dispatchers.IO) { hub.store.external(kind, from, to) }
 
     fun exportAllHistory() {
         viewModelScope.launch {
@@ -209,8 +240,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Sends and reads, in that order. */
     fun exportNow(full: Boolean = false) {
         viewModelScope.launch {
+            launch { hub.readOthers(minGapSeconds = 0L) }
             val result = withContext(Dispatchers.IO) { hub.healthConnect.export(full) }
             _toast.value = localizedHealthExport(getApplication(), result)
         }

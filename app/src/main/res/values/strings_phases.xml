@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
-    <string name="traxk_hc_matrix_title">Status by type</string>
-    <string name="traxk_hc_mode_write">Write</string>
-    <string name="traxk_hc_mode_read">Read only</string>
-    <string name="traxk_hc_perm_granted">Granted</string>
-    <string name="traxk_hc_perm_pending">Pending permission</string>
     <string name="traxk_hc_type_last">%1$d sent · %2$s</string>
     <string name="traxk_hc_type_steps">Steps</string>
     <string name="traxk_hc_type_distance">Distance</string>
@@ -23,7 +18,6 @@
     <string name="traxk_hc_type_cadence">Workout cadence</string>
     <string name="traxk_hc_type_climb">Elevation gained</string>
     <string name="traxk_hc_type_breathing">Breathing during sleep</string>
-    <string name="traxk_hc_type_weight">Weight</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
 
@@ -826,7 +820,6 @@
     <string name="traxk_tracks_overlaps">shares time with another workout</string>
     <string name="traxk_tracks_origin">Imported from a file of another app.</string>
     <string name="traxk_tracks_gps">From the file</string>
-    <string name="traxk_sources_section">Other apps</string>
     <string name="traxk_sources_title">Compare sources</string>
     <string name="traxk_sources_sub">The same day in two apps, hour by hour</string>
     <string name="traxk_sources_body">Compares what the band recorded with what other apps wrote to Health Connect. The readings are shown here and not saved.</string>
@@ -844,8 +837,8 @@
     <string name="traxk_sources_none">no data</string>
     <string name="traxk_sources_bpm">%1$s bpm</string>
     <string name="traxk_sources_min">%1$s min</string>
-    <string name="traxk_shared_title">Don’t repeat workouts</string>
-    <string name="traxk_shared_sub">Leave out a workout another app already wrote to Health Connect</string>
+    <string name="traxk_shared_title">Don\'t repeat workouts and nights</string>
+    <string name="traxk_shared_sub">Leaves out what another app already recorded in Health Connect</string>
     <string name="traxk_cycle_import">Import from Health Connect</string>
     <string name="traxk_cycle_import_note">Brings in finished periods logged in other apps. The ones you logged here stay as they are.</string>
     <string name="traxk_cycle_import_done">Periods imported</string>

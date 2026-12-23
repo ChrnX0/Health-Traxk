@@ -112,6 +112,7 @@ class HealthConnectSources(private val context: Context, private val store: Heal
         /** Background too, because the export runs after a sync with the app closed. */
         val WORKOUT_PERMISSIONS: Set<String> = setOf(
             HealthPermission.getReadPermission(ExerciseSessionRecord::class),
+            HealthPermission.getReadPermission(SleepSessionRecord::class),
             HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND,
         )
         val WORKOUT_PERMISSION: String = HealthPermission.getReadPermission(ExerciseSessionRecord::class)

@@ -382,40 +382,26 @@ private fun hourName(start: Long): String {
 
 // ------------------------------------------------------------------ Repeated workouts (067)
 
-/** Leaves out of Health Connect a workout another app already has there. Off by default. */
+/** Leaves out of Health Connect a workout or a night another app already has there. On, once it may read those. */
 @Composable
-internal fun SkipSharedRow(status: HealthConnectExport.Status) {
-    val context = LocalContext.current
-    val hc = context.features.health.healthConnect
-    val scope = rememberCoroutineScope()
+internal fun SkipSharedRow(status: HealthConnectExport.Status, granted: Set<String>) {
+    val hc = LocalContext.current.features.health.healthConnect
+    val allowed = HealthConnectSources.WORKOUT_PERMISSION in granted
     var on by remember { mutableStateOf(hc.skipShared) }
     val leftOut = remember(status, on) { hc.leftOut.size }
-    val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) {
-        scope.launch {
-            on = HealthConnectSources.WORKOUT_PERMISSION in hc.granted()
-            hc.skipShared = on
-        }
+    fun set(wanted: Boolean) {
+        on = wanted
+        hc.skipShared = wanted
+    }
+    val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { given ->
+        if (HealthConnectSources.WORKOUT_PERMISSION in given) set(true)
     }
     SettingsSwitchRow(
         stringResource(R.string.traxk_shared_title),
-        if (on && leftOut > 0) pluralStringResource(R.plurals.traxk_shared_left_out, leftOut, leftOut) else stringResource(R.string.traxk_shared_sub),
-        checked = on,
+        if (on && allowed && leftOut > 0) pluralStringResource(R.plurals.traxk_shared_left_out, leftOut, leftOut) else stringResource(R.string.traxk_shared_sub),
+        checked = on && allowed,
         icon = R.drawable.ic_content_copy,
-    ) { wanted ->
-        if (!wanted) {
-            on = false
-            hc.skipShared = false
-        } else {
-            scope.launch {
-                if (HealthConnectSources.WORKOUT_PERMISSION in hc.granted()) {
-                    on = true
-                    hc.skipShared = true
-                } else {
-                    launcher.launch(HealthConnectSources.WORKOUT_PERMISSIONS)
-                }
-            }
-        }
-    }
+    ) { wanted -> if (wanted && !allowed) launcher.launch(HealthConnectSources.WORKOUT_PERMISSIONS) else set(wanted) }
 }
 
 // ------------------------------------------------------------------ Cycle history from another app (102)

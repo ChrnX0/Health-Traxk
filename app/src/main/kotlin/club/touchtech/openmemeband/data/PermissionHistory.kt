@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.AssistantVault
-import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.JsonFile
 import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.objects
@@ -75,8 +74,9 @@ internal object PermissionHistory {
         put(Access.NOTIFICATIONS, level(Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS)))
         // Left out when Health Connect can't be asked, so a passing failure isn't noted as a withdrawal.
         context.features.health.healthConnect.grantedOrNull()?.let { granted ->
-            val count = HealthConnectExport.PERMISSIONS.count { it in granted }
-            put(Access.HEALTH_CONNECT, if (count == 0) Level.OFF else if (count < HealthConnectExport.PERMISSIONS.size) Level.PARTIAL else Level.ON)
+            val wanted = context.features.health.healthConnect.wanted()
+            val count = wanted.count { it in granted }
+            put(Access.HEALTH_CONNECT, if (count == 0) Level.OFF else if (count < wanted.size) Level.PARTIAL else Level.ON)
         }
         put(Access.EXTERNAL_AI, level(SleepAssistantProvider.entries.any { AssistantVault.hasKey(context, it) }))
     }

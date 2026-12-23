@@ -132,6 +132,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)
     testImplementation(libs.coroutines.test)
+    // Without its own dependencies: they would pull another version of the client in.
+    testImplementation(libs.health.connect.testing) { isTransitive = false }
     testRuntimeOnly(libs.junit.vintage.engine)
     testImplementation("org.json:json:20250107")
 }

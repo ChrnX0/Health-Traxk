@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
@@ -35,10 +36,6 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -277,48 +274,16 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             samples: List<HealthStore.Sample> = emptyList(),
             heartHoldS: Int = SAMPLE_HOLD_S,
         ): List<Split> {
-            if (route.size < 2) return emptyList()
             val cadence = samples.mapNotNull { s -> s.cadence?.takeIf { it > 0 }?.let { s.time to it } }
-            fun split(km: Double, from: Double, to: Double) = Split(
-                km = km,
-                seconds = (to - from).toInt(),
-                avgHr = SplitReadings.average(heartRate, from, to, heartHoldS)?.value,
-                cadence = SplitReadings.average(cadence, from, to, SAMPLE_HOLD_S)?.value,
-                ascentM = SplitReadings.ascent(route.filter { it.time >= from && it.time <= to }.map { it.alt }),
-            )
-            val out = mutableListOf<Split>()
-            var total = 0.0
-            var splitStartT = route.first().time.toDouble()
-            var nextMark = 1000.0
-            for (i in 1 until route.size) {
-                val a = route[i - 1]
-                val b = route[i]
-                val d = metres(a, b)
-                if (d <= 0) continue
-                while (total + d >= nextMark) {
-                    val f = (nextMark - total) / d
-                    val t = a.time + f * (b.time - a.time)
-                    out += split(1.0, splitStartT, t)
-                    splitStartT = t
-                    nextMark += 1000.0
-                }
-                total += d
+            return RouteMarks.kilometres(route).map { m ->
+                Split(
+                    km = m.metres / 1000.0,
+                    seconds = (m.to - m.from).toInt(),
+                    avgHr = SplitReadings.average(heartRate, m.from, m.to, heartHoldS)?.value,
+                    cadence = SplitReadings.average(cadence, m.from, m.to, SAMPLE_HOLD_S)?.value,
+                    ascentM = SplitReadings.ascent(route.filter { it.time >= m.from && it.time <= m.to }.map { it.alt }),
+                )
             }
-            if (out.isEmpty()) return emptyList()
-            val rest = total - (nextMark - 1000.0)
-            val restT = route.last().time - splitStartT
-            if (rest >= 50 && restT > 0) out += split(rest / 1000.0, splitStartT, route.last().time.toDouble())
-            return out
-        }
-
-        private fun metres(a: HealthStore.Point, b: HealthStore.Point): Double {
-            val r = 6_371_000.0
-            val la1 = Math.toRadians(a.lat)
-            val la2 = Math.toRadians(b.lat)
-            val dLa = la2 - la1
-            val dLo = Math.toRadians(b.lon - a.lon)
-            val h = sin(dLa / 2) * sin(dLa / 2) + cos(la1) * cos(la2) * sin(dLo / 2) * sin(dLo / 2)
-            return 2 * r * asin(sqrt(h.coerceIn(0.0, 1.0)))
         }
     }
 }

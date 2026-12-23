@@ -48,7 +48,6 @@
     <string name="traxk_ai_history_clear">Limpar histórico local de consultas</string>
     <string name="traxk_ai_history_clear_note">Para gerenciar cópias mantidas pelo provedor, consulte as configurações de privacidade do serviço.</string>
     <string name="traxk_hc_show_access">Ver acessos por categoria</string>
-    <string name="traxk_hc_export_category">Enviar histórico desta categoria</string>
     <string name="traxk_hc_hide_access">Ocultar categorias</string>
     <string name="traxk_hc_read_denied">Leitura depende de autorização</string>
     <string name="traxk_hc_write_denied">Envio depende de autorização</string>

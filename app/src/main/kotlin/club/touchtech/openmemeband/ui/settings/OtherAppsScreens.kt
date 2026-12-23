@@ -1,0 +1,495 @@
+package club.touchtech.openmemeband.ui.settings
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.ExternalKind
+import club.touchtech.openmemeband.health.ExternalKinds
+import club.touchtech.openmemeband.health.ExternalRow
+import club.touchtech.openmemeband.health.SportCodes
+import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.trends.hm
+import club.touchtech.openmemeband.ui.trends.uiLocale
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+// Other apps' records, read from Health Connect. They are shown apart and never mixed with the band's.
+
+/** Everything other apps recorded, by subject: the newest of each kind, who wrote it and when. */
+@Composable
+internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
+    val navigator = nav
+    val others by health.others.collectAsStateWithLifecycle()
+    val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
+    val newest by produceState<Map<String, ExternalRow>?>(null, others.version) { value = health.otherAppsNewest() }
+    LaunchedEffect(enabled) { if (enabled) health.readOthers() }
+    PushedScreen(
+        stringResource(R.string.hcx_others_title), onBack = { navigator.back() },
+        subtitle = others.lastReadMillis?.let { stringResource(R.string.hcx_read_last, ago(it)) },
+    ) {
+        val rows = newest ?: return@PushedScreen
+        if (others.running) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surfaceContainer) }
+        if (rows.isEmpty()) {
+            item {
+                SettingsCard(stringResource(if (enabled) R.string.hcx_empty_title else R.string.hcx_empty_off_title)) {
+                    BodyNote(stringResource(R.string.hcx_empty_body))
+                    PillButton(stringResource(R.string.hcx_open_page), { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) })
+                }
+            }
+            return@PushedScreen
+        }
+        ExternalKind.Group.entries.forEach { group ->
+            val kinds = ExternalKinds.ALL.filter { it.group == group && it.key in rows }
+            if (kinds.isNotEmpty()) {
+                item(key = group.name) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionTitle(groupName(group))
+                        RowGroup {
+                            kinds.forEach { kind ->
+                                row {
+                                    val row = rows.getValue(kind.key)
+                                    ListRow(
+                                        externalName(kind.key),
+                                        stringResource(R.string.today_sub, otherAppName(row.app), ago(row.start * 1000)),
+                                        onClick = { navigator.push(Route.OtherAppMetric(kind.key)) },
+                                        leading = { ExternalTile(kind) },
+                                        trailing = { Text(externalText(kind.key, row.value, row.value2), style = Omb.text.figureS, color = Omb.colors.text) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            val empty = ExternalKinds.ALL.filter { it.key !in rows }
+            if (empty.isNotEmpty()) Footnote(stringResource(R.string.hcx_still_empty, empty.map { externalName(it.key) }.joinToString()))
+        }
+        item { Explain(stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept)) }
+    }
+}
+
+/** The span the chart shows: [count] points of [step] days. */
+private enum class Reach(val label: Int, val count: Int, val step: Int) {
+    MONTH(R.string.hcx_days_30, 30, 1), QUARTER(R.string.hcx_days_90, 90, 1), YEAR(R.string.hcx_days_365, 52, 7);
+
+    val days: Int get() = count * step
+}
+
+/** One kind from other apps: the newest value, its history, then the records themselves. */
+@Composable
+internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewModel()) {
+    val navigator = nav
+    val kind = ExternalKinds.byKey(key) ?: return
+    val others by health.others.collectAsStateWithLifecycle()
+    val zone = remember { ZoneId.systemDefault() }
+    val today = LocalDate.now(zone)
+    // Planned workouts are ahead of today; the chart ends with the last of them.
+    val ahead = key == "planned"
+    var reach by rememberSaveable { mutableStateOf(Reach.MONTH) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var shown by rememberSaveable { mutableIntStateOf(PAGE) }
+    val newest by produceState<ExternalRow?>(null, others.version) { value = health.otherAppsNewest()[key] }
+    val until = if (ahead) today.plusDays(PLANS_AHEAD) else today
+    val rows by produceState<List<ExternalRow>?>(null, others.version, reach) {
+        // A night began the day before the one it counts for.
+        val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
+        value = health.otherAppsRows(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
+    }
+    LaunchedEffect(Unit) { health.readOthers() }
+    PushedScreen(externalName(key), onBack = { navigator.back() }) {
+        val all = rows ?: return@PushedScreen
+        val readings = all.associateWith { it.reading(key, zone) }
+        val apps = ExternalDays.apps(readings.values.toList())
+        val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
+        val mine = all.filter { it.app == app }
+        val points = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.count, reach.step, kind.day)
+        item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
+        if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
+        if (app == null) {
+            item {
+                SettingsCard(stringResource(R.string.hcx_nothing_here)) {
+                    newest?.let { BodyNote(stringResource(R.string.hcx_newest_note, dateText(it.start, zone))) }
+                }
+            }
+            return@PushedScreen
+        }
+        // A single record says little about a day that is added up; its last total does.
+        val lastDay = if (kind.day != ExternalDays.Rule.TOTAL) null else {
+            ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.days, 1, kind.day).lastOrNull { it != null }
+        }
+        item { HistoryCard(kind, mine.first(), lastDay, points, reach, zone, showNewest = !ahead) }
+        // Kinds with many records a day are listed by day; one of their records alone says nothing.
+        val byDay = if (kind.keepDays != null) points.filterNotNull().reversed() else null
+        item { SectionTitle(stringResource(if (byDay == null) R.string.hcx_readings else if (reach.step == 1) R.string.hcx_by_day else R.string.hcx_by_week)) }
+        item {
+            RowGroup {
+                byDay?.take(shown)?.forEach { p ->
+                    row {
+                        val vigorous = p.second?.takeIf { key == "intensity" && it >= 1 }
+                        ListRow(
+                            if (p.from == p.to) dayText(p.to) else "${dayText(p.from)} – ${dayText(p.to)}", vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
+                            trailing = { Text(externalText(key, p.value, p.second), style = Omb.text.rowTitle, color = Omb.colors.text) },
+                        )
+                    }
+                }
+                if (byDay == null) mine.take(shown).forEach { r ->
+                    row {
+                        val name = r.detail ?: sportName(key, r)
+                        ListRow(
+                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, rowNote(key, r)).joinToString(" · ").ifEmpty { null },
+                            trailing = { Text(externalText(key, r.value, r.value2), style = Omb.text.rowTitle, color = Omb.colors.text) },
+                        )
+                    }
+                }
+            }
+        }
+        if ((byDay?.size ?: mine.size) > shown) item { PillButton(stringResource(R.string.hcx_more), { shown += PAGE }) }
+        item {
+            Explain(
+                stringResource(
+                    when (kind.day) {
+                        ExternalDays.Rule.LATEST -> R.string.hcx_day_rule_latest
+                        ExternalDays.Rule.AVERAGE -> R.string.hcx_day_rule_average
+                        ExternalDays.Rule.TOTAL -> R.string.hcx_day_rule_total
+                    },
+                ),
+                stringResource(R.string.hcx_week_rule), stringResource(R.string.hcx_one_app), stringResource(R.string.hcx_why_apart), stringResource(R.string.hcx_why_kept),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppChoice(apps: List<String>, app: String, onPick: (String) -> Unit) = SettingsCard(null) {
+    ChoicePills(apps.map { it to otherAppName(it) }, app, onSelect = onPick)
+}
+
+@Composable
+private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: ExternalDays.Point?, points: List<ExternalDays.Point?>, reach: Reach, zone: ZoneId, showNewest: Boolean) {
+    val c = Omb.colors
+    val known = points.filterNotNull()
+    val total = kind.day == ExternalDays.Rule.TOTAL
+    SettingsCard(null) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (showNewest) {
+                Text(if (value != null) externalText(kind.key, value.value, value.second) else externalText(kind.key, newest.value, newest.value2), style = Omb.text.figureM, color = c.text)
+                val at = if (value != null) dayText(value.to) else dateText(newest.start, zone)
+                Text(stringResource(R.string.today_sub, otherAppName(newest.app), at), style = Omb.text.rowSub, color = c.textSecondary)
+            } else {
+                Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
+            }
+        }
+        if (known.isEmpty()) return@SettingsCard
+        ExternalChart(kind, points)
+        val average = known.map { it.value }.average()
+        val second = known.mapNotNull { it.second }.takeIf { it.isNotEmpty() }?.average()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val low = known.minBy { it.value }
+            val high = known.maxBy { it.value }
+            Figure(stringResource(if (total) R.string.hcx_average_day else R.string.hcx_average), externalText(kind.key, average, second), Modifier.weight(1f))
+            Figure(stringResource(R.string.hcx_lowest), externalText(kind.key, low.value, low.second), Modifier.weight(1f))
+            Figure(stringResource(R.string.hcx_highest), externalText(kind.key, high.value, high.second), Modifier.weight(1f))
+        }
+        if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && known.size >= 2) {
+            val change = known.last().value - known.first().value
+            val sign = if (change < 0) "−" else "+"
+            Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayText(known.first().from)), style = Omb.text.body, color = c.text)
+        }
+        if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, known.size, reach.count))
+    }
+}
+
+@Composable
+private fun Figure(label: String, value: String, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
+    Text(value, style = Omb.text.rowTitle, color = Omb.colors.text)
+}
+
+/** Bars from zero for what adds up in a day; dots joined by a line for what is measured; a stroke from low to high for a pair. */
+@Composable
+private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>) {
+    val c = Omb.colors
+    val ink = kind.ink()
+    val known = points.filterNotNull()
+    val pair = kind.key == "pressure"
+    val bars = kind.day == ExternalDays.Rule.TOTAL
+    val top = known.maxOf { it.value }
+    val bottom = if (bars) 0.0 else known.minOf { if (pair) it.second ?: it.value else it.value }
+    val room = ((top - bottom) * 0.1).takeIf { it > 0 } ?: 1.0
+    val high = top + if (bars) 0.0 else room
+    val low = if (bars) 0.0 else bottom - room
+    val about = externalName(kind.key)
+    ChartScrub(
+        slots = points.size,
+        tip = { i -> points[i]?.let { p -> "${if (p.from == p.to) dayText(p.to) else "${dayText(p.from)} – ${dayText(p.to)}"} · ${externalText(kind.key, p.value, p.second)}" } },
+        modifier = Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = about },
+        guide = if (bars) null else c.text,
+    ) { picked ->
+        Canvas(Modifier.fillMaxSize()) {
+            val slot = size.width / points.size
+            fun y(v: Double) = (size.height * (1 - (v - low) / (high - low).coerceAtLeast(1e-9))).toFloat()
+            fun x(i: Int) = slot * (i + 0.5f)
+            drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1f)
+            var last: Pair<Int, Double>? = null
+            points.forEachIndexed { i, p ->
+                if (p == null) return@forEachIndexed
+                val tint = ink.dimmedUnless(picked == i, picked != null)
+                when {
+                    bars -> {
+                        val width = (slot * 0.7f).coerceAtMost(18.dp.toPx())
+                        drawRoundRect(tint, Offset(x(i) - width / 2, y(p.value)), Size(width, size.height - y(p.value)), CornerRadius(width / 3))
+                    }
+                    pair -> drawLine(tint, Offset(x(i), y(p.value)), Offset(x(i), y(p.second ?: p.value)), (slot * 0.5f).coerceIn(2.dp.toPx(), 7.dp.toPx()), StrokeCap.Round)
+                    else -> {
+                        // The line only helps the eye from one record to the next; the dots are what was measured.
+                        last?.let { (j, v) -> drawLine(ink.copy(alpha = 0.35f), Offset(x(j), y(v)), Offset(x(i), y(p.value)), 2.dp.toPx(), StrokeCap.Round) }
+                        drawCircle(tint, (if (picked == i) 5.dp else 3.dp).toPx(), Offset(x(i), y(p.value)))
+                    }
+                }
+                last = i to p.value
+            }
+        }
+    }
+    val first = points.indexOfFirst { it != null }
+    val step = known.first().let { it.to - it.from + 1 }
+    val start = known.first().from - first * step
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        listOf(start, start + points.size * step / 2, start + points.size * step - 1).forEach { Text(dayText(it), style = Omb.text.meta, color = c.textSecondary) }
+    }
+}
+
+// ------------------------------------------------------------------ Names, units and colours
+
+private const val PAGE = 30
+private const val PLANS_AHEAD = 14L
+
+/** The local day a record counts for. Sleep belongs to the day it ended on. */
+private fun ExternalRow.reading(key: String, zone: ZoneId): ExternalDays.Reading {
+    val at = Instant.ofEpochSecond(if (key == "sleep") end else start)
+    val day = (tz?.let { at.atOffset(ZoneOffset.ofTotalSeconds(it)).toLocalDate() } ?: at.atZone(zone).toLocalDate()).toEpochDay()
+    // Only these two have a second number of the same kind as the first.
+    return ExternalDays.Reading(day, start, value, value2.takeIf { key == "pressure" || key == "intensity" }, app)
+}
+
+@Composable
+private fun dayText(day: Long): String {
+    val locale = uiLocale()
+    return remember(day, locale) { LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern("d MMM", locale)) }
+}
+
+@Composable
+private fun dateText(seconds: Long, zone: ZoneId): String {
+    val locale = uiLocale()
+    return remember(seconds, locale) { Instant.ofEpochSecond(seconds).atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)) }
+}
+
+@Composable
+internal fun otherAppName(source: String): String {
+    val context = LocalContext.current
+    return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
+}
+
+@Composable
+internal fun number(value: Double, decimals: Int): String {
+    val locale = uiLocale()
+    return remember(value, decimals, locale) {
+        NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = decimals
+            maximumFractionDigits = decimals
+        }.format(value)
+    }
+}
+
+/** The sport of another app's workout or plan, when this one knows it. */
+@Composable
+private fun sportName(key: String, row: ExternalRow): String? {
+    if (key != "exercise" && key != "planned") return null
+    val code = row.value2?.toInt() ?: return null
+    return remember(code) { SportCodes.byHealthConnect(code) }?.let { stringResource(it.nameRes) }
+}
+
+/** What else a record says: the range of a series, the deep and REM sleep, what the food had. */
+@Composable
+private fun rowNote(key: String, row: ExternalRow): String? {
+    val low = row.value2 ?: return null
+    val high = row.value3
+    return when (key) {
+        "skin_temp" -> if (high == null || low == high) null else "${number(low, 1)}–${externalText(key, high, null)}"
+        "sleep" -> high?.let { stringResource(R.string.hcx_sleep_note, hm(low.roundToInt()), hm(it.roundToInt())) }
+        "food" -> high?.let { stringResource(R.string.hcx_food_note, number(low, 0), number(it, 0)) }
+        else -> null
+    }
+}
+
+/** [value] as the user reads it, with its unit. */
+@Composable
+internal fun externalText(key: String, value: Double, second: Double?): String = when (key) {
+    "weight", "lean_mass", "body_water", "bone_mass" -> stringResource(R.string.hcx_u_kg, number(value, 1))
+    "body_fat" -> stringResource(R.string.hcx_u_percent, number(value, 1))
+    "spo2" -> stringResource(R.string.hcx_u_percent, number(value, 0))
+    "height" -> stringResource(R.string.hcx_u_cm, number(value, 0))
+    "bmr", "active_kcal", "total_kcal", "food" -> stringResource(R.string.hcx_u_kcal, number(value, 0))
+    "pressure" -> stringResource(R.string.hcx_u_pressure, number(value, 0), number(second ?: 0.0, 0))
+    "heart_rate", "resting_hr" -> stringResource(R.string.hcx_u_bpm, number(value, 0))
+    "hrv" -> stringResource(R.string.hcx_u_ms, number(value, 0))
+    "vo2" -> stringResource(R.string.hcx_u_vo2, number(value, 1))
+    "breathing" -> stringResource(R.string.hcx_u_breaths, number(value, 1))
+    "glucose" -> stringResource(R.string.hcx_u_glucose, number(value, 0))
+    "body_temp", "basal_temp", "skin_temp" -> stringResource(R.string.hcx_u_celsius, number(value, 1))
+    "distance" -> stringResource(R.string.hcx_u_km, number(value / 1000, 1))
+    "climb" -> stringResource(R.string.hcx_u_m, number(value, 0))
+    "speed" -> stringResource(R.string.hcx_u_kmh, number(value, 1))
+    "cadence" -> stringResource(R.string.hcx_u_spm, number(value, 0))
+    "pedaling" -> stringResource(R.string.hcx_u_rpm, number(value, 0))
+    "power" -> stringResource(R.string.hcx_u_watts, number(value, 0))
+    "water" -> stringResource(R.string.hcx_u_ml, number(value, 0))
+    "sleep", "exercise", "planned", "mindfulness", "intensity" -> hm(value.roundToInt())
+    else -> number(value, 0)
+}
+
+@Composable
+internal fun externalName(key: String): String = stringResource(
+    when (key) {
+        "weight" -> R.string.hcx_k_weight
+        "body_fat" -> R.string.hcx_k_body_fat
+        "lean_mass" -> R.string.hcx_k_lean_mass
+        "body_water" -> R.string.hcx_k_body_water
+        "bone_mass" -> R.string.hcx_k_bone_mass
+        "bmr" -> R.string.hcx_k_bmr
+        "height" -> R.string.hcx_k_height
+        "pressure" -> R.string.hcx_k_pressure
+        "heart_rate" -> R.string.hcx_k_heart_rate
+        "resting_hr" -> R.string.hcx_k_resting_hr
+        "hrv" -> R.string.hcx_k_hrv
+        "vo2" -> R.string.hcx_k_vo2
+        "spo2" -> R.string.hcx_k_spo2
+        "breathing" -> R.string.hcx_k_breathing
+        "glucose" -> R.string.hcx_k_glucose
+        "body_temp" -> R.string.hcx_k_body_temp
+        "basal_temp" -> R.string.hcx_k_basal_temp
+        "skin_temp" -> R.string.hcx_k_skin_temp
+        "steps" -> R.string.hcx_k_steps
+        "distance" -> R.string.hcx_k_distance
+        "active_kcal" -> R.string.hcx_k_active_kcal
+        "total_kcal" -> R.string.hcx_k_total_kcal
+        "floors" -> R.string.hcx_k_floors
+        "climb" -> R.string.hcx_k_climb
+        "intensity" -> R.string.hcx_k_intensity
+        "wheelchair" -> R.string.hcx_k_wheelchair
+        "exercise" -> R.string.hcx_k_exercise
+        "planned" -> R.string.hcx_k_planned
+        "speed" -> R.string.hcx_k_speed
+        "cadence" -> R.string.hcx_k_cadence
+        "pedaling" -> R.string.hcx_k_pedaling
+        "power" -> R.string.hcx_k_power
+        "sleep" -> R.string.hcx_k_sleep
+        "mindfulness" -> R.string.hcx_k_mindfulness
+        "water" -> R.string.hcx_k_water
+        "food" -> R.string.hcx_k_food
+        else -> error(key)
+    },
+)
+
+@Composable
+private fun groupName(group: ExternalKind.Group): String = stringResource(
+    when (group) {
+        ExternalKind.Group.BODY -> R.string.hcx_group_body
+        ExternalKind.Group.HEART -> R.string.hcx_group_heart
+        ExternalKind.Group.VITALS -> R.string.hcx_group_vitals
+        ExternalKind.Group.ACTIVITY -> R.string.hcx_group_activity
+        ExternalKind.Group.WORKOUTS -> R.string.hcx_group_workouts
+        ExternalKind.Group.REST -> R.string.hcx_group_rest
+        ExternalKind.Group.FOOD -> R.string.hcx_group_food
+    },
+)
+
+/** The app's one hue per subject; steps, oxygen and water share the blue. */
+@Composable
+private fun ExternalKind.ink(): Color = when {
+    key in setOf("steps", "distance", "spo2", "water", "body_water") -> Omb.colors.water
+    group == ExternalKind.Group.HEART -> Omb.colors.heart
+    group == ExternalKind.Group.REST -> Omb.colors.sleep
+    group == ExternalKind.Group.ACTIVITY || group == ExternalKind.Group.WORKOUTS || key == "food" -> Omb.colors.move
+    else -> Omb.colors.primary
+}
+
+@Composable
+internal fun ExternalTile(kind: ExternalKind) {
+    val icon = when (kind.key) {
+        "steps" -> R.drawable.ic_directions_walk
+        "distance", "height" -> R.drawable.ic_straighten
+        "active_kcal", "total_kcal", "bmr" -> R.drawable.ic_local_fire_department
+        "climb" -> R.drawable.ic_terrain
+        "floors" -> R.drawable.ic_stairs
+        "pressure", "heart_rate" -> R.drawable.ic_monitor_heart
+        "body_temp", "basal_temp", "skin_temp" -> R.drawable.ic_thermostat
+        "glucose", "spo2", "water", "body_water" -> R.drawable.ic_water_drop
+        "planned" -> R.drawable.ic_calendar_today
+        "mindfulness", "breathing" -> R.drawable.ic_self_improvement
+        "pedaling" -> R.drawable.ic_directions_bike
+        "power" -> R.drawable.ic_bolt
+        else -> when (kind.group) {
+            ExternalKind.Group.BODY -> R.drawable.ic_accessibility
+            ExternalKind.Group.HEART -> R.drawable.ic_favorite
+            ExternalKind.Group.VITALS -> R.drawable.ic_monitor_heart
+            ExternalKind.Group.ACTIVITY, ExternalKind.Group.WORKOUTS -> R.drawable.ic_fitness_center
+            ExternalKind.Group.REST -> R.drawable.ic_bedtime
+            ExternalKind.Group.FOOD -> R.drawable.ic_event_note
+        }
+    }
+    IconTile(icon, container = Omb.colors.surface, content = kind.ink())
+}

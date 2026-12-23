@@ -93,6 +93,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(BREATHING_TABLE)
         db.execSQL(HEALTH_EXPORT_TABLE)
         db.execSQL(DELETED_TABLE)
+        EXTERNAL_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -143,6 +144,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         if (oldVersion < 9) {
             // Minute fields the parser read but the table dropped; ActivitySyncer backfills them from raw files.
             MINUTE_V9.split(", ").forEach { db.execSQL("ALTER TABLE minutes ADD COLUMN $it") }
+        }
+        if (oldVersion < 10) {
+            // Only adds tables; no stored data is touched.
+            EXTERNAL_TABLES.forEach(db::execSQL)
         }
     }
 
@@ -353,7 +358,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 9
+        private const val VERSION = 10
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -363,6 +368,20 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
          */
         private const val DELETED_TABLE = "CREATE TABLE IF NOT EXISTS deleted_records " +
             "(kind INTEGER NOT NULL, start INTEGER NOT NULL, end_ts INTEGER NOT NULL, PRIMARY KEY (kind, start))"
+
+        /**
+         * Schema 10, all about Health Connect and none of it from the band. What other apps wrote there; how far
+         * each kind was read, and on which installation; and which of our own records that can change or go are there.
+         */
+        private val EXTERNAL_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS external_records (kind TEXT NOT NULL, uid TEXT NOT NULL, start INTEGER NOT NULL, end_ts INTEGER NOT NULL, " +
+                "tz INTEGER, value REAL NOT NULL, value2 REAL, value3 REAL, detail TEXT, app TEXT NOT NULL, pass INTEGER NOT NULL, PRIMARY KEY (kind, uid))",
+            "CREATE INDEX IF NOT EXISTS external_records_start ON external_records (kind, start)",
+            "CREATE TABLE IF NOT EXISTS external_reads (kind TEXT PRIMARY KEY, token TEXT NOT NULL, install TEXT NOT NULL, " +
+                "history INTEGER NOT NULL, read_at INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS health_sent (kind TEXT NOT NULL, id TEXT NOT NULL, start INTEGER NOT NULL, hash INTEGER NOT NULL, " +
+                "uid TEXT, install TEXT NOT NULL, PRIMARY KEY (kind, id))",
+        )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
             "(seq INTEGER PRIMARY KEY AUTOINCREMENT, file_key TEXT NOT NULL UNIQUE, file_time INTEGER NOT NULL)"
