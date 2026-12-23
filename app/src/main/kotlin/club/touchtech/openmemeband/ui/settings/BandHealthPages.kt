@@ -14,8 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -306,6 +306,7 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
                     stringResource(R.string.settings_state_no_answer_sub),
                     stringResource(R.string.set_try_again),
                 ) { features.retrySetting(kind) }
+                BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
                 BandValueState.READING, BandValueState.CONNECTING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
                 else -> ConnectFirstRow()
             }

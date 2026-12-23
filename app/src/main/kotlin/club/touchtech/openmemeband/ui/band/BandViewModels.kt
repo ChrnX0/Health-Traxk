@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AlarmBook
+import club.touchtech.openmemeband.features.BandRefusal
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.City
@@ -30,12 +31,13 @@ import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +45,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -76,6 +80,9 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     private val _messages = Channel<BandMessage>(Channel.BUFFERED)
     val messages: Flow<BandMessage> = _messages.receiveAsFlow()
 
+    /** The band turning down a change to the list this screen shows. */
+    protected open val refusals: Flow<BandRefusal> = emptyFlow()
+
     protected fun say(message: BandMessage) {
         _messages.trySend(message)
     }
@@ -84,7 +91,7 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
 
     /**
      * Runs [send]; if it went out, waits for [watch] to change (the band re-sends its list after
-     * a change) and reports [ok], or [failed] with a Retry when the band stays quiet.
+     * a change) and reports [ok], [failed] with a Retry when the band stays quiet, or that it said no.
      */
     protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, @StringRes ok: Int, @StringRes failed: Int, send: () -> Boolean) =
         sendAndConfirm(watch, BandMessage(ok), failed, send)
@@ -95,34 +102,67 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
 
     private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) {
         viewModelScope.launch {
-            when (sendUntilChanged(watch, before, CONFIRM_MS, send)) {
-                Sent.CHANGED -> say(ok)
-                Sent.OFFLINE -> say(R.string.band_not_connected)
-                Sent.NO_ANSWER -> say(BandMessage(failed, action = R.string.band_retry) { sendAndConfirm(watch, before, ok, failed, send) })
+            val sent = sendUntilChanged(watch, before, CONFIRM_MS, refusals, send)
+            if (sent == Sent.CHANGED) say(ok) else explain(sent, failed) { sendAndConfirm(watch, before, ok, failed, send) }
+        }
+    }
+
+    /** For a switch, which already shows where it's going: speaks only when the band doesn't follow. [holds] is whether it did. */
+    protected fun <T : Any> switchAndConfirm(watch: StateFlow<T?>, holds: () -> Boolean, send: () -> Boolean) {
+        viewModelScope.launch {
+            val sent = sendUntilChanged(watch, watch.value, CONFIRM_MS, refusals, send)
+            when {
+                sent != Sent.CHANGED -> explain(sent, R.string.band_save_no_answer) { switchAndConfirm(watch, holds, send) }
+                // The first list may have been asked for before the switch went out.
+                holds() || withTimeoutOrNull(SETTLE_MS) { watch.first { holds() } } != null -> Unit
+                else -> say(R.string.band_change_kept)
             }
         }
     }
 
+    /** Says why a change isn't on the band, with a way to try again when that can help. */
+    private fun explain(sent: Sent, @StringRes failed: Int, retry: () -> Unit) = when (sent) {
+        Sent.CHANGED -> Unit
+        Sent.OFFLINE -> say(R.string.band_not_connected)
+        Sent.FULL -> say(R.string.band_change_full)
+        Sent.REFUSED -> say(BandMessage(R.string.band_change_refused, action = R.string.band_retry, onAction = retry))
+        Sent.NO_ANSWER -> say(BandMessage(failed, action = R.string.band_retry, onAction = retry))
+    }
+
     protected companion object {
         const val CONFIRM_MS = 8_000L
+        private const val SETTLE_MS = 3_000L
     }
 }
 
-internal enum class Sent { CHANGED, OFFLINE, NO_ANSWER }
+internal enum class Sent { CHANGED, OFFLINE, NO_ANSWER, REFUSED, FULL }
 
 /**
  * Sends a change and waits for [watch] to differ from [before]. On a retry the answer to the first try may have come late:
  * then the change is there already, and sending it again would make a second alarm or task.
  */
-internal suspend fun <T : Any> sendUntilChanged(watch: StateFlow<T?>, before: T?, timeoutMs: Long, send: () -> Boolean): Sent = coroutineScope {
+internal suspend fun <T : Any> sendUntilChanged(
+    watch: StateFlow<T?>,
+    before: T?,
+    timeoutMs: Long,
+    refusals: Flow<BandRefusal> = emptyFlow(),
+    send: () -> Boolean,
+): Sent = coroutineScope {
     if (watch.value.let { it != null && it != before }) return@coroutineScope Sent.CHANGED
-    val changed = async(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(timeoutMs) { watch.first { it != null && it != before } } }
-    if (!send()) {
-        changed.cancel()
-        Sent.OFFLINE
-    } else {
-        if (changed.await() != null) Sent.CHANGED else Sent.NO_ANSWER
-    }
+    val answer = CompletableDeferred<Sent>()
+    // Both listen before the change goes out: the answer can come while it is being sent.
+    val listeners = listOf(
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            watch.first { it != null && it != before }
+            answer.complete(Sent.CHANGED)
+        },
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            refusals.firstOrNull()?.let { answer.complete(if (it == BandRefusal.FULL) Sent.FULL else Sent.REFUSED) }
+        },
+    )
+    val sent = if (send()) withTimeoutOrNull(timeoutMs) { answer.await() } ?: Sent.NO_ANSWER else Sent.OFFLINE
+    listeners.forEach { it.cancel() }
+    sent
 }
 
 /** How the current run of connection attempts is going, for the errors sheet. */
@@ -209,11 +249,16 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
 
 class AlarmsViewModel(application: Application) : BandScreenViewModel(application) {
     val book = hub.alarms.book
+    val readRefused = hub.alarms.answers.readRefused
+    override val refusals = hub.alarms.answers.refusals
 
     fun refresh() = hub.alarms.refresh()
 
-    fun save(alarm: BandAlarm) =
+    fun save(alarm: BandAlarm) {
+        // The band sends the same list back, which would look like no answer.
+        if (book.value?.alarms?.contains(alarm) == true) return say(R.string.band_alarm_saved)
         sendAndConfirm(book, R.string.band_alarm_saved, R.string.band_save_no_answer) { hub.alarms.save(alarm) }
+    }
 
     /** Gives [alarm] another time; the snackbar's Undo sends the old one again. */
     fun move(alarm: BandAlarm, hour: Int, minute: Int) =
@@ -221,9 +266,10 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
             hub.alarms.save(alarm.copy(hour = hour, minute = minute))
         }
 
-    fun setEnabled(alarm: BandAlarm, enabled: Boolean) {
-        if (!hub.alarms.setEnabled(alarm, enabled)) say(R.string.band_not_connected)
-    }
+    fun setEnabled(alarm: BandAlarm, enabled: Boolean) =
+        switchAndConfirm(hub.alarms.reads, holds = { book.value?.alarms?.firstOrNull { it.id == alarm.id }?.enabled != !enabled }) {
+            hub.alarms.setEnabled(alarm, enabled)
+        }
 
     /** Deletes [alarm]; the snackbar's Undo puts the same alarm back (under a new id). */
     fun delete(alarm: BandAlarm) =
@@ -241,6 +287,8 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
  */
 class TasksViewModel(application: Application) : BandScreenViewModel(application) {
     val book: StateFlow<TaskBook?> = hub.schedule.tasks
+    val readRefused = hub.schedule.taskAnswers.readRefused
+    override val refusals = hub.schedule.taskAnswers.refusals
 
     fun refresh() = hub.schedule.refresh()
 
@@ -257,9 +305,8 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
     private fun restore(task: BandTask) =
         sendAndConfirm(book, R.string.band_task_restored, R.string.band_restore_no_answer) { hub.schedule.restoreTask(task) }
 
-    fun setDone(task: BandTask, done: Boolean) {
-        if (!hub.schedule.setDone(task, done)) say(R.string.band_not_connected)
-    }
+    fun setDone(task: BandTask, done: Boolean) =
+        switchAndConfirm(book, holds = { book.value?.tasks?.firstOrNull { it.id == task.id }?.done != !done }) { hub.schedule.setDone(task, done) }
 
     fun full(max: Int) = say(BandMessage(R.string.band_full, listOf(max)))
 
@@ -319,6 +366,8 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
 
 class WorldClocksViewModel(application: Application) : BandScreenViewModel(application) {
     val codes = hub.schedule.clocks
+    val readRefused = hub.schedule.clockAnswers.readRefused
+    override val refusals = hub.schedule.clockAnswers.refusals
     val max = WorldClocks.MAX
 
     private val _cities = MutableStateFlow<List<City>>(emptyList())
@@ -370,6 +419,9 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
     /** Both lists, or null until each has been read on this connection. */
     val loaded: StateFlow<Boolean> = combine(faces, apps) { f, a -> f != null && a != null }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val readRefused: StateFlow<Boolean> = combine(hub.files.faceAnswers.readRefused, hub.files.appAnswers.readRefused) { f, a -> f || a }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun refresh() = hub.files.refresh()
 

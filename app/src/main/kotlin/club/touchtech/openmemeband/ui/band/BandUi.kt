@@ -113,14 +113,20 @@ internal fun CollectBandMessages(messages: Flow<BandMessage>) {
 // ------------------------------------------------------------------ Connection
 
 /** What the band-backed list screens show while their data isn't there. */
-internal enum class ListPhase { NOT_SET_UP, CONNECT_FIRST, LOADING, DIDNT_ANSWER, READY }
+internal enum class ListPhase { NOT_SET_UP, CONNECT_FIRST, LOADING, DIDNT_ANSWER, REFUSED, READY }
 
 /**
  * The phase of a list read from the band: connect first, reading (for up to [timeoutMs]), the
- * band didn't answer, or ready. [retry] asks again and restarts the wait.
+ * band didn't answer or [refused] to send it, or ready. [retry] asks again and restarts the wait.
  */
 @Composable
-internal fun rememberListPhase(link: LinkState, ready: Boolean, loaded: Boolean, timeoutMs: Long = 10_000L): Pair<ListPhase, () -> Unit> {
+internal fun rememberListPhase(
+    link: LinkState,
+    ready: Boolean,
+    loaded: Boolean,
+    refused: Boolean = false,
+    timeoutMs: Long = 10_000L,
+): Pair<ListPhase, () -> Unit> {
     var attempt by remember { mutableIntStateOf(0) }
     var timedOut by remember { mutableStateOf(false) }
     val connected = link is LinkState.Connected
@@ -135,6 +141,7 @@ internal fun rememberListPhase(link: LinkState, ready: Boolean, loaded: Boolean,
         !ready -> ListPhase.NOT_SET_UP
         !connected -> ListPhase.CONNECT_FIRST
         loaded -> ListPhase.READY
+        refused -> ListPhase.REFUSED
         timedOut -> ListPhase.DIDNT_ANSWER
         else -> ListPhase.LOADING
     }
@@ -207,6 +214,10 @@ internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Uni
             )
             ListPhase.DIDNT_ANSWER -> BandStateRow(
                 BandState.DIDNT_ANSWER, stringResource(R.string.band_state_no_answer), stringResource(R.string.band_state_no_answer_sub),
+                stringResource(R.string.conn_retry), onRetry,
+            )
+            ListPhase.REFUSED -> BandStateRow(
+                BandState.DIDNT_ANSWER, stringResource(R.string.band_state_refused), stringResource(R.string.band_state_refused_sub),
                 stringResource(R.string.conn_retry), onRetry,
             )
             ListPhase.READY -> Unit

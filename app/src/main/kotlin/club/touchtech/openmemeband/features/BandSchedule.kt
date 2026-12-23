@@ -1,9 +1,9 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
-import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.TaskDraft
@@ -17,11 +17,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -111,7 +108,6 @@ object TaskDuplicates {
  * and codes only, never task text.
  */
 class BandSchedule(
-    private val context: Context,
     private val connection: BandLink,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -128,10 +124,8 @@ class BandSchedule(
     /** Null until read on this connection. */
     val tasks: StateFlow<TaskBook?> = _tasks.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-
-    /** Short user-facing notes, e.g. "the band's clock list is full". */
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    val clockAnswers = ListAnswers()
+    val taskAnswers = ListAnswers()
 
     /** A tick sent and not yet seen in the band's list. */
     private class PendingTick(val done: Boolean, val sentAt: Long, val viaEdit: Boolean)
@@ -143,17 +137,27 @@ class BandSchedule(
     private var bandTicks = 0
 
     fun refresh() {
-        connection.send(WorldClocks.listRequest(), "world clock list request")
+        refreshClocks()
         refreshTasks()
     }
 
-    private fun refreshTasks() = connection.send(Tasks.listRequest(), "task list request")
+    private fun refreshClocks() {
+        clockAnswers.clear()
+        connection.send(WorldClocks.listRequest(), "world clock list request")
+    }
+
+    private fun refreshTasks() {
+        taskAnswers.clear()
+        connection.send(Tasks.listRequest(), "task list request")
+    }
 
     fun onDisconnected() {
         _clocks.value = null
         _tasks.value = null
         ticks.clear()
         reread?.cancel()
+        clockAnswers.clear()
+        taskAnswers.clear()
     }
 
     fun addClock(code: String): Boolean {
@@ -224,7 +228,7 @@ class BandSchedule(
                 else -> {
                     ticks.remove(id)
                     LogBook.w("Band kept task $id as it was after 17/20 and 17/17")
-                    _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
+                    taskAnswers.refused()
                 }
             }
         }
@@ -233,19 +237,21 @@ class BandSchedule(
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.WorldClockList -> {
+                clockAnswers.clear()
                 _clocks.value = event.codes
                 LogBook.i("Band has ${event.codes.size} world clocks")
             }
             is Incoming.WorldClocksChanged -> {
                 when (event.status) {
                     WorldClocks.STATUS_OK -> Unit
-                    WorldClocks.STATUS_FULL -> _messages.tryEmit(context.getString(R.string.traxk_schedule_clocks_full))
-                    else -> _messages.tryEmit(context.getString(R.string.traxk_schedule_refused))
+                    WorldClocks.STATUS_FULL -> clockAnswers.refused(BandRefusal.FULL)
+                    else -> clockAnswers.refused()
                 }
                 if (event.status != WorldClocks.STATUS_OK) LogBook.w("World clock 17/${event.subtype} status ${event.status}")
-                connection.send(WorldClocks.listRequest(), "world clock list request")
+                refreshClocks()
             }
             is Incoming.TaskList -> {
+                taskAnswers.clear()
                 val book = TaskBook(event.tasks, event.max, tasksCapable() ?: event.tasks.any { it.hasStatus })
                 _tasks.value = book
                 LogBook.i(
@@ -256,11 +262,16 @@ class BandSchedule(
                 if (ticks.isNotEmpty()) rereadSoon()
             }
             is Incoming.TasksChanged -> {
-                if (event.subtype == Tasks.SUB_CREATE && event.newId == null) {
-                    LogBook.w("Band refused a new task (error ${event.error})")
-                    _messages.tryEmit(context.getString(R.string.traxk_schedule_task_refused))
+                if ((event.error ?: 0) != 0 || (event.subtype == Tasks.SUB_CREATE && event.newId == null)) {
+                    LogBook.w("Band refused task change 17/${event.subtype} (error ${event.error})")
+                    taskAnswers.refused()
                 }
                 refreshTasks()
+            }
+            is Incoming.ListRefused -> when (event.list) {
+                BandList.CLOCKS -> clockAnswers.readRefused()
+                BandList.TASKS -> taskAnswers.readRefused()
+                else -> Unit
             }
             is Incoming.TaskMarked -> {
                 // Ticked on the band: its list has the new state, so just read it again.

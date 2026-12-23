@@ -83,10 +83,16 @@ fun BandWidgetsScreen() {
         } else {
             val idle = status != WidgetsStatus.SAVING && status != WidgetsStatus.READING
             item { Footnote(stringResource(R.string.widgets_intro)) }
-            if (status == WidgetsStatus.SAVING || status == WidgetsStatus.NOT_SAVED) {
+            if (status == WidgetsStatus.SAVING || status == WidgetsStatus.NOT_SAVED || status == WidgetsStatus.REFUSED) {
                 item {
                     Text(
-                        stringResource(if (status == WidgetsStatus.SAVING) R.string.vib_saving else R.string.vib_not_saved),
+                        stringResource(
+                            when (status) {
+                                WidgetsStatus.SAVING -> R.string.vib_saving
+                                WidgetsStatus.REFUSED -> R.string.band_change_refused
+                                else -> R.string.vib_not_saved
+                            },
+                        ),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )

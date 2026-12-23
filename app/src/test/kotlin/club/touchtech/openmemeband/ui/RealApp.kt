@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
@@ -39,6 +40,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import kotlin.coroutines.ContinuationInterceptor
@@ -56,15 +58,29 @@ abstract class RealApp {
 
     protected fun open(language: String = "pt-rBR", height: Int = 3600) {
         RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
+        readOnePicture()
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         runBlocking {
             app.features.update {
                 it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
             }
         }
+        // Kept for the whole process, it would hand every later test the first one's app.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
+    }
+
+    /**
+     * Robolectric sets up its picture reader on first use, and keeps the wrong thread's state when two threads get there
+     * together, which kills the whole test process. The app reads its face pictures on several threads, so one goes first here.
+     */
+    private fun readOnePicture() {
+        val file = File(app.cacheDir, "first.png")
+        file.outputStream().use { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        checkNotNull(BitmapFactory.decodeFile(file.path))
+        file.delete()
     }
 
     /** The database and the marks are kept once per process: without this, a test reads the nights of the one before it. */
@@ -105,6 +121,11 @@ abstract class RealApp {
         controller.recreate()
         activity = controller.get()
         settle(1200)
+    }
+
+    protected fun back() {
+        ViewModelProvider(activity)[Navigator::class.java].back()
+        settle(900)
     }
 
     protected fun go(route: Route) {
@@ -179,6 +200,14 @@ abstract class RealApp {
 
     protected fun tap(label: String) {
         find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+    }
+
+    /** Flips the switch at [index], from the top of the screen. */
+    protected fun flip(index: Int) {
+        fun switches() = nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
+        await { switches().size > index }
+        switches()[index].config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
 

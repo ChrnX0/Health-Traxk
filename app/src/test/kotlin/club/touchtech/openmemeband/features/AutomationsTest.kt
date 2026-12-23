@@ -174,7 +174,9 @@ class AutomationsTest {
         val link = FakeBandLink()
         val calls = CallAlerts(context, link, { FeatureState(callsOn = true, answerFromBand = true) }, { _, _ -> true })
         calls.onBand(Incoming.CannedReplies(listOf("Answer call", "Na reunião"), 1, 5))
-        assertEquals(listOf("Atender", "Na reunião"), calls.quickReplies.value?.replies)
+        val written = link.sent.first { FakeBandLink.commandOf(it) == "7/12" }.decodeToString()
+        assertTrue(written, "Atender" in written && "Na reunião" in written && "Answer call" !in written)
+        assertEquals("what the band has, until it says otherwise", listOf("Answer call", "Na reunião"), calls.quickReplies.value?.replies)
         assertEquals(listOf("Na reunião"), CallAlerts.smsReplies(listOf("Answer call", "Atender", "Na reunião", "-")))
         // The band's list as it should be: nothing to write.
         val sent = link.sent.size

@@ -58,7 +58,6 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbDialog
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -67,6 +66,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
@@ -89,7 +89,8 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
     val book by vm.book.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
-    val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null)
+    val refused by vm.readRefused.collectAsStateWithLifecycle()
+    val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by remember { mutableStateOf<Editing?>(null) }
     var confirmDupes by remember { mutableStateOf(false) }

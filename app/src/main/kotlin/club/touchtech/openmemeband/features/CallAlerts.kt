@@ -26,8 +26,11 @@ import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.Incoming
 import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The band's quick SMS replies for calls, and how many it takes. */
@@ -71,6 +74,20 @@ class CallAlerts(
     /** What the band last reported; null until read after a connect. */
     val quickReplies: StateFlow<QuickReplies?> = _quickReplies.asStateFlow()
 
+    private val _repliesRefused = MutableStateFlow(false)
+
+    /** The band refused to send its quick replies. */
+    val repliesRefused: StateFlow<Boolean> = _repliesRefused.asStateFlow()
+
+    /** Quick replies on their way to the band; [told] is how it ends that the user is told. */
+    private class Saving(val replies: List<String>, val told: (SettingOutcome) -> Boolean)
+
+    @Volatile private var saving: Saving? = null
+    private val _saves = MutableSharedFlow<SettingOutcome>(extraBufferCapacity = 4)
+
+    /** How a save ended, when the user asked for it. */
+    val saves: SharedFlow<SettingOutcome> = _saves.asSharedFlow()
+
     private val main = Handler(Looper.getMainLooper())
     private val replySeq = AtomicInteger()
 
@@ -105,6 +122,11 @@ class CallAlerts(
     /** Reads the band's quick replies; called after every login. */
     fun onReady() {
         answerEntryWritten = false
+        readQuickReplies()
+    }
+
+    fun readQuickReplies() {
+        _repliesRefused.value = false
         connection.send(Alerts.cannedRepliesRequest(), "read quick replies")
     }
 
@@ -116,7 +138,7 @@ class CallAlerts(
         val current = _quickReplies.value ?: return false
         if (!current.supported) return false
         val cleaned = replies.map { it.trim() }.filter { it.isNotEmpty() && !isAnswer(it) }
-        return write(current, if (wantAnswerEntry()) listOf(answerReply()) + cleaned else cleaned)
+        return write(current, if (wantAnswerEntry()) listOf(answerReply()) + cleaned else cleaned) { true }
     }
 
     /**
@@ -131,18 +153,28 @@ class CallAlerts(
         if (current.replies.filter(::isAnswer) == (if (want) listOf(answerReply()) else emptyList())) return
         answerEntryWritten = true
         val others = smsReplies(current.replies)
-        write(current, if (want) listOf(answerReply()) + others else others)
+        write(current, if (want) listOf(answerReply()) + others else others) { force && it != SettingOutcome.CONFIRMED }
     }
 
-    private fun write(current: QuickReplies, list: List<String>): Boolean {
+    /** What was read stays as it is until the band sends its list again. */
+    private fun write(current: QuickReplies, list: List<String>, told: (SettingOutcome) -> Boolean): Boolean {
         val cut = list.take(current.max)
         val padded = cut + List((current.min - cut.size).coerceAtLeast(0)) { "-" }
         val ok = connection.send(Alerts.setCannedReplies(padded, current.min, current.max), "write ${padded.size} quick replies")
         if (ok) {
-            _quickReplies.value = current.copy(replies = padded)
+            val now = Saving(padded, told)
+            saving = now
+            main.postDelayed({ settle(now, SettingOutcome.NO_REPLY) }, SAVE_ANSWER_MS)
             connection.send(Alerts.cannedRepliesRequest(), "read quick replies back")
         }
         return ok
+    }
+
+    private fun settle(save: Saving?, outcome: SettingOutcome) {
+        if (save == null || saving !== save) return
+        saving = null
+        LogBook.i("Quick replies save: ${outcome.name.lowercase()}")
+        if (save.told(outcome)) _saves.tryEmit(outcome)
     }
 
     private fun answerReply() = context.getString(R.string.alerts_answer_reply)
@@ -195,9 +227,15 @@ class CallAlerts(
             Incoming.MuteCall -> silenceRinger()
             is Incoming.SmsReply -> sendQuickReply(event)
             is Incoming.CannedReplies -> {
+                _repliesRefused.value = false
                 _quickReplies.value = QuickReplies(event.replies, event.min, event.max)
+                saving?.let { settle(it, if (event.replies.filter { r -> r != "-" } == it.replies.filter { r -> r != "-" }) SettingOutcome.CONFIRMED else SettingOutcome.KEPT_OTHER) }
                 LogBook.i("Band quick replies: ${event.replies.size} (min ${event.min}, max ${event.max}), answer entry ${event.replies.any(::isAnswer)}")
                 syncAnswerEntry()
+            }
+            is Incoming.Ack -> if (event.type == TYPE_NOTIFICATION && (event.status ?: 0) != 0) when (event.subtype) {
+                SUB_CANNED_GET -> _repliesRefused.value = true
+                SUB_CANNED_SET -> settle(saving, SettingOutcome.REFUSED)
             }
             else -> Unit
         }
@@ -332,8 +370,11 @@ class CallAlerts(
         private const val ACTION_SMS_SENT = "club.touchtech.openmemeband.QUICK_REPLY_SENT"
         private const val EXTRA_REPLY_ID = "reply"
         private const val SMS_TIMEOUT_MS = 20_000L
+        private const val SAVE_ANSWER_MS = 8_000L
+        private const val TYPE_NOTIFICATION = 7
+        private const val SUB_CANNED_GET = 9
+        private const val SUB_CANNED_SET = 12
 
-        /** The quick reply that answers the call instead of texting. */
         /** The entry in every language the app has: one written in another language must never go out as a text. */
         private val ANSWER_REPLIES = setOf("Answer call", "Atender")
 

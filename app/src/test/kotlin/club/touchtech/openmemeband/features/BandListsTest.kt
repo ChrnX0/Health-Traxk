@@ -1,20 +1,25 @@
 package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.protocol.features.BandAlarm
+import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.WorldClocks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** What the band keeps and the app only mirrors: alarms, tasks, worn and charging. JUnit 4, for Robolectric. */
@@ -27,8 +32,8 @@ class BandListsTest {
     // --- alarms ---
 
     @Test
-    fun `alarms are read again after a change, even a refused one`() {
-        val alarms = BandAlarms(link)
+    fun `alarms are read again after a change, even a refused one`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
         alarms.onBand(Incoming.AlarmList(emptyList(), max = 10))
         assertEquals(10, alarms.book.value?.max)
         alarms.onBand(Incoming.AlarmsChanged(subtype = 1, status = 2))
@@ -37,7 +42,74 @@ class BandListsTest {
         assertNull(alarms.book.value)
     }
 
+    private val seven = BandAlarm(id = 1, hour = 7, minute = 0, repeat = AlarmRepeat.DAILY, days = 0, enabled = false, smart = false)
+
+    private fun TestScope.refusals(answers: ListAnswers) = mutableListOf<BandRefusal>().also { list ->
+        backgroundScope.launch { answers.refusals.collect { list += it } }
+        runCurrent()
+    }
+
+    @Test
+    fun `an alarm the band refuses to switch goes back, and is told`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        val refusals = refusals(alarms.answers)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        assertTrue(alarms.setEnabled(seven, true))
+        assertTrue("shown at once", alarms.book.value!!.alarms.single().enabled)
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 1))
+        runCurrent()
+        assertFalse(alarms.book.value!!.alarms.single().enabled)
+        assertEquals(listOf(BandRefusal.REFUSED), refusals)
+    }
+
+    @Test
+    fun `an alarm switched without an answer shows what the band last said`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        alarms.setEnabled(seven, true)
+        advanceTimeBy(8_001)
+        assertEquals("asked once more", listOf("17/5", "17/0"), link.commands)
+        assertFalse(alarms.book.value!!.alarms.single().enabled)
+    }
+
+    @Test
+    fun `out of reach an alarm keeps its switch`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        link.isReady = false
+        assertFalse(alarms.setEnabled(seven, true))
+        assertFalse(alarms.book.value!!.alarms.single().enabled)
+    }
+
+    @Test
+    fun `a refused list is unknown, not empty`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        val schedule = schedule()
+        BandList.entries.forEach {
+            alarms.onBand(Incoming.ListRefused(it, 1))
+            schedule.onBand(Incoming.ListRefused(it, 1))
+        }
+        assertNull(alarms.book.value)
+        assertTrue(alarms.answers.readRefused.value && schedule.clockAnswers.readRefused.value && schedule.taskAnswers.readRefused.value)
+        alarms.refresh()
+        assertFalse("asked again", alarms.answers.readRefused.value)
+    }
+
     // --- tasks ---
+
+    @Test
+    fun `clocks tell a full list from a refusal, and tasks tell every refused change`() = runTest {
+        val schedule = schedule()
+        val clocks = refusals(schedule.clockAnswers)
+        val tasks = refusals(schedule.taskAnswers)
+        schedule.onBand(Incoming.WorldClocksChanged(subtype = 11, status = WorldClocks.STATUS_FULL))
+        schedule.onBand(Incoming.WorldClocksChanged(subtype = 13, status = 9))
+        schedule.onBand(Incoming.TasksChanged(subtype = 18, newId = null, error = 1))
+        schedule.onBand(Incoming.TasksChanged(subtype = 18, newId = null, error = 0))
+        runCurrent()
+        assertEquals(listOf(BandRefusal.FULL, BandRefusal.REFUSED), clocks)
+        assertEquals(listOf(BandRefusal.REFUSED), tasks)
+    }
 
     /** A 17/14 reply with one task, as the band encodes it. [status]: 1 open, 2 done. */
     private fun taskList(status: Int): Incoming.TaskList {
@@ -56,7 +128,7 @@ class BandListsTest {
     }
 
     private fun TestScope.schedule() =
-        BandSchedule(RuntimeEnvironment.getApplication(), link, backgroundScope, clock = { testScheduler.currentTime }) { true }
+        BandSchedule(link, backgroundScope, clock = { testScheduler.currentTime }) { true }
 
     private fun BandSchedule.tick() = setDone(tasks.value!!.tasks.single(), true)
 

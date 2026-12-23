@@ -49,6 +49,11 @@ class BandSettingsSync(
     /** Settings that went unanswered this session (shown with "Try again" when the band answered them before). */
     val noAnswer: StateFlow<Set<SettingKind>> = silent.asStateFlow()
 
+    /** Settings the band said no to, now or in an earlier session. */
+    val saidNo: StateFlow<Set<SettingKind>> = combine(refused, support.known) { now, known ->
+        SettingKind.entries.filter { it in now || known[BandSupport.setting(it)] == false }.toSet()
+    }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
     /** Reads still waiting for an answer, each with its give-up timer. */
     private val waiting = ConcurrentHashMap<SettingKind, Job>()
 
@@ -183,6 +188,8 @@ class BandSettingsSync(
             delay(READ_TIMEOUT_MS)
             if (pending.remove(kind, write)) {
                 LogBook.i("Sent ${kind.name.lowercase()}, but the band never confirmed it")
+                // Show what the band last said, not what was asked of it.
+                write.before?.let { old -> _values.update { it + (kind to old) } }
                 memory?.ended(BandSupport.setting(kind), SettingOutcome.NO_REPLY)
             }
         }

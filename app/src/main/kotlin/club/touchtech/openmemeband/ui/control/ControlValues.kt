@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.DailyGoal
+import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.ThemeMode
@@ -155,6 +156,9 @@ internal fun changeTitle(key: String): Int = when (key) {
     MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn
     MiscSettingsFeed.WEARING -> R.string.bandsettings_worn_as
+    MiscSettingsFeed.WRIST_GESTURE -> R.string.bandsettings_wrist_gesture
+    FeatureHub.LANGUAGE -> R.string.set_language
+    FeatureHub.PROFILE -> R.string.settings_profile
     else -> when (settingKind(key)) {
         SettingKind.HEART_RATE -> R.string.set_hr_title
         SettingKind.SPO2 -> R.string.set_spo2_title
@@ -165,7 +169,8 @@ internal fun changeTitle(key: String): Int = when (key) {
         SettingKind.GOAL_ALERT -> R.string.settings_goal_alert_title
         SettingKind.OFF_WRIST_LOCK -> R.string.set_lock
         SettingKind.ALWAYS_ON_DISPLAY -> R.string.bandsettings_aod_title
-        SettingKind.APP_MENU, SettingKind.WORKOUT_LIST -> R.string.bandsettings_layout_title
+        SettingKind.APP_MENU -> R.string.bandsettings_layout_apps
+        SettingKind.WORKOUT_LIST -> R.string.bandsettings_layout_workouts
         SettingKind.NIGHT_MODE -> R.string.control_night_title
         SettingKind.VITALITY -> R.string.gaps_vitality_title
         SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title
@@ -193,6 +198,7 @@ internal fun plainValue(key: String, value: String): String = when (key) {
         },
     )
     MiscSettingsFeed.WEARING -> value.toIntOrNull()?.let { stringResource(wornAs(it)) } ?: value
+    MiscSettingsFeed.WRIST_GESTURE -> value
     else -> onOff(value.toBoolean())
 }
 

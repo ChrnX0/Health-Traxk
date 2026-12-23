@@ -56,7 +56,7 @@ internal fun changeLine(change: SettingChange): StatusLine =
 
 /** For what the band acknowledges but never sends back. */
 @Composable
-private fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
+internal fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
     null -> StatusLine(stringResource(R.string.control_never_sent))
     SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_accepted, momentText(d.sentAt)))
     SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.control_delivery_refused, momentText(d.sentAt)), problem = true)

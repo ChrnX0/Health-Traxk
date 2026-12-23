@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,11 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,7 +45,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BandSettingCard
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The band's app list (order, rarely used, hidden) and its workout list. Dragging rows and the
@@ -92,13 +86,8 @@ fun BandLayoutScreen() {
     val menuDirty = menuDraft != menuStart
     val sportsDirty = sportsDraft != sportsStart
 
-    val snackbar = club.touchtech.openmemeband.ui.LocalSnackbar.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-
+    // How it went is said by [FeaturesViewModel] once the band answers.
     fun save() {
-        // Not connected: writeSetting already says so.
-        if (connected) scope.launch { snackbar.showSnackbar(resources.getString(R.string.bandsettings_layout_saved)) }
         val m = menu
         val md = menuDraft
         if (menuDirty && m != null && menuRaw != null && md != null) {

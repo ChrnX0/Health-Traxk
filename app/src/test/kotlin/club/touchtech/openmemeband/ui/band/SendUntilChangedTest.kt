@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.features.BandRefusal
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -20,10 +22,19 @@ class SendUntilChangedTest {
             list.value = listOf("07:00", "08:00")
         }
         val send = { sent++; true }
-        assertEquals(Sent.NO_ANSWER, sendUntilChanged(list, before, 5_000, send))
+        assertEquals(Sent.NO_ANSWER, sendUntilChanged(list, before, 5_000, send = send))
         delay(2_000)
-        assertEquals(Sent.CHANGED, sendUntilChanged(list, before, 5_000, send))
+        assertEquals(Sent.CHANGED, sendUntilChanged(list, before, 5_000, send = send))
         assertEquals(1, sent)
+    }
+
+    @Test
+    fun `a refusal ends the wait at once, and says why`() = runTest {
+        val refusals = MutableSharedFlow<BandRefusal>(extraBufferCapacity = 1)
+        for ((why, sent) in listOf(BandRefusal.REFUSED to Sent.REFUSED, BandRefusal.FULL to Sent.FULL)) {
+            assertEquals(sent, sendUntilChanged(list, list.value, 5_000, refusals) { refusals.tryEmit(why) })
+        }
+        assertEquals(0, testScheduler.currentTime)
     }
 
     @Test

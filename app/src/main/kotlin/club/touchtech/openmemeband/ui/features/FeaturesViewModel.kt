@@ -2,13 +2,20 @@ package club.touchtech.openmemeband.ui.features
 
 import android.app.Application
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.features.SettingAnswer
 import club.touchtech.openmemeband.features.SettingChange
+import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withDailyGoals
@@ -16,12 +23,17 @@ import club.touchtech.openmemeband.features.withProfile
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.ui.control.changeTitle
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +67,8 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val bandSettings = hub.bandSettings.values
     val unsupportedSettings = hub.bandSettings.unsupported
     val noAnswerSettings = hub.bandSettings.noAnswer
+    val refusedSettings = hub.bandSettings.saidNo
+    val repliesRefused = hub.calls.repliesRefused
 
     /** The last values read, how each change ended, and the changes themselves. */
     val settingRecords = hub.settingMemory.records
@@ -70,10 +84,38 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     private val _search = MutableStateFlow<PlaceSearch>(PlaceSearch.Idle)
     val search: StateFlow<PlaceSearch> = _search.asStateFlow()
 
-    private val _toast = MutableStateFlow<String?>(null)
+    private val _toast = Channel<String>(Channel.BUFFERED)
 
-    /** One-shot result messages. */
-    val toast: StateFlow<String?> = _toast.asStateFlow()
+    /** One-shot result messages, each delivered once and in order. */
+    val toast: Flow<String> = _toast.receiveAsFlow()
+
+    private fun say(@StringRes text: Int, vararg args: Any) {
+        _toast.trySend(getApplication<Application>().getString(text, *args))
+    }
+
+    /** What the user changed from here and the band hasn't settled. Changes made on their own (rules, sync) don't interrupt. */
+    private val asked: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Sends a change to [key], and says how it ended once the band answers or gives up. */
+    private fun ask(key: String, send: () -> Boolean) {
+        asked += key
+        if (send()) return
+        asked -= key
+        say(R.string.band_not_connected)
+    }
+
+    private fun answered(answer: SettingAnswer) {
+        if (!asked.remove(answer.key)) return
+        val name = getApplication<Application>().getString(changeTitle(answer.key))
+        when (answer.outcome) {
+            // The screen already shows the new value, and when the band confirmed it, except for these.
+            SettingOutcome.CONFIRMED -> if (answer.key in TOLD_WHEN_DONE) say(R.string.setting_answer_done, name)
+            SettingOutcome.REFUSED -> say(R.string.setting_answer_refused, name)
+            SettingOutcome.KEPT_OTHER -> say(R.string.setting_answer_kept, name)
+            SettingOutcome.NO_REPLY -> say(R.string.setting_answer_silent, name)
+            SettingOutcome.WAITING, SettingOutcome.ON_PHONE -> Unit
+        }
+    }
 
     fun update(change: (FeatureState) -> FeatureState) = hub.update(change)
 
@@ -133,14 +175,24 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
                 !connection.isReady -> R.string.weather_updated_offline
                 else -> R.string.weather_sent
             }
-            _toast.value = getApplication<Application>().getString(text)
+            say(text)
         }
     }
 
     fun probeDisplay() = hub.probeDisplay()
 
     init {
-        viewModelScope.launch { hub.schedule.messages.collect { _toast.value = it } }
+        viewModelScope.launch { hub.settingMemory.answers.collect(::answered) }
+        viewModelScope.launch {
+            hub.calls.saves.collect {
+                when (it) {
+                    SettingOutcome.CONFIRMED -> say(R.string.traxk_quick_replies_saved)
+                    SettingOutcome.REFUSED -> say(R.string.band_change_refused)
+                    SettingOutcome.KEPT_OTHER -> say(R.string.band_change_kept)
+                    else -> say(R.string.band_save_no_answer)
+                }
+            }
+        }
     }
 
     /** The switch, and "Answer call" added to or removed from the band's quick replies to match. */
@@ -150,43 +202,39 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setQuickReplies(replies: List<String>) {
-        _toast.value = getApplication<Application>().getString(
-            if (hub.calls.setQuickReplies(replies)) R.string.traxk_quick_replies_saved else R.string.band_not_connected,
-        )
+        if (!hub.calls.setQuickReplies(replies)) say(R.string.band_not_connected)
     }
 
+    fun readQuickReplies() = hub.calls.readQuickReplies()
+
     /** [raw] is the band's setting with the user's change patched in. */
-    fun writeSetting(kind: SettingKind, raw: ByteArray) {
-        if (!hub.bandSettings.write(kind, raw)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
-    }
+    fun writeSetting(kind: SettingKind, raw: ByteArray) = ask(BandSupport.setting(kind)) { hub.bandSettings.write(kind, raw) }
 
     /** Sends the screen options set in [change]; the band leaves the others alone. */
     fun writeScreenOptions(change: MiscSettings) {
-        if (!hub.misc.writeNotifications(change)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+        val key = when {
+            change.wakeScreen != null -> MiscSettingsFeed.WAKE_SCREEN
+            change.onlyWhenLocked != null -> MiscSettingsFeed.ONLY_LOCKED
+            else -> MiscSettingsFeed.ONLY_WORN
+        }
+        ask(key) { hub.misc.writeNotifications(change) }
     }
 
-    fun writeWearingMode(mode: Int) {
-        if (!hub.misc.writeWearingMode(mode)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
-    }
+    fun writeWearingMode(mode: Int) = ask(MiscSettingsFeed.WEARING) { hub.misc.writeWearingMode(mode) }
 
     /** EM TESTE / INFERRED: the wrist-raise gesture (`system.35.1.4`), behind the experimental flag. */
-    fun writeWristGesture(mode: Int) {
-        if (!hub.misc.writeWristGesture(mode)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
-    }
+    fun writeWristGesture(mode: Int) = ask(MiscSettingsFeed.WRIST_GESTURE) { hub.misc.writeWristGesture(mode) }
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
-    fun matchPhoneLanguage() {
-        val sent = hub.sendLanguage()
-        _toast.value = getApplication<Application>().getString(
-            if (sent) R.string.traxk_language_sent else R.string.band_not_connected,
-        )
-    }
+    fun matchPhoneLanguage() = ask(FeatureHub.LANGUAGE) { hub.sendLanguage() }
 
     fun canUndo(change: SettingChange): Boolean = hub.canUndo(change)
 
     fun undo(change: SettingChange) {
-        if (!hub.undo(change)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+        // Only the band's settings need it: the phone's own always go back.
+        ask(change.key) { hub.undo(change) }
+        if (change.key in PhoneSettings.byKey) asked -= change.key
     }
 
     fun clearChanges() = hub.settingMemory.clearChanges()
@@ -198,13 +246,16 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun saveProfile(profile: UserProfile) {
+        if (connection.isReady && profile != settings.value.profile) asked += FeatureHub.PROFILE
         update { it.withProfile(profile) }
-        _toast.value = getApplication<Application>().getString(
-            if (connection.isReady) R.string.traxk_profile_sent else R.string.traxk_profile_waiting,
-        )
+        if (!connection.isReady) say(R.string.traxk_profile_waiting)
     }
 
-    fun toastShown() {
-        _toast.value = null
+    private companion object {
+        /** Settings whose screen doesn't show the band's confirmation. */
+        val TOLD_WHEN_DONE = setOf(
+            FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WRIST_GESTURE, MiscSettingsFeed.WEARING,
+            BandSupport.setting(SettingKind.APP_MENU), BandSupport.setting(SettingKind.WORKOUT_LIST),
+        )
     }
 }

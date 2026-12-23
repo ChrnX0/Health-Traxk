@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the band said about a change or a question, in one place for every screen. -->
+<resources>
+    <string name="band_change_refused">A pulseira recusou a mudança. Ela continua como estava.</string>
+    <string name="band_change_full">A pulseira não tem espaço para mais um.</string>
+    <string name="band_change_kept">A pulseira manteve o valor anterior.</string>
+    <string name="band_state_refused">A pulseira recusou responder</string>
+    <string name="band_state_refused_sub">Não dá para saber o que há nela. Ela pode estar ocupada: tente de novo.</string>
+    <string name="setting_refused_sub">Este firmware pode não ter esta opção.</string>
+    <string name="setting_answer_done">%1$s: a pulseira confirmou.</string>
+    <string name="setting_answer_refused">%1$s: a pulseira recusou e manteve o valor anterior.</string>
+    <string name="setting_answer_kept">%1$s: a pulseira manteve outro valor.</string>
+    <string name="setting_answer_silent">%1$s: a pulseira não respondeu. A mudança pode não ter sido feita.</string>
+    <string name="sos_not_offered_sub">A pulseira não oferece contatos de emergência ao celular.</string>
+</resources>

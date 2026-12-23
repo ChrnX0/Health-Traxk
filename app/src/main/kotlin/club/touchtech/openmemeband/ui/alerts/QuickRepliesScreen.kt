@@ -17,10 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,8 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.CallAlerts
 import club.touchtech.openmemeband.features.QuickReplies
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
+import club.touchtech.openmemeband.ui.band.ListPhase
+import club.touchtech.openmemeband.ui.band.rememberListPhase
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -60,6 +64,8 @@ fun QuickRepliesScreen() {
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
+    val refused by viewModel.repliesRefused.collectAsStateWithLifecycle()
+    val (phase, retry) = rememberListPhase(link, ready = true, loaded = replies != null, refused = refused)
     val navigator = nav
     val resume = rememberResumeTick()
     var permTick by remember { mutableIntStateOf(0) }
@@ -78,10 +84,18 @@ fun QuickRepliesScreen() {
         when {
             current == null -> item {
                 StateCard {
-                    if (connected) {
-                        BandStateRow(BandState.LOADING, stringResource(R.string.alerts_state_reading), stringResource(R.string.alerts_qr_reading_sub), null) {}
-                    } else {
-                        ConnectFirstStateRow(stringResource(R.string.alerts_qr_connect_sub))
+                    when (phase) {
+                        ListPhase.LOADING -> BandStateRow(BandState.LOADING, stringResource(R.string.alerts_state_reading), stringResource(R.string.alerts_qr_reading_sub), null) {}
+                        ListPhase.DIDNT_ANSWER, ListPhase.REFUSED -> BandStateRow(
+                            BandState.DIDNT_ANSWER,
+                            stringResource(if (phase == ListPhase.REFUSED) R.string.band_state_refused else R.string.alerts_state_no_answer),
+                            stringResource(if (phase == ListPhase.REFUSED) R.string.band_state_refused_sub else R.string.band_state_no_answer_sub),
+                            stringResource(R.string.set_try_again),
+                        ) {
+                            viewModel.readQuickReplies()
+                            retry()
+                        }
+                        else -> ConnectFirstStateRow(stringResource(R.string.alerts_qr_connect_sub))
                     }
                 }
             }
@@ -109,7 +123,8 @@ private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolea
     val original = remember(current) {
         CallAlerts.smsReplies(current.replies).take(slots).let { it + List(slots - it.size) { "" } }
     }
-    val fields = remember(current) { mutableStateListOf<String>().apply { addAll(original) } }
+    // Kept while the band has the same list, so a refused save doesn't throw away what was typed.
+    val fields = rememberSaveable(original, saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { original.toMutableStateList() }
     val dirty = fields.map { it.trim() } != original.map { it.trim() }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

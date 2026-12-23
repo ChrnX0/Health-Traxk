@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -75,6 +73,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -94,7 +93,8 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val seen by androidx.compose.ui.platform.LocalContext.current.lastSeen.value.collectAsStateWithLifecycle()
     val lastBattery = (link as? club.touchtech.openmemeband.data.LinkState.Connected)?.battery?.levelPercent ?: seen.battery
     val setupState by setup.state.collectAsStateWithLifecycle()
-    val (phase, retry) = rememberListPhase(link, setupState.isReady, faces != null && apps != null)
+    val refused by vm.readRefused.collectAsStateWithLifecycle()
+    val (phase, retry) = rememberListPhase(link, setupState.isReady, faces != null && apps != null, refused)
     val connect = rememberConnectAction(setup)
     var confirmFace by remember { mutableStateOf<WatchFace?>(null) }
     var confirmApp by remember { mutableStateOf<BandApp?>(null) }
@@ -321,7 +321,11 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
     val clear by rememberUpdatedState(onClear)
     LaunchedEffect(job) {
         if (!timed) return@LaunchedEffect
-        if (remaining > 0) left.animateTo(0f, tween(remaining.toInt(), easing = LinearEasing))
+        if (remaining > 0) {
+            launch { left.animateTo(0f, tween(remaining.toInt(), easing = LinearEasing)) }
+            // Not the animation's end: with animations off in Android that comes at once.
+            delay(remaining)
+        }
         clear()
     }
     // Ran out while you were elsewhere: it's going, so don't flash it.
@@ -344,19 +348,19 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 val title = when (job) {
-                    is FileJob.Working -> fileName?.let { stringResource(R.string.band_installing_named, it) } ?: stringResource(R.string.band_installing)
-                    is FileJob.Done -> stringResource(R.string.band_install_done)
-                    is FileJob.Failed -> stringResource(R.string.band_install_failed)
+                    is FileJob.Working -> if (!job.install) job.step else fileName?.let { stringResource(R.string.band_installing_named, it) } ?: stringResource(R.string.band_installing)
+                    is FileJob.Done -> if (job.install) stringResource(R.string.band_install_done) else job.message
+                    is FileJob.Failed -> if (job.install) stringResource(R.string.band_install_failed) else job.message
                     FileJob.Idle -> ""
                 }
-                Text(title, style = Omb.text.rowTitle, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = Omb.text.rowTitle, color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val sub = when (job) {
                     is FileJob.Working -> job.progress?.let { stringResource(R.string.band_step_percent, job.step, (it * 100).roundToInt()) } ?: job.step
                     is FileJob.Done -> job.message
                     is FileJob.Failed -> job.message
                     FileJob.Idle -> ""
                 }
-                Text(sub, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
+                if (sub != title) Text(sub, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
             }
             if (job !is FileJob.Working) {
                 val clear = stringResource(R.string.band_clear)

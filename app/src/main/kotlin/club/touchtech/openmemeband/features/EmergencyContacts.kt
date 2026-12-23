@@ -9,12 +9,9 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -43,10 +40,7 @@ class EmergencyContacts(private val connection: BandLink, private val scope: Cor
         if (read != null) read.setup != null else known[BandSupport.SOS] == true
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
-    private val _refused = MutableSharedFlow<Int>(extraBufferCapacity = 2)
-
-    /** Emits the band's status code when it refuses a change. */
-    val refused: SharedFlow<Int> = _refused.asSharedFlow()
+    val answers = ListAnswers()
 
     private var reread: Job? = null
     private var writes = 0
@@ -59,7 +53,9 @@ class EmergencyContacts(private val connection: BandLink, private val scope: Cor
     }
 
     fun refresh() {
-        if (connection.isReady && !support.never(BandSupport.SOS)) connection.send(EmergencySos.request(), "emergency SOS request")
+        if (!connection.isReady) return
+        // This model has none, so it isn't asked: say so instead of waiting for an answer.
+        if (support.never(BandSupport.SOS)) _state.value = SosRead(null) else connection.send(EmergencySos.request(), "emergency SOS request")
     }
 
     /** Writes the switch and contacts over what the band last reported. False when there's nothing read to build on. */
@@ -87,7 +83,7 @@ class EmergencyContacts(private val connection: BandLink, private val scope: Cor
             is Incoming.EmergencyChanged -> {
                 if (event.status != null && event.status != 0) {
                     LogBook.w("Band answered the SOS change with status ${event.status}")
-                    _refused.tryEmit(event.status!!)
+                    answers.refused()
                 }
                 refresh()
             }

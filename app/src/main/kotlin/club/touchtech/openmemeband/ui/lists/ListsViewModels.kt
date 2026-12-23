@@ -31,9 +31,7 @@ private fun undo(text: Int, args: List<Any> = emptyList(), onUndo: () -> Unit) =
 class SosViewModel(application: Application) : BandScreenViewModel(application) {
     val state: StateFlow<SosRead?> = hub.sos.state
 
-    init {
-        viewModelScope.launch { hub.sos.refused.collect { say(BandMessage(R.string.sos_refused, listOf(it))) } }
-    }
+    override val refusals = hub.sos.answers.refusals
 
     fun refresh() = hub.sos.refresh()
 

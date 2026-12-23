@@ -8,6 +8,9 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 
+/** Lists the band keeps and sends whole. */
+public enum class BandList { ALARMS, CLOCKS, TASKS, FACES, APPS }
+
 /**
  * Things the band sends on its own (or in answer to a feature request), decoded from the
  * command the session couldn't handle itself. Anything not listed stays raw for the inspector.
@@ -203,12 +206,29 @@ public sealed interface Incoming {
     /** Reply to 2/53: every widget the band can show. */
     public data class WidgetCatalogue(val widgets: List<Widget>) : Incoming
 
+    /** The band answered a request for [list] with an error and no list: what it holds is unknown, not empty. */
+    public data class ListRefused(val list: BandList, val status: Int) : Incoming
+
     public companion object {
         /** Returns null for commands no feature handles yet, or ones that don't carry what we expect. */
         public fun parse(type: Int, subtype: Int, command: ByteArray): Incoming? = runCatching {
             val cmd = ProtoMessage.parse(command)
-            specific(type, subtype, cmd) ?: ack(type, subtype, cmd)
+            refusedList(type, subtype, cmd) ?: specific(type, subtype, cmd) ?: ack(type, subtype, cmd)
         }.getOrNull()
+
+        private fun refusedList(type: Int, subtype: Int, cmd: ProtoMessage): Incoming? {
+            val status = cmd.int(STATUS)?.takeIf { it != 0 } ?: return null
+            if (cmd.fieldNumbers.any { it != 1 && it != 2 && it != STATUS }) return null
+            val list = when (type to subtype) {
+                TYPE_SCHEDULE to Alarms.SUB_LIST -> BandList.ALARMS
+                TYPE_SCHEDULE to WorldClocks.SUB_LIST -> BandList.CLOCKS
+                TYPE_SCHEDULE to Tasks.SUB_LIST -> BandList.TASKS
+                Watchfaces.TYPE to Watchfaces.SUB_LIST -> BandList.FACES
+                QuickApps.TYPE to QuickApps.SUB_LIST -> BandList.APPS
+                else -> return null
+            }
+            return ListRefused(list, status)
+        }
 
         private fun ack(type: Int, subtype: Int, cmd: ProtoMessage): Incoming? {
             val fields = cmd.fieldNumbers

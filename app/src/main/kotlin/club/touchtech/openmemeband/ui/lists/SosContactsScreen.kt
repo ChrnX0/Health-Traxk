@@ -35,6 +35,9 @@ import club.touchtech.openmemeband.ui.alerts.Perm
 import club.touchtech.openmemeband.ui.alerts.PermissionSheets
 import club.touchtech.openmemeband.ui.alerts.granted
 import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
+import club.touchtech.openmemeband.ui.components.BandCard
+import club.touchtech.openmemeband.ui.components.BandState
+import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.band.BandType
 import club.touchtech.openmemeband.ui.band.CapacityChip
 import club.touchtech.openmemeband.ui.band.CollectBandMessages
@@ -75,8 +78,6 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
     var removing by remember { mutableStateOf<BandContact?>(null) }
     CollectBandMessages(vm.messages)
     LaunchedEffect(Unit) { vm.refresh() }
-    // A band without an SOS setup: nothing to show here (the entry row is hidden too).
-    LaunchedEffect(read) { if (read != null && read?.setup == null) navigator.back() }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
@@ -105,7 +106,12 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
                     retry()
                 }
             }
-            s == null -> Unit
+            // The entry row is hidden for such a band, but the search and old links still lead here.
+            s == null -> item {
+                BandCard(stringResource(R.string.sos_title)) {
+                    BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.alerts_state_not_offered), stringResource(R.string.sos_not_offered_sub), null) {}
+                }
+            }
             else -> {
                 item {
                     RowGroup {

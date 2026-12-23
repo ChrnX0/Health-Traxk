@@ -38,7 +38,6 @@
     <string name="sos_already">That number is already an emergency contact.</string>
     <string name="sos_full">The band takes up to %d emergency contacts.</string>
     <string name="sos_add_first">Add an emergency contact first.</string>
-    <string name="sos_refused">The band didn’t take the change (code %d).</string>
 
     <!-- Cycle tracking -->
     <string name="cycle_title">Cycle tracking</string>

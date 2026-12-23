@@ -56,7 +56,8 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
     val book by vm.book.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
-    val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null)
+    val refused by vm.readRefused.collectAsStateWithLifecycle()
+    val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by remember { mutableStateOf<BandAlarm?>(null) }
     var pickingNewTime by remember { mutableStateOf(false) }

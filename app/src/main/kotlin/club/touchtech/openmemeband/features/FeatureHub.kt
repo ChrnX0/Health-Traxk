@@ -12,11 +12,13 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
 import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.health.DailyWork
-import club.touchtech.openmemeband.health.PhoneZone
-import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.PhoneZone
+import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
@@ -28,8 +30,6 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
-import club.touchtech.openmemeband.health.LifeModeStore
-import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.service.WorkoutNotification
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -76,8 +76,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
     val music = MusicControl(context, connection, current)
-    val alarms = BandAlarms(connection)
-    val schedule = BandSchedule(context, connection, scope) { connection.capabilities.value?.tasks }
+    val alarms = BandAlarms(connection, scope)
+    val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
@@ -420,6 +420,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.AlarmList, is Incoming.AlarmsChanged -> alarms.onBand(event)
             is Incoming.WorldClockList, is Incoming.WorldClocksChanged, is Incoming.TaskList, is Incoming.TasksChanged, is Incoming.TaskMarked ->
                 schedule.onBand(event)
+            is Incoming.ListRefused -> {
+                LogBook.w("Band refused to send its ${event.list.name.lowercase()} (status ${event.status})")
+                alarms.onBand(event)
+                schedule.onBand(event)
+                files.onBand(event)
+            }
             is Incoming.EmergencyInfo, is Incoming.EmergencyChanged, is Incoming.SosHelp, Incoming.SosHelpEnded -> sos.onBand(event)
             is Incoming.CycleRecords -> cycle.onBand(event)
             is Incoming.Ignored -> Unit // read and left unanswered on purpose, see the specs
@@ -430,6 +436,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 bandSettings.onBand(event)
                 camera.onBand(event)
                 misc.onBand(event)
+                calls.onBand(event)
+                widgets.onBand(event)
                 if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
                 if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
