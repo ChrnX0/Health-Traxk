@@ -200,11 +200,8 @@ public sealed interface Incoming {
     /** Reply to 2/47 (assign), 2/58 (create), 2/60 (rename) or 2/61 (delete). [ack] 1 means the band is full, 2 that the id doesn't exist. */
     public data class VibrationChanged(val subtype: Int, val status: Int?, val ack: Int?) : Incoming
 
-    /** Reply to 2/51; null [screens] when the band answered without a list. */
-    public data class WidgetList(val screens: WidgetScreens?) : Incoming
-
-    /** Reply to 2/53: every widget the band can show. */
-    public data class WidgetCatalogue(val widgets: List<Widget>) : Incoming
+    /** Reply to 2/85: every widget the band can show, by app. */
+    public data class WidgetCatalogue(val widgets: List<BandWidget>) : Incoming
 
     /** The band answered a request for [list] with an error and no list: what it holds is unknown, not empty. */
     public data class ListRefused(val list: BandList, val status: Int) : Incoming
@@ -268,9 +265,7 @@ public sealed interface Incoming {
             if (type == Alerts.TYPE_SYSTEM) {
                 when (subtype) {
                     Vibration.SUB_LIST -> return@run VibrationList(Vibration.parse(cmd.message(Alerts.F_COMMAND_SYSTEM)), cmd.int(STATUS))
-                    WidgetScreens.SUB_GET -> return@run WidgetList(WidgetScreens.parse(cmd.message(Alerts.F_COMMAND_SYSTEM)))
-                    WidgetScreens.SUB_CATALOGUE -> return@run WidgetCatalogue(WidgetScreens.parseCatalogue(cmd.message(Alerts.F_COMMAND_SYSTEM)))
-                    WidgetScreens.SUB_SET -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
+                    WidgetList.SUB_CATALOGUE -> return@run WidgetCatalogue(WidgetList.parseCatalogue(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                     Vibration.SUB_ASSIGN, Vibration.SUB_CREATE, Vibration.SUB_RENAME, Vibration.SUB_DELETE ->
                         return@run VibrationChanged(subtype, cmd.int(STATUS), Vibration.ack(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                     Vibration.SUB_PLAY -> return@run VibrationPlayed(cmd.int(STATUS), Vibration.ack(cmd.message(Alerts.F_COMMAND_SYSTEM)))

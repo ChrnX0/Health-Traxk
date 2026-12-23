@@ -5,81 +5,109 @@ import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-/** Built from the format in the official app, not from a capture: no Band 10 reply has been seen yet. */
+/** The formats were read in the program of firmware 3.2.7: no reply of a real band has been seen yet. */
 class WidgetsTest {
-    private fun reply(subtype: Int, system: ProtoWriter?) = ProtoWriter().uint(1, 2).uint(2, subtype)
-        .apply { if (system != null) message(4, system) }.toByteArray()
+    private fun widget(id: Int, name: String? = null) = ProtoWriter().uint(1, id).apply { if (name != null) string(2, name) }
 
-    private fun item(size: Int, function: Int, subtype: Int, name: String? = null) =
-        ProtoWriter().uint(1, size).uint(2, function).uint(3, subtype).apply { if (name != null) string(4, name) }
+    private fun list(vararg widgets: ProtoWriter, limits: Boolean = true): ByteArray = ProtoWriter()
+        .apply { widgets.forEach { message(1, it) } }
+        .apply { if (limits) uint(2, 0).uint(3, 8) }
+        .toByteArray()
 
-    /** Field 9 stands for something we don't model. */
-    private fun screen(sequence: Int, layout: Int, vararg items: ProtoWriter) =
-        ProtoWriter().uint(1, sequence).uint(2, layout).apply { items.forEach { message(3, it) } }.uint(9, 7)
+    private fun reply(subtype: Int, field: Int, body: ByteArray) =
+        ProtoWriter().uint(1, 2).uint(2, subtype).message(4, ProtoWriter().bytes(field, body)).toByteArray()
 
-    private fun list(vararg screens: ProtoWriter, min: Int = 1, max: Int = 6) = ProtoWriter()
-        .apply { screens.forEach { message(1, it) } }.message(3, ProtoWriter().uint(1, min).uint(2, max).uint(3, 511))
-
-    private fun parsed(list: ProtoWriter): WidgetScreens =
-        (Incoming.parse(2, 51, reply(51, ProtoWriter().message(28, list))) as Incoming.WidgetList).screens!!
-
-    private val two = list(screen(1, 256, item(1, 5, 0, "Pulse"), item(1, 6, 0)), screen(2, 512, item(3, 16, 2)))
+    private val today = BandWidget(0x130001, "Estatísticas de hoje")
+    private val pulse = BandWidget(0x50001, "Frequência cardíaca")
+    private val sleep = BandWidget(0xc0001, "Sono")
+    private val two = list(widget(0x130001, "Estatísticas de hoje"), widget(0x50001, "Frequência cardíaca"))
 
     @Test
-    fun `reads carry no body`() {
-        assertEquals("08021033", WidgetScreens.request().toHex())
-        assertEquals("08021035", WidgetScreens.requestCatalogue().toHex())
-        assertEquals("08021053", WidgetScreens.requestV3().toHex())
+    fun `both reads carry no body`() {
+        assertEquals("08021053", DeviceSettings.request(SettingKind.WIDGETS).toHex())
+        assertEquals("08021055", WidgetList.requestCatalogue().toHex())
     }
 
     @Test
-    fun `parses screens, limits and catalogue`() {
-        val s = parsed(two)
-        assertEquals(1..6, s.allowed)
-        assertEquals(listOf(1, 2), s.screens.map { it.sequence })
-        assertEquals(WidgetKey(3, 16, 2, 0), s.screens[1].widgets.single().key)
-        assertEquals("Pulse", s.screens[0].widgets[0].name)
-        val c = Incoming.parse(2, 53, reply(53, ProtoWriter().message(29, ProtoWriter().message(1, item(1, 9, 0, "Steps"))))) as Incoming.WidgetCatalogue
-        assertEquals("Steps", c.widgets.single().name)
+    fun `the widgets come in the band's order, with how many it takes`() {
+        val event = Incoming.parse(2, 83, reply(83, 53, two)) as Incoming.Setting
+        assertEquals(SettingKind.WIDGETS, event.kind)
+        assertEquals(WidgetList(listOf(today, pulse), min = 0, max = 8), WidgetList.read(event.raw))
     }
 
     @Test
-    fun `an answer without a list and limits that make no sense`() {
-        assertNull((Incoming.parse(2, 51, reply(51, null)) as Incoming.WidgetList).screens)
-        val s = parsed(list(screen(1, 128, item(4, 1, 0)), min = 0, max = 0))
-        assertNull(s.allowed)
-        assertFailsWith<IllegalArgumentException> { s.writeAll(s.screens) }
+    fun `no widgets at all is a list too`() {
+        val event = Incoming.parse(2, 83, reply(83, 53, list())) as Incoming.Setting
+        assertEquals(WidgetList(emptyList(), min = 0, max = 8), WidgetList.read(event.raw))
     }
 
     @Test
-    fun `the whole list keeps unknown fields and the limits, and counts places from 1`() {
-        val s = parsed(two)
-        val expected = ProtoWriter()
-            .message(1, screen(1, 512, item(3, 16, 2)))
-            .message(1, screen(2, 256, item(1, 5, 0, "Pulse"), item(1, 6, 0)))
-            .bool(2, true)
-            .message(3, ProtoWriter().uint(1, 1).uint(2, 6).uint(3, 511))
-        assertEquals(reply(52, ProtoWriter().message(28, expected)).toHex(), s.writeAll(s.screens.reversed()).toHex())
-        assertFailsWith<IllegalArgumentException> { s.writeAll(emptyList()) }
+    fun `a band that doesn't say how many it takes gets no more than it has`() {
+        assertEquals(2, WidgetList.read(list(widget(1), widget(2), limits = false)).max)
+        assertNull(WidgetList.read(list(widget(1))).widgets.single().name)
     }
 
     @Test
-    fun `replacing a widget sends only its screen`() {
-        val s = parsed(two)
-        val steps = (Incoming.parse(2, 53, reply(53, ProtoWriter().message(29, ProtoWriter().message(1, item(1, 9, 0, "Steps").uint(5, 3))))) as Incoming.WidgetCatalogue).widgets.single()
-        val expected = ProtoWriter().message(
-            1,
-            ProtoWriter().uint(1, 1).uint(2, 256).message(3, item(1, 5, 0)).message(3, item(1, 9, 0).uint(5, 3)),
+    fun `everything it can show comes with the app it is from`() {
+        val body = ProtoWriter()
+            .message(1, ProtoWriter().uint(1, 0x13).string(2, "Estatísticas").message(3, widget(0x130001, "Estatísticas de hoje")).message(3, widget(0x130007, "Passos hoje")))
+            .message(1, ProtoWriter().uint(1, 0xc).message(3, widget(0xc0001, "Sono")))
+            .message(1, ProtoWriter().uint(1, 0x99).string(2, "").message(3, widget(0x990003, " ")))
+            .toByteArray()
+        val event = Incoming.parse(2, 85, reply(85, 54, body)) as Incoming.WidgetCatalogue
+        assertEquals(
+            listOf(
+                BandWidget(0x130001, "Estatísticas de hoje", "Estatísticas"),
+                BandWidget(0x130007, "Passos hoje", "Estatísticas"),
+                BandWidget(0xc0001, "Sono", null),
+                BandWidget(0x990003, null, null),
+            ),
+            event.widgets,
         )
-        assertEquals(reply(52, ProtoWriter().message(28, expected)).toHex(), s.writeReplaced(s.screens[0], 1, steps).toHex())
-        // Another size wouldn't fit the layout.
-        assertFailsWith<IllegalArgumentException> { s.writeReplaced(s.screens[1], 0, steps) }
     }
 
     @Test
-    fun `the write is acknowledged`() {
-        assertEquals(Incoming.Ack(2, 52, 0), Incoming.parse(2, 52, reply(52, null)))
+    fun `the band is sent the whole list, and of each widget only its number`() {
+        val chosen = WidgetList.read(two).applyTo(two, listOf(sleep, today))
+        val sent = DeviceSettings.write(SettingKind.WIDGETS, chosen)
+        // 53 { 1 { 1: 0xc0001 }, 1 { 1: 0x130001 } }
+        assertEquals("08021054" + "220f" + "aa030c" + "0a0408818030" + "0a040881804c", sent.toHex())
+        assertEquals(Incoming.Ack(2, 84, 0), Incoming.parse(2, 84, ProtoWriter().uint(1, 2).uint(2, 84).uint(100, 0).toByteArray()))
+    }
+
+    @Test
+    fun `none left is sent as an empty list`() {
+        val none = WidgetList.read(two).applyTo(two, emptyList())
+        assertEquals("08021054" + "2203" + "aa0300", DeviceSettings.write(SettingKind.WIDGETS, none).toHex())
+    }
+
+    @Test
+    fun `the app's own copy keeps the names, the limits and what it doesn't know`() {
+        val raw = two + ProtoWriter().uint(9, 7).toByteArray()
+        val chosen = WidgetList.read(raw).applyTo(raw, listOf(sleep, today))
+        assertEquals(WidgetList(listOf(sleep, today), min = 0, max = 8), WidgetList.read(chosen))
+        assertTrue(chosen.toHex().endsWith("4807"), chosen.toHex())
+    }
+
+    @Test
+    fun `it takes no more than fit, and none twice`() {
+        val eight = (1..8).map { BandWidget(it, null) }
+        val list = WidgetList.read(two)
+        assertEquals(eight, WidgetList.read(list.applyTo(two, eight)).widgets)
+        // A Band 10 says yes to a ninth and keeps the old list.
+        assertFailsWith<IllegalArgumentException> { list.applyTo(two, eight + BandWidget(9, null)) }
+        assertFailsWith<IllegalArgumentException> { list.applyTo(two, listOf(today, pulse, today)) }
+    }
+
+    @Test
+    fun `two lists are the same when they show the same, whatever the names`() {
+        val unnamed = list(widget(0x130001), widget(0x50001), limits = false)
+        assertTrue(SettingValues.same(SettingKind.WIDGETS, two, unnamed))
+        assertFalse(SettingValues.same(SettingKind.WIDGETS, two, list(widget(0x50001), widget(0x130001))))
+        assertFalse(SettingValues.same(SettingKind.WIDGETS, two, list(widget(0x130001))))
     }
 }

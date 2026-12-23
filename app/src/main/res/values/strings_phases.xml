@@ -8,7 +8,6 @@
     <string name="traxk_hc_type_steps">Steps</string>
     <string name="traxk_hc_type_distance">Distance</string>
     <string name="traxk_hc_type_active_kcal">Active calories</string>
-    <string name="traxk_hc_type_total_kcal">Total calories</string>
     <string name="traxk_hc_type_hr">Heart rate</string>
     <string name="traxk_hc_type_rhr">Resting heart rate</string>
     <string name="traxk_hc_type_spo2">Blood oxygen (SpO₂)</string>
@@ -452,16 +451,10 @@
         <item>Twinkling star</item>
     </string-array>
     <string name="widgets_title">Widgets</string>
-    <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
-    <string name="widgets_screen">Screen %1$d</string>
+    <string name="widgets_intro">The cards you swipe through on the band, in this order. Drag the handle, or long-press a card, to move it.</string>
+    <string name="widgets_full">The band already has all %1$d it can hold. Take one off to add another.</string>
+    <string name="widgets_no_others">It didn’t say which other widgets it has.</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
-    <string name="widgets_choose">Choose a widget</string>
-    <string name="widgets_up">Move up</string>
-    <string name="widgets_down">Move down</string>
-    <string name="widgets_remove">Remove</string>
-    <string name="widgets_restore">Put back as it was</string>
-    <string name="widgets_no_answer_sub">It may not offer widgets to the phone</string>
-    <string name="widgets_not_offered_sub">It answered without a widget list</string>
     <string name="sleep_to_band_section">Sleep on the band</string>
     <string name="sleep_to_band_title">Send last night to the band</string>
     <string name="sleep_to_band_sub">Experimental. After a sync, the app sends the times, average heart rate, oxygen and sleep score.</string>

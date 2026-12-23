@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.bandsettings.aqiName
+import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -19,8 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Period
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** One way to write an hour, a date and a length of time, on every page. */
 class WordingTest : RealApp() {
@@ -103,15 +106,39 @@ class WordingTest : RealApp() {
         app.features.health.store.putMinutes(0, listOf(MinuteSample(start + 36_000, steps = minuteSteps, distanceM = 700)))
     }
 
+    /** By the profile [RealApp] fills in. */
+    private fun atRest(date: LocalDate) = 10 * 78 + 6.25 * 178 - 5 * Period.between(LocalDate.of(1985, 5, 20), date).years + 5
+
+    private fun kcal(n: Number) = String.format(Locale.forLanguageTag("pt-BR"), "%,d kcal", n.toDouble().roundToInt())
+
+    /** What the band calls a total leaves out the minutes asleep and follows no resting rate. */
     @Test
-    fun `calories that only count activity are not shown as rest`() {
-        day(today, 1_000, 9_000, 450, 451)
-        day(today.minusDays(1), 1_000, 9_000, 450, 2_100)
+    fun `a day's total burn holds the body at rest, whatever the band calls a total`() {
+        val yesterday = today.minusDays(1)
+        day(yesterday, 1_000, 9_000, 450, 1_500)
         open()
-        go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
+        go(Route.MetricDetail(Metric.CALORIES, yesterday))
         assertSees("Repouso estimado")
-        go(Route.MetricDetail(Metric.CALORIES, today))
-        assertGone("Repouso estimado")
+        assertSees(kcal(atRest(yesterday)))
+        assertSees("Gasto total estimado")
+        assertSees(kcal(450 + atRest(yesterday).roundToInt()))
+        assertGone("1.500 kcal")
+    }
+
+    @Test
+    fun `today's rest is that of the hours gone by, and without a profile there is none`() {
+        ScreenClock.millis = { today.atTime(6, 0).atZone(zone).toInstant().toEpochMilli() }
+        try {
+            day(today, 1_000, 3_000, 120, 130)
+            open()
+            go(Route.MetricDetail(Metric.CALORIES, today))
+            assertSees(kcal(atRest(today) / 4))
+            assertSees(kcal(120 + (atRest(today) / 4).roundToInt()))
+            app.features.update { it.copy(profile = null) }
+            assertTrue("${texts()}", await { !sees("Repouso estimado") && !sees("Gasto total") })
+        } finally {
+            ScreenClock.millis = System::currentTimeMillis
+        }
     }
 
     @Test

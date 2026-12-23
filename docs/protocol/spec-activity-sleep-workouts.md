@@ -673,7 +673,7 @@ Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. T
 
 Edge cases:
 
-- **Reconnect mid-workout:** the band does not resend 8/30 or 8/26 started. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
+- **Reconnect mid-workout:** in a sport that uses GPS, started on the wrist, the band says 8/26 started once more when the link is back, to get the phone's location for the workout it already has going. Its ts is the moment of the reconnect, not the start, and no 8/30 comes before it, as one does with a new workout (read in the program of 3.2.7, **Not yet confirmed on hardware**). So keep the start time and the numbers of the workout that was running. In any other sport it resends neither 8/30 nor 8/26 started. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
 - **Firmware that stops repeating 8/30 early:** the first reply must arrive quickly. Send "OK" from the last known fix if it is under about 10 s old. OpenMemeBand otherwise sends OK after 4 s even without a fix, then streams fixes. Whether the band accepts OK before the first fix is **Not yet confirmed on hardware**.
 - **Android:** the phone needs fine location, background location (the screen may be off for the whole run), and a **foreground service of type `location`** while streaming. Show that service's notification only during a workout.
 - **Versions:** the band offers a version set in 8/30 field 2. OpenMemeBand selects 2 when offered, else the highest. Version 3 may belong to a "synthetic workout" mode (**Not yet confirmed on hardware**).
@@ -848,7 +848,7 @@ The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep
 - Writing a route needs the extra `WRITE_EXERCISE_ROUTE` permission. Without it, write the session without the route.
 - Pauses (gaps between details segments) can go in as `ExerciseSegment`s of type pause, or be left out.
 
-Companion records over the same interval: `HeartRateRecord` (per-second HR from the details file, or at least avg/min/max), `DistanceRecord` (field 5), `ActiveCaloriesBurnedRecord` (field 6), `TotalCaloriesBurnedRecord` (field 7), `StepsRecord` (field 13, step sports), `ElevationGainedRecord` (field 19, only if non-zero), `SpeedRecord` and `CyclingPedalingCadenceRecord` / `StepsCadenceRecord` from the details, and `Vo2MaxRecord` (field 27, when valid).
+Companion records over the same interval: `HeartRateRecord` (per-second HR from the details file, or at least avg/min/max), `DistanceRecord` (field 5), `ActiveCaloriesBurnedRecord` (field 6), `StepsRecord` (field 13, step sports), `ElevationGainedRecord` (field 19, only if non-zero), `SpeedRecord` and `CyclingPedalingCadenceRecord` / `StepsCadenceRecord` from the details, and `Vo2MaxRecord` (field 27, when valid).
 
 ### 9.2 GPX 1.1 (route plus HR)
 

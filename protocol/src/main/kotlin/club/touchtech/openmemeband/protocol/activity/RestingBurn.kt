@@ -1,15 +1,18 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.features.UserProfile
+import java.time.LocalDate
+import java.time.Period
+
 /**
- * What the body burned at rest, out of the band's total for the day.
+ * What the body burns just by being alive, by the Mifflin-St Jeor equation (Am J Clin Nutr 1990;51:241-7).
  *
- * Some bands send a total that hardly goes above the active calories: it counts activity again, not the
- * resting burn. No adult burns under about 800 kcal lying down all day, so less than that is no rest at all.
+ * The band doesn't tell: what it calls the day's total is zero for the minutes asleep and follows no resting rate in a workout.
  */
 public object RestingBurn {
-    private const val MIN_KCAL_PER_HOUR = 33
+    private const val MALE = 1
 
-    /** The resting part of [total] over the [hours] that have passed, or null when the total doesn't hold it. */
-    public fun of(total: Int, active: Int, hours: Int): Int? =
-        (total - active).takeIf { it > 0 && it >= MIN_KCAL_PER_HOUR * hours }
+    /** kcal in 24 hours, for who [body] was on [day]. */
+    public fun perDay(body: UserProfile, day: LocalDate): Double =
+        10.0 * body.weightKg + 6.25 * body.heightCm - 5.0 * Period.between(body.birthday, day).years + if (body.sex == MALE) 5 else -161
 }

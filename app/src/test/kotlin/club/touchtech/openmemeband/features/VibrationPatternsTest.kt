@@ -8,9 +8,11 @@ import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.VibrationSegment
 import club.touchtech.openmemeband.protocol.features.VibrationStrength
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -445,6 +447,62 @@ class VibrationPatternsTest {
         assertEquals(1, band.uses[4])
         assertEquals(setOf("Corrida"), patterns.rhythms.value.keys)
         assertEquals(ListEdit.RESTORE to SettingOutcome.CONFIRMED, ended.last())
+    }
+
+    @Test
+    fun `an Undo tapped the moment the vibration is gone waits for the deletion to end`() = runTest {
+        val patterns = patterns()
+        patterns.create("Corrida", rhythm, eventType = 4)
+        wait()
+        // By then the deletion still has things to write down on the phone.
+        var undone: Deferred<VibrationStatus>? = null
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { patterns.deleted.collect { undone = patterns.restore(it) } }
+        patterns.delete(1)
+        wait()
+        assertEquals(VibrationStatus.IDLE, undone?.await())
+        assertEquals(1, band.uses[4])
+        assertEquals(setOf("Corrida"), patterns.rhythms.value.keys)
+        assertEquals(listOf(ListEdit.DELETE to SettingOutcome.CONFIRMED, ListEdit.RESTORE to SettingOutcome.CONFIRMED), ended.takeLast(2))
+    }
+
+    @Test
+    fun `an Undo waits for whatever else is being saved`() = runTest {
+        val patterns = patterns()
+        val deleted = deletions(patterns)
+        patterns.create("Corrida", rhythm, eventType = null)
+        wait()
+        patterns.delete(1)
+        wait()
+        val other = patterns.create("Pulo", listOf(VibrationSegment(500)), eventType = 4)!!
+        val undone = patterns.restore(deleted.single())
+        assertNull("one Undo doesn't open the way for the rest", patterns.create("Terceira", rhythm, eventType = null))
+        wait()
+        assertEquals(VibrationStatus.IDLE, other.await())
+        assertEquals(VibrationStatus.IDLE, undone?.await())
+        assertEquals(listOf("Pulo", "Corrida"), band.stored.map { it.name })
+    }
+
+    @Test
+    fun `an Undo and what it waits for end together when the band leaves`() = runTest {
+        val patterns = patterns()
+        val deleted = deletions(patterns)
+        patterns.create("Corrida", rhythm, eventType = null)
+        wait()
+        patterns.delete(1)
+        wait()
+        val other = patterns.create("Pulo", listOf(VibrationSegment(500)), eventType = 4)!!
+        val undone = patterns.restore(deleted.single())
+        runCurrent()
+        ended.clear()
+        link.sent.clear()
+        patterns.onDisconnected()
+        runCurrent()
+        assertEquals(setOf(ListEdit.SAVE to SettingOutcome.NO_REPLY, ListEdit.RESTORE to SettingOutcome.NO_REPLY), ended.toSet())
+        wait()
+        assertEquals(VibrationStatus.NO_ANSWER, other.await())
+        assertEquals(VibrationStatus.NO_ANSWER, undone?.await())
+        assertEquals(VibrationStatus.IDLE, patterns.status.value)
+        assertEquals(emptyList<String>(), link.commands)
     }
 
     @Test

@@ -196,7 +196,11 @@ internal object ControlCatalog {
             "workout_list", R.string.bandsettings_layout_workouts, ControlGroup.SCREEN, R.drawable.ic_fitness_center, R.string.control_words_workout_list, Opens.Screen(Route.BandLayout),
             listed = false, kind = SettingKind.WORKOUT_LIST, value = oneValue(SettingKind.WORKOUT_LIST),
         ),
-        ControlItem("widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets), proof = BandListKeys.WIDGETS, value = { stringResource(R.string.control_widgets_sub) }),
+        ControlItem(
+            "widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets),
+            kind = SettingKind.WIDGETS, proof = BandSupport.setting(SettingKind.WIDGETS),
+            value = { f -> oneValue(SettingKind.WIDGETS)(f) ?: stringResource(R.string.control_widgets_sub) },
+        ),
         ControlItem(
             "lock", R.string.set_lock, ControlGroup.SCREEN, R.drawable.ic_lock, R.string.control_words_lock, Opens.Screen(Route.DisplayLock),
             kind = SettingKind.OFF_WRIST_LOCK,

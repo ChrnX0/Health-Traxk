@@ -258,7 +258,6 @@ private fun healthMetricLabel(key: String): String = stringResource(
         "steps" -> R.string.traxk_hc_type_steps
         "distance" -> R.string.traxk_hc_type_distance
         "active kcal" -> R.string.traxk_hc_type_active_kcal
-        "total kcal" -> R.string.traxk_hc_type_total_kcal
         "heart rate" -> R.string.traxk_hc_type_hr
         "resting HR" -> R.string.traxk_hc_type_rhr
         "SpO2" -> R.string.traxk_hc_type_spo2

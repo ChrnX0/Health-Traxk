@@ -91,6 +91,10 @@ android {
             it.useJUnitPlatform()
             // The machines that run this are in UTC, where a wrong time zone gives the right hour.
             it.systemProperty("user.timezone", "America/Sao_Paulo")
+            // Each process takes some of the classes. With all of them in one, the 512 MB that Gradle gives it by default
+            // ran out near the 950th test. One processor is left for the rest of the build.
+            it.maxHeapSize = "1536m"
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
             // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
             it.testLogging.events("passed", "failed", "skipped")
             // What was on the screen when a test failed. GitHub keeps this log and nothing else.

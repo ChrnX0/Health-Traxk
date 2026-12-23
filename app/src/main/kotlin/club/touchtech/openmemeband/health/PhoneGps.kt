@@ -522,6 +522,9 @@ class PhoneGps(
 
     private fun onStatus(m: WorkoutMessage.Status) {
         LogBook.i("Workout: status ${m.status} (sport ${m.sport}, ${m.fileIds.size} files)")
+        // Outdoors the band says it again once the link is back, to get the phone's location for the workout it has going.
+        // A new one asks for the location first, so by now it would be running here.
+        if (m.status == 0 && begun && stillCut() && m.sport == _state.value.sport) return goOn { it }
         when (m.status) {
             0 -> {
                 if (!_state.value.running) _state.value = started(m.sport ?: 0, _state.value.active, null)

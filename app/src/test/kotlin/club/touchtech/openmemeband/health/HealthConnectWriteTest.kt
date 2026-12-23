@@ -16,9 +16,11 @@ import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
+import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -409,6 +411,37 @@ class HealthConnectWriteTest {
         store.putSummary(DailySummary(day, 0, steps = 12_000, activeKcal = 480), day + 86_000)
         export.export()
         assertEquals(480.0, connect.there<ActiveCaloriesBurnedRecord>().sumOf { it.energy.inKilocalories }, 0.5)
+    }
+
+    private val writeTotals = HealthPermission.getWritePermission(TotalCaloriesBurnedRecord::class)
+
+    private fun totalSentBefore(start: Long) = TotalCaloriesBurnedRecord(
+        Instant.ofEpochSecond(start), ZoneOffset.ofHours(-3), Instant.ofEpochSecond(start + 900), ZoneOffset.ofHours(-3),
+        Energy.kilocalories(31.0), Metadata.manualEntry("health-traxk-total-kcal-$start", 1),
+    )
+
+    /** Health Connect adds the body at rest to the active calories by itself, but only where no app wrote a total. The band's leaves the rest out. */
+    @Test
+    fun `the band's total calories aren't sent, and those of earlier versions are taken back`() = runBlocking {
+        connect.permissions.replaceGrantedPermissions(HealthConnectExport.PERMISSIONS + writeTotals)
+        connect.fake.insertRecords(listOf(totalSentBefore(hour - 200 * 86_400), totalSentBefore(hour)))
+        store.putMinutes(-10_800, List(10) { MinuteSample(hour + it * 60L, steps = 60, activeKcal = 3, totalKcal = 4) })
+        connect.fake.overrides.deleteRecords = Stub { throw IllegalStateException("busy") }
+        assertTrue(export.export().startsWith("Exported"))
+        assertEquals("tried again by the next export", 2, connect.there<TotalCaloriesBurnedRecord>().size)
+        connect.fake.overrides.deleteRecords = null
+        export.export()
+        assertEquals(emptyList<Record>(), connect.there<TotalCaloriesBurnedRecord>())
+        assertEquals(30.0, connect.there<ActiveCaloriesBurnedRecord>().sumOf { it.energy.inKilocalories }, 1e-6)
+    }
+
+    @Test
+    fun `nobody is asked for total calories any more`() = runBlocking {
+        assertTrue(writeTotals !in export.wanted())
+        assertTrue(export.typeStatuses().none { it.permission == writeTotals })
+        store.putMinutes(-10_800, List(10) { MinuteSample(hour + it * 60L, steps = 60, activeKcal = 3, totalKcal = 4) })
+        assertTrue(export.export().startsWith("Exported"))
+        assertEquals(emptyList<Record>(), connect.there<TotalCaloriesBurnedRecord>())
     }
 
     @Test
