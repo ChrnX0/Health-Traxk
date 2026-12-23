@@ -131,15 +131,10 @@ internal object WristClock {
     class Receiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val app = context.applicationContext
-            val pending = goAsync()
-            app.features.scope.launch(Dispatchers.IO) {
-                try {
-                    when (intent.action) {
-                        TICK -> check(app)
-                        ANSWER -> intent.getStringExtra("id")?.let { record(app, it, intent.getLongExtra("day", 0), intent.getBooleanExtra("yes", false)) }
-                    }
-                } finally {
-                    pending.finish()
+            stayAwakeFor(app) {
+                when (intent.action) {
+                    TICK -> check(app)
+                    ANSWER -> intent.getStringExtra("id")?.let { record(app, it, intent.getLongExtra("day", 0), intent.getBooleanExtra("yes", false)) }
                 }
             }
         }

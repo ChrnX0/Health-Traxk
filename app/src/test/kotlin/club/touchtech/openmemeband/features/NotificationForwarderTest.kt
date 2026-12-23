@@ -10,6 +10,9 @@ import club.touchtech.openmemeband.protocol.features.NotificationRef
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.wire.ProtoDump
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -34,7 +37,23 @@ class NotificationForwarderTest {
     private var lets: (String) -> Boolean = { true }
     private var state = FeatureState(notificationsOn = true, allowedApps = setOf(CHAT))
 
-    private fun TestScope.forwarder() = NotificationForwarder(context, link, backgroundScope, { state }) { title -> lets(title) }
+    /** The alarm is the test's own clock here; RepeatedNotificationTest has the phone's. */
+    private fun TestScope.forwarder(): NotificationForwarder {
+        lateinit var forwarder: NotificationForwarder
+        var alarm: Job? = null
+        val wakeAt = { at: Long? ->
+            alarm?.cancel()
+            alarm = at?.let {
+                backgroundScope.launch {
+                    delay(it - testScheduler.currentTime)
+                    alarm = null
+                    forwarder.repeatDue()
+                }
+            }
+        }
+        forwarder = NotificationForwarder(context, link, { state }, { title -> lets(title) }, wakeAt) { testScheduler.currentTime }
+        return forwarder
+    }
 
     @Suppress("DEPRECATION") // the only public constructor
     private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0): StatusBarNotification {

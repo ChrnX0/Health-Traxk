@@ -75,7 +75,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         combine(context.lastSeen.value, manager.settings.settings) { seen, saved -> seen.model ?: BandSupport.modelFromName(saved.band?.name, saved.band == null) },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, scope, current, ::ruleLets)
+    val notifications = NotificationForwarder(context, connection, current, ::ruleLets)
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)

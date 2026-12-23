@@ -30,6 +30,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface LinkState {
     data object Idle : LinkState
@@ -331,6 +333,13 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 .onFailure { note("Sending $label failed: ${it.message}") }
         }
         return true
+    }
+
+    /** Returns once everything handed to [send] so far is out, or in 5 seconds from a link that hangs. */
+    suspend fun awaitSent() {
+        val out = CompletableDeferred<Unit>()
+        writer.execute { out.complete(Unit) }
+        withTimeoutOrNull(5_000) { out.await() }
     }
 
     /** Tells a connected band about a change in [takesScreenshots]. */

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
@@ -25,14 +26,10 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * Sends the phone's notifications from apps the user picked to the band, and keeps dismissals in
@@ -41,10 +38,13 @@ import kotlinx.coroutines.launch
 class NotificationForwarder(
     private val context: Context,
     private val connection: BandLink,
-    private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
     /** Whether the user's rules let a notification with this title through now. */
     private val lets: (String) -> Boolean = { true },
+    /** Has [repeatDue] called at this moment, on [clock]; null: no longer needed. */
+    private val wakeAt: (Long?) -> Unit = { RepeatAlarm.set(context, it) },
+    /** In milliseconds, and going on while the phone sleeps. */
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private data class Sent(
         val id: Int,
@@ -79,8 +79,11 @@ class NotificationForwarder(
     /** When each app last buzzed the band, for its cooldown. */
     private val lastSentByApp = HashMap<String, Long>()
 
-    /** Pending "buzz again" jobs by notification key. */
-    private val repeats = HashMap<String, Job>()
+    /** Buzzes still to come for one notification. */
+    private class Repeat(val every: Long, val times: Int, var next: Long, var round: Int = 1)
+
+    /** By notification key. */
+    private val repeats = HashMap<String, Repeat>()
 
     @Synchronized
     fun onPosted(sbn: StatusBarNotification) {
@@ -168,18 +171,32 @@ class NotificationForwarder(
 
     /** Buzzes again every few minutes while the notification is still on the phone, if the app's rule says so. */
     private fun scheduleRepeats(key: String, rule: AppRule) {
-        repeats.remove(key)?.cancel()
-        if (rule.repeatEveryMinutes <= 0 || rule.repeatTimes <= 0) return
-        repeats[key] = scope.launch {
-            for (round in 1..rule.repeatTimes) {
-                delay(rule.repeatEveryMinutes * 60_000L)
-                if (!realert(key, round)) break
-            }
-            synchronized(this@NotificationForwarder) {
-                if (repeats[key] === coroutineContext[Job]) repeats.remove(key)
+        val every = rule.repeatEveryMinutes * 60_000L
+        if (every <= 0 || rule.repeatTimes <= 0) return stopRepeats(key)
+        repeats[key] = Repeat(every, rule.repeatTimes, clock() + every)
+        wakeForNext()
+    }
+
+    private fun stopRepeats(key: String) {
+        if (repeats.remove(key) != null) wakeForNext()
+    }
+
+    /** Buzzes again for every notification whose turn it is. */
+    @Synchronized
+    fun repeatDue() {
+        val now = clock()
+        repeats.filterValues { it.next <= now }.forEach { (key, r) ->
+            if (realert(key, r.round) && r.round < r.times) {
+                r.round++
+                r.next = now + r.every
+            } else {
+                repeats -= key
             }
         }
+        wakeForNext()
     }
+
+    private fun wakeForNext() = wakeAt(repeats.values.minOfOrNull { it.next })
 
     /** Sends the notification again under a new id so the band buzzes. False once it's gone. */
     @Synchronized
@@ -202,7 +219,7 @@ class NotificationForwarder(
 
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
-        repeats.remove(sbn.key)?.cancel()
+        stopRepeats(sbn.key)
         val sent = byKey.remove(sbn.key) ?: return
         byId.remove(sent.id)
         connection.send(Alerts.dismiss(listOf(NotificationRef(sent.id, sent.packageName, sent.sbnKey))), "dismiss ${sent.id}")
@@ -213,7 +230,7 @@ class NotificationForwarder(
         when (event) {
             is Incoming.DismissedOnBand -> {
                 // Seen on the band: stop buzzing again for these.
-                event.refs.forEach { ref -> byId[ref.id]?.let { repeats.remove(it.sbnKey)?.cancel() } }
+                event.refs.forEach { ref -> byId[ref.id]?.let { stopRepeats(it.sbnKey) } }
                 // Swiped away on the band, a question still waits on the phone.
                 val refs = event.refs.filter { byId[it.id]?.answer == null }
                 if (!settings().dismissOnPhone || refs.isEmpty()) return
