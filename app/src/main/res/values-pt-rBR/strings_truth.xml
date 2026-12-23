@@ -34,6 +34,6 @@
     <string name="truth_breathing_value">%1$.1f por minuto</string>
     <string name="truth_breathing_range">Entre %1$d e %2$d respirações por minuto</string>
     <string name="truth_breathing_series">Respirações por minuto</string>
-    <string name="truth_breathing_note">Medida pela pulseira a cada 10 minutos de sono. Compare com as suas outras noites; não serve para diagnóstico.</string>
+    <string name="truth_breathing_note">Medida pela pulseira durante o sono, várias vezes a cada 10 minutos. Compare com as suas outras noites; não serve para diagnóstico.</string>
     <string name="truth_daily_average_full">média dos dias completos</string>
 </resources>

@@ -9,13 +9,14 @@ import java.time.ZonedDateTime
 public object DayAhead {
     public enum class Kind { MEETING, WORKOUT, BEDTIME, ALARM }
 
-    /** [title] is the user's own text (a meeting's name), empty for the others. [sport] is only given for workouts. */
+    /** [title] is the user's own text (a meeting's name), empty for the others. [sport] is only given for workouts. [onPhone] is an alarm of the phone, not of the band. */
     public data class Item(
         val kind: Kind,
         val start: Long,
         val end: Long? = null,
         val title: String = "",
         val sport: Int? = null,
+        val onPhone: Boolean = false,
     )
 
     /**

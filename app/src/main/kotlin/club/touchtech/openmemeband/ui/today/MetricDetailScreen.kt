@@ -567,7 +567,7 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
                     val goal = x.vm.target(GoalKind.STANDING)
                     if (it > goal) stringResource(R.string.trends_hours, it) else stringResource(R.string.today_of_h, it, goal)
                 } ?: dash, m.fillMaxHeight()) },
-                { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_week), d.vitality?.toString() ?: dash, m.fillMaxHeight()) },
             )
         }
     }

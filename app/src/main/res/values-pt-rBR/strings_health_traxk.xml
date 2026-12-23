@@ -15,7 +15,11 @@
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
     <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d min (%2$s)</string>
-    <string name="traxk_sleep_compare_rested">Com disposição em %1$d de %2$d manhãs avaliadas</string>
+    <plurals name="traxk_sleep_compare_rested">
+        <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
+        <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
+        <item quantity="other">Com disposição em %1$d de %2$d manhãs avaliadas</item>
+    </plurals>
     <string name="traxk_sleep_compare_same_days">Compara até %1$s por período, usando as noites habituais.</string>
     <string name="traxk_band_sync_plans">Preferências de sincronização</string>
     <string name="traxk_band_low_battery_sync">Priorizar arquivos recentes com bateria baixa</string>

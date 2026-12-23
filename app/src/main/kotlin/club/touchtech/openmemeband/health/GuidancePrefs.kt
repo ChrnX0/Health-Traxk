@@ -51,7 +51,7 @@ internal object GuidancePrefs {
     fun choice(context: Context, task: Task): Choice? {
         val o = file.read(context).optJSONObject("providers")?.optJSONObject(task.name) ?: return null
         val provider = named<SleepAssistantProvider>(o.optString("provider")) ?: return null
-        return Choice(provider, o.optString("model").ifBlank { provider.defaultModel })
+        return Choice(provider, provider.current(o.optString("model")))
     }
 
     fun setChoice(context: Context, task: Task, choice: Choice) {

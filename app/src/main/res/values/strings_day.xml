@@ -53,6 +53,7 @@
     <string name="day_planned">%1$s planned</string>
     <string name="day_bedtime">usual bedtime</string>
     <string name="day_alarm">alarm</string>
+    <string name="day_alarm_phone">phone alarm</string>
     <string name="day_read_until">Read until %1$s. Sync the band for the rest.</string>
     <string name="day_show_calendar">Show my calendar here</string>
     <string name="day_less">Show less</string>

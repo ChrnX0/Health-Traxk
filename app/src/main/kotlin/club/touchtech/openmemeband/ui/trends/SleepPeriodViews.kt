@@ -206,19 +206,6 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
-    if (missing.isNotEmpty()) {
-        item(key = "missing-nights") {
-            val locale = uiLocale()
-            val formatter = remember(locale) { ShortDate.DAY.format(locale) }
-            DetailCard {
-                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
-                Text(missing.joinToString(" · ") { formatter.format(it) }, style = Omb.text.rowSub, color = Omb.colors.text)
-                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-        }
-    }
-
     if (!month) {
         val past = data.past
         if (past.isNotEmpty()) {
@@ -258,6 +245,30 @@ internal fun LazyListScope.sleepPeriod(
             }
         }
     }
+
+    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
+    if (missing.isNotEmpty()) {
+        item(key = "missing-nights") {
+            val locale = uiLocale()
+            val formatter = remember(locale) { ShortDate.DAY.format(locale) }
+            DetailCard {
+                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
+                Text(
+                    missing.stretches().map { run ->
+                        val from = formatter.format(run.start)
+                        if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
+                    }.joinToString(" · "),
+                    style = Omb.text.rowSub, color = Omb.colors.text)
+                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            }
+        }
+    }
+}
+
+/** Days in a row as one stretch: a month without the band is one line, not thirty dates. */
+internal fun List<LocalDate>.stretches(): List<ClosedRange<LocalDate>> = sorted().fold(emptyList()) { runs, day ->
+    val last = runs.lastOrNull()
+    if (last != null && day == last.endInclusive.plusDays(1)) runs.dropLast(1) + listOf(last.start..day) else runs + listOf(day..day)
 }
 
 @Composable

@@ -242,6 +242,9 @@ private fun MeasureSheet(selected: Measure, onDismiss: () -> Unit, onPick: (Meas
 internal class MeasurePair(val first: Measure, val second: Measure, val start: LocalDate, val lag: Int, val a: List<Double?>, val b: List<Double?>, val result: TwoMeasures.Result) {
     val hasAny: Boolean get() = a.any { it != null } || b.any { it != null }
 
+    /** One reading is a dot, not a line: there is something to draw from the second on. */
+    val hasLine: Boolean get() = maxOf(a.count { it != null }, b.count { it != null }) > 1
+
     fun day(i: Int): LocalDate = start.plusDays(i.toLong())
 
     companion object {
@@ -326,6 +329,10 @@ internal fun PairChart(pair: MeasurePair) {
     val ink2 = measureInk(pair.second)
     LineTitle(name1, pair.first, pair.a, ink1)
     LineTitle(name2, pair.second, pair.b, ink2)
+    if (!pair.hasLine) {
+        BodyNote(stringResource(R.string.explore_one_day))
+        return
+    }
     ChartScrub(
         slots = pair.a.size,
         tip = { i ->
@@ -342,8 +349,10 @@ internal fun PairChart(pair: MeasurePair) {
                 val known = values.filterNotNull()
                 if (known.isEmpty()) return@forEach
                 val low = known.min()
-                val range = (known.max() - low).takeIf { it > 0 } ?: 1.0
-                fun at(i: Int, v: Double) = Offset(size.width * (i + 0.5f) / values.size, top + half - pad - ((v - low) / range).toFloat() * (half - 2 * pad))
+                val range = known.max() - low
+                // Every day the same is a line through the middle, not one lying on the floor.
+                fun share(v: Double) = if (range > 0) ((v - low) / range).toFloat() else 0.5f
+                fun at(i: Int, v: Double) = Offset(size.width * (i + 0.5f) / values.size, top + half - pad - share(v) * (half - 2 * pad))
                 values.forEachIndexed { i, v ->
                     if (v == null) return@forEachIndexed
                     val next = values.getOrNull(i + 1)
@@ -366,7 +375,12 @@ internal fun PairChart(pair: MeasurePair) {
 @Composable
 private fun LineTitle(name: String, measure: Measure, values: List<Double?>, ink: Color) {
     val known = values.filterNotNull()
-    val range = if (known.isEmpty()) stringResource(R.string.trends_no_data) else "${measureText(measure, known.min())} – ${measureText(measure, known.max())}"
+    val range = if (known.isEmpty()) {
+        stringResource(R.string.trends_no_data)
+    } else {
+        // Two readings that round to the same are one value to whoever reads them.
+        listOf(measureText(measure, known.min()), measureText(measure, known.max())).distinct().joinToString(" – ")
+    }
     Text("$name: $range", style = Omb.text.rowSub, color = ink)
 }
 

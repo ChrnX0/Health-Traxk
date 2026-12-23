@@ -43,7 +43,7 @@
     <string name="trends_mixed_week">A mixed week for your goals.</string>
     <string name="trends_mixed_month">A mixed month for your goals.</string>
     <string name="trends_no_goal_data">Your goals fill in as the band syncs.</string>
-    <string name="trends_goal_count">%1$d/%2$d</string>
+    <string name="trends_goal_count">%1$d of %2$d</string>
     <string name="trends_goal_unknown">—</string>
     <string name="trends_goal_row_desc">%1$s: met on %2$d of %3$s</string>
     <string name="trends_goal_row_unknown_desc">%1$s: not measured yet</string>
@@ -61,7 +61,7 @@
     <string name="trends_steps">Steps</string>
     <string name="trends_steps_meta">%1$s total · %2$s</string>
     <string name="trends_steps_total">%1$s total</string>
-    <string name="trends_goal_met_days">Goal met %1$d/%2$s</string>
+    <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting HR</string>
     <string name="trends_bpm">bpm</string>
     <string name="trends_lowest_on">Lowest %1$d on %2$s</string>

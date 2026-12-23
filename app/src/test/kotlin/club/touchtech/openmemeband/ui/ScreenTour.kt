@@ -94,9 +94,10 @@ class ScreenTour {
 
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
         val height = if ("tall" in qualifiers) 3600 else 891
+        val width = if ("narrow" in qualifiers) 384 else 411
         val theme = if ("night" in qualifiers) "night" else "notnight"
         val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
-        RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-$theme-xhdpi")
+        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-$theme-xhdpi")
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if ("ampm" in qualifiers) "12" else "24")
         RuntimeEnvironment.setFontScale(if (qualifiers.contains("big")) 1.5f else 1f)
         runBlocking { FeatureSettings(app).let { s -> s.update { it.copy(themeMode = ThemeMode.SYSTEM, reduceMotion = true) } } }

@@ -14,7 +14,10 @@
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
     <string name="traxk_sleep_compare_missing">Fewer than three nights with known sleep duration.</string>
     <string name="traxk_sleep_compare_regularity">Typical bedtime variation · %1$d min (%2$s)</string>
-    <string name="traxk_sleep_compare_rested">Rested on %1$d of %2$d rated mornings</string>
+    <plurals name="traxk_sleep_compare_rested">
+        <item quantity="one">Rested on %1$d of %2$d rated morning</item>
+        <item quantity="other">Rested on %1$d of %2$d rated mornings</item>
+    </plurals>
     <string name="traxk_sleep_compare_same_days">Uses up to %1$s per period and leaves unusual nights out.</string>
     <string name="traxk_band_sync_plans">Sync preferences</string>
     <string name="traxk_band_low_battery_sync">Prioritize recent files on low battery</string>

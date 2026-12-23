@@ -60,9 +60,11 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -78,6 +80,12 @@ internal enum class FieldSpan(val label: Int) {
         MONTH -> today.minusDays(30L * back).let { it.minusDays(29)..it }
         YEAR -> today.minusYears(back.toLong()).let { it.minusYears(1).plusDays(1)..it }
     }
+
+    companion object {
+        /** The shortest one with everything since [first] in it: two days of history in a year are two hairlines. */
+        fun holding(first: LocalDate?, today: LocalDate): FieldSpan =
+            entries.firstOrNull { first == null || first >= it.window(today, 0).start } ?: YEAR
+    }
 }
 
 internal class RibbonFieldViewModel(application: Application) : AndroidViewModel(application) {
@@ -91,6 +99,12 @@ internal class RibbonFieldViewModel(application: Application) : AndroidViewModel
             store.changes.map { load(window) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         }
     }
+
+    /** Where the screen opens; null until the history was looked at. */
+    val opening: StateFlow<FieldSpan?> = flow {
+        val first = store.earliest()?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate() }
+        emit(FieldSpan.holding(first, LocalDate.now()))
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     private fun load(window: ClosedRange<LocalDate>): List<RibbonField.Column> {
         val zone = ZoneId.systemDefault()
@@ -108,14 +122,22 @@ internal class RibbonFieldViewModel(application: Application) : AndroidViewModel
 internal fun RibbonFieldScreen(model: RibbonFieldViewModel = viewModel(), health: HealthViewModel = viewModel()) {
     val navigator = nav
     val today by health.today.collectAsStateWithLifecycle()
-    var span by rememberSaveable { mutableStateOf(FieldSpan.YEAR) }
+    val opening by model.opening.collectAsStateWithLifecycle()
+    var chosen by rememberSaveable { mutableStateOf<FieldSpan?>(null) }
+    val span = chosen ?: opening
     var back by rememberSaveable { mutableIntStateOf(0) }
+    if (span == null) {
+        PushedScreen(stringResource(R.string.field_title), onBack = { navigator.back() }) {
+            item(key = "loading") { SettingsCard(null) { BodyNote(stringResource(R.string.day_loading)) } }
+        }
+        return
+    }
     val window = remember(span, back, today) { span.window(today, back) }
     val columns by remember(model, window) { model.days(window) }.collectAsStateWithLifecycle()
     PushedScreen(stringResource(R.string.field_title), onBack = { navigator.back() }) {
         item(key = "span") {
             ChoicePills(FieldSpan.entries.map { it to stringResource(it.label) }, span) {
-                span = it
+                chosen = it
                 back = 0
             }
         }

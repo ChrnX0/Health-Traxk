@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -420,8 +422,13 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
                 },
             )
         if (range == TrendRange.WEEK) {
-            Row(m, horizontalArrangement = Arrangement.SpaceBetween) {
-                met.indices.forEach { Box(Modifier.size(22.dp).square(it, RoundedCornerShape(8.dp))) }
+            // Equal shares: at a fixed size the last one was squeezed on a narrow phone.
+            Row(m, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                met.indices.forEach {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.widthIn(max = 22.dp).fillMaxWidth().aspectRatio(1f).square(it, RoundedCornerShape(30)))
+                    }
+                }
             }
         } else if (range == TrendRange.QUARTER) {
             // One mark per week, as strong as the share of its counted days that met the goal.
@@ -439,6 +446,11 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
         }
     }
     val below = largeText
+    val countStyle = Omb.text.figureS.copy(fontSize = 16.sp)
+    // The widest digits a count can have, so none is cut and the rows line up: a 1 is narrower than a 0.
+    val countWidth = labelWidth(
+        (if (range == TrendRange.WEEK) 0..9 else 10..90 step 10).map { stringResource(R.string.trends_goal_count, it, it) }, countStyle,
+    )
     Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -452,11 +464,11 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
             if (!below) marks(Modifier.weight(1f))
             Text(
                 if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),
-                style = Omb.text.figureS.copy(fontSize = 18.sp),
+                style = countStyle,
                 color = c.text,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = if (below) Modifier else Modifier.width(if (range == TrendRange.WEEK) 36.dp else 52.dp),
+                modifier = if (below) Modifier else Modifier.width(countWidth),
             )
         }
         if (below) marks(Modifier.fillMaxWidth())
@@ -485,9 +497,9 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
             if (scored.isNotEmpty()) stringResource(R.string.trends_score_chip, Math.round(scored.map { it.value }.average()).toInt()) else null,
             t.average { it.deepMin }?.let { stringResource(R.string.trends_deep_chip, hm(it)) },
             t.average { it.remMin }?.let { stringResource(R.string.trends_rem_chip, hm(it)) },
-            pluralStringResource(R.plurals.trends_nights, nights, nights),
+            if (nights > 0) pluralStringResource(R.plurals.trends_nights, nights, nights) else null,
         )
-        TileMeta(parts.joinToString(" · "))
+        if (parts.isNotEmpty()) TileMeta(parts.joinToString(" · "))
         NightlyChart(t, goalHours)
     }
 }

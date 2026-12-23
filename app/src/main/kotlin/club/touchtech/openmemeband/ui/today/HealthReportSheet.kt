@@ -1,17 +1,21 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,13 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
@@ -47,6 +51,11 @@ import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
@@ -91,25 +100,23 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.phase9_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         if (preview == null) {
-            Text(stringResource(R.string.phase9_report_intro), color = Omb.colors.textSecondary)
-            if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), color = Omb.colors.textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(7, 30).forEach { value -> TextButton(modifier = Modifier.semantics { selected = days == value }, onClick = { days = value; excludedNights = emptySet() }) {
-                    Text((if (days == value) "✓ " else "") + stringResource(R.string.phase9_report_days, value))
-                } }
+            Text(stringResource(R.string.phase9_report_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
+            if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), style = Omb.text.body, color = Omb.colors.textSecondary)
+            ChoicePills(listOf(7, 30).map { it to stringResource(R.string.phase9_report_days, it) }, days) {
+                days = it
+                excludedNights = emptySet()
             }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includeSleep, role = Role.Checkbox, onValueChange = { includeSleep = it })
-                    .semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = includeSleep, onCheckedChange = null)
-                Text(stringResource(R.string.phase9_report_sleep))
+            RowGroup {
+                row { SwitchListRow(stringResource(R.string.phase9_report_sleep), checked = includeSleep) { includeSleep = it } }
+                row { SwitchListRow(stringResource(R.string.phase9_report_workouts), checked = includeWorkouts) { includeWorkouts = it } }
+                row { SwitchListRow(stringResource(R.string.traxk_report_readings), checked = includeReadings) { includeReadings = it } }
+                row { SwitchListRow(stringResource(R.string.traxk_report_diary), checked = includeDiary) { includeDiary = it } }
             }
             if (includeSleep && nights != null) {
-                TextButton(onClick = { selectingNights = !selectingNights }) {
-                    Text(stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights))
-                }
+                PillButton(
+                    stringResource(if (selectingNights) R.string.phase9_report_hide_nights else R.string.phase9_report_choose_nights),
+                    { selectingNights = !selectingNights }, style = PillStyle.OUTLINED,
+                )
                 if (selectingNights) {
                     val first = LocalDate.now().minusDays(days - 1L)
                     val dates = nights.orEmpty().map { it.session }.filter { !it.nap }.map { sleep ->
@@ -117,35 +124,26 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                         Instant.ofEpochSecond(sleep.end).atZone(zone).toLocalDate()
                     }.filter { it >= first && it <= LocalDate.now() }.distinct().sortedDescending()
                     val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-                    if (dates.isEmpty()) Text(stringResource(R.string.phase9_report_no_nights), color = Omb.colors.textSecondary)
-                    dates.forEach { date ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = date !in excludedNights, role = Role.Checkbox, onValueChange = { checked ->
-                                excludedNights = if (checked) excludedNights - date else excludedNights + date
-                            }).semantics(mergeDescendants = true) {},
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(checked = date !in excludedNights, onCheckedChange = null)
-                            Text(format.format(date), color = Omb.colors.text)
+                    if (dates.isEmpty()) {
+                        Text(stringResource(R.string.phase9_report_no_nights), style = Omb.text.body, color = Omb.colors.textSecondary)
+                    } else {
+                        RowGroup {
+                            dates.forEach { date ->
+                                row {
+                                    SwitchListRow(format.format(date), checked = date !in excludedNights) { checked ->
+                                        excludedNights = if (checked) excludedNights - date else excludedNights + date
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = includeWorkouts, role = Role.Checkbox, onValueChange = { includeWorkouts = it })
-                    .semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = includeWorkouts, onCheckedChange = null)
-                Text(stringResource(R.string.phase9_report_workouts))
-            }
-            if (includeWorkouts) FieldChips(ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
-            SectionToggle(stringResource(R.string.traxk_report_readings), includeReadings) { includeReadings = it }
-            if (includeReadings) FieldChips(ReportReading.entries, readingFields, { it.label }) { readingFields = it }
-            SectionToggle(stringResource(R.string.traxk_report_diary), includeDiary) { includeDiary = it }
-            OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) })
-            Text(stringResource(R.string.phase9_report_privacy), color = Omb.colors.textSecondary)
-            TextButton(enabled = (includeSleep || includeWorkouts || includeReadings || includeDiary) && (!includeReadings || readings != null) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null), onClick = {
+            if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
+            if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
+            OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
+            PillButton(stringResource(R.string.phase9_report_review), {
                 val today = LocalDate.now()
                 val first = today.minusDays(days - 1L)
                 val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
@@ -236,25 +234,23 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 }
                 if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())
                 preview = sections.joinToString("\n")
-            }) { Text(stringResource(R.string.phase9_report_review)) }
+            }, Modifier.fillMaxWidth(), large = true, enabled = (includeSleep || includeWorkouts || includeReadings || includeDiary) && (!includeReadings || readings != null) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null))
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
             Text(preview.orEmpty(), style = Omb.text.body, color = Omb.colors.text)
-            if (error) Text(stringResource(R.string.phase9_report_error), color = Omb.colors.textSecondary)
-            Row {
-                TextButton(enabled = !sharing, onClick = { preview = null; error = false }) { Text(stringResource(R.string.phase9_report_edit)) }
-                val guardExport = rememberSensitiveExport()
-                TextButton(enabled = !sharing, onClick = {
-                    val selected = preview ?: return@TextButton
-                    guardExport {
-                        sharing = true
-                        scope.launch {
-                            try { HealthReportPdf.share(context, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
-                            finally { sharing = false }
-                        }
+            if (error) Text(stringResource(R.string.phase9_report_error), style = Omb.text.body, color = Omb.colors.textSecondary)
+            val guardExport = rememberSensitiveExport()
+            PillButton(stringResource(R.string.phase9_report_share), {
+                val selected = preview
+                if (selected != null) guardExport {
+                    sharing = true
+                    scope.launch {
+                        try { HealthReportPdf.share(context, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
+                        finally { sharing = false }
                     }
-                }) { Text(stringResource(R.string.phase9_report_share)) }
-            }
+                }
+            }, Modifier.fillMaxWidth(), large = true, enabled = !sharing)
+            PillButton(stringResource(R.string.phase9_report_edit), { preview = null; error = false }, Modifier.fillMaxWidth(), style = PillStyle.OUTLINED, enabled = !sharing)
         }
     }
 }
@@ -299,27 +295,29 @@ private fun HealthStore.Workout.localDate(): LocalDate {
     return Instant.ofEpochSecond(start).atZone(zone).toLocalDate()
 }
 
-@Composable
-private fun SectionToggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(label)
-    }
-}
-
+/** What goes into a section's lines: any of [options], or none. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> FieldChips(options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
-            FilterChip(
-                selected = option in chosen,
-                onClick = { onChange(if (option in chosen) chosen - option else chosen + option) },
-                label = { Text(stringResource(label(option))) },
-            )
+private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, label: (T) -> Int, onChange: (Set<T>) -> Unit) {
+    val c = Omb.colors
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = Omb.text.rowTitle, color = c.text)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { option ->
+                val on = option in chosen
+                Row(
+                    Modifier.heightIn(min = 36.dp).clip(CircleShape)
+                        .background(if (on) c.primary else c.surface)
+                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), CircleShape))
+                        .toggleable(value = on, role = Role.Checkbox) { onChange(if (on) chosen - option else chosen + option) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = c.onPrimary)
+                    Text(stringResource(label(option)), style = Omb.text.chip, color = if (on) c.onPrimary else c.text)
+                }
+            }
         }
     }
 }

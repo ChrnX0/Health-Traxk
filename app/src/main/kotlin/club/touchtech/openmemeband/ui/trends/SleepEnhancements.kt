@@ -250,16 +250,16 @@ internal fun SleepAdjustSheet(
                 value = fmt(startTs),
                 time = Instant.ofEpochSecond(startTs).atZone(zone).toLocalTime(),
                 onPick = { startTs = nearest(startTs, it, zone) },
-                onMinus = { startTs -= 5 * 60L },
-                onPlus = { startTs += 5 * 60L },
+                onMinus = { startTs -= ADJUST_STEP * 60L },
+                onPlus = { startTs += ADJUST_STEP * 60L },
             )
             AdjustTimeRow(
                 label = stringResource(R.string.traxk_adjust_end),
                 value = fmt(endTs),
                 time = Instant.ofEpochSecond(endTs).atZone(zone).toLocalTime(),
                 onPick = { endTs = nearest(endTs, it, zone) },
-                onMinus = { endTs -= 5 * 60L },
-                onPlus = { endTs += 5 * 60L },
+                onMinus = { endTs -= ADJUST_STEP * 60L },
+                onPlus = { endTs += ADJUST_STEP * 60L },
             )
             if (!valid) {
                 Text(stringResource(R.string.traxk_adjust_invalid), style = Omb.text.meta, color = Omb.colors.error)
@@ -351,12 +351,17 @@ internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (Healt
     }
 }
 
+/** Minutes one tap moves the start or the end of a night. */
+private const val ADJUST_STEP = 5
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick: (LocalTime) -> Unit, onMinus: () -> Unit, onPlus: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    Row(
+    // With large text the buttons go under the time instead of breaking in two.
+    FlowRow(
         Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(
@@ -367,8 +372,8 @@ private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick:
             Text(value, style = Omb.text.figureM, color = Omb.colors.primary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton("-5m", onMinus, style = PillStyle.TONAL)
-            PillButton("+5m", onPlus, style = PillStyle.TONAL)
+            PillButton(stringResource(R.string.traxk_adjust_minus, ADJUST_STEP), onMinus, style = PillStyle.OUTLINED)
+            PillButton(stringResource(R.string.traxk_adjust_plus, ADJUST_STEP), onPlus, style = PillStyle.OUTLINED)
         }
     }
     if (picking) PickTimeDialog(time, is24Hour(), onPick) { picking = false }

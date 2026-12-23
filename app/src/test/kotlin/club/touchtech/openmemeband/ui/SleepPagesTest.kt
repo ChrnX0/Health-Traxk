@@ -59,7 +59,7 @@ class SleepPagesTest : RealApp() {
         open()
         go(Route.Sleep())
         tap("Ajustar horários")
-        tap("+5m")
+        tap("+5 min")
         tap("Salvar")
         assertSees("Na cama das 23:45")
         assertSees("6h 55m")
