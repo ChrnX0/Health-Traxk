@@ -8,7 +8,6 @@
     <string name="traxk_route_gpx_requires_geography">O GPX precisa de uma rota com pelo menos dois pontos. FIT e TCX permitem exportar sem coordenadas.</string>
     <string name="traxk_route_share_action">Compartilhar arquivo</string>
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
-    <string name="traxk_sleep_compare_offset">−%1$d</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
     <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d min (%2$d noites)</string>

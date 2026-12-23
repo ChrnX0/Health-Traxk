@@ -1,10 +1,12 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.compose.ui.res.pluralStringResource
 import club.touchtech.openmemeband.health.adjusted
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.napMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.SocialJetLag
 import club.touchtech.openmemeband.protocol.activity.SleptDay
 import club.touchtech.openmemeband.protocol.activity.SleepDebt
@@ -341,9 +343,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     )
                 }
                 val regularity = remember(allDays, page, freeDays) {
-                    val start = day.date.minusDays(28)
+                    val start = day.date.minusDays(SocialJetLag.LOOK_BACK_DAYS.toLong())
                     val nights = allDays.take(page + 1)
-                        .filter { it.date >= start && !it.main.nap }
+                        .filter { it.date > start && !it.main.nap }
                         .map {
                             SleepRegularity.Night(
                                 startEpochSeconds = it.main.start,
@@ -552,7 +554,11 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     },
                 )
-                SleepPeriodSwitcher(period) { period = it }
+                SleepPeriodSwitcher(period) { next ->
+                    // From a period stepped to, its own days: not the day looked at before.
+                    if (selectedDate !in shownStart..period.endOf(shownStart)) shownDay = minOf(period.endOf(shownStart), today).toEpochDay()
+                    period = next
+                }
                 HorizontalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize(),
@@ -652,7 +658,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
             for (n in 1..maximum) {
                 FilterChip(
                     selected = n == offset, onClick = { offset = n },
-                    label = { Text(stringResource(R.string.traxk_sleep_compare_offset, n)) },
+                    label = { Text(pluralStringResource(if (current.period == Period.MONTH) R.plurals.sleep_compare_months_before else R.plurals.sleep_compare_weeks_before, n, n)) },
                 )
             }
         }
@@ -1490,7 +1496,7 @@ private fun StageTiles(n: SleepNight) {
     val minutes = looks.associate { it.stage to n.minutes(it.stage) }
     val total = minutes.values.sum()
     if (total <= 0) return
-    val pct = minutes.mapValues { Math.round(it.value * 100f / total) }
+    val pct = minutes.keys.zip(Shares.percents(minutes.values.toList())).toMap()
     val maxPct = pct.values.maxOrNull()?.coerceAtLeast(1) ?: 1
     val byStage = looks.associateBy { it.stage }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

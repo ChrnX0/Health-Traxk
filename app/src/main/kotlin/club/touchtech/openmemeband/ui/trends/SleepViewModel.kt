@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.nightHeart
@@ -197,6 +198,14 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         dayCache[day]
     }
 
+    private var sleepFiles: Pair<Long, List<ActivityFile>>? = null
+    private val sleepFilesLock = Any()
+
+    /** Every sleep file, read once for each [version] of the store and not again for each day swiped to. */
+    private fun sleepFiles(version: Long): List<ActivityFile> = synchronized(sleepFilesLock) {
+        sleepFiles?.takeIf { it.first == version }?.second ?: store.allDaySleepRawFiles().also { sleepFiles = version to it }
+    }
+
     /** Counts up whenever the store changes; a day's details are read again when it does. */
     val version: StateFlow<Long> get() = store.changes
 
@@ -208,7 +217,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
         val score = SleepScores.of(store, day.main, mainStages)
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
-        val readingFiles = if (day.main.imported) emptyList() else store.allDaySleepRawFiles()
+        val readingFiles = if (day.main.imported) emptyList() else sleepFiles(version)
         val readingSources = store.sleepReadingSources(day.main, readingFiles)
         val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
         val source = store.hrvRawFile(day.main.start, day.main.end)

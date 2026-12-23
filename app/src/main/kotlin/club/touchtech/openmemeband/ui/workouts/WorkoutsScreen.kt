@@ -68,9 +68,11 @@ import club.touchtech.openmemeband.ui.trends.DayBars
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.trends.hm
+import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /** More than this at once would push the workouts themselves off the screen. */
@@ -368,12 +370,20 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
             gap = 6.dp,
             corner = 6.dp,
             scale = { it / most.toFloat() },
-            color = { if (it == now.seconds) c.move else c.move.copy(alpha = 0.4f) },
+            color = { c.move.copy(alpha = 0.4f) },
+            chosen = weeks.lastIndex,
+            strong = c.move,
             stub = c.move.copy(alpha = 0.18f),
             modifier = Modifier.padding(top = 6.dp),
         ) { i ->
             weeks.getOrNull(i)?.takeIf { it.totals.count > 0 }?.let { w ->
                 stringResource(R.string.today_sub, dateRange(w.window.start, w.window.end), totalsLine(w.totals, withTime = true))
+            }
+        }
+        // The first and the last week, by the day they begin on.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf(weeks.first(), weeks.last()).forEach { w ->
+                Text(DateTimeFormatter.ofPattern("d MMM", uiLocale()).format(w.window.start), style = Omb.text.meta, color = c.textSecondary)
             }
         }
         Text(

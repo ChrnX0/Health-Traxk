@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.CycleBandStatus
 import club.touchtech.openmemeband.features.CycleData
 import club.touchtech.openmemeband.features.SosRead
+import club.touchtech.openmemeband.protocol.cycle.CycleImport
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.features.BandContact
@@ -16,6 +17,8 @@ import club.touchtech.openmemeband.protocol.features.EmergencySos
 import club.touchtech.openmemeband.ui.band.BandMessage
 import club.touchtech.openmemeband.ui.band.BandScreenViewModel
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -101,8 +104,11 @@ class CycleViewModel(application: Application) : BandScreenViewModel(application
 
     fun started(date: LocalDate) {
         val latest = data.value.periods.maxByOrNull { it.start }
-        if (latest != null && !date.isAfter(latest.end ?: latest.start)) return say(R.string.cycle_overlaps)
-        hub.cycle.periodStarted(date)
+        if (latest == null || date.isAfter(latest.end ?: latest.start)) return hub.cycle.periodStarted(date)
+        // One from before the newest is over already, so it comes with an end.
+        val past = CycleImport.forgotten(data.value.periods, date, data.value.settings.periodDays) ?: return say(R.string.cycle_overlaps)
+        hub.cycle.importPeriods(listOf(past))
+        say(BandMessage(R.string.cycle_past_added, listOf(past.end!!.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))))
     }
 
     fun ended(date: LocalDate) = hub.cycle.periodEnded(date)

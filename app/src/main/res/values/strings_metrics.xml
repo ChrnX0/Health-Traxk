@@ -98,4 +98,8 @@
         <item quantity="one">Your need shows after %1$d more night.</item>
         <item quantity="other">Your need shows after %1$d more nights.</item>
     </plurals>
+    <plurals name="effort_bars_spoken_same">
+        <item quantity="one">The days before had %1$d point</item>
+        <item quantity="other">The days before had %1$d points</item>
+    </plurals>
 </resources>

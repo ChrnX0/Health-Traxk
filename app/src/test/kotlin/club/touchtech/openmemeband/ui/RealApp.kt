@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -40,6 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import java.time.Duration
 import java.time.LocalDate
+import kotlin.coroutines.ContinuationInterceptor
 
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
 @RunWith(RobolectricTestRunner::class)
@@ -75,6 +77,19 @@ abstract class RealApp {
         tables.forEach { db.delete(it, null, null) }
         for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
+        wakeCompose()
+    }
+
+    /**
+     * Compose has one dispatcher per process, and it notes "already asked" when it queues work on the main looper. A reader
+     * that finishes just after a test ends leaves that note behind while Robolectric empties the looper, and from then
+     * on no screen changes. The note is wiped here, so the next piece of work asks again.
+     */
+    private fun wakeCompose() {
+        val dispatcher = AndroidUiDispatcher.Main[ContinuationInterceptor]!!
+        for (name in listOf("scheduledTrampolineDispatch", "scheduledFrameDispatch")) {
+            AndroidUiDispatcher::class.java.getDeclaredField(name).apply { isAccessible = true }.setBoolean(dispatcher, false)
+        }
     }
 
     @After

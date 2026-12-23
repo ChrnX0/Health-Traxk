@@ -57,4 +57,12 @@ class SocialJetLagTest {
         assertNull(SocialJetLag.of(all.filter { !it.free } + all.filter { it.free }.take(3)))
         assertNull(SocialJetLag.of(emptyList()))
     }
+
+    @Test
+    fun `the figure is the distance between the bedtimes given with it`() {
+        val lag = assertNotNull(SocialJetLag.of(weeks(-12 to 420, 12 to 540)))
+        assertEquals(24, lag.correctedMinutes)
+        assertEquals(23 * 60 + 48 to 12, lag.workBedtime to lag.freeBedtime)
+        assertEquals(6 * 60 + 48 to 9 * 60 + 12, lag.workWake to lag.freeWake)
+    }
 }

@@ -75,9 +75,11 @@ data class TrendDay(
     val sleepMin: Int?,
     val deepMin: Int?,
     val remMin: Int?,
+    /** A night was read, also when it came without stages and so without a sleep time. */
+    val nightRead: Boolean = false,
 ) {
     /** Anything at all was read that day. */
-    val recorded: Boolean get() = listOf(steps, activeKcal, distanceM, restingHr, avgStress, avgSpo2, sleepMin).any { it != null }
+    val recorded: Boolean get() = nightRead || listOf(steps, activeKcal, distanceM, restingHr, avgStress, avgSpo2, sleepMin).any { it != null }
 }
 
 data class Trends(val range: TrendRange, val end: LocalDate, val days: List<TrendDay>, val today: LocalDate = LocalDate.now()) {
@@ -120,7 +122,10 @@ data class TrendPage(
     val patterns: MonthlyPatterns.Result? = null,
     /** Days in the period before, which months don't share. */
     val previousDays: Int = 0,
-)
+) {
+    /** Nothing was read in the whole period. */
+    val isEmpty: Boolean get() = trends.days.none { it.recorded } && workouts.all { it == 0 }
+}
 
 /**
  * The Training section of a Trends page. Each card's "latest" figures come from the newest day in
@@ -270,6 +275,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 sleepMin = night?.sleptMinutes,
                 deepMin = stretches.mapNotNull { it.deepMin }.takeIf { it.isNotEmpty() }?.sum(),
                 remMin = stretches.mapNotNull { it.remMin }.takeIf { it.isNotEmpty() }?.sum(),
+                nightRead = night != null,
             )
         }
         val scores = days.map { date ->
@@ -289,7 +295,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             sleepScores = scores,
             previousRestingHr = previous.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() },
             training = training,
-            patterns = if (range == TrendRange.WEEK) null else patterns(trendDays, nights, before, previousResting, zone),
+            patterns = if (range == TrendRange.WEEK) null else patterns(trendDays, nights, before, previousResting, ::summary, zone),
             previousDays = before.size,
         )
     }
@@ -299,6 +305,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         nights: Map<LocalDate, SleepDays.Day<HealthStore.Sleep>>,
         before: List<LocalDate>,
         previousResting: Map<LocalDate, Int?>,
+        summary: (LocalDate) -> HealthStore.Summary?,
         zone: ZoneId,
     ): MonthlyPatterns.Result {
         fun day(date: LocalDate, night: SleepDays.Day<HealthStore.Sleep>?, steps: Int?, resting: Int?): MonthlyPatterns.Day {
@@ -320,7 +327,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val previous = before.map { date ->
             val (start, end) = LocalDayWindow.bounds(date, zone)
             val a = store.aggregate(start, end)
-            day(date, earlier[date], a.steps, previousResting[date])
+            // The same totals as the days compared with, not the minutes alone.
+            val steps = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary(date)?.toSummaryCounters()).steps
+            day(date, earlier[date], steps, previousResting[date])
         }
         return MonthlyPatterns.of(current, previous)
     }

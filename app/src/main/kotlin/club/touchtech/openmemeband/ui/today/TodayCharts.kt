@@ -46,6 +46,22 @@ import kotlin.math.roundToInt
 data class Bar(val fraction: Float?, val color: Color)
 
 /**
+ * The bars of a day by the hour. An hour of zero keeps its stub in [none] and one still to come a fainter one in
+ * [ahead]; an hour nobody measured is left empty, because it isn't a zero.
+ */
+internal fun hourBars(values: List<Int?>, now: Int?, ahead: Color, none: Color, color: (Int) -> Color): List<Bar> {
+    val max = values.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
+    return values.mapIndexed { h, v ->
+        when {
+            now != null && h > now -> Bar(null, ahead)
+            v == null -> Bar(null, Color.Transparent)
+            v <= 0 -> Bar(null, none)
+            else -> Bar(v / max.toFloat(), color(h))
+        }
+    }
+}
+
+/**
  * A row of rounded bars sharing the width (the hourly charts). A null fraction draws the 4 dp
  * "nothing here" stub, fully rounded, in [Bar.color]; real bars never go below 4 dp.
  *
@@ -217,6 +233,13 @@ fun DayLine(
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
                 )
             }
+            lines.forEach { (s, _) ->
+                val color = s.range ?: return@forEach
+                val wide = (size.width * s.bucket / 86_400f * 0.8f).coerceAtLeast(1f)
+                s.ranges().forEach { (at, low, high) ->
+                    drawRoundRect(color, Offset(x(at) - wide / 2, y(high.toFloat())), Size(wide, y(low.toFloat()) - y(high.toFloat())), CornerRadius(wide / 2))
+                }
+            }
             lines.forEach { (s, pts) -> drawSeries(s, pts, ::x, ::y) }
             // The picked point, ringed in the line's colour.
             val first = lines.firstOrNull()?.first
@@ -249,6 +272,8 @@ data class LineSeries(
     val dashed: Boolean = false,
     val fill: Color? = null,
     val gap: Int = 45 * 60,
+    /** Draws the lowest to highest reading of each bucket behind the line, which only has their average. */
+    val range: Color? = null,
     /** Averages readings into buckets this many seconds wide, to calm all-day lines. */
     val bucket: Int = 15 * 60,
 )
@@ -256,6 +281,19 @@ data class LineSeries(
 /** The series as it is drawn: (second of the day, average) per [LineSeries.bucket], in time order. */
 private fun LineSeries.bucketed(): List<Pair<Int, Float>> =
     points.groupBy { it.first / bucket }.toSortedMap().map { (k, v) -> (k * bucket + bucket / 2) to v.map { it.second }.average().toFloat() }
+
+/** The lowest and highest reading of each bucket with more than one value, at the bucket's middle. */
+internal fun LineSeries.ranges(): List<Triple<Int, Int, Int>> = points.groupBy { it.first / bucket }.toSortedMap()
+    .map { (k, v) -> Triple(k * bucket + bucket / 2, v.minOf { it.second }, v.maxOf { it.second }) }.filter { it.second < it.third }
+
+/**
+ * Seconds apart from which readings are not joined: three times the usual wait between them, so that a band
+ * measuring every half hour still has a line and one measuring every minute shows where it stopped.
+ */
+internal fun readingGap(points: List<Pair<Int, Int>>): Int {
+    val waits = points.map { it.first }.zipWithNext { a, b -> b - a }.sorted()
+    return if (waits.isEmpty()) 30 * 60 else (waits[waits.size / 2] * 3).coerceIn(30 * 60, 95 * 60)
+}
 
 private fun DrawScope.drawSeries(s: LineSeries, pts: List<Pair<Int, Float>>, x: (Int) -> Float, y: (Float) -> Float) {
     if (pts.isEmpty()) return

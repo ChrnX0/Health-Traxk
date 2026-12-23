@@ -55,7 +55,17 @@ data class GoalInputs(
         )
     }
 
-    fun progress(goals: List<DailyGoal>): List<GoalProgress> = goals.map { GoalProgress(it, value(it.kind)) }
+    /** Whether the day has anything to measure [kind] by. Without it the goal is unknown, not at zero. */
+    fun known(kind: GoalKind): Boolean = when (kind) {
+        GoalKind.CALORIES -> activeKcal != null
+        GoalKind.SLEEP -> sleepMin != null
+        GoalKind.WORKOUT -> hasData
+        GoalKind.STEPS -> steps != null
+        GoalKind.STANDING -> standingHours != null
+        GoalKind.DISTANCE -> distanceM != null
+    }
+
+    fun progress(goals: List<DailyGoal>): List<GoalProgress> = goals.map { GoalProgress(it, value(it.kind), known(it.kind)) }
 
     companion object {
         val EMPTY = GoalInputs(null, null, 0, null, null, null)
@@ -63,7 +73,7 @@ data class GoalInputs(
 }
 
 /** One goal on one day. */
-data class GoalProgress(val goal: DailyGoal, val value: Double) {
+data class GoalProgress(val goal: DailyGoal, val value: Double, val known: Boolean = true) {
     val met: Boolean get() = value >= goal.target
     val fraction: Float get() = (value / goal.target).toFloat().coerceIn(0f, 1f)
     val left: Double get() = (goal.target - value).coerceAtLeast(0.0)
@@ -111,15 +121,15 @@ val GoalKind.icon: Int
 fun GoalKind.discColors(): Pair<Color, Color> {
     val c = Omb.colors
     return when (this) {
-        GoalKind.CALORIES -> c.roseContainer to c.onRoseContainer
-        GoalKind.SLEEP, GoalKind.DISTANCE -> c.primaryContainer to c.onPrimaryContainer
-        GoalKind.WORKOUT -> c.sunContainer to c.onSunContainer
-        GoalKind.STEPS, GoalKind.STANDING -> c.mintContainer to c.onMintContainer
+        // The colours these subjects have on Today and on their own screens.
+        GoalKind.SLEEP -> c.sleepContainer to c.onSleepContainer
+        GoalKind.STEPS, GoalKind.DISTANCE -> c.waterContainer to c.onWaterContainer
+        GoalKind.CALORIES, GoalKind.WORKOUT, GoalKind.STANDING -> c.mintContainer to c.onMintContainer
     }
 }
 
-/** The figure in a goal ring: "412", "7:24", "8,412", "4.2". */
-fun GoalProgress.figure(): String = when (goal.kind) {
+/** The figure in a goal ring: "412", "7:24", "8,412", "4.2", or a dash when nothing was measured. */
+fun GoalProgress.figure(): String = if (!known) "—" else when (goal.kind) {
     GoalKind.SLEEP -> {
         val minutes = (value * 60).roundToInt()
         "%d:%02d".format(Locale.getDefault(), minutes / 60, minutes % 60)
@@ -154,8 +164,9 @@ fun goalHeadline(progress: List<GoalProgress>, isToday: Boolean, hasData: Boolea
     if (met.size == progress.size) return stringResource(R.string.today_headline_all_met)
     if (!isToday) return stringResource(R.string.today_headline_past, met.size, progress.size)
     val done = met.take(2).map { doneLine(it.goal.kind) }
-    val open = progress.first { !it.met }
-    return (done + leftLine(open)).joinToString(" ")
+    // What is left can only be said of a goal that is being measured.
+    val open = progress.firstOrNull { !it.met && it.known }
+    return (done + listOfNotNull(open?.let { leftLine(it) })).joinToString(" ").ifEmpty { stringResource(R.string.today_headline_nothing_yet) }
 }
 
 @Composable

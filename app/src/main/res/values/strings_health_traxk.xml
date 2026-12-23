@@ -8,7 +8,6 @@
     <string name="traxk_route_gpx_requires_geography">Use a route with at least two points for GPX. FIT and TCX also support exports without coordinates.</string>
     <string name="traxk_route_share_action">Share file</string>
     <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
-    <string name="traxk_sleep_compare_offset">−%1$d</string>
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
     <string name="traxk_sleep_compare_missing">Fewer than three nights with known sleep duration.</string>
     <string name="traxk_sleep_compare_regularity">Typical bedtime variation · %1$d min (%2$d nights)</string>

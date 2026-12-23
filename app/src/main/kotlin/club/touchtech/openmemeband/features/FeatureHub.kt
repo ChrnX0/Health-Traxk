@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
 import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.health.DailyWork
+import club.touchtech.openmemeband.health.PhoneZone
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
@@ -174,6 +175,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
     fun onClockChanged() {
+        // What a screen worked out from "today" and "at 23:44" was for the old zone.
+        PhoneZone.follow()
+        health.store.notifyChanged()
         runCatching {
             WristClock.check(context)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)

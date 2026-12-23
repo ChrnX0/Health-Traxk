@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui.trends
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -342,7 +343,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
         SleepStage.REM to averages.rem,
         SleepStage.AWAKE to averages.awake,
     )
-    val total = entries.sumOf { it.second }.coerceAtLeast(1)
+    val percents = entries.map { it.first }.zip(Shares.percents(entries.map { it.second })).toMap()
     DetailCard {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_complete_stages, averages.nights), style = Omb.text.rowSub, color = c.textSecondary)
@@ -351,7 +352,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { (stage, min) ->
                     val look = looks.getValue(stage)
-                    val pct = Math.round(min * 100f / total)
+                    val pct = percents.getValue(stage)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Swatch(look.color, size = 14.dp)
                         Column(Modifier.weight(1f)) {

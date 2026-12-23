@@ -104,7 +104,7 @@
     <string name="readiness_take_it_easy">Pegue leve</string>
     <string name="trends_prev_period">Período anterior</string>
     <string name="trends_next_period">Próximo período</string>
-    <string name="trends_days_back">Há %1$d dias</string>
+    <string name="trends_days_back">Terminou há %1$d dias</string>
     <string name="trends_synced_lower">sincronizado em %1$s</string>
     <string name="trends_synced">Sincronizado em %1$s</string>
     <string name="trends_syncing_lower">sincronizando…</string>
