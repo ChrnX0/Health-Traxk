@@ -56,11 +56,6 @@
     <string name="bandsettings_raise_sub">Lift your wrist to light the screen</string>
     <string name="bandsettings_language_sub">Match phone (%1$s) · changes with your phone</string>
     <string name="bandsettings_worn_as">Worn as</string>
-    <string name="bandsettings_wrist_gesture">Wrist gesture (experimental)</string>
-    <string name="bandsettings_wrist_gesture_enable">Try the wrist gesture</string>
-    <string name="bandsettings_wrist_gesture_warn">Not yet confirmed on the Band 10. Off by default; turning it on lets you write an inferred setting to the band.</string>
-    <string name="bandsettings_wrist_gesture_em_teste">Under test: these modes (0, 1, 2) come from the Mi Fitness schema, not a confirmed capture. Watch the band and undo if it misbehaves.</string>
-    <string name="bandsettings_wrist_gesture_changed">Gesture changed on the band.</string>
     <string name="bandsettings_lock_sub">Set the PIN on the band. It’s never shown or kept here.</string>
     <string name="bandsettings_lock_required">A payment card on the band keeps the lock switched on.</string>
     <string name="bandsettings_aod_title">Always-on display</string>

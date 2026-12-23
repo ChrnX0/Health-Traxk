@@ -147,6 +147,7 @@ private fun MiscSettings.text(key: String): String? = when (key) {
     MiscSettingsFeed.WAKE_SCREEN -> wakeScreen
     MiscSettingsFeed.ONLY_LOCKED -> onlyWhenLocked
     MiscSettingsFeed.ONLY_WORN -> onlyWhenWorn
+    MiscSettingsFeed.WRIST_DOWN -> whenWristDown
     MiscSettingsFeed.WEARING -> wearingMode
     else -> null
 }?.toString()
@@ -253,6 +254,11 @@ internal object ControlCatalog {
             "only_worn", R.string.gaps_only_worn, ControlGroup.ALERTS, R.drawable.ic_watch, R.string.control_words_only_worn, Opens.Screen(Route.Alerts),
             key = MiscSettingsFeed.ONLY_WORN, proof = MiscSettingsFeed.ONLY_WORN, visible = { MiscSettingsFeed.ONLY_WORN in it.records.values },
             flip = miscFlip({ it.onlyWhenWorn }) { MiscSettings(onlyWhenWorn = it) }, value = miscValue(MiscSettingsFeed.ONLY_WORN),
+        ),
+        ControlItem(
+            "wrist_down", R.string.gaps_wrist_down, ControlGroup.ALERTS, R.drawable.ic_visibility_off, R.string.control_words_wrist_down, Opens.Screen(Route.Alerts),
+            key = MiscSettingsFeed.WRIST_DOWN, proof = MiscSettingsFeed.WRIST_DOWN, visible = { MiscSettingsFeed.WRIST_DOWN in it.records.values },
+            flip = miscFlip({ it.whenWristDown }) { MiscSettings(whenWristDown = it) }, value = miscValue(MiscSettingsFeed.WRIST_DOWN),
         ),
         ControlItem(
             "vibrations", R.string.vib_title, ControlGroup.ALERTS, R.drawable.ic_vibration, R.string.control_words_vibrations, Opens.Screen(Route.Vibrations),

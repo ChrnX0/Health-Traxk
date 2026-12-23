@@ -41,14 +41,12 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.MiscSettingsFeed
-import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.TimeField
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
 import club.touchtech.openmemeband.ui.alerts.clockText
@@ -153,42 +151,6 @@ fun DisplayLockScreen() {
                     ) { viewModel.writeWearingMode(it) }
                     AnswerText(bandStatus(records, connected, MiscSettingsFeed.WEARING, records.lastChange(MiscSettingsFeed.WEARING)), MiscSettingsFeed.WEARING, viewModel)
                     if (mode !in MiscSettings.WEARING_MODES) Text(stringResource(R.string.feat_wearing_other), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                }
-            }
-        }
-        // EM TESTE / INFERRED: the wrist-raise gesture (system.35.1.4). Off by default; the switch
-        // lets the user opt in before anything is written to the band, and Undo puts back the
-        // value that was there first. The modes are unconfirmed, so they are shown as raw 0/1/2.
-        item {
-            BandCard(stringResource(R.string.bandsettings_wrist_gesture)) {
-                val on = features.experimentalWristGesture
-                ListRow(
-                    title = stringResource(R.string.bandsettings_wrist_gesture_enable),
-                    subtitle = stringResource(R.string.bandsettings_wrist_gesture_warn),
-                    onClick = { viewModel.update { it.copy(experimentalWristGesture = !on) } },
-                    trailing = { OmbSwitch(stringResource(R.string.bandsettings_wrist_gesture_enable), on, { next -> viewModel.update { it.copy(experimentalWristGesture = next) } }) },
-                    margin = 0.dp,
-                )
-                if (on) {
-                    Text(
-                        stringResource(R.string.bandsettings_wrist_gesture_em_teste),
-                        style = Omb.text.rowSub,
-                        color = Omb.colors.textSecondary,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                    ChoicePills(
-                        MiscSettings.WRIST_GESTURES.map { it to it.toString() },
-                        misc.wristGesture ?: -1,
-                        enabled = connected,
-                    ) { picked -> viewModel.writeWristGesture(picked) }
-                    // Only a change the band confirmed can be taken back: after a refusal nothing changed.
-                    records.lastChange(MiscSettingsFeed.WRIST_GESTURE)?.let { change ->
-                        if (change.outcome == SettingOutcome.CONFIRMED && viewModel.canUndo(change)) {
-                            HintRow(stringResource(R.string.bandsettings_wrist_gesture_changed), stringResource(R.string.band_undo)) { viewModel.undo(change) }
-                        } else {
-                            AnswerText(bandStatus(records, connected, MiscSettingsFeed.WRIST_GESTURE, change), MiscSettingsFeed.WRIST_GESTURE, viewModel)
-                        }
-                    }
                 }
             }
         }

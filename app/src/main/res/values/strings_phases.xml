@@ -358,6 +358,8 @@
     <string name="gaps_only_locked_sub">The band shows alerts only when you aren\'t using the phone</string>
     <string name="gaps_only_worn">Only while the band is worn</string>
     <string name="gaps_only_worn_sub">No alerts on the band when it\'s off your body</string>
+    <string name="gaps_wrist_down">Alerts while your wrist is down</string>
+    <string name="gaps_wrist_down_sub">When off, the band doesn\'t show what an alert says while your arm is down</string>
     <string name="vib_title">Vibration by type of alert</string>
     <string name="vib_row_sub">For each type of alert, with rhythms you make</string>
     <string name="weather_failed">Couldn’t get the weather. Check the internet and try again.</string>

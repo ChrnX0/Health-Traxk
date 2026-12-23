@@ -55,28 +55,19 @@ class MiscSettingsFeed(
         if (connection.isReady) connection.send(MiscSettings.request(group), "read general setting $group")
     }
 
-    /** Sends the screen options set in [change] and shows them right away. */
+    /** Sends the options for alerts set in [change] and shows them right away. */
     fun writeNotifications(change: MiscSettings): Boolean =
         write(MiscSettings.NOTIFICATIONS, MiscSettings.writeNotifications(change), change)
 
     fun writeWearingMode(mode: Int): Boolean =
         write(MiscSettings.WEARING_MODE, MiscSettings.writeWearingMode(mode), MiscSettings(wearingMode = mode))
 
-    /**
-     * EM TESTE / INFERRED. Sets the wrist-raise gesture. It lives in the notifications group, so
-     * the read-back asks that group again and the band's own value replaces the optimistic one —
-     * the caller can see whether the (inferred) write actually took. [SettingMemory] says how it
-     * ended, like for any other setting.
-     */
-    fun writeWristGesture(mode: Int): Boolean =
-        write(MiscSettings.NOTIFICATIONS, MiscSettings.writeWristGesture(mode), MiscSettings(wristGesture = mode))
-
     /** Writes one setting from its key and text, for an undo. */
     fun write(key: String, value: String): Boolean = when (key) {
         WAKE_SCREEN -> writeNotifications(MiscSettings(wakeScreen = value.toBoolean()))
         ONLY_LOCKED -> writeNotifications(MiscSettings(onlyWhenLocked = value.toBoolean()))
         ONLY_WORN -> writeNotifications(MiscSettings(onlyWhenWorn = value.toBoolean()))
-        WRIST_GESTURE -> value.toIntOrNull()?.takeIf { it in MiscSettings.WRIST_GESTURES }?.let(::writeWristGesture) ?: false
+        WRIST_DOWN -> writeNotifications(MiscSettings(whenWristDown = value.toBoolean()))
         WEARING -> value.toIntOrNull()?.takeIf { it in MiscSettings.WEARING_MODES }?.let(::writeWearingMode) ?: false
         else -> false
     }
@@ -159,7 +150,7 @@ class MiscSettingsFeed(
         const val ONLY_LOCKED = "misc_only_locked"
         const val ONLY_WORN = "misc_only_worn"
         const val WEARING = "misc_wearing"
-        const val WRIST_GESTURE = "misc_wrist_gesture"
+        const val WRIST_DOWN = "misc_wrist_down"
 
         private val GROUPS = listOf(MiscSettings.NOTIFICATIONS, MiscSettings.DND_SYNC, MiscSettings.WEARING_MODE)
         private const val READ_DELAY_MS = 2_000L
@@ -175,7 +166,7 @@ class MiscSettingsFeed(
         onlyWhenLocked?.let { put(ONLY_LOCKED, it.toString()) }
         onlyWhenWorn?.let { put(ONLY_WORN, it.toString()) }
         wearingMode?.let { put(WEARING, it.toString()) }
-        wristGesture?.let { put(WRIST_GESTURE, it.toString()) }
+        whenWristDown?.let { put(WRIST_DOWN, it.toString()) }
     }
 
     /** These values, only where [change] sets one. */
@@ -184,6 +175,6 @@ class MiscSettingsFeed(
         onlyWhenLocked = onlyWhenLocked.takeIf { change.onlyWhenLocked != null },
         onlyWhenWorn = onlyWhenWorn.takeIf { change.onlyWhenWorn != null },
         wearingMode = wearingMode.takeIf { change.wearingMode != null },
-        wristGesture = wristGesture.takeIf { change.wristGesture != null },
+        whenWristDown = whenWristDown.takeIf { change.whenWristDown != null },
     )
 }

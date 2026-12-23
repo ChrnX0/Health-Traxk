@@ -173,6 +173,13 @@ fun AlertsScreen() {
                     }
                 }
             }
+            (misc.whenWristDown ?: lastRead(MiscSettingsFeed.WRIST_DOWN)?.toBooleanStrictOrNull())?.let { shown ->
+                row {
+                    BandScreenRow(R.string.gaps_wrist_down, R.string.gaps_wrist_down_sub, shown, connected, R.drawable.ic_visibility_off) { on ->
+                        viewModel.writeScreenOptions(MiscSettings(whenWristDown = on))
+                    }
+                }
+            }
             row {
                 SwitchListRow(
                     stringResource(R.string.alerts_clear_phone),

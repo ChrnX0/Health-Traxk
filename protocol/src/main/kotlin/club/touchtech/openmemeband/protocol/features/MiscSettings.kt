@@ -16,13 +16,8 @@ public data class MiscSettings(
     val dndSync: Boolean? = null,
     /** 0 wrist, 1 clip, 2 necklace. */
     val wearingMode: Int? = null,
-    /**
-     * EM TESTE / INFERRED. The wrist-raise gesture mode, as field 4 of the notifications group
-     * (`system.35.1.4`), an enum 0..2. We never saw this in a confirmed band capture: it comes
-     * from the Mi Fitness schema and still has to be proven on a real Band 10. Treat a read value
-     * as a hint, not a fact, and only write it through the gated, read-before, undoable path.
-     */
-    val wristGesture: Int? = null,
+    /** Whether the band shows what an alert says while the wrist is down. Null too on a band without the option. */
+    val whenWristDown: Boolean? = null,
 ) {
     /** These values with what [update] says on top; values it leaves out stay as they were. */
     public fun with(update: MiscSettings): MiscSettings = MiscSettings(
@@ -31,7 +26,7 @@ public data class MiscSettings(
         onlyWhenWorn = update.onlyWhenWorn ?: onlyWhenWorn,
         dndSync = update.dndSync ?: dndSync,
         wearingMode = update.wearingMode ?: wearingMode,
-        wristGesture = update.wristGesture ?: wristGesture,
+        whenWristDown = update.whenWristDown ?: whenWristDown,
     )
 
     public companion object {
@@ -47,32 +42,23 @@ public data class MiscSettings(
         /** The wearing modes the app offers. */
         public val WEARING_MODES: List<Int> = listOf(0, 1, 2)
 
-        /**
-         * EM TESTE / INFERRED. The wrist-raise gesture modes, an enum 0..2. Lives inside the
-         * [NOTIFICATIONS] group, so [request]`(`[NOTIFICATIONS]`)` already fetches it. Still
-         * unconfirmed on a real Band 10 — see [MiscSettings.wristGesture].
-         */
-        public val WRIST_GESTURES: List<Int> = listOf(0, 1, 2)
-
         private const val F_GET = 34
         private const val F_SETTINGS = 35
         private const val F_NOTIFICATIONS = 1
         private const val F_DND_SYNC = 2
         private const val F_WEARING_MODE = 3
 
-        /** EM TESTE / INFERRED: field 4 of the notifications group, `system.35.1.4`. */
-        private const val F_WRIST_GESTURE = 4
-
         /** 2/14: asks for one group, e.g. [NOTIFICATIONS]. */
         public fun request(group: Int): ByteArray = command(SUB_GET, F_GET, ProtoWriter().uint(1, group))
 
         /**
-         * 2/15: sets the screen options that aren't null in [settings]. The others go as 0, "leave
-         * it"; the last one has no such value, so it is left out.
+         * 2/15: sets the options for alerts that aren't null in [settings]. Of the others, the first
+         * two go as 0, "leave it"; the last two have no such value, so they are left out.
          */
         public fun writeNotifications(settings: MiscSettings): ByteArray {
             val body = ProtoWriter().uint(1, onOff(settings.wakeScreen)).uint(2, onOff(settings.onlyWhenLocked))
             settings.onlyWhenWorn?.let { body.uint(3, onOff(it)) }
+            settings.whenWristDown?.let { body.uint(4, onOff(it)) }
             return command(SUB_SET, F_SETTINGS, ProtoWriter().message(F_NOTIFICATIONS, body))
         }
 
@@ -80,19 +66,6 @@ public data class MiscSettings(
         public fun writeWearingMode(mode: Int): ByteArray {
             require(mode in WEARING_MODES) { "Unknown wearing mode $mode" }
             return command(SUB_SET, F_SETTINGS, ProtoWriter().message(F_WEARING_MODE, ProtoWriter().uint(1, mode)))
-        }
-
-        /**
-         * EM TESTE / INFERRED. 2/15: sets the wrist-raise gesture, one of [WRIST_GESTURES], as
-         * field 4 of the notifications group. We reuse the exact envelope [writeNotifications]
-         * sends for a partial write (fields 1 and 2 as 0, "leave the screen switches alone"), so
-         * the band sees a message shape it already accepts and only field 4 is new. This has not
-         * been confirmed on a Band 10; callers must read the current value first and offer an undo.
-         */
-        public fun writeWristGesture(mode: Int): ByteArray {
-            require(mode in WRIST_GESTURES) { "Unknown wrist gesture $mode" }
-            val body = ProtoWriter().uint(1, 0).uint(2, 0).uint(F_WRIST_GESTURE, mode)
-            return command(SUB_SET, F_SETTINGS, ProtoWriter().message(F_NOTIFICATIONS, body))
         }
 
         /** The settings in a 2/14 reply or a 2/42 report; null when there are none. */
@@ -103,8 +76,7 @@ public data class MiscSettings(
                 wakeScreen = yesNo(n?.int(1)),
                 onlyWhenLocked = yesNo(n?.int(2)),
                 onlyWhenWorn = yesNo(n?.int(3)),
-                // EM TESTE / INFERRED: raw enum, left null when absent (we don't know the default).
-                wristGesture = n?.int(F_WRIST_GESTURE),
+                whenWristDown = yesNo(n?.int(4)),
                 dndSync = m.message(F_DND_SYNC)?.let { it.bool(1) ?: false },
                 // A left-out mode is 0, the wrist.
                 wearingMode = m.message(F_WEARING_MODE)?.let { it.int(1) ?: 0 },

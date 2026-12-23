@@ -233,20 +233,35 @@ class SettingMemoryTest {
     }
 
     @Test
-    fun `the wrist gesture is confirmed or refused like any other setting`() = runTest {
+    fun `alerts with the wrist down are confirmed or refused like any other setting`() = runTest {
         val memory = memory()
         val misc = MiscSettingsFeed(link, backgroundScope, memory)
-        misc.onBand(Incoming.Misc(MiscSettings(wristGesture = 1)))
-        misc.writeWristGesture(2)
+        misc.onBand(Incoming.Misc(MiscSettings(whenWristDown = true)))
+        misc.writeNotifications(MiscSettings(whenWristDown = false))
         misc.onBand(Incoming.Ack(2, 15, status = 1))
-        assertEquals(SettingOutcome.REFUSED, memory.outcome(MiscSettingsFeed.WRIST_GESTURE))
-        assertEquals(1, misc.values.value.wristGesture)
-        assertTrue(misc.write(MiscSettingsFeed.WRIST_GESTURE, "2"))
+        assertEquals(SettingOutcome.REFUSED, memory.outcome(MiscSettingsFeed.WRIST_DOWN))
+        assertEquals(true, misc.values.value.whenWristDown)
+        assertTrue(misc.write(MiscSettingsFeed.WRIST_DOWN, "false"))
         misc.onBand(Incoming.Ack(2, 15, status = 0))
-        misc.onBand(Incoming.Misc(MiscSettings(wristGesture = 2)))
+        misc.onBand(Incoming.Misc(MiscSettings(whenWristDown = false)))
         advanceTimeBy(20_000)
-        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(MiscSettingsFeed.WRIST_GESTURE))
-        assertEquals("nothing undoes a confirmed change later", 2, misc.values.value.wristGesture)
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(MiscSettingsFeed.WRIST_DOWN))
+        assertEquals("nothing undoes a confirmed change later", false, misc.values.value.whenWristDown)
+    }
+
+    @Test
+    fun `what was kept as a wrist gesture is now what it always was`() = runTest {
+        // The app first took the switch for a gesture and kept the band's own numbers.
+        memory().apply {
+            read("misc_wrist_gesture", "1")
+            sent("misc_wrist_gesture", "1", "2")
+            read("misc_wrist_gesture", "2")
+        }
+        val r = memory().records.value
+        assertEquals("false", r.values[MiscSettingsFeed.WRIST_DOWN]?.value)
+        assertEquals("true" to "false", r.lastChange(MiscSettingsFeed.WRIST_DOWN)?.let { it.before to it.after })
+        assertEquals(setOf(MiscSettingsFeed.WRIST_DOWN), r.proven)
+        assertTrue("misc_wrist_gesture" !in r.values)
     }
 
     @Test
