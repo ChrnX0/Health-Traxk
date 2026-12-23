@@ -29,6 +29,9 @@ class WholeWorkoutTest : RealUse() {
         assertTrue("the app never heard of it", await { app.features.health.gps.state.value.running })
     }
 
+    /** The workout's own numbers have begun to come. */
+    private fun firstNumbers() = assertTrue("the band says nothing of it", await { app.features.health.gps.state.value.kcal != null })
+
     /** The first sync is over, and what the band had stored is on the screens. */
     private fun synced() = assertTrue("no sync came", await { app.features.health.syncer.status.value.lastSyncMillis != null })
 
@@ -109,6 +112,48 @@ class WholeWorkoutTest : RealUse() {
         assertSees("AO VIVO")
         assertSees("140")
         assertGone("SEM CONTATO")
+    }
+
+    /** A band in a pause says nothing, so no number of its own tells that the workout is still there. */
+    @Test
+    fun `out of reach during a pause, it is still paused afterwards`() {
+        use()
+        begin()
+        firstNumbers()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        band.pauseWorkout()
+        assertSees("Em pausa")
+        val at = time()
+        walkAway()
+        assertTrue("${shade()}", await { "Sem contato" in shown() })
+
+        walkBack()
+        assertTrue("${shade()}", await { "Pausado" in shown() })
+        assertSees("Em pausa")
+        assertEquals("the time stands still", at, time())
+
+        band.resumeWorkout()
+        assertGone("Em pausa")
+        assertTrue("the time goes on", await { time() != at })
+        assertTrue("${shade()}", await { "112 bpm" in shown() })
+    }
+
+    @Test
+    fun `finished out of reach after a pause, it is over`() {
+        use()
+        begin()
+        firstNumbers()
+        band.pauseWorkout()
+        assertTrue("${shade()}", await { "Pausado" in shown() })
+        walkAway()
+        band.finishWorkout()
+        walkBack()
+        assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
+        assertTrue("its file never came", await { app.features.health.store.workoutsIn(0, Long.MAX_VALUE).size == 1 })
+        tap("Treinos")
+        assertSees("Treino de força")
+        assertFalse("${texts()}", sees("Em pausa") || sees("AO VIVO") || sees("SEM CONTATO"))
     }
 
     @Test

@@ -102,6 +102,7 @@ import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.LiveWatch
 import club.touchtech.openmemeband.ui.today.Period
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -170,6 +171,8 @@ fun TrendsTab() {
                     onShift = { d -> scope.launch { pager.goTo((p + d).coerceIn(0, count - 1), still) } },
                 )
             }
+            // Only the current period holds today, which goes on counting.
+            LiveWatch(health, connected && pager.currentPage == count - 1)
         }
     }
 }

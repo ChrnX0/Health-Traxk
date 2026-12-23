@@ -248,6 +248,27 @@ class NotificationForwarderTest {
         assertEquals(listOf("seen", "next", "unseen"), link.sent.filterIndexed { i, _ -> link.commands[i] == "7/0" }.map(::textOf))
     }
 
+    /** Android can close the app right after a few messages and start it again, and the band tells them apart only by their numbers. */
+    @Test
+    fun `after a restart, a new one doesn't take the number of one on the wrist`() = runTest {
+        val before = arrive(forwarder(), 3)
+        val restarted = forwarder()
+        restarted.onPosted(posted("new", id = 4))
+        assertFalse("$before, then ${idOf(link.sent.last())}", idOf(link.sent.last()) in before)
+    }
+
+    @Test
+    fun `after a restart, a new one doesn't take the number of one that still has to leave the wrist`() = runTest {
+        val forwarder = forwarder()
+        val before = arrive(forwarder, 3)
+        out()
+        (1..3).forEach { forwarder.onRemoved(posted("hi", id = it)) }
+        val restarted = forwarder()
+        back(restarted)
+        restarted.onPosted(posted("new", id = 4))
+        assertFalse("$before, then ${idOf(link.sent.last())}", idOf(link.sent.last()) in before)
+    }
+
     @Test
     fun `a title-only app never sends the message text`() = runTest {
         state = state.copy(appRules = mapOf(CHAT to AppRule(titleOnly = true)))

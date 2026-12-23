@@ -76,7 +76,6 @@ class RareButtonsTest : RealApp() {
     fun `the bedtime reminder is told in the phone's own clock and can be turned off`() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
         try {
-            runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
             nights(15)
             org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
             open()

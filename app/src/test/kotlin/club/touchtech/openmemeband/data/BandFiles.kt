@@ -183,8 +183,8 @@ object BandFiles {
         put(w.sport, 2); none(1, 1, 4, 2) // 65, 90 to 93
         put(31, 2); none(1, 1, 2, 2, 2, 2, 4, 2, 1, 2, 2, 2, 1) // 110, 111, 117 to 124, 149 to 152
         val summary = Body().all(bits(valid.toBooleanArray())).all(body.out.toByteArray())
-        // One segment; the band starts another after each pause, which changes nothing the app shows.
-        val details = Body().all(byteArrayOf(0xC8.toByte(), 0x88.toByte())).le(w.pulse.size.toLong(), 4).le(w.start, 4).le(0, 1).le(w.pulse.size.toLong(), 4)
+        // One segment; the band starts another after each pause, which changes nothing the app shows. It has its length only from version 4 on.
+        val details = Body().all(byteArrayOf(0xC8.toByte(), 0x88.toByte())).le(w.pulse.size.toLong(), 4).le(w.start, 4).le(0, 1)
         w.pulse.forEach { details.le(it.toLong(), 1).le(0, 3) }
         return listOf(
             file(id(w.start, version = 10, type = 1, subtype = 8, detail = 1), summary),

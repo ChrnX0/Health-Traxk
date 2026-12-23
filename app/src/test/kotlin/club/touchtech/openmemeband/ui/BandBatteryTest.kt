@@ -54,6 +54,18 @@ class BandBatteryTest : RealUse() {
         everywhere(74)
     }
 
+    /** Carried to the charger beside the phone: it connects, and is charging before it answered how it is. */
+    @Test
+    fun `a band put on the charger as it connects is seen charging`() {
+        band.deafTo += "2/78"
+        use()
+        everywhere(72)
+        band.battery = BatteryStatus(70, false)
+        band.charge(true)
+        everywhere(70)
+        assertTrue("${app.lastSeen.value.value}", app.lastSeen.value.value.charging == true)
+    }
+
     /** A strength workout that says nothing of itself: the level is one of the figures in its notification. */
     @Test
     fun `the level that falls during a workout falls everywhere`() {

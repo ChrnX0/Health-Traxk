@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         SensitiveLock.onStop()
+        bandManager.onAppLeft()
     }
 
     override fun onResume() {
