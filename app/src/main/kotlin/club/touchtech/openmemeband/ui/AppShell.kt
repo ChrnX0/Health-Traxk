@@ -108,6 +108,7 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.rules.AutomationsScreen
+import club.touchtech.openmemeband.ui.settings.OtherAppMetricScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -431,6 +432,7 @@ private fun RouteScreen(route: Route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.Workout -> WorkoutDetailScreen(route.start)
+        is Route.OtherAppMetric -> OtherAppMetricScreen(route.kind)
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
-    <string name="traxk_hc_matrix_title">Status por tipo</string>
-    <string name="traxk_hc_mode_write">Envio</string>
-    <string name="traxk_hc_mode_read">Somente leitura</string>
-    <string name="traxk_hc_perm_granted">Concedida</string>
-    <string name="traxk_hc_perm_pending">Permissão pendente</string>
     <string name="traxk_hc_type_last">%1$d enviados · %2$s</string>
     <string name="traxk_hc_type_steps">Passos</string>
     <string name="traxk_hc_type_distance">Distância</string>
@@ -23,7 +18,6 @@
     <string name="traxk_hc_type_cadence">Cadência nos treinos</string>
     <string name="traxk_hc_type_climb">Subida acumulada</string>
     <string name="traxk_hc_type_breathing">Respiração durante o sono</string>
-    <string name="traxk_hc_type_weight">Peso</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
 
@@ -826,7 +820,6 @@
     <string name="traxk_tracks_overlaps">divide horário com outro treino</string>
     <string name="traxk_tracks_origin">Importado de um arquivo de outro app.</string>
     <string name="traxk_tracks_gps">Do arquivo</string>
-    <string name="traxk_sources_section">Outros apps</string>
     <string name="traxk_sources_title">Comparar fontes</string>
     <string name="traxk_sources_sub">O mesmo dia em dois apps, hora a hora</string>
     <string name="traxk_sources_body">Compara o que a pulseira registrou com o que outros apps gravaram na Conexão Saúde. As leituras aparecem aqui e não são salvas.</string>
@@ -844,8 +837,8 @@
     <string name="traxk_sources_none">sem dados</string>
     <string name="traxk_sources_bpm">%1$s bpm</string>
     <string name="traxk_sources_min">%1$s min</string>
-    <string name="traxk_shared_title">Não repetir treinos</string>
-    <string name="traxk_shared_sub">Não enviar um treino que outro app já gravou na Conexão Saúde</string>
+    <string name="traxk_shared_title">Não repetir treinos e noites</string>
+    <string name="traxk_shared_sub">Deixa de fora o que outro app já gravou na Conexão Saúde</string>
     <string name="traxk_cycle_import">Importar da Conexão Saúde</string>
     <string name="traxk_cycle_import_note">Traz menstruações já encerradas registradas em outros apps. As que você registrou aqui ficam como estão.</string>
     <string name="traxk_cycle_import_done">Menstruações importadas</string>

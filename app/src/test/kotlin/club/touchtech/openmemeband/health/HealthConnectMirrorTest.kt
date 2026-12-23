@@ -1,0 +1,214 @@
+package club.touchtech.openmemeband.health
+
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BloodPressureRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.testing.stubs.Stub
+import androidx.health.connect.client.testing.stubs.stub
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Pressure
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** What other apps write, change and delete in Health Connect must end up the same here, and nothing of ours. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class HealthConnectMirrorTest {
+    private lateinit var store: HealthStore
+    private val connect = FakeHealthConnect()
+    private var now = System.currentTimeMillis() / 1000
+    private val scale = "com.scale"
+    private val cuff = "com.cuff"
+
+    @Before
+    fun open() {
+        RuntimeEnvironment.getApplication().deleteDatabase("health.db")
+        store = HealthStore(RuntimeEnvironment.getApplication())
+    }
+
+    @After
+    fun close() = store.close()
+
+    private fun mirror() = HealthConnectMirror(RuntimeEnvironment.getApplication(), store, connect) { now }
+
+    private fun weight(kilograms: Double, id: String, at: Long = now - 3_600) =
+        WeightRecord(Instant.ofEpochSecond(at), ZoneOffset.ofHours(-3), Mass.kilograms(kilograms), Metadata.manualEntry(id, 1))
+
+    private fun rows(kind: String) = store.external(kind, 0, Long.MAX_VALUE)
+
+    @Test
+    fun `the first read takes what other apps wrote and leaves our own out`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.4, "a"))) }
+        connect.from(cuff) {
+            insertRecords(listOf(BloodPressureRecord(Instant.ofEpochSecond(now - 60), null, Metadata.manualEntry("p", 1), Pressure.millimetersOfMercury(121.0), Pressure.millimetersOfMercury(79.0))))
+        }
+        connect.fake.insertRecords(listOf(weight(1.0, "ours")))
+        val mirror = mirror()
+        mirror.pull()
+        val row = rows("weight").single()
+        assertEquals(80.4, row.value, 1e-6)
+        assertEquals(scale, row.app)
+        assertEquals(-10_800, row.tz)
+        assertEquals(121.0 to 79.0, rows("pressure").single().let { it.value to it.value2 })
+        assertEquals(emptySet<String>(), mirror.state.value.failed)
+        assertEquals(1L, mirror.state.value.version)
+        assertEquals(now * 1000, mirror.state.value.lastReadMillis)
+    }
+
+    @Test
+    fun `later reads follow what was added, changed and deleted`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b", now - 90_000))) }
+        val mirror = mirror()
+        mirror.pull()
+        connect.from(scale) {
+            insertRecords(listOf(weight(79.0, "a"), weight(82.0, "c")))
+            deleteRecords(WeightRecord::class, emptyList(), listOf("b"))
+        }
+        connect.fake.insertRecords(listOf(weight(1.0, "ours")))
+        // A full read here would be the wrong path: only the changes may be asked for.
+        connect.fake.overrides.readRecords = stub { error("read again") }
+        mirror.pull()
+        assertEquals(emptySet<String>(), mirror.state.value.failed)
+        assertEquals(setOf(79.0, 82.0), rows("weight").map { it.value }.toSet())
+        assertEquals(2L, mirror.state.value.version)
+        mirror.pull()
+        assertEquals("nothing new, nothing to redraw", 2L, mirror.state.value.version)
+    }
+
+    @Test
+    fun `many changes come in pages and none is lost`() = runBlocking {
+        val mirror = mirror()
+        mirror.pull()
+        connect.fake.pageSizeGetChanges = 3
+        connect.from(scale) { insertRecords(List(10) { weight(70.0 + it, "w$it", now - 100 - it) }) }
+        mirror.pull()
+        assertEquals(10, rows("weight").size)
+    }
+
+    @Test
+    fun `an expired token reads the period again and drops what is gone`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(81.0, "b"))) }
+        val mirror = mirror()
+        mirror.pull()
+        val token = store.externalRead("weight")!!.token
+        connect.from(scale) {
+            deleteRecords(WeightRecord::class, emptyList(), listOf("b"))
+            insertRecords(listOf(weight(82.0, "c")))
+        }
+        connect.fake.expireToken(token)
+        mirror.pull()
+        assertEquals(emptySet<String>(), mirror.state.value.failed)
+        assertEquals(setOf(80.0, 82.0), rows("weight").map { it.value }.toSet())
+    }
+
+    @Test
+    fun `a kind whose permission was taken away is forgotten, and an unread list of permissions changes nothing`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        val mirror = mirror()
+        mirror.pull()
+        connect.permissions.overrides.getGrantedPermissions = stub { throw IllegalStateException("busy") }
+        mirror.pull()
+        assertEquals(1, rows("weight").size)
+        connect.permissions.overrides.getGrantedPermissions = null
+        connect.allow(BloodPressureRecord::class)
+        mirror.pull()
+        assertTrue(rows("weight").isEmpty())
+        assertNull(store.externalRead("weight"))
+    }
+
+    @Test
+    fun `a database restored on another phone starts over there`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        mirror().pull()
+        val other = FakeHealthConnect("new phone")
+        other.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(78.0, "z"))) }
+        HealthConnectMirror(RuntimeEnvironment.getApplication(), store, other) { now }.pull()
+        assertEquals(setOf(80.0, 78.0), rows("weight").map { it.value }.toSet())
+        assertEquals("new phone", store.externalRead("weight")!!.install)
+    }
+
+    @Test
+    fun `one kind that fails doesn't stop the others and is tried again`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        connect.missing = setOf(HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION)
+        var broken = true
+        connect.fake.overrides.readRecords = Stub { request -> if (broken && request.recordType == WeightRecord::class) throw IllegalStateException("busy") else null }
+        val mirror = mirror()
+        mirror.pull()
+        assertEquals(setOf("weight"), mirror.state.value.failed)
+        assertNull("this phone doesn't know the type", store.externalRead("mindfulness"))
+        assertEquals(HealthPermission.getReadPermission(MindfulnessSessionRecord::class), ExternalKinds.byKey("mindfulness")!!.permission)
+        broken = false
+        mirror.pull()
+        assertEquals(emptySet<String>(), mirror.state.value.failed)
+        assertEquals(1, rows("weight").size)
+    }
+
+    @Test
+    fun `without access to history only the last month is asked for, and with it everything`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"), weight(90.0, "old", now - 200 * 86_400L))) }
+        connect.allow(WeightRecord::class)
+        val mirror = mirror()
+        mirror.pull()
+        assertEquals(1, rows("weight").size)
+        connect.allow(WeightRecord::class, more = setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY))
+        mirror.pull()
+        assertEquals(2, rows("weight").size)
+    }
+
+    @Test
+    fun `frequent kinds keep ninety days`() = runBlocking {
+        fun steps(id: String, at: Long) = StepsRecord(Instant.ofEpochSecond(at), null, Instant.ofEpochSecond(at + 60), null, 50, Metadata.manualEntry(id, 1))
+        connect.from(scale) { insertRecords(listOf(steps("old", now - 100 * 86_400L), steps("edge", now - 89 * 86_400L), steps("new", now - 600))) }
+        val mirror = mirror()
+        mirror.pull()
+        assertEquals(2, rows("steps").size)
+        now += 2 * 86_400
+        mirror.pull()
+        assertEquals(1, rows("steps").size)
+    }
+
+    @Test
+    fun `in the background it reads only when allowed to, and not again too soon`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a"))) }
+        connect.allow(WeightRecord::class)
+        val mirror = mirror()
+        mirror.pull(background = true)
+        assertTrue(rows("weight").isEmpty())
+        connect.allow(WeightRecord::class, more = setOf(HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND))
+        mirror.pull(background = true)
+        assertEquals(1, rows("weight").size)
+        connect.from(scale) { insertRecords(listOf(weight(81.0, "b"))) }
+        now += 60
+        mirror.pull(minGapSeconds = 300)
+        assertEquals(1, rows("weight").size)
+        now += 300
+        mirror.pull(minGapSeconds = 300)
+        assertEquals(2, rows("weight").size)
+    }
+
+    @Test
+    fun `the newest and the count of each kind`() = runBlocking {
+        connect.from(scale) { insertRecords(listOf(weight(80.0, "a", now - 500), weight(81.0, "b", now - 100))) }
+        mirror().pull()
+        assertEquals(81.0, store.newestExternal(now).getValue("weight").value, 1e-9)
+        assertEquals(80.0, store.newestExternal(now - 200).getValue("weight").value, 1e-9)
+        assertEquals(mapOf("weight" to 2), store.externalCounts())
+    }
+
+}

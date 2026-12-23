@@ -1,0 +1,285 @@
+package club.touchtech.openmemeband.ui.settings
+
+import android.content.Intent
+import android.net.Uri
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.HealthConnectClient
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.ExternalKinds
+import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.localizedHealthExport
+import club.touchtech.openmemeband.ui.components.BandState
+import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.FoldGroup
+import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.PermissionSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.theme.Omb
+
+@Composable
+internal fun ago(millis: Long): String {
+    val now = System.currentTimeMillis()
+    if (now - millis in 0 until DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.day_now)
+    return DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString()
+}
+
+/** Health Connect: whether both ways work, what is missing, then every kind that goes out or comes in. */
+@Composable
+internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
+    val navigator = nav
+    val context = LocalContext.current
+    val status by health.healthConnect.collectAsStateWithLifecycle()
+    val others by health.others.collectAsStateWithLifecycle()
+    val tick = rememberSettingsResumeTick()
+    val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
+    val availability = remember(tick) { health.healthConnectAvailability() }
+    val available = availability == HealthConnectExport.Availability.AVAILABLE
+    val wanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
+    val granted by produceState(emptySet<String>(), tick, status, others, wanted) {
+        // The cycle import asks for its own and doesn't count here.
+        value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
+    }
+    val counts by produceState(emptyMap<String, Int>(), others.version) { value = health.otherAppsCounts() }
+    var asking by remember { mutableStateOf(false) }
+    var showWrites by rememberSaveable { mutableStateOf(false) }
+    var showReads by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(HealthConnectExport.permissionContract()) { result ->
+        if (result.isNotEmpty()) {
+            health.setHealthConnect(true)
+            health.readOthers(minGapSeconds = 0L)
+        }
+    }
+    val on = enabled && granted.isNotEmpty()
+    LaunchedEffect(tick, on) { if (on) health.readOthers() }
+
+    PushedScreen(stringResource(R.string.h_hc_title), onBack = { navigator.back() }) {
+        if (!available) {
+            item {
+                SettingsCard(null) {
+                    BandStateRow(
+                        BandState.NOT_OFFERED, stringResource(R.string.h_hc_missing), null,
+                        if (HealthConnectExport.builtIn) null else stringResource(R.string.h_hc_get),
+                    ) {
+                        context.openSafely(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+            }
+            return@PushedScreen
+        }
+        val writes = HealthConnectExport.WRITE_PERMISSIONS.filter { it in wanted }
+        val reads = ExternalKinds.ALL.filter { it.permission in wanted }
+        item { HealthConnectSummary(health, on, granted, writes, reads.map { it.permission }) }
+        item {
+            RowGroup {
+                row {
+                    SettingsSwitchRow(
+                        stringResource(R.string.h_hc_switch), stringResource(R.string.h_hc_switch_sub), checked = on,
+                        icon = R.drawable.ic_sync, iconContainer = Omb.colors.mintContainer, iconContent = Omb.colors.onMintContainer,
+                    ) { turnOn -> if (turnOn && granted.isEmpty()) asking = true else health.setHealthConnect(turnOn) }
+                }
+                val missing = (wanted - granted).size
+                if (missing > 0) {
+                    row {
+                        SettingsNavRow(
+                            stringResource(R.string.hcx_missing_title), stringResource(R.string.hcx_missing_sub, missing),
+                            icon = R.drawable.ic_shield_check, iconContainer = Omb.colors.sunContainer, iconContent = Omb.colors.onSunContainer,
+                        ) { asking = true }
+                    }
+                }
+                row {
+                    SettingsNavRow(
+                        stringResource(R.string.hcx_others_title),
+                        if (counts.isEmpty()) stringResource(R.string.hcx_others_none) else stringResource(R.string.hcx_others_some, counts.size),
+                        icon = R.drawable.ic_apps,
+                    ) { navigator.push(Route.SettingsSub(SettingsPage.OTHER_APPS)) }
+                }
+                row { SkipSharedRow(status, granted) }
+            }
+        }
+        item {
+            FoldGroup(
+                stringResource(R.string.hcx_writes_title), stringResource(R.string.hcx_allowed, writes.count { it in granted }, writes.size),
+                R.drawable.ic_upload_file, showWrites, { showWrites = !showWrites },
+            ) { WrittenKinds(health, status, granted, on) }
+        }
+        item {
+            FoldGroup(
+                stringResource(R.string.hcx_reads_title), stringResource(R.string.hcx_allowed, reads.count { it.permission in granted }, reads.size),
+                R.drawable.ic_download, showReads, { showReads = !showReads },
+            ) {
+                RowGroup {
+                    reads.forEach { kind ->
+                        row {
+                            val count = counts[kind.key] ?: 0
+                            ListRow(
+                                externalName(kind.key),
+                                when {
+                                    kind.permission !in granted -> stringResource(R.string.hcx_state_off)
+                                    count == 0 -> stringResource(R.string.hcx_state_empty)
+                                    else -> stringResource(R.string.hcx_records, number(count.toDouble(), 0))
+                                },
+                                onClick = if (count > 0) ({ navigator.push(Route.OtherAppMetric(kind.key)) }) else null,
+                                leading = { ExternalTile(kind) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            RowGroup {
+                row {
+                    SettingsNavRow(stringResource(R.string.traxk_sources_title), stringResource(R.string.traxk_sources_sub), icon = R.drawable.ic_tune) {
+                        navigator.push(Route.SettingsSub(SettingsPage.COMPARE_SOURCES))
+                    }
+                }
+                row {
+                    SettingsNavRow(stringResource(R.string.h_hc_open), stringResource(R.string.settings_hc_open_sub), icon = R.drawable.ic_open_in_new) {
+                        context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+                    }
+                }
+            }
+        }
+        item {
+            Explain(
+                stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
+                stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart),
+            )
+        }
+    }
+    if (asking) {
+        PermissionSheet(
+            healthConnectPermissionSpec(),
+            onAllow = {
+                asking = false
+                launcher.launch(wanted)
+            },
+            onDismiss = { asking = false },
+        )
+    }
+}
+
+/** The state of both ways in one card, with the buttons that move them. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: Set<String>, writes: List<String>, reads: List<String>) {
+    val context = LocalContext.current
+    val status by health.healthConnect.collectAsStateWithLifecycle()
+    val others by health.others.collectAsStateWithLifecycle()
+    val pending by health.pendingHealthFiles.collectAsStateWithLifecycle()
+    val lastRead = others.lastReadMillis
+    SettingsCard(
+        stringResource(
+            when {
+                !on -> R.string.hcx_off
+                status.lastExportMillis == null || lastRead == null -> R.string.hcx_waiting
+                else -> R.string.hcx_on
+            },
+        ),
+    ) {
+        Text(
+            stringResource(R.string.hcx_counts, writes.count { it in granted }, writes.size, reads.count { it in granted }, reads.size),
+            style = Omb.text.body, color = Omb.colors.text,
+        )
+        BodyNote("${status.lastExportMillis.let { if (it == null) stringResource(R.string.settings_hc_never) else stringResource(R.string.hcx_sent_last, ago(it)) }}\n${if (lastRead == null) stringResource(R.string.hcx_read_never) else stringResource(R.string.hcx_read_last, ago(lastRead))}")
+        when (status.issue) {
+            HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions), error = true)
+            HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing), error = true)
+            null -> status.lastResult?.takeIf { it.startsWith("Failed:") }?.let { BodyNote(localizedHealthExport(context, it), error = true) }
+        }
+        if (others.failed.isNotEmpty()) BodyNote(stringResource(R.string.hcx_read_failed, others.failed.map { externalName(it) }.joinToString()), error = true)
+        pending?.takeIf { it > 0 && on }?.let { BodyNote(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it)) }
+        val busy = status.running || others.running
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(stringResource(R.string.hcx_now), { health.exportNow() }, enabled = on && !busy)
+            PillButton(stringResource(R.string.h_hc_export_all), { health.exportAllHistory() }, style = PillStyle.TONAL, enabled = on && !busy)
+        }
+    }
+}
+
+@Composable
+private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.Status, granted: Set<String>, on: Boolean) {
+    val kinds = remember(status, granted) { health.healthConnectTypeStatuses() }
+    RowGroup {
+        kinds.forEach { kind ->
+            row {
+                val allowed = kind.permission in granted
+                Column {
+                    ListRow(
+                        healthMetricLabel(kind.key),
+                        when {
+                            !allowed -> stringResource(R.string.hcx_state_off)
+                            kind.lastExportMillis == null -> stringResource(R.string.hcx_state_waiting)
+                            else -> stringResource(R.string.traxk_hc_type_last, kind.lastCount ?: 0, ago(kind.lastExportMillis))
+                        },
+                        // The route goes with its workout.
+                        trailing = if (on && allowed && kind.key != "route") ({
+                            TextButton({ health.exportCategory(kind.permission) }, enabled = !status.running) { Text(stringResource(R.string.hcx_send_again)) }
+                        }) else null,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun healthMetricLabel(key: String): String = stringResource(
+    when (key) {
+        "steps" -> R.string.traxk_hc_type_steps
+        "distance" -> R.string.traxk_hc_type_distance
+        "active kcal" -> R.string.traxk_hc_type_active_kcal
+        "total kcal" -> R.string.traxk_hc_type_total_kcal
+        "heart rate" -> R.string.traxk_hc_type_hr
+        "resting HR" -> R.string.traxk_hc_type_rhr
+        "SpO2" -> R.string.traxk_hc_type_spo2
+        "sleep" -> R.string.traxk_hc_type_sleep
+        "workout" -> R.string.traxk_hc_type_workout
+        "route" -> R.string.traxk_hc_type_route
+        "VO₂ max" -> R.string.traxk_hc_type_vo2
+        "HRV" -> R.string.traxk_hc_type_hrv
+        "speed" -> R.string.traxk_hc_type_speed
+        "cadence" -> R.string.traxk_hc_type_cadence
+        "climb" -> R.string.traxk_hc_type_climb
+        "breathing" -> R.string.traxk_hc_type_breathing
+        "intensity" -> R.string.traxk_hc_type_intensity
+        "planned" -> R.string.traxk_hc_type_planned
+        "mindfulness" -> R.string.traxk_hc_type_mindfulness
+        else -> error(key)
+    },
+)

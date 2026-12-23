@@ -489,9 +489,10 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Without what schemas 7 and 9 added the file is what version 6 wrote.
+        // Without what schemas 7, 9 and 10 added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DROP TABLE deleted_records")
+            listOf("external_records", "external_reads", "health_sent").forEach { t -> it.execSQL("DROP TABLE $t") }
             it.execSQL("ALTER TABLE minutes RENAME TO newer")
             it.execSQL(
                 "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
@@ -550,7 +551,7 @@ class HealthStoreTest {
             ),
         )
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            listOf("vo2max", "hrv", "breathing", "deleted_records", "health_export_pending").forEach { db.execSQL("DROP TABLE $it") }
+            listOf("vo2max", "hrv", "breathing", "deleted_records", "health_export_pending", "external_records", "external_reads", "health_sent").forEach { db.execSQL("DROP TABLE $it") }
             later.forEach { (table, added) ->
                 val columns = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
                     buildList {

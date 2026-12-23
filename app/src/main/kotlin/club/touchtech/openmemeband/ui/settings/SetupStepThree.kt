@@ -128,8 +128,9 @@ internal fun SetupStepThree(
         val available = availability == HealthConnectExport.Availability.AVAILABLE
         val hcEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
         val hcStatus by health.healthConnect.collectAsStateWithLifecycle()
-        val hcGranted by produceState(emptySet<String>(), tick, hcStatus, available) {
-            value = if (available) runCatching { health.healthConnectGranted() }.getOrDefault(emptySet()) else emptySet()
+        val hcWanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
+        val hcGranted by produceState(emptySet<String>(), tick, hcStatus, available, hcWanted) {
+            value = if (available) runCatching { health.healthConnectGranted().intersect(hcWanted) }.getOrDefault(emptySet()) else emptySet()
         }
         val grantedPerms = remember(tick, permRefresh, permItems) { permItems.count { it.granted(context) } }
         val allPerms = grantedPerms == permItems.size && permItems.isNotEmpty()
@@ -145,7 +146,7 @@ internal fun SetupStepThree(
                     ListRow(
                         title = stringResource(R.string.h_hc_title),
                         subtitle = if (hcDone) {
-                            stringResource(R.string.settings_setup_hc_done, hcGranted.size, HealthConnectExport.PERMISSIONS.size)
+                            stringResource(R.string.settings_setup_hc_done, hcGranted.size, hcWanted.size)
                         } else {
                             stringResource(R.string.settings_setup_hc_sub)
                         },
@@ -225,7 +226,7 @@ internal fun SetupStepThree(
             spec = healthConnectPermissionSpec(),
             onAllow = {
                 askHc = false
-                hcLauncher.launch(HealthConnectExport.PERMISSIONS)
+                scope.launch { hcLauncher.launch(health.healthConnectWanted()) }
             },
             onDismiss = { askHc = false },
         )

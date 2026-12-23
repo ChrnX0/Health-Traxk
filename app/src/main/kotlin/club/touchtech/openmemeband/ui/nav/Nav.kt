@@ -49,6 +49,7 @@ enum class SettingsPage {
     FIRMWARE_MAP,
     IMPORT_TRACKS,
     COMPARE_SOURCES,
+    OTHER_APPS,
     MOVE_PHONE,
     SHARED_ACCESS,
     RIBBON_TEST,
@@ -63,6 +64,9 @@ sealed interface Route : Serializable {
     /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
     data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route
     data class Workout(val start: Long) : Route
+
+    /** One kind of record from other apps, by its key in `ExternalKinds`. */
+    data class OtherAppMetric(val kind: String) : Route
     data object SportZones : Route
     data object TrainingCalendar : Route
     data object StrengthLog : Route

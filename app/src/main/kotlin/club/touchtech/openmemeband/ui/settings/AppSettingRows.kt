@@ -132,10 +132,12 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
     val tick = rememberSettingsResumeTick()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val available = availability == HealthConnectExport.Availability.AVAILABLE
-    val granted by produceState(emptySet<String>(), tick, status, available) {
-        value = if (available) runCatching { health.healthConnectGranted() }.getOrDefault(emptySet()) else emptySet()
+    val wanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
+    val granted by produceState(emptySet<String>(), tick, status, available, wanted) {
+        // Android can keep a permission for a kind this Health Connect doesn't have yet.
+        value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
     }
-    val all = HealthConnectExport.PERMISSIONS.size
+    val all = wanted.size
     val sub = when {
         !available -> stringResource(R.string.settings_hc_unavailable)
         status.running -> stringResource(R.string.settings_hc_status_exporting)

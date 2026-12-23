@@ -103,9 +103,6 @@
     <string name="settings_developer_hub_sub">Compartilhar registros e inspecionar mensagens</string>
     <string name="settings_dev_section_troubleshooting">Solução de problemas</string>
     <string name="settings_dev_section_protocol">Protocolo</string>
-    <string name="settings_hc_section_sync">Sincronização</string>
-    <string name="settings_hc_section_permissions">Permissões</string>
-    <string name="settings_hc_section_export">Exportação</string>
     <string name="settings_hc_last">Último envio em %1$s</string>
     <string name="settings_hc_never">Nenhum envio ainda</string>
     <string name="settings_conn_section_pairing">Pareamento</string>
@@ -170,7 +167,7 @@
     <string name="settings_setup_conn_idle_sub">Toque em Conectar para verificar a chave.</string>
     <string name="settings_setup_essentials_section">Recursos opcionais</string>
     <string name="settings_setup_hc_sub">Compartilhe passos, sono, frequência cardíaca e treinos.</string>
-    <string name="settings_setup_hc_done">Envio ativo · %1$d de %2$d tipos permitidos</string>
+    <string name="settings_setup_hc_done">Envio ativo · %1$d de %2$d permissões concedidas</string>
     <string name="settings_setup_alerts_title">Chamadas e mensagens</string>
     <string name="settings_setup_alerts_sub">Receba notificações e chamadas no pulso.</string>
     <string name="settings_setup_alerts_done">%1$d de %2$d permissões concedidas</string>
@@ -244,11 +241,8 @@
     <string name="h_trend_month">Mês</string>
     <string name="h_hc_title">Conexão Saúde</string>
     <string name="h_hc_switch">Sincronizar com a Conexão Saúde</string>
-    <string name="h_hc_switch_sub">Envia os dados autorizados em segundo plano. Com permissão, mostra as últimas medições de peso e pressão arterial.</string>
-    <string name="h_hc_partial">%1$d de %2$d tipos permitidos.</string>
-    <string name="h_hc_export">Enviar agora</string>
+    <string name="h_hc_switch_sub">Envia o que a pulseira mediu e lê o que outros apps gravaram, em segundo plano</string>
     <string name="h_hc_export_all">Enviar todo o histórico</string>
-    <string name="h_hc_export_all_note">Inclui registros antigos, como dados importados do Mi Fitness.</string>
     <string name="h_hc_open">Abrir Conexão Saúde</string>
     <string name="h_hc_missing">A Conexão Saúde não está disponível neste celular.</string>
     <string name="h_hc_get">Instalar Conexão Saúde</string>

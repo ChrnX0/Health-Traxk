@@ -1,0 +1,194 @@
+package club.touchtech.openmemeband.health
+
+import androidx.health.connect.client.records.ActivityIntensityRecord
+import androidx.health.connect.client.records.ExerciseCompletionGoal
+import androidx.health.connect.client.records.ExerciseLap
+import androidx.health.connect.client.records.ExerciseSegment
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.MindfulnessSessionRecord
+import androidx.health.connect.client.records.PlannedExerciseBlock
+import androidx.health.connect.client.records.PlannedExerciseSessionRecord
+import androidx.health.connect.client.records.PlannedExerciseStep
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Length
+import androidx.health.connect.client.units.Mass
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.data.Span
+import java.text.Normalizer
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+/**
+ * Turns what the app worked out (activity intensity) or the user noted (sets, plans, guided breathing) into
+ * Health Connect records. Unlike the band's readings these can change or be deleted later, so each comes with a
+ * [Made.hash] of what it says: the export sends only what differs from what is already there.
+ */
+internal object HealthConnectExtras {
+    class Made(val id: String, val start: Long, val hash: Int, val record: Record)
+
+    fun intensity(
+        minutes: List<HealthStore.Minute>,
+        workouts: List<HealthStore.Workout>,
+        maxHeartRate: Int?,
+        meta: (String) -> Metadata,
+    ): List<Made> {
+        val zones = minutes.associate { it.time to it.tz }
+        val read = minutes.map { ActivityIntensity.Minute(it.time, it.steps, it.hr) }
+        return ActivityIntensity.bouts(read, workouts.map { Span(it.start, it.end) }, maxHeartRate).map { b ->
+            val id = "intensity-${b.start}"
+            val zone = offsetOf(zones.getValue(b.start))
+            val type = when (b.level) {
+                ActivityIntensity.Level.MODERATE -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_MODERATE
+                ActivityIntensity.Level.VIGOROUS -> ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS
+            }
+            Made(
+                id, b.start, listOf(b.end, b.level.name).hashCode(),
+                ActivityIntensityRecord(Instant.ofEpochSecond(b.start), zone, Instant.ofEpochSecond(b.end), zone, meta(id), type),
+            )
+        }
+    }
+
+    fun breathing(sessions: List<Wellbeing.Breathing>, zone: ZoneId, meta: (String) -> Metadata): List<Made> = sessions.filter { it.seconds > 0 }.map { b ->
+        val id = "breath-${b.start}"
+        val start = Instant.ofEpochSecond(b.start)
+        val end = start.plusSeconds(b.seconds.toLong())
+        Made(
+            id, b.start, b.seconds,
+            MindfulnessSessionRecord(
+                start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id),
+                MindfulnessSessionRecord.MINDFULNESS_SESSION_TYPE_BREATHING,
+            ),
+        )
+    }
+
+    /**
+     * Sessions still planned or done, from [from] (epoch day) on. One without minutes isn't sent: Health Connect
+     * asks for a length, and the app won't make one up. The user's note stays on the phone.
+     */
+    fun plans(sessions: List<TrainingPlan.Session>, from: Long, zone: ZoneId, meta: (String) -> Metadata): List<Made> =
+        sessions.filter { it.day >= from && it.status != TrainingPlan.Status.SKIPPED && (it.minutes ?: 0) > 0 }.map { s ->
+            val id = "plan-${s.id}"
+            val sport = SportCodes.byCode(s.sport)
+            val type = sport?.healthConnect ?: ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
+            val length = Duration.ofMinutes((s.minutes ?: 0).toLong())
+            val metres = s.distanceM?.takeIf { it > 0 }?.let { Length.meters(it.toDouble()) }
+            val goal = if (metres != null) ExerciseCompletionGoal.DistanceAndDurationGoal(metres, length) else ExerciseCompletionGoal.DurationGoal(length)
+            val step = PlannedExerciseStep(
+                ExerciseSegment.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT, PlannedExerciseStep.EXERCISE_PHASE_ACTIVE, goal, performanceTargets = emptyList(),
+            )
+            val blocks = listOf(PlannedExerciseBlock(repetitions = 1, steps = listOf(step)))
+            val date = LocalDate.ofEpochDay(s.day)
+            val minute = s.minuteOfDay
+            val record = if (minute == null) {
+                PlannedExerciseSessionRecord(meta(id), date, length, blocks, type, sport?.name)
+            } else {
+                val start = date.atStartOfDay().plusMinutes(minute.toLong()).atZone(zone)
+                val end = start.plus(length)
+                PlannedExerciseSessionRecord(start.toInstant(), start.offset, end.toInstant(), end.offset, meta(id), blocks, type, sport?.name)
+            }
+            Made(id, date.atStartOfDay(ZoneOffset.UTC).toEpochSecond(), listOf(s.day, minute, s.sport, s.minutes, s.distanceM).hashCode(), record)
+        }
+
+    /** A noted set with its place in its exercise. */
+    data class NotedSet(val exercise: String, val index: Int, val set: StrengthLog.Entry)
+
+    /** The sets of [sessions] noted during [w], or just after it was ended on the band. Guessed times are left out. */
+    fun setsDuring(w: HealthStore.Workout, sessions: List<StrengthLog.Session>): List<NotedSet> =
+        sessions.flatMap(::sets).filter { it.set.at in w.start + 1..w.end + SET_SLACK_S }
+
+    fun sets(session: StrengthLog.Session): List<NotedSet> = if (session.estimated) emptyList() else {
+        session.exercises.flatMap { e -> e.sets.mapIndexed { i, s -> NotedSet(e.name, i, s) } }
+    }
+
+    /**
+     * Sets as segments of a session from [start] to [end]. The phone only knows when a set was noted, so a segment
+     * is the time since the set before, rest included, and at most [LONGEST_SET_S].
+     */
+    fun segments(start: Long, end: Long, exerciseType: Int, sets: List<NotedSet>): List<ExerciseSegment> {
+        var from = start
+        return sets.sortedBy { it.set.at }.mapNotNull { s ->
+            val until = minOf(s.set.at, end)
+            val since = maxOf(from, until - LONGEST_SET_S)
+            val type = segmentType(s.exercise)
+            if (since >= until || !ExerciseSegment.isSegmentTypeCompatibleWithSessionType(type, exerciseType)) return@mapNotNull null
+            from = until
+            ExerciseSegment(
+                Instant.ofEpochSecond(since), Instant.ofEpochSecond(until), type, s.set.reps.coerceAtLeast(0),
+                weight = s.set.kg?.takeIf { it >= 0 }?.let(Mass::kilograms), setIndex = s.index,
+            )
+        }
+    }
+
+    /** The kilometres of [route] as laps within the workout. */
+    fun laps(start: Long, end: Long, route: List<HealthStore.Point>): List<ExerciseLap> {
+        fun at(seconds: Double) = Instant.ofEpochMilli((seconds.coerceIn(start.toDouble(), end.toDouble()) * 1000).toLong())
+        return RouteMarks.kilometres(route).mapNotNull { m ->
+            if (at(m.from) >= at(m.to)) null else ExerciseLap(at(m.from), at(m.to), Length.meters(m.metres))
+        }
+    }
+
+    /** A strength session only the phone knows about: the band wasn't recording. Null with fewer than two timed sets. */
+    fun strength(session: StrengthLog.Session, zone: ZoneId, meta: (String) -> Metadata): Made? {
+        val sets = sets(session)
+        if (sets.size < 2 || session.end - session.start !in 60..LONGEST_SESSION_S) return null
+        val type = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+        val id = "strength-${session.start}"
+        val start = Instant.ofEpochSecond(session.start)
+        val end = Instant.ofEpochSecond(session.end)
+        val segments = segments(session.start, session.end, type, sets)
+        return Made(
+            id, session.start, noted(sets, null),
+            ExerciseSessionRecord(start, zone.rules.getOffset(start), end, zone.rules.getOffset(end), meta(id), type, segments = segments),
+        )
+    }
+
+    /** What the user's notes add to a workout, as one number to tell whether they changed. */
+    fun noted(sets: List<NotedSet>, plan: String?): Int = listOf(sets, plan).hashCode()
+
+    /**
+     * Health Connect's name for an exercise the user typed in Portuguese or English; weight lifting when none fits.
+     * The first match wins, so the more specific ones come first.
+     */
+    fun segmentType(name: String): Int {
+        val plain = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD).replace(MARKS, "")
+        return NAMES.firstOrNull { (words, _) -> words.any { it in plain } }?.second ?: ExerciseSegment.EXERCISE_SEGMENT_TYPE_WEIGHTLIFTING
+    }
+
+    private fun offsetOf(seconds: Int): ZoneOffset = ZoneOffset.ofTotalSeconds(seconds.coerceIn(-18 * 3600, 18 * 3600))
+
+    private val MARKS = Regex("\\p{M}+")
+
+    private val NAMES: List<Pair<List<String>, Int>> = listOf(
+        listOf("levantamento terra", "deadlift", "stiff") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_DEADLIFT,
+        listOf("leg press") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_PRESS,
+        listOf("cadeira extensora", "leg extension") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_EXTENSION,
+        listOf("flexora", "leg curl") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_CURL,
+        listOf("elevacao de perna", "leg raise") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LEG_RAISE,
+        listOf("elevacao pelvica", "hip thrust") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_HIP_THRUST,
+        listOf("elevacao lateral", "lateral raise") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LATERAL_RAISE,
+        listOf("elevacao frontal", "front raise") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_FRONT_RAISE,
+        listOf("agachamento", "squat") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_SQUAT,
+        listOf("afundo", "avanco", "lunge") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LUNGE,
+        listOf("supino", "bench press") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_BENCH_PRESS,
+        listOf("desenvolvimento", "shoulder press") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_SHOULDER_PRESS,
+        listOf("puxada", "pulldown", "pull down", "pull-down") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_LAT_PULL_DOWN,
+        listOf("barra fixa", "pull up", "pull-up", "chin up", "chin-up") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_PULL_UP,
+        listOf("rosca", "biceps", "arm curl") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_ARM_CURL,
+        listOf("prancha", "plank") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_PLANK,
+        listOf("abdominal", "crunch") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_CRUNCH,
+        listOf("burpee") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_BURPEE,
+        listOf("kettlebell swing") to ExerciseSegment.EXERCISE_SEGMENT_TYPE_KETTLEBELL_SWING,
+    )
+
+    /** The last set is often noted just after the workout was ended on the band. */
+    private const val SET_SLACK_S = 120L
+    private const val LONGEST_SET_S = 180L
+    private const val LONGEST_SESSION_S = 6 * 3600L
+}
