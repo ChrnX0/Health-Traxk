@@ -14,7 +14,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -37,12 +41,17 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val prefs = remember { context.getSharedPreferences("resting_session", Context.MODE_PRIVATE) }
-    var posture by remember { mutableIntStateOf(0) }
-    var running by remember { mutableStateOf(false) }
-    var startedWall by remember { mutableLongStateOf(0L) }
-    var startedElapsed by remember { mutableLongStateOf(0L) }
-    var seconds by remember { mutableIntStateOf(0) }
-    val samples = remember { mutableStateListOf<RestingMeasurement.Sample>() }
+    var posture by rememberSaveable { mutableIntStateOf(0) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var startedWall by rememberSaveable { mutableLongStateOf(0L) }
+    var startedElapsed by rememberSaveable { mutableLongStateOf(0L) }
+    var seconds by rememberSaveable { mutableIntStateOf(0) }
+    val samples = rememberSaveable(
+        saver = listSaver<SnapshotStateList<RestingMeasurement.Sample>, Long>(
+            { list -> list.flatMap { listOf(it.epochSeconds, it.bpm.toLong()) } },
+            { flat -> flat.chunked(2) { RestingMeasurement.Sample(it[0], it[1].toInt()) }.toMutableStateList() },
+        ),
+    ) { mutableStateListOf() }
     var savedAt by remember { mutableLongStateOf(prefs.getLong("started", 0L)) }
 
     LaunchedEffect(running) {

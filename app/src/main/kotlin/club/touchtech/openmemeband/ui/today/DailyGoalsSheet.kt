@@ -1,6 +1,11 @@
 package club.touchtech.openmemeband.ui.today
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,10 +88,12 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
     val unsupported by vm.unsupportedSettings.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
-    val goals = remember { mutableStateListOf<DailyGoal>().apply { addAll(settings.dailyGoals) } }
-    var send by remember { mutableStateOf(settings.sendGoalsToBand) }
+    val goals = rememberSaveable(saver = listSaver<SnapshotStateList<DailyGoal>, DailyGoal>({ it.toList() }, { it.toMutableStateList() })) {
+        settings.dailyGoals.toMutableStateList()
+    }
+    var send by rememberSaveable { mutableStateOf(settings.sendGoalsToBand) }
     val bandBuzz = vm.goalAlert(values)
-    var buzz by remember(bandBuzz) { mutableStateOf(bandBuzz) }
+    var buzz by rememberSaveable(bandBuzz) { mutableStateOf(bandBuzz) }
     val snackbar = LocalSnackbar.current
     val messages = mapOf(
         TodayViewModel.SaveResult.SAVED to stringResource(R.string.today_goals_saved),
@@ -265,6 +271,8 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
     }
 }
 
+private const val HOLD_MS = 450L
+
 /** A 40×44 stepper button; holding it repeats. */
 @Composable
 private fun StepButton(icon: Int, description: String, enabled: Boolean = true, repeat: Boolean = true, onStep: () -> Unit) {
@@ -289,10 +297,21 @@ private fun StepButton(icon: Int, description: String, enabled: Boolean = true, 
                 awaitEachGesture {
                     awaitFirstDown()
                     if (!on) return@awaitEachGesture
-                    step()
+                    // A finger that lands here to scroll changes nothing: only lifting it in place, or holding, does.
+                    var held = false
+                    val up = try {
+                        withTimeout(HOLD_MS) { waitForUpOrCancellation() }
+                    } catch (_: PointerEventTimeoutCancellationException) {
+                        held = true
+                        null
+                    }
+                    if (!held) {
+                        up?.consume()
+                        if (up != null) step()
+                        return@awaitEachGesture
+                    }
                     val job = if (repeat) {
                         scope.launch {
-                            delay(450)
                             while (on) {
                                 step()
                                 delay(70)
@@ -301,7 +320,8 @@ private fun StepButton(icon: Int, description: String, enabled: Boolean = true, 
                     } else {
                         null
                     }
-                    waitForUpOrCancellation()
+                    val late = waitForUpOrCancellation()
+                    if (job == null && late != null) step()
                     job?.cancel()
                 }
             },

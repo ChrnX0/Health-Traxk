@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -67,24 +68,24 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     val nights by health.nights.collectAsStateWithLifecycle()
     val workouts by health.workouts.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var days by remember { mutableIntStateOf(7) }
-    var includeSleep by remember { mutableStateOf(true) }
-    var includeWorkouts by remember { mutableStateOf(true) }
-    var includeReadings by remember { mutableStateOf(false) }
-    var includeDiary by remember { mutableStateOf(false) }
-    var workoutFields by remember { mutableStateOf(ReportWorkoutField.entries.toSet()) }
-    var readingFields by remember { mutableStateOf(ReportReading.entries.toSet()) }
+    var days by rememberSaveable { mutableIntStateOf(7) }
+    var includeSleep by rememberSaveable { mutableStateOf(true) }
+    var includeWorkouts by rememberSaveable { mutableStateOf(true) }
+    var includeReadings by rememberSaveable { mutableStateOf(false) }
+    var includeDiary by rememberSaveable { mutableStateOf(false) }
+    var workoutFields by rememberSaveable { mutableStateOf(ReportWorkoutField.entries.toSet()) }
+    var readingFields by rememberSaveable { mutableStateOf(ReportReading.entries.toSet()) }
     val readings by produceState<List<ReportDay>?>(null, days, includeReadings) {
         value = null
         if (includeReadings) value = withContext(Dispatchers.IO) { reportDays(health.store, days) }
     }
     val diary = remember(includeDiary) { if (includeDiary) SleepDiaryStore.all(context) else emptyMap() }
-    var selectingNights by remember { mutableStateOf(false) }
-    var excludedNights by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
-    var note by remember { mutableStateOf("") }
-    var preview by remember { mutableStateOf<String?>(null) }
+    var selectingNights by rememberSaveable { mutableStateOf(false) }
+    var excludedNights by rememberSaveable { mutableStateOf<Set<LocalDate>>(emptySet()) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var sharing by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf(false) }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.phase9_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         if (preview == null) {

@@ -13,7 +13,7 @@ public object Wellbeing {
         val intensity: Int,
         val minutes: Int?,
         val note: String = "",
-    )
+    ) : java.io.Serializable
 
     /** Idea 105. Tension before and after, 1 (calm) to 5 (tense); heart rates only when the band sent them. */
     public data class Breathing(

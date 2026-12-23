@@ -26,7 +26,7 @@ public object TrainingPlan {
         public val status: Status = Status.OPEN,
         /** Start of the workout the user picked for it. */
         public val workout: Long? = null,
-    )
+    ) : java.io.Serializable
 
     /** A recorded workout, with the local day and minute it started. */
     public data class Recorded(

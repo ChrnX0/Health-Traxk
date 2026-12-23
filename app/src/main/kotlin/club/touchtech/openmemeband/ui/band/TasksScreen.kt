@@ -385,7 +385,7 @@ private fun TaskEditorSheet(
     OmbSheet(onDismiss) {
         Text(stringResource(if (task == null) R.string.band_task_new else R.string.band_task_edit), style = BandType.sheetTitle, color = c.text)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilledField(stringResource(R.string.band_task_field), title, { title = it.take(titleMax) })
+            FilledField(stringResource(R.string.band_task_field), title, { title = it }, max = titleMax)
             Text(
                 "${title.length} / $titleMax",
                 style = Omb.text.meta,

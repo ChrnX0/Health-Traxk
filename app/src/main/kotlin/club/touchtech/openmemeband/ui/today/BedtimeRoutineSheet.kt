@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,8 +39,8 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
     val context = LocalContext.current
     val nights by health.nights.collectAsStateWithLifecycle()
     var enabled by remember { mutableStateOf(BedtimeReminder.enabled(context)) }
-    var minute by remember { mutableIntStateOf(BedtimeReminder.minute(context)) }
-    var permissionDenied by remember { mutableStateOf(false) }
+    var minute by rememberSaveable { mutableIntStateOf(BedtimeReminder.minute(context)) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val notificationsAvailable = remember(lifecycleState, enabled, permissionDenied) { BedtimeReminder.notificationsAvailable(context) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

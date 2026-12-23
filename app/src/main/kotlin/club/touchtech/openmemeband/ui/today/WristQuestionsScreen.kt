@@ -94,7 +94,7 @@ internal fun WristQuestionsScreen() {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(stringResource(R.string.wrist_new))
-                FilledField(stringResource(R.string.wrist_text), text, { text = it.take(TEXT_MAX) })
+                FilledField(stringResource(R.string.wrist_text), text, { text = it }, max = TEXT_MAX)
                 TextButton(onClick = { picking = "" }) {
                     Text(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)))
                 }

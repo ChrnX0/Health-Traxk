@@ -86,8 +86,8 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
     val today = LocalDate.now().toEpochDay()
     var weekStart by rememberSaveable { mutableLongStateOf(TrainingPlan.weekStart(today, Period.firstDayOfWeek())) }
     val week = remember(weekStart, today, sessions, done) { TrainingPlan.week(weekStart, today, sessions, done) }
-    var editing by remember { mutableStateOf<TrainingPlan.Session?>(null) }
-    var editingGoals by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<TrainingPlan.Session?>(null) }
+    var editingGoals by rememberSaveable { mutableStateOf(false) }
 
     fun blank(day: Long) = TrainingPlan.Session(UUID.randomUUID().toString(), day, null, done.firstOrNull()?.sport?.takeIf { it != 0 } ?: 1, 30, null)
 
@@ -221,11 +221,11 @@ private fun SessionSheet(
     onDismiss: () -> Unit,
 ) {
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
-    var s by remember { mutableStateOf(initial) }
-    var weeks by remember { mutableIntStateOf(1) }
-    var pickSport by remember { mutableStateOf(false) }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var s by rememberSaveable { mutableStateOf(initial) }
+    var weeks by rememberSaveable { mutableIntStateOf(1) }
+    var pickSport by rememberSaveable { mutableStateOf(false) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     val at = s.minuteOfDay
     val minutes = s.minutes ?: 0
     val metres = s.distanceM ?: 0
@@ -326,9 +326,9 @@ private fun SessionSheet(
 
 @Composable
 private fun GoalsSheet(goals: TrainingPlan.Goals, onSave: (TrainingPlan.Goals) -> Unit, onDismiss: () -> Unit) {
-    var minutes by remember { mutableIntStateOf(goals.weeklyMinutes ?: 0) }
+    var minutes by rememberSaveable { mutableIntStateOf(goals.weeklyMinutes ?: 0) }
     // One more than the days, so that "no goal" and "0 rest days" stay apart.
-    var rest by remember { mutableIntStateOf(goals.restDays?.plus(1) ?: 0) }
+    var rest by rememberSaveable { mutableIntStateOf(goals.restDays?.plus(1) ?: 0) }
     val none = stringResource(R.string.traxk_plan_none)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.traxk_plan_goals), style = Omb.text.sheetTitle, color = Omb.colors.text)

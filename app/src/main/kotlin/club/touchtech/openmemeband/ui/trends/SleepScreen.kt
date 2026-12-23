@@ -189,10 +189,12 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val still = LocalReduceMotion.current
     var showHrvInfo by rememberSaveable { mutableStateOf(false) }
     var stageTable by remember { mutableStateOf<List<TableRow>?>(null) }
-    var assistantSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
-    var diaryDay by remember { mutableStateOf<Long?>(null) }
-    var adjustSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
-    var markSession by remember { mutableStateOf<HealthStore.Sleep?>(null) }
+    // The open sheet, by the start of its session: a turned phone comes back to it with what was typed.
+    var assistantStart by rememberSaveable { mutableStateOf<Long?>(null) }
+    var diaryDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var adjustStart by rememberSaveable { mutableStateOf<Long?>(null) }
+    var markStart by rememberSaveable { mutableStateOf<Long?>(null) }
+    fun session(start: Long?) = start?.let { days.orEmpty().firstNotNullOfOrNull { day -> (listOf(day.main) + day.extras).firstOrNull { it.start == start } } }
     var showHidden by rememberSaveable { mutableStateOf(false) }
     val hidden by sleepVm.hidden.collectAsStateWithLifecycle()
     LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) showHidden = false }
@@ -458,7 +460,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                 style = Omb.text.rowSub,
                                 color = Omb.colors.textSecondary,
                             )
-                            NapCards(extras, timelineZoneMode) { markSession = it }
+                            NapCards(extras, timelineZoneMode) { markStart = it.start }
                         }
                     }
                     if (!mainNight.session.nap) {
@@ -526,9 +528,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     item(key = "actions") {
                         RowGroup {
-                            row { NavRow(stringResource(R.string.traxk_ai_sleep), icon = R.drawable.ic_help_outline) { assistantSession = mainNight.session } }
-                            row { NavRow(stringResource(R.string.traxk_adjust_action), icon = R.drawable.ic_schedule) { adjustSession = mainNight.session } }
-                            row { NavRow(stringResource(R.string.traxk_mark_action), icon = R.drawable.ic_edit) { markSession = mainNight.session } }
+                            row { NavRow(stringResource(R.string.traxk_ai_sleep), icon = R.drawable.ic_help_outline) { assistantStart = mainNight.session.start } }
+                            row { NavRow(stringResource(R.string.traxk_adjust_action), icon = R.drawable.ic_schedule) { adjustStart = mainNight.session.start } }
+                            row { NavRow(stringResource(R.string.traxk_mark_action), icon = R.drawable.ic_edit) { markStart = mainNight.session.start } }
                             if (hidden.isNotEmpty()) row {
                                 NavRow(stringResource(R.string.traxk_mark_hidden_action, hidden.size), icon = R.drawable.ic_visibility_off) { showHidden = true }
                             }
@@ -589,23 +591,23 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     if (showHrvInfo) {
         MetricInfoDialog(MetricInfo.HRV) { showHrvInfo = false }
     }
-    assistantSession?.let { session ->
-        SleepAssistantSheet(session, health, onDismiss = { assistantSession = null })
+    session(assistantStart)?.let { session ->
+        SleepAssistantSheet(session, health, onDismiss = { assistantStart = null })
     }
     diaryDay?.let { epochDay ->
         val existing = remember(context, epochDay, diaryVersion) { SleepDiaryStore.get(context, epochDay) }
         SleepDiarySheet(epochDay, existing, onDismiss = { diaryDay = null })
     }
-    adjustSession?.let { session ->
+    session(adjustStart)?.let { session ->
         val existing = remember(context, session, adjustVersion) { SleepAdjustmentsStore.find(context, session.start, session.end) }
         val tzContext = remember(session.start, session.tz) { session.timelineZoneContext() }
         val adjustZone: ZoneId = remember(tzContext, timelineZoneMode) {
             ZoneOffset.ofTotalSeconds(tzContext.effectiveOffsetSeconds(timelineZoneMode))
         }
-        SleepAdjustSheet(session, existing, displayZone = adjustZone, onChanged = { sleepVm.timesCorrected(session) }, onDismiss = { adjustSession = null })
+        SleepAdjustSheet(session, existing, displayZone = adjustZone, onChanged = { sleepVm.timesCorrected(session) }, onDismiss = { adjustStart = null })
     }
-    markSession?.let { session ->
-        SleepMarkSheet(session, sessionText(session), { sleepVm.mark(session, it) }) { markSession = null }
+    session(markStart)?.let { session ->
+        SleepMarkSheet(session, sessionText(session), { sleepVm.mark(session, it) }) { markStart = null }
     }
     if (showHidden && hidden.isNotEmpty()) HiddenSleepsSheet(hidden, { sessionText(it) }, { sleepVm.mark(it, null) }) { showHidden = false }
 }
@@ -690,7 +692,7 @@ private fun SleepDiaryCard(
     }
     val c = Omb.colors
     val record = entry
-    var editTag by remember(date) { mutableStateOf(false) }
+    var editTag by rememberSaveable(date.toEpochDay()) { mutableStateOf(false) }
     var more by rememberSaveable(date.toEpochDay()) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
@@ -775,7 +777,7 @@ private fun SleepDiaryCard(
         }
     }
     if (editTag) {
-        var label by remember(date) { mutableStateOf("") }
+        var label by rememberSaveable(date.toEpochDay()) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { editTag = false },
             title = { Text(stringResource(R.string.traxk_diary_add_tag)) },

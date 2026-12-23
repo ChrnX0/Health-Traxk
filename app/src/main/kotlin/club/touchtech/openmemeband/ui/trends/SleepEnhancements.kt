@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -140,10 +141,10 @@ internal fun SleepDiarySheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    var quality by remember(epochDay) { mutableIntStateOf(existing?.quality ?: 3) }
-    var energy by remember(epochDay) { mutableIntStateOf(existing?.energy ?: 3) }
-    var factors by remember(epochDay) { mutableStateOf(existing?.factors ?: emptySet()) }
-    var note by remember(epochDay) { mutableStateOf(existing?.note ?: "") }
+    var quality by rememberSaveable(epochDay) { mutableIntStateOf(existing?.quality ?: 3) }
+    var energy by rememberSaveable(epochDay) { mutableIntStateOf(existing?.energy ?: 3) }
+    var factors by rememberSaveable(epochDay) { mutableStateOf(existing?.factors ?: emptySet()) }
+    var note by rememberSaveable(epochDay) { mutableStateOf(existing?.note ?: "") }
 
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -245,8 +246,8 @@ internal fun SleepAdjustSheet(
         )
     }
     val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
-    var startTs by remember(session.start) { mutableStateOf(existing?.start ?: session.start) }
-    var endTs by remember(session.start) { mutableStateOf(existing?.end ?: session.end) }
+    var startTs by rememberSaveable(session.start) { mutableStateOf(existing?.start ?: session.start) }
+    var endTs by rememberSaveable(session.start) { mutableStateOf(existing?.end ?: session.end) }
     val valid = endTs - startTs >= 15 * 60L
 
     fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atZone(zone).toLocalTime())
