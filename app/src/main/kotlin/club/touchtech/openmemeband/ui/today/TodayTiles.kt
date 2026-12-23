@@ -151,7 +151,9 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text) }
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text)
+            }
             TileChevron(c.textSecondary)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
