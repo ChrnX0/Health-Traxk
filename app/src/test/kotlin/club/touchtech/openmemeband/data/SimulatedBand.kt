@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.protocol.transport.FrameType
 import club.touchtech.openmemeband.protocol.transport.SppV2Frame
 import club.touchtech.openmemeband.protocol.transport.SppV2Reader
 import java.io.ByteArrayOutputStream
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
@@ -391,6 +392,20 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     internal fun pickUp(): BandLine = BandLine(this, key, CAPABILITIES).also {
         counting = false
         line = it
+    }
+
+    /**
+     * What a Band 10 says by itself as soon as a phone has logged in (seen on one, docs/protocol/transport.md §5): where it is
+     * worn, what is playing?, the holidays of this year and the next?, and the weather of the places another app left on it?
+     */
+    internal fun greet() {
+        send(2, 42) { it.message(4, Fields().message(35, Fields().message(3, Fields().int(1, wornAs)))) }
+        send(18, 0)
+        val year = LocalDate.now().year
+        for (asked in listOf(year, year + 1)) send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, asked))) }
+        for ((code, name) in listOf("accu:3352053" to "Elsewhere", "omb:0000" to "Weather")) {
+            send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) }
+        }
     }
 
     /** Takes it too far away: both sides go silent, and the phone notices [noticedAfterMs] later. */
