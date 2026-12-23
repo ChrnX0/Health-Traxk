@@ -18,6 +18,9 @@
     <string name="explore_row_sub">Put two of your numbers together</string>
     <string name="explore_same_day">On the same day</string>
     <string name="explore_next_day">On the next day</string>
+    <string name="explore_of_day">Of the day</string>
+    <string name="explore_of_night">Of the night</string>
+    <string name="explore_whole_days">Active minutes, standing hours and effort count only on days with 10 hours of readings or more.</string>
     <string name="explore_when_note">A night counts on the day you woke up. To hold a day against the night after it, use “On the next day”.</string>
     <string name="explore_days">%1$d days</string>
     <string name="explore_stress">Stress</string>

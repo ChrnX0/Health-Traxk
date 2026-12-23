@@ -397,7 +397,7 @@ abstract class RealApp {
     /** What the chart called [name] says when it is touched [part] of the way across. */
     protected fun touched(name: String, part: Float): String? {
         assertSees(name)
-        fun plot() = nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && it.children.any { inside -> words(inside) == name } }
+        fun plot() = nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(it).any { inside -> words(inside) == name } }
         val at = plot().boundsInRoot
         val view = plot().root as View
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {

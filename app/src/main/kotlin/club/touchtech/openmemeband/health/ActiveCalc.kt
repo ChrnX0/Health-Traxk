@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.data.Span
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** Reads what [ActiveWeek] needs from the store. Call off the main thread. */
 internal object ActiveCalc {
@@ -41,4 +42,9 @@ internal object ActiveCalc {
             )
         }
     }
+
+    /** What each day from [first] to [last] was worth, as its week adds it up. Only the ones measured long enough to be held against each other. */
+    fun byDay(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId, maxHeartRate: Int?): Map<LocalDate, Int> =
+        weeks(store, first, ChronoUnit.WEEKS.between(first, last).toInt() + 1, zone, maxHeartRate, emptyList(), last.plusDays(1).atStartOfDay(zone).toEpochSecond())
+            .flatMap { it.days }.filter { it.coveragePercent == 100 }.mapNotNull { day -> day.minutes?.let { day.date to it.points } }.toMap()
 }

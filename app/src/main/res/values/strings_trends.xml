@@ -57,7 +57,7 @@
         <item quantity="other">%1$d nights</item>
     </plurals>
     <string name="trends_score_chip">Avg score %1$d</string>
-    <string name="trends_goal_hours">%1$d h</string>
+    <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_steps">Steps</string>
     <string name="trends_steps_meta">%1$s total · %2$s</string>
     <string name="trends_steps_total">%1$s total</string>
@@ -102,7 +102,7 @@
     </plurals>
     <string name="trends_vitality_split">Low %1$d · medium %2$d · high intensity %3$d</string>
     <string name="trends_recovery">Recovery time</string>
-    <string name="trends_hours">%1$d h</string>
+    <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_as_of">As of %1$s</string>
     <!-- "As of Tuesday 21:40" -->
     <string name="trends_as_of_day">As of %1$s %2$s</string>

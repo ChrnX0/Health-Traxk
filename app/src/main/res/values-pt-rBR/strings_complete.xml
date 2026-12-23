@@ -905,12 +905,12 @@
     <string name="trends_form_very_fresh">Carga muito leve</string>
     <string name="trends_form_very_fresh_about">A carga recente está bem abaixo da sua média de 6 semanas.</string>
     <string name="trends_goal_count">%1$d de %2$d</string>
-    <string name="trends_goal_hours">%1$d h</string>
+    <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_goal_row_desc">%1$s: meta atingida em %2$d de %3$s</string>
     <string name="trends_goal_row_unknown_desc">%1$s: ainda sem medição</string>
     <string name="trends_goal_unknown">—</string>
     <string name="trends_highest_on">Maior valor em %1$s</string>
-    <string name="trends_hours">%1$d h</string>
+    <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_hrv_night">Noite de %1$s</string>
     <string name="trends_hrv_note">Tendência pessoal do pulso durante o sono</string>
     <plurals name="trends_hrv_range_pending">
@@ -1030,7 +1030,7 @@
     <string name="workouts_unit_kcal">kcal</string>
     <string name="workouts_unit_km">km</string>
     <string name="workouts_value_bpm">%1$d bpm</string>
-    <string name="workouts_value_hours">%1$d h</string>
+    <string name="workouts_value_hours">%1$d\u00A0h</string>
     <string name="workouts_value_kcal">%1$s kcal</string>
     <string name="workouts_value_km">%1$s km</string>
     <string name="workouts_value_level">%1$s · %2$s</string>

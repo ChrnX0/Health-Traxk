@@ -18,6 +18,9 @@
     <string name="explore_row_sub">Junte dois números seus</string>
     <string name="explore_same_day">No mesmo dia</string>
     <string name="explore_next_day">No dia seguinte</string>
+    <string name="explore_of_day">Do dia</string>
+    <string name="explore_of_night">Da noite</string>
+    <string name="explore_whole_days">Minutos ativos, horas em pé e esforço entram só nos dias com 10 horas ou mais de leituras.</string>
     <string name="explore_when_note">A noite conta no dia em que você acordou. Para comparar um dia com a noite que veio depois, use “No dia seguinte”.</string>
     <string name="explore_days">%1$d dias</string>
     <string name="explore_stress">Estresse</string>

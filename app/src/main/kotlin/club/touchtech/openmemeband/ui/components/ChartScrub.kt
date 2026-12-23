@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -67,8 +68,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -267,12 +270,12 @@ fun ChartScrub(
                     val bubble = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
                     val x = (constraints.maxWidth * at - bubble.width / 2f).roundToInt()
                         .coerceIn(0, (constraints.maxWidth - bubble.width).coerceAtLeast(0))
-                    layout(constraints.maxWidth, constraints.maxHeight) { bubble.place(x, -bubble.height - 6.dp.roundToPx()) }
+                    layout(constraints.maxWidth, constraints.maxHeight) { bubble.place(x, -bubble.height - BUBBLE_GAP.roundToPx()) }
                 },
             ) {
                 Text(
                     text,
-                    style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold),
+                    style = bubbleText,
                     color = Omb.colors.surface,
                     maxLines = 1,
                     softWrap = false,
@@ -287,7 +290,7 @@ fun ChartScrub(
                         // Where a picked slot can be opened, its bubble opens it too.
                         .then(if (onOpen != null) Modifier.clickable(role = Role.Button) { openNow?.invoke(shown) } else Modifier)
                         .background(Omb.colors.text)
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 10.dp, vertical = BUBBLE_PADDING)
                         .semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -511,3 +514,16 @@ fun ChartBackdrop(focus: ChartFocus, modifier: Modifier = Modifier) {
 private const val SOFT_RINGS = 8
 
 private val BUBBLE_CORNER = 10.dp
+private val BUBBLE_PADDING = 5.dp
+
+/** Between the bubble and the chart under it. */
+private val BUBBLE_GAP = 6.dp
+
+private val bubbleText @Composable get() = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold)
+
+/** How far above its chart the bubble reaches: the room to leave under anything a finger on the chart must not hide. */
+@Composable
+internal fun bubbleReach(): Dp {
+    val measurer = rememberTextMeasurer()
+    return with(LocalDensity.current) { measurer.measure("0", bubbleText).size.height.toDp() } + BUBBLE_PADDING * 2 + BUBBLE_GAP
+}

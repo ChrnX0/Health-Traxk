@@ -52,11 +52,13 @@ internal object StandingCalc {
     }
 
     /** How many hours are usual before [date], from the days in [USUAL_DAYS] with the band on for long enough. */
-    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId): Int? {
-        val from = date.minusDays(USUAL_DAYS.toLong())
-        val worn = store.halfHours(start(from, zone), start(date, zone)).groupingBy { (at, _, _) -> clock(at, zone).toLocalDate() }.eachCount()
-        val whole = worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys
-        return usualOf(whole.mapNotNull { store.summary(it)?.standingHours })
+    fun usual(store: HealthStore, date: LocalDate, zone: ZoneId): Int? =
+        usualOf(byDay(store, date.minusDays(USUAL_DAYS.toLong()), date.minusDays(1), zone).values.toList())
+
+    /** The hours of each day from [first] to [last] with the band on for long enough. */
+    fun byDay(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId): Map<LocalDate, Int> {
+        val worn = store.halfHours(start(first, zone), start(last.plusDays(1), zone)).groupingBy { (at, _, _) -> clock(at, zone).toLocalDate() }.eachCount()
+        return worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys.mapNotNull { day -> store.summary(day)?.standingHours?.let { day to it } }.toMap()
     }
 
     private fun asleep(date: LocalDate, hour: Int, zone: ZoneId, sleeps: List<Span>): Boolean {

@@ -46,4 +46,11 @@ class StringsTest {
         }
         assertEquals(listOf("values", "values-pt-rBR").map { "$it trends_dur_hm: %1\$dh\\u00A0%2\$02dm" }, found)
     }
+
+    /** "9" at the end of a line and "h" on the next. */
+    @Test
+    fun `hours keep their unit`() {
+        val found = listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues { it == "%1\$d h" }.keys.map { "$f $it" } }
+        assertEquals(emptyList<String>(), found)
+    }
 }

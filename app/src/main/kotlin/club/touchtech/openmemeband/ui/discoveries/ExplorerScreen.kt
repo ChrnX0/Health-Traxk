@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,13 +42,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.PhoneDay
-import club.touchtech.openmemeband.health.aggregate
-import club.touchtech.openmemeband.health.dailySteps
-import club.touchtech.openmemeband.health.summary
-import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
-import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.discovery.TwoMeasures
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
@@ -56,80 +52,82 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.bubbleReach
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.Track
-import club.touchtech.openmemeband.ui.today.tint
 import club.touchtech.openmemeband.ui.trends.uiLocale
-import java.text.NumberFormat
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** A daily number the user can hold against another. The night's ones belong to the day it ended on. */
-internal enum class Measure(val night: NightMetric? = null) {
-    STEPS, STRESS,
-    SLEEP(NightMetric.SLEEP_MINUTES), RESTING_HR(NightMetric.RESTING_HR), HRV(NightMetric.HRV),
-    BREATHING(NightMetric.BREATHING), SPO2(NightMetric.SPO2),
-}
-
-/**
- * A year of each measure by day. Steps and stress go up to [last], yesterday: today is still being counted. The
- * night that ended today is over, so what it measured is here too.
- */
-internal class ExplorerData(val last: LocalDate, val values: Map<Measure, Map<Long, Double>>) {
-    fun lastOf(m: Measure): LocalDate = if (m.night == null) last else last.plusDays(1)
+/** What was read so far. A day's numbers go up to [last], yesterday: today is still being counted. The night that ended today is over, so its are here too. */
+internal class ExplorerData(
+    val last: LocalDate,
+    val values: Map<Measure, Map<Long, Double>>,
+    /** Those that can't be counted before the user's heart-rate zones are known. */
+    val lackZones: Set<Measure> = emptySet(),
+) {
+    fun lastOf(m: Measure): LocalDate = if (m.ofNight) last.plusDays(1) else last
 }
 
 internal class ExplorerViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = application.features.health.store
+    private val hub = application.features
+    private val store = hub.health.store
+    private val asked = MutableStateFlow(emptySet<Measure>())
+    private var reader: MeasureReader? = null
 
-    val data: StateFlow<ExplorerData?> = combine(store.changes, PhoneDay.current) { _, _ -> load() }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** What [reader] was made from. */
+    private var source: List<Any?>? = null
 
-    private fun load(): ExplorerData {
+    val data: StateFlow<ExplorerData?> = combine(
+        asked, store.changes, SportZonesStore.changes, hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged(), PhoneDay.current,
+    ) { measures, stored, zones, maxHeartRate, _ -> load(measures, stored, zones, maxHeartRate) }
+        .flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Has [first] and [second] read, unless they already are. */
+    fun ask(first: Measure, second: Measure) {
+        asked.value = setOf(first, second)
+    }
+
+    @Synchronized
+    private fun load(measures: Set<Measure>, stored: Long, zones: Long, maxHeartRate: Int?): ExplorerData {
         val zone = ZoneId.systemDefault()
-        val last = LocalDate.now(zone).minusDays(1)
-        val first = last.minusDays(YEAR - 1L)
-        val nights = DiscoveryHistory.read(getApplication(), store, first, last.plusDays(1), zone).readings
-        val from = maxOf(first, store.earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: last)
-        val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= last }.toList()
-        val windows = days.map { LocalDayWindow.bounds(it, zone) }
-        val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (d, n) -> n?.takeIf { it > 0 }?.let { d.toEpochDay() to it.toDouble() } }.toMap()
-        val stress = days.zip(windows).mapNotNull { (d, w) ->
-            val value = store.summary(d)?.avgStress ?: store.aggregate(w.first, w.second).avgStress
-            value?.takeIf { it > 0 }?.let { d.toEpochDay() to it.toDouble() }
-        }.toMap()
-        return ExplorerData(
-            last,
-            Measure.entries.associateWith { m ->
-                when (m) {
-                    Measure.STEPS -> steps
-                    Measure.STRESS -> stress
-                    else -> nights[m.night].orEmpty().associate { it.day to it.value }
-                }
-            },
-        )
+        val today = LocalDate.now(zone)
+        val now = listOf(stored, zones, maxHeartRate, today, zone)
+        val current = reader?.takeIf { source == now } ?: MeasureReader(getApplication(), store, maxHeartRate, today, zone).also {
+            reader = it
+            source = now
+        }
+        measures.forEach { current[it] }
+        return ExplorerData(today.minusDays(1), current.all, measures.filter(current::lacksZones).toSet())
     }
 }
 
-private const val YEAR = 365
 private val SPANS = listOf(30, 90, YEAR)
 
 /** Any two of the user's numbers over the same days, and whether they go together more than chance would have it. */
@@ -144,6 +142,7 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
     var table by rememberSaveable { mutableStateOf(false) }
     // Which of the two numbers is being chosen; 0 for none.
     var picking by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(first, second) { model.ask(first, second) }
     PushedScreen(stringResource(R.string.explore_title), onBack = { navigator.back() }) {
         item(key = "choose") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -155,8 +154,17 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
             }
         }
         val d = data
-        if (d == null) {
+        if (d == null || first !in d.values || second !in d.values) {
             item(key = "loading") { SettingsCard(null) { BodyNote(stringResource(R.string.day_loading)) } }
+            return@PushedScreen
+        }
+        if (first in d.lackZones || second in d.lackZones) {
+            item(key = "zones") {
+                SettingsCard(null) {
+                    BodyNote(stringResource(R.string.effort_no_zones))
+                    PillButton(stringResource(R.string.effort_open_profile), { navigator.push(Route.SettingsSub(SettingsPage.PROFILE)) }, style = PillStyle.TONAL)
+                }
+            }
             return@PushedScreen
         }
         item(key = "answer") {
@@ -188,28 +196,11 @@ internal fun ExplorerScreen(model: ExplorerViewModel = viewModel()) {
     }
 }
 
-private fun measureIcon(m: Measure): Int = when (m) {
-    Measure.STEPS -> R.drawable.ic_directions_walk
-    Measure.STRESS -> R.drawable.ic_self_improvement
-    Measure.SLEEP -> R.drawable.ic_bedtime
-    Measure.RESTING_HR -> R.drawable.ic_favorite
-    Measure.HRV -> R.drawable.ic_monitor_heart
-    Measure.BREATHING -> R.drawable.ic_waves
-    Measure.SPO2 -> R.drawable.ic_water_drop
-}
-
-@Composable
-private fun measureInk(m: Measure): Color = when (m) {
-    Measure.STEPS -> Omb.colors.water
-    Measure.STRESS -> Omb.colors.energy
-    else -> m.night!!.tint()
-}
-
 @Composable
 private fun MeasureField(label: String, m: Measure, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     Row(
-        modifier.heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
+        modifier.fillMaxHeight().heightIn(min = 72.dp).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m))
@@ -224,15 +215,18 @@ private fun MeasureField(label: String, m: Measure, modifier: Modifier, onClick:
 @Composable
 private fun MeasureSheet(selected: Measure, onDismiss: () -> Unit, onPick: (Measure) -> Unit) = OmbSheet(onDismiss) {
     Text(stringResource(R.string.ux_explore_pick), style = Omb.text.sheetTitle, color = Omb.colors.text)
-    RowGroup {
-        Measure.entries.forEach { m ->
-            row {
-                ListRow(
-                    title = measureName(m),
-                    modifier = Modifier.selectable(selected = m == selected, role = Role.RadioButton) { onPick(m) },
-                    leading = { Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m)) },
-                    trailing = { if (m == selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Omb.colors.primary) },
-                )
+    for ((title, some) in listOf(R.string.explore_of_day to Measure.entries.filterNot { it.ofNight }, R.string.explore_of_night to Measure.entries.filter { it.ofNight })) {
+        SectionTitle(stringResource(title))
+        RowGroup {
+            some.forEach { m ->
+                row {
+                    ListRow(
+                        title = measureName(m),
+                        modifier = Modifier.selectable(selected = m == selected, role = Role.RadioButton) { onPick(m) },
+                        leading = { Icon(painterResource(measureIcon(m)), null, Modifier.size(22.dp), tint = measureInk(m)) },
+                        trailing = { if (m == selected) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Omb.colors.primary) },
+                    )
+                }
             }
         }
     }
@@ -261,17 +255,6 @@ internal class MeasurePair(val first: Measure, val second: Measure, val start: L
 }
 
 @Composable
-private fun measureName(m: Measure): String = when (m) {
-    Measure.STEPS -> stringResource(R.string.h_steps)
-    Measure.STRESS -> stringResource(R.string.explore_stress)
-    else -> metricName(m.night!!)
-}
-
-@Composable
-private fun measureText(m: Measure, value: Double): String =
-    m.night?.let { amount(it, value) } ?: NumberFormat.getNumberInstance(uiLocale()).apply { maximumFractionDigits = 0 }.format(value)
-
-@Composable
 internal fun Answer(pair: MeasurePair) {
     val r = pair.result
     val a = measureName(pair.first)
@@ -298,9 +281,12 @@ internal fun Answer(pair: MeasurePair) {
             ThirdBar(stringResource(R.string.ux_explore_low, a), measureText(pair.second, low), low / top, ink.copy(alpha = 0.5f))
         }
         Explain(
-            stringResource(R.string.explore_days_used, counted(R.plurals.count_days, r.days)) + " " + stringResource(R.string.ux_explore_thirds),
-            stringResource(R.string.explore_when_note),
-            stringResource(R.string.explore_caution),
+            *listOfNotNull(
+                stringResource(R.string.explore_days_used, counted(R.plurals.count_days, r.days)) + " " + stringResource(R.string.ux_explore_thirds),
+                if (pair.first.wholeDay || pair.second.wholeDay) stringResource(R.string.explore_whole_days) else null,
+                stringResource(R.string.explore_when_note),
+                stringResource(R.string.explore_caution),
+            ).toTypedArray(),
         )
     }
 }
@@ -315,7 +301,7 @@ private fun ThirdBar(label: String, value: String, part: Double, ink: Color) = C
     Track(part.toFloat(), Omb.colors.textSecondary.copy(alpha = 0.12f), ink, 10.dp)
 }
 
-/** The two lines one above the other, each on its own scale, read with one finger. */
+/** The two lines one above the other, each on its own scale and under its own name, read with one finger. */
 @Composable
 internal fun PairChart(pair: MeasurePair) {
     val c = Omb.colors
@@ -325,11 +311,9 @@ internal fun PairChart(pair: MeasurePair) {
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
     val about = stringResource(R.string.explore_chart_about, name1, name2)
-    val ink1 = measureInk(pair.first)
-    val ink2 = measureInk(pair.second)
-    LineTitle(name1, pair.first, pair.a, ink1)
-    LineTitle(name2, pair.second, pair.b, ink2)
     if (!pair.hasLine) {
+        LineTitle(pair.first, pair.a)
+        LineTitle(pair.second, pair.b)
         BodyNote(stringResource(R.string.explore_one_day))
         return
     }
@@ -339,32 +323,12 @@ internal fun PairChart(pair: MeasurePair) {
             val parts = listOfNotNull(pair.a[i]?.let { measureText(pair.first, it) }, pair.b[i]?.let { measureText(pair.second, it) })
             if (parts.isEmpty()) null else "${pair.day(i).format(format)} · ${parts.joinToString(" · ")}"
         },
-        modifier = Modifier.fillMaxWidth().height(220.dp).semantics { contentDescription = about },
-        guide = c.text,
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val half = size.height / 2
-            val pad = 8.dp.toPx()
-            listOf(Triple(pair.a, ink1, 0f), Triple(pair.b, ink2, half)).forEach { (values, ink, top) ->
-                val known = values.filterNotNull()
-                if (known.isEmpty()) return@forEach
-                val low = known.min()
-                val range = known.max() - low
-                // Every day the same is a line through the middle, not one lying on the floor.
-                fun share(v: Double) = if (range > 0) ((v - low) / range).toFloat() else 0.5f
-                fun at(i: Int, v: Double) = Offset(size.width * (i + 0.5f) / values.size, top + half - pad - share(v) * (half - 2 * pad))
-                values.forEachIndexed { i, v ->
-                    if (v == null) return@forEachIndexed
-                    val next = values.getOrNull(i + 1)
-                    // A day without a reading is a gap in the line.
-                    if (next != null) {
-                        drawLine(ink, at(i, v), at(i + 1, next), 2.dp.toPx(), StrokeCap.Round)
-                    } else if (values.getOrNull(i - 1) == null) {
-                        drawCircle(ink, 2.dp.toPx(), at(i, v))
-                    }
-                }
-            }
-            drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, half), Offset(size.width, half), 1f)
+        // Room for the words over the finger, or they would hide the choice of days. Of the card's own 12 dp they take 8, and 4 stay free.
+        modifier = Modifier.fillMaxWidth().padding(top = bubbleReach() - 8.dp).semantics { contentDescription = about },
+    ) { picked ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Line(pair.first, pair.a, picked)
+            Line(pair.second, pair.b, picked)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -372,8 +336,36 @@ internal fun PairChart(pair: MeasurePair) {
     }
 }
 
+/** One number's days as a line from its lowest to its highest, under its name: two of them can have the same colour. */
 @Composable
-private fun LineTitle(name: String, measure: Measure, values: List<Double?>, ink: Color) {
+private fun Line(measure: Measure, values: List<Double?>, picked: Int?) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val ink = measureInk(measure)
+    val guide = Omb.colors.text
+    LineTitle(measure, values)
+    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+        val pad = 6.dp.toPx()
+        val known = values.filterNotNull()
+        val low = known.minOrNull() ?: return@Canvas
+        val range = known.max() - low
+        fun across(i: Int) = size.width * (i + 0.5f) / values.size
+        // Every day the same is a line through the middle, not one lying on the floor.
+        fun at(i: Int, v: Double) = Offset(across(i), size.height - pad - (if (range > 0) ((v - low) / range).toFloat() else 0.5f) * (size.height - 2 * pad))
+        values.forEachIndexed { i, v ->
+            if (v == null) return@forEachIndexed
+            val next = values.getOrNull(i + 1)
+            // A day without a reading is a gap in the line.
+            if (next != null) {
+                drawLine(ink, at(i, v), at(i + 1, next), 2.dp.toPx(), StrokeCap.Round)
+            } else if (values.getOrNull(i - 1) == null) {
+                drawCircle(ink, 2.dp.toPx(), at(i, v))
+            }
+        }
+        if (picked != null) drawLine(guide, Offset(across(picked), 0f), Offset(across(picked), size.height), 1.5.dp.toPx())
+    }
+}
+
+@Composable
+private fun LineTitle(measure: Measure, values: List<Double?>) {
     val known = values.filterNotNull()
     val range = if (known.isEmpty()) {
         stringResource(R.string.trends_no_data)
@@ -381,7 +373,7 @@ private fun LineTitle(name: String, measure: Measure, values: List<Double?>, ink
         // Two readings that round to the same are one value to whoever reads them.
         listOf(measureText(measure, known.min()), measureText(measure, known.max())).distinct().joinToString(" – ")
     }
-    Text("$name: $range", style = Omb.text.rowSub, color = ink)
+    LegendItem(measureInk(measure), "${measureName(measure)}: $range", line = true)
 }
 
 @Composable
