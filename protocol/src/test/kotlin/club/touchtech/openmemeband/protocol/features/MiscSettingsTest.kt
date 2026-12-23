@@ -51,6 +51,31 @@ class MiscSettingsTest {
     }
 
     @Test
+    fun `writes the wrist gesture without disturbing the screen`() {
+        // EM TESTE / INFERRED: system.35.1.4, an enum 0..2.
+        val worn = settings(MiscSettings.writeWristGesture(2))
+        assertEquals(setOf(1), worn.fieldNumbers, "only the notifications group is touched")
+        val n = worn.message(1)!!
+        assertEquals(0, n.int(1), "0 leaves the screen switch alone")
+        assertEquals(0, n.int(2), "0 leaves the locked switch alone")
+        assertNull(n.int(3), "the worn switch is left out")
+        assertEquals(2, n.int(4), "the gesture goes in field 4 as a raw enum")
+        assertFailsWith<IllegalArgumentException> { MiscSettings.writeWristGesture(3) }
+    }
+
+    @Test
+    fun `reads the wrist gesture from the notifications group`() {
+        // EM TESTE / INFERRED: field 4 of the notifications group.
+        val reply = fromBand(14, ProtoWriter().message(1, ProtoWriter().uint(1, 1).uint(4, 1)))
+        val read = (Incoming.parse(2, 14, reply) as Incoming.Misc).settings
+        assertEquals(MiscSettings(wakeScreen = true, wristGesture = 1), read)
+
+        // Absent field stays null, never assumed to be 0.
+        val noGesture = fromBand(14, ProtoWriter().message(1, ProtoWriter().uint(1, 1)))
+        assertNull((Incoming.parse(2, 14, noGesture) as Incoming.Misc).settings.wristGesture)
+    }
+
+    @Test
     fun `write answers are acks`() {
         assertEquals(Incoming.Ack(2, 15, 0), Incoming.parse(2, 15, ProtoWriter().uint(1, 2).uint(2, 15).toByteArray()))
         assertEquals(Incoming.Ack(2, 15, 1), Incoming.parse(2, 15, ProtoWriter().uint(1, 2).uint(2, 15).uint(100, 1).toByteArray()))

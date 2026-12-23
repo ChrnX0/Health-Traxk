@@ -48,6 +48,15 @@ class MiscSettingsFeed(private val connection: BandConnection, private val scope
     fun writeWearingMode(mode: Int): Boolean =
         write(MiscSettings.WEARING_MODE, MiscSettings.writeWearingMode(mode), MiscSettings(wearingMode = mode))
 
+    /**
+     * EM TESTE / INFERRED. Sets the wrist-raise gesture. It lives in the notifications group, so
+     * the Ack path re-reads that group and the band's own value replaces the optimistic one — the
+     * caller can see whether the (inferred) write actually took. The old value is already in
+     * [values] from the read on [onReady], which is what an undo restores.
+     */
+    fun writeWristGesture(mode: Int): Boolean =
+        write(MiscSettings.NOTIFICATIONS, MiscSettings.writeWristGesture(mode), MiscSettings(wristGesture = mode))
+
     private fun write(group: Int, command: ByteArray, change: MiscSettings): Boolean {
         val ok = connection.send(command, "write general setting $group")
         if (ok) {
