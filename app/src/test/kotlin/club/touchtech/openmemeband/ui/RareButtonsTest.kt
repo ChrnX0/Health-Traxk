@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessFeedbackStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StrengthLogStore
+import club.touchtech.openmemeband.health.TrainingPlanStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.putSleep
@@ -19,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.ReadinessFeedback
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
+import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
@@ -311,6 +313,57 @@ class RareButtonsTest : RealApp() {
         assertSees(s(R.string.traxk_route_privacy_title))
         tap(s(R.string.traxk_route_privacy_250))
         assertEquals(250.0, club.touchtech.openmemeband.health.RoutePrivacyStore.load(app).defaultTrimMeters, 0.0)
+    }
+
+    @Test
+    fun `every strained night can be listed and explained`() {
+        // Six nights far from the usual, a week apart, after a quiet month.
+        repeat(80) { i ->
+            val start = at(today.minusDays(i + 1L), 23, 10)
+            val strained = i % 7 == 3 && i < 42
+            sleep(start, 420 + i % 3 * 10)
+            put("hrv", "start" to start, "end_ts" to start + 25_200, "tz" to offset(start), "rmssd" to if (strained) 12.0 else 40.0 + i % 5, "windows" to 60, "used" to 60)
+            val midnight = at(today.minusDays(i.toLong()), 0)
+            put("summaries", "ts" to midnight, "tz" to offset(midnight), "steps" to 6000, "resting_hr" to if (strained) 85 else 55 + i % 3, "active_kcal" to 300)
+        }
+        open()
+        go(Route.Discoveries)
+        val reason = s(R.string.disc_sentinel_yes)
+        assertTrue(await { texts().count { it == reason } == 5 })
+        tap("Mostrar todos os 6")
+        assertTrue(await { texts().count { it == reason } == 6 })
+        tap(reason)
+        assertTrue(await { DiscoveryStore.read(app).reasons.values.singleOrNull() == true })
+    }
+
+    @Test
+    fun `a planned workout can be tied to the one recorded another day`() {
+        val start = at(today.minusDays(1), 10)
+        workout(start)
+        TrainingPlanStore.save(app, listOf(TrainingPlan.Session("p", today.toEpochDay(), null, 6, 30, null)))
+        open()
+        go(Route.TrainingCalendar)
+        tap("Ciclismo ao ar livre")
+        assertSees(s(R.string.traxk_plan_link))
+        tap("Corrida ao ar livre Ontem")
+        tap("Salvar")
+        assertTrue(await { TrainingPlanStore.sessions(app).single().let { it.workout == start && it.status == TrainingPlan.Status.DONE } })
+    }
+
+    @Test
+    fun `what goes to the assistant can be read and cut before it goes`() {
+        nights(3)
+        open()
+        go(Route.Sleep())
+        tap(s(R.string.traxk_ai_sleep))
+        tap(s(R.string.traxk_ai_preview))
+        assertSees("mean_heart_rate_bpm")
+        assertSees("deep_minutes")
+        tap(s(R.string.traxk_ai_cat_heart))
+        assertGone("mean_heart_rate_bpm")
+        tap(s(R.string.traxk_ai_cat_stages))
+        assertGone("deep_minutes")
+        assertSees("mean_spo2_percent")
     }
 
     @Test
