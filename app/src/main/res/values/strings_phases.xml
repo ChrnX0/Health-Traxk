@@ -358,18 +358,19 @@
     <string name="gaps_only_locked_sub">The band shows alerts only when you aren\'t using the phone</string>
     <string name="gaps_only_worn">Only while the band is worn</string>
     <string name="gaps_only_worn_sub">No alerts on the band when it\'s off your body</string>
+    <string name="gaps_wrist_down">Alerts while your wrist is down</string>
+    <string name="gaps_wrist_down_sub">When off, the band doesn\'t show what an alert says while your arm is down</string>
     <string name="vib_title">Vibration by type of alert</string>
-    <string name="vib_row_sub">Calls, notifications, alarms and more</string>
+    <string name="vib_row_sub">For each type of alert, with rhythms you make</string>
     <string name="weather_failed">Couldn’t get the weather. Check the internet and try again.</string>
     <string name="weather_updated_offline">Weather updated here; not connected to the band.</string>
     <string name="weather_sent">Weather sent.</string>
     <string name="vib_intro">Pick how the band vibrates for each type of alert. The band has no setting per app.</string>
     <string name="vib_saving">Saving to the band…</string>
-    <string name="vib_full">The band has no room for another vibration. Pick one it already has.</string>
+    <string name="vib_full">The band has no room for another vibration. Use or delete one it already has.</string>
     <string name="vib_not_saved">The band didn\'t confirm the change. Check the list and try again.</string>
     <string name="vib_default">Band\'s default</string>
     <string name="vib_in_use">In use</string>
-    <string name="vib_made_elsewhere">Not made here, so it can’t be tested</string>
     <string name="vib_test">Test</string>
     <string name="vib_pattern_number">Vibration %1$d</string>
     <string name="vib_preset_short">Short</string>
@@ -386,6 +387,70 @@
     <string name="vib_event_goal">Goal reached</string>
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other alerts (type %1$d)</string>
+    <string name="vib_yours">Your vibrations</string>
+    <string name="vib_none">None yet. Create a rhythm and use it for any alert.</string>
+    <string name="vib_unused">No alert uses it</string>
+    <string name="vib_only_phone">Only on the phone</string>
+    <string name="vib_group_band">The band\'s own</string>
+    <string name="vib_group_ready">Ready-made</string>
+    <string name="vib_unknown">The phone doesn\'t know its rhythm: it wasn\'t made here.</string>
+    <string name="vib_test_named">Test %1$s</string>
+    <string name="vib_test_stored">Testing the band\'s own vibrations, or ones made in another app, hasn\'t been confirmed on a band yet: it may stay still.</string>
+    <string name="vib_rename">Rename</string>
+    <string name="vib_name_taken">There is already a vibration with this name.</string>
+    <string name="vib_delete_q">Delete “%1$s”?</string>
+    <string name="vib_delete_back">Going back to the band\'s default: %1$s.</string>
+    <string name="vib_delete_final">The phone doesn\'t know its rhythm, so it can\'t be brought back.</string>
+    <string name="vib_deleted">Vibration deleted</string>
+    <string name="vib_restored">Vibration back on the band</string>
+    <string name="vib_create">Create a rhythm</string>
+    <string name="vib_new">New rhythm</string>
+    <string name="vib_for">For: %1$s</string>
+    <string name="vib_how">Hold to buzz and let go to pause. The phone buzzes along with your finger.</string>
+    <string name="vib_how_strength">Slide to another strength without letting go.</string>
+    <string name="vib_hold">Hold here</string>
+    <string name="vib_strong">Strong</string>
+    <string name="vib_medium">Medium</string>
+    <string name="vib_light">Light</string>
+    <string name="vib_pause">Pause</string>
+    <string name="vib_remove_last">Remove the last</string>
+    <string name="vib_start_over">Start over</string>
+    <string name="vib_add">add %1$s s</string>
+    <string name="vib_test_band">Test on the band</string>
+    <string name="vib_stop">Stop</string>
+    <string name="vib_empty">The rhythm shows up here</string>
+    <string name="vib_length">%1$s s of %2$d s</string>
+    <string name="vib_stretch">%1$s %2$s s</string>
+    <string name="vib_rhythm">Rhythm: %1$s</string>
+    <string name="vib_battery">Rhythms longer than 2 seconds use more of the band\'s battery.</string>
+    <string name="vib_saved">Rhythm saved to the band</string>
+    <string name="vib_no_vibration">No vibration</string>
+    <!-- The names Mi Fitness gives the vibrations that come in the firmware: ids 255 down to 233. -->
+    <string-array name="vib_built_in">
+        <item>Wave</item>
+        <item>Jump</item>
+        <item>Iced latte</item>
+        <item>Toybox</item>
+        <item>Beeper</item>
+        <item>Good day</item>
+        <item>Drum</item>
+        <item>Guitar</item>
+        <item>Award</item>
+        <item>Coin</item>
+        <item>Spark</item>
+        <item>Pulse</item>
+        <item>Reverse pulse</item>
+        <item>Gradual awakening</item>
+        <item>Raindrops</item>
+        <item>Bell</item>
+        <item>Xiaomi Home</item>
+        <item>Mountain spring</item>
+        <item>Motion</item>
+        <item>Acoustic guitar</item>
+        <item>Candy</item>
+        <item>Merry-go-round</item>
+        <item>Twinkling star</item>
+    </string-array>
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
     <string name="widgets_screen">Screen %1$d</string>

@@ -471,11 +471,6 @@
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_waiting">Buscando o clima…</string>
     <string name="bandsettings_worn_as">Modo de uso</string>
-    <string name="bandsettings_wrist_gesture">Gesto de pulso (experimental)</string>
-    <string name="bandsettings_wrist_gesture_enable">Testar o gesto de pulso</string>
-    <string name="bandsettings_wrist_gesture_warn">Ainda não confirmado na Band 10. Desligado por padrão; ao ligar, você grava um ajuste inferido na pulseira.</string>
-    <string name="bandsettings_wrist_gesture_em_teste">Em teste: estes modos (0, 1, 2) vêm do esquema do Mi Fitness, não de uma captura confirmada. Observe a pulseira e desfaça se ela se comportar mal.</string>
-    <string name="bandsettings_wrist_gesture_changed">Gesto alterado na pulseira.</string>
     <string name="camera_remote">Controle da câmera</string>
     <string name="camera_remote_open">Abrir a câmera do celular</string>
     <string name="camera_remote_open_sub">Depois, toque no disparador na pulseira</string>

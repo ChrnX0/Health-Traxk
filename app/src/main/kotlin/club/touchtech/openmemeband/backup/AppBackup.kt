@@ -76,6 +76,7 @@ object AppBackup {
         "files/automation_log.json",
         "files/sensor_profile.json",
         "files/traxk_band.json",
+        "files/vibrations.json",
         "files/firmware_answers.json",
         "files/face-previews/",
         "shared_prefs/activity_sync.xml",

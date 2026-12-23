@@ -74,7 +74,7 @@ class BandMessage(
 )
 
 /** "Deleted" with an Undo that runs [undo]. */
-private fun undoable(@StringRes text: Int, args: List<Any> = emptyList(), undo: () -> Unit) =
+internal fun undoable(@StringRes text: Int, args: List<Any> = emptyList(), undo: () -> Unit) =
     BandMessage(text, args, action = R.string.band_undo, long = true, onAction = undo)
 
 /** Shared plumbing for the band screens: the hub, one-off messages, and "send, then wait for the band". */

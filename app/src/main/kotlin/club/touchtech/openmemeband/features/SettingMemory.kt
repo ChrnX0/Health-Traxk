@@ -165,7 +165,10 @@ class SettingMemory(
     fun noted(key: String, edit: ListEdit, outcome: SettingOutcome) = change { r ->
         val now = clock()
         val id = maxOf(now, (r.changes.firstOrNull()?.id ?: 0) + 1)
-        r.copy(changes = (listOf(SettingChange(id, key, null, edit.name, now, outcome, now)) + r.changes).take(MAX_CHANGES))
+        r.copy(
+            changes = (listOf(SettingChange(id, key, null, edit.name, now, outcome, now)) + r.changes).take(MAX_CHANGES),
+            proven = if (outcome == SettingOutcome.CONFIRMED) r.proven + key else r.proven,
+        )
     }
 
     private fun SettingRecords.with(key: String, before: String?, after: String, outcome: SettingOutcome): List<SettingChange> {
@@ -249,7 +252,7 @@ class SettingMemory(
 
     private fun load(name: String): SettingRecords =
         prefs.getString(name, null)?.let { raw ->
-            runCatching { decode(raw) }.onFailure { LogBook.w("Couldn't read the remembered settings", it) }.getOrNull()
+            runCatching { decode(raw).withoutGesture() }.onFailure { LogBook.w("Couldn't read the remembered settings", it) }.getOrNull()
         } ?: SettingRecords()
 
     private fun encode(r: SettingRecords): String = JSONObject()
@@ -300,11 +303,27 @@ class SettingMemory(
         )
     }
 
+    /**
+     * Until December 2026 the app took the switch for alerts with the wrist down for a gesture, and kept
+     * the band's own numbers for it: 1 for yes, 2 for no.
+     */
+    private fun SettingRecords.withoutGesture(): SettingRecords {
+        fun String.asSwitch() = (this == "1").toString()
+        return copy(
+            values = values.entries.associate { (key, v) -> if (key == GESTURE) MiscSettingsFeed.WRIST_DOWN to v.copy(value = v.value.asSwitch()) else key to v },
+            proven = proven.map { if (it == GESTURE) MiscSettingsFeed.WRIST_DOWN else it }.toSet(),
+            changes = changes.map { c ->
+                if (c.key == GESTURE) c.copy(key = MiscSettingsFeed.WRIST_DOWN, before = c.before?.asSwitch(), after = c.after.asSwitch()) else c
+            },
+        )
+    }
+
     private fun JSONObject.time(name: String): Long? = if (isNull(name)) null else getLong(name)
 
     companion object {
         const val PREFS = "setting_memory"
         private const val PHONE = "phone"
+        private const val GESTURE = "misc_wrist_gesture"
         private const val MAX_CHANGES = 100
         private const val MERGE_MS = 3_000L
         private const val ACK_MS = 8_000L

@@ -105,7 +105,8 @@
     <string name="control_words_screen_on">acender ligar tela notificação aviso</string>
     <string name="control_words_only_locked">celular travado em uso notificações avisos</string>
     <string name="control_words_only_worn">pulso usando vestida notificações avisos</string>
-    <string name="control_words_vibrations">vibrar vibração padrão toque força intensidade</string>
+    <string name="control_words_wrist_down">braço esconder ocultar texto privacidade resumo notificações</string>
+    <string name="control_words_vibrations">vibrar vibração padrão toque força intensidade ritmo criar personalizar</string>
     <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>
     <string name="control_words_screen_off">notificações avisos celular em uso</string>
     <string name="control_words_dismiss">limpar apagar remover notificação aviso</string>

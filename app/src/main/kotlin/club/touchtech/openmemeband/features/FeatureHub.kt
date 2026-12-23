@@ -122,7 +122,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         },
     )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
-    val vibrations = VibrationPatterns(connection, scope) { settingMemory.noted(BandListKeys.VIBRATIONS, ListEdit.SAVE, it) }
+    val vibrations = VibrationPatterns(context, connection, scope) { edit, outcome -> settingMemory.noted(BandListKeys.VIBRATIONS, edit, outcome) }
     val widgets = WidgetsFeed(connection, scope) { settingMemory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, it) }
     val screenshots = BandScreenshots(context, connection, scope, state)
 

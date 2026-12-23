@@ -51,28 +51,26 @@ class MiscSettingsTest {
     }
 
     @Test
-    fun `writes the wrist gesture without disturbing the screen`() {
-        // EM TESTE / INFERRED: system.35.1.4, an enum 0..2.
-        val worn = settings(MiscSettings.writeWristGesture(2))
-        assertEquals(setOf(1), worn.fieldNumbers, "only the notifications group is touched")
-        val n = worn.message(1)!!
+    fun `writes whether alerts show with the wrist down and leaves the rest alone`() {
+        val hidden = settings(MiscSettings.writeNotifications(MiscSettings(whenWristDown = false)))
+        assertEquals(setOf(1), hidden.fieldNumbers, "only the notifications group is touched")
+        val n = hidden.message(1)!!
         assertEquals(0, n.int(1), "0 leaves the screen switch alone")
         assertEquals(0, n.int(2), "0 leaves the locked switch alone")
         assertNull(n.int(3), "the worn switch is left out")
-        assertEquals(2, n.int(4), "the gesture goes in field 4 as a raw enum")
-        assertFailsWith<IllegalArgumentException> { MiscSettings.writeWristGesture(3) }
+        assertEquals(2, n.int(4))
+        assertEquals(1, settings(MiscSettings.writeNotifications(MiscSettings(whenWristDown = true))).message(1)!!.int(4))
+        assertNull(settings(MiscSettings.writeNotifications(MiscSettings(onlyWhenLocked = true))).message(1)!!.int(4))
     }
 
     @Test
-    fun `reads the wrist gesture from the notifications group`() {
-        // EM TESTE / INFERRED: field 4 of the notifications group.
-        val reply = fromBand(14, ProtoWriter().message(1, ProtoWriter().uint(1, 1).uint(4, 1)))
-        val read = (Incoming.parse(2, 14, reply) as Incoming.Misc).settings
-        assertEquals(MiscSettings(wakeScreen = true, wristGesture = 1), read)
-
-        // Absent field stays null, never assumed to be 0.
-        val noGesture = fromBand(14, ProtoWriter().message(1, ProtoWriter().uint(1, 1)))
-        assertNull((Incoming.parse(2, 14, noGesture) as Incoming.Misc).settings.wristGesture)
+    fun `reads whether alerts show with the wrist down`() {
+        fun read(value: Int?) = (Incoming.parse(2, 14, fromBand(14, ProtoWriter().message(1, ProtoWriter().uint(1, 1).also { n -> value?.let { n.uint(4, it) } }))) as Incoming.Misc).settings
+        assertEquals(MiscSettings(wakeScreen = true, whenWristDown = true), read(1))
+        assertEquals(MiscSettings(wakeScreen = true, whenWristDown = false), read(2))
+        // Both ways of a band without the option.
+        assertNull(read(0).whenWristDown)
+        assertNull(read(null).whenWristDown)
     }
 
     @Test

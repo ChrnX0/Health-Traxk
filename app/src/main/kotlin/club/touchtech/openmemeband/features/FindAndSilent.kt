@@ -134,7 +134,7 @@ class FindAndSilent(
             audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         }
         player = ringSounds(context).firstNotNullOfOrNull(::play)
-        runCatching { vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
+        runCatching { context.vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
         _phoneRinging.value = true
         showNotification()
         ringTimeout = scope.launch {
@@ -169,7 +169,7 @@ class FindAndSilent(
         runCatching { player?.stop() }
         runCatching { player?.release() }
         player = null
-        runCatching { vibrator().cancel() }
+        runCatching { context.vibrator().cancel() }
         savedAlarmVolume?.let { v ->
             runCatching { context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, v, 0) }
         }
@@ -178,13 +178,6 @@ class FindAndSilent(
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         LogBook.i("Finding phone: stopped${if (tellBand) " on the phone" else " on the band"}")
         if (tellBand) connection.send(Alerts.findPhoneStopped(), "found phone")
-    }
-
-    private fun vibrator(): Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        context.getSystemService(VibratorManager::class.java).defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Vibrator::class.java)
     }
 
     private fun createChannel() {
@@ -258,4 +251,12 @@ internal fun ringSounds(context: Context): Sequence<Uri> = sequence {
             if (cursor.moveToFirst()) getRingtoneUri(0) else null
         }
     }.getOrNull()?.let { yield(it) }
+}
+
+/** The phone's own motor. */
+internal fun Context.vibrator(): Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    getSystemService(VibratorManager::class.java).defaultVibrator
+} else {
+    @Suppress("DEPRECATION")
+    getSystemService(Vibrator::class.java)
 }

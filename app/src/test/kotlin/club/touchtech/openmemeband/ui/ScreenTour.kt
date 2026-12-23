@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
@@ -122,6 +123,7 @@ class ScreenTour {
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
+                step.startsWith("type:") -> type(step.drop(5).substringBefore('='), step.substringAfter('='))
                 else -> tap(step)
             }
             settle(if (step.startsWith("tab:") || step.startsWith("route:")) 4000 else 900)
@@ -212,6 +214,11 @@ class ScreenTour {
             c.firstOrNull { words(it) == label } ?: c.firstOrNull { words(it).startsWith(label) } ?: c.firstOrNull { words(it).contains(label, true) }
         }
         if (hit == null) println("TOUR no '$label'") else hit.config[SemanticsActions.OnClick].action?.invoke()
+    }
+
+    private fun type(label: String, text: String) {
+        val field = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
+        if (field == null) println("TOUR no field '$label'") else field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
     }
 
     private fun scroll(dp: Float) {

@@ -359,18 +359,19 @@
     <string name="gaps_only_locked_sub">A pulseira mostra avisos só quando você não está usando o celular</string>
     <string name="gaps_only_worn">Só com a pulseira no corpo</string>
     <string name="gaps_only_worn_sub">Sem avisos na pulseira quando ela está fora do corpo</string>
+    <string name="gaps_wrist_down">Avisos com o pulso abaixado</string>
+    <string name="gaps_wrist_down_sub">Desligado, a pulseira não mostra o texto do aviso enquanto o braço está abaixado</string>
     <string name="vib_title">Vibração por tipo de aviso</string>
-    <string name="vib_row_sub">Chamadas, notificações, alarmes e mais</string>
+    <string name="vib_row_sub">Em cada tipo de aviso, com ritmos que você cria</string>
     <string name="weather_failed">Não foi possível obter o clima. Verifique a internet e tente de novo.</string>
     <string name="weather_updated_offline">Clima atualizado aqui. A pulseira está desconectada.</string>
     <string name="weather_sent">Clima enviado.</string>
     <string name="vib_intro">Escolha como a pulseira vibra em cada tipo de aviso. A pulseira não tem ajuste por aplicativo.</string>
     <string name="vib_saving">Gravando na pulseira…</string>
-    <string name="vib_full">A pulseira não tem espaço para outra vibração. Escolha uma que ela já tenha.</string>
+    <string name="vib_full">A pulseira não tem espaço para outra vibração. Use ou exclua uma das que ela já tem.</string>
     <string name="vib_not_saved">A pulseira não confirmou a mudança. Confira a lista e tente de novo.</string>
     <string name="vib_default">Padrão da pulseira</string>
     <string name="vib_in_use">Em uso</string>
-    <string name="vib_made_elsewhere">Não foi criada aqui, então não dá para testar</string>
     <string name="vib_test">Testar</string>
     <string name="vib_pattern_number">Vibração %1$d</string>
     <string name="vib_preset_short">Curta</string>
@@ -387,6 +388,70 @@
     <string name="vib_event_goal">Meta atingida</string>
     <string name="vib_event_calendar">Evento da agenda</string>
     <string name="vib_event_other">Outros avisos (tipo %1$d)</string>
+    <string name="vib_yours">Suas vibrações</string>
+    <string name="vib_none">Nenhuma ainda. Crie um ritmo e use no aviso que quiser.</string>
+    <string name="vib_unused">Nenhum aviso usa</string>
+    <string name="vib_only_phone">Só no celular</string>
+    <string name="vib_group_band">Da própria pulseira</string>
+    <string name="vib_group_ready">Prontas</string>
+    <string name="vib_unknown">O celular não conhece o ritmo dela: não foi criada aqui.</string>
+    <string name="vib_test_named">Testar %1$s</string>
+    <string name="vib_test_stored">Testar as vibrações da própria pulseira, ou as criadas em outro app, ainda não foi confirmado em uma pulseira: ela pode ficar parada.</string>
+    <string name="vib_rename">Renomear</string>
+    <string name="vib_name_taken">Já existe uma vibração com esse nome.</string>
+    <string name="vib_delete_q">Excluir “%1$s”?</string>
+    <string name="vib_delete_back">Voltam ao padrão da pulseira: %1$s.</string>
+    <string name="vib_delete_final">O celular não conhece o ritmo dela, então não dá para trazer de volta.</string>
+    <string name="vib_deleted">Vibração excluída</string>
+    <string name="vib_restored">Vibração de volta na pulseira</string>
+    <string name="vib_create">Criar ritmo</string>
+    <string name="vib_new">Novo ritmo</string>
+    <string name="vib_for">Para: %1$s</string>
+    <string name="vib_how">Segure para vibrar e solte para pausar. O celular vibra junto com o seu dedo.</string>
+    <string name="vib_how_strength">Deslize para outra força sem soltar.</string>
+    <string name="vib_hold">Segure aqui</string>
+    <string name="vib_strong">Forte</string>
+    <string name="vib_medium">Média</string>
+    <string name="vib_light">Fraca</string>
+    <string name="vib_pause">Pausa</string>
+    <string name="vib_remove_last">Apagar o último</string>
+    <string name="vib_start_over">Recomeçar</string>
+    <string name="vib_add">acrescentar %1$s s</string>
+    <string name="vib_test_band">Testar na pulseira</string>
+    <string name="vib_stop">Parar</string>
+    <string name="vib_empty">O ritmo aparece aqui</string>
+    <string name="vib_length">%1$s s de %2$d s</string>
+    <string name="vib_stretch">%1$s %2$s s</string>
+    <string name="vib_rhythm">Ritmo: %1$s</string>
+    <string name="vib_battery">Ritmos com mais de 2 segundos gastam mais bateria da pulseira.</string>
+    <string name="vib_saved">Ritmo salvo na pulseira</string>
+    <string name="vib_no_vibration">Sem vibração</string>
+    <!-- Os nomes que o Mi Fitness dá às vibrações que vêm no firmware: ids de 255 a 233. -->
+    <string-array name="vib_built_in">
+        <item>Onda</item>
+        <item>Salto</item>
+        <item>Latte gelado</item>
+        <item>Caixa de brinquedos</item>
+        <item>Bipe</item>
+        <item>Bom dia</item>
+        <item>Bateria</item>
+        <item>Guitarra</item>
+        <item>Prêmio</item>
+        <item>Moeda</item>
+        <item>Faísca</item>
+        <item>Pulso</item>
+        <item>Pulso reverso</item>
+        <item>Despertar gradual</item>
+        <item>Gotas de chuva</item>
+        <item>Sino</item>
+        <item>Xiaomi Home</item>
+        <item>Nascente da montanha</item>
+        <item>Movimento</item>
+        <item>Violão</item>
+        <item>Doce</item>
+        <item>Carrossel</item>
+        <item>Estrela cintilante</item>
+    </string-array>
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">Toque em um widget para trocá-lo por outro do mesmo tamanho.</string>
     <string name="widgets_screen">Tela %1$d</string>
