@@ -40,3 +40,13 @@ sono-big|tall,big|route:Sleep
 descobertas-big|tall,big|route:Discoveries
 explorador-big|tall,big|route:Explorer
 controle-night|tall,night|tab:BAND
+conexao|tall|route:Settings:HEALTH_CONNECT
+conexao-tipos|tall|route:Settings:HEALTH_CONNECT>O que este app grava>O que este app lê
+conexao-escuro|tall night|route:Settings:HEALTH_CONNECT
+conexao-grande|tall big|route:Settings:HEALTH_CONNECT
+outros-apps|tall|route:Settings:OTHER_APPS
+outros-apps-escuro|tall night|route:Settings:OTHER_APPS
+outros-peso|tall|route:OtherApp:weight>90 dias
+outros-pressao-escuro|tall night|route:OtherApp:pressure
+outros-passos|tall|route:OtherApp:steps
+outros-passos-ano|tall big|route:OtherApp:steps>1 ano

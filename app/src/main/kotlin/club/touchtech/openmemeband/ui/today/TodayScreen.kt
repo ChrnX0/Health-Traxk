@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.settings.otherAppName
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
@@ -161,7 +162,7 @@ private fun ClassicTodayTab(health: HealthViewModel = viewModel(), vm: TodayView
 }
 
 /** What opens over Today, in either of its forms. */
-internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, WEIGHT, PRESSURE, RECOVERY }
+internal enum class TodaySheet { GOALS, CARDS, TOOLS, SYNC, RESTING, ROUTINE, REPORT, RECOVERY }
 
 /** The day as cards: tiles, patterns, recovery, what other apps keep, and the goals. */
 @Composable
@@ -179,11 +180,15 @@ internal fun TodayDayCards(
     val live by health.live.collectAsStateWithLifecycle()
     val strip by vm.strip.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val healthConnect by health.healthConnect.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var external by remember { mutableStateOf(HealthConnectExport.ExternalVitals()) }
-    LaunchedEffect(isToday, lifecycle, healthConnectEnabled, healthConnect.lastExportMillis) {
+    val others by health.others.collectAsStateWithLifecycle()
+    val navigator = nav
+    LaunchedEffect(isToday, lifecycle, healthConnectEnabled) {
+        if (isToday && healthConnectEnabled && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) health.readOthers(minGapSeconds = 5 * 60L)
+    }
+    LaunchedEffect(isToday, lifecycle, healthConnectEnabled, others.version) {
         if (!isToday || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
         external = try {
             health.latestExternalVitals()
@@ -218,14 +223,14 @@ internal fun TodayDayCards(
                     stringResource(R.string.traxk_weight),
                     stringResource(R.string.traxk_weight_kg, weight.kilograms),
                     weight.time, weight.sourcePackage,
-                ) { open(TodaySheet.WEIGHT) }
+                ) { navigator.push(Route.OtherAppMetric("weight")) }
             }
             external.pressure?.let { pressure ->
                 ExternalVitalCard(
                     stringResource(R.string.traxk_pressure),
                     stringResource(R.string.traxk_pressure_mm_hg, pressure.systolic.roundToInt(), pressure.diastolic.roundToInt()),
                     pressure.time, pressure.sourcePackage,
-                ) { open(TodaySheet.PRESSURE) }
+                ) { navigator.push(Route.OtherAppMetric("pressure")) }
             }
         }
         if (isToday) dueTips.firstOrNull()?.let { TipReviewCard(it) }
@@ -247,8 +252,6 @@ internal fun TodaySheets(sheet: TodaySheet?, health: HealthViewModel, vm: TodayV
     val close = { onSheet(null) }
     when (sheet) {
         null -> Unit
-        TodaySheet.WEIGHT -> ExternalHistorySheet(health, ExternalKind.WEIGHT, close)
-        TodaySheet.PRESSURE -> ExternalHistorySheet(health, ExternalKind.PRESSURE, close)
         TodaySheet.GOALS -> DailyGoalsSheet(vm, onDismiss = close)
         TodaySheet.RESTING -> {
             val link by vm.link.collectAsStateWithLifecycle()
@@ -453,58 +456,8 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
 }
 
 @Composable
-private fun appName(source: String): String {
-    val context = LocalContext.current
-    return remember(context, source) {
-        runCatching {
-            val pm = context.packageManager
-            pm.getApplicationLabel(pm.getApplicationInfo(source, 0)).toString()
-        }.getOrDefault(source)
-    }
-}
-
-/** What other apps keep in Health Connect and this one only shows. */
-private enum class ExternalKind { WEIGHT, PRESSURE }
-
-/** The readings behind an external card, newest first. */
-@Composable
-private fun ExternalHistorySheet(health: HealthViewModel, kind: ExternalKind, onDismiss: () -> Unit) {
-    val resources = LocalResources.current
-    val readings by produceState<List<Triple<String, Instant, String>>?>(null, kind) {
-        value = null
-        value = try {
-            val vitals = health.externalVitalsHistory()
-            when (kind) {
-                ExternalKind.WEIGHT -> vitals.first.map { Triple(resources.getString(R.string.traxk_weight_kg, it.kilograms), it.time, it.sourcePackage) }
-                ExternalKind.PRESSURE -> vitals.second.map {
-                    Triple(resources.getString(R.string.traxk_pressure_mm_hg, it.systolic.roundToInt(), it.diastolic.roundToInt()), it.time, it.sourcePackage)
-                }
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-    val c = Omb.colors
-    OmbSheet(onDismiss = onDismiss) {
-        Text(stringResource(if (kind == ExternalKind.WEIGHT) R.string.truth_weight_title else R.string.traxk_pressure), style = Omb.text.sheetTitle, color = c.text)
-        Text(stringResource(R.string.truth_external_note), style = Omb.text.body, color = c.textSecondary)
-        val shown = readings ?: return@OmbSheet
-        if (shown.isEmpty()) Text(stringResource(R.string.truth_external_none), style = Omb.text.body, color = c.text)
-        shown.forEach { (value, time, source) ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text(value, style = Omb.text.rowTitle, color = c.text)
-                val at = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date.from(time))
-                Text(stringResource(R.string.today_sub, at, appName(source)), style = Omb.text.rowSub, color = c.textSecondary)
-            }
-        }
-    }
-}
-
-@Composable
 private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
-    val name = appName(source)
+    val name = otherAppName(source)
     val date = java.text.DateFormat.getDateInstance().format(java.util.Date.from(time))
     val c = Omb.colors
     Column(

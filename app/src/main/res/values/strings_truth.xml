@@ -11,9 +11,6 @@
     <string name="truth_sleep_minutes">Some of these curves use the readings taken through the day, because this night\'s sleep file has few or none.</string>
     <string name="truth_sleep_averages_only">This night came with averages only, without the readings through the night.</string>
     <string name="truth_live_paused">Paused</string>
-    <string name="truth_weight_title">Weight</string>
-    <string name="truth_external_note">The last 90 days, as other apps saved them in Health Connect.</string>
-    <string name="truth_external_none">No readings to show.</string>
     <string name="truth_energy">Body energy</string>
     <string name="truth_energy_sub">the band’s score, 1 to 100</string>
     <string name="truth_energy_meta">At %1$s · highest %2$d, lowest %3$d</string>

@@ -18,16 +18,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
 class HealthHub(private val context: Context, private val connection: BandLink, private val scope: CoroutineScope) {
     val store = HealthStore.get(context)
-    val healthConnect = HealthConnectExport(context, store)
+    private val healthConnectAccess = HealthConnectAccess.of(context)
+    val healthConnect = HealthConnectExport(context, store, healthConnectAccess) { maxHeartRate() }
+
+    /** Other apps' records, read from Health Connect. */
+    val others = HealthConnectMirror(context, store, healthConnectAccess)
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
     private val pendingExportLock = Mutex()
     val syncer = ActivitySyncer(context, connection, scope, store)
@@ -80,6 +87,13 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 }
             }
         }
+        scope.launch {
+            // Notes that go to Health Connect too: breathing sessions, planned workouts, strength sets.
+            merge(WellbeingStore.changes.drop(1), TrainingPlanStore.changes.drop(1), StrengthLogStore.changes.drop(1)).collect {
+                syncPreferences.edit().putLong("generation", syncPreferences.getLong("generation", 0L) + 1L).apply()
+                if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
+            }
+        }
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
@@ -128,6 +142,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             HealthConnectExport.AutomaticResult.RETRY -> return@withLock false
         }
         true
+    }
+
+    /** Reads what other apps changed in Health Connect, unless that was done less than [minGapSeconds] ago. */
+    suspend fun readOthers(background: Boolean = false, minGapSeconds: Long = OTHERS_GAP_S) {
+        if (healthConnect.enabled) withContext(Dispatchers.IO) { others.pull(background, minGapSeconds) }
     }
 
     fun onDisconnected() {
@@ -186,7 +205,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
     fun report(): List<String> = syncer.report() + gps.report() +
-        listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}")
+        listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
+        others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 
     fun log(line: String) = LogBook.i(line)
 
@@ -194,6 +214,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val SYNC_AFTER_LOGIN_MS = 8_000L
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
+        const val OTHERS_GAP_S = 5 * 60L
         const val LIVE_SYNC_MS = 5 * 60_000L
     }
 }

@@ -48,7 +48,6 @@
     <string name="traxk_ai_history_clear">Clear local request history</string>
     <string name="traxk_ai_history_clear_note">To manage any copies held by the provider, use that service’s privacy settings.</string>
     <string name="traxk_hc_show_access">Show access by category</string>
-    <string name="traxk_hc_export_category">Send history for this category</string>
     <string name="traxk_hc_hide_access">Hide categories</string>
     <string name="traxk_hc_read_denied">Read access required</string>
     <string name="traxk_hc_write_denied">Write access required</string>

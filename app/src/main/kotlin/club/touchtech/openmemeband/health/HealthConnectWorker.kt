@@ -12,11 +12,17 @@ import club.touchtech.openmemeband.features
 import java.util.concurrent.TimeUnit
 
 class HealthConnectWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result =
-        if (applicationContext.features.health.exportPending()) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        val health = applicationContext.features.health
+        val sent = health.exportPending()
+        // A failed read isn't worth a retry: the next one goes on from the same place.
+        health.readOthers(background = true, minGapSeconds = READ_GAP_S)
+        return if (sent) Result.success() else Result.retry()
+    }
 
     internal companion object {
         private const val PERIODIC = "health-connect-periodic"
+        private const val READ_GAP_S = 55 * 60L
         private const val ON_CHANGE = "health-connect-on-change"
 
         fun schedulePeriodic(context: Context) {

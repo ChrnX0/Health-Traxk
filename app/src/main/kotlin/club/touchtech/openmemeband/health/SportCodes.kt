@@ -264,6 +264,16 @@ internal object SportCodes {
         900..999 to Sports.Sport("Mind sport", E.EXERCISE_TYPE_OTHER_WORKOUT, "workout", "Other", category = OTHER, nameRes = R.string.sport_group_900),
     )
 
+    /** Codes that stand for their whole Health Connect type; the others that share it are narrower. */
+    private val GENERAL = setOf(1, 2, 3, 6, 7, 9, 10, 11, 12, 13, 15, 16, 19, 20, 21, 24, 308, 315)
+
+    /** The sport another app's workout is, from Health Connect's type. Null when that says too little to name it. */
+    fun byHealthConnect(type: Int): Sports.Sport? {
+        if (type == E.EXERCISE_TYPE_OTHER_WORKOUT) return null
+        val all = TABLE.values.filter { it.healthConnect == type }
+        return all.firstOrNull { it.code in GENERAL } ?: all.singleOrNull()
+    }
+
     fun byCode(code: Int): Sports.Sport? =
         TABLE[code] ?: RANGES.firstOrNull { code in it.first }?.let { (_, s) -> s.copy(code = code) }
 }
