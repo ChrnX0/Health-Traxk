@@ -71,6 +71,18 @@ class TrackFilesTest {
     }
 
     @Test
+    fun `cadence on foot counts one foot, unless no foot goes that fast`() {
+        fun cadence(sport: String, vararg values: Int) = TrackFiles.parse(
+            """<gpx><trk><type>$sport</type><trkseg>${
+                values.mapIndexed { i, c -> """<trkpt lat="1.0" lon="2.0"><time>2026-09-21T10:00:0${i}Z</time><extensions><cad>$c</cad></extensions></trkpt>""" }.joinToString("")
+            }</trkseg></trk></gpx>""".toByteArray(),
+        ).single().points.map { it.cadence }
+        assertEquals(listOf<Int?>(160, 170), cadence("running", 80, 85))
+        assertEquals(listOf<Int?>(120, 170), cadence("running", 120, 170))
+        assertEquals(listOf<Int?>(80, 85), cadence("cycling", 80, 85))
+    }
+
+    @Test
     fun `GPX tracks with extensions`() {
         val gpx = """<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:x="urn:x">
             <metadata><time>2026-09-21T00:00:00Z</time></metadata>

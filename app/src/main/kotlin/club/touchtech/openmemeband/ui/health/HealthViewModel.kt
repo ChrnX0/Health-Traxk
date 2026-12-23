@@ -406,8 +406,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private fun load(date: LocalDate): DayData {
         val (start, end) = LocalDayWindow.bounds(date, zone)
         val minutes = store.minutes(start, end)
-        // The band dates its summary at local midnight in its own zone; allow some slack.
-        val summary = store.summary(start - 3 * 3600, start + 3 * 3600)
+        val summary = store.summary(date)
         val manual = store.manual(start, end)
         fun rel(t: Long) = (t - start).toInt()
         val hourly = MutableList<Int?>(24) { null }
@@ -433,7 +432,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val hrs = heartReadings.map { it.second to it.value }
         val stress = stressReadings.map { it.second to it.value }
         val spo2 = oxygenReadings.map { it.second to it.value }
-        val dayWindows = (6 downTo 0).map { LocalDayWindow.bounds(date.minusDays(it.toLong()), zone) }
         fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()
         val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
@@ -460,7 +458,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             stress = stress,
             spo2 = spo2,
             manual = manual,
-            week = store.dailySteps(dayWindows),
+            week = store.dailySteps((6L downTo 0L).map(date::minusDays), zone),
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,

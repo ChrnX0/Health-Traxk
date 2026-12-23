@@ -242,8 +242,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val days = window.days
         val past = days.filter { !it.isAfter(today) }
 
-        // The band dates its summary at local midnight in its own zone; allow some slack (as the Today page does).
-        fun summary(d: LocalDate) = startOf(d).let { s -> store.summary(s - 3 * 3600, s + 3 * 3600) }
+        fun summary(d: LocalDate) = store.summary(d)
         // Nights are filed under the day they end on; naps don't count. Two extra days for the
         // first night's predecessor (sleep score regularity).
         val sleeps = store.sleeps(from - 2 * 86_400L, to)

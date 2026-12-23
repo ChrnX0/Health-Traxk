@@ -38,18 +38,13 @@ data class ReadinessDay(
 object ReadinessCalc {
     private const val BASELINE_DAYS = 30L
 
-    /** Slack either side of a summary's midnight: the band dates it in its own zone. */
-    private const val SUMMARY_SLACK_S = 3 * 3600L
-
     /**
      * Each day's training load: the band's daily figure, else the sum of that day's workouts.
      * A day the band summed up without a load is a rest day, 0; a day nothing was read on is missing.
      */
     fun dailyLoads(store: HealthStore, zone: ZoneId): Map<LocalDate, Int> {
         val loads = HashMap<LocalDate, Int>()
-        store.dayLoads().forEach { (ts, load) ->
-            Instant.ofEpochSecond(ts + SUMMARY_SLACK_S).atZone(zone).toLocalDate().let { d -> loads[d] = maxOf(loads[d] ?: 0, load ?: 0) }
-        }
+        store.dayLoads().forEach { (d, load) -> loads[d] = maxOf(loads[d] ?: 0, load ?: 0) }
         store.workoutLoads()
             .groupBy({ Instant.ofEpochSecond(it.first).atZone(zone).toLocalDate() }, { it.second })
             .forEach { (d, l) -> if ((loads[d] ?: 0) == 0) loads[d] = l.sum() }
@@ -78,8 +73,7 @@ object ReadinessCalc {
 
         // One HRV value per morning, the main night's.
         val hrv = store.hrv(since, to).byMorning(zone)
-        val resting = store.restingHrs(since - SUMMARY_SLACK_S, to + SUMMARY_SLACK_S)
-            .associate { (ts, v) -> dateOf(ts + SUMMARY_SLACK_S) to v }
+        val resting = store.restingHrs(first.minusDays(BASELINE_DAYS + 1), last).associate { it.day to it.bpm }
 
         val scores = sleepScores ?: run {
             val sleeps = store.sleeps(startOf(first) - 2 * 86_400L, to)
@@ -100,7 +94,7 @@ object ReadinessCalc {
             val hrvBaseline = NightlyHrv.baseline(hrvBefore)
             val restingBaseline = Readiness.restingBaseline(before(resting))
             val (zoneOf, share) = form[d] ?: (null to null)
-            val recovery = if (d == today && share == null) recoveryLeft(store, d, zone, now) else null
+            val recovery = if (d == today && share == null) recoveryLeft(store, d, now) else null
             val inputs = Readiness.Inputs(
                 hrvMs = hrv[d],
                 hrvBaseline = hrvBaseline,
@@ -145,10 +139,9 @@ object ReadinessCalc {
     }
 
     /** The band's latest recovery time, counted down from when it arrived. */
-    private fun recoveryLeft(store: HealthStore, date: LocalDate, zone: ZoneId, now: Instant): Double? {
+    private fun recoveryLeft(store: HealthStore, date: LocalDate, now: Instant): Double? {
         for (back in 0L..2L) {
-            val s = date.minusDays(back).atStartOfDay(zone).toEpochSecond()
-            val summary = store.summary(s - SUMMARY_SLACK_S, s + SUMMARY_SLACK_S) ?: continue
+            val summary = store.summary(date.minusDays(back)) ?: continue
             val hours = summary.recoveryHours ?: continue
             val at = summary.updatedAt ?: continue
             return (hours - (now.epochSecond - at) / 3600.0).coerceAtLeast(0.0)

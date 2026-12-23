@@ -143,12 +143,15 @@ abstract class RealApp {
 
     /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
     protected fun await(done: () -> Boolean): Boolean {
-        repeat(80) {
+        val limit = System.nanoTime() + Duration.ofSeconds(40).toNanos()
+        while (System.nanoTime() < limit) {
             if (done()) return true
             settle(180)
         }
         return done()
     }
+
+    protected fun assertGone(text: String) = assertTrue("'$text' is still on screen: ${texts().distinct().take(80)}", await { !sees(text) })
 
     protected fun assertSees(text: String) = assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", await { sees(text) })
 

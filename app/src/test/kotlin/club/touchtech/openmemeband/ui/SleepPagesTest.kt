@@ -5,7 +5,6 @@ import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -86,6 +85,6 @@ class SleepPagesTest : RealApp() {
         assertSees("Sua noite")
         tap("Registro errado?")
         tap("Cochilo")
-        assertTrue(await { !sees("Sua noite") })
+        assertGone("Sua noite")
     }
 }

@@ -280,8 +280,7 @@ internal fun reportDays(store: HealthStore, days: Int): List<ReportDay> {
     return (days - 1 downTo 0).map { back ->
         val date = today.minusDays(back.toLong())
         val (start, end) = LocalDayWindow.bounds(date, ZoneId.systemDefault())
-        // A summary recorded in another time zone starts a few hours off this phone's midnight.
-        val summary = store.summary(start - 3 * 3600, start + 3 * 3600)
+        val summary = store.summary(date)
         val day = store.aggregate(start, end)
         val steps = DailyTotals.resolve(day.steps, day.activeKcal, day.activeKcalFloor, summary?.toSummaryCounters()).steps
         val values = listOf(

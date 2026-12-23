@@ -339,6 +339,18 @@ class HealthStoreTest {
     }
 
     @Test
+    fun `reading the files again keeps the hours on foot apart from an import's count`() {
+        fun hours(imported: Int, band: Int): Int {
+            store.importBatch { it.day(minute, 0, List(13) { i -> if (i == 12) (1 shl imported) - 1 else null }) }
+            store.rebuild { store.putSummary(DailySummary(minute, 0, standingMask = band), minute + 100) }
+            return store.summary(minute, minute + 1)!!.standingHours!!
+        }
+        store.putRaw(details)
+        assertEquals(6, hours(imported = 6, band = 0b111 shl 9))
+        assertEquals(8, hours(imported = 6, band = 0xFF shl 9))
+    }
+
+    @Test
     fun `reading again keeps a day's total from before a band reset`() {
         val day = DailySummary(minute, 0, steps = 3_000, activeKcal = 300, totalKcal = 900)
         val afterReset = day.copy(steps = 200, activeKcal = 20)

@@ -16,6 +16,9 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.flow.update
 
 // Minutes, daily summaries and spot readings.
@@ -174,7 +177,11 @@ fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
     }
     val newStandingMask = s.standingMask
     val standingMask = when {
-        old?.standingMask != null && newStandingMask != null -> old.standingMask or newStandingMask
+        old?.standingMask != null && newStandingMask != null -> when {
+            // An import only knows how many hours, kept as the first ones of the day: adding them to the band's would count twice.
+            onlyCounted(old.standingMask) -> maxOf(newStandingMask, old.standingMask, compareBy(Integer::bitCount))
+            else -> old.standingMask or newStandingMask
+        }
         else -> newStandingMask ?: old?.standingMask
     }
     fun keepMax(a: Int?, b: Int?) = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).maxOrNull() ?: b ?: a
@@ -301,24 +308,47 @@ fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQu
     }.firstOrNull()
 }
 
-/** Every daily summary's time and the day's training load (null when the band didn't give one), oldest first. */
-fun HealthStore.dayLoads(): List<Pair<Long, Int?>> = readableDatabase.rawQuery("SELECT ts, load_day FROM summaries ORDER BY ts", null)
-    .use { c -> c.map { it.getLong(0) to it.int(1) } }
+/** Whether [mask] is the first hours of the day in a row, as an import writes a count of hours. */
+private fun onlyCounted(mask: Int) = mask and (mask + 1) == 0
 
-/** Each daily summary's time and resting heart rate for days that have one, with ts in [from, to), oldest first. */
-fun HealthStore.restingHrs(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
-    "SELECT ts, resting_hr FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY ts",
-    arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+/** How far from midnight, where it was recorded, a summary may be dated and still be that day's. */
+private const val DAY_SLACK_S = 3 * 3600L
 
 /**
- * The times of the daily summaries in [from, to) that no band file filled in: their resting heart rate is an
- * import's. A band summary that lacked the number and got it from an import still counts as the band's.
+ * The date of a summary where it was recorded. A day is dated at midnight in the zone the phone had then, so looking it up
+ * by this phone's midnight loses it after a trip.
  */
-fun HealthStore.importedSummaries(from: Long, to: Long): Set<Long> = readableDatabase.rawQuery(
-    "SELECT ts FROM summaries WHERE ts >= ? AND ts < ? AND updated_at IS NULL",
-    arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { it.getLong(0) } }.toSet()
+private fun dayOf(ts: Long, tz: Int): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(ts + tz + DAY_SLACK_S, 86_400L))
+
+/** The summaries' ts that can belong to days from [first] to [last], in whatever zone: UTC-12 to UTC+14, and the slack. */
+private fun reach(first: LocalDate, last: LocalDate) =
+    (first.toEpochDay() * 86_400 - 17 * 3600L).toString() to (last.toEpochDay() * 86_400 + 16 * 3600L).toString()
+
+/** The summary of [day], whatever zone it was recorded in. */
+fun HealthStore.summary(day: LocalDate): Summary? {
+    val (from, to) = reach(day, day)
+    val ts = readableDatabase.rawQuery("SELECT ts, tz FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC", arrayOf(from, to))
+        .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+        .firstOrNull { (ts, tz) -> dayOf(ts, tz) == day }?.first ?: return null
+    return summary(ts, ts + 1)
+}
+
+/** Every daily summary's date and training load (null when the band didn't give one), oldest first. */
+fun HealthStore.dayLoads(): List<Pair<LocalDate, Int?>> = readableDatabase.rawQuery("SELECT ts, tz, load_day FROM summaries ORDER BY ts", null)
+    .use { c -> c.map { dayOf(it.getLong(0), it.getInt(1)) to it.int(2) } }
+
+/** A day's resting heart rate; [imported] when no band file filled that day in. */
+data class RestingDay(val day: LocalDate, val bpm: Int, val imported: Boolean)
+
+/** The resting heart rate of each day from [first] to [last] that has one, oldest first. */
+fun HealthStore.restingHrs(first: LocalDate, last: LocalDate): List<RestingDay> {
+    val (from, to) = reach(first, last)
+    return readableDatabase.rawQuery(
+        "SELECT ts, tz, resting_hr, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY ts",
+        arrayOf(from, to),
+    ).use { c -> c.map { RestingDay(dayOf(it.getLong(0), it.getInt(1)), it.getInt(2), it.getInt(3) == 1) } }
+        .filter { it.day in first..last }
+}
 
 fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.rawQuery(
     "SELECT ts, kind, value, value2, origin FROM manual WHERE ts >= ? AND ts < ? ORDER BY ts",
@@ -340,12 +370,13 @@ fun HealthStore.aggregate(from: Long, to: Long): Aggregate = readableDatabase.ra
 }
 
 /** Daily step totals for the last days, from per-minute data (falls back to summaries). */
-fun HealthStore.dailySteps(dayWindows: List<Pair<Long, Long>>): List<Int?> = dayWindows.map { (start, end) ->
+fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = days.map { day ->
+    val (start, end) = LocalDayWindow.bounds(day, zone)
     val fromMinutes = readableDatabase.rawQuery(
         "SELECT SUM(steps), COUNT(steps) FROM minutes WHERE ts >= ? AND ts < ?",
         arrayOf(start.toString(), end.toString()),
     ).use { c -> c.moveToFirst(); if (c.getInt(1) > 0) c.getInt(0) else null }
-    val fromSummary = summary(start - 3 * 3600, start + 3 * 3600)?.steps
+    val fromSummary = summary(day)?.steps
     listOfNotNull(fromMinutes, fromSummary).maxOrNull()
 }
 
