@@ -14,7 +14,6 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
-import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -100,8 +99,7 @@ internal object PersonalAlertNotifier {
         if (Kind.SHORT_SLEEP in kinds) {
             val from = days.first().minusDays(16).atStartOfDay(zone).toEpochSecond()
             val to = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
-            val entries = store.sleeps(from, to).map { SleepDays.Entry(it, it.start, it.end, it.recordedSleepMinutes ?: 0, it.nap) }
-            val nights = SleepDays.group(entries, zone).filter { !it.main.nap }.associate { it.date to it.main.recordedSleepMinutes }
+            val nights = store.sleeps(from, to).byDay(zone).filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
             result[Kind.SHORT_SLEEP] = days.map { day ->
                 val usual = SleepBaseline.from(nights.filterKeys { it >= day.minusDays(14) && it < day }.values.toList())
                 PersonalAlerts.shortSleep(nights[day], usual?.medianMinutes)

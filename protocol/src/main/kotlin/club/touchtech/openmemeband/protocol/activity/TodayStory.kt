@@ -23,6 +23,9 @@ public object TodayStory {
 
         /** A night with too little history to say how it compares. */
         SLEPT,
+
+        /** A night the band sent without stages: the value is the minutes in bed, not asleep. */
+        IN_BED,
         NO_NIGHT,
         MOVED_LESS, MOVED_USUAL, MOVED_MORE, MOVED,
 
@@ -42,6 +45,8 @@ public object TodayStory {
     public data class Facts(
         val sleptMinutes: Int? = null,
         val sleepNormal: Normal? = null,
+        /** Known when [sleptMinutes] isn't, for a night without stages. */
+        val inBedMinutes: Int? = null,
         /** Steps up to now, or of the whole day for a past one. */
         val steps: Int? = null,
         /** What the user's days had by the same minute. */
@@ -62,8 +67,8 @@ public object TodayStory {
         facts.workoutAt?.takeIf { phase != Phase.NIGHT && it - now in 0..WORKOUT_SOON_SECONDS }
             ?.let { return Headline(Kind.WORKOUT_NEXT, ((it - now) / 60).toInt()) }
         return when (phase) {
-            Phase.MORNING -> night(facts) ?: Headline(Kind.NO_NIGHT)
-            Phase.DAY, Phase.EVENING -> movement(facts) ?: night(facts) ?: Headline(Kind.NOTHING)
+            Phase.MORNING -> night(facts) ?: bed(facts) ?: Headline(Kind.NO_NIGHT)
+            Phase.DAY, Phase.EVENING -> movement(facts) ?: night(facts) ?: bed(facts) ?: Headline(Kind.NOTHING)
             Phase.NIGHT -> {
                 val alarm = facts.alarmAt?.takeIf { it - now in 1..ALARM_NIGHT_SECONDS }
                 when {
@@ -76,13 +81,15 @@ public object TodayStory {
     }
 
     /** A day that is over is told by its night, or by its movement without one. */
-    public fun past(facts: Facts): Headline = night(facts) ?: movement(facts) ?: Headline(Kind.NOTHING)
+    public fun past(facts: Facts): Headline = night(facts) ?: movement(facts) ?: bed(facts) ?: Headline(Kind.NOTHING)
 
     private fun night(f: Facts): Headline? {
         val slept = f.sleptMinutes?.takeIf { it > 0 } ?: return null
         val normal = f.sleepNormal ?: return Headline(Kind.SLEPT, slept)
         return Headline(compare(slept, normal, Kind.SLEPT_LESS, Kind.SLEPT_USUAL, Kind.SLEPT_MORE), slept, normal)
     }
+
+    private fun bed(f: Facts): Headline? = f.inBedMinutes?.takeIf { it > 0 }?.let { Headline(Kind.IN_BED, it) }
 
     private fun movement(f: Facts): Headline? {
         val steps = f.steps ?: return null

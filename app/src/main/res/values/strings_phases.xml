@@ -30,7 +30,6 @@
     <string name="traxk_diary_note">Short note (optional)</string>
     <string name="traxk_diary_save">Save check-in</string>
     <string name="traxk_diary_clear">Delete entry</string>
-    <string name="traxk_diary_summary">Quality %1$d/5 · Energy %2$d/5</string>
     <string name="traxk_diary_factor_caffeine">Late caffeine</string>
     <string name="traxk_diary_factor_workout">Late workout</string>
     <string name="traxk_diary_factor_stress">Stress</string>
@@ -43,7 +42,7 @@
     <string name="traxk_adjust_title">Adjust sleep window</string>
     <string name="traxk_adjust_action">Adjust times</string>
     <string name="traxk_adjust_badge">Manually adjusted · original preserved</string>
-    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before. Today, Trends and the widget keep the band’s times.</string>
+    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before. This night’s page uses them; Today, Trends, the widget and the averages keep the band’s times.</string>
     <string name="traxk_adjust_start">Sleep start</string>
     <string name="traxk_adjust_end">Wake time</string>
     <string name="traxk_adjust_original">Band original: %1$s → %2$s</string>
@@ -92,7 +91,6 @@
     <string name="traxk_hr_recovery_title">Heart rate recovery</string>
     <string name="traxk_hr_recovery_1m">1 min after the end: −%1$d bpm</string>
     <string name="traxk_hr_recovery_2m">2 min after the end: −%1$d bpm</string>
-    <string name="traxk_sleep_24h_total">24h total (main + naps): %1$s</string>
     <string name="traxk_sleep_cmp_title">4-week comparison</string>
     <string name="traxk_sleep_cmp_duration">Median duration change: %1$s</string>
     <string name="traxk_sleep_cmp_quality">Perceived quality change: %1$s</string>
@@ -1016,4 +1014,11 @@
         <item quantity="one">Plan: %1$d of %2$d session done · %3$s planned</item>
         <item quantity="other">Plan: %1$d of %2$d sessions done · %3$s planned</item>
     </plurals>
+    <string name="traxk_diary_quality_grade">Quality %1$d/5</string>
+    <string name="traxk_diary_energy_grade">Energy %1$d/5</string>
+    <string name="traxk_adjust_pick">Pick the time</string>
+    <string name="sleep_in_parts">In %1$d stretches, the longest %2$s</string>
+    <string name="sleep_same_day">Sleep of %1$s</string>
+    <string name="sleep_no_stages_period">The nights here came without sleep stages, so how long you slept isn’t known.</string>
+    <string name="traxk_report_no_grade">no grade given</string>
 </resources>

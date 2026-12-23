@@ -20,12 +20,14 @@ import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -61,6 +63,18 @@ abstract class RealApp {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
+    }
+
+    /** The database and the marks are kept once per process: without this, a test reads the nights of the one before it. */
+    @Before
+    fun startEmpty() {
+        val store = app.features.health.store
+        val db = store.writableDatabase
+        val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        tables.forEach { db.delete(it, null, null) }
+        for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
+        SleepMarksStore.forgetCache()
     }
 
     @After
@@ -121,7 +135,7 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter { it.isNotEmpty() }.joinToString(" ")
+    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ')
 
     protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
 
@@ -129,12 +143,15 @@ abstract class RealApp {
 
     /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
     protected fun await(done: () -> Boolean): Boolean {
-        repeat(80) {
+        val limit = System.nanoTime() + Duration.ofSeconds(40).toNanos()
+        while (System.nanoTime() < limit) {
             if (done()) return true
             settle(180)
         }
         return done()
     }
+
+    protected fun assertGone(text: String) = assertTrue("'$text' is still on screen: ${texts().distinct().take(80)}", await { !sees(text) })
 
     protected fun assertSees(text: String) = assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", await { sees(text) })
 

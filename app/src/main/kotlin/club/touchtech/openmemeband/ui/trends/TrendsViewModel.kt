@@ -1,5 +1,11 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.byMorning
+import club.touchtech.openmemeband.health.sleptMinutes
+import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.protocol.activity.SleepDays
+import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.health.aggregate
@@ -231,7 +237,6 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val first = window.start
         val end = window.end
         fun startOf(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
-        fun endDay(s: HealthStore.Sleep) = Instant.ofEpochSecond(s.end).atZone(zone).toLocalDate()
         val from = startOf(first)
         val to = startOf(end.plusDays(1))
         val days = window.days
@@ -241,7 +246,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         // Nights are filed under the day they end on; naps don't count. Two extra days for the
         // first night's predecessor (sleep score regularity).
         val sleeps = store.sleeps(from - 2 * 86_400L, to)
-        val nights = sleeps.filter { !it.nap }.groupBy(::endDay)
+        val nights = sleeps.byDay(zone).associateBy { it.date }
         val perDayWorkouts = store.workoutsIn(from, to)
             .filter { it.start in from until to }
             .groupingBy { Instant.ofEpochSecond(it.start).atZone(zone).toLocalDate() }
@@ -251,7 +256,8 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             val (start, end) = LocalDayWindow.bounds(date, zone)
             val a = store.aggregate(start, end)
             val sm = summaries[date]
-            val sleep = nights[date].orEmpty()
+            val night = nights[date]
+            val stretches = night?.stretches.orEmpty()
             val activity = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, sm?.toSummaryCounters())
             TrendDay(
                 date = date,
@@ -261,13 +267,13 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 restingHr = sm?.restingHr,
                 avgStress = sm?.avgStress ?: a.avgStress,
                 avgSpo2 = sm?.avgSpo2 ?: a.avgSpo2,
-                sleepMin = sleep.takeIf { it.isNotEmpty() }?.sumOf(::asleep),
-                deepMin = sleep.mapNotNull { it.deepMin }.takeIf { it.isNotEmpty() }?.sum(),
-                remMin = sleep.mapNotNull { it.remMin }.takeIf { it.isNotEmpty() }?.sum(),
+                sleepMin = night?.sleptMinutes,
+                deepMin = stretches.mapNotNull { it.deepMin }.takeIf { it.isNotEmpty() }?.sum(),
+                remMin = stretches.mapNotNull { it.remMin }.takeIf { it.isNotEmpty() }?.sum(),
             )
         }
         val scores = days.map { date ->
-            nights[date]?.maxByOrNull { it.end - it.start }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
+            nights[date]?.main?.takeIf { !it.nap }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
         }
         val before = range.window(today, back + 1, firstDay).days.reversed()
         val previousResting = before.associateWith { summary(it)?.restingHr }
@@ -290,32 +296,31 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun patterns(
         days: List<TrendDay>,
-        nights: Map<LocalDate, List<HealthStore.Sleep>>,
+        nights: Map<LocalDate, SleepDays.Day<HealthStore.Sleep>>,
         before: List<LocalDate>,
         previousResting: Map<LocalDate, Int?>,
         zone: ZoneId,
     ): MonthlyPatterns.Result {
-        fun day(date: LocalDate, sleeps: List<HealthStore.Sleep>, steps: Int?, resting: Int?): MonthlyPatterns.Day {
-            val main = sleeps.maxByOrNull { it.end - it.start }
-            fun minute(t: Long) = Instant.ofEpochSecond(t).atZone(zone).let { it.hour * 60 + it.minute }
+        fun day(date: LocalDate, night: SleepDays.Day<HealthStore.Sleep>?, steps: Int?, resting: Int?): MonthlyPatterns.Day {
+            val main = night?.main?.takeIf { !it.nap }
             return MonthlyPatterns.Day(
                 weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY,
                 steps = steps,
-                sleepMinutes = sleeps.takeIf { it.isNotEmpty() }?.sumOf(::asleep),
-                bedtime = main?.let { minute(it.start) },
-                wake = main?.let { minute(it.end) },
+                sleepMinutes = night?.sleptMinutes,
+                bedtime = main?.let { SleepTiming.localMinute(it.start, it.tz) },
+                wake = main?.let { SleepTiming.localMinute(it.end, it.tz) },
                 restingHr = resting,
                 date = date.toEpochDay(),
             )
         }
         val earlier = store.sleeps(before.last().minusDays(1).atStartOfDay(zone).toEpochSecond(), days.first().date.atStartOfDay(zone).toEpochSecond())
-            .filter { !it.nap }.groupBy { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() }
+            .byDay(zone).associateBy { it.date }
         // The day still under way would pass for a lazy one.
-        val current = days.filter { it.date < LocalDate.now() }.map { day(it.date, nights[it.date].orEmpty(), it.steps, it.restingHr) }
+        val current = days.filter { it.date < LocalDate.now() }.map { day(it.date, nights[it.date], it.steps, it.restingHr) }
         val previous = before.map { date ->
             val (start, end) = LocalDayWindow.bounds(date, zone)
             val a = store.aggregate(start, end)
-            day(date, earlier[date].orEmpty(), a.steps, previousResting[date])
+            day(date, earlier[date], a.steps, previousResting[date])
         }
         return MonthlyPatterns.of(current, previous)
     }
@@ -380,8 +385,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
     private fun hrv(days: List<LocalDate>, to: Long, zone: ZoneId): HrvSnapshot? {
         val first = days.first()
         val since = first.minusDays(HRV_BASELINE_DAYS + 1).atStartOfDay(zone).toEpochSecond()
-        // One value per morning: the last night that ended that day.
-        val byDay = store.hrv(since, to).associate { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() to it.rmssd }
+        val byDay = store.hrv(since, to).byMorning(zone)
         val date = days.lastOrNull { it in byDay } ?: return null
         val last = byDay.getValue(date)
         val week = byDay.filterKeys { it in date.minusDays(6)..date }.values
@@ -397,9 +401,6 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             days = days.map { d -> byDay[d]?.let { Math.round(it).toInt() } },
         )
     }
-
-    private fun asleep(s: HealthStore.Sleep): Int =
-        listOfNotNull(s.deepMin, s.lightMin, s.remMin).takeIf { it.isNotEmpty() }?.sum() ?: ((s.end - s.start) / 60).toInt()
 }
 
 /** One goal across the period: [met] per day, or null when the app can't measure that kind. */

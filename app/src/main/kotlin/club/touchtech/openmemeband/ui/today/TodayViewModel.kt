@@ -15,8 +15,11 @@ import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.aggregate
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.inBedOnly
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.workoutsIn
@@ -27,7 +30,6 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.health.DayCache
 import club.touchtech.openmemeband.ui.health.SleepNight
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -57,6 +59,8 @@ data class DayExtras(
     val workouts: List<HealthStore.Workout>,
     /** The night that ended that morning (naps only when there was no night). */
     val night: SleepNight?,
+    /** Set when the night came without stages, so only its time in bed is known. */
+    val inBedMin: Int? = null,
     /** [night]'s score: the band's, or the app's estimate. */
     val nightScore: club.touchtech.openmemeband.health.NightScore? = null,
     /** The calendar week holding [date], first day per the phone's locale. */
@@ -214,14 +218,13 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val e = start(date.plusDays(1))
         val summary = store.summary(date)
         fun sumOf(pick: (HealthStore.Minute) -> Int?) = minutes.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
-        val nights = nightsEnding(date, sleeps)
         val minuteSteps = sumOf { it.steps }
         val minuteKcal = sumOf { it.activeKcal }
         val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
         val activity = DailyTotals.resolve(minuteSteps, minuteKcal, minuteKcalFloor, summary?.toSummaryCounters())
         return GoalInputs(
             activeKcal = activity.activeKcal,
-            sleepMin = nights.takeIf { it.isNotEmpty() }?.sumOf { asleep(it) },
+            sleepMin = night(date, sleeps)?.sleptMinutes,
             workouts = workouts.count { it.start in s until e },
             steps = activity.steps,
             standingHours = summary?.standingHours,
@@ -230,9 +233,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** Nights are filed under the day they end on; naps don't count towards the sleep goal. */
-    private fun nightsEnding(date: LocalDate, sleeps: List<HealthStore.Sleep>) =
-        sleeps.filter { !it.nap && Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == date }
+    private fun night(date: LocalDate, sleeps: List<HealthStore.Sleep>) = sleeps.byDay(zone).firstOrNull { it.date == date }
 
     private fun loadExtras(date: LocalDate): DayExtras {
         val s = start(date)
@@ -247,8 +248,8 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
                 hourly[h] = (hourly[h] ?: 0) + it
             }
         }
-        val endingToday = sleeps.filter { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == date }
-        val night = (endingToday.filter { !it.nap }.ifEmpty { endingToday }).maxByOrNull { it.end - it.start }
+        val slept = night(date, sleeps)
+        val night = slept?.main
         val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val weekStart = date.with(TemporalAdjusters.previousOrSame(firstDay))
         val today = LocalDate.now()
@@ -272,15 +273,11 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             hourlyKcal = hourly,
             workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start },
             night = nightData,
+            inBedMin = slept?.inBedOnly,
             nightScore = nightData?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
             patterns = DailyPatterns.read(store, date, zone),
         )
-    }
-
-    companion object {
-        fun asleep(s: HealthStore.Sleep): Int =
-            listOfNotNull(s.deepMin, s.lightMin, s.remMin).takeIf { it.isNotEmpty() }?.sum() ?: ((s.end - s.start) / 60).toInt()
     }
 }

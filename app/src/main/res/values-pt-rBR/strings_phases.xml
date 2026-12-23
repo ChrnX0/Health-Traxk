@@ -30,7 +30,6 @@
     <string name="traxk_diary_note">Nota curta (opcional)</string>
     <string name="traxk_diary_save">Salvar diário</string>
     <string name="traxk_diary_clear">Apagar registro</string>
-    <string name="traxk_diary_summary">Qualidade %1$d/5 · Energia %2$d/5</string>
     <string name="traxk_diary_factor_caffeine">Cafeína tarde</string>
     <string name="traxk_diary_factor_workout">Treino tarde</string>
     <string name="traxk_diary_factor_stress">Estresse</string>
@@ -43,7 +42,7 @@
     <string name="traxk_adjust_title">Ajustar horário do sono</string>
     <string name="traxk_adjust_action">Ajustar horários</string>
     <string name="traxk_adjust_badge">Ajustado manualmente · original preservado</string>
-    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. Hoje, Histórico e o widget continuam com o horário da pulseira.</string>
+    <string name="traxk_adjust_body">Ajuste início e fim se a Band confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. A página desta noite usa os novos; Hoje, Histórico, o widget e as médias continuam com os da Band.</string>
     <string name="traxk_adjust_start">Início do sono</string>
     <string name="traxk_adjust_end">Despertar</string>
     <string name="traxk_adjust_original">Original da Band: %1$s → %2$s</string>
@@ -92,7 +91,6 @@
     <string name="traxk_hr_recovery_title">Recuperação da frequência cardíaca</string>
     <string name="traxk_hr_recovery_1m">1 min após o fim: −%1$d bpm</string>
     <string name="traxk_hr_recovery_2m">2 min após o fim: −%1$d bpm</string>
-    <string name="traxk_sleep_24h_total">Total em 24h (principal + cochilos): %1$s</string>
     <string name="traxk_sleep_cmp_title">Comparação de 4 semanas</string>
     <string name="traxk_sleep_cmp_duration">Variação da duração mediana: %1$s</string>
     <string name="traxk_sleep_cmp_quality">Variação da qualidade percebida: %1$s</string>
@@ -1019,4 +1017,11 @@
         <item quantity="many">Plano: %1$d de %2$d treinos feitos · %3$s planejados</item>
         <item quantity="other">Plano: %1$d de %2$d treinos feitos · %3$s planejados</item>
     </plurals>
+    <string name="traxk_diary_quality_grade">Qualidade %1$d/5</string>
+    <string name="traxk_diary_energy_grade">Energia %1$d/5</string>
+    <string name="traxk_adjust_pick">Escolher a hora</string>
+    <string name="sleep_in_parts">Em %1$d partes, a maior de %2$s</string>
+    <string name="sleep_same_day">Sono de %1$s</string>
+    <string name="sleep_no_stages_period">As noites daqui vieram sem as fases do sono, então não dá para saber quanto você dormiu.</string>
+    <string name="traxk_report_no_grade">sem nota</string>
 </resources>

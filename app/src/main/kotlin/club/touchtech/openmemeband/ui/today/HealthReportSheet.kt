@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.health.aggregate
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
@@ -40,7 +42,6 @@ import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.Sports
-import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
@@ -149,12 +150,9 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                 val sections = mutableListOf(resources.getString(R.string.phase9_report_title), resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(today)), resources.getString(R.string.phase9_report_limits))
                 if (includeSleep) {
-                    val selected = nights.orEmpty().map { it.session }.filter { !it.nap }.map { sleep ->
-                        val zone = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else ZoneId.systemDefault()
-                        Instant.ofEpochSecond(sleep.end).atZone(zone).toLocalDate() to sleep
-                    }
-                    val report = HealthReportPeriod.sleep(today, days, selected.map { (day, sleep) ->
-                        HealthReportPeriod.Night(day, sleep.recordedSleepMinutes, if (sleep.imported) HealthReportPeriod.Origin.IMPORT else HealthReportPeriod.Origin.BAND)
+                    val selected = nights.orEmpty().map { it.session }.byDay(ZoneId.systemDefault()).filter { !it.main.nap }
+                    val report = HealthReportPeriod.sleep(today, days, selected.map { night ->
+                        HealthReportPeriod.Night(night.date, night.sleptMinutes, if (night.main.imported) HealthReportPeriod.Origin.IMPORT else HealthReportPeriod.Origin.BAND)
                     }, excludedNights)
                     sections += "\n" + resources.getString(R.string.phase9_report_sleep)
                     sections += report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, average / 60, average % 60, report.nightsWithDuration) }
@@ -231,8 +229,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     if (entries.isEmpty()) sections += resources.getString(R.string.traxk_report_diary_none)
                     entries.forEach { (date, entry) ->
                         val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
-                        val quality = resources.getString(R.string.traxk_report_quality, entry.quality)
-                        sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOf(quality) + factors).joinToString(" · "))
+                        val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
+                        sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString(" · ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
                     }
                 }
                 if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())

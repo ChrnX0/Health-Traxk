@@ -4,6 +4,9 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.inBedOnly
+import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.protocol.activity.DayEffort
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.health.EffortCalc
@@ -191,6 +194,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             date = date,
             facts = TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt(),
+                inBedMinutes = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }?.inBedOnly,
                 sleepNormal = usualSleep?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,

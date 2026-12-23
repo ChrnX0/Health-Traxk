@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
-import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -14,14 +13,11 @@ data class DailyPatterns(
             val previous = date.minusDays(14)
             val from = previous.minusDays(1).atStartOfDay(zone).toEpochSecond()
             val to = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
-            val entries = store.sleeps(from, to).map { session ->
-                SleepDays.Entry(session, session.start, session.end, session.recordedSleepMinutes ?: 0, session.nap)
-            }
-            val nights = SleepDays.group(entries, zone).filter { !it.main.nap }
+            val nights = store.sleeps(from, to).byDay(zone).filter { !it.main.nap }
             val earlier = nights.filter { !it.date.isBefore(previous) && it.date.isBefore(date) }
             return DailyPatterns(
-                sleepMinutes = nights.firstOrNull { it.date == date }?.main?.recordedSleepMinutes,
-                sleepBaseline = SleepBaseline.from(earlier.map { it.main.recordedSleepMinutes }),
+                sleepMinutes = nights.firstOrNull { it.date == date }?.sleptMinutes,
+                sleepBaseline = SleepBaseline.from(earlier.map { it.sleptMinutes }),
             )
         }
     }

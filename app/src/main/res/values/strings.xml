@@ -21,9 +21,6 @@
     <string name="traxk_band_morning_days_hint">Choose the days when the app should try to sync at your wake time.</string>
     <string name="traxk_sleep_briefing_days">Days for the morning summary</string>
     <string name="traxk_sleep_briefing_days_hint">Choose the days when you want a summary if sleep has synced.</string>
-    <string name="traxk_diary_quality_poor">Poor</string>
-    <string name="traxk_diary_quality_fair">Fair</string>
-    <string name="traxk_diary_quality_good">Good</string>
     <string name="traxk_sleep_briefing_reference">Previous median: %1$d h %2$02d min across %3$d nights.</string>
     <string name="traxk_sleep_complete_stages">Averages use %1$d nights with all stages recorded.</string>
     <string name="traxk_sleep_missing_dates">Days without a local sleep record</string>

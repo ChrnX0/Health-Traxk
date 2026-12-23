@@ -16,11 +16,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
 import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -47,6 +49,9 @@ internal object SleepBriefing {
 
     fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Whether this morning's summary is this one's to give. On the days left out, the short morning notice still comes. */
+    fun coversToday(context: Context, today: DayOfWeek = ZonedDateTime.now().dayOfWeek): Boolean = enabled(context) && WakeSchedule.includes(today, days(context))
 
     @Synchronized
     fun setEnabled(context: Context, enabled: Boolean) {
@@ -89,21 +94,18 @@ internal object SleepBriefing {
         val night = store.sleeps(midnight, now.toEpochSecond())
             .filter { !it.nap && !it.imported && it.end <= now.toEpochSecond() }
             .filter { Instant.ofEpochSecond(it.end).atZone(now.zone).toLocalDate() == day }
-            .maxByOrNull { it.recordedSleepMinutes ?: 0 } ?: return
-        val minutes = night.recordedSleepMinutes ?: return
-        val stages = store.stages(night.start)
-        val notes = context.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE)
+            .byDay(now.zone).lastOrNull() ?: return
+        val minutes = night.sleptMinutes ?: return
+        val stages = store.stages(night.main.start)
+        val diary = SleepDiaryStore.all(context)
         val past = store.sleeps(day.minusDays(14).atStartOfDay(now.zone).toEpochSecond(), midnight)
-            .filter { !it.nap && it.end < midnight && it.recordedSleepMinutes != null }
-            .map {
-                val wakeDay = Instant.ofEpochSecond(it.end).atZone(now.zone).toLocalDate()
-                SleepMorningNight(wakeDay, it.recordedSleepMinutes, notes.getBoolean("atypical_${wakeDay.toEpochDay()}", false))
-            }
+            .filter { it.end < midnight }.byDay(now.zone).filter { it.sleptMinutes != null }
+            .map { SleepMorningNight(it.date, it.sleptMinutes, diary[it.date.toEpochDay()]?.isAtypicalContext() == true) }
         val reference = SleepMorningReference.from(day, past)
         val lines = buildList {
             add(context.getString(R.string.traxk_sleep_briefing_duration, minutes / 60, minutes % 60))
             if (stages.isNotEmpty()) {
-                val evidence = SleepEvidence.of(night.start, night.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
+                val evidence = SleepEvidence.of(night.main.start, night.main.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
             if (reference != null) add(context.getString(R.string.traxk_sleep_briefing_reference,

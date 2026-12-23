@@ -94,9 +94,8 @@ internal data class DailyMeasures(val sleepMin: Map<Long, Double>, val restingHr
             val end = to.plusDays(1).atStartOfDay(zone).toEpochSecond()
             fun day(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone).toLocalDate().toEpochDay()
             val days = from.toEpochDay()..to.toEpochDay()
-            val sleep = store.sleeps(start - 86_400, end).filter { !it.nap }
-                .mapNotNull { s -> s.recordedSleepMinutes?.let { day(s.end) to it.toDouble() } }
-                .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }.filterKeys { it in days }
+            val sleep = store.sleeps(start - 86_400, end).byDay(zone)
+                .mapNotNull { night -> night.sleptMinutes?.let { night.date.toEpochDay() to it.toDouble() } }.toMap().filterKeys { it in days }
             val rest = store.restingHrs(from, to).associate { it.day.toEpochDay() to it.bpm.toDouble() }
             val active = store.workoutsIn(start, end).filter { it.start in start until end }
                 .groupBy { day(it.start) }.mapValues { (_, w) -> w.sumOf { (it.durationS ?: (it.end - it.start).toInt()) / 60.0 } }

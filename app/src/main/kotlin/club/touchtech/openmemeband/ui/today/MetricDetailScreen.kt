@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
@@ -1094,7 +1095,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                     }
                 }
             }
-            item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan) }
+            item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan, night?.session) }
         }
         if (night != null && sleepSpan != null) {
             val during = d.spo2.filter { it.first in sleepSpan.first until sleepSpan.second }
@@ -1151,7 +1152,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
 }
 
 @Composable
-private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?) {
+private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?, sleep: HealthStore.Sleep?) {
     val c = Omb.colors
     val clock = rememberClock()
     val hourly = (0 until 24).map { h -> d.spo2.filter { it.first / 3600 == h }.map { it.second }.takeIf { it.isNotEmpty() }?.average()?.roundToInt() }
@@ -1172,8 +1173,9 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (sleepSpan != null) {
-                LegendItem(c.waterContainer, stringResource(R.string.today_asleep_range, clock.ofDay(d.date, sleepSpan.first), clock.ofDay(d.date, sleepSpan.second)))
+            // The night's own times: the shaded part is cut at midnight, but the sleep began before it.
+            if (sleepSpan != null && sleep != null) {
+                LegendItem(c.waterContainer, stringResource(R.string.today_asleep_range, clock.at(sleep.start), clock.at(sleep.end)))
             }
             if (hourly.any { it != null && it < SPO2_LOW }) LegendItem(c.onRoseContainer, stringResource(R.string.today_below_percent, SPO2_LOW))
         }
