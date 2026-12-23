@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.CycleImportButton
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.currentDate
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -57,7 +58,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
     var deleting by remember { mutableStateOf<Period?>(null) }
     var clearing by remember { mutableStateOf(false) }
     CollectBandMessages(vm.messages)
-    val today = LocalDate.now()
+    val today = currentDate()
     val forecast = remember(d, today) { CycleForecast(d.periods, d.settings, today) }
     val latest = d.periods.maxByOrNull { it.start }
     val ongoing = latest != null && latest.end == null

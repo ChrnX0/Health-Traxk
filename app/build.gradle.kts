@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -91,6 +93,8 @@ android {
             it.systemProperty("user.timezone", "America/Sao_Paulo")
             // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
             it.testLogging.events("passed", "failed", "skipped")
+            // What was on the screen when a test failed. GitHub keeps this log and nothing else.
+            it.testLogging.exceptionFormat = TestExceptionFormat.FULL
         }
     }
 }

@@ -54,7 +54,7 @@ internal object WristClock {
     @Synchronized
     fun check(context: Context) {
         val now = ZonedDateTime.now()
-        WristQuestions.due(WristQuestionStore.questions(context), WristQuestionStore.asked(context), now).forEach { ask ->
+        WristQuestions.due(WristQuestionStore.questions(context), WristQuestionStore.asked(context), now, WristQuestionStore.answers(context)).forEach { ask ->
             WristQuestionStore.setAsked(context, ask.question.id, ask.day)
             askNow(context, ask)
         }
@@ -71,7 +71,7 @@ internal object WristClock {
     /** On the phone with Yes and No; on the band, where "Open on phone" is the one button a notification has, as a yes. */
     private fun askNow(context: Context, ask: WristQuestions.Ask) {
         val q = ask.question
-        context.features.notifications.ask(q.id, q.text, context.getString(R.string.wrist_ask_body)) { record(context, q.id, ask.day, true) }
+        context.features.notifications.ask(q.id, ask.day, q.text, context.getString(R.string.wrist_ask_body))
         channel(context, CHANNEL_QUESTIONS, R.string.wrist_title, NotificationManager.IMPORTANCE_DEFAULT)
         fun action(yes: Boolean) = PendingIntent.getBroadcast(
             context, 0,
@@ -91,11 +91,22 @@ internal object WristClock {
         )
     }
 
-    private fun record(context: Context, id: String, day: Long, yes: Boolean) {
+    fun record(context: Context, id: String, day: Long, yes: Boolean) {
         context.features.scope.launch(Dispatchers.IO) { runCatching { WristQuestionStore.answer(context, id, day, yes) } }
+        withdraw(context, id)
+        LogBook.i("A daily question was answered")
+    }
+
+    /** Answered in the app, or with null the answer taken back. A question about another day still waits for its own. */
+    fun answer(context: Context, id: String, day: Long, yes: Boolean?) {
+        WristQuestionStore.answer(context, id, day, yes)
+        if (yes != null && WristQuestionStore.asked(context)[id] == day) withdraw(context, id)
+    }
+
+    /** Nobody has to answer it any more, neither on the phone nor on the band. */
+    fun withdraw(context: Context, id: String) {
         NotificationManagerCompat.from(context).cancel(id, ID_QUESTION)
         context.features.notifications.unask(id)
-        LogBook.i("A daily question was answered")
     }
 
     private fun remindMode(context: Context, p: LifeModes.Period) {

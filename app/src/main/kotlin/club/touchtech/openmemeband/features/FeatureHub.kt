@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
@@ -48,10 +49,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Owns every band feature beyond the link itself, routes what the band sends to the right one,
@@ -79,7 +82,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         combine(context.lastSeen.value, manager.settings.settings) { seen, saved -> seen.model ?: BandSupport.modelFromName(saved.band?.name, saved.band == null) },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, current, ::ruleLets)
+    val notifications = NotificationForwarder(context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) })
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
@@ -177,6 +180,16 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     private val localeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (connection.isReady) syncLanguage()
+        }
+    }
+
+    /** Android lets the app see the phone's notifications, the ones in [shade]. Before the settings are read no app seems to be picked. */
+    fun onShade(shade: () -> List<StatusBarNotification>?) {
+        val since = notifications.sawUntil() // now: the next one may come before the settings do
+        scope.launch {
+            val saved = store.current()
+            withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+            notifications.catchUp(since, shade)
         }
     }
 
@@ -317,7 +330,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     saveAnswers()
                 } else {
                     synchronized(answers) { answers.clear() }
-                    notifications.onDisconnected()
                     alarms.onDisconnected()
                     daysOff.onDisconnected()
                     schedule.onDisconnected()
@@ -489,6 +501,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         private const val MALE = 1
         private const val TRAXK_SYNC_GAP_MS = 5 * 60_000L
         private const val POST_LOGIN_DELAY_MS = 1_500L
+
+        /** How long [state] may take to follow the store, which is a moment. */
+        private const val SETTINGS_MS = 1_000L
         private const val WEATHER_REFRESH_MS = 30 * 60_000L
     }
 }

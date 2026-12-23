@@ -251,7 +251,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     private var told: Counters? = null
 
     /** Something on its screen: a message, or with [call] the screen of a call that rings. */
-    class Notice(val title: String, val body: String, val call: Boolean)
+    class Notice(val title: String, val body: String, val call: Boolean, val app: String, val key: String?)
 
     /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
     val notices = ConcurrentHashMap<Int, Notice>()
@@ -268,6 +268,14 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         send(7, 13) { it.message(9, Fields().message(12, Fields().int(1, 1).text(2, text).int(3, 1).text(4, number))) }
         radio.schedule({ send(7, 2) }, 60, TimeUnit.MILLISECONDS)
     }
+
+    private fun named(id: Int, notice: Notice) = Fields().int(1, id).text(2, notice.app).also { fields -> notice.key?.let { fields.text(4, it) } }
+
+    /** A message swiped away on the wrist. */
+    fun clear(id: Int) = notices.remove(id)?.let { gone -> send(7, 1) { it.message(9, Fields().message(4, Fields().message(1, named(id, gone)))) } }
+
+    /** "Open on phone", the one button that a message has. */
+    fun openOnPhone(id: Int) = send(7, 8) { it.message(9, Fields().message(2, named(id, notices.getValue(id)))) }
 
     /** Says [counters] about once a second for as long as it was asked to. */
     private fun count() {
@@ -576,7 +584,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             }
             "20/3" -> write(type, subtype) { apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) } }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
-                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1)
+                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), key = it.text(12))
             }
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }

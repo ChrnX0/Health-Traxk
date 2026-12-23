@@ -74,6 +74,18 @@ class MidnightTest : RealApp() {
     }
 
     @Test
+    fun `a period that goes on is a day longer`() {
+        app.features.cycle.setEnabled(true)
+        app.features.cycle.periodStarted(LocalDate.now().minusDays(1))
+        open()
+        go(Route.Cycle)
+        assertSees("Menstruação · dia 2")
+        midnightPasses()
+        assertSees("Menstruação · dia 3")
+        app.features.cycle.clearAll()
+    }
+
+    @Test
     fun `the explorer counts up to the new yesterday`() {
         nights(12)
         open()

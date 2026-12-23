@@ -43,7 +43,6 @@ import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
-import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
@@ -57,7 +56,7 @@ internal fun WristQuestionsScreen() {
     val changed by WristQuestionStore.changes.collectAsStateWithLifecycle()
     val questions = remember(changed) { WristQuestionStore.questions(context) }
     val answers = remember(changed) { WristQuestionStore.answers(context) }
-    val today = LocalDate.now()
+    val today = currentDate()
     var text by rememberSaveable { mutableStateOf("") }
     var minute by rememberSaveable { mutableIntStateOf(9 * 60) }
     // The question whose hour is being picked; "" is the new one.
@@ -70,6 +69,7 @@ internal fun WristQuestionsScreen() {
     fun save(q: WristQuestions.Question) {
         WristQuestionStore.save(context, q)
         WristClock.schedule(context)
+        if (!q.on) WristClock.withdraw(context, q.id)
     }
 
     PushedScreen(stringResource(R.string.wrist_title), onBack = { n.back() }) {
@@ -83,7 +83,7 @@ internal fun WristQuestionsScreen() {
                     val now = answers.firstOrNull { it.question == q.id && it.day == today.toEpochDay() }?.yes
                     ChoicePills(
                         listOf(true to stringResource(R.string.wrist_yes), false to stringResource(R.string.wrist_no), null to stringResource(R.string.wrist_unanswered)), now,
-                    ) { WristQuestionStore.answer(context, q.id, today.toEpochDay(), it) }
+                    ) { WristClock.answer(context, q.id, today.toEpochDay(), it) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)), { picking = q.id }, Modifier.weight(1f, fill = false), style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
                         TextButton(onClick = { deleting = q.id }) { Text(stringResource(R.string.alarms_delete)) }
@@ -125,6 +125,7 @@ internal fun WristQuestionsScreen() {
                 deleting = null
                 WristQuestionStore.delete(context, id)
                 WristClock.schedule(context)
+                WristClock.withdraw(context, id)
             },
             onDismiss = { deleting = null },
         )

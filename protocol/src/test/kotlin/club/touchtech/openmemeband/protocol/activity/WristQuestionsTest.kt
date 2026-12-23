@@ -24,6 +24,9 @@ class WristQuestionsTest {
         assertTrue(WristQuestions.due(listOf(q), mapOf("a" to day.toEpochDay()), at(8, 5)).isEmpty())
         assertTrue(WristQuestions.due(listOf(q), emptyMap(), at(11, 0)).isEmpty())
         assertTrue(WristQuestions.due(listOf(q.copy(on = false)), emptyMap(), at(8, 0)).isEmpty())
+        val answer = WristQuestions.Answer("a", day.toEpochDay(), yes = false, at = 0)
+        assertTrue(WristQuestions.due(listOf(q), emptyMap(), at(8, 0), listOf(answer)).isEmpty())
+        assertEquals(1, WristQuestions.due(listOf(q), emptyMap(), at(8, 0), listOf(answer.copy(day = answer.day - 1), answer.copy(question = "b"))).size)
     }
 
     @Test fun `a question from before midnight is still about that day`() {
