@@ -1,0 +1,109 @@
+package club.touchtech.openmemeband.ui
+
+import android.os.SystemClock
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandSleep
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.ui.components.ScreenClock
+import club.touchtech.openmemeband.ui.today.formatMinutes
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * A phone nobody touches sleeps, and delay() stands still with it. Whatever the app counts that way is as old as the night in the
+ * morning, unless it looks at a clock that goes on or at the person who has just come back.
+ */
+class WakingUpTest : RealUse() {
+    private val syncer get() = app.features.health.syncer
+    private val link get() = app.bandManager.link.value
+
+    /** 7 h 25 min asleep, up half an hour ago. */
+    private fun sleepWell() {
+        band.memory.sleep = listOf(BandSleep(System.currentTimeMillis() / 1000 - 8 * 3600, listOf(1 to 60, 2 to 90, 1 to 120, 3 to 60, 0 to 5, 1 to 115)))
+    }
+
+    private fun morning() {
+        atHour(8)
+        use()
+        assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
+        leave()
+        sleepWell()
+        asleep(hours = 8)
+    }
+
+    private fun assertNightArrives() = assertTrue("${syncer.status.value}, asked ${band.commands.takeLast(8)}", await { app.features.health.store.sleeps(0, Long.MAX_VALUE).isNotEmpty() })
+
+    @Test
+    fun `last night is on the screen when the app is opened in the morning`() {
+        morning()
+        comeBack()
+        assertNightArrives()
+        assertSees(formatMinutes(7 * 60 + 25).replace('\u00a0', ' '))
+    }
+
+    @Test
+    fun `last night arrives without opening the app`() {
+        morning()
+        assertNightArrives()
+    }
+
+    @Test
+    fun `the day goes up to now as soon as the app is opened`() {
+        atHour(8)
+        sleepWell()
+        use()
+        assertNightArrives()
+        assertTrue("the night isn't on the ribbon: ${texts()}", await(::nightOnRibbon))
+        ScreenClock.millis = { System.currentTimeMillis() - 9 * 3600_000 }
+        rotate()
+        assertTrue("the clock of the evening changes nothing: ${texts()}", await { !nightOnRibbon() })
+        leave()
+        ScreenClock.millis = System::currentTimeMillis
+        comeBack()
+        val since = SystemClock.uptimeMillis()
+        await { nightOnRibbon() || SystemClock.uptimeMillis() - since > 5_000 }
+        assertTrue("the ribbon still ends in the evening: ${texts()}", nightOnRibbon())
+    }
+
+    /** The ribbon of the day goes up to the hour on the screen, so in the evening the night to come isn't on it. */
+    private fun nightOnRibbon(): Boolean = texts().any { "Acordou" in it }
+
+    @After
+    fun rightTime() {
+        ScreenClock.millis = System::currentTimeMillis
+    }
+
+    /** Out of reach until the app only tries every half minute. */
+    private fun lose() {
+        use()
+        band.carryAway()
+        assertTrue("$link", await { (link as? LinkState.Waiting)?.retryAtMillis?.let { it - System.currentTimeMillis() > 20_000 } == true })
+        band.turnOn()
+    }
+
+    /** In seconds that the phone is awake. */
+    private fun assertBackWithin(seconds: Int) {
+        val since = SystemClock.uptimeMillis()
+        connected()
+        val took = (SystemClock.uptimeMillis() - since) / 1000
+        assertTrue("connected again only after $took s", took <= seconds)
+    }
+
+    @Test
+    fun `the wait before the next try goes on while the phone sleeps`() {
+        lose()
+        leave()
+        asleep(hours = 1)
+        assertBackWithin(seconds = 8)
+    }
+
+    @Test
+    fun `opening the app doesn't wait for the next try`() {
+        lose()
+        leave()
+        comeBack()
+        assertBackWithin(seconds = 5)
+    }
+}

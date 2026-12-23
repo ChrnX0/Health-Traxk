@@ -62,6 +62,12 @@ class BandManager(private val context: Context) {
         }
     }
 
+    /** Someone is looking at the app: they shouldn't have to wait for the next try. */
+    fun onAppOpened() {
+        resumeIfEnabled()
+        if (link.value is LinkState.Waiting) nudge()
+    }
+
     /**
      * One line per feature or prerequisite, for the shared log. Features add their own lines through
      * [reporters] so this file doesn't need to know about every one of them.
@@ -139,7 +145,16 @@ class BandManager(private val context: Context) {
             val wait = BACKOFF_MS[minOf(failures, BACKOFF_MS.lastIndex)]
             connection.note("Retrying in ${wait / 1000} s")
             connection.showWaiting(outcome.error, System.currentTimeMillis() + wait)
-            withTimeoutOrNull(wait) { nudges.receive() }
+            waitOrNudge(wait)
+        }
+    }
+
+    /** Counts the time the phone sleeps as well, like [delayWithSleep], and ends early when someone wants to go on now. */
+    private suspend fun waitOrNudge(millis: Long) {
+        val until = SystemClock.elapsedRealtime() + millis
+        while (true) {
+            val left = until - SystemClock.elapsedRealtime()
+            if (left <= 0 || withTimeoutOrNull(minOf(left, LOOK_MS)) { nudges.receive() } != null) return
         }
     }
 
@@ -158,5 +173,8 @@ class BandManager(private val context: Context) {
         /** After a drop from a working link, retry fast; after repeated failures, back off to 5 min. */
         val BACKOFF_MS = longArrayOf(3_000, 10_000, 30_000, 60_000, 120_000, 300_000)
         const val BLUETOOTH_POLL_MS = 30_000L
+
+        /** How soon after waking up the phone notices that a wait is over. */
+        const val LOOK_MS = 5_000L
     }
 }

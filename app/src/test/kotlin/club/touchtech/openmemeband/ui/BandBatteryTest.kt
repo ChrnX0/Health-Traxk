@@ -1,0 +1,66 @@
+package club.touchtech.openmemeband.ui
+
+import android.text.format.DateUtils
+import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import java.time.Duration
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
+
+/** The band's battery has to be the same on Hoje, in the notification and in the widget, and as new as the band's own. */
+class BandBatteryTest : RealUse() {
+    private fun everywhere(level: Int) {
+        assertSees("$level%")
+        assertTrue("notification: ${shade()}", await { shade().any { "$level%" in it } })
+        assertTrue("widget: ${widget()}", await { "$level%" in widget() })
+    }
+
+    /** Asks counted from now on; the app looks at the battery's age every five seconds. */
+    private fun assertAskedSoon() {
+        val before = band.commands.count { it == "2/1" }
+        val since = System.nanoTime()
+        await { band.commands.count { it == "2/1" } > before || System.nanoTime() - since > 12_000_000_000 }
+        assertTrue("the app didn't ask for the level", band.commands.count { it == "2/1" } > before)
+    }
+
+    @Test
+    fun `the level the band tells reaches every place`() {
+        use()
+        everywhere(72)
+    }
+
+    @Test
+    fun `after a night asleep the phone doesn't show the evening's level`() {
+        use()
+        everywhere(72)
+        band.battery = BatteryStatus(64, false)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofHours(8))
+        assertAskedSoon()
+        everywhere(64)
+    }
+
+    @Test
+    fun `on the charger the level goes up on the screen too`() {
+        use()
+        everywhere(72)
+        assertTrue("the app didn't ask how the band is", await { app.features.bandState.state.value != null })
+        band.charge(true)
+        assertTrue("${app.lastSeen.value.value}", await { app.lastSeen.value.value.charging == true })
+        band.battery = BatteryStatus(74, true)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(65))
+        assertAskedSoon()
+        everywhere(74)
+    }
+
+    @Test
+    fun `the time of the reading is the last one's, also when the level is the same`() {
+        use()
+        everywhere(72)
+        val first = checkNotNull(app.lastSeen.value.value.batteryAt)
+        settle(1200)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofHours(8))
+        assertAskedSoon()
+        assertTrue("still ${DateUtils.formatElapsedTime((System.currentTimeMillis() - first) / 1000)} old", await { checkNotNull(app.lastSeen.value.value.batteryAt) > first })
+    }
+}

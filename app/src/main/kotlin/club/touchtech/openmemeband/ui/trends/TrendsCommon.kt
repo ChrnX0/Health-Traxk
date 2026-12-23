@@ -17,12 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,6 +40,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.formatMinutes
@@ -51,7 +48,6 @@ import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 /** The UI locale, read so Compose recomposes when it changes. */
 @Composable
@@ -72,16 +68,10 @@ internal fun hm(minutes: Int): String = formatMinutes(minutes)
 internal fun clock(seconds: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     timeFormat().format(Instant.ofEpochSecond(seconds).atZone(zone))
 
-/** "Synced 4 min ago" (or lower-case, to follow another phrase); ticks every minute. */
+/** "Synced 4 min ago" (or lower-case, to follow another phrase); ticks every half minute. */
 @Composable
 internal fun syncText(status: ActivitySyncer.Status, lower: Boolean): String {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000)
-            now = System.currentTimeMillis()
-        }
-    }
+    val now = rememberMillis(30_000L)
     val last = status.lastSyncMillis
     return when {
         status.running -> stringResource(if (lower) R.string.trends_syncing_lower else R.string.trends_syncing)

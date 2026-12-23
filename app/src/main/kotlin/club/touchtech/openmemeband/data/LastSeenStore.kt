@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** What the UI shows about the band while it isn't connected: the last values seen, kept across restarts. */
@@ -20,6 +21,7 @@ data class LastSeen(
     val serialTail: String? = null,
     val battery: Int? = null,
     val charging: Boolean? = null,
+    /** When the band told [battery], which can be long before the link dropped. */
     val batteryAt: Long? = null,
 )
 
@@ -27,27 +29,23 @@ data class LastSeen(
  * Remembers the band's model, firmware, serial tail and battery from every connection, app-wide,
  * in a small private preferences file. Started once from the Application.
  */
-class LastSeenStore(private val context: Context, link: StateFlow<LinkState>) {
+class LastSeenStore(private val context: Context, link: StateFlow<LinkState>, batteryReadAt: StateFlow<Long?>) {
     private val prefs = context.getSharedPreferences("band_card", Context.MODE_PRIVATE)
     private val _value = MutableStateFlow(read())
     val value: StateFlow<LastSeen> = _value.asStateFlow()
 
     init {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            var previous: LinkState? = null
-            link.collect { state ->
+            combine(link, batteryReadAt) { state, at -> state to at }.collect { (state, at) ->
                 if (state is LinkState.Connected) {
-                    remember(state)
+                    remember(state, at)
                     logBattery(state)
                 }
-                // The battery we last read was current until the link dropped.
-                if (previous is LinkState.Connected && state !is LinkState.Connected) remember(previous as LinkState.Connected)
-                previous = state
             }
         }
     }
 
-    private fun remember(state: LinkState.Connected) {
+    private fun remember(state: LinkState.Connected, readAt: Long?) {
         val old = _value.value
         val new = old.copy(
             model = state.info?.model ?: old.model,
@@ -55,7 +53,7 @@ class LastSeenStore(private val context: Context, link: StateFlow<LinkState>) {
             serialTail = state.info?.serialNumber?.let(::serialTail) ?: old.serialTail,
             battery = state.battery?.levelPercent ?: old.battery,
             charging = state.battery?.charging ?: old.charging,
-            batteryAt = if (state.battery != null) System.currentTimeMillis() else old.batteryAt,
+            batteryAt = readAt.takeIf { state.battery != null } ?: old.batteryAt,
         )
         if (new == old) return
         _value.value = new

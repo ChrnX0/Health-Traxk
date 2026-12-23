@@ -8,6 +8,7 @@ import android.media.AudioManager
 import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.BandStateLog
 import club.touchtech.openmemeband.health.BandSyncPlan
@@ -74,7 +75,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         combine(context.lastSeen.value, manager.settings.settings) { seen, saved -> seen.model ?: BandSupport.modelFromName(saved.band?.name, saved.band == null) },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, scope, current, ::ruleLets)
+    val notifications = NotificationForwarder(context, connection, current, ::ruleLets)
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
@@ -334,7 +335,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             // Refresh while connected; the band also asks on its own (10/3).
             while (true) {
-                delay(WEATHER_REFRESH_MS)
+                delayWithSleep(WEATHER_REFRESH_MS)
                 if (connection.isReady) weather.pushFresh()
             }
         }

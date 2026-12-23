@@ -235,6 +235,9 @@
         <receiver
             android:name=".features.WristClock$Receiver"
             android:exported="false" />
+        <receiver
+            android:name=".features.RepeatAlarm$Receiver"
+            android:exported="false" />
 
         <!-- Optional home-screen widgets. Only the system can send the update action. -->
         <receiver
