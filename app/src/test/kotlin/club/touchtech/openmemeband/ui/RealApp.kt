@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
@@ -36,6 +37,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
+import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 
@@ -52,6 +54,7 @@ abstract class RealApp {
 
     protected fun open(language: String = "pt-rBR", height: Int = 3600) {
         RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
+        readOnePicture()
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         runBlocking {
             app.features.update {
@@ -63,6 +66,17 @@ abstract class RealApp {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
+    }
+
+    /**
+     * Robolectric sets up its picture reader on first use, and keeps the wrong thread's state when two threads get there
+     * together, which kills the whole test process. The app reads its face pictures on several threads, so one goes first here.
+     */
+    private fun readOnePicture() {
+        val file = File(app.cacheDir, "first.png")
+        file.outputStream().use { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        checkNotNull(BitmapFactory.decodeFile(file.path))
+        file.delete()
     }
 
     @After
