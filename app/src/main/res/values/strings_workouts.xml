@@ -90,7 +90,6 @@
 
     <!-- Workout GPS notification -->
     <string name="workouts_notif_text">Only while the workout runs</string>
-    <string name="workouts_notif_sub">workout GPS</string>
     <string name="workouts_notif_open">Open</string>
 
     <!-- Workout detail: training card (the band's own numbers) -->

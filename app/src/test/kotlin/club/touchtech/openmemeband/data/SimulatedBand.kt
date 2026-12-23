@@ -121,6 +121,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
      * settings asked for in one burst. 0 takes everything.
      */
     @Volatile var busyMs = 0L
+
+    /** How long the band takes to answer. */
+    @Volatile var answerMs = 40L
     private val lastWrite = mutableMapOf<Int, Long>()
 
     /** "type/subtype", oldest first. */
@@ -316,11 +319,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         val command = Fields().int(1, type).int(2, subtype).also(body).encode()
         val open = line
         if (open != null) {
-            radio.schedule({ open.say(command) }, 40, TimeUnit.MILLISECONDS)
+            radio.schedule({ open.say(command) }, answerMs, TimeUnit.MILLISECONDS)
             return
         }
         val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
-        radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, 40, TimeUnit.MILLISECONDS)
+        radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, answerMs, TimeUnit.MILLISECONDS)
     }
 
     /** Sends a file in pieces, as the band does on channel 5. */

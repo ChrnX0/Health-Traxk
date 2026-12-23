@@ -29,6 +29,8 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.SleepMarksStore
@@ -89,9 +91,10 @@ abstract class RealApp {
         settle(1200)
     }
 
-    /** The database and the marks are kept once per process: without this, a test reads the nights of the one before it. */
+    /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        runBlocking { FeatureSettings(app).update { FeatureState() } }
         val store = app.features.health.store
         val db = store.writableDatabase
         val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)

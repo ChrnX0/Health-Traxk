@@ -10,3 +10,11 @@ tools/tour/tour.sh tools/tour/screens.txt /tmp/tour /tmp/tour/health.db
 ```
 
 Cada linha do roteiro é `nome|qualificadores|passo>passo`. Qualificadores: `tall` (tela alta), `night`, `big` (letra 1,5×), `english` (em inglês), `ampm` (relógio de 12 horas), `narrow` (384 dp de largura, como o S25+, em vez de 411), `band` (com uma pulseira inventada conectada). Passos: `tab:TODAY|TRENDS|WORKOUTS|BAND`, `route:Sleep`, `route:Metric:STEPS`, `route:Workout:<início>`, `route:OtherApp:<tipo>`, `scroll:<dp>`, `wait:<ms>`, `live` (faz a pulseira contar 26 minutos de uma corrida inventada), `shot:<sufixo>`, `dump`, ou um texto da tela para tocar.
+
+## Notificação do treino
+
+`NotificationOnAndroid17Test` desenha a notificação do treino com os layouts do próprio Android 17 (não os da One UI). Precisa do Java 21:
+
+```bash
+NOTIFICATION_PHOTOS=/tmp/fotos ./gradlew :app:testDebugUnitTest --tests '*NotificationOnAndroid17Test' --rerun
+```

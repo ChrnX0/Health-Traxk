@@ -115,11 +115,15 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         say(R.string.band_not_connected)
     }
 
-    private fun answered(answer: SettingAnswer) {
+    private suspend fun answered(answer: SettingAnswer) {
         if (!asked.remove(answer.key)) return
-        // Already told beside what was tapped.
-        if (answer.outcome != SettingOutcome.CONFIRMED && (inSight[answer.key] ?: 0) > 0) return
         val name = getApplication<Application>().getString(hub.settingMemory.records.value.lastChange(answer.key)?.let(::changeTitle) ?: changeTitle(answer.key))
+        if (answer.outcome != SettingOutcome.CONFIRMED) {
+            // A line counts as in sight only once it is drawn, and the band can answer before that.
+            delay(DRAWN_MS)
+            // Already told beside what was tapped.
+            if ((inSight[answer.key] ?: 0) > 0) return
+        }
         when (answer.outcome) {
             // The screen already shows the new value, and when the band confirmed it, except for these.
             SettingOutcome.CONFIRMED -> if (answer.key in TOLD_WHEN_DONE) say(R.string.setting_answer_done, name)
@@ -195,7 +199,10 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun probeDisplay() = hub.probeDisplay()
 
     init {
-        viewModelScope.launch { hub.settingMemory.answers.collect(::answered) }
+        viewModelScope.launch {
+            // Each on its own, so that one waiting for the screen doesn't hold the next.
+            hub.settingMemory.answers.collect { launch { answered(it) } }
+        }
         viewModelScope.launch {
             hub.calls.saves.collect {
                 when (it) {
@@ -273,6 +280,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         const val WRITE_SPACING_MS = 400L
+
+        /** Long enough for a line to be drawn on a busy phone, and short enough not to be noticed. */
+        const val DRAWN_MS = 300L
 
         /** Settings whose screen doesn't show the band's confirmation. */
         val TOLD_WHEN_DONE = setOf(

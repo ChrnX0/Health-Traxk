@@ -642,13 +642,13 @@ Example (made up): `08 08 10 32 52 0D D2 02 0A 08 78 10 55 18 DC 0B 20 B0 09`. T
 | 3c | phone | Allowed: start location updates at 1 Hz (high accuracy). On the **first fix** reply **8/30** {code 0, version 2, accuracy 2}. Send the 8/48 for that fix immediately. |
 | 4 | band | **8/26** status 0 started {ts, tz, sport}. |
 | 5 | phone | **8/48** for every new fix (1 Hz) until stop. |
-| 6 | band | **8/50** about every second. If none arrives for 60 s, treat the workout as over and stop location. |
+| 6 | band | **8/50** about every second. If they stop for 60 s, treat the workout as over and stop location, but take it up again if they come back. A workout that began (step 4) and never sent any is different: its silence says nothing (see [spec-activity-sync.md](spec-activity-sync.md) §6). |
 | 7 | band | **8/26** status 1 paused and 2 resumed. Keeping location on while paused is safe. |
 | 8 | band | **8/26** status 3 finished, with field 5 = file IDs. The phone stops location and starts the file sync for those IDs (§6). |
 
 Edge cases:
 
-- **Reconnect mid-workout:** the band does not resend 8/30 or 8/26 started. Restart location as soon as an 8/50 arrives with no active session. Optionally send 8/29 to learn the sport and start time.
+- **Reconnect mid-workout:** the band does not resend 8/30 or 8/26 started. Restart location as soon as an 8/50 arrives with no active session. An 8/50, or an 8/26 with status 1 or 2, also shows a workout that began while the link was down; ignore an 8/50 after status 3, which was still on its way. Optionally send 8/29 to learn the sport and start time.
 - **Firmware that stops repeating 8/30 early:** the first reply must arrive quickly. Send "OK" from the last known fix if it is under about 10 s old. OpenMemeBand otherwise sends OK after 4 s even without a fix, then streams fixes. Whether the band accepts OK before the first fix is **Not yet confirmed on hardware**.
 - **Android:** the phone needs fine location, background location (the screen may be off for the whole run), and a **foreground service of type `location`** while streaming. Show that service's notification only during a workout.
 - **Versions:** the band offers a version set in 8/30 field 2. OpenMemeBand selects 2 when offered, else the highest. Version 3 may belong to a "synthetic workout" mode (**Not yet confirmed on hardware**).

@@ -37,10 +37,14 @@ class HeartAlertTest : RealApp() {
 
     private fun top(text: String) = nodes().first { text in words(it) }.boundsInRoot.top
 
-    /** Where the answer is, and that it is there only once. */
-    private fun answer(text: String): Float {
-        assertEquals("'$text' on screen", 1, nodes().count { text in words(it) })
-        return top(text)
+    /** Waits for the answer [text] to be told under [below] and over [above], never in two places at once. */
+    private fun assertTold(text: String, below: String? = null, above: String? = null) {
+        val told = await {
+            val at = nodes().filter { text in words(it) }.map { it.boundsInRoot.top }
+            assertTrue("'$text' told ${at.size} times at once", at.size <= 1)
+            at.any { (below == null || it > top(below)) && (above == null || it < top(above)) }
+        }
+        assertTrue("'$text' isn't under '$below' and over '$above': ${texts().distinct().take(80)}", told)
     }
 
     @Test
@@ -73,22 +77,31 @@ class HeartAlertTest : RealApp() {
         assertGone("125 bpm")
     }
 
-    @Test
-    fun `how a change ended is told once, beside what was tapped`() {
+    /** Three changes the band answers "ok" to and doesn't keep, [answerMs] after each message. */
+    private fun changesNotKept(answerMs: Long) {
         band.heartRate.value = heart(high = 120, lowOn = true)
         openPage()
         assertSees("150 bpm")
         band.writes = Answers.YES_BUT_KEEPS
+        band.answerMs = answerMs
         tap("130 bpm")
-        assertSees(KEPT)
-        assertTrue("under the limits of the high alert", answer(KEPT) > top("150 bpm") && answer(KEPT) < top("Alertar sobre frequência baixa"))
+        assertTold(KEPT, below = "150 bpm", above = "Alertar sobre frequência baixa")
         tap("45 bpm")
-        assertTrue(await { answer(KEPT) > top("50 bpm") })
+        assertTold(KEPT, below = "50 bpm")
         tap("30 min")
-        assertTrue(await { answer(KEPT) > top("30 min") && answer(KEPT) < top("Alertas cardíacos") })
+        assertTold(KEPT, below = "30 min", above = "Alertas cardíacos")
         settle(1_000)
         assertFalse("no message over the options as well", sees("manteve outro valor"))
     }
+
+    @Test
+    fun `how a change ended is told once, beside what was tapped`() = changesNotKept(answerMs = 40)
+
+    @Test
+    fun `an answer that comes before the screen is drawn is told once too`() = changesNotKept(answerMs = 0)
+
+    @Test
+    fun `an answer that takes its time is told once too`() = changesNotKept(answerMs = 400)
 
     @Test
     fun `blood oxygen tells it beside what was tapped too`() {
@@ -96,12 +109,11 @@ class HeartAlertTest : RealApp() {
         assertSees("85%")
         band.writes = Answers.NO
         tap("Durante o sono")
-        assertSees(REFUSED)
-        assertTrue(answer(REFUSED) < top("Frequência"))
+        assertTold(REFUSED, above = "Frequência")
         tap("10 min")
-        assertTrue(await { answer(REFUSED) > top("10 min") && answer(REFUSED) < top("Alertar sobre saturação baixa") })
+        assertTold(REFUSED, below = "10 min", above = "Alertar sobre saturação baixa")
         tap("85%")
-        assertTrue(await { answer(REFUSED) > top("85%") })
+        assertTold(REFUSED, below = "85%")
         assertFalse(sees("manteve o valor anterior"))
     }
 
