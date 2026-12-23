@@ -35,11 +35,11 @@ class CorrectedNightTest : InTheMorning() {
         runBlocking { app.features.update { it.copy(sendSleepToBand = false) } }
     }
 
-    /** Three weeks of nights that aren't all alike, and the pulse of the last one. */
+    /** Three weeks of nights that aren't all alike, and the pulse since the last one: up to now, or how much of the day has it goes down as the test runs. */
     private fun before() {
         for (back in 1L..21) night(back, if (back % 3 == 0L) "22:40" to "06:20" else "23:20" to "06:50")
         val from = at("22:00")
-        store.putMinutes(0, List(660) { MinuteSample(from + it * 60L, heartRate = 70 - (it % 97) / 4, spo2 = if (it % 10 == 0) 95 + it % 3 else null) })
+        store.putMinutes(0, List(((Instant.now().epochSecond - from) / 60).toInt()) { MinuteSample(from + it * 60L, heartRate = 70 - (it % 97) / 4, spo2 = if (it % 10 == 0) 95 + it % 3 else null) })
     }
 
     /** The user moves the last night to 23:30 to 06:00. */
