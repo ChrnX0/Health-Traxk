@@ -3,10 +3,8 @@ package club.touchtech.openmemeband.ui.trends
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -44,7 +41,6 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.counted
@@ -69,10 +65,7 @@ internal fun SleepNeedCard(need: SleepNeed?, debt: SleepDebt?, daysKnown: Int) {
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_bedtime, stringResource(R.string.need_title), c.sleep, c.text) }
-            (debt?.quality ?: need?.quality)?.let { QualityMark(it) }
-        }
+        SealedTitle(R.drawable.ic_bedtime, stringResource(R.string.need_title), c.sleep, debt?.quality ?: need?.quality)
         if (need == null) {
             val missing = (SleepNeed.MIN_DAYS - daysKnown).coerceAtLeast(1)
             Text(pluralStringResource(R.plurals.need_days_missing, missing, missing), style = Omb.text.body, color = c.textSecondary)
@@ -149,10 +142,7 @@ internal fun SocialJetLagCard(lag: SocialJetLag?, usual: SleepRegularity, free: 
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_schedule, stringResource(R.string.jetlag_title), c.sleep, c.text) }
-            lag?.let { QualityMark(it.quality) }
-        }
+        SealedTitle(R.drawable.ic_schedule, stringResource(R.string.jetlag_title), c.sleep, lag?.quality)
         if (lag == null) {
             Text(
                 stringResource(R.string.jetlag_not_enough, SocialJetLag.MIN_WORK_NIGHTS, SocialJetLag.MIN_FREE_NIGHTS, usual.weekdayCount, usual.weekendCount),

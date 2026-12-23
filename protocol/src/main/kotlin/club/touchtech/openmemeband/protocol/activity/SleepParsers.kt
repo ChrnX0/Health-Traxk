@@ -242,10 +242,10 @@ public object SleepParsers {
     }
 
     /**
-     * When the person lay down, from the five fields version 5 adds to the header: an f32 and a u8 nobody has
-     * explained, the time in bed (u32, seconds), its start (u32) and the wake time again (u32). Known from a
-     * Band 10's real nights, where the three always agree; when they don't, the layout is another and nothing
-     * is read into it.
+     * When the person lay down, from the five fields version 5 adds to the header: the band's sleep efficiency (u8, %),
+     * the time to fall asleep (u32, seconds), the time in bed (u32, seconds), its start (u32) and the wake time again
+     * (u32). Known from a Band 10's real nights, where the last three always agree; when they don't, the layout is
+     * another and nothing is read into it. The first two repeat what the times say, so they are left alone.
      */
     private fun inBed(r: Reader, validity: ByteArray, bed: Long, wake: Long): Long? {
         r.skip(5)

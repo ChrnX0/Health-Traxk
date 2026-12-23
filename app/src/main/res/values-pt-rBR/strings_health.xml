@@ -317,7 +317,7 @@
     <string name="sleep_nap_hr">Média de %1$d bpm</string>
     <string name="sleep_avg_per_night">Média por noite</string>
     <string name="sleep_avg_score">Pontuação média</string>
-    <string name="sleep_goal_label">Meta de %1$d h</string>
+    <string name="sleep_goal_label">Meta de %1$d\u00A0h</string>
     <string name="sleep_per_night">Sono por noite</string>
     <string name="sleep_stage_avgs">Médias por estágio</string>
     <string name="sleep_avg_bedtime">Horário médio de dormir</string>
@@ -326,9 +326,9 @@
     <string name="sleep_row_score">Pontuação %1$d</string>
     <string name="sleep_no_data_week">Sem registro de sono nesta semana</string>
     <string name="sleep_no_data_month">Sem registro de sono neste mês</string>
-    <string name="sleep_short_of_goal">Faltam %1$s para a meta de %2$d h</string>
-    <string name="sleep_over_goal">%1$s acima da meta de %2$d h</string>
-    <string name="sleep_met_goal">Meta de %1$d h atingida</string>
+    <string name="sleep_short_of_goal">Faltam %1$s para a meta de %2$d\u00A0h</string>
+    <string name="sleep_over_goal">%1$s acima da meta de %2$d\u00A0h</string>
+    <string name="sleep_met_goal">Meta de %1$d\u00A0h atingida</string>
     <string name="sleep_score">pontuação</string>
     <string name="sleep_score_desc">Pontuação do sono %1$d</string>
     <string name="sleep_asleep">Dormindo</string>

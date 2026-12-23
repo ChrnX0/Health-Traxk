@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.ActiveDay
 import club.touchtech.openmemeband.protocol.activity.StandingDay
+import club.touchtech.openmemeband.protocol.activity.usualOf
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
 import java.time.Instant
@@ -55,7 +56,7 @@ internal object StandingCalc {
         val from = date.minusDays(USUAL_DAYS.toLong())
         val worn = store.halfHours(start(from, zone), start(date, zone)).groupingBy { (at, _, _) -> clock(at, zone).toLocalDate() }.eachCount()
         val whole = worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys
-        return StandingDay.usual(whole.mapNotNull { store.summary(it)?.standingHours })
+        return usualOf(whole.mapNotNull { store.summary(it)?.standingHours })
     }
 
     private fun asleep(date: LocalDate, hour: Int, zone: ZoneId, sleeps: List<Span>): Boolean {

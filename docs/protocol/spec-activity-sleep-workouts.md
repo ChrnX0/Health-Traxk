@@ -172,7 +172,7 @@ Fixed part:
 | next | u32 | bed time | ts |
 | next | u32 | wake-up time | ts |
 | next | u8 | sleep quality (**v4+**) | 0–100, probably. Read 0 on a test Band 10. |
-| (v5 only) | 17 | f32 and u8 (both unknown), u32 time in bed (s), u32 **into bed**, u32 the wake-up time again | **Confirmed on a Band 10**: into bed comes before the bed time above, which is when the person fell asleep, and the time in bed is exactly the second wake-up time minus into bed. The two unknown fields go to the log as filled in or not. |
+| (v5 only) | 17 | u8 sleep efficiency (%), u32 time to fall asleep (s), u32 time in bed (s), u32 **into bed**, u32 the wake-up time again | **Confirmed on a Band 10**, on two nights: into bed comes before the bed time above, which is when the person fell asleep; the time to fall asleep is exactly the bed time above minus into bed, and the time in bed exactly the second wake-up time minus into bed. The efficiency is 100 × (wake-up time − bed time above) / time in bed, rounded down. **Not known**: whether minutes awake in between are taken off it, since neither night could tell. The band takes back the same fields in 8/41 ([spec-activity-sync.md](spec-activity-sync.md) §9). |
 
 Next come three flag fields that **have validity bits but no bytes**: HR series present, SpO₂ series present, and snore series present (snore only from **v3**). For each flag that is set, one series follows, in the order HR, SpO₂, snore:
 
@@ -185,7 +185,7 @@ Next come three flag fields that **have validity bits but no bytes**: HR series 
 
 Where the three flag bits sit:
 
-- **v5**: bits 8, 9 and 10. Bits 0–7 are bed time, wake-up time, quality, then the five v5 header fields in order, so into bed is bit 6 (**Confirmed on a Band 10**). isSleepFinish has none.
+- **v5**: bits 8, 9 and 10. Bits 0–7 are bed time, wake-up time, quality, then the five v5 header fields in order, so the efficiency is bit 3 and into bed bit 6 (**Confirmed on a Band 10**). isSleepFinish has none.
 - **v1–v4**: it is not confirmed whether isSleepFinish has a validity bit. Without one, the flags start at bit 2 (v1–3) or 3 (v4); with one, a bit later. A parser can try both and keep the reading whose series lengths line up with the start of the packets. OpenMemeBand does this.
 
 All bytes after the series and before the CRC are **raw sleep-algorithm packets** (§2.5).
@@ -212,7 +212,7 @@ Packet types:
 | 0x01 | yes | RR intervals: one u8 per beat, in 10 ms units ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §2.1) |
 | 0x02, 0x03 | none | fell asleep / woke up events. For all the "none" types the length field holds flags, not a byte count: the next packet starts right after the 17-byte header. |
 | 0x09, 0x0C, 0x0D, 0x0E, 0x0F, 0x12 | none | markers (meaning unknown) |
-| 0x0A | 4-byte records | for each record: motion, breathing rate (breaths/min), noisy-PPG flag, quality. The records cover the 10 minutes that end at the packet ts. |
+| 0x0A | 4-byte records | for each record: motion, breathing rate (breaths/min), a value nobody has explained, quality. The records cover the 10 minutes that end at the packet ts. **Confirmed on a Band 10**, on two nights: the rate is filled in every record. The third byte takes too many values for a flag and does not follow the heart rate. Motion and quality are not verified. |
 | 0x0B | yes | seen on a test Band 10; meaning unknown |
 | 0x10 | yes | **sleep summary** (below) |
 | 0x11 | yes | **sleep stages** (below) |

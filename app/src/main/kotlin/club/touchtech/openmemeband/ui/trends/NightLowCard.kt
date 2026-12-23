@@ -3,17 +3,14 @@ package club.touchtech.openmemeband.ui.trends
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -30,7 +27,6 @@ import club.touchtech.openmemeband.health.NightLow
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.LegendItem
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -48,10 +44,7 @@ internal fun NightLowCard(low: NightLow, zone: ZoneId) {
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_monitor_heart, stringResource(R.string.low_title), c.heart, c.text) }
-            QualityMark(low.quality)
-        }
+        SealedTitle(R.drawable.ic_monitor_heart, stringResource(R.string.low_title), c.heart, low.quality)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.sleep_bpm, low.heart.lowest), Modifier.alignByBaseline(), style = Omb.text.figureL, color = c.text)
             Text(stringResource(R.string.low_at, clock.format(Instant.ofEpochSecond(low.heart.lowestAt))), Modifier.alignByBaseline(), style = Omb.text.body, color = c.textSecondary)

@@ -48,4 +48,4 @@ O silêncio tem preço, e a tela deve dizer isso:
 ## Ainda não verificado
 
 - Nenhuma dessas contas rodou nas noites reais. Quantas têm VFC e respiração aparece em `NightSentinel.Result.coverage`.
-- A respiração vem do pacote de sono `0x0A` (tabela `breathing`), também das noites antigas cujo arquivo ainda está guardado. Falta confirmar se o firmware 3.2.7 envia esse pacote.
+- A respiração vem do pacote de sono `0x0A` (tabela `breathing`), também das noites antigas cujo arquivo ainda está guardado. A Band 10 com firmware 3.2.7 envia esse pacote, preenchido nas duas noites conferidas. Falta ver se ele vem em todas.

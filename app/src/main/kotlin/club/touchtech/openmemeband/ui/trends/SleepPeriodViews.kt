@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -129,19 +130,12 @@ internal fun LazyListScope.sleepPeriod(
 
     if (counted.isNotEmpty()) item(key = "chart") {
         val c = Omb.colors
-        val maxMin = maxOf(goalMin / 0.85f, counted.maxOf { it.asleepMin ?: 0 }.toFloat())
+        val short = c.sleep.copy(alpha = if (c.isDark) 0.45f else 0.35f)
         DetailCard {
             CardHeader(stringResource(R.string.sleep_each_night), stringResource(R.string.sleep_goal_label, goalHours))
-            SleepPeriodBars(
-                days = data.days,
-                maxMin = maxMin,
-                goalMin = goalMin.toFloat(),
-                height = if (month) 120.dp else 140.dp,
-                month = month,
-                today = today,
-                selected = selected,
-                description = stringResource(R.string.sleep_per_night),
-                onOpenDay = onOpenDay,
+            NightBars(
+                data, { d -> d.asleepMin?.takeIf { it > 0 } }, { if (it >= goalMin) c.sleep else short }, line = goalMin, height = if (month) 120.dp else 140.dp,
+                today = today, selected = selected, description = stringResource(R.string.sleep_per_night), onOpenDay = onOpenDay,
             )
         }
     }
@@ -172,6 +166,8 @@ internal fun LazyListScope.sleepPeriod(
             )
         }
     }
+
+    inBedPeriod(data, today, selected, onOpenDay)
 
     if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
@@ -227,7 +223,9 @@ internal fun LazyListScope.sleepPeriod(
                                 if (main != null && !main.nap && d.asleepMin == null) add(stringResource(R.string.day_in_bed))
                                 val from = d.night?.first
                                 val to = d.night?.last
-                                if (from != null && to != null) add("${clock(from.start, from.zone)} → ${clock(to.end, to.zone)}")
+                                // The hours go with the length on the right: of the time in bed when that is all there is.
+                                val start = from?.run { if (main?.recordedSleepMinutes == null) inBed ?: start else start }
+                                if (start != null && to != null) add("${clock(start, from.zone)} → ${clock(to.end, to.zone)}")
                                 d.score?.let { add(stringResource(R.string.sleep_row_score, it.value)) }
                                 val naps = d.night?.naps.orEmpty().count { it !== main }
                                 if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
@@ -276,23 +274,26 @@ internal fun List<LocalDate>.stretches(): List<ClosedRange<LocalDate>> = sorted(
     if (last != null && day == last.endInclusive.plusDays(1)) runs.dropLast(1) + listOf(last.start..day) else runs + listOf(day..day)
 }
 
+/** One bar a night with its [minutes], a stub where they aren't known, and a dashed [line] at a length worth comparing with. */
 @Composable
-private fun SleepPeriodBars(
-    days: List<SleepPeriodDay>,
-    maxMin: Float,
-    goalMin: Float,
+internal fun NightBars(
+    data: SleepPeriodData,
+    minutes: (SleepPeriodDay) -> Int?,
+    color: (Int) -> Color,
+    line: Int,
     height: Dp,
-    month: Boolean,
     today: LocalDate,
     selected: LocalDate?,
     description: String,
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val c = Omb.colors
+    val days = data.days
+    val month = data.period == Period.MONTH
+    val most = maxOf(line / 0.85f, data.past.maxOf { minutes(it) ?: 0 }.toFloat())
     val gapDp = if (month) 3.dp else 8.dp
     val stub = c.textSecondary.copy(alpha = 0.2f)
-    val dim = c.sleep.copy(alpha = if (c.isDark) 0.45f else 0.35f)
-    val goalColor = c.textSecondary.copy(alpha = 0.7f)
+    val lineColor = c.textSecondary.copy(alpha = 0.7f)
     val locale = uiLocale()
     val shortDay = remember(locale) { DateTimeFormatter.ofPattern("EEE d", locale) }
     fun opens(d: SleepPeriodDay) = !d.date.isAfter(today) && d.main != null
@@ -302,7 +303,7 @@ private fun SleepPeriodBars(
             // Touch a night for its length; the arrow says a second tap opens it.
             tip = { i ->
                 days.getOrNull(i)?.let { d ->
-                    d.asleepMin?.takeIf { it > 0 }?.let { stringResource(R.string.today_sub, shortDay.format(d.date), hm(it) + if (opens(d)) " ›" else "") }
+                    minutes(d)?.let { stringResource(R.string.today_sub, shortDay.format(d.date), lengthOf(it) + if (opens(d)) " ›" else "") }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -312,19 +313,18 @@ private fun SleepPeriodBars(
                 val gap = gapDp.toPx()
                 val w = (size.width - gap * (days.size - 1)) / days.size
                 val radius = min(w / 2, (if (month) 4.dp else 10.dp).toPx())
-                fun y(v: Float) = size.height * (1f - (v / maxMin).coerceIn(0f, 1f))
-                val gy = y(goalMin)
-                drawLine(goalColor, Offset(0f, gy), Offset(size.width, gy), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+                fun y(v: Float) = size.height * (1f - (v / most).coerceIn(0f, 1f))
+                val at = y(line.toFloat())
+                drawLine(lineColor, Offset(0f, at), Offset(size.width, at), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
                 days.forEachIndexed { i, d ->
                     val left = i * (w + gap)
-                    val v = d.asleepMin
-                    if (v == null || v <= 0) {
+                    val v = minutes(d)
+                    if (v == null) {
                         val h = 6.dp.toPx()
                         drawRoundRect(stub, Offset(left, size.height - h), Size(w, h), CornerRadius(min(h, w) / 2))
                     } else {
                         val top = min(y(v.toFloat()), size.height - 6.dp.toPx())
-                        val color = if (v >= goalMin) c.sleep else dim
-                        drawRoundRect(color.dimmedUnless(i == picked, picked != null), Offset(left, top), Size(w, size.height - top), CornerRadius(radius))
+                        drawRoundRect(color(v).dimmedUnless(i == picked, picked != null), Offset(left, top), Size(w, size.height - top), CornerRadius(radius))
                     }
                 }
             }
