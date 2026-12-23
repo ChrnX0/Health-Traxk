@@ -210,6 +210,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             val saved = store.current()
             withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
+            runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
             notifications.catchUp(since, shade)
         }
     }
@@ -305,6 +306,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 .collect { automations.on(Signal.Workout(it)) }
         }
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
+        scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
@@ -325,6 +327,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 runCatching { find.sendSilentMode() }
                 runCatching { alarms.refresh() }
                 runCatching { schedule.refresh() }
+                runCatching { bandApps.onReady(); navigation.onBandInReach() }
                 runCatching { files.refresh() }
                 // The camera read goes after the settings reads: the band drops a second System request sent in a burst.
                 runCatching {
@@ -461,7 +464,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.AppList -> {
                 files.onBand(event)
                 bandApps.onBand(event)
-                navigation.onBandAppsChanged()
+                navigation.onBandInReach()
             }
             is Incoming.AppPrepared, is Incoming.AppChanged -> files.onBand(event)
             is Incoming.AppStatusRequest, is Incoming.AppMessage -> bandApps.onBand(event)

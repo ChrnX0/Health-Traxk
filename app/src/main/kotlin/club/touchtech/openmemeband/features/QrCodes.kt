@@ -37,23 +37,32 @@ data class SavedCode(val id: String, val name: String, val text: String, val for
  *
  * Code texts and names are never logged: logs say how many.
  */
-class QrCodes(private val context: Context, private val link: BandAppLink, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) : BandAppLink.Handler {
+class QrCodes(
+    private val context: Context,
+    private val link: BandAppLink,
+    private val scope: CoroutineScope,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : BandAppLink.Handler {
     private val file = JsonFile("qr_codes.json")
     private val lock = Mutex()
 
     private val _codes = MutableStateFlow<List<SavedCode>>(emptyList())
     val codes: StateFlow<List<SavedCode>> = _codes.asStateFlow()
 
+    private class Asked(val id: String, val at: Long)
+
     /** A code to open once the band app says hello. */
-    @Volatile private var pendingShow: String? = null
+    @Volatile private var asked: Asked? = null
 
     @Volatile private var lastHello = 0L
 
-    @Volatile private var lastList = 0L
+    /** When a hello last got the list. */
+    @Volatile private var lastAnswer = 0L
 
     private var lists = 0
     private var sent = 0
-    private var asked = 0
+    private var needed = 0
     private var shows = 0
 
     /** What was added before the file was read stays, after what the file has. */
@@ -102,16 +111,18 @@ class QrCodes(private val context: Context, private val link: BandAppLink, priva
     /** Opens the band app on [id]. False when the app isn't on the band or the band isn't connected. */
     fun showOnBand(id: String): Boolean {
         if (installed() == null) return false
-        pendingShow = id
+        val show = Asked(id, clock())
+        asked = show
         shows++
         if (!link.open(APP)) {
-            pendingShow = null
+            asked = null
             return false
         }
         // Already running, it won't say hello again: send the list and the code after a moment.
+        // Still starting, it hears none of this: they go again with its hello.
         scope.launch {
             delay(SHOW_FALLBACK_MS)
-            if (pendingShow == id) sendList()
+            if (asked === show) sendList(show)
         }
         return true
     }
@@ -122,33 +133,34 @@ class QrCodes(private val context: Context, private val link: BandAppLink, priva
         val msg = runCatching { JSONObject(payload.decodeToString()) }.getOrNull() ?: return
         when (msg.optString("t")) {
             "hello" -> {
-                lastHello = System.currentTimeMillis()
+                lastHello = clock()
+                val show = asked?.takeIf { Elapsed.within(lastHello, it.at, SHOW_WAIT_MS) }
+                asked = null
                 // The app repeats hello until it's welcomed; one list is enough.
-                if (!Elapsed.within(lastHello, lastList, HELLO_DEBOUNCE_MS) || pendingShow != null) sendList()
+                if (!Elapsed.within(lastHello, lastAnswer, HELLO_DEBOUNCE_MS) || show != null) {
+                    if (sendList(show)) lastAnswer = lastHello
+                }
             }
             "need" -> {
                 val ids = msg.optJSONArray("i") ?: return
                 val wanted = (0 until ids.length()).map { ids.optString(it) }.toSet()
-                asked += wanted.size
+                needed += wanted.size
                 LogBook.i("QR codes band app asks for ${wanted.size} codes")
                 scope.launch { sendCodes(wanted) }
             }
         }
     }
 
-    private fun sendList() {
+    /** Sends the list, and which code to open. False when it can't be sent now. */
+    private fun sendList(show: Asked? = null): Boolean {
         val list = _codes.value
         val c = JSONArray()
         list.forEach { c.put(JSONObject().put("i", it.id).put("n", it.name).put("r", it.rev)) }
-        if (link.send(APP, JSONObject().put("t", "list").put("l", bandAppLanguage(context)).put("c", c).toString())) {
-            lastList = System.currentTimeMillis()
-            lists++
-            LogBook.i("QR codes: sent the list of ${list.size} to the band app")
-        }
-        pendingShow?.let { id ->
-            if (list.any { it.id == id }) link.send(APP, JSONObject().put("t", "show").put("i", id).toString())
-            pendingShow = null
-        }
+        if (!link.send(APP, JSONObject().put("t", "list").put("l", bandAppLanguage(context)).put("c", c).toString())) return false
+        lists++
+        LogBook.i("QR codes: sent the list of ${list.size} to the band app")
+        if (show != null && list.any { it.id == show.id }) link.send(APP, JSONObject().put("t", "show").put("i", show.id).toString())
+        return true
     }
 
     private suspend fun sendCodes(ids: Set<String>) {
@@ -172,7 +184,7 @@ class QrCodes(private val context: Context, private val link: BandAppLink, priva
             lock.withLock { save(_codes.value) }
         }
         // The band app is probably still open: send it the change now rather than at its next start.
-        if (Elapsed.within(System.currentTimeMillis(), lastHello, LIVE_MS)) sendList()
+        if (Elapsed.within(clock(), lastHello, LIVE_MS)) sendList()
     }
 
     /** A damaged entry costs only itself; a file that can't be read at all is set aside ([JsonFile]). */
@@ -192,7 +204,7 @@ class QrCodes(private val context: Context, private val link: BandAppLink, priva
     private fun clean(name: String) = name.trim().replace(Regex("\\s+"), " ").clip(BandCodes.NAME_MAX)
 
     fun report(): List<String> = listOf(
-        "QR codes: ${_codes.value.size} saved, band app ${if (installed() != null) "installed" else "not installed"}; $lists lists sent, $asked asked for, $sent codes sent, $shows shows",
+        "QR codes: ${_codes.value.size} saved, band app ${if (installed() != null) "installed" else "not installed"}; $lists lists sent, $needed asked for, $sent codes sent, $shows shows",
     )
 
     companion object {
@@ -200,6 +212,9 @@ class QrCodes(private val context: Context, private val link: BandAppLink, priva
         private const val ID_LEN = 10
         private const val HELLO_DEBOUNCE_MS = 1_500L
         private const val SHOW_FALLBACK_MS = 2_500L
+
+        /** How long the band may take to open the app for a code. Later, it was opened for something else. */
+        private const val SHOW_WAIT_MS = 15_000L
         private const val CODE_GAP_MS = 150L
         private const val LIVE_MS = 10 * 60_000L
     }

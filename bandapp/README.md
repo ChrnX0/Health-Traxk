@@ -34,6 +34,7 @@ Apps talk to Health-Traxk through `@system.interconnect`. On the wire that's typ
 - 20/4 opens an app.
 - Each time an app starts, the band asks whether its phone side is there (20/6), and the phone says yes (20/7, status 1). Until then `send` fails with 1006 "not connected".
 - 20/8 carries phone → band messages and 20/9 band → phone messages, with no acks.
+- The phone remembers which of our apps the band has, from its list or because the app asked, and says yes to each of them once per connection. So an app left open gets its phone side back, and all of them work, even when the band doesn't answer with its list. A restart of Health-Traxk forgets this until the next list or question.
 
 Payloads are UTF-8 JSON with a `t` field naming the message. On the band, `onmessage` gets `{data: "<the JSON text>"}`.
 
@@ -59,6 +60,8 @@ Seen on a Band 10 (firmware 3.2.7, Vela 3.6.1, API level 2):
 | band → phone | `hello` | App opened: send the current step (answered with `welcome`, see above) |
 | band → phone | `need` | Got a new arrow key without its picture: resend |
 
+The phone opens Navigate once per trip, at the first moment the band is in contact: directions that began out of reach, or before Health-Traxk started, open when they can. Closed on the wrist, it stays closed until the next trip. Turning directions off in the app sends `end` at once.
+
 Navigate 0.1.0 also took a PNG and showed it as a `data:` URI image, which froze the Band 10. Don't load images sent from the phone that way.
 
 Navigate 0.3.0 uses the Halo design: the arrow on a 180 px round plate that turns green within 50 m (150 ft) of the turn, the distance split into a big number and its unit, a 15-dot progress arc in the bottom of the pill, and screens for waiting, idle, arrived and phone disconnected. Its status icons are PNGs bundled in the rpk (`src/common/status/`), the first bundled images we ship.
@@ -75,7 +78,7 @@ Bundled PNGs must be truecolour with an alpha channel (RGBA). The band draws a p
 | phone → band | `list` | `l` the language to write in, `pt` or `en` (0.3.0); `c`: the whole list in order, at most 30 `{i id, n name, r revision}`. The band keeps it as its index, deletes saved codes whose id isn't in it, and asks for the rest with `need`. A rename only changes `n`, so it never makes the band refetch |
 | band → phone | `need` | `i`: ids the band has no code for, or an older revision of. Asked again 4 s later for those still missing, at most 3 times per `list`; also when a code that should be saved turns out to be missing as it's opened |
 | phone → band | `code` | `i`, `r`; `k` `m` (2D matrix, square modules) or `b` (1D barcode, turned so the bars run across: `w` 1, one row per module); `w` × `h` modules; `g` the bitmap, `h` rows of ceil(`w`/4) hex digits, most significant bit leftmost, 1 = dark, rows run together; `x` (optional) the text under a barcode. For `m` the phone includes the quiet zone; for `b` the band adds it above and below |
-| phone → band | `show` | `i`: open that code now (sent after the phone opens the app from "Show on band"); if its `code` hasn't come yet it shows that it's waiting for the phone until it does |
+| phone → band | `show` | `i`: open that code now. After "Show on band" it goes with the app's `hello`, if that comes within 15 s, and also 2.5 s after the phone opened the app, which may have been open already and not say `hello` again; an app still starting hears nothing. If its `code` hasn't come yet it shows that it's waiting for the phone until it does |
 
 The band saves the index as `idx`, each code as `c.<id>` (the `code` message's fields as JSON) and `have`, `{id: revision}` of the codes it has saved, in `@system.storage`. Without storage it works from what the phone sends while it's open. Names and contents are only shown, never sent back.
 
