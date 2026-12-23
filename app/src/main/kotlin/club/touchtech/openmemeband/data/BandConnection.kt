@@ -457,6 +457,11 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         if (isCurrent(s)) _ready.tryEmit(Unit)
     }
 
+    /** A reader that fell a whole buffer behind misses the message, and the log is the only place that can tell. */
+    private fun deliver(message: Incoming) {
+        if (!_incoming.tryEmit(message)) note("Band message dropped: ${message.javaClass.simpleName}")
+    }
+
     private var batteryNoted: String? = null
 
     private fun onEvent(event: BandEvent) {
@@ -477,13 +482,13 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 val decoded = Incoming.parse(event.type, event.subtype, event.command)
                 // Once-a-second streams: delivered, not logged.
                 if (decoded is Incoming.Realtime || (decoded is Incoming.Workout && decoded.message is WorkoutMessage.Stats)) {
-                    _incoming.tryEmit(decoded)
+                    deliver(decoded)
                     return
                 }
                 if (decoded != null) {
                     // Class name only: the decoded value can hold message text or phone numbers.
                     note("Band: ${event.type}/${event.subtype} ${decoded.javaClass.simpleName}")
-                    _incoming.tryEmit(decoded)
+                    deliver(decoded)
                     return
                 }
                 note("Unhandled command ${event.type}/${event.subtype}")

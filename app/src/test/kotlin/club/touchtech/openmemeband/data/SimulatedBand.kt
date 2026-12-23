@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.transport.SppV2Frame
 import club.touchtech.openmemeband.protocol.transport.SppV2Reader
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -117,8 +118,8 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     @Volatile var reads = Answers.YES
 
     /**
-     * How soon after a write another one to the same service is lost without a word, as the Band 10 did with
-     * settings asked for in one burst. 0 takes everything.
+     * How soon after a write another one to the same service is lost without a word. A Band 10 was never seen doing it:
+     * the two requests that seemed lost this way are ones it doesn't answer at all. 0 takes everything.
      */
     @Volatile var busyMs = 0L
 
@@ -128,6 +129,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** "type/subtype", oldest first. */
     val commands = CopyOnWriteArrayList<String>()
+
+    /** Requests, as in [commands], that get lost on the way: the band does nothing and says nothing. */
+    val deafTo = CopyOnWriteArraySet<String>()
 
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
     class Setting(
@@ -197,6 +201,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** Whether the app asked for [counters] on this connection. A new connection has to ask again. */
     @Volatile private var counting = false
 
+    /** Stops saying [counters] without having been asked to. Nobody has checked whether a real one ever does. */
+    fun hush() {
+        counting = false
+    }
+
     /** What the band's own face shows. The app hears of a change only when it asks. */
     @Volatile var battery = BatteryStatus(72, false)
 
@@ -223,11 +232,18 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     val memory = BandMemory()
 
+    /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
+    @Volatile var tellsOnlyChanges = false
+    private var told: Counters? = null
+
     /** Says [counters] about once a second for as long as it was asked to. */
     private fun count() {
         if (!counting) return
         val now = counters
-        send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
+        if (!tellsOnlyChanges || now != told) {
+            told = now
+            send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
+        }
         radio.schedule(::count, 1, TimeUnit.SECONDS)
     }
 
@@ -418,7 +434,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         val type = request.int(1) ?: 0
         val subtype = request.int(2) ?: 0
         commands += "$type/$subtype"
-        answer(type, subtype, request)
+        if ("$type/$subtype" !in deafTo) answer(type, subtype, request)
     }
 
     private fun read(type: Int, subtype: Int, body: (Fields) -> Unit) = when (reads) {
@@ -467,9 +483,12 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             "2/6", "8/0" -> write(type, subtype) {}
             "8/30" -> exercise?.takeIf { it.asking }?.let(::begin)
             // Neither gets an answer: the counters themselves are the answer to the first.
-            "8/45" -> if (!counting) {
-                counting = true
-                count()
+            "8/45" -> {
+                told = null
+                if (!counting) {
+                    counting = true
+                    count()
+                }
             }
             "8/46" -> counting = false
             "2/14" -> read(type, subtype) { out ->

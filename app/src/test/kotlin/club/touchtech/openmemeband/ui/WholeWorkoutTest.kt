@@ -96,7 +96,7 @@ class WholeWorkoutTest : RealUse() {
         assertTrue("${shade()}", await { "Sem contato" in shown() })
         assertSees("SEM CONTATO")
         // "Sem contato com a pulseira desde 12:29"
-        assertSees(shown().substringAfter(" | "))
+        assertSees(shown().substringAfter(" | ").substringBefore("\n"))
         assertFalse("${texts()}", sees("AO VIVO"))
         assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
         assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })
@@ -126,6 +126,46 @@ class WholeWorkoutTest : RealUse() {
         comeBack()
         assertSees("Ao vivo 120 bpm 74 – 151 bpm")
     }
+
+    /** The day's file, which has the workout's first minutes too, comes through the same link as its numbers. */
+    private fun syncedInTheMiddle(telling: Telling) {
+        atHour(12)
+        band.memory.add(Instant.now().epochSecond - 600, BandMinute(steps = 3_900, heartRate = 74))
+        use()
+        synced()
+        begin(telling)
+        tap("Treinos")
+        assertSees("AO VIVO")
+        assertTrue("${texts()}", await { sees("112") && "112 bpm" in shown() })
+        val at = seconds()
+
+        band.memory.add(Instant.now().epochSecond - 60, BandMinute(steps = 130, heartRate = 109))
+        band.counters = Counters(4_060, 215, 127, 5)
+        val syncer = app.features.health.syncer
+        val before = syncer.status.value.lastSyncMillis
+        assertTrue(syncer.sync(background = false))
+        assertTrue("no sync came", await { syncer.status.value.lastSyncMillis != before })
+
+        assertSees("AO VIVO")
+        assertTrue("${texts()} ${shade()}", await { sees("127") && "127 bpm" in shown() })
+        assertTrue("the time goes on: ${time()}", await { seconds() > at })
+        tap("Hoje")
+        assertSees("Ao vivo 127 bpm 74 – 127 bpm")
+        assertSees("4.060")
+
+        band.finishWorkout()
+        assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
+        assertTrue("its file never came", await { app.features.health.store.workoutsIn(0, Long.MAX_VALUE).isNotEmpty() })
+        tap("Treinos")
+        assertGone("AO VIVO")
+        assertSees("Treino de força")
+    }
+
+    @Test
+    fun `a sync in the middle brings the day up to date and leaves the workout alone`() = syncedInTheMiddle(Telling.NUMBERS)
+
+    @Test
+    fun `and so it does when the workout sends no numbers`() = syncedInTheMiddle(Telling.NOTHING)
 
     /** The time on the card, in seconds. */
     private fun seconds() = time().split(":").fold(0) { sum, part -> sum * 60 + part.toInt() }

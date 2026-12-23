@@ -80,8 +80,9 @@ class BandSettingsSync(
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /**
-     * Reads every setting, one at a time. Sent in one burst after login, the band answered the
-     * first request per service and silently dropped the next (2/44 then 2/24, 17/0 then 17/8).
+     * Reads every setting, one at a time. In one burst after login the second of 2/44, 2/24 and of 17/0, 17/8 went
+     * unanswered, but a Band 10 never answers 2/24 and 17/8, not even alone. So nothing shows that it drops requests
+     * sent together; the gap only makes sure of it.
      */
     fun refreshAll(then: () -> Unit = {}) {
         scope.launch {

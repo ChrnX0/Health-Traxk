@@ -4,9 +4,11 @@ import android.os.SystemClock
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import kotlinx.coroutines.async
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,6 +49,16 @@ class WakingUpTest : RealUse() {
     fun `last night arrives without opening the app`() {
         morning()
         assertNightArrives()
+    }
+
+    /** The phone is woken up for it, and sleeps again as soon as the work says it is done. */
+    @Test
+    fun `the sync at waking time isn't done before the night is in`() {
+        morning()
+        band.answerMs = 400
+        val sync = app.features.scope.async { app.features.health.syncNearWake() }
+        assertTrue("${syncer.status.value}", await { sync.isCompleted })
+        assertTrue("done, and still fetching: ${syncer.status.value}", app.features.health.store.sleeps(0, Long.MAX_VALUE).isNotEmpty())
     }
 
     @Test

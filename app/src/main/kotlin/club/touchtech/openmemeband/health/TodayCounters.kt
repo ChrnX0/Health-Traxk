@@ -1,8 +1,8 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
@@ -42,10 +42,13 @@ data class Counted(val date: LocalDate, val at: Long, val stats: RealtimeStats, 
  * once the link dropped. [pulses] are those of a workout's own messages, which bring no count of the day.
  */
 class TodayCounters internal constructor(counts: Flow<RealtimeStats>, pulses: Flow<Int>, scope: CoroutineScope, private val now: () -> ZonedDateTime = ZonedDateTime::now) {
-    private val _state = MutableStateFlow<Counted?>(null)
+    private val _state = MutableStateFlow<Map<LocalDate, Counted>>(emptyMap())
 
-    /** The last count, of whatever day it was: compare [Counted.date] before showing it. */
-    val state: StateFlow<Counted?> = _state.asStateFlow()
+    /** Today's last count, and that of the day before: just after midnight a screen can still be on it. */
+    val state: StateFlow<Map<LocalDate, Counted>> = _state.asStateFlow()
+
+    /** The last day the band was seen to begin, by its count starting over. */
+    private var begun: LocalDate? = null
 
     init {
         scope.launch { counts.collect { heard(it, it.heartRate) } }
@@ -53,24 +56,40 @@ class TodayCounters internal constructor(counts: Flow<RealtimeStats>, pulses: Fl
     }
 
     @Synchronized
-    private fun heard(count: RealtimeStats?, bpm: Int?) {
+    private fun heard(said: RealtimeStats?, bpm: Int?) {
         val at = now()
-        // The band's clock can be a little behind the phone's: just after midnight it may still give yesterday's total.
-        if (at.toLocalTime() < NEW_DAY_SURE) return
-        val before = _state.value?.takeIf { it.date == at.toLocalDate() }
+        val today = at.toLocalDate()
+        // A heart rate is only true at its moment, so it goes apart, with its time; the counters hold until the band says otherwise.
+        val count = said?.takeIf { isOfToday(it, at) }?.copy(heartRate = null)
         val pulse = bpm?.takeIf { it > 0 }?.let { Heard(it, at.toEpochSecond()) }
-        _state.value = Counted(
-            date = at.toLocalDate(),
+        if (count == null && pulse == null) return
+        val before = _state.value[today]
+        val counted = Counted(
+            date = today,
             // By the minute, so that a count that stands still doesn't redraw the screens every second.
             at = if (count == null && before != null) before.at else at.truncatedTo(ChronoUnit.MINUTES).toEpochSecond(),
-            // A heart rate is only true at its moment, so it goes apart, with its time; the counters hold until the band says otherwise.
-            stats = count?.copy(heartRate = null) ?: before?.stats ?: NOTHING,
+            stats = count ?: before?.stats ?: NOTHING,
             pulses = if (pulse == null) before?.pulses else (before?.pulses ?: Pulses(pulse, pulse, pulse)).and(pulse),
         )
+        _state.value = _state.value.filterKeys { it == today.minusDays(1) } + (today to counted)
+    }
+
+    /**
+     * Whether [count], said at [at], is of the phone's day. A count comes with no date, and the band's clock can be some way
+     * from the phone's: around midnight it is the count that tells, since a new day starts from nothing.
+     */
+    private fun isOfToday(count: RealtimeStats, at: ZonedDateTime): Boolean {
+        val today = at.toLocalDate()
+        val next = at.plus(APART).toLocalDate()
+        val last = _state.value[today]?.stats?.steps ?: _state.value[today.minusDays(1)]?.stats?.steps
+        if (last != null && (count.steps ?: last) < last) begun = next
+        return if (next != today) begun != next else begun == today || at.minus(APART).toLocalDate() == today
     }
 
     private companion object {
         val NOTHING = RealtimeStats(null, null, null, null)
-        val NEW_DAY_SURE: LocalTime = LocalTime.of(0, 2)
+
+        /** As far as the two clocks are expected to be from each other. */
+        val APART: Duration = Duration.ofMinutes(2)
     }
 }
