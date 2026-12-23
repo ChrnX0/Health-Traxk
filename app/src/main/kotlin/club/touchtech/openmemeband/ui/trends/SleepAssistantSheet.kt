@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.compose.runtime.retain.RetainObserver
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
@@ -30,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,11 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -81,7 +87,19 @@ private class ProviderCredentials(context: Context, val provider: SleepAssistant
 @Composable
 private fun rememberCredentials(provider: SleepAssistantProvider, task: GuidancePrefs.Task): ProviderCredentials {
     val context = LocalContext.current
-    return remember(provider) { ProviderCredentials(context, provider, task) }
+    // Kept while the screen turns, and never written out: a key only goes to the vault, when asked.
+    return retain(provider) { ProviderCredentials(context, provider, task) }
+}
+
+/** Where a question runs. Turning the phone doesn't stop it; closing the sheet does. */
+private class AskScope : RetainObserver {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun onRetained() = Unit
+    override fun onEnteredComposition() = Unit
+    override fun onExitedComposition() = Unit
+    override fun onRetired() = scope.cancel()
+    override fun onUnused() = scope.cancel()
 }
 
 /** One provider's answer to a comparison, or the reason it failed. */
@@ -95,40 +113,42 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
     val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = nav
-    val scope = rememberCoroutineScope()
+    val scope = retain { AskScope() }.scope
     val guardExport = rememberSensitiveExport()
     val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
-    var provider by remember { mutableStateOf(GuidancePrefs.choice(context, GuidancePrefs.Task.SLEEP)?.provider ?: SleepAssistantProvider.CLAUDE) }
+    var provider by rememberSaveable { mutableStateOf(GuidancePrefs.choice(context, GuidancePrefs.Task.SLEEP)?.provider ?: SleepAssistantProvider.CLAUDE) }
     val primary = rememberCredentials(provider, GuidancePrefs.Task.SLEEP)
-    var showLog by remember { mutableStateOf(false) }
+    var showLog by rememberSaveable { mutableStateOf(false) }
     var logEntries by remember { mutableStateOf(AssistantHistoryStore.list(context)) }
     val defaultQuestion = stringResource(R.string.traxk_ai_default_question)
     val generalQuestion = stringResource(R.string.traxk_ai_general_question)
-    var question by remember { mutableStateOf(if (provider.usesSleepReport) defaultQuestion else generalQuestion) }
-    var expanded by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var reply by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var includeDates by remember { mutableStateOf(false) }
-    var stripSourceMeta by remember { mutableStateOf(false) }
+    var question by rememberSaveable { mutableStateOf(if (provider.usesSleepReport) defaultQuestion else generalQuestion) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var busy by retain { mutableStateOf(false) }
+    var reply by retain { mutableStateOf<String?>(null) }
+    var error by retain { mutableStateOf<String?>(null) }
+    var includeDates by rememberSaveable { mutableStateOf(false) }
+    var stripSourceMeta by rememberSaveable { mutableStateOf(false) }
     // Comparison (053): off by default; only between providers that receive the same sleep data.
-    var compare by remember { mutableStateOf(false) }
-    var secondProvider by remember {
+    var compare by rememberSaveable { mutableStateOf(false) }
+    var secondProvider by rememberSaveable {
         val saved = GuidancePrefs.choice(context, GuidancePrefs.Task.SECOND_OPINION)?.provider ?: SleepAssistantProvider.GEMINI
         mutableStateOf(saved.takeIf { it.usesSleepReport && it != provider } ?: SleepAssistantProvider.entries.first { it.usesSleepReport && it != provider })
     }
     val second = rememberCredentials(secondProvider, GuidancePrefs.Task.SECOND_OPINION)
-    var consentFirst by remember(provider) { mutableStateOf(false) }
-    var consentSecond by remember(secondProvider) { mutableStateOf(false) }
-    var comparison by remember { mutableStateOf<ComparisonOutcome?>(null) }
-    var leftOut by remember { mutableStateOf<Set<SleepReportExport.Category>>(emptySet()) }
+    var consentFirst by rememberSaveable(provider) { mutableStateOf(false) }
+    var consentSecond by rememberSaveable(secondProvider) { mutableStateOf(false) }
+    var comparison by retain { mutableStateOf<ComparisonOutcome?>(null) }
+    var leftOut by rememberSaveable { mutableStateOf<Set<SleepReportExport.Category>>(emptySet()) }
     val baseData = remember(report, includeDates, stripSourceMeta, leftOut) {
         report?.let { raw ->
             val dated = if (includeDates) raw else SleepReportExport.withoutDates(raw)
             SleepReportExport.without(if (stripSourceMeta) SleepReportExport.stripMetadata(dated) else dated, leftOut)
         }
     }
-    var editablePayload by remember(baseData) { mutableStateOf(baseData.orEmpty()) }
+    // Null while the data is as read. A change to what is included starts it over.
+    var edited by rememberSaveable(includeDates, stripSourceMeta, leftOut) { mutableStateOf<String?>(null) }
+    val editablePayload = edited ?: baseData.orEmpty()
     val currentPayload = editablePayload.takeIf { it.isNotBlank() && baseData != null }
     val canCompare = provider.usesSleepReport && baseData != null
     val comparing = compare && canCompare
@@ -191,7 +211,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
             if (expanded) {
                 OutlinedTextField(
                     value = editablePayload,
-                    onValueChange = { if (it.length <= 32_000) editablePayload = it },
+                    onValueChange = { if (it.length <= 32_000) edited = it },
                     label = { Text(stringResource(R.string.traxk_ai_edit_preview_label)) },
                     enabled = !busy,
                     minLines = 4,
@@ -199,7 +219,7 @@ internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewMod
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (editablePayload != baseData) {
-                    TextButton(onClick = { editablePayload = baseData }, enabled = !busy) {
+                    TextButton(onClick = { edited = null }, enabled = !busy) {
                         Text(stringResource(R.string.traxk_ai_reset_preview))
                     }
                 }

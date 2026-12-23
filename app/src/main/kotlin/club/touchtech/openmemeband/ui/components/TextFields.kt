@@ -1,9 +1,12 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,4 +68,12 @@ fun rememberHoistedTextFieldState(value: String, onValueChange: (String) -> Unit
         if (hoisted.arrived(value)) state.setTextAndPlaceCursorAtEnd(value)
     }
     return state
+}
+
+/** Cuts what goes past [max] characters as it is typed or pasted, so a field never shows text that won't be kept. */
+@Stable
+data class KeepFirst(private val max: Int) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        if (length > max) replace(max, length, "")
+    }
 }

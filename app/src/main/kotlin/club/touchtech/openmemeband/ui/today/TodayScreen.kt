@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.today
 
-import androidx.compose.ui.platform.LocalResources
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
 import androidx.compose.foundation.background
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
@@ -423,8 +421,8 @@ private fun reconnectDiagnosticText(link: LinkState): String = stringResource(
 
 @Composable
 private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (Set<String>, List<String>) -> Unit, onDismiss: () -> Unit) {
-    var draft by remember { mutableStateOf(hidden) }
-    var draftOrder by remember { mutableStateOf(TodayCardOrder.normalize(order)) }
+    var draft by rememberSaveable { mutableStateOf(hidden) }
+    var draftOrder by rememberSaveable { mutableStateOf(TodayCardOrder.normalize(order)) }
     val labels = mapOf(
         "sleep" to R.string.h_sleep,
         "energy" to R.string.truth_energy,

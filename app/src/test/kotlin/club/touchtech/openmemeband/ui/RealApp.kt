@@ -1,0 +1,188 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.MainActivity
+import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.nav.Route
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+import java.time.Duration
+import java.time.LocalDate
+
+/** The whole app, opened as a person would, so a test can tap through it and read what it says. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@Config(sdk = [35], application = OpenMemeBandApp::class)
+abstract class RealApp {
+    private lateinit var controller: ActivityController<MainActivity>
+    protected lateinit var activity: MainActivity
+    private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+    protected val app: OpenMemeBandApp get() = RuntimeEnvironment.getApplication() as OpenMemeBandApp
+
+    protected fun open(language: String = "pt-rBR", height: Int = 3600) {
+        RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
+        app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
+        runBlocking {
+            app.features.update {
+                it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
+            }
+        }
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        activity = controller.get()
+        settle(1200)
+    }
+
+    @After
+    fun close() {
+        if (!::controller.isInitialized) return
+        controller.pause().stop().destroy()
+        // Compose asks for frames through one object per process: a request left open here would stop the next test.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+    }
+
+    /** What Android does when the phone is turned: a new activity from the saved state of the old one. */
+    protected fun rotate() {
+        controller.recreate()
+        activity = controller.get()
+        settle(1200)
+    }
+
+    protected fun go(route: Route) {
+        ViewModelProvider(activity)[Navigator::class.java].push(route)
+        settle(1500)
+    }
+
+    /** Lets the readers finish (real threads) and then the screen (the paused main looper). */
+    protected fun settle(ms: Long) {
+        val looper = shadowOf(Looper.getMainLooper())
+        repeat((ms / 60).toInt().coerceAtLeast(1)) {
+            Thread.sleep(20)
+            looper.idleFor(Duration.ofMillis(60))
+            // Nothing draws a frame here on its own, and Compose lays out what changed only when one is drawn.
+            windows().forEach { view ->
+                if (view.isLayoutRequested && view.width > 0) {
+                    view.measure(View.MeasureSpec.makeMeasureSpec(view.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(view.height, View.MeasureSpec.EXACTLY))
+                    view.layout(view.left, view.top, view.right, view.bottom)
+                }
+                view.draw(scratch)
+            }
+        }
+    }
+
+    private fun windows(): List<View> {
+        val type = Class.forName("android.view.WindowManagerGlobal")
+        val views = type.getDeclaredField("mViews").apply { isAccessible = true }.get(type.getMethod("getInstance").invoke(null)) as List<*>
+        return views.map { it as View }.filter { it.isShown || it == activity.window.decorView }
+    }
+
+    private fun found(view: View): List<RootForTest> = when {
+        view is RootForTest -> listOf(view)
+        view is ViewGroup -> (0 until view.childCount).flatMap { found(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+
+    /** Front window first. */
+    protected fun nodes(): List<SemanticsNode> = windows().reversed().flatMap(::found).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+
+    protected fun words(n: SemanticsNode): String = listOf(
+        n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
+        n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
+        n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
+    ).filter { it.isNotEmpty() }.joinToString(" ")
+
+    protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
+
+    protected fun sees(text: String): Boolean = texts().any { text in it }
+
+    /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
+    protected fun await(done: () -> Boolean): Boolean {
+        repeat(80) {
+            if (done()) return true
+            settle(180)
+        }
+        return done()
+    }
+
+    protected fun assertSees(text: String) = assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", await { sees(text) })
+
+    protected fun find(label: String, has: (SemanticsNode) -> Boolean): SemanticsNode {
+        await { nodes().any { has(it) && label in words(it) } }
+        val able = nodes().filter(has)
+        return able.firstOrNull { words(it) == label } ?: able.firstOrNull { words(it).startsWith(label) } ?: able.firstOrNull { label in words(it) }
+            ?: throw AssertionError("nothing to use called '$label': ${able.map(::words).distinct().take(80)}")
+    }
+
+    protected fun tap(label: String) {
+        find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+    }
+
+    /** Types into the field under [label], after whatever it holds. */
+    protected fun type(label: String, text: String) {
+        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+        settle(400)
+    }
+
+    /** A finger on the node called [label], moved by [dy] dp before it lifts. */
+    protected fun touch(label: String, dy: Float = 0f) {
+        val node = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }
+        val view = node.root as View
+        val at = node.boundsInRoot.center
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float) = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, y, 0).let {
+            view.dispatchTouchEvent(it)
+            it.recycle()
+        }
+        val step = dy * activity.resources.displayMetrics.density / 8
+        send(MotionEvent.ACTION_DOWN, at.y)
+        if (dy != 0f) for (i in 1..8) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+            send(MotionEvent.ACTION_MOVE, at.y + step * i)
+        }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+        send(MotionEvent.ACTION_UP, at.y + step * 8)
+        settle(400)
+    }
+
+    companion object {
+        /** Before the app starts, because it opens Health Connect on its own. */
+        @BeforeClass
+        @JvmStatic
+        fun madeUpHealthConnect() {
+            HealthConnectAccess.replacement = ::TourHealthConnect
+        }
+    }
+}

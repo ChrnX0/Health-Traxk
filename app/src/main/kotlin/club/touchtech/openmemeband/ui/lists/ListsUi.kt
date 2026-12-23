@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.KeepFirst
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -76,6 +77,8 @@ internal fun FilledField(
     onValue: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+    /** The most characters its owner keeps. */
+    max: Int = Int.MAX_VALUE,
 ) {
     val c = Omb.colors
     var focused by remember { mutableStateOf(false) }
@@ -94,6 +97,7 @@ internal fun FilledField(
         Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
         BasicTextField(
             state = rememberHoistedTextFieldState(value, onValue),
+            inputTransformation = KeepFirst(max),
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text),
             cursorBrush = SolidColor(c.primary),

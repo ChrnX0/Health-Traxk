@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -98,7 +97,7 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
     val stored by health.store.changes.collectAsStateWithLifecycle(0L)
     val all = remember(changed) { WellbeingStore.symptoms(context).sortedByDescending { it.start } }
     val names = remember(all) { all.map { it.name }.distinctBy { it.lowercase() } }
-    var editing by remember { mutableStateOf<Wellbeing.Symptom?>(null) }
+    var editing by rememberSaveable { mutableStateOf<Wellbeing.Symptom?>(null) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = names.firstOrNull { it == chosen } ?: names.firstOrNull()
     val measures by produceState<DailyMeasures?>(null, stored) {
@@ -201,15 +200,15 @@ private fun SymptomSheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var s by remember { mutableStateOf(initial) }
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var s by rememberSaveable { mutableStateOf(initial) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val at = Instant.ofEpochSecond(s.start).atZone(zone)
     val minutes = s.minutes ?: 0
     OmbSheet(onDismiss) {
         Text(stringResource(if (isNew) R.string.traxk_symptom_add else R.string.traxk_symptom_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        FilledField(stringResource(R.string.traxk_symptom_name), s.name, { s = s.copy(name = it.take(60)) })
+        FilledField(stringResource(R.string.traxk_symptom_name), s.name, { s = s.copy(name = it) }, max = 60)
         val offered = names.filter { !it.equals(s.name.trim(), ignoreCase = true) }.take(6)
         if (isNew && offered.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -234,7 +233,7 @@ private fun SymptomSheet(
                 })
             }
         }
-        FilledField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it.take(280)) })
+        FilledField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, max = 280)
         PillButton(stringResource(R.string.traxk_save), { onSave(s.copy(name = s.name.trim(), note = s.note.trim())) }, Modifier.fillMaxWidth(), large = true, enabled = s.name.isNotBlank())
         if (!isNew) PillButton(stringResource(R.string.traxk_symptom_delete), onDelete, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
     }
@@ -264,7 +263,7 @@ internal fun TipsScreen(suggested: String = "") {
     PushedScreen(stringResource(R.string.traxk_tip_title), onBack = { n.back() }) {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledField(stringResource(R.string.traxk_tip_field), text, { text = it.take(500) })
+                FilledField(stringResource(R.string.traxk_tip_field), text, { text = it }, max = 500)
                 RowGroup {
                     row { ListRow(stringResource(R.string.traxk_tip_after), trailing = { Stepper(days, 1..60, days.toString()) { days = it } }) }
                 }
@@ -352,7 +351,7 @@ internal fun GoalPausesScreen() {
     var from by rememberSaveable { mutableStateOf(today) }
     var days by rememberSaveable { mutableIntStateOf(1) }
     var reason by rememberSaveable { mutableStateOf("") }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.traxk_pause_title), onBack = { n.back() }) {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -360,7 +359,7 @@ internal fun GoalPausesScreen() {
                 RowGroup {
                     row { ListRow(stringResource(R.string.traxk_pause_days), trailing = { Stepper(days, 1..90, days.toString()) { days = it } }) }
                 }
-                FilledField(stringResource(R.string.traxk_pause_reason), reason, { reason = it.take(80) })
+                FilledField(stringResource(R.string.traxk_pause_reason), reason, { reason = it }, max = 80)
                 PillButton(stringResource(R.string.traxk_pause_add), {
                     WellbeingStore.save(context, Wellbeing.Pause(newId(), from, from + days - 1, reason.trim()))
                     reason = ""

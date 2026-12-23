@@ -1,0 +1,137 @@
+package club.touchtech.openmemeband.ui
+
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** What someone was in the middle of is still there after the phone is turned. */
+class TurnedPhoneTest : RealApp() {
+    private fun aNight() {
+        val zone = ZoneId.systemDefault()
+        val start = LocalDate.now().minusDays(1).atTime(23, 40).atZone(zone).toEpochSecond()
+        val end = start + 7 * 3600
+        val offset = zone.rules.getOffset(java.time.Instant.ofEpochSecond(end)).totalSeconds
+        app.features.health.store.putSleep(
+            HealthStore.Sleep(start, end, offset, 60, 270, 90, 0, 80, 55, 96, nap = false),
+            listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "file",
+        )
+    }
+
+    @Test
+    fun `a symptom being written`() {
+        open()
+        go(Route.Symptoms)
+        tap("Outro sintoma")
+        type("O que você sentiu?", "tontura leve")
+        rotate()
+        assertSees("tontura leve")
+    }
+
+    @Test
+    fun `a workout being planned, and the week's goals`() {
+        open()
+        go(Route.TrainingCalendar)
+        tap("Planejar treino")
+        type("Anotação", "tiros de 400")
+        rotate()
+        assertSees("tiros de 400")
+    }
+
+    @Test
+    fun `zones set by hand`() {
+        open()
+        go(Route.SportZones)
+        tap("Todos os esportes")
+        tap("À mão")
+        // Only by hand does each zone have its own buttons.
+        await { texts().count { it == "Mais" } > 4 }
+        val buttons = texts().count { it == "Mais" }
+        rotate()
+        await { sees("Mais") }
+        assertEquals(buttons, texts().count { it == "Mais" })
+    }
+
+    @Test
+    fun `the morning diary`() {
+        aNight()
+        open()
+        go(Route.Sleep())
+        tap("Diário matinal")
+        type("Nota curta", "acordei com barulho")
+        rotate()
+        assertSees("acordei com barulho")
+    }
+
+    @Test
+    fun `corrected sleep times`() {
+        aNight()
+        open()
+        go(Route.Sleep())
+        tap("Ajustar horários")
+        tap("+5m")
+        assertSees("23:45")
+        rotate()
+        assertSees("Ajustar horário do sono")
+        assertSees("23:45")
+    }
+
+    @Test
+    fun `a question about the night`() {
+        aNight()
+        open()
+        go(Route.Sleep())
+        tap("Perguntar sobre esta noite")
+        type("Pergunta", "por que acordei tanto?")
+        rotate()
+        assertSees("por que acordei tanto?")
+    }
+
+    @Test
+    fun `daily goals`() {
+        open()
+        tap("Editar")
+        tap("Mais")
+        assertSees("650")
+        rotate()
+        assertSees("650")
+    }
+
+    @Test
+    fun `a breathing session under way`() {
+        open()
+        go(Route.Breathing)
+        tap("Começar")
+        rotate()
+        await { sees("Parar") || sees("E quanta tensão") }
+        // Running, or already asking how it went: this clock can jump to the end.
+        assertFalse(sees("Começar"))
+    }
+
+    @Test
+    fun `a finger that starts a scroll on the goal buttons changes nothing`() {
+        open()
+        tap("Editar")
+        assertSees("600")
+        touch("Mais", dy = -160f)
+        assertSees("600")
+        touch("Mais")
+        assertSees("650")
+    }
+
+    @Test
+    fun `a field shows only what will be kept`() {
+        open()
+        go(Route.Symptoms)
+        tap("Outro sintoma")
+        type("O que você sentiu?", "a".repeat(60))
+        type("O que você sentiu?", "a".repeat(90))
+        assertSees("a".repeat(60))
+        assertFalse(sees("a".repeat(61)))
+    }
+}

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -51,8 +52,8 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
     val workouts by health.workouts.collectAsStateWithLifecycle()
     val recent = remember(workouts) { workouts.orEmpty().map { Sports.of(it).code }.filter { it != 0 }.distinct() }
     val basis by produceState<Pair<Int?, Int?>?>(null) { value = vm.heartBasis() }
-    var editing by remember { mutableStateOf<Int?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val now = remember(changed) { System.currentTimeMillis() / 1000 }
     val listed = listOf(SportZones.ALL_SPORTS) + versions.map { it.sport }.filter { it != SportZones.ALL_SPORTS }.distinct()
 
@@ -144,11 +145,11 @@ private fun ZonesSheet(
     onSave: (SportZones.Version) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var method by remember { mutableStateOf(current?.method ?: SportZones.Method.MAX_HR) }
-    var max by remember { mutableIntStateOf((current?.maxHr ?: maxHr ?: 185).coerceIn(MAX_RANGE)) }
-    var resting by remember { mutableIntStateOf((current?.restingHr ?: restingHr ?: 60).coerceIn(RESTING_RANGE)) }
-    var custom by remember { mutableStateOf(current?.limits ?: SportZones.fromMax(max)) }
-    var past by remember { mutableStateOf(false) }
+    var method by rememberSaveable { mutableStateOf(current?.method ?: SportZones.Method.MAX_HR) }
+    var max by rememberSaveable { mutableIntStateOf((current?.maxHr ?: maxHr ?: 185).coerceIn(MAX_RANGE)) }
+    var resting by rememberSaveable { mutableIntStateOf((current?.restingHr ?: restingHr ?: 60).coerceIn(RESTING_RANGE)) }
+    var custom by rememberSaveable { mutableStateOf(current?.limits ?: SportZones.fromMax(max)) }
+    var past by rememberSaveable { mutableStateOf(false) }
     val limits = when (method) {
         SportZones.Method.MAX_HR -> SportZones.fromMax(max)
         SportZones.Method.RESERVE -> SportZones.fromReserve(max, resting)

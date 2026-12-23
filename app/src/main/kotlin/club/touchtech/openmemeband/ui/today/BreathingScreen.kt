@@ -25,9 +25,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,24 +104,30 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
     var minutes by rememberSaveable { mutableIntStateOf(3) }
     var before by rememberSaveable { mutableStateOf<Int?>(null) }
     var after by rememberSaveable { mutableStateOf<Int?>(null) }
-    var stage by remember { mutableStateOf(Stage.READY) }
-    var startedAt by remember { mutableLongStateOf(0L) }
-    var elapsedMs by remember { mutableLongStateOf(0L) }
+    var stage by rememberSaveable { mutableStateOf(Stage.READY) }
+    var startedAt by rememberSaveable { mutableLongStateOf(0L) }
+    // On the clock that keeps running while the screen is being turned.
+    var startedElapsed by rememberSaveable { mutableLongStateOf(0L) }
+    var elapsedMs by rememberSaveable { mutableLongStateOf(0L) }
     var dark by rememberSaveable { mutableStateOf(false) }
     // Set while the screen is black and only the band leads.
-    var hidden by remember { mutableStateOf(false) }
+    var hidden by rememberSaveable { mutableStateOf(false) }
     val hub = context.features
     val capabilities by context.bandManager.connection.capabilities.collectAsStateWithLifecycle()
-    val beats = remember { mutableStateListOf<Pair<Int, Int>>() } // second of the session to bpm
+    val beats = rememberSaveable( // second of the session to bpm
+        saver = listSaver<SnapshotStateList<Pair<Int, Int>>, Int>(
+            { list -> list.flatMap { listOf(it.first, it.second) } },
+            { flat -> flat.chunked(2) { it[0] to it[1] }.toMutableStateList() },
+        ),
+    ) { mutableStateListOf() }
     val total = pattern.sessionSeconds(minutes * 60)
     val still = LocalReduceMotion.current || remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 
     LaunchedEffect(stage) {
         if (stage != Stage.RUNNING) return@LaunchedEffect
-        val start = SystemClock.elapsedRealtime()
         while (elapsedMs < total * 1000L) {
             withFrameMillis { }
-            elapsedMs = (SystemClock.elapsedRealtime() - start).coerceAtMost(total * 1000L)
+            elapsedMs = (SystemClock.elapsedRealtime() - startedElapsed).coerceAtMost(total * 1000L)
         }
         stage = Stage.RATING
     }
@@ -170,6 +179,7 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                             hidden = dark && canLead
                             beats.clear()
                             elapsedMs = 0
+                            startedElapsed = SystemClock.elapsedRealtime()
                             startedAt = System.currentTimeMillis() / 1000
                             stage = Stage.RUNNING
                         }, Modifier.fillMaxWidth(), large = true)

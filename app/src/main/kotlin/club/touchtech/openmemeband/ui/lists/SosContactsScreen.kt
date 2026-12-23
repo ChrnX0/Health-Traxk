@@ -207,8 +207,8 @@ private fun TypeContactSheet(onAdd: (BandContact) -> Unit, onDismiss: () -> Unit
     val clean = EmergencySos.cleanNumber(number)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.sos_type_title), style = BandType.sheetTitle, color = Omb.colors.text)
-        FilledField(stringResource(R.string.sos_name), name, { name = it.take(NAME_MAX) }, capitalization = KeyboardCapitalization.Words)
-        FilledField(stringResource(R.string.sos_number), number, { number = it.take(NUMBER_MAX) }, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
+        FilledField(stringResource(R.string.sos_name), name, { name = it }, max = NAME_MAX, capitalization = KeyboardCapitalization.Words)
+        FilledField(stringResource(R.string.sos_number), number, { number = it }, max = NUMBER_MAX, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
             PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)

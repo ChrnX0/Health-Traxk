@@ -21,7 +21,7 @@ enum class GoalKind(val step: Int, val min: Int, val max: Int) {
 }
 
 /** One goal: [target] is in [kind]'s unit (kcal, hours, sessions, steps, hours, minutes, km). */
-data class DailyGoal(val kind: GoalKind, val target: Int) {
+data class DailyGoal(val kind: GoalKind, val target: Int) : java.io.Serializable {
     companion object {
         const val MAX = 3
 
