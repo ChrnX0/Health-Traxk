@@ -26,6 +26,13 @@ internal class ProtoPatch(raw: ByteArray) {
     /** Drops every occurrence of [field]. */
     fun remove(field: Int): ProtoPatch = apply { entries.removeAll { it.field == field } }
 
+    /** Puts [values], fields of another message, in the place of every occurrence of [field]. */
+    fun replace(field: Int, values: List<WireField>): ProtoPatch = apply {
+        val at = entries.indexOfFirst { it.field == field }.let { if (it < 0) entries.size else it }
+        entries.removeAll { it.field == field }
+        entries.addAll(at, values.map { Entry(field, it.wire, it.value()) })
+    }
+
     /** Appends one more occurrence of a repeated length-delimited [field], keeping the ones already there. */
     fun add(field: Int, value: ByteArray): ProtoPatch = apply { entries += Entry(field, WIRE_LENGTH, value) }
 

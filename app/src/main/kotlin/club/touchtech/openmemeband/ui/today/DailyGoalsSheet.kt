@@ -70,6 +70,8 @@ import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import kotlinx.coroutines.delay
@@ -88,6 +90,7 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
     val unsupported by vm.unsupportedSettings.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
+    ReadWhileOpen(connected, READ_SETTING_MS) { vm.readGoalAlertAgain() }
     val goals = rememberSaveable(saver = listSaver<SnapshotStateList<DailyGoal>, DailyGoal>({ it.toList() }, { it.toMutableStateList() })) {
         settings.dailyGoals.toMutableStateList()
     }

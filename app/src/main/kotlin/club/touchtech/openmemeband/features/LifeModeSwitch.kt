@@ -8,8 +8,10 @@ import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +41,9 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
 
     fun start(mode: LifeMode, to: LocalDate, silence: Boolean, alarmsOff: Boolean, measure: Boolean) = run {
         val today = LocalDate.now().toEpochDay()
-        val off = if (alarmsOff) alarms.book.value?.alarms.orEmpty().filter { it.enabled }.mapNotNull { it.id } else emptyList()
+        val off = if (alarmsOff) (readAlarms() ?: alarms.book.value?.alarms).orEmpty().filter { it.enabled }.mapNotNull { it.id } else emptyList()
         // Saved before the first write, so a change cut halfway can still be put back.
-        val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure)
+        val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure, since = LocalDateTime.now())
         LifeModeStore.save(context, period)
         WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), period.from, period.to, context.getString(name(mode))))
         WristClock.schedule(context)
@@ -73,11 +75,21 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
     }
 
     private suspend fun restore(period: LifeModes.Period): Boolean {
-        val on = set(period.alarms, enabled = true)
+        val held = if (period.alarms.isEmpty()) emptyList() else (readAlarms() ?: alarms.book.value?.alarms).orEmpty()
+        val due = period.toSwitchOn(held, LocalDateTime.now())
+        val on = set(due, enabled = true)
         val measured = !period.sensors || measuring { sensors.restore() }
         // Only what the band confirmed stops being owed.
-        LifeModeStore.save(context, period.copy(alarms = period.alarms - on, sensors = period.sensors && !measured))
-        return on.size == period.alarms.size && measured
+        LifeModeStore.save(context, period.copy(alarms = due - on, sensors = period.sensors && !measured))
+        return on.size == due.size && measured
+    }
+
+    /** The alarms the band has now: it says nothing when one is changed on the wrist, or goes off after ringing once. Null without an answer. */
+    private suspend fun readAlarms(): List<BandAlarm>? {
+        val before = alarms.reads.value
+        if (!alarms.refresh()) return null
+        withTimeoutOrNull(READ_TIMEOUT_MS) { alarms.reads.first { it > before } } ?: return null
+        return alarms.book.value?.alarms
     }
 
     /** Switches [ids] one at a time and reads the list back. Returns those that are as asked, or no longer on the band. */
@@ -87,10 +99,7 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
             val alarm = alarms.book.value?.alarms?.firstOrNull { it.id == id } ?: return@forEach
             if (alarm.enabled != enabled && alarms.setEnabled(alarm, enabled)) delay(WRITE_SPACING_MS)
         }
-        val before = alarms.reads.value
-        if (!alarms.refresh()) return emptySet()
-        withTimeoutOrNull(READ_TIMEOUT_MS) { alarms.reads.first { it > before } } ?: return emptySet()
-        val now = alarms.book.value?.alarms ?: return emptySet()
+        val now = readAlarms() ?: return emptySet()
         return ids.filter { id -> now.firstOrNull { it.id == id }.let { it == null || it.enabled == enabled } }.toSet()
     }
 

@@ -3,8 +3,11 @@ package club.touchtech.openmemeband.features
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
+import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import java.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -21,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Reading and writing the band's settings: retries, silence, refusals and read-back. JUnit 4, for Robolectric. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,5 +138,78 @@ class BandSettingsSyncTest {
         assertEquals(2, link.sent.size)
         advanceTimeBy(400L * SettingKind.entries.size)
         assertTrue(done)
+    }
+
+    /** The heart rate message holds many settings. Here one of them is changed on the wrist, and the app is not told. */
+    private val heart = HeartRateSettings(true, 10, false, 120, false, 40).applyTo(IrregularRhythmSettings(false).applyTo(answer))
+    private val onWrist = IrregularRhythmSettings(true).applyTo(heart)
+
+    private fun highAlert(raw: ByteArray) = HeartRateSettings.read(raw).copy(highAlert = true).applyTo(raw)
+
+    @Test
+    fun `a change goes out on top of what was changed on the wrist`() = runTest {
+        val memory = SettingMemory(context, backgroundScope, flowOf("AA:BB"))
+        val support = BandSupport(context, backgroundScope, flowOf("AA:BB"), flowOf(null))
+        val settings = BandSettingsSync(link, backgroundScope, support, memory) { null }
+        runCurrent()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        assertTrue(settings.write(SettingKind.HEART_RATE, highAlert(heart)))
+        assertTrue("shown at once", HeartRateSettings.read(settings.values.value.getValue(SettingKind.HEART_RATE)).highAlert)
+        assertEquals("first what the band has now", listOf("8/10"), link.commands)
+
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist))
+        assertEquals(listOf("8/10", "8/11"), link.commands)
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, highAlert(onWrist)), link.sent.last())
+        assertArrayEquals(highAlert(onWrist), settings.values.value[SettingKind.HEART_RATE])
+        val change = memory.records.value.changes.single()
+        assertEquals("taking it back leaves the wrist's choice alone", onWrist.toHexString(), change.before)
+        assertEquals(SettingOutcome.WAITING, change.outcome)
+
+        settings.onBand(Incoming.Ack(8, 11, status = 0))
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, highAlert(onWrist)))
+        assertEquals(SettingOutcome.CONFIRMED, memory.records.value.changes.single().outcome)
+    }
+
+    @Test
+    fun `without an answer a change goes out as it is`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        settings.write(SettingKind.HEART_RATE, highAlert(heart))
+        advanceTimeBy(1_001)
+        assertEquals(listOf("8/10", "8/11"), link.commands)
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, highAlert(heart)), link.sent.last())
+    }
+
+    @Test
+    fun `two changes in a row go out as one`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        settings.write(SettingKind.HEART_RATE, highAlert(heart))
+        val shown = settings.values.value.getValue(SettingKind.HEART_RATE)
+        settings.write(SettingKind.HEART_RATE, HeartRateSettings.read(shown).copy(intervalMinutes = 30).applyTo(shown))
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist))
+        assertEquals(listOf("8/10", "8/11"), link.commands)
+        val now = settings.values.value.getValue(SettingKind.HEART_RATE)
+        assertEquals(HeartRateSettings(true, 30, true, 120, false, 40), HeartRateSettings.read(now))
+        assertEquals(IrregularRhythmSettings(true), IrregularRhythmSettings.read(now))
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, now), link.sent.last())
+        advanceTimeBy(1_001)
+        assertEquals("only once", 1, link.count("8/11"))
+    }
+
+    @Test
+    fun `out of reach before the band answers, nothing goes out later`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        settings.write(SettingKind.HEART_RATE, highAlert(heart))
+        settings.onDisconnected()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist))
+        advanceTimeBy(20_000)
+        assertEquals(listOf("8/10"), link.commands)
+        assertArrayEquals(onWrist, settings.values.value[SettingKind.HEART_RATE])
     }
 }

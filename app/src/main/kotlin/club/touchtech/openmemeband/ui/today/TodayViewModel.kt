@@ -176,6 +176,9 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     /** What [saveGoals] did, for the snackbar. */
     enum class SaveResult { SAVED, SENT, SEND_LATER }
 
+    /** The band's switch for a goal reached, as it is now: it doesn't tell when it is changed there. */
+    fun readGoalAlertAgain() = hub.bandSettings.readAgain(listOf(SettingKind.GOAL_ALERT))
+
     /**
      * Saves the goals. With [sendToBand] and a saved profile, the band-side goals (steps, kcal,
      * standing) are copied into the profile, which the feature hub sends on change.

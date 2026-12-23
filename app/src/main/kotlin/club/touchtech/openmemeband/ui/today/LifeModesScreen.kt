@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
@@ -85,6 +86,7 @@ internal fun LifeModesScreen() {
     val profileInUse = remember(profiles, seen) { seen.bandKey?.let { SensorProfileStore.read(context, it) } != null }
     val canMeasure = connected && !profileInUse && SensorProfiles.snapshot(values).isNotEmpty()
     DisposableEffect(Unit) { onDispose { switch.shown() } }
+    ReadWhileOpen(connected && !busy) { hub.alarms.readAgain() }
 
     PushedScreen(stringResource(R.string.mode_title), onBack = { n.back() }) {
         val said = when (status) {

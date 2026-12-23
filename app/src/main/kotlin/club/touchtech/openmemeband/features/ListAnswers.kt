@@ -42,7 +42,17 @@ class ListAnswers {
     /** Emits each time the band turns down a change. */
     val refusals: SharedFlow<BandRefusal> = _refusals.asSharedFlow()
 
-    /** The list was asked for, or it came. */
+    /** The list was last asked for by a screen that keeps itself in step: an answer with nothing new isn't worth a line in the log. */
+    @Volatile var routine = false
+        private set
+
+    /** The list is about to be asked for. */
+    fun asked(routine: Boolean = false) {
+        this.routine = routine
+        if (!routine) clear()
+    }
+
+    /** The list came. */
     fun clear() {
         _readRefused.value = false
     }

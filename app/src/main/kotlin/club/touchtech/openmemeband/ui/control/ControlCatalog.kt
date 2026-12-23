@@ -120,9 +120,16 @@ internal class ControlItem(
 }
 
 /** Whether this change was to what [part] reads. Several settings share one message, and a change to one isn't news about the others. */
-internal fun SettingChange.touches(part: (ByteArray) -> Any?): Boolean {
-    fun pieceOf(hex: String): Any? = hexBytes(hex)?.let { raw -> runCatching { part(raw) }.getOrNull() }
-    return before == null || pieceOf(before) != pieceOf(after)
+internal fun SettingChange.touches(part: (ByteArray) -> Any?): Boolean = before == null || pieceOf(before, part) != pieceOf(after, part)
+
+private fun pieceOf(hex: String, part: (ByteArray) -> Any?): Any? = hexBytes(hex)?.let { raw -> runCatching { part(raw) }.getOrNull() }
+
+/** Whether the band had what [change] asked for when it was last read, in [part] or in all of it. Null when there is nothing to compare. */
+internal fun SettingRecords.hasTaken(change: SettingChange, part: ((ByteArray) -> Any?)?): Boolean? {
+    val now = values[change.key]?.value ?: return null
+    val kind = settingKind(change.key) ?: return now == change.after
+    if (part != null) return pieceOf(now, part) == pieceOf(change.after, part)
+    return SettingValues.same(kind, hexBytes(now) ?: return null, hexBytes(change.after) ?: return null)
 }
 
 private fun page(p: SettingsPage) = Opens.Screen(Route.SettingsSub(p))

@@ -58,6 +58,8 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -83,6 +85,7 @@ fun AlertsScreen() {
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
+    ReadWhileOpen(connected, READ_SETTING_MS) { viewModel.readAgain(SettingKind.SCREEN_ON_NOTIFICATIONS) }
     val navigator = nav
     val perms = rememberPermissionFlow()
     val resume = rememberResumeTick()

@@ -185,13 +185,27 @@ class BandSchedule(
     }
 
     private fun refreshClocks() {
-        clockAnswers.clear()
+        clockAnswers.asked()
         connection.send(WorldClocks.listRequest(), "world clock list request")
     }
 
     private fun refreshTasks() {
-        taskAnswers.clear()
+        taskAnswers.asked()
         connection.send(Tasks.listRequest(), "task list request")
+    }
+
+    /** Asks once more for the cities, if the band has given them on this connection: it says nothing when one is changed on the wrist. */
+    fun readClocksAgain() {
+        if (_clocks.value == null) return
+        clockAnswers.asked(routine = true)
+        connection.send(WorldClocks.listRequest(), "world clock list request", quiet = true)
+    }
+
+    /** As [readClocksAgain], for the tasks: the band only tells when one is ticked. */
+    fun readTasksAgain() {
+        if (_tasks.value == null) return
+        taskAnswers.asked(routine = true)
+        connection.send(Tasks.listRequest(), "task list request", quiet = true)
     }
 
     fun onDisconnected() {
@@ -281,8 +295,8 @@ class BandSchedule(
         when (event) {
             is Incoming.WorldClockList -> {
                 clockAnswers.clear()
+                if (!clockAnswers.routine || event.codes != _clocks.value) LogBook.i("Band has ${event.codes.size} world clocks")
                 _clocks.value = event.codes
-                LogBook.i("Band has ${event.codes.size} world clocks")
             }
             is Incoming.WorldClocksChanged -> {
                 when (event.status) {
@@ -296,11 +310,13 @@ class BandSchedule(
             is Incoming.TaskList -> {
                 taskAnswers.clear()
                 val book = TaskBook(event.tasks, event.max, tasksCapable() ?: event.tasks.any { it.hasStatus })
+                if (!taskAnswers.routine || book != _tasks.value) {
+                    LogBook.i(
+                        "Band has ${event.tasks.size} tasks (max ${event.max}): ${event.tasks.count { it.done }} done, " +
+                            "${event.tasks.count { it.status == null }} without a done state, sources ${event.tasks.groupingBy { it.source }.eachCount()}",
+                    )
+                }
                 _tasks.value = book
-                LogBook.i(
-                    "Band has ${event.tasks.size} tasks (max ${event.max}): ${event.tasks.count { it.done }} done, " +
-                        "${event.tasks.count { it.status == null }} without a done state, sources ${event.tasks.groupingBy { it.source }.eachCount()}",
-                )
                 checkTicks(book)
                 if (ticks.isNotEmpty()) rereadSoon()
             }

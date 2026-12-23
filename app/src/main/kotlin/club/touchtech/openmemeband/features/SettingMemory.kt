@@ -137,6 +137,8 @@ class SettingMemory(
             last.outcome == SettingOutcome.NO_REPLY && last.before?.let { !same(it, value) } == true -> null
             else -> last.copy(outcome = SettingOutcome.KEPT_OTHER, endedAt = now)
         }
+        // An open page reads its settings every few seconds, and each time here is a write to the disk.
+        if (settled == null && r.values[key]?.let { it.value == value && now - it.readAt in 0 until SAME_READ_MS } == true) return@change r
         r.copy(
             values = r.values + (key to RememberedValue(value, now)),
             changes = if (settled == null) r.changes else r.changes.map { if (it.id == settled.id) settled else it },
@@ -152,6 +154,13 @@ class SettingMemory(
     /** The user changed [key] and it went out. Changes in quick succession become one, back to the first value. */
     @Synchronized
     fun sent(key: String, before: String?, after: String) = change { r -> r.copy(changes = r.with(key, before, after, SettingOutcome.WAITING)) }
+
+    /** The band had something else by the time the open change to [key] went out: what it replaced is [before], and [after] is what was sent. */
+    @Synchronized
+    fun moved(key: String, before: String, after: String) = change { r ->
+        val last = r.lastChange(key)?.takeIf { it.outcome == SettingOutcome.WAITING } ?: return@change r
+        r.copy(changes = r.changes.map { if (it.id == last.id) it.copy(before = before, after = after) else it })
+    }
 
     /** The user changed a setting the phone keeps. */
     @Synchronized
@@ -326,6 +335,9 @@ class SettingMemory(
         private const val GESTURE = "misc_wrist_gesture"
         private const val MAX_CHANGES = 100
         private const val MERGE_MS = 3_000L
+
+        /** Read times are shown to the minute. */
+        private const val SAME_READ_MS = 30_000L
         private const val ACK_MS = 8_000L
     }
 }

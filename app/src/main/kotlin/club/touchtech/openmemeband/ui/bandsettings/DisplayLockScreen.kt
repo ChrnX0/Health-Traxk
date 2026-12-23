@@ -57,6 +57,8 @@ import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
@@ -85,6 +87,7 @@ fun DisplayLockScreen() {
     val locale = LocalConfiguration.current.locales[0]
     var picking by remember { mutableStateOf<Boolean?>(null) }
     val records by viewModel.settingRecords.collectAsStateWithLifecycle()
+    ReadWhileOpen(connected, READ_SETTING_MS) { viewModel.readAgain(SettingKind.RAISE_TO_WAKE, SettingKind.ALWAYS_ON_DISPLAY, SettingKind.OFF_WRIST_LOCK) }
 
     /**
      * The state row for a setting that isn't on screen yet. Settings the band doesn't offer (it

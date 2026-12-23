@@ -75,6 +75,17 @@ class BandListsTest {
     }
 
     @Test
+    fun `an alarm switched as the band leaves is kept as the band last said it`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        alarms.setEnabled(seven, true)
+        assertTrue("shown at once", alarms.last.value!!.alarms.single().enabled)
+        alarms.onDisconnected()
+        assertNull(alarms.book.value)
+        assertFalse("the band may never have got it", alarms.last.value!!.alarms.single().enabled)
+    }
+
+    @Test
     fun `out of reach an alarm keeps its switch`() = runTest {
         val alarms = BandAlarms(link, backgroundScope)
         alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
