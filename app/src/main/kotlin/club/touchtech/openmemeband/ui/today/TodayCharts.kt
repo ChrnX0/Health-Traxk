@@ -211,11 +211,13 @@ fun DayLine(
     reference: Float? = null,
     referenceColor: Color = Color.Transparent,
     grid: Color? = null,
+    marks: List<DayMark> = emptyList(),
     tip: (@Composable (second: Int, value: Int) -> String?)? = null,
 ) {
     val lines = remember(series) { series.map { it to it.bucketed() } }
     val range = (hi - lo).takeIf { it > 0 } ?: 1f
     val markFill = Omb.colors.surface
+    val card = Omb.colors.surfaceContainer
     val chart: @Composable (Pair<Int, Float>?) -> Unit = { mark ->
         Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
             fun x(t: Int) = size.width * t / 86_400f
@@ -241,8 +243,9 @@ fun DayLine(
                 }
             }
             lines.forEach { (s, pts) -> drawSeries(s, pts, ::x, ::y) }
-            // The picked point, ringed in the line's colour.
             val first = lines.firstOrNull()?.first
+            if (first != null) marks.forEach { drawDayMark(Offset(x(it.second), y(it.value.toFloat())), first.color, card, it.filled) }
+            // The picked point, ringed in the line's colour.
             if (mark != null && first != null) {
                 val at = Offset(x(mark.first), y(mark.second).coerceIn(0f, size.height))
                 drawCircle(first.color, first.width.toPx() * 2.2f, at)
@@ -262,6 +265,18 @@ fun DayLine(
             guide = lines.first().first.color.copy(alpha = 0.35f),
         ) { picked -> chart(picked?.let(points::getOrNull)) }
     }
+}
+
+/** A single reading marked on a [DayLine], in its first line's colour: a dot, or a ring when not [filled]. */
+data class DayMark(val second: Int, val value: Int, val filled: Boolean)
+
+/** [DayMark] as it is drawn, with the [card] showing around it where it lies on the line. */
+internal fun DrawScope.drawDayMark(at: Offset, color: Color, card: Color, filled: Boolean) {
+    val radius = 4.5.dp.toPx()
+    val ring = 2.dp.toPx()
+    drawCircle(card, radius + ring, at)
+    drawCircle(color, radius, at)
+    if (!filled) drawCircle(card, radius - ring, at)
 }
 
 /** One line on a [DayLine]. */

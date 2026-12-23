@@ -75,20 +75,7 @@ internal class PeriodContext(
     val month: Boolean get() = data.period == Period.MONTH
 
     /** The period's days, today's topped up with the band's live counters and the pulse heard live. */
-    val days: List<PeriodDay> = data.days.map { d ->
-        if (live == null || d.date != today) {
-            d
-        } else {
-            val liveActivity = d.activity.withLive(live)
-            d.copy(
-                steps = liveActivity.steps,
-                activeKcal = liveActivity.activeKcal,
-                activity = liveActivity,
-                minHr = if (counted != null) counted.low(d.minHr) else d.minHr,
-                maxHr = if (counted != null) counted.high(d.maxHr) else d.maxHr,
-            )
-        }
-    }
+    val days: List<PeriodDay> = data.days.map { d -> if (live == null || d.date != today) d else d.withLive(live, counted) }
 
     /** Days up to today. */
     val past: List<PeriodDay> get() = days.filter { !it.future }
@@ -162,6 +149,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             },
         )
     }
+    standingPeriod(x)
     dayList(x) { d -> DayRowText(d.steps?.let(::formatInt), d.distanceM?.let { kmText(it, d.activity.distanceIsPartial) }) }
 }
 

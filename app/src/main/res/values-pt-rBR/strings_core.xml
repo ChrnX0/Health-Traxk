@@ -218,7 +218,6 @@
     <string name="h_no_data_body">Os dados aparecem aqui após a sincronização com a pulseira.</string>
     <string name="h_steps_of">de %1$s passos</string>
     <string name="h_distance">Distância</string>
-    <string name="h_standing">Tempo em pé</string>
     <string name="h_steps_by_hour">Passos por hora</string>
     <string name="h_heart_rate">Frequência cardíaca</string>
     <string name="h_resting">Repouso</string>

@@ -8,7 +8,6 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -143,6 +142,6 @@ class DetailPagesTest : RealApp() {
         tap("Dia")
         val last = generateSequence(today) { it.minusDays(1) }.first { it.dayOfWeek == Period.firstDayOfWeek() }.minusDays(1)
         assertSees("%,d".format(1000 + (today.toEpochDay() - last.toEpochDay())).replace(',', '.'))
-        assertTrue(texts().none { it == "1.000" })
+        assertFalse(sees("1.000 de "))
     }
 }

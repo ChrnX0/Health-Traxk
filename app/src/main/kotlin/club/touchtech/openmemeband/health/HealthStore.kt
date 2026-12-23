@@ -280,6 +280,15 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val stepsBand: Int? = null,
         val kcalOffset: Int = 0,
         val kcalBand: Int? = null,
+        /** When the band measured the extremes of the day (Unix s); null when it didn't say, and for an import. */
+        val maxHrTime: Long? = null,
+        val minHrTime: Long? = null,
+        val minSpo2: Int? = null,
+        val minSpo2Time: Long? = null,
+        val maxStress: Int? = null,
+        val minStress: Int? = null,
+        /** A bit for each hour on one's feet, midnight's first. An import has only their count, kept as that many first hours. */
+        val standingMask: Int? = null,
     ) {
         fun toSummaryCounters(): DailyTotals.SummaryCounters =
             DailyTotals.SummaryCounters(steps, activeKcal, stepsOffset, stepsBand, kcalOffset, kcalBand)

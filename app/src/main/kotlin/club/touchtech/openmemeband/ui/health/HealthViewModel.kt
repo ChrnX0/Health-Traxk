@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
+import club.touchtech.openmemeband.health.DayExtremes
 import club.touchtech.openmemeband.health.Heard
 import club.touchtech.openmemeband.health.Pulses
 import club.touchtech.openmemeband.health.ExternalKind
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -78,8 +80,6 @@ data class DayData(
     val standingHours: Int?,
     val restingHr: Int?,
     val avgHr: Int?,
-    val minHr: Int?,
-    val maxHr: Int?,
     val avgStress: Int?,
     val avgSpo2: Int?,
     val vitality: Int?,
@@ -99,21 +99,29 @@ data class DayData(
     /** The band's body-energy score, 1–100, minute by minute. */
     val energyReadings: List<VitalReading>,
     val daySeconds: Int,
+    val extremes: DayExtremes,
 ) {
+    val minHr: Int? = extremes.lowestHr?.value
+    val maxHr: Int? = extremes.highestHr?.value
+
     /** (seconds since local midnight, score) */
     val energy: List<Pair<Int, Int>> = energyReadings.map { it.second to it.value }
 
     /** The day with the pulse heard live in it: "131 bpm now" can't stand beside a day that never went over 74. */
-    internal fun heard(counted: Counted?): DayData =
-        if (counted?.date == date) copy(minHr = counted.low(minHr), maxHr = counted.high(maxHr)) else this
+    internal fun heard(counted: Counted?): DayData {
+        val lowest = counted?.heardHere { it.lowest } ?: return this
+        val highest = counted.heardHere { it.highest } ?: return this
+        return copy(
+            extremes = extremes.copy(
+                lowestHr = Extreme.lowest(listOf(lowest), extremes.lowestHr),
+                highestHr = Extreme.highest(listOf(highest), extremes.highestHr),
+            ),
+        )
+    }
 
     /** The day's last pulse and its second, as in [heartRate]: those end at the last sync, and the band may have said one since. */
     internal fun lastPulse(counted: Counted?): Pair<Int, Int>? =
         listOfNotNull(heartRate.lastOrNull(), counted?.heardHere { it.last }).maxByOrNull { it.first }
-
-    /** The day's highest pulse and its second, likewise. */
-    internal fun highestPulse(counted: Counted?): Pair<Int, Int>? =
-        listOfNotNull(heartRate.maxByOrNull { it.second }, counted?.heardHere { it.highest }).maxByOrNull { it.second }
 
     private fun Counted.heardHere(which: (Pulses) -> Heard): Pair<Int, Int>? {
         val heard = pulses?.takeIf { date == this@DayData.date }?.let(which) ?: return null
@@ -471,8 +479,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             standingHours = summary?.standingHours,
             restingHr = summary?.restingHr,
             avgHr = summary?.avgHr ?: avg(hrs),
-            minHr = summary?.minHr ?: hrs.minOfOrNull { it.second },
-            maxHr = summary?.maxHr ?: hrs.maxOfOrNull { it.second },
             avgStress = summary?.avgStress ?: avg(stress),
             avgSpo2 = summary?.avgSpo2 ?: avg(spo2),
             vitality = summary?.vitalityTotal,
@@ -489,6 +495,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             // Only the band writes this one; no import carries it.
             energyReadings = minutes.mapNotNull { m -> m.energy?.let { VitalReading(rel(m.time), it, HealthStore.ReadingOrigin.BAND) } },
             daySeconds = (end - start).toInt(),
+            extremes = DayExtremes.of(hrs, spo2, stress, summary, start, (end - start).toInt()),
         )
     }
 }

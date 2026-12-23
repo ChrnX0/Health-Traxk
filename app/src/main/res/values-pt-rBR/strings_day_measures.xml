@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A day's highest and lowest, and its standing hours, on the metric pages. Portuguese (Brazil). -->
+<resources>
+    <string name="dayx_highest">Mais alto</string>
+    <string name="dayx_lowest">Mais baixo</string>
+    <string name="dayx_no_time">Hora não informada</string>
+    <string name="dayx_max">Máxima de %1$d</string>
+    <string name="dayx_how_source">Os dois valores vêm do resumo do dia que a pulseira envia, das leituras guardadas no app e do que ela mede ao vivo. Vale o mais extremo.</string>
+    <string name="dayx_how_line">A linha é a média de cada 15 minutos, e a faixa clara atrás dela vai da menor à maior leitura. Um ponto sem linha nem faixa por perto é de um momento cujas leituras não estão no app.</string>
+    <string name="dayx_summary_title">Só o resumo deste dia chegou</string>
+    <string name="dayx_summary_body">Os números desta página vêm dele. Sem as leituras ao longo do dia, não há gráfico.</string>
+
+    <string name="stand_usual">Seu normal nos últimos 28 dias: %1$d\u00A0h por dia</string>
+    <string name="stand_chart">Horas em pé ao longo do dia</string>
+    <string name="stand_standing">em pé</string>
+    <string name="stand_still">hora parada</string>
+    <string name="stand_asleep">dormindo</string>
+    <string name="stand_unknown">sem leitura</string>
+    <string name="stand_key_standing">Em pé</string>
+    <string name="stand_key_still">Hora parada</string>
+    <string name="stand_key_asleep">Dormindo</string>
+    <string name="stand_longest">O maior período parado foi das %1$s às %2$s.</string>
+    <plurals name="stand_waiting">
+        <item quantity="one">%1$d dessas horas ainda não está no gráfico. Ela entra na próxima sincronização.</item>
+        <item quantity="many">%1$d dessas horas ainda não estão no gráfico. Elas entram na próxima sincronização.</item>
+        <item quantity="other">%1$d dessas horas ainda não estão no gráfico. Elas entram na próxima sincronização.</item>
+    </plurals>
+    <string name="stand_waiting_all">O gráfico por hora chega na próxima sincronização.</string>
+    <string name="stand_count_only">Só se sabe quantas horas foram, não quais. Isso acontece com dias importados.</string>
+    <string name="stand_how_mark">A pulseira marca uma hora quando percebe passos junto com o movimento do braço. Ficar em pé sem andar não conta.</string>
+    <string name="stand_how_hours">As horas dormindo vêm do sono registrado. Uma hora sem leitura fica em branco.</string>
+    <string name="stand_how_usual">Seu normal é o valor do meio entre os dias com pelo menos 10 horas de uso da pulseira, nos últimos 28 dias.</string>
+
+    <string name="stand_a_day">h por dia</string>
+    <string name="stand_by_hour">Horas em pé, hora a hora</string>
+    <string name="stand_share">em pé em %1$d de %2$s</string>
+    <string name="stand_full_bar">Barra cheia: em pé em todos os dias</string>
+    <string name="stand_rare">O período mais parado costuma ser das %1$s às %2$s: em pé em menos da metade dos dias.</string>
+    <string name="stand_how_share">Cada barra diz em quantos dias a pulseira marcou aquela hora. Os dias em que você dormia, ou em que não há leitura, ficam fora da conta daquela hora.</string>
+    <string name="stand_how_average">A média é dos dias com pelo menos 10 horas medidas pela pulseira.</string>
+</resources>

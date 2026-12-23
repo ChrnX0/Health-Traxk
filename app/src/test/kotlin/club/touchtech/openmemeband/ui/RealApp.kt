@@ -227,22 +227,24 @@ abstract class RealApp {
      * Texts that don't fit where they are drawn. Text cut on purpose, with "…", counts too.
      * (hasVisualOverflow can't be used: it is also true for a paragraph a hair wider than its box.)
      */
-    protected fun cutTexts(): List<String> = nodes().mapNotNull { n ->
-        val results = mutableListOf<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        val laid = results.firstOrNull() ?: return@mapNotNull null
-        words(n).takeIf { laid.multiParagraph.height > laid.size.height + 1 || laid.multiParagraph.didExceedMaxLines }
-    }.distinct()
+    protected fun cutTexts(): List<String> = laidOut { it.multiParagraph.height > it.size.height + 1 || it.multiParagraph.didExceedMaxLines }
 
     /** Words too wide for their column, which go on in the next line without a hyphen: "recuperaçã" and "o". */
-    protected fun brokenWords(): List<String> = nodes().mapNotNull { n ->
-        val results = mutableListOf<TextLayoutResult>()
-        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-        val laid = results.firstOrNull() ?: return@mapNotNull null
+    protected fun brokenWords(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
-        val broken = (0 until laid.lineCount - 1).map(laid::getLineEnd).any { it in 1 until text.length && text[it - 1].isLetter() && text[it].isLetter() }
-        words(n).takeIf { broken }
-    }.distinct()
+        (0 until laid.lineCount - 1).map(laid::getLineEnd).any { it in 1 until text.length && text[it - 1].isLetter() && text[it].isLetter() }
+    }
+
+    /** As [all], with the texts of a row or a button each on its own. What a screen reader isn't told of stays out: the page behind this one. */
+    private fun apart(n: SemanticsNode): List<SemanticsNode> = listOf(n) + if (n.config.isClearingSemantics) emptyList() else n.children.flatMap(::apart)
+
+    /** The texts that are drawn as [how]. Of those read together, [nodes] only has the layout of the first. */
+    private fun laidOut(how: (TextLayoutResult) -> Boolean): List<String> =
+        windows().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }.filter { n ->
+            val results = mutableListOf<TextLayoutResult>()
+            n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            results.firstOrNull()?.let(how) == true
+        }.map(::words).distinct()
 
     /** Things that can be tapped and that a screen reader has no words for. */
     protected fun unnamed(): List<String> = nodes().filter {

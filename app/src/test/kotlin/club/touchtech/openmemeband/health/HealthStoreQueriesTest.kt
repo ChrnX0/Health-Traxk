@@ -224,7 +224,7 @@ class HealthStoreQueriesTest {
         time = day, tz = -10_800, steps = 8_001, activeKcal = 402, totalKcal = 2_109, restingHr = 53, maxHr = 164, minHr = 44, avgHr = 75,
         avgStress = 26, standingHours = 3, avgSpo2 = 96, vitalityTotal = 118, vitalityToday = 18, loadDay = 13, loadWeek = 214, loadLevel = 2,
         recoveryHours = 10, updatedAt = day + 500, vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7, stepsOffset = 0, stepsBand = 8_001,
-        kcalOffset = 0, kcalBand = 402,
+        kcalOffset = 0, kcalBand = 402, minSpo2 = 92, maxStress = 87, minStress = 8, standingMask = 0b1011,
     )
 
     private fun hiddenDayColumns() = text(
@@ -252,7 +252,10 @@ class HealthStoreQueriesTest {
             day + 200_000,
         )
         assertEquals(
-            storedDay.copy(steps = 9_000, stepsBand = 9_000, minHr = 40, avgHr = 77, standingHours = 4, updatedAt = day + 86_400),
+            storedDay.copy(
+                steps = 9_000, stepsBand = 9_000, minHr = 40, avgHr = 77, standingHours = 4, updatedAt = day + 86_400,
+                minSpo2 = 90, maxStress = 90, standingMask = 0b1111,
+            ),
             store.summary(day, day + 1),
         )
         assertEquals("90 8 99 90 15 1 20 21 22 23 24", hiddenDayColumns())
@@ -266,6 +269,7 @@ class HealthStoreQueriesTest {
     fun `when an extreme of the day happened goes with the value that stays`() {
         store.putSummary(fullDay.copy(maxHrTime = day + 100, minHrTime = day + 200, maxSpo2Time = day + 300, minSpo2Time = day + 400), day + 500)
         assertEquals(listOf("164@100", "44@200", "99@300", "92@400"), extremes())
+        assertEquals(storedDay.copy(maxHrTime = day + 100, minHrTime = day + 200, minSpo2Time = day + 400), store.summary(day, day + 1))
 
         // A lower maximum loses, a lower minimum wins, the same value has a newer time, and a new minimum comes without one.
         store.putSummary(
@@ -298,7 +302,7 @@ class HealthStoreQueriesTest {
         assertEquals(
             HealthStore.Summary(
                 day, -10_800, 100, 101, null, 102, 105, 104, 103, 106, 3, 109, null, null, loadLevel = 2, recoveryHours = 10, updatedAt = day + 500,
-                vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7,
+                vitalityLow = 5, vitalityMedium = 6, vitalityHigh = 7, minSpo2 = 110, maxStress = 108, minStress = 107, standingMask = 7,
             ),
             store.summary(day, day + 1),
         )
@@ -429,6 +433,15 @@ class HealthStoreQueriesTest {
             ),
         )
         assertEquals(listOf(Triple(at, 70, 40), Triple(at + 3_600, null, 7)), store.halfHours(at, at + 7_200))
+    }
+
+    @Test
+    fun `the last reading is the newest minute with a pulse or steps`() {
+        assertNull(store.lastReading())
+        store.putMinutes(0, listOf(MinuteSample(day, steps = 10, heartRate = 0), MinuteSample(day + 120, steps = 0, heartRate = 0)))
+        assertEquals(day, store.lastReading())
+        store.putMinutes(0, listOf(MinuteSample(day + 60, steps = 0, heartRate = 64)))
+        assertEquals(day + 60, store.lastReading())
     }
 
     // --- importing ---

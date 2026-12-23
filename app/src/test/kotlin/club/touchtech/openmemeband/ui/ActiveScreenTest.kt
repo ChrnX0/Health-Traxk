@@ -65,8 +65,7 @@ class ActiveScreenTest : RealApp() {
         open()
         assertEquals("the week these tests count on", DayOfWeek.SUNDAY, Period.firstDayOfWeek())
         go(Route.ActiveMinutes(last.plusDays(2)))
-        says("96")
-        says("de 150 min")
+        says("96 de 150 min")
         assertSees("Ficou 54 min abaixo do mínimo recomendado")
         assertSees("Moderados")
         says("60 min")
@@ -81,7 +80,7 @@ class ActiveScreenTest : RealApp() {
         active(at(today, 0, 1), moderate = 10)
         open()
         go(Route.ActiveMinutes())
-        says("10")
+        says("10 de 150 min")
         assertSees("Faltam 140 min para o mínimo recomendado")
         val left = 7 - (today.toEpochDay() - now.toEpochDay()).toInt()
         if (left == 1) assertSees("A semana termina hoje") else assertSees("${(140 + left - 1) / left} min por dia até sábado")
@@ -95,10 +94,10 @@ class ActiveScreenTest : RealApp() {
         active(at(last.minusWeeks(1), 7, 1), moderate = 1, vigorous = 150)
         open()
         go(Route.ActiveMinutes(last))
-        says("150")
+        says("150 de 150 min")
         assertSees("Ficou dentro do recomendado, de 150 a 300 min")
         tap("Semana anterior")
-        says("301")
+        says("301 de 150 min")
         assertSees("Passou de 300 min, o topo do recomendado")
     }
 
@@ -108,7 +107,7 @@ class ActiveScreenTest : RealApp() {
         active(at(last, 7, 1), moderate = 20)
         open()
         go(Route.ActiveMinutes(last))
-        says("20")
+        says("20 de 150 min")
         assertSees("Sem leituras em 2 dias")
         assertSees("pelo menos isso")
     }
@@ -120,7 +119,7 @@ class ActiveScreenTest : RealApp() {
         open()
         go(Route.ActiveMinutes(last))
         assertSees("Poucas leituras nesta semana")
-        assertFalse(texts().any { it == "20" })
+        assertFalse(sees("de 150 min"))
         assertFalse(sees("abaixo do mínimo"))
     }
 
@@ -164,7 +163,7 @@ class ActiveScreenTest : RealApp() {
         repeat(12) { minute(at(last, 7, 1) + it * 60L, "steps" to 110) }
         open()
         go(Route.ActiveMinutes(last))
-        says("12")
+        says("12 de 150 min")
         assertSees("12 min foram estimados")
     }
 
@@ -187,7 +186,7 @@ class ActiveScreenTest : RealApp() {
         open()
         says("Minutos ativos 10 min 10 de 150 min na semana")
         tap("Minutos ativos")
-        says("de 150 min")
+        says("10 de 150 min")
     }
 
     @Test
@@ -224,7 +223,7 @@ class ActiveScreenTest : RealApp() {
         tap("Trimestre")
         assertSees("Média de 96 min por semana")
         tap("Minutos ativos")
-        says("de 150 min")
+        says("0 de 150 min")
     }
 
     private fun look(fontScale: Float, language: String = "pt-rBR") {
@@ -233,7 +232,7 @@ class ActiveScreenTest : RealApp() {
         open(language, height = 5200, fontScale = fontScale)
         go(Route.ActiveMinutes(last))
         settle(900)
-        assertTrue(texts().any { it == "96" })
+        assertTrue(texts().any { it == "96 de 150 min" || it == "96 of 150 min" })
         assertEquals(emptyList<String>(), cutTexts())
         assertEquals(emptyList<String>(), unnamed())
     }
