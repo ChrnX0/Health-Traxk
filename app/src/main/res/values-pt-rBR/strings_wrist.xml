@@ -82,6 +82,6 @@
     <string name="live_workout_time_label">Tempo</string>
     <string name="live_workout_band">Pulseira</string>
     <string name="live_workout_percent">%1$d%%</string>
-    <string name="live_workout_battery_short">🔋%1$d%%</string>
+    <string name="live_workout_battery_short">%1$d%% 🔋</string>
     <string name="live_workout_hours">%1$dh%2$02d</string>
 </resources>

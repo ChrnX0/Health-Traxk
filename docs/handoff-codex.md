@@ -124,7 +124,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     1. O batimento aparece em até 15 s e acompanha a pulseira; a notificação de conexão some enquanto o treino dura e volta no fim.
     2. Ver se ela aparece no topo da tela bloqueada e na barra de status. O extra `android.ongoingActivityNoti.automation` não é documentado pela Samsung.
     3. Pausar e retomar; afastar o celular por um minuto e voltar: ela diz "Sem contato" e depois continua sozinha.
-    4. Exportar o diagnóstico e ler a linha `Last live workout`: diz se o 8/50 veio e se trouxe batimento e calorias, e quanto o contador do 8/47 subiu em relação ao arquivo do treino. Sem calorias no 8/50, a notificação mostra a bateria no lugar delas.
+    4. Exportar o diagnóstico e ler a linha `Last live workout`: diz se o 8/50 veio, se trouxe batimento e calorias, se o início (8/26) foi avisado, e quanto o contador do 8/47 subiu em relação ao arquivo do treino. Sem calorias no 8/50, a notificação mostra a bateria no lugar delas.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
   - Paridade de métricas, qualidade das amostras (`013`) e cobertura contra o Mi Fitness.
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.

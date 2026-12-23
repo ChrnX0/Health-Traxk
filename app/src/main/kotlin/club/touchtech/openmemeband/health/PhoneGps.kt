@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -82,6 +83,7 @@ class PhoneGps(
 
     val enabled: Boolean get() = prefs.getBoolean("enabled", true)
 
+    @Synchronized
     fun setEnabled(on: Boolean) {
         prefs.edit().putBoolean("enabled", on).apply()
         if (!on) {
@@ -110,15 +112,25 @@ class PhoneGps(
     /** Whether this workout has sent any 8/50. A strength workout may send none, so its silence means nothing. */
     private var heardStats = false
 
+    /** Whether the band said that it began. Backing out while it still looks for the GPS may end it without a word. */
+    private var begun = false
+
+    /** The band said that it ended, so an 8/50 still on its way says nothing. Until the link drops: another may begin unheard then. */
+    private var over = false
+
     /** When 8/50 last brought a pulse. */
     private var statsPulseAt: Long? = null
 
     /** The last pulse of 8/47 and when it came. */
     private var livePulse: Pair<Long, Int>? = null
     private var needsPulse = false
+    private var askedAt = 0L
 
     /** When this workout began, in seconds since 1970, to find its file after a sync. */
     private var startedOn: Long? = null
+
+    /** The same moment on the clock that nobody can set. */
+    private var startedOnClock = 0L
     private var counts = Counts()
     private val lastWorkout = context.getSharedPreferences("last_live_workout", Context.MODE_PRIVATE)
 
@@ -140,7 +152,9 @@ class PhoneGps(
 
     fun start() = Unit
 
+    @Synchronized
     fun onDisconnected() {
+        over = false
         if (_state.value.active) loan.cut(answered = replied)
         stop("band disconnected")
         // Said again on every step of the reconnecting; only the first one cuts the workout.
@@ -150,13 +164,26 @@ class PhoneGps(
         cutAt = now
         _state.update { it.copy(lostAt = now, heartRate = null) }
         lostTimer?.cancel()
-        lostTimer = scope.launch {
-            delay(SAME_WORKOUT_MS)
-            _state.update { it.copy(lostAt = null) }
+        lostTimer = watch(LOST_CHECK_MS) {
+            val waiting = SystemClock.elapsedRealtime() - now < SAME_WORKOUT_MS
+            if (!waiting) _state.update { it.copy(lostAt = null) }
+            waiting
         }
     }
 
+    /**
+     * Looks every [everyMs] until [look] says false, never in the middle of a message from the band. A timer stands still
+     * while the phone sleeps, so [look] goes by the clock and not by how often it was asked.
+     */
+    private fun watch(everyMs: Long, look: () -> Boolean): Job = scope.launch {
+        do {
+            delay(everyMs)
+            val more = synchronized(this@PhoneGps) { isActive && look() }
+        } while (more)
+    }
+
     /** One 8/47 update. It has the pulse of any workout, even of one that sends no 8/50. */
+    @Synchronized
     fun onPulse(stats: RealtimeStats) {
         if (!_state.value.running) return
         stats.calories?.let { counts.dayCalories = (counts.dayCalories?.first ?: it)..it }
@@ -181,8 +208,14 @@ class PhoneGps(
         val file = withContext(io) {
             store.workoutsIn(from, System.currentTimeMillis() / 1000 + START_SLACK_S).lastOrNull { it.start >= from && !it.confirmed && !it.fromFile && !it.imported }
         }
+        settle(file, reconnected)
+    }
+
+    @Synchronized
+    private fun settle(file: HealthStore.Workout?, reconnected: Boolean) {
         val s = _state.value
         when {
+            file != null && s.running && goesOnDespite(file) -> Unit
             file != null -> {
                 if (s.running || s.lostAt != null) {
                     LogBook.i("Workout: its file is here, so it is over")
@@ -200,6 +233,14 @@ class PhoneGps(
         }
     }
 
+    /**
+     * Numbers that still come say more than a file. Nor does a file that reaches up to now end it: the band lists the night's
+     * while it grows, and nobody has checked that it never does so with a workout's.
+     */
+    private fun goesOnDespite(file: HealthStore.Workout) =
+        heardStats && SystemClock.elapsedRealtime() - lastStats <= STATS_TIMEOUT_MS ||
+            file.end - (startedOn ?: 0) > (SystemClock.elapsedRealtime() - startedOnClock) / 1000 - GROWING_S
+
     /** The band shows that the workout cut by the lost link still runs. */
     private fun goOn(change: (State) -> State) {
         cutAt = null
@@ -208,23 +249,29 @@ class PhoneGps(
         _state.update { change(it.copy(running = true, lostAt = null)) }
         watchQuiet()
         watchPulse()
+        // It has brought no pulse so far, so there is nothing to wait for.
+        if (statsPulseAt == null) needPulse(true)
         if (!_state.value.active && enabled && canLocate()) loan.resume()?.let(::resume)
     }
 
+    @Synchronized
     fun onBand(event: Incoming) {
         if (event !is Incoming.Workout) return
         when (val m = event.message) {
             is WorkoutMessage.Open -> onOpen(m)
             is WorkoutMessage.Status -> onStatus(m)
             is WorkoutMessage.Stats -> {
-                // Still in the queue when the link dropped: it says nothing about now.
-                if (!connection.isReady) return
+                // Still in the queue when the link dropped or the workout ended: it says nothing about now.
+                if (!connection.isReady || over) return
                 val now = SystemClock.elapsedRealtime()
                 lastStats = now
-                val sure = cutAt?.let { at -> lastStats - at < SAME_WORKOUT_MS }
+                // It began while the link or the app was down, and the band won't say so again.
+                val unheard = cutAt == null && !_state.value.running
+                if (unheard) _state.value = State()
+                val sure = if (unheard) false else cutAt?.let { at -> now - at < SAME_WORKOUT_MS }
                 if (sure == false) {
                     newSession(_state.value.sport)
-                    startedOn = System.currentTimeMillis() / 1000
+                    markStart()
                 }
                 // A pause may have ended unheard while the band was out of reach.
                 if (sure == true) session.resume()
@@ -264,9 +311,11 @@ class PhoneGps(
         lostTimer?.cancel()
         watchQuiet()
         val same = now.running && now.sport == sport
+        over = false
         if (!same) {
             newSession(sport)
-            startedOn = System.currentTimeMillis() / 1000
+            begun = false
+            markStart()
             watchPulse()
         }
         return State(
@@ -276,6 +325,11 @@ class PhoneGps(
             heartRate = now.heartRate.takeIf { same }, pulseAt = now.pulseAt.takeIf { same }, distanceM = now.distanceM.takeIf { same }, kcal = now.kcal.takeIf { same },
             session = now.session.takeIf { same },
         )
+    }
+
+    private fun markStart() {
+        startedOn = System.currentTimeMillis() / 1000
+        startedOnClock = SystemClock.elapsedRealtime()
     }
 
     private fun newSession(sport: Int?) {
@@ -299,6 +353,7 @@ class PhoneGps(
     private fun needPulse(on: Boolean) {
         if (!on && !needsPulse) return
         needsPulse = on
+        if (on) askedAt = SystemClock.elapsedRealtime()
         onNeedsPulse(on)
     }
 
@@ -306,23 +361,22 @@ class PhoneGps(
     private fun watchPulse() {
         pulseWatch?.cancel()
         val since = SystemClock.elapsedRealtime()
-        pulseWatch = scope.launch {
-            var asked = 0L
-            while (true) {
-                delay(PULSE_CHECK_MS)
-                val now = SystemClock.elapsedRealtime()
-                val s = _state.value
-                if (s.heartRate != null && s.pulseAt != null && now - s.pulseAt > PULSE_OLD_MS) _state.update { it.copy(heartRate = null) }
-                val forgotten = s.pausedAt != null && now - s.pausedAt > SAME_WORKOUT_MS
-                val needs = !forgotten && now - (statsPulseAt ?: since) > PULSE_WAIT_MS
-                val silent = now - maxOf(asked, livePulse?.first ?: 0L) > PULSE_ASK_AGAIN_MS
-                if (needs && (!needsPulse || silent)) {
-                    asked = now
-                    needPulse(true)
-                } else if (!needs) {
-                    needPulse(false)
-                }
+        // How many looks in a row found a recent pulse in 8/50.
+        var steady = 0
+        pulseWatch = watch(PULSE_CHECK_MS) {
+            val now = SystemClock.elapsedRealtime()
+            val s = _state.value
+            if (s.heartRate != null && s.pulseAt != null && now - s.pulseAt > PULSE_OLD_MS) _state.update { it.copy(heartRate = null) }
+            val forgotten = s.pausedAt != null && now - s.pausedAt > SAME_WORKOUT_MS
+            val enough = now - (statsPulseAt ?: since) <= PULSE_WAIT_MS
+            steady = if (enough) steady + 1 else 0
+            when {
+                forgotten -> needPulse(false)
+                !enough -> if (!needsPulse || now - maxOf(askedAt, livePulse?.first ?: 0L) > PULSE_ASK_AGAIN_MS) needPulse(true)
+                // One pulse now and then would switch the other stream on and off all the time.
+                steady >= STEADY_LOOKS -> needPulse(false)
             }
+            true
         }
     }
 
@@ -330,18 +384,21 @@ class PhoneGps(
     private fun watchQuiet() {
         quietWatch?.cancel()
         val since = SystemClock.elapsedRealtime()
-        quietWatch = scope.launch {
-            while (true) {
-                delay(10_000)
-                val s = _state.value
-                if (s.active || s.pausedAt != null) continue
-                val now = SystemClock.elapsedRealtime()
-                if (if (heardStats) now - lastStats > STATS_TIMEOUT_MS else now - since > NO_STATS_TIMEOUT_MS) {
-                    ended()
-                    break
-                }
-            }
+        quietWatch = watch(QUIET_CHECK_MS) {
+            val s = _state.value
+            val now = SystemClock.elapsedRealtime()
+            val quiet = !s.active && s.pausedAt == null && if (heardStats) now - lastStats > STATS_TIMEOUT_MS else now - since > NO_STATS_TIMEOUT_MS
+            if (quiet) wentQuiet()
+            !quiet
         }
+    }
+
+    /** Silent for so long that it is taken as over. Should it speak again, it goes on, with its GPS. */
+    private fun wentQuiet() {
+        if (_state.value.active) loan.cut(answered = replied)
+        stop("nothing heard of the workout for too long")
+        ended()
+        cutAt = SystemClock.elapsedRealtime()
     }
 
     private fun onOpen(m: WorkoutMessage.Open) {
@@ -391,17 +448,20 @@ class PhoneGps(
         when (m.status) {
             0 -> {
                 if (!_state.value.running) _state.value = started(m.sport ?: 0, _state.value.active, null)
+                begun = true
                 newSession(_state.value.sport)
-                startedOn = System.currentTimeMillis() / 1000
+                markStart()
                 _state.update { it.copy(note = "Workout running", startedAt = SystemClock.elapsedRealtime(), pausedAt = null, session = null) }
             }
             1 -> {
+                joinUnheard(m.sport)
                 // Paused already before the link dropped: it went on and stopped again unheard, so the time is lost.
                 if (stillCut()) goOn { s -> s.copy(startedAt = s.startedAt.takeIf { s.pausedAt == null }, pausedAt = null) }
                 session.pause()
                 _state.update { it.copy(note = "Paused", pausedAt = it.pausedAt ?: SystemClock.elapsedRealtime()) }
             }
             2 -> {
+                joinUnheard(m.sport)
                 // Running before the link dropped: the pause that ends now began unheard, so the time is lost.
                 if (stillCut()) goOn { s -> s.copy(startedAt = s.startedAt.takeIf { s.pausedAt != null }) }
                 session.resume()
@@ -415,6 +475,7 @@ class PhoneGps(
                 loan.clear()
                 stop("workout finished")
                 cutAt = null
+                over = true
                 ended()
                 LogBook.i(liveFields())
                 scope.launch {
@@ -423,6 +484,16 @@ class PhoneGps(
                 }
             }
         }
+    }
+
+    /** A pause or its end, of a workout nobody knew of: it began while the link or the app was down. How long it has run isn't known. */
+    private fun joinUnheard(sport: Int?) {
+        if (_state.value.running || stillCut()) return
+        _state.value = State(sport = sport)
+        newSession(sport)
+        begun = true
+        markStart()
+        goOn { it }
     }
 
     private fun stillCut() = cutAt?.let { SystemClock.elapsedRealtime() - it < SAME_WORKOUT_MS } == true
@@ -438,19 +509,16 @@ class PhoneGps(
     private fun startWatchdog() {
         watchdog?.cancel()
         lastStats = SystemClock.elapsedRealtime()
-        watchdog = scope.launch {
-            while (true) {
-                delay(10_000)
-                // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
-                // The same goes for a workout that never sent any numbers: its silence says nothing.
-                val limit = if (_state.value.pausedAt != null || !heardStats) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
-                if (SystemClock.elapsedRealtime() - lastStats > limit) {
-                    stop("no workout stats for a minute")
-                    ended()
-                    onFinished()
-                    break
-                }
+        watchdog = watch(QUIET_CHECK_MS) {
+            // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
+            // The same goes for a workout that began and never sent any numbers: its silence says nothing.
+            val limit = if (_state.value.pausedAt != null || begun && !heardStats) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
+            val quiet = SystemClock.elapsedRealtime() - lastStats > limit
+            if (quiet) {
+                wentQuiet()
+                onFinished()
             }
+            !quiet
         }
     }
 
@@ -526,7 +594,7 @@ class PhoneGps(
     )
 
     /** How much each stream brought. Never the values. */
-    private fun streams(): String = with(counts) { "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47" }
+    private fun streams(): String = with(counts) { "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47, ${if (begun) "its start said" else "no word of its start"}" }
 
     /** Which unconfirmed 8/50 fields came, and in what unit each fits what distance and steps say. Never their values. */
     private fun liveFields(): String = "Live workout fields beyond 1-4: ${unknownFields.sorted().ifEmpty { "none" }}" +
@@ -542,7 +610,9 @@ class PhoneGps(
 
         /** A pause this long means the end was missed; the location must not stay on for nothing. */
         private const val PAUSE_TIMEOUT_MS = 2 * 3_600_000L
-        private const val SAME_WORKOUT_MS = 10 * 60_000L
+        internal const val SAME_WORKOUT_MS = 10 * 60_000L
+        private const val QUIET_CHECK_MS = 10_000L
+        private const val LOST_CHECK_MS = 30_000L
         private const val FILES_READY_DELAY_MS = 5_000L
 
         /** What can be a person's pulse; the band sends 0 while it is still measuring. */
@@ -555,8 +625,12 @@ class PhoneGps(
         /** An 8/50 pulse gets this long to come before the general stream is asked for. */
         private const val PULSE_WAIT_MS = 8_000L
         private const val PULSE_ASK_AGAIN_MS = 30_000L
-        private const val PULSE_OLD_MS = 20_000L
+        private const val STEADY_LOOKS = 6
+
+        /** From this age on a pulse is no longer the current one. */
+        internal const val PULSE_OLD_MS = 20_000L
         private const val START_SLACK_S = 60L
+        private const val GROWING_S = 120L
 
         /** True while a workout borrows the phone's location; the service adds the location type then. */
         val sharing = MutableStateFlow(false)

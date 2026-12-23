@@ -432,7 +432,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
 **Rules**
 
 - Keep one shared stream with reference counting. Send 8/45 when the first consumer arrives and 8/46 when the last one leaves.
-- A workout can be on the wrist without any usable pulse in 8/50: on 2026-12-23 a strength workout on a real Band 10 (3.2.7) showed none for 18 minutes while 8/47 brought the right one. So while a workout runs and 8/50 has brought no pulse for 8 s, the app asks for 8/47 itself, screen open or not. The 8/47 calories are a day counter that does not match the wrist, so they never stand in for the workout's.
+- A workout can be on the wrist without any usable pulse in 8/50: on 2026-12-23 a strength workout on a real Band 10 (3.2.7) showed none for 18 minutes while 8/47 brought the right one. So while a workout runs and 8/50 has brought no pulse for 8 s, the app asks for 8/47 itself, screen open or not. The 8/47 calories are a day counter that does not match the wrist, so they never stand in for the workout's. Once asked for, 8/47 stays on until 8/50 has brought a pulse for 30 s in a row, or the workout ends.
 - If an 8/47 arrives while nobody wants it, send 8/46. This catches a band and app that have drifted out of step.
 - Assume the stream does not survive a reconnect. Send 8/45 again after reconnecting if something still needs the stream.
 - It is not a substitute for file sync. History comes only from files.

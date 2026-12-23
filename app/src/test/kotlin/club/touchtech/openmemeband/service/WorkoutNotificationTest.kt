@@ -5,6 +5,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
+import android.os.PowerManager
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -219,6 +221,66 @@ class WorkoutNotificationTest {
         hub.strength()
         pass(5)
         assertNotNull(shown())
+    }
+
+    private fun sleep(minutes: Long = 0, seconds: Long = 0) = ShadowSystemClock.advanceBy(Duration.ofMinutes(minutes).plusSeconds(seconds))
+
+    private fun TestScope.lightUp() {
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+    }
+
+    @Test
+    fun `while the phone sleeps no timer runs, and each pulse that wakes it still counts`() = runTest {
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+        val hub = hub()
+        hub.strength()
+        pass(20) { hub.pulse(128) }
+        repeat(3) {
+            sleep(seconds = 6)
+            hub.pulse(90 + it)
+            runCurrent()
+            assertTrue(words()!!, "${90 + it} bpm" in words()!!)
+        }
+        sleep(seconds = 1)
+        hub.strength(status = 1)
+        runCurrent()
+        assertTrue("a pause doesn't wait its turn: ${words()}", "Pausado" in words()!!)
+    }
+
+    @Test
+    fun `lighting the screen takes away what got old while the phone slept`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(20) { hub.pulse(128) }
+        sleep(minutes = 3)
+        lightUp()
+        assertTrue(words()!!, "Sem batimentos desde" in words()!! && "128" !in words()!!)
+        link.state.value = LinkState.Waiting(null, 0)
+        hub.onDisconnected()
+        runCurrent()
+        assertTrue(words()!!, "Sem contato" in words()!!)
+        sleep(minutes = 11)
+        lightUp()
+        assertNull("nobody waits that long", shown())
+    }
+
+    @Test
+    fun `a pulse of its own only now and then doesn't switch the other stream on and off`() = runTest {
+        val hub = hub()
+        hub.strength()
+        var second = 0
+        pass(180) {
+            val own = if (second++ % 15 == 0) 120 else null
+            hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = own, calories = 5, steps = null, distanceM = null)))
+            // The band sends this stream only once it was asked to.
+            if (link.count("8/45") > 0) hub.pulse(121)
+        }
+        assertEquals(1, link.count("8/45"))
+        assertEquals(0, link.count("8/46"))
+        pass(60) { hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 120, calories = 5, steps = null, distanceM = null))) }
+        assertEquals("with one every second it isn't needed any more", 1, link.count("8/46"))
     }
 
     private companion object {

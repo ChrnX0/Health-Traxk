@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +22,7 @@ import androidx.core.app.NotificationCompat.Metric.FixedInt
 import androidx.core.app.NotificationCompat.Metric.FixedText
 import androidx.core.app.NotificationCompat.Metric.TimeDifference
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.LinkState
@@ -36,14 +38,19 @@ import java.time.Duration
 import java.util.Date
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
@@ -76,36 +83,66 @@ internal class WorkoutNotification(private val context: Context, private val sco
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(state: StateFlow<PhoneGps.State>, link: StateFlow<LinkState>) {
         scope.launch {
-            // From the first hour on the time is a text, which has to be told that a minute went by.
-            val minutes = state.map { it.running }.distinctUntilChanged().transformLatest { running ->
-                do {
-                    emit(Unit)
-                    delay(MINUTE_CHECK_MS)
-                } while (running)
+            val looks = state.map { it.running || it.lostAt != null }.distinctUntilChanged().transformLatest { on ->
+                emit(Unit)
+                if (on) emitAll(merge(everyHalfMinute(), screenOn()))
             }
-            combine(state, link, minutes) { s, l, _ -> shown(s, l) }
+            var posted: Shown? = null
+            var postedAt = 0L
+            combine(state, link, looks) { s, l, _ -> shown(s, l) }
                 .distinctUntilChanged()
-                .conflate()
-                .collect { shown ->
+                .collectLatest { shown ->
+                    // The band sends a pulse a second; nobody needs them all, least of all with the screen off. Counted from
+                    // the last update, by the clock: a timer stands still while the phone sleeps, but each pulse wakes it.
+                    if (shown != null && shown.onlyNumbersMoved(posted)) {
+                        val every = if (power?.isInteractive != false) UPDATE_EVERY_MS else UPDATE_DARK_MS
+                        delay(postedAt + every - SystemClock.elapsedRealtime())
+                    }
                     if (shown == null) end() else show(shown)
-                    // The band sends a pulse a second; nobody needs them all, least of all with the screen off.
-                    delay(if (power?.isInteractive != false) UPDATE_EVERY_MS else UPDATE_DARK_MS)
+                    posted = shown
+                    postedAt = SystemClock.elapsedRealtime()
                 }
         }
     }
 
+    /** From the first hour on the time is a text, which has to be told that a minute went by. */
+    private fun everyHalfMinute() = flow {
+        while (true) {
+            delay(MINUTE_CHECK_MS)
+            emit(Unit)
+        }
+    }
+
+    /** Nothing takes an old value away while the phone sleeps, so whoever lights the screen gets a fresh look. */
+    private fun screenOn() = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+        awaitClose { context.unregisterReceiver(receiver) }
+    }
+
+    /** Nothing began, stopped or went missing since [before]; that doesn't wait its turn. */
+    private fun Shown.onlyNumbersMoved(before: Shown?): Boolean = before != null && (heartRate == null) == (before.heartRate == null) &&
+        copy(heartRate = before.heartRate, lastPulseAt = before.lastPulseAt, kcal = before.kcal, battery = before.battery, long = before.long) == before
+
     private fun shown(s: PhoneGps.State, link: LinkState): Shown? {
+        val now = SystemClock.elapsedRealtime()
         // Turned off by the user: there is no band to wait for.
         val off = link is LinkState.Idle || link is LinkState.Failed
-        if (!s.running && (s.lostAt == null || off)) return null
+        val lostAt = s.lostAt?.takeIf { !off && now - it < PhoneGps.SAME_WORKOUT_MS }
+        if (!s.running && lostAt == null) return null
+        val heartRate = s.heartRate?.takeIf { s.pulseAt == null || now - s.pulseAt <= PhoneGps.PULSE_OLD_MS }
         return Shown(
-            s.sport, s.startedAt, s.pausedAt, s.lostAt,
-            heartRate = s.heartRate,
-            lastPulseAt = s.pulseAt.takeIf { s.heartRate == null },
-            kcal = s.kcal.takeIf { s.lostAt == null },
+            s.sport, s.startedAt, s.pausedAt, lostAt,
+            heartRate = heartRate,
+            lastPulseAt = s.pulseAt.takeIf { heartRate == null },
+            kcal = s.kcal.takeIf { lostAt == null },
             battery = (link as? LinkState.Connected)?.battery?.levelPercent,
             gps = s.active,
-            long = s.startedAt?.let { Duration.ofMillis((s.pausedAt ?: s.lostAt ?: SystemClock.elapsedRealtime()) - it) }
+            long = s.startedAt?.let { Duration.ofMillis((s.pausedAt ?: lostAt ?: now) - it) }
                 ?.takeIf { it.toHours() > 0 }?.let { it.toHours() to (it.toMinutes() % 60).toInt() },
         )
     }
