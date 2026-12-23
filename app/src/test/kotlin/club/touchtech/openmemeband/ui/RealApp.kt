@@ -27,9 +27,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
@@ -58,6 +61,8 @@ import org.robolectric.annotation.SQLiteMode
 import java.io.File
 import java.time.Duration
 import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
 
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
@@ -70,6 +75,16 @@ abstract class RealApp {
     protected lateinit var activity: MainActivity
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
     protected val app: OpenMemeBandApp get() = RuntimeEnvironment.getApplication() as OpenMemeBandApp
+
+    /** What nobody caught. On a phone each of them closes the app; here it would only be a line in the log. */
+    private val crashes = CopyOnWriteArrayList<String>()
+    private var handlerBefore: Thread.UncaughtExceptionHandler? = null
+
+    @Before
+    fun watchForCrashes() {
+        handlerBefore = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
+    }
 
     protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411) {
         RuntimeEnvironment.setFontScale(fontScale)
@@ -91,6 +106,17 @@ abstract class RealApp {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
+    }
+
+    /**
+     * On a phone Android starts it before the app. Here nobody does, and whoever asks for it would stop on the spot. What is put off
+     * for later stays in its list: it is one per process, and would run with the first test's app.
+     */
+    @Before
+    fun startWorkManager() {
+        if (!WorkManager.isInitialized()) {
+            WorkManager.initialize(app, Configuration.Builder().setExecutor { }.setTaskExecutor(Executors.newSingleThreadExecutor()).build())
+        }
     }
 
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
@@ -138,6 +164,11 @@ abstract class RealApp {
         }
         // The next test's app starts before its startEmpty: it would read the band's files left here, and write its rows after it.
         emptyDatabase()
+        Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
+        assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
+        // These the app catches, but what was collecting is gone: whatever it kept up to date stands still from then on.
+        val stopped = LogBook.fileContents().lines().filter { STOPPED in it }
+        assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
     }
 
     /** What Android does when the phone is turned: a new activity from the saved state of the old one. */
@@ -355,6 +386,9 @@ abstract class RealApp {
         fun madeUpHealthConnect() {
             HealthConnectAccess.replacement = ::TourHealthConnect
         }
+
+        /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
+        private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
     }
 }
 

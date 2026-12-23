@@ -45,14 +45,14 @@ class SleepWidget : HomeWidget()
 abstract class HomeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         // The sleep one reads the database: off the main thread, within the broadcast's time.
-        val pending = goAsync()
+        val pending: PendingResult? = goAsync() // null when this isn't a broadcast
         // Inside launch, `javaClass` would be the coroutine's.
         val kind = javaClass
         HomeWidgets.scope.launch {
             try {
                 HomeWidgets.draw(context.applicationContext, kind, ids)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
