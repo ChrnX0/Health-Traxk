@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.annotation.StringRes
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -201,13 +202,13 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                 second = { Spo2Tile(t, it) { navigator.push(Route.MetricDetail(Metric.SPO2, end, detail)) } },
             )
         }
-        t.average { it.activeKcal }?.let { kcal ->
+        t.dailyAverage { it.activeKcal }?.let { kcal ->
             item(key = "calories") {
                 val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
                 RowGroup {
                     row {
                         NavRow(
-                            stringResource(R.string.today_calories), "$figure · ${stringResource(R.string.truth_daily_average)}",
+                            stringResource(R.string.today_calories), "$figure · ${stringResource(averageLabel(t) { it.activeKcal })}",
                             R.drawable.ic_local_fire_department,
                         ) { navigator.push(Route.MetricDetail(Metric.CALORIES, end, detail)) }
                     }
@@ -569,6 +570,11 @@ private fun Tile(modifier: Modifier, onClick: () -> Unit, content: @Composable C
     )
 }
 
+/** What to call a [Trends.dailyAverage]: it says so when today is left out. */
+@StringRes
+private fun averageLabel(t: Trends, pick: (TrendDay) -> Int?): Int =
+    if (t.leavesTodayOut(pick)) R.string.truth_daily_average_full else R.string.truth_daily_average
+
 @Composable
 private fun TileMeta(text: String) = Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary)
 
@@ -586,8 +592,8 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text)
-        Text(t.average { it.steps }?.let { numbers.format(it) } ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
-        TileMeta(stringResource(R.string.truth_daily_average))
+        Text(t.dailyAverage { it.steps }?.let { numbers.format(it) } ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
+        TileMeta(stringResource(averageLabel(t) { it.steps }))
         DayBars(
             values = bars,
             height = 56.dp,

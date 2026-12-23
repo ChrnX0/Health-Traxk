@@ -12,11 +12,30 @@ class FitnessFatigueTest {
         assertTrue(abs(expected - actual) < tolerance, "expected $expected, got $actual")
 
     @Test
-    fun firstDayMovesEachAverageByItsShare() {
-        val day = FitnessFatigue.series(listOf(100)).single()
-        close(100 * (1 - exp(-1.0 / 42)), day.fitness)
-        close(100 * (1 - exp(-1.0 / 7)), day.fatigue)
-        assertTrue(day.form < 0, "a hard first day leaves you tired")
+    fun theFirstDaysDontPassAsAJumpFromNothing() {
+        // What came before the first day isn't known, so it can't be taken for rest.
+        val days = FitnessFatigue.series(List(60) { 100 })
+        days.forEach {
+            close(100.0, it.fitness, 1e-6)
+            close(100.0, it.fatigue, 1e-6)
+        }
+        assertEquals(FitnessFatigue.Zone.NEUTRAL, FitnessFatigue.zone(days[41].fitness, days[41].form))
+    }
+
+    @Test
+    fun aWeekOfHarderTrainingStillShowsAsFatigue() {
+        val last = FitnessFatigue.series(List(42) { 50 } + List(7) { 120 }).last()
+        assertEquals(FitnessFatigue.Zone.OVERREACHING, FitnessFatigue.zone(last.fitness, last.form))
+    }
+
+    @Test
+    fun aDayWithoutReadingsIsNotARestDay() {
+        val before = FitnessFatigue.series(List(50) { 80 }).last()
+        val gap = FitnessFatigue.series(List(50) { 80 } + List(7) { null }).last()
+        close(before.fitness, gap.fitness, 1e-6)
+        close(before.fatigue, gap.fatigue, 1e-6)
+        val rested = FitnessFatigue.series(List(50) { 80 } + List(7) { 0 }).last()
+        assertTrue(rested.fatigue < gap.fatigue)
     }
 
     @Test

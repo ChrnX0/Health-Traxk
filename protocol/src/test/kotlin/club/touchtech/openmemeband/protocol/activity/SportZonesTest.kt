@@ -44,9 +44,16 @@ class SportZonesTest {
 
     @Test
     fun `limits from max heart rate and reserve`() {
-        assertEquals(listOf(93, 111, 130, 148, 167), SportZones.fromMax(185))
-        assertEquals(listOf(123, 135, 148, 160, 173), SportZones.fromReserve(185, 60))
+        assertEquals(listOf(93, 112, 130, 149, 167), SportZones.fromMax(185))
+        assertEquals(listOf(123, 136, 148, 161, 173), SportZones.fromReserve(185, 60))
         assertTrue(SportZones.valid(SportZones.fromMax(185)))
+    }
+
+    @Test
+    fun `a rate at exactly 70 % is still in the zone below, as on the band`() {
+        assertEquals(134, SportZones.fromMax(190)[2])
+        assertEquals(95, SportZones.fromMax(190)[0])
+        assertEquals(90, SportZones.fromMax(179)[0])
     }
 
     @Test

@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.annotation.StringRes
+import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
@@ -88,6 +90,14 @@ internal class PeriodContext(
 
     fun average(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 
+    /** [average] for what adds up through the day: today, still under way, would pull it down. */
+    fun dailyAverage(pick: (PeriodDay) -> Int?): Int? = DailyAverage.of(days.map(pick), days.indexOfFirst { it.date == today })
+
+    /** What to call [dailyAverage]: it says so when today is left out. */
+    @StringRes
+    fun averageLabel(pick: (PeriodDay) -> Int?): Int =
+        if (days.any { it.date == today && pick(it) != null } && days.any { it.date != today && pick(it) != null }) R.string.today_avg_full_days else R.string.today_avg_a_day
+
     fun total(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
 }
 
@@ -111,7 +121,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             FigureOf(formatInt(x.total { it.steps } ?: 0), stringResource(R.string.today_steps_lower), c.onWaterContainer)
             HeroStats(
                 c.onWaterContainer,
-                stringResource(R.string.today_avg_a_day) to x.average { it.steps }?.let(::formatInt),
+                stringResource(x.averageLabel { it.steps }) to x.dailyAverage { it.steps }?.let(::formatInt),
                 stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
             )
         }
@@ -387,8 +397,8 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InverseStat(
-                    stringResource(R.string.today_avg_a_day),
-                    x.average { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: DASH,
+                    stringResource(x.averageLabel { it.activeKcal }),
+                    x.dailyAverage { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: DASH,
                     Modifier.weight(1f),
                 )
                 InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted.size), Modifier.weight(1f))

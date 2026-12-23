@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import java.time.DayOfWeek
 import kotlin.math.abs
 
 /** Planned training sessions and how they compare with what was recorded (ideas 059 and 060). */
@@ -61,13 +62,16 @@ public object TrainingPlan {
         return out
     }
 
-    /** One week, Monday first: what was planned and what was recorded. */
+    /** One week, from its first day: what was planned and what was recorded. */
     public data class Week(
         public val monday: Long,
         public val plannedMinutes: Int,
         public val recordedMinutes: Int,
         public val workouts: Int,
-        /** Days up to today without a recorded workout. */
+        /** How many sessions were planned (skipped ones aside), and how many of them were done. */
+        public val planned: Int,
+        public val plannedDone: Int,
+        /** Finished days without a recorded workout. */
         public val restDays: Int,
         /** Mean recorded minutes of the [PAST_WEEKS] weeks before, or null when the history doesn't reach that far. */
         public val usualMinutes: Int?,
@@ -75,20 +79,26 @@ public object TrainingPlan {
 
     public const val PAST_WEEKS: Int = 4
 
-    /** The Monday of the week [day] is in. Epoch day 0 was a Thursday. */
-    public fun mondayOf(day: Long): Long = day - Math.floorMod(day + 3, 7L)
+    /** The first day of the week [day] is in, when weeks start on [firstDay]. */
+    public fun weekStart(day: Long, firstDay: DayOfWeek): Long = day - Math.floorMod(day + 4 - firstDay.value, 7L)
 
+    /** The week from [monday] on, which is the first day of a week whatever weekday that is. */
     public fun week(monday: Long, today: Long, sessions: List<Session>, recorded: List<Recorded>): Week {
         fun minutes(from: Long) = recorded.filter { it.day in from..from + 6 }.sumOf { it.seconds } / 60
         val inWeek = recorded.filter { it.day in monday..monday + 6 }
         val trained = inWeek.map { it.day }.toSet()
+        val inPlan = sessions.filter { it.day in monday..monday + 6 && it.status != Status.SKIPPED }
+        val matched = match(sessions, recorded)
         val since = recorded.minOfOrNull { it.day }
         return Week(
             monday = monday,
-            plannedMinutes = sessions.filter { it.day in monday..monday + 6 && it.status != Status.SKIPPED }.sumOf { it.minutes ?: 0 },
+            plannedMinutes = inPlan.sumOf { it.minutes ?: 0 },
             recordedMinutes = minutes(monday),
             workouts = inWeek.size,
-            restDays = (monday..minOf(monday + 6, today)).count { it !in trained },
+            planned = inPlan.size,
+            plannedDone = inPlan.count { it.status == Status.DONE || it.id in matched },
+            // Today can still bring a workout, so it isn't a day without one yet.
+            restDays = (monday..minOf(monday + 6, today - 1)).count { it !in trained },
             usualMinutes = if (since != null && since <= monday - 7 * PAST_WEEKS + 6) {
                 (1..PAST_WEEKS).sumOf { minutes(monday - 7L * it) } / PAST_WEEKS
             } else {

@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
@@ -33,6 +34,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -67,7 +69,10 @@ data class TrendDay(
     val sleepMin: Int?,
     val deepMin: Int?,
     val remMin: Int?,
-)
+) {
+    /** Anything at all was read that day. */
+    val recorded: Boolean get() = listOf(steps, activeKcal, distanceM, restingHr, avgStress, avgSpo2, sleepMin).any { it != null }
+}
 
 data class Trends(val range: TrendRange, val end: LocalDate, val days: List<TrendDay>, val today: LocalDate = LocalDate.now()) {
     /** The days that have come; the current period runs on to its end. */
@@ -82,6 +87,12 @@ data class Trends(val range: TrendRange, val end: LocalDate, val days: List<Tren
     fun bars(values: List<Int?>): List<Int?> = if (range == TrendRange.QUARTER) MonthlyPatterns.weekly(values) else values
 
     fun average(pick: (TrendDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
+
+    /** [average] for what adds up through the day: today, still under way, would pull it down. */
+    fun dailyAverage(pick: (TrendDay) -> Int?): Int? = DailyAverage.of(days.map(pick), days.indexOfFirst { it.date == today })
+
+    /** Whether [dailyAverage] leaves today out, so its label can say so. */
+    fun leavesTodayOut(pick: (TrendDay) -> Int?): Boolean = days.any { it.date == today && pick(it) != null } && days.any { it.date != today && pick(it) != null }
 
     fun total(pick: (TrendDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
 }
@@ -153,7 +164,16 @@ data class LoadSnapshot(val date: LocalDate, val week: Int?, val day: Int?, val 
 data class VitalitySnapshot(val date: LocalDate, val total: Int?, val today: Int?, val low: Int?, val medium: Int?, val high: Int?)
 
 /** [asOf] is when the band's copy arrived (Unix s), or null when unknown. */
-data class RecoverySnapshot(val hours: Int, val asOf: Long?)
+data class RecoverySnapshot(val hours: Int, val asOf: Long?) {
+    companion object {
+        /** The band's [hours] less what has passed since [asOf]; null once they are over. */
+        fun now(hours: Int, asOf: Long?, now: Long): RecoverySnapshot? {
+            if (asOf == null) return RecoverySnapshot(hours, null)
+            val left = ceil(hours - (now - asOf) / 3600.0).toInt().coerceAtMost(hours)
+            return if (left > 0) RecoverySnapshot(left, asOf) else null
+        }
+    }
+}
 
 /**
  * Overnight HRV (RMSSD, ms) for the newest night in the window, which ended on [date]. [weekAvg]
@@ -307,7 +327,10 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             ?.let { (d, s) -> LoadSnapshot(d, s.loadWeek, s.loadDay, s.loadLevel) }
         val vitality = newestFirst.firstOrNull { (_, s) -> s.vitalityTotal != null || s.vitalityToday != null }
             ?.let { (d, s) -> VitalitySnapshot(d, s.vitalityTotal, s.vitalityToday, s.vitalityLow, s.vitalityMedium, s.vitalityHigh) }
-        val recovery = newestFirst.firstOrNull { it.second.recoveryHours != null }?.second?.let { RecoverySnapshot(it.recoveryHours!!, it.updatedAt) }
+        val recovery = newestFirst.firstOrNull { it.second.recoveryHours != null }?.second?.let {
+            // A past period shows what the band said then; the current one what is left of it.
+            if (days.last() < LocalDate.now()) RecoverySnapshot(it.recoveryHours!!, it.updatedAt) else RecoverySnapshot.now(it.recoveryHours!!, it.updatedAt, Instant.now().epochSecond)
+        }
         val vo2 = store.latestVo2(before = to)?.let { v ->
             val profile = hub.state.value.profile
             val age = profile?.let { Period.between(it.birthday, Instant.ofEpochSecond(v.time).atZone(zone).toLocalDate()).years }
@@ -334,13 +357,13 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun fitness(days: List<LocalDate>, loads: Map<LocalDate, Int>): FitnessSnapshot? {
-        // Days without a load are rest days (0), from the first day with a load. Earlier days
+        // From the first day with a load; a day nothing was read on is unknown, not rest. Earlier days
         // (steps-only history, say) don't count: they'd pass as rest and drag fitness down.
         val start = loads.filterValues { it > 0 }.keys.minOrNull() ?: return null
         val last = minOf(days.last(), LocalDate.now())
         if (last < start || days.first() > last) return null
         val count = ChronoUnit.DAYS.between(start, last).toInt() + 1
-        val series = FitnessFatigue.series(List(count) { loads[start.plusDays(it.toLong())] ?: 0 })
+        val series = FitnessFatigue.series(List(count) { loads[start.plusDays(it.toLong())] })
         fun at(d: LocalDate) = ChronoUnit.DAYS.between(start, d).toInt().takeIf { it in series.indices }?.let(series::get)
         val end = series.last()
         return FitnessSnapshot(
@@ -393,13 +416,13 @@ data class GoalDays(
 
     /**
      * Days met and days that count; a paused day is in neither (idea 104), nor is one still to come. A day without
-     * data says nothing about the goal; only a day without a workout is a real "no".
+     * data says nothing about the goal. A day without a workout is a real "no", if anything at all was read that day.
      */
     val count: Int get() = met?.filterIndexed { i, m -> m && counts(i) }?.size ?: 0
     val days: Int get() = hasData.indices.count(::measured)
 
     /** This day enters the "met of days" figure. */
-    fun measured(i: Int): Boolean = counts(i) && (hasData[i] || goal.kind == GoalKind.WORKOUT)
+    fun measured(i: Int): Boolean = counts(i) && hasData[i]
 }
 
 /** Met / not met per day for each goal, from what the store has. */
@@ -422,7 +445,9 @@ fun goalDays(goals: List<DailyGoal>, page: TrendPage, pauses: List<Wellbeing.Pau
         GoalDays(
             goal = g,
             met = values.map { (it ?: -1) >= target },
-            hasData = values.map { it != null },
+            hasData = values.mapIndexed { i, v ->
+                if (g.kind == GoalKind.WORKOUT) page.workouts[i] > 0 || page.standingHours[i] != null || days[i].recorded else v != null
+            },
             paused = days.map { !it.date.isAfter(page.trends.today) && Wellbeing.isPaused(pauses, it.date.toEpochDay()) },
             future = days.map { it.date.isAfter(page.trends.today) },
         )
@@ -434,10 +459,10 @@ enum class GoalVerdict { ON_TRACK, SHORT, MIXED, UNKNOWN }
 
 /**
  * On track when met on at least 70 % of the days the band recorded, short when met on 30 % or
- * fewer. Workouts count every day of the period (no workout is a real "no").
+ * fewer. Fewer than [VERDICT_DAYS] days say nothing about the period.
  */
 fun GoalDays.verdict(): GoalVerdict {
-    if (met == null || days == 0) return GoalVerdict.UNKNOWN
+    if (met == null || days < VERDICT_DAYS) return GoalVerdict.UNKNOWN
     val ratio = count / days.toFloat()
     return when {
         ratio >= 0.7f -> GoalVerdict.ON_TRACK
@@ -445,3 +470,5 @@ fun GoalDays.verdict(): GoalVerdict {
         else -> GoalVerdict.MIXED
     }
 }
+
+private const val VERDICT_DAYS = 3

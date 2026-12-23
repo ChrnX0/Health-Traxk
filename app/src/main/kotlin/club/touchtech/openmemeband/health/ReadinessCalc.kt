@@ -43,16 +43,16 @@ object ReadinessCalc {
 
     /**
      * Each day's training load: the band's daily figure, else the sum of that day's workouts.
-     * Days with neither are missing (rest days).
+     * A day the band summed up without a load is a rest day, 0; a day nothing was read on is missing.
      */
     fun dailyLoads(store: HealthStore, zone: ZoneId): Map<LocalDate, Int> {
         val loads = HashMap<LocalDate, Int>()
         store.dayLoads().forEach { (ts, load) ->
-            if (load != null) Instant.ofEpochSecond(ts + SUMMARY_SLACK_S).atZone(zone).toLocalDate().let { d -> loads[d] = maxOf(loads[d] ?: 0, load) }
+            Instant.ofEpochSecond(ts + SUMMARY_SLACK_S).atZone(zone).toLocalDate().let { d -> loads[d] = maxOf(loads[d] ?: 0, load ?: 0) }
         }
         store.workoutLoads()
             .groupBy({ Instant.ofEpochSecond(it.first).atZone(zone).toLocalDate() }, { it.second })
-            .forEach { (d, l) -> if (d !in loads) loads[d] = l.sum() }
+            .forEach { (d, l) -> if ((loads[d] ?: 0) == 0) loads[d] = l.sum() }
         return loads
     }
 
@@ -135,7 +135,7 @@ object ReadinessCalc {
         val lastEvening = days.last().minusDays(1)
         if (lastEvening < start) return emptyMap()
         val count = ChronoUnit.DAYS.between(start, lastEvening).toInt() + 1
-        val series = FitnessFatigue.series(List(count) { loads[start.plusDays(it.toLong())] ?: 0 })
+        val series = FitnessFatigue.series(List(count) { loads[start.plusDays(it.toLong())] })
         return days.mapNotNull { d ->
             val i = ChronoUnit.DAYS.between(start, d.minusDays(1)).toInt()
             if (i + 1 < FitnessFatigue.SETTLED_DAYS || i !in series.indices) return@mapNotNull null

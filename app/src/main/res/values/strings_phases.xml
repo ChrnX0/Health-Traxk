@@ -445,9 +445,9 @@
     <string name="traxk_plan_next">Next week</string>
     <string name="traxk_plan_week">%1$s to %2$s</string>
     <string name="traxk_plan_min">%1$d min</string>
-    <string name="traxk_plan_volume">%1$d min recorded of %2$d planned</string>
-    <string name="traxk_plan_goal_min">Your goal: %1$d min a week</string>
-    <string name="traxk_plan_usual">Mean of the 4 weeks before: %1$d min</string>
+    <string name="traxk_plan_volume">%1$s recorded</string>
+    <string name="traxk_plan_goal_min">Your goal: %1$s a week</string>
+    <string name="traxk_plan_usual">Average of the 4 weeks before: %1$s</string>
     <string name="traxk_plan_rest">Days without a workout: %1$d</string>
     <string name="traxk_plan_goal_rest">Rest days you want: %1$d</string>
     <string name="traxk_plan_goals">Weekly goals</string>
@@ -1012,4 +1012,8 @@
     <string name="traxk_schedule_refused">The band didn\'t take that change.</string>
     <string name="traxk_schedule_clocks_full">The band can\'t hold more world clocks.</string>
     <string name="traxk_schedule_task_refused">The band didn\'t take the task.</string>
+    <plurals name="traxk_plan_done_of">
+        <item quantity="one">Plan: %1$d of %2$d session done · %3$s planned</item>
+        <item quantity="other">Plan: %1$d of %2$d sessions done · %3$s planned</item>
+    </plurals>
 </resources>

@@ -63,32 +63,15 @@ object HeartZoneMath {
     const val MINUTE_GAP_S = 90L
 
     /** The zone for [bpm] by % of [maxHr]: 0..4, or -1 below 50 %. */
-    fun zoneOf(bpm: Int, maxHr: Int): Int {
-        if (maxHr <= 0) return -1
-        val percent = bpm * 100f / maxHr
-        return when {
-            percent > 90f -> 4
-            percent > 80f -> 3
-            percent > 70f -> 2
-            percent > 60f -> 1
-            percent >= 50f -> 0
-            else -> -1
-        }
-    }
+    fun zoneOf(bpm: Int, maxHr: Int): Int = if (maxHr <= 0) -1 else zoneOf(bpm, SportZones.fromMax(maxHr))
 
     /** The zone for [bpm] by the band's lower limits (lowest zone first): 0..4, or -1 below the first. */
     fun zoneOf(bpm: Int, lowerLimits: List<Int>): Int = lowerLimits.indexOfLast { bpm >= it }
 
     /** The bpm range of each zone for [maxHr], lowest first, both ends included. */
     fun ranges(maxHr: Int): List<IntRange> {
-        fun at(f: Double) = (maxHr * f).toInt()
-        return listOf(
-            at(0.5)..at(0.6),
-            at(0.6) + 1..at(0.7),
-            at(0.7) + 1..at(0.8),
-            at(0.8) + 1..at(0.9),
-            at(0.9) + 1..maxHr,
-        )
+        val low = SportZones.fromMax(maxHr)
+        return low.mapIndexed { i, from -> from..(low.getOrNull(i + 1)?.minus(1) ?: maxHr) }
     }
 
     /** Seconds in each zone from (unix s, bpm) samples; a gap counts at most [maxGapS]. */
@@ -146,7 +129,7 @@ object HeartZoneMath {
         }
         val thresholds = when {
             limits != null -> limits.drop(1)
-            maxHr != null && maxHr > 0 -> listOf(0.6, 0.7, 0.8, 0.9).map { (maxHr * it).toInt() }
+            maxHr != null && maxHr > 0 -> SportZones.fromMax(maxHr).drop(1)
             else -> null
         }
         return HeartZones(
