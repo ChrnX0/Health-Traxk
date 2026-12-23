@@ -158,6 +158,10 @@ If the phone no longer knows the package for an `id`, skip the dismiss; the band
 
 The phone takes up to about 90 seconds to notice that the band is gone, and until then every write looks fine. What tells the two apart is the acknowledgement of each DATA frame ([transport.md](transport.md)): what the band never acknowledged when the link ends counts as missed. How a real band shows several notifications that arrive in a row is **not yet confirmed on hardware**.
 
+**While the app is closed** (an update, or Android taking it down) the band goes on showing what it got. The app writes down, outside the backup, the `id`, package and key of what is there, a hash of its text but never the text, what still has to leave it and what was waiting for it. Once Android hands it the notification shade again (`onListenerConnected`), what is gone from the shade leaves the band, and what came meanwhile goes to it under the same limits as above. Repeats asked for by a rule end with the app.
+
+**The app's own daily questions** follow the same path. Asked out of reach, a question goes to the band when it is back, up to 3 hours after its hour. Answered in the app, deleted or turned off, it leaves the band and the phone.
+
 ### 1.6 "Open on phone" (band → phone)
 
 7/8 carries `openOnPhone` (field 2) = `NotificationId{1: id, 2: package (maybe truncated), 4: key}`. The band only offers this if 7/0 had `key` and `openOnPhone = true`.

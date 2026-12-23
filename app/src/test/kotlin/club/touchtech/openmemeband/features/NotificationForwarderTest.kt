@@ -56,10 +56,10 @@ class NotificationForwarderTest {
     }
 
     @Suppress("DEPRECATION") // the only public constructor
-    private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0): StatusBarNotification {
+    private fun posted(text: String, app: String = CHAT, id: Int = 1, flags: Int = 0, at: Long = 1_700_000_000_000): StatusBarNotification {
         val n = Notification.Builder(context, "c").setContentTitle("Ana").setContentText(text).build()
         n.flags = n.flags or flags
-        return StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), 1_700_000_000_000)
+        return StatusBarNotification(app, app, id, null, 1000, 0, 0, n, Process.myUserHandle(), at)
     }
 
     /** What the band shows below the title: field 5 inside the command. */
@@ -233,6 +233,20 @@ class NotificationForwarderTest {
     /** The ids a 7/1 takes off the band. */
     private fun clearedIn(dismiss: ByteArray): List<Int> =
         ProtoDump.describe(dismiss).lines().map { it.trim() }.filter { it.startsWith("1: ") }.drop(1).map { it.substringAfter(": ").toInt() }
+
+    /** Android tells the app that it may look at the shade, and the next message may be faster than the look. */
+    @Test
+    fun `one that comes before the app looked doesn't hide those it never saw`() = runTest {
+        val forwarder = forwarder()
+        val now = System.currentTimeMillis()
+        forwarder.onPosted(posted("seen", at = now - 3_000))
+        val unseen = posted("unseen", id = 2, at = now - 2_000)
+        val since = forwarder.sawUntil()
+        val next = posted("next", id = 3, at = now - 1_000)
+        forwarder.onPosted(next)
+        forwarder.catchUp(since) { listOf(unseen, next) }
+        assertEquals(listOf("seen", "next", "unseen"), link.sent.filterIndexed { i, _ -> link.commands[i] == "7/0" }.map(::textOf))
+    }
 
     @Test
     fun `a title-only app never sends the message text`() = runTest {

@@ -16,13 +16,13 @@ public object WristQuestions {
     /** Phones wake late from deep sleep; past this the moment is gone, and asking would only disturb. */
     public const val LATE_MINUTES: Long = 180
 
-    /** What to ask at [now]. [asked] is the last day each question was asked about. */
-    public fun due(questions: List<Question>, asked: Map<String, Long>, now: ZonedDateTime): List<Ask> = questions.filter { it.on }.mapNotNull { q ->
+    /** What to ask at [now]. [asked] is the last day each question was asked about; a day in [answers] needs no asking. */
+    public fun due(questions: List<Question>, asked: Map<String, Long>, now: ZonedDateTime, answers: List<Answer> = emptyList()): List<Ask> = questions.filter { it.on }.mapNotNull { q ->
         // Late enough and it is already the next day.
         listOf(now.toLocalDate(), now.toLocalDate().minusDays(1)).firstOrNull { day ->
             val at = moment(q, day, now)
             !at.isAfter(now) && at.plusMinutes(LATE_MINUTES).isAfter(now) && (asked[q.id] ?: Long.MIN_VALUE) < day.toEpochDay()
-        }?.let { Ask(q, it.toEpochDay()) }
+        }?.let { Ask(q, it.toEpochDay()) }?.takeIf { ask -> answers.none { it.question == q.id && it.day == ask.day } }
     }
 
     /** When the next question comes, in epoch seconds; null with none on. */

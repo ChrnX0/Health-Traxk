@@ -14,6 +14,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.BandNotification
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.update
 /**
  * Sends the phone's notifications from apps the user picked to the band, and keeps dismissals in
  * sync both ways. Never logs titles or text: only package, id and length.
+ *
+ * What the band shows outlives the app, so it is written down: see [KeptNotifications].
  */
 class NotificationForwarder(
     private val context: Context,
@@ -43,6 +46,8 @@ class NotificationForwarder(
     private val lets: (String) -> Boolean = { true },
     /** Has [repeatDue] called at this moment, on [clock]; null: no longer needed. */
     private val wakeAt: (Long?) -> Unit = { RepeatAlarm.set(context, it) },
+    /** The app's own question with this id, about this day, got a yes on the wrist: "Open on phone" there. */
+    private val yes: (String, Long) -> Unit = { _, _ -> },
     /** In milliseconds, and going on while the phone sleeps. */
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -52,10 +57,12 @@ class NotificationForwarder(
         val packageName: String,
         /** What it says, to tell a repost from news. Null when it never got to the band. */
         val hash: Int?,
-        val open: PendingIntent?,
-        val note: BandNotification,
-        /** For one of the app's own questions: what "Open on phone" means instead of opening something. */
-        val answer: (() -> Unit)? = null,
+        /** Android doesn't let it be written down: after a restart, null until [catchUp]. */
+        val open: PendingIntent? = null,
+        /** To say it again. Null after a restart, which ends the repeats. */
+        val note: BandNotification? = null,
+        /** For one of the app's own questions: the day it is about. */
+        val day: Long? = null,
     )
 
     private val byKey = LinkedHashMap<String, Sent>()
@@ -70,12 +77,39 @@ class NotificationForwarder(
     /** By notification key, the oldest first; one that is cleared on the phone leaves. */
     private val missed = LinkedHashMap<String, Missed>()
 
+    /** One of the app's own, asked at a time of [clock] with the band out of reach. */
+    private class Question(val sent: Sent, val note: BandNotification, val at: Long)
+
+    /** By the key it has on the band. */
+    private val unasked = LinkedHashMap<String, Question>()
+
+    /** Keys of the ones that were waiting for the band when the app was closed, until [catchUp] finds them again. */
+    private var waiting = emptySet<String>()
+
+    /** When the newest one that went through the user's rules came, on the phone's clock. What came later was never seen. */
+    private var judged: Long? = null
+
+    init {
+        val kept = KeptNotifications.read(context)
+        kept.shown.forEach { remember(Sent(it.ref.id, it.ref.key.orEmpty(), it.ref.packageName, it.content, day = it.day)) }
+        cleared += kept.leaving
+        waiting = kept.waiting
+        judged = kept.judged
+    }
+
+    private fun keep() = KeptNotifications(
+        shown = byKey.values.map { KeptNotifications.Shown(it.ref, it.hash, it.day) },
+        leaving = cleared.toList(),
+        waiting = waiting + missed.keys,
+        judged = judged,
+    ).write(context)
+
     // Starts from the clock so ids from before an app restart don't collide with new ones on the band.
     private val nextId = AtomicInteger(((System.currentTimeMillis() / 1000) % 1_000_000).toInt() + 1)
 
     private val _recentApps = MutableStateFlow<List<String>>(emptyList())
 
-    /** Packages that posted notifications since the app started, newest first, for the app picker. */
+    /** Packages that posted notifications since the app started, or whose are on the phone, newest first, for the app picker. */
     val recentApps: StateFlow<List<String>> = _recentApps.asStateFlow()
 
     private var forwarded = 0
@@ -95,21 +129,35 @@ class NotificationForwarder(
     /** By notification key. */
     private val repeats = HashMap<String, Repeat>()
 
-    fun onPosted(sbn: StatusBarNotification) = forward(sbn, clock())
+    @Synchronized
+    fun onPosted(sbn: StatusBarNotification) {
+        seen(sbn)
+        if (!isWanted(sbn)) return
+        forward(sbn, clock())
+        keep()
+    }
+
+    /** For the app picker: who says something on this phone. */
+    private fun seen(sbn: StatusBarNotification) {
+        if (sbn.packageName == context.packageName || sbn.isOngoing || sbn.isSummary) return
+        _recentApps.update { (listOf(sbn.packageName) + (it - sbn.packageName)).take(MAX_RECENT_APPS) }
+    }
+
+    private val StatusBarNotification.isSummary get() = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
+    /** Whether it is a message of an app the user picked. The rules come after, in [forward]. */
+    private fun isWanted(sbn: StatusBarNotification): Boolean {
+        val s = settings()
+        return s.notificationsOn && sbn.packageName in s.allowedApps && sbn.packageName != context.packageName &&
+            !sbn.isOngoing && !sbn.isSummary && sbn.notification.category != Notification.CATEGORY_CALL
+    }
 
     /** [came] is when the phone got it, on [clock]. */
-    @Synchronized
     private fun forward(sbn: StatusBarNotification, came: Long) {
+        judged = maxOf(judged ?: 0, sbn.postTime)
         val pkg = sbn.packageName
-        if (pkg == context.packageName) return
         val n = sbn.notification
-        val isSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0
-        if (!sbn.isOngoing && !isSummary) _recentApps.update { (listOf(pkg) + (it - pkg)).take(MAX_RECENT_APPS) }
-
         val s = settings()
-        if (!s.notificationsOn || pkg !in s.allowedApps) return
-        if (sbn.isOngoing || isSummary || n.category == Notification.CATEGORY_CALL) return
-
         val content = extract(n) ?: return
         if (content.fromMe) {
             ownSkipped++ // your own reply added to the chat: nothing to tell you
@@ -165,27 +213,53 @@ class NotificationForwarder(
         remember(sent.copy(hash = null))
         lastSentByApp -= sent.packageName // that buzz never happened
         miss(one)
+        keep()
     }
 
-    /** Sends a question of the app's own to the band; [yes] runs when the user taps "Open on phone" there. */
+    /**
+     * Asks a question of the app's own, about [day], on the band, at once or when it is back in reach. The one from the day
+     * before leaves it, answered or not.
+     */
     @Synchronized
-    fun ask(id: String, title: String, body: String, yes: () -> Unit): Boolean {
+    fun ask(id: String, day: Long, title: String, body: String) {
+        unask(id)
         val key = "$QUESTION$id"
         val note = BandNotification(
             id = nextId.getAndIncrement(), packageName = context.packageName, appName = appLabel(context.packageName), title = title, body = body,
             postedAt = LocalDateTime.now(), key = key, openOnPhone = true,
         )
-        if (!connection.isReady || !connection.send(Alerts.notify(note), "daily question")) return false
-        remember(Sent(note.id, key, note.packageName, note.hashCode(), null, note, yes))
-        return true
+        put(Question(Sent(note.id, key, note.packageName, note.hashCode(), note = note, day = day), note, clock()))
+        keep()
     }
 
-    /** The question was answered: takes it off the band. */
+    private fun put(question: Question) {
+        val sent = question.sent
+        if (!connection.send(Alerts.notify(question.note), "daily question", onLost = { unheard(question) })) return waitWith(question)
+        remember(sent)
+    }
+
+    private fun waitWith(question: Question) {
+        unasked[question.sent.sbnKey] = question
+    }
+
+    /** The band was already gone when it was asked. */
+    @Synchronized
+    private fun unheard(question: Question) {
+        if (byKey[question.sent.sbnKey] !== question.sent) return // answered since
+        byKey.remove(question.sent.sbnKey)
+        byId.remove(question.sent.id)
+        waitWith(question)
+        keep()
+    }
+
+    /** The question was answered, or isn't asked any more: takes it off the band. */
     @Synchronized
     fun unask(id: String) {
+        unasked.remove("$QUESTION$id")
         val sent = byKey.remove("$QUESTION$id") ?: return
         byId.remove(sent.id)
         clearOnBand(listOf(sent.ref), "dismiss daily question")
+        keep()
     }
 
     private fun moment(pkg: String): Moment {
@@ -234,28 +308,64 @@ class NotificationForwarder(
     @Synchronized
     private fun realert(key: String, round: Int): Boolean {
         val sent = byKey[key] ?: return false
+        val said = sent.note ?: return false
         val s = settings()
         if (!s.notificationsOn || sent.packageName !in s.allowedApps) return false
         val rule = s.ruleFor(sent.packageName)
-        val verdict = NotificationRules.decide(rule, s.globalRules, sent.note.title, sent.note.body, moment(sent.packageName), checkCooldown = false)
-        if (verdict != Verdict.SEND || !connection.isReady || !lets(sent.note.title)) return true // try again next round
+        val verdict = NotificationRules.decide(rule, s.globalRules, said.title, said.body, moment(sent.packageName), checkCooldown = false)
+        if (verdict != Verdict.SEND || !connection.isReady || !lets(said.title)) return true // try again next round
         val id = nextId.getAndIncrement()
-        val note = sent.note.copy(id = id)
+        val note = said.copy(id = id)
         clearOnBand(listOf(sent.ref), "dismiss ${sent.id} before repeat", quiet = true)
         if (!connection.send(Alerts.notify(note), "repeat $round of notification from ${sent.packageName} as $id")) return true
         byId.remove(sent.id)
         remember(sent.copy(id = id, note = note))
         repeated++
+        keep()
         return true
     }
 
     @Synchronized
     fun onRemoved(sbn: StatusBarNotification) {
         stopRepeats(sbn.key)
-        missed.remove(sbn.key)
-        val sent = byKey.remove(sbn.key) ?: return
-        byId.remove(sent.id)
-        clearOnBand(listOf(sent.ref), "dismiss ${sent.id}")
+        val waited = missed.remove(sbn.key) != null
+        val sent = byKey.remove(sbn.key)
+        if (sent != null) {
+            byId.remove(sent.id)
+            clearOnBand(listOf(sent.ref), "dismiss ${sent.id}")
+        }
+        if (waited || sent != null) keep()
+    }
+
+    /** Until when the app saw what came. Before the first time, what is on the phone is none of the band's business. */
+    @Synchronized
+    fun sawUntil(): Long = judged ?: System.currentTimeMillis()
+
+    /**
+     * The app sees the phone's notifications again, after Android closed it or only stopped telling it. [shade] says which ones
+     * are there now: what was read meanwhile leaves the band, and what came after [since] goes to it as [onReady] does it.
+     */
+    @Synchronized
+    fun catchUp(since: Long, shade: () -> List<StatusBarNotification>?) {
+        val there = shade()?.associateBy { it.key } ?: return
+        there.values.sortedBy { it.postTime }.forEach(::seen)
+        val read = byKey.values.filter { it.day == null && it.sbnKey !in there }
+        read.forEach { sent ->
+            stopRepeats(sent.sbnKey)
+            byKey.remove(sent.sbnKey)
+            byId.remove(sent.id)
+        }
+        read.map { it.ref }.chunked(REFS_AT_ONCE).forEach { clearOnBand(it, "dismiss ${it.size} cleared unseen") }
+        byKey.values.toList().forEach { sent -> there[sent.sbnKey]?.let { remember(sent.copy(open = it.notification.contentIntent)) } }
+        missed.keys.retainAll(there.keys)
+        val now = System.currentTimeMillis()
+        val late = there.values.filter { (it.key in waiting || it.postTime > since) && isWanted(it) }.sortedBy { it.postTime }
+        late.forEach { miss(Missed(it, clock() - (now - it.postTime))) }
+        waiting = emptySet()
+        judged = maxOf(judged ?: since, late.lastOrNull()?.postTime ?: since)
+        if (read.isNotEmpty() || late.isNotEmpty()) LogBook.i("While nobody told the app: ${read.size} notifications cleared, ${late.size} came")
+        if (connection.isReady) sendMissed()
+        keep()
     }
 
     private val Sent.ref get() = NotificationRef(id, packageName, sbnKey)
@@ -269,21 +379,31 @@ class NotificationForwarder(
     private fun stillThere(refs: List<NotificationRef>) {
         cleared += refs
         while (cleared.size > MAX_TRACKED) cleared.remove(cleared.first())
+        keep()
     }
 
     /**
      * The band is back in reach: takes off it what was read on the phone meanwhile, which it would go on showing for
-     * good, and gives it what came meanwhile and wasn't read yet, if the user's rules still let it through.
+     * good, and gives it what came meanwhile and wasn't read yet, if the user's rules still let it through. The app's own
+     * questions go too, for as long as there is time to answer them.
      */
     @Synchronized
     fun onReady() {
         val gone = cleared.toList()
         cleared.clear()
         gone.chunked(REFS_AT_ONCE).forEach { clearOnBand(it, "dismiss ${it.size} cleared out of reach") }
+        sendMissed()
+        val questions = unasked.values.filter { clock() - it.at <= WristQuestions.LATE_MINUTES * 60_000 }
+        unasked.clear()
+        questions.forEach(::put)
+        keep()
+    }
+
+    private fun sendMissed() {
         val late = missed.values.filter { clock() - it.at <= MISSED_FOR_MS }
         missed.clear()
         if (late.isNotEmpty()) LogBook.i("${late.size} notifications came out of reach")
-        late.forEach { forward(it.sbn, it.at) }
+        late.forEach { if (isWanted(it.sbn)) forward(it.sbn, it.at) }
     }
 
     @Synchronized
@@ -293,7 +413,7 @@ class NotificationForwarder(
                 // Seen on the band: stop buzzing again for these.
                 event.refs.forEach { ref -> byId[ref.id]?.let { stopRepeats(it.sbnKey) } }
                 // Swiped away on the band, a question still waits on the phone.
-                val refs = event.refs.filter { byId[it.id]?.answer == null }
+                val refs = event.refs.filter { byId[it.id]?.day == null }
                 if (!settings().dismissOnPhone || refs.isEmpty()) return
                 val listener = BandNotificationListener.active ?: return LogBook.w("Band dismissed, but no listener access")
                 refs.forEach { ref ->
@@ -303,10 +423,11 @@ class NotificationForwarder(
                         .onSuccess { LogBook.i("Cleared ${sent.id} on the phone") }
                         .onFailure { LogBook.w("Couldn't clear ${sent.id}", it) }
                 }
+                keep()
             }
             is Incoming.OpenOnPhone -> {
                 val sent = byId[event.ref.id]
-                sent?.answer?.let { return it() }
+                sent?.day?.let { return yes(sent.sbnKey.removePrefix(QUESTION), it) }
                 val intent = sent?.open ?: return LogBook.i("Open on phone: ${event.ref.id} not known any more")
                 runCatching {
                     val options = ActivityOptions.makeBasic()
@@ -327,7 +448,8 @@ class NotificationForwarder(
     fun report(): List<String> = listOf(
         "Notification access: ${hasAccess(context)} (listener bound: ${BandNotificationListener.active != null})",
         "Notifications on: ${settings().notificationsOn}, apps allowed: ${settings().allowedApps.size}, skip when screen on: ${settings().skipWhenScreenOn}",
-        "Forwarded since start: $forwarded, repeats: $repeated, last: ${lastForwardAt ?: "-"}, live on band: ${byKey.size}",
+        "Forwarded since start: $forwarded, repeats: $repeated, last: ${lastForwardAt ?: "-"}, live on band: ${byKey.size}, " +
+            "still to go to it: ${missed.size + waiting.size}, to leave it: ${cleared.size}",
         "Held back: ${if (held.isEmpty()) "none" else held.entries.joinToString { "${it.key.name.lowercase()} ${it.value}" }}; " +
             "quiet hours: ${settings().quietHours.enabled}, follow DND: ${settings().followPhoneDnd}, apps with rules: ${settings().appRules.size}; " +
             "own replies not forwarded: $ownSkipped",
