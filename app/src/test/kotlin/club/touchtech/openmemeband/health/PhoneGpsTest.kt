@@ -8,6 +8,7 @@ import android.os.Looper
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
 import java.time.Duration
@@ -314,6 +315,103 @@ class PhoneGpsTest {
         val text = gps.report().joinToString()
         assertTrue(text, "beyond 1-4: [9]" in text)
         assertFalse(text, "98765" in text)
+    }
+
+    private fun pulse(bpm: Int?) = RealtimeStats(steps = 4_000, calories = 300, heartRate = bpm, standingHours = 3)
+
+    @Test
+    fun `a workout without numbers of its own counts zones from the live pulse`() = runTest {
+        val gps = gps(zones = { ZONES })
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        repeat(61) {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            gps.onPulse(pulse(145))
+        }
+        with(gps.state.value) {
+            assertEquals(145, heartRate)
+            assertEquals(60, session!!.zoneSeconds[2])
+            assertEquals("the day's calories are not the workout's", null, kcal)
+        }
+        gps.onPulse(pulse(null))
+        assertEquals("still measuring isn't a reading", 145, gps.state.value.heartRate)
+    }
+
+    @Test
+    fun `the workout's own pulse comes first`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(stats)
+        gps.onPulse(pulse(90))
+        assertEquals(120, gps.state.value.heartRate)
+        pass(10, gps)
+        gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = null, calories = 12, steps = null, distanceM = null)))
+        gps.onPulse(pulse(91))
+        assertEquals("its messages bring none any more", 91, gps.state.value.heartRate)
+        assertEquals(12, gps.state.value.kcal)
+    }
+
+    @Test
+    fun `a workout that never sends numbers outlives a pause and a dropped link`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        gps.onBand(status(1))
+        pass(30, gps)
+        gps.onBand(status(2))
+        pass(120, gps)
+        assertTrue(gps.state.value.running)
+        gps.onDisconnected()
+        assertFalse(gps.state.value.running)
+        pass(60, gps)
+        gps.onSynced(reconnected = true)
+        with(gps.state.value) {
+            assertTrue("no file of it, so it goes on", running)
+            assertEquals(null, lostAt)
+            assertEquals(start!! + 30_000, startedAt)
+        }
+        gps.onBand(status(3))
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `a file of the workout means its end was missed`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        val now = System.currentTimeMillis() / 1000
+        store.putWorkout(HealthStore.Workout(now, now + 5, 0, INDOOR, 0, 5, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        gps.onSynced(reconnected = true)
+        assertFalse(gps.state.value.running)
+        assertEquals(null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `a pause heard after reconnecting says it still runs`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(status(1))
+        assertTrue(gps.state.value.running)
+        gps.onDisconnected()
+        gps.onBand(status(3))
+        assertFalse(gps.state.value.running)
+        assertEquals("the end was heard", null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `the report says what each stream brought and never a value`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        repeat(3) { gps.onPulse(pulse(143)) }
+        gps.onBand(status(3))
+        val text = gps.report().joinToString()
+        assertTrue(text, "0 of 8/50 (0 with a pulse, 0 with calories), 3 pulses of 8/47" in text)
+        assertFalse(text, "143" in text)
     }
 
     private companion object {

@@ -280,6 +280,13 @@ fun AppShell(startOnSetup: Boolean) {
             navigator.push(it)
         }
     }
+    val requestedTab by RouteRequest.tab.collectAsState()
+    LaunchedEffect(requestedTab, navigator.setupRoot) {
+        if (!navigator.setupRoot) requestedTab?.let {
+            RouteRequest.consume()
+            navigator.select(it)
+        }
+    }
     val entry = navigator.top?.let { PushedEntry(navigator.stack.size, it) }
     val slide = remember { ScreenSlide(entry) }
     // The tab stays composed under a pushed screen, so its search box would keep the keyboard open over it.

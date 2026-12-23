@@ -163,6 +163,11 @@ class ActivitySyncer(
         job?.takeIf { it.isCancelled }?.join()
     }
 
+    /** Waits for the sync that is running, if any. */
+    suspend fun awaitSync() {
+        job?.join()
+    }
+
     /** Re-parses every stored raw file, e.g. after a parser fix. Imported history stays. */
     fun reparseAll() = scope.launch(io) {
         runCatching { store.rebuild(ingest::ingest) }

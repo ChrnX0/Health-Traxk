@@ -219,9 +219,6 @@
     <string name="band_update">Update</string>
 
     <!-- Notifications -->
-    <string name="band_notif_sub">band connection</string>
-    <string name="band_notif_connected_charging">Connected · battery %1$d%% (charging)</string>
-    <string name="band_notif_in_reach">%1$s is in reach</string>
     <string name="band_notif_hide">Hide this</string>
     <string name="band_find_phone_silent">Ringing even though the phone is on silent</string>
 </resources>

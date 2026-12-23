@@ -2,7 +2,6 @@
 <resources>
     <!-- What reaches the wrist or the lock screen, and the days that are not ordinary -->
     <string name="live_workout_channel">Treino em andamento</string>
-    <string name="live_workout_paused">Pausado</string>
     <string name="live_workout_no_pulse">Esperando os batimentos</string>
     <string name="dark_breath_title">No escuro: a pulseira guia</string>
     <string name="dark_breath_sub">Tela preta. Toques no pulso para inspirar, uma vibração longa para expirar. Em teste: ainda não confirmado nesta pulseira.</string>
@@ -72,4 +71,17 @@
         <item quantity="one">%1$d sinal do corpo mudou. Leve o dia como você se sentir e veja o que mudou.</item>
         <item quantity="other">%1$d sinais do corpo mudaram juntos. Leve o dia como você se sentir e veja o que mudou.</item>
     </plurals>
+    <string name="live_workout_no_pulse_since">Sem batimentos desde %1$s</string>
+    <string name="live_workout_lost_since">Sem contato com a pulseira desde %1$s</string>
+    <string name="live_workout_title_paused">Pausado · %1$s</string>
+    <string name="live_workout_title_lost">Sem contato · %1$s</string>
+    <string name="live_workout_battery">Pulseira %1$d%%</string>
+    <string name="live_workout_gps">GPS do celular ligado</string>
+    <string name="live_workout_time">Tempo %1$s</string>
+    <string name="live_workout_zone">bpm · Z%1$d</string>
+    <string name="live_workout_time_label">Tempo</string>
+    <string name="live_workout_band">Pulseira</string>
+    <string name="live_workout_percent">%1$d%%</string>
+    <string name="live_workout_battery_short">🔋%1$d%%</string>
+    <string name="live_workout_hours">%1$dh%2$02d</string>
 </resources>

@@ -1,0 +1,228 @@
+package club.touchtech.openmemeband.service
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import club.touchtech.openmemeband.RouteRequest
+import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.ui.nav.Tab
+import java.time.Duration
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+
+/** What the workout notification says, from the band's messages on. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class, qualifiers = "pt-rBR")
+class WorkoutNotificationTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val link = FakeBandLink()
+
+    @Before
+    fun allow() = shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun TestScope.hub(): HealthHub = HealthHub(context, link, backgroundScope).also {
+        WorkoutNotification(context, backgroundScope) { null }.start(it.gps.state, link.state)
+        runCurrent()
+    }
+
+    private fun HealthHub.strength(status: Int? = null) = onBand(
+        Incoming.Workout(if (status == null) WorkoutMessage.Open(STRENGTH, listOf(1, 2), null) else WorkoutMessage.Status(null, STRENGTH, status, emptyList())),
+    )
+
+    private fun TestScope.pass(seconds: Int, each: () -> Unit = {}) = repeat(seconds) {
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        each()
+        advanceTimeBy(1_000)
+        runCurrent()
+    }
+
+    private fun HealthHub.pulse(bpm: Int?) = onBand(Incoming.Realtime(RealtimeStats(steps = 4_000, calories = 300, heartRate = bpm, standingHours = 3)))
+
+    private fun shown(): Notification? = shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(41360)
+    private fun words() = shown()?.text()
+    private fun Notification.text() = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT).mapNotNull { extras.getCharSequence(it) }.joinToString(" | ")
+
+    @Test
+    fun `the pulse on screen is in the notification too`() = runTest {
+        val hub = hub()
+        hub.watchLive(true)
+        hub.strength()
+        hub.strength(status = 0)
+        pass(20) { hub.pulse(128) }
+        assertEquals("the app shows it", 128, hub.live.value?.heartRate)
+        assertTrue(shown()!!.text(), "128 bpm" in shown()!!.text())
+    }
+
+    @Test
+    fun `with no screen open the workout asks for the pulse itself, and lets go at the end`() = runTest {
+        val hub = hub()
+        hub.strength()
+        hub.strength(status = 0)
+        pass(20)
+        assertEquals("one request, not one a second", 1, link.count("8/45"))
+        assertTrue(words()!!, "Esperando os batimentos" in words()!!)
+        pass(10) { hub.pulse(131) }
+        assertTrue(words()!!, "131 bpm" in words()!!)
+        assertEquals("nothing else takes it as a live reading", null, hub.live.value)
+        hub.strength(status = 3)
+        pass(5)
+        assertNull(shown())
+        assertEquals(1, link.count("8/46"))
+    }
+
+    @Test
+    fun `closing the live screen leaves the workout its pulse`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(20)
+        hub.watchLive(true)
+        hub.watchLive(false)
+        assertEquals(0, link.count("8/46"))
+        pass(6) { hub.pulse(99) }
+        assertTrue(words()!!, "99 bpm" in words()!!)
+    }
+
+    @Test
+    fun `a workout that sends its own pulse doesn't need the other stream`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(60) { hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 140, calories = 57, steps = null, distanceM = null))) }
+        assertEquals(0, link.count("8/45"))
+        assertTrue(words()!!, "140 bpm" in words()!! && "57 kcal" in words()!!)
+    }
+
+    @Test
+    fun `an old pulse is not shown as the current one`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(20) { hub.pulse(128) }
+        pass(30)
+        assertFalse(words()!!, "128" in words()!!)
+        assertTrue(words()!!, "Sem batimentos desde" in words()!!)
+        pass(10) { hub.pulse(117) }
+        assertTrue(words()!!, "117 bpm" in words()!!)
+    }
+
+    @Test
+    fun `paused, it says so and how long it had run`() = runTest {
+        val hub = hub()
+        hub.strength()
+        hub.strength(status = 0)
+        pass(75) { hub.pulse(128) }
+        hub.strength(status = 1)
+        pass(10) { hub.pulse(104) }
+        assertTrue(words()!!, "Pausado" in words()!! && "01:15" in words()!! && "104 bpm" in words()!!)
+        assertFalse(shown()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        hub.strength(status = 2)
+        pass(10) { hub.pulse(110) }
+        assertTrue(shown()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        pass(120) { hub.pulse(110) }
+        assertNotNull("it sends no numbers of its own, so their absence isn't the end", shown())
+    }
+
+    @Test
+    fun `a lost link is told, and the wait ends`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(20) { hub.pulse(128) }
+        link.state.value = LinkState.Waiting(null, 0)
+        hub.onDisconnected()
+        pass(5)
+        assertTrue(words()!!, "Sem contato" in words()!! && "128" !in words()!! && "%" !in words()!!)
+        hub.onDisconnected()
+        pass(5)
+        assertNotNull("each step of the reconnecting says it again", shown())
+        pass(600)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `a reading left in the queue when the link dropped changes nothing`() = runTest {
+        val hub = hub()
+        hub.watchLive(true)
+        hub.strength()
+        pass(20) { hub.pulse(128) }
+        link.isReady = false
+        hub.onDisconnected()
+        hub.pulse(129)
+        hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 129, calories = 5, steps = null, distanceM = null)))
+        assertNull(hub.live.value)
+        assertFalse(hub.gps.state.value.running)
+    }
+
+    @Test
+    fun `turning the connection off takes it away`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(5)
+        link.state.value = LinkState.Idle
+        hub.onDisconnected()
+        pass(5)
+        assertNull(shown())
+    }
+
+    @Test
+    fun `the band's battery is there and nothing rings`() = runTest {
+        link.state.value = LinkState.Connected(battery = BatteryStatus(55, false))
+        val hub = hub()
+        hub.strength()
+        pass(10) { hub.pulse(128) }
+        val n = shown()!!
+        assertTrue(n.text(), "Pulseira 55%" in n.text())
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(n.channelId)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertTrue(n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertTrue("One UI", n.extras.getBoolean(WorkoutNotification.SAMSUNG_LIVE))
+        RouteRequest.take(shadowOf(n.contentIntent).savedIntent)
+        assertEquals("a tap opens Treinos", Tab.WORKOUTS, RouteRequest.tab.value)
+        RouteRequest.consume()
+        assertFalse("undoes it", n.extras.containsKey("android.ongoingActivityNoti.style"))
+    }
+
+    @Test
+    fun `swiped away, it stays away until the next workout`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(5)
+        WorkoutNotification.Dismissed().onReceive(context, Intent())
+        context.getSystemService(NotificationManager::class.java).cancel(WorkoutNotification.ID)
+        pass(20) { hub.pulse(128) }
+        assertNull(shown())
+        assertNull("the service takes its own notification back", WorkoutNotification.current.value)
+        hub.strength(status = 3)
+        pass(5)
+        hub.strength()
+        pass(5)
+        assertNotNull(shown())
+    }
+
+    private companion object {
+        /** Strength training, which has no route and no distance. */
+        const val STRENGTH = 308
+    }
+}

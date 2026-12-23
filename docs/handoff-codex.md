@@ -120,6 +120,11 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 - Validar com a **Xiaomi Smart Band 10** real:
   - Opções dos ajustes ainda sem prova: frequência alta foi confirmada só em 100, 110, 120, 130, 140 e 150 bpm (a pulseira diz sim a 105, 115, 125, 135 e 145 e mantém o valor antigo). Testar uma opção de cada vez, anotando e devolvendo o valor anterior: frequência baixa, intervalos, alerta de treino, oxigênio, pausas e os demais. `SimulatedBand` só recusa o que a pulseira real já recusou; cada recusa nova entra lá.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
+  - Notificação do treino (nada visto em One UI ainda). Num treino de força, com o app fechado e a tela apagada:
+    1. O batimento aparece em até 15 s e acompanha a pulseira; a notificação de conexão some enquanto o treino dura e volta no fim.
+    2. Ver se ela aparece no topo da tela bloqueada e na barra de status. O extra `android.ongoingActivityNoti.automation` não é documentado pela Samsung.
+    3. Pausar e retomar; afastar o celular por um minuto e voltar: ela diz "Sem contato" e depois continua sozinha.
+    4. Exportar o diagnóstico e ler a linha `Last live workout`: diz se o 8/50 veio e se trouxe batimento e calorias, e quanto o contador do 8/47 subiu em relação ao arquivo do treino. Sem calorias no 8/50, a notificação mostra a bateria no lugar delas.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
   - Paridade de métricas, qualidade das amostras (`013`) e cobertura contra o Mi Fitness.
   - Sessões reais de viagem com fuso diferente (`015`) no sono, cochilos e treinos.
