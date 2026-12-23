@@ -101,16 +101,16 @@ class BandFiles(
     }
 
     /**
-     * Asks once more for what the band has given on this connection: it says nothing when another face is put on, on the
-     * wrist. Not in the middle of a job, which waits for a list of its own.
+     * Asks once more for both: the band says nothing when another face is put on, on the wrist. Not in the middle of a
+     * job, which waits for a list of its own.
      */
     fun readAgain() {
         if (busy) return
-        if (_faces.value != null) {
+        if (faceAnswers.worthAsking) {
             faceAnswers.asked(routine = true)
             connection.send(Watchfaces.listRequest(), "watch face list request", quiet = true)
         }
-        if (_apps.value != null) {
+        if (appAnswers.worthAsking) {
             appAnswers.asked(routine = true)
             connection.send(QuickApps.listRequest(), "band app list request", quiet = true)
         }
@@ -119,19 +119,19 @@ class BandFiles(
     fun onDisconnected() {
         _faces.value = null
         _apps.value = null
-        faceAnswers.clear()
-        appAnswers.clear()
+        faceAnswers.onDisconnected()
+        appAnswers.onDisconnected()
     }
 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.FaceList -> {
-                faceAnswers.clear()
+                faceAnswers.given()
                 if (!faceAnswers.routine || event.faces != _faces.value) LogBook.i("Band has ${event.faces.size} watch faces (${event.faces.count { it.canRemove }} removable)")
                 _faces.value = event.faces
             }
             is Incoming.AppList -> {
-                appAnswers.clear()
+                appAnswers.given()
                 val apps = event.apps.sortedBy { it.name.lowercase() }
                 if (!appAnswers.routine || apps != _apps.value) LogBook.i("Band has ${apps.size} apps (${apps.count { it.canRemove }} removable)")
                 _apps.value = apps

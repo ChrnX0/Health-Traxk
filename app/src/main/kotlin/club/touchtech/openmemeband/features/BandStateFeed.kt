@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,11 +30,21 @@ class BandStateFeed(
 
     private var changes = 0
 
-    /** After login, with a gap: the band drops the second of two System requests sent together. */
+    private var asking: Job? = null
+
+    /**
+     * After login, with a gap: the band drops the second of two System requests sent together. An answer that got lost is
+     * asked for again; a band that never gives one is left alone after that.
+     */
     fun onReady() {
-        scope.launch {
+        asking?.cancel()
+        asking = scope.launch {
             delay(READ_DELAY_MS)
-            read()
+            repeat(TRIES) {
+                if (_state.value?.worn != null) return@launch
+                read()
+                delay(ASK_AGAIN_MS)
+            }
         }
     }
 
@@ -63,6 +74,7 @@ class BandStateFeed(
     }
 
     fun onDisconnected() {
+        asking?.cancel()
         if (_state.value != null) {
             onWorn(null)
             onAsleep(null)
@@ -74,5 +86,7 @@ class BandStateFeed(
 
     private companion object {
         const val READ_DELAY_MS = 1_000L
+        const val ASK_AGAIN_MS = 60_000L
+        const val TRIES = 3
     }
 }

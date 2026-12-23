@@ -82,6 +82,12 @@ public class BandTask internal constructor(
     /** The details carry a completion state of their own. */
     public val hasStatus: Boolean get() = status != null
 
+    /** This task as the band has it once it takes the tick. */
+    public fun marked(done: Boolean): BandTask {
+        val status = if (done) Tasks.STATUS_DONE else Tasks.STATUS_OPEN
+        return BandTask(id, title, start, repeat, days, rawRepeat, source, status, checklistItems, ProtoPatch(raw).uint(Tasks.F_STATUS, status).toByteArray())
+    }
+
     override fun equals(other: Any?): Boolean = other is BandTask && other.id == id && other.raw.contentEquals(raw)
     override fun hashCode(): Int = id * 31 + raw.contentHashCode()
 
@@ -134,10 +140,11 @@ public object Tasks {
      * 17/17: [task] as the band has it, with only what [draft] changes. The text is replaced when it
      * changed (dropping MIUI's "text was cut" flag), the date, time, repeat and days only when the
      * schedule changed. Done state, source, checklist items and unknown fields stay. A task (or an
-     * entry that already carries a stamp) gets [stamp] as its last-modified time.
+     * entry that already carries a stamp) gets [stamp] as its last-modified time. [now] is what the band has by now, when
+     * that isn't what [draft] was made from any more.
      */
-    public fun edit(task: BandTask, draft: TaskDraft, zone: ZoneId, stamp: Long, stampIt: Boolean): ByteArray = schedule(SUB_EDIT) {
-        val patch = ProtoPatch(task.raw)
+    public fun edit(task: BandTask, draft: TaskDraft, zone: ZoneId, stamp: Long, stampIt: Boolean, now: BandTask = task): ByteArray = schedule(SUB_EDIT) {
+        val patch = ProtoPatch(now.raw)
         val title = draft.title.trim()
         if (title != task.title.trim()) {
             val cut = title.clip(TITLE_MAX)
@@ -150,7 +157,7 @@ public object Tasks {
             patch.bytes(1, f.date).bytes(2, f.time).uint(3, f.mode)
             if (f.mask != 0) patch.uint(4, f.mask) else patch.remove(4)
         }
-        if (stampIt || ProtoMessage.parse(task.raw).has(F_MODIFIED)) patch.ulong(F_MODIFIED, stamp)
+        if (stampIt || ProtoMessage.parse(now.raw).has(F_MODIFIED)) patch.ulong(F_MODIFIED, stamp)
         message(F_INFO, ProtoWriter().uint(1, task.id).bytes(2, patch.toByteArray()))
     }
 
@@ -271,7 +278,7 @@ public object Tasks {
     private const val F_MARK = 18
     private const val F_TRUNCATED = 6
     private const val F_SOURCE = 7
-    private const val F_STATUS = 8
+    internal const val F_STATUS = 8
     private const val F_MODIFIED = 9
     private const val F_CHECKLIST = 10
 }

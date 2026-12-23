@@ -144,7 +144,7 @@ class PhoneGps(
     private var needsPulse = false
     private var askedAt = 0L
 
-    /** When this workout began, in seconds since 1970, to find its file after a sync. */
+    /** When the app first heard of this workout, in seconds since 1970, to find its file after a sync. */
     private var startedOn: Long? = null
 
     /** The same moment on the clock that nobody can set. */
@@ -155,7 +155,7 @@ class PhoneGps(
     private var keptAt = 0L
     private val lastWorkout = context.getSharedPreferences("last_live_workout", Context.MODE_PRIVATE)
 
-    /** What each stream brought during the workout, for the diagnostic report. Not [whole] when the app was closed in the middle. */
+    /** What each stream brought during the workout, for the diagnostic report. Not [whole] when the app missed a part of it. */
     private class Counts(val whole: Boolean = true) {
         var stats = 0
         var statsPulses = 0
@@ -177,8 +177,7 @@ class PhoneGps(
         val kept = KeptWorkout.read(context)
         if (kept == null || SystemClock.elapsedRealtime() - kept.seen !in 0..<SAME_WORKOUT_MS) return KeptWorkout.forget(context)
         LogBook.i("Workout: the app was closed in the middle of one")
-        newSession(kept.sport, kept.session)
-        counts = Counts(whole = false)
+        newSession(kept.sport, kept.session, whole = false)
         if (kept.pausedAt != null) session.pause()
         heardStats = kept.heardStats
         begun = kept.begun
@@ -263,9 +262,10 @@ class PhoneGps(
      * [reconnected] brings back a workout that sends no 8/50, as one that is paused, since nothing else would say that it goes on.
      */
     suspend fun onSynced(reconnected: Boolean = false) {
-        val from = (startedOn ?: return) - START_SLACK_S
+        val since = startedOn ?: return
+        // The first to end after that. Its start says less: it may lie long before the app heard of it, and the workout before can have begun a moment ago.
         val file = withContext(io) {
-            store.workoutsIn(from, System.currentTimeMillis() / 1000 + START_SLACK_S).lastOrNull { it.start >= from && !it.confirmed && !it.fromFile && !it.imported }
+            store.workoutsIn(since, System.currentTimeMillis() / 1000 + CLOCK_SLACK_S).lastOrNull { !it.confirmed && !it.fromFile && !it.imported }
         }
         settle(file, reconnected)
     }
@@ -336,7 +336,7 @@ class PhoneGps(
                 if (unheard) _state.value = State()
                 val sure = if (unheard) false else cutAt?.let { at -> now - at < SAME_WORKOUT_MS }
                 if (sure == false) {
-                    newSession(_state.value.sport)
+                    newSession(_state.value.sport, whole = false)
                     markStart()
                 }
                 // A pause may have ended unheard while the band was out of reach.
@@ -401,13 +401,13 @@ class PhoneGps(
         startedOnClock = SystemClock.elapsedRealtime()
     }
 
-    private fun newSession(sport: Int?, from: LiveSession.Saved? = null) {
+    private fun newSession(sport: Int?, from: LiveSession.Saved? = null, whole: Boolean = true) {
         session = LiveSession(zones(sport ?: SportZones.ALL_SPORTS), from)
         unknownFields = emptySet()
         heardStats = false
         statsPulseAt = null
         livePulse = null
-        counts = Counts()
+        counts = Counts(whole)
     }
 
     /** With [lostAt] it isn't over, only out of reach. Said in one step: without it, even for a moment, it would look like the end. */
@@ -572,7 +572,7 @@ class PhoneGps(
     private fun joinUnheard(sport: Int?) {
         if (_state.value.running || stillCut()) return
         _state.value = State(sport = sport)
-        newSession(sport)
+        newSession(sport, whole = false)
         begun = true
         markStart()
         goOn { it }
@@ -676,7 +676,7 @@ class PhoneGps(
     )
 
     /** How much each stream brought. Never the values. */
-    private fun streams(): String = with(counts) { "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47, ${if (begun) "its start said" else "no word of its start"}${if (whole) "" else ", counted since the app reopened"}" }
+    private fun streams(): String = with(counts) { "$stats of 8/50 ($statsPulses with a pulse, $statsCalories with calories), $livePulses pulses of 8/47, ${if (begun) "its start said" else "no word of its start"}${if (whole) "" else ", not counted from its start"}" }
 
     /** Which unconfirmed 8/50 fields came, and in what unit each fits what distance and steps say. Never their values. */
     private fun liveFields(): String = "Live workout fields beyond 1-4: ${unknownFields.sorted().ifEmpty { "none" }}" +
@@ -712,7 +712,7 @@ class PhoneGps(
 
         /** From this age on a pulse is no longer the current one. */
         private const val PULSE_OLD_MS = 20_000L
-        private const val START_SLACK_S = 60L
+        private const val CLOCK_SLACK_S = 60L
         private const val GROWING_S = 120L
 
         /** True while a workout borrows the phone's location; the service adds the location type then. */

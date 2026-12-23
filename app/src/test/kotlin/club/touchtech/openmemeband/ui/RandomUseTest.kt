@@ -237,7 +237,8 @@ class RandomUseTest : RealUse() {
         if (!linked && near) return@buildList
         val shade = shade()
         val e = band.exercise
-        val workout = shade.filter { "Treino de força" in it }
+        // Its title is only "Treino" when it began out of reach: the band doesn't say again which sport it is.
+        val workout = shade.filter { "Treino" in it.substringBefore(" | ") }
         if (shade.size != 1) add("${shade.size} notifications")
         val bpm = band.counters.heartRate
         val steps = band.counters.steps
@@ -269,7 +270,7 @@ class RandomUseTest : RealUse() {
                 if (near && bpm > 0 && !(has("ao vivo da pulseira") && has("$bpm"))) add("the heart page hasn't $bpm live")
                 if ((!near || bpm == 0) && has("ao vivo da pulseira")) add("the heart page has a live pulse")
             }
-            page == Metric.STEPS -> if (near && !has(grouped(steps))) add("the steps page hasn't $steps steps")
+            page == Metric.STEPS -> if (near && !has(grouped(steps)) && !(steps == 0 && has("Sem registros neste dia"))) add("the steps page hasn't $steps steps")
             tab == "Hoje" -> {
                 if (!has("$inWidget")) add("Hoje has no battery at $inWidget")
                 val live = texts.firstOrNull { "Ao vivo" in it }?.let { Regex("Ao vivo (\\d+) bpm").find(it)?.groupValues?.get(1)?.toInt() }

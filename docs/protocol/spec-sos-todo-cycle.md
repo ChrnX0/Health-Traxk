@@ -114,7 +114,7 @@ ReminderMark (`Schedule.18`): `1` id, `2` source (written only if non-zero), `3`
   - fields 1–4 only when the schedule changed;
   - field 9 stamped when the band has the to-do bit or the entry already has a stamp;
   - done state, source, sub-items and unknown fields stay.
-- **Tick**: 17/20 with the band's ID and source, then a re-read 1.5 s later. If the band kept the old state, the same change goes once as a 17/17 with only fields 8 and 9 changed, then one more re-read. After that the user sees "The band didn't take that change".
+- **Tick**: 17/20 with the band's ID and source, then a re-read 1.5 s later. If the band kept the old state, the same change goes once as a 17/17 with only fields 8 and 9 changed, then one more re-read. After that the user sees "The band didn't take that change". The app shows the tick at once, and a 17/20 from the band with the other state wins over one still on its way.
 - **Undo after delete**: 17/15 with the deleted entry's exact details.
 - **Duplicates**: entries with the same text, time, repeat and done state (the app's `TaskDuplicates`). One 17/18 removes all the extras.
 

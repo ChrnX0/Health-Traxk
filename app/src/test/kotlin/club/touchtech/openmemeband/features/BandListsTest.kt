@@ -2,11 +2,13 @@ package club.touchtech.openmemeband.features
 
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.Tasks
 import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -62,6 +64,35 @@ class BandListsTest {
         runCurrent()
         assertFalse(alarms.book.value!!.alarms.single().enabled)
         assertEquals(listOf(BandRefusal.REFUSED), refusals)
+    }
+
+    private val eight = seven.copy(id = 2, hour = 8)
+
+    private fun BandAlarms.on() = book.value!!.alarms.map { it.enabled }
+
+    @Test
+    fun `the answer to one switch says nothing about the next one`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        alarms.onBand(Incoming.AlarmList(listOf(seven, eight), max = 10))
+        alarms.setEnabled(seven, true)
+        alarms.setEnabled(eight, true)
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 0))
+        val between = Incoming.AlarmList(listOf(seven.copy(enabled = true), eight), max = 10)
+        alarms.onBand(between)
+        assertEquals("the second is still on its way", listOf(true, true), alarms.on())
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 0))
+        alarms.onBand(between)
+        assertEquals("from here on the band has the last word", listOf(true, false), alarms.on())
+    }
+
+    @Test
+    fun `a refused switch goes back alone`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        alarms.onBand(Incoming.AlarmList(listOf(seven, eight), max = 10))
+        alarms.setEnabled(seven, true)
+        alarms.setEnabled(eight, true)
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 1))
+        assertEquals(listOf(false, true), alarms.on())
     }
 
     @Test
@@ -173,6 +204,81 @@ class BandListsTest {
     }
 
     @Test
+    fun `a task edited on a page opened before it was ticked stays ticked`() = runTest {
+        val schedule = schedule()
+        schedule.onBand(taskList(status = 1))
+        val open = schedule.tasks.value!!.tasks.single()
+        schedule.onBand(taskList(status = 2))
+        schedule.saveTask(open, open.draft.copy(title = "Bread"))
+        val sent = Message(link.sent.last()).message(19)!!.message(15)!!.message(2)!!
+        assertEquals("Bread", sent.text(5))
+        assertEquals("done", 2, sent.int(8))
+    }
+
+    private fun BandSchedule.shown() = shownTasks.value!!.tasks.single().done
+
+    @Test
+    fun `a tick shows at once, and stays through a list asked for before it`() = runTest {
+        val schedule = schedule()
+        schedule.onBand(taskList(status = 1))
+        schedule.tick()
+        assertTrue("at once", schedule.shown() && schedule.lastTasks.value!!.tasks.single().done)
+        assertFalse("not from the band", schedule.tasks.value!!.tasks.single().done)
+        advanceTimeBy(500)
+        schedule.onBand(taskList(status = 1))
+        assertTrue("on its way", schedule.shown())
+        val edited = schedule.shownTasks.value!!.tasks.single()
+        schedule.saveTask(edited, edited.draft.copy(title = "Bread"))
+        assertEquals("an edit right after it keeps it", 2, Message(link.sent.last()).message(19)!!.message(15)!!.message(2)!!.int(8))
+        schedule.onDisconnected()
+        assertFalse("the band may never have got it", schedule.lastTasks.value!!.tasks.single().done)
+    }
+
+    @Test
+    fun `a tick the band never takes goes back`() = runTest {
+        val schedule = schedule()
+        val refusals = refusals(schedule.taskAnswers)
+        schedule.onBand(taskList(status = 1))
+        schedule.tick()
+        repeat(2) {
+            advanceTimeBy(1_501)
+            assertTrue(schedule.shown())
+            schedule.onBand(taskList(status = 1))
+        }
+        runCurrent()
+        assertFalse(schedule.shown())
+        assertEquals(listOf(BandRefusal.REFUSED), refusals)
+        schedule.tick()
+        advanceTimeBy(8_001)
+        assertFalse("without an answer too", schedule.shown())
+    }
+
+    @Test
+    fun `a task unticked on the wrist stays so, whatever was on its way`() = runTest {
+        val schedule = schedule()
+        schedule.onBand(taskList(status = 1))
+        schedule.tick()
+        advanceTimeBy(1_000)
+        schedule.onBand(Incoming.TaskMarked(Tasks.Mark(id = 9, source = 2, done = false, time = 0)))
+        assertFalse("at once", schedule.shown())
+        advanceTimeBy(1_501)
+        schedule.onBand(taskList(status = 1))
+        advanceTimeBy(10_000)
+        assertEquals("not ticked again", listOf("17/20", "17/14"), link.commands)
+    }
+
+    @Test
+    fun `a tick that the band only repeats is still looked up in its list`() = runTest {
+        val schedule = schedule()
+        schedule.onBand(taskList(status = 1))
+        schedule.tick()
+        schedule.onBand(Incoming.TaskMarked(Tasks.Mark(id = 9, source = 2, done = true, time = 0)))
+        advanceTimeBy(1_501)
+        schedule.onBand(taskList(status = 1))
+        assertEquals("sent once more, as an edit", "17/17", link.commands.last())
+    }
+
+    @Test
     fun `a dropped link forgets the pending tick`() = runTest {
         val schedule = schedule()
         schedule.onBand(taskList(status = 1))
@@ -199,6 +305,21 @@ class BandListsTest {
         feed.onBand(Incoming.BandState(DeviceState(charging = false, worn = true, asleep = false)))
         feed.refresh()
         assertEquals(2, link.sent.size)
+    }
+
+    @Test
+    fun `a band that was silent after login is asked how it is again, and one that never says so is left alone`() = runTest {
+        val feed = BandStateFeed(link, backgroundScope)
+        feed.onReady()
+        advanceTimeBy(61_500)
+        assertEquals(2, link.sent.size)
+        feed.onBand(Incoming.BandState(DeviceState(charging = false, worn = true, asleep = false)))
+        advanceTimeBy(600_000)
+        assertEquals("it has said so", 2, link.sent.size)
+        feed.onDisconnected()
+        feed.onReady()
+        advanceTimeBy(3_600_000)
+        assertEquals("three more, and no more", 5, link.sent.size)
     }
 
     @Test
