@@ -29,4 +29,5 @@
     <string name="explore_days_used">%1$s com os dois números.</string>
     <string name="explore_caution">Andar junto não diz qual causa qual, nem se uma terceira coisa causa os dois. Cerca de 1 em cada 100 pares sem relação mostraria ligação por acaso.</string>
     <string name="explore_chart_about">%1$s em cima, %2$s embaixo, dia a dia</string>
+    <string name="explore_one_day">O gráfico aparece a partir de dois dias com leitura.</string>
 </resources>

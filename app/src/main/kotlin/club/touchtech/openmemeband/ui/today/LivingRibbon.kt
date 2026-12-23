@@ -310,7 +310,7 @@ internal fun aheadText(item: DayAhead.Item): String = when (item.kind) {
     DayAhead.Kind.MEETING -> item.title.ifBlank { stringResource(R.string.day_meeting) }
     DayAhead.Kind.WORKOUT -> stringResource(R.string.day_planned, sportName(item.sport ?: 0))
     DayAhead.Kind.BEDTIME -> stringResource(R.string.day_bedtime)
-    DayAhead.Kind.ALARM -> stringResource(R.string.day_alarm)
+    DayAhead.Kind.ALARM -> stringResource(if (item.onPhone) R.string.day_alarm_phone else R.string.day_alarm)
 }
 
 /** The same day as a list, every moment spelled out. */

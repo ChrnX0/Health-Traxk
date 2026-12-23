@@ -22,6 +22,7 @@
     <string name="wstory_ribbon">The workout as a ribbon</string>
     <string name="wstory_ribbon_usual">Colour is the heart rate against what this sport usually takes from you; width is movement.</string>
     <string name="wstory_ribbon_own">Colour is the heart rate against the middle of this workout; width is movement.</string>
+    <string name="wstory_ribbon_pauses">The end of the ribbon counts the pauses too.</string>
     <string name="wstory_knots">Each knot is a set you wrote down.</string>
     <string name="wstory_lifts">Sets</string>
     <string name="wstory_lift_before">Time before: %1$s</string>

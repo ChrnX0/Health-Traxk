@@ -682,7 +682,7 @@ private fun SleepComparisonCard(vm: SleepViewModel, current: SleepPeriodData, ma
                         style = Omb.text.rowSub, color = c.textSecondary)
                 }
                 if (stats.rated > 0) {
-                    Text(stringResource(R.string.traxk_sleep_compare_rested, stats.rested, stats.rated),
+                    Text(pluralStringResource(R.plurals.traxk_sleep_compare_rested, stats.rated, stats.rested, stats.rated),
                         style = Omb.text.rowSub, color = c.textSecondary)
                 }
             }

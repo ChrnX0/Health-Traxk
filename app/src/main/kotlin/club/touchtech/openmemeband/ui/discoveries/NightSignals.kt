@@ -35,6 +35,9 @@ import club.touchtech.openmemeband.ui.today.tint
 /** Nights drawn for each signal: the ones its usual range is made of. */
 private const val NIGHTS_DRAWN = PersonalRange.WINDOW_DAYS
 
+/** With fewer nights than this the drawing still spans two weeks, so three dots don't look like a whole history. */
+private const val FEWEST_DRAWN = 14
+
 private fun DiscoveryReport.Usual.position(): PersonalRange.Position? = range?.position(newest.value)
 
 /** Oxygen can't go past 100, whatever the spread says. */
@@ -91,14 +94,16 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, old: B
 @Composable
 private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Reading, range: PersonalRange?, about: String, ink: Color) {
     val c = Omb.colors
-    val first = newest.day - NIGHTS_DRAWN + 1
-    val byDay = remember(readings, newest) { readings.filter { it.day in first..newest.day }.associate { it.day to it.value } }
+    val byDay = remember(readings, newest) { readings.filter { it.day in newest.day - NIGHTS_DRAWN + 1..newest.day }.associate { it.day to it.value } }
     if (byDay.size < 2) return
+    // A short history fills the width instead of huddling at the end of two empty months.
+    val first = minOf(byDay.keys.min(), newest.day - FEWEST_DRAWN + 1)
+    val nights = (newest.day - first + 1).toInt()
     val low = minOf(byDay.values.min(), range?.low ?: Double.MAX_VALUE)
     val high = maxOf(byDay.values.max(), range?.top(metric) ?: -Double.MAX_VALUE)
     val span = (high - low).takeIf { it > 0 } ?: 1.0
     ChartScrub(
-        slots = NIGHTS_DRAWN,
+        slots = nights,
         tip = { i -> byDay[first + i]?.let { "${dayText(first + i)} · ${amount(metric, it)}" } },
         modifier = Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = about },
         guide = c.text,
@@ -110,12 +115,16 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
                 val top = y(range.top(metric))
                 drawRoundRect(ink.copy(alpha = 0.12f), Offset(0f, top), Size(size.width, y(range.low) - top), CornerRadius(6.dp.toPx()))
             }
+            drawLine(c.textSecondary.copy(alpha = 0.3f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
             byDay.forEach { (day, v) ->
-                val at = Offset(size.width * (day - first + 0.5f) / NIGHTS_DRAWN, y(v))
+                val at = Offset(size.width * (day - first + 0.5f) / nights, y(v))
                 val last = day == newest.day
                 drawCircle(if (last) ink else ink.copy(alpha = 0.45f), (if (last) 5.dp else 2.dp).toPx(), at)
             }
         }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        listOf(first, newest.day).forEach { Text(dayText(it), style = Omb.text.meta, color = c.textSecondary) }
     }
 }
 

@@ -2,10 +2,8 @@ package club.touchtech.openmemeband.ui.today
 
 import android.content.Context
 import android.os.SystemClock
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,13 +20,13 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.RestingMeasurement
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.delay
@@ -75,51 +73,48 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         Text(stringResource(R.string.phase9_rest_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
         Text(stringResource(R.string.phase9_rest_explain), style = Omb.text.body, color = Omb.colors.textSecondary)
         Text(stringResource(R.string.phase9_rest_posture), style = Omb.text.cardTitle, color = Omb.colors.text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(R.string.phase9_rest_sitting, R.string.phase9_rest_lying).forEachIndexed { index, label ->
-                TextButton(modifier = Modifier.semantics { selected = posture == index }, enabled = !running && seconds == 0, onClick = { posture = index }) {
-                    Text((if (posture == index) "✓ " else "") + stringResource(label))
-                }
-            }
-        }
-        if (!connected) Text(stringResource(R.string.phase9_rest_disconnected), color = Omb.colors.textSecondary)
+        ChoicePills(
+            listOf(0 to stringResource(R.string.phase9_rest_sitting), 1 to stringResource(R.string.phase9_rest_lying)),
+            posture, enabled = !running && seconds == 0,
+        ) { posture = it }
+        if (!connected) Text(stringResource(R.string.phase9_rest_disconnected), style = Omb.text.body, color = Omb.colors.textSecondary)
         Text(stringResource(R.string.phase9_rest_timer, seconds), style = Omb.text.cardTitle, color = Omb.colors.text)
         val validCount = if (startedWall > 0L) RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples)?.samples ?: 0 else 0
         Text(stringResource(R.string.phase9_rest_updates, validCount), style = Omb.text.body, color = Omb.colors.textSecondary)
         if (!running && seconds == 0) {
-            TextButton(enabled = connected, onClick = {
+            PillButton(stringResource(R.string.phase9_rest_start), {
                 samples.clear()
                 startedWall = System.currentTimeMillis()
                 startedElapsed = SystemClock.elapsedRealtime()
                 running = true
-            }) { Text(stringResource(R.string.phase9_rest_start)) }
+            }, Modifier.fillMaxWidth(), large = true, enabled = connected)
         }
-        if (running) TextButton(onClick = { running = false; seconds = 0; samples.clear() }) {
-            Text(stringResource(R.string.phase9_rest_cancel))
+        if (running) {
+            PillButton(stringResource(R.string.phase9_rest_cancel), { running = false; seconds = 0; samples.clear() }, Modifier.fillMaxWidth(), style = PillStyle.OUTLINED, large = true)
         }
         if (!running && seconds >= 60) {
             val summary = RestingMeasurement.summarize(startedWall / 1000, startedWall / 1000 + 60, samples)
-            if (summary == null) Text(stringResource(R.string.phase9_rest_no_data), color = Omb.colors.textSecondary)
+            if (summary == null) Text(stringResource(R.string.phase9_rest_no_data), style = Omb.text.body, color = Omb.colors.textSecondary)
             else {
-                Text(stringResource(R.string.phase9_rest_result, summary.medianBpm, summary.minimumBpm, summary.maximumBpm), color = Omb.colors.text)
-                Text(stringResource(R.string.phase9_rest_span, summary.observedSeconds), color = Omb.colors.textSecondary)
-                TextButton(onClick = {
+                Text(stringResource(R.string.phase9_rest_result, summary.medianBpm, summary.minimumBpm, summary.maximumBpm), style = Omb.text.body, color = Omb.colors.text)
+                Text(stringResource(R.string.phase9_rest_span, summary.observedSeconds), style = Omb.text.body, color = Omb.colors.textSecondary)
+                PillButton(stringResource(R.string.phase9_rest_save), {
                     prefs.edit().putLong("started", startedWall).putInt("posture", posture)
                         .putInt("count", summary.samples).putInt("median", summary.medianBpm)
                         .putInt("min", summary.minimumBpm).putInt("max", summary.maximumBpm).putLong("span", summary.observedSeconds).apply()
                     savedAt = startedWall
                     seconds = 0
                     samples.clear()
-                }) { Text(stringResource(R.string.phase9_rest_save)) }
+                }, Modifier.fillMaxWidth(), large = true)
             }
-            TextButton(onClick = { seconds = 0; samples.clear() }) { Text(stringResource(R.string.phase9_rest_retry)) }
+            PillButton(stringResource(R.string.phase9_rest_retry), { seconds = 0; samples.clear() }, Modifier.fillMaxWidth(), style = PillStyle.OUTLINED)
         }
         if (savedAt > 0) {
             val position = stringResource(if (prefs.getInt("posture", 0) == 0) R.string.phase9_rest_sitting else R.string.phase9_rest_lying)
             val whenText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(savedAt))
-            Text(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), color = Omb.colors.textSecondary)
-            Text(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)), color = Omb.colors.textSecondary)
-            TextButton(onClick = { prefs.edit().clear().apply(); savedAt = 0L }) { Text(stringResource(R.string.phase9_rest_delete)) }
+            Text(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), style = Omb.text.body, color = Omb.colors.textSecondary)
+            Text(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)), style = Omb.text.body, color = Omb.colors.textSecondary)
+            PillButton(stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, style = PillStyle.OUTLINED)
         }
     }
 }

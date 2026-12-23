@@ -74,7 +74,7 @@ class TurnedPhoneTest : RealApp() {
         open()
         go(Route.Sleep())
         tap("Ajustar horários")
-        tap("+5m")
+        tap("+5 min")
         assertSees("23:45")
         rotate()
         assertSees("Ajustar horário do sono")

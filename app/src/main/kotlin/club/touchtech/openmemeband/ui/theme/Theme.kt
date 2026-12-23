@@ -8,6 +8,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import android.os.Build
 import android.app.UiModeManager
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
@@ -372,7 +373,7 @@ fun OpenMemeBandTheme(
         darkTheme -> DarkOmbColors
         else -> LightOmbColors
     }
-    CompositionLocalProvider(LocalOmbColors provides colors, LocalReduceMotion provides reduceMotion) {
+    CompositionLocalProvider(LocalOmbColors provides colors, LocalReduceMotion provides reduceMotion, LocalContentColor provides colors.text) {
         MaterialExpressiveTheme(
             colorScheme = colors.toMaterial(),
             typography = AppTypography,

@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import android.Manifest
 import android.content.ContentUris
 import android.content.Intent
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -335,7 +336,9 @@ private fun openItem(item: DayItem, day: LocalDate, navigator: Navigator, start:
             MomentKind.NO_READING -> Unit
         }
         is DayItem.Next -> when (item.item.kind) {
-            DayAhead.Kind.ALARM -> navigator.push(Route.Alarms)
+            DayAhead.Kind.ALARM ->
+                // The band's list doesn't have the phone's own alarm. A phone without a clock app has nothing to open.
+                if (item.item.onPhone) runCatching { start(Intent(AlarmClock.ACTION_SHOW_ALARMS)) } else navigator.push(Route.Alarms)
             DayAhead.Kind.WORKOUT -> navigator.push(Route.TrainingCalendar)
             DayAhead.Kind.BEDTIME -> navigator.push(Route.Sleep(day))
             DayAhead.Kind.MEETING -> {

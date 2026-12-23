@@ -34,6 +34,6 @@
     <string name="truth_breathing_value">%1$.1f a minute</string>
     <string name="truth_breathing_range">Between %1$d and %2$d breaths a minute</string>
     <string name="truth_breathing_series">Breaths a minute</string>
-    <string name="truth_breathing_note">Measured by the band every 10 minutes of sleep. Compare it with your other nights; it can’t diagnose anything.</string>
+    <string name="truth_breathing_note">Measured by the band during sleep, several times every 10 minutes. Compare it with your other nights; it can’t diagnose anything.</string>
     <string name="truth_daily_average_full">average of full days</string>
 </resources>

@@ -45,6 +45,8 @@
     <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before. This night’s page uses them; Today, Trends, the widget and the averages keep the band’s times.</string>
     <string name="traxk_adjust_start">Sleep start</string>
     <string name="traxk_adjust_end">Wake time</string>
+    <string name="traxk_adjust_minus">−%1$d min</string>
+    <string name="traxk_adjust_plus">+%1$d min</string>
     <string name="traxk_adjust_original">Band original: %1$s → %2$s</string>
     <string name="traxk_adjust_save">Save adjustment</string>
     <string name="traxk_adjust_restore">Restore original</string>

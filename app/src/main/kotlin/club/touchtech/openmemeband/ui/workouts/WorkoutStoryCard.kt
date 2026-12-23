@@ -28,6 +28,7 @@ import club.touchtech.openmemeband.ui.ribbon.ribbonColors
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.text.NumberFormat
 import java.time.ZoneId
+import kotlin.math.abs
 
 /** One exercise of the strength log done during the workout, and how it went the time before. */
 internal data class LiftedExercise(val name: String, val sets: List<StrengthLog.Entry>, val before: List<StrengthLog.Entry>?)
@@ -88,8 +89,16 @@ internal fun WorkoutConclusion(page: WorkoutStoryPage, zone: ZoneId) {
     }
 }
 
+/**
+ * What the end of the ribbon says. The band counts a workout's length on its own and it can be some seconds off the
+ * clock: the page then keeps the band's. Further apart there were pauses, and the ribbon has them.
+ */
+internal fun ribbonLength(span: Long, seconds: Int): Int = if (abs(span - seconds) < PAUSE_S) seconds else span.toInt()
+
+private const val PAUSE_S = 30
+
 @Composable
-internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
+internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage, seconds: Int) {
     val c = Omb.colors
     val colors = ribbonColors()
     val about = stringResource(if (page.againstUsual) R.string.wstory_ribbon_usual else R.string.wstory_ribbon_own)
@@ -111,9 +120,14 @@ internal fun WorkoutRibbon(ribbon: DayRibbon.Day, page: WorkoutStoryPage) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(clock(0), style = Omb.text.meta, color = c.textSecondary)
-            Text(clock(span.toInt()), style = Omb.text.meta, color = c.textSecondary)
+            Text(clock(ribbonLength(span, seconds)), style = Omb.text.meta, color = c.textSecondary)
         }
-        Text(if (knots.isEmpty()) about else about + " " + stringResource(R.string.wstory_knots), style = Omb.text.rowSub, color = c.textSecondary)
+        val notes = listOfNotNull(
+            about,
+            if (knots.isEmpty()) null else stringResource(R.string.wstory_knots),
+            if (span - seconds >= PAUSE_S) stringResource(R.string.wstory_ribbon_pauses) else null,
+        )
+        Text(notes.joinToString(" "), style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 

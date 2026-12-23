@@ -141,7 +141,7 @@ class NewScreensRenderTest {
         assertTrue(render("treino", dark = true) {
             Column {
                 WorkoutConclusion(page, zone)
-                WorkoutRibbon(page.ribbon!!, page)
+                WorkoutRibbon(page.ribbon!!, page, 2_400)
                 WorkoutLifts(page.lifts)
             }
         }.colours() > 50)

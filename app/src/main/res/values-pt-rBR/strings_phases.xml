@@ -45,6 +45,8 @@
     <string name="traxk_adjust_body">Ajuste início e fim se a pulseira confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Se o envio à Conexão Saúde estiver ligado, os novos horários substituem os enviados antes. A página desta noite usa os novos; Hoje, Histórico, o widget e as médias continuam com os da Band.</string>
     <string name="traxk_adjust_start">Início do sono</string>
     <string name="traxk_adjust_end">Despertar</string>
+    <string name="traxk_adjust_minus">−%1$d min</string>
+    <string name="traxk_adjust_plus">+%1$d min</string>
     <string name="traxk_adjust_original">Original da pulseira: %1$s → %2$s</string>
     <string name="traxk_adjust_save">Salvar ajuste</string>
     <string name="traxk_adjust_restore">Restaurar original</string>
