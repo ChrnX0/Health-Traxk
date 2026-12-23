@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.data.ExternalDays
 import java.time.Instant
 import java.time.LocalDate
@@ -269,9 +270,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    internal suspend fun sleepReport(sleep: HealthStore.Sleep) = SleepReportExport.report(store, sleep)
+    internal suspend fun sleepReport(night: SleepDays.Day<HealthStore.Sleep>) = SleepReportExport.report(store, night)
 
-    fun shareSleepPdf(nights: List<Pair<LocalDate, HealthStore.Sleep?>>) {
+    fun shareSleepPdf(nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) {
         viewModelScope.launch {
             try {
                 SleepPdfReport.share(getApplication(), store, nights)
@@ -280,19 +281,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             } catch (failure: Exception) {
                 LogBook.w("Sleep PDF export failed", failure)
                 _toast.value = getApplication<Application>().getString(R.string.traxk_export_failed)
-            }
-        }
-    }
-
-    fun shareSleep(sleep: HealthStore.Sleep) {
-        viewModelScope.launch {
-            try {
-                SleepReportExport.share(getApplication(), store, sleep)
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogBook.w("Sleep report export failed", error)
-                _toast.value = getApplication<Application>().getString(R.string.traxk_json_failed)
             }
         }
     }

@@ -78,4 +78,24 @@ class SleepDaysTest {
         assertEquals("longer", days[0].main)
         assertEquals(listOf("short"), days[0].extras)
     }
+
+    private fun stretches(main: String, vararg others: String): List<String> {
+        fun time(text: String) = LocalDateTime.parse("2026-12-$text").toEpochSecond(zone)
+        return SleepDays.stretches(main, others.toList(), { time(it.substringBefore(" ")) }, { time(it.substringAfter(" ")) })
+    }
+
+    @Test
+    fun `the sofa the evening after a night isn't a stretch of it`() {
+        assertEquals(
+            listOf("01T23:00 02T03:00", "02T04:00 02T06:30"),
+            stretches("01T23:00 02T03:00", "02T04:00 02T06:30", "02T20:10 02T20:50"),
+        )
+    }
+
+    @Test
+    fun `each stretch is within three hours of the one next to it`() {
+        val night = listOf("01T20:30 01T21:40", "02T00:30 02T04:30", "02T07:20 02T08:00")
+        assertEquals(night, stretches(night[1], night[2], night[0]))
+        assertEquals(listOf(night[1]), stretches(night[1], "02T07:31 02T08:00"))
+    }
 }

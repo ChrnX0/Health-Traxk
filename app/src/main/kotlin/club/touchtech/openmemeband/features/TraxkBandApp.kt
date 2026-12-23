@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.NightStrip
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
@@ -79,7 +80,9 @@ class TraxkBandApp(
                 lastSent = lastHello
                 scope.launch(io) {
                     link.send(APP, config().toString())
-                    if (sendNight() != LocalDate.now()) sync()
+                    sendNight()
+                    // Also with a night of today: it may have been read while it was still being slept.
+                    sync()
                 }
             }
             "notes" -> msg.optJSONArray("e")?.let { list ->
@@ -111,19 +114,18 @@ class TraxkBandApp(
             .put("x", JSONArray(exercises))
     }
 
-    /** Sends the latest night, or that there's none; returns the day it ended. */
-    private fun sendNight(): LocalDate? {
-        val (date, message) = runCatching { night(clock() / 1000) }
-            .onFailure { LogBook.w("Traxk: couldn't read the night (${it.javaClass.simpleName})") }.getOrNull() ?: return null
+    /** Sends the latest night, or that there's none. */
+    private fun sendNight() {
+        val (_, message) = runCatching { night(clock() / 1000) }
+            .onFailure { LogBook.w("Traxk: couldn't read the night (${it.javaClass.simpleName})") }.getOrNull() ?: return
         if (link.send(APP, message.toString())) nights++
-        return date
     }
 
     /** The night as the band keeps it. A value or a usual that isn't known is left out, never guessed. */
     internal fun night(now: Long, zone: ZoneId = ZoneId.systemDefault()): Pair<LocalDate?, JSONObject> {
         val message = JSONObject().put("t", "night")
         val latest = SleepReferences.latest(store, now) ?: return null to message
-        val sleep = latest.night
+        val (sleep, stages) = latest.night.whole { store.stages(it.start) }
         val minutes = latest.sleptMinutes?.takeIf { it > 0 } ?: return null to message
         val time = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm")
         fun clock(at: Long) = time.format(Instant.ofEpochSecond(at).atZone(zone))
@@ -131,7 +133,7 @@ class TraxkBandApp(
         message.put("d", latest.date.toString()).put("m", minutes)
             .putOpt("u", latest.baseline?.medianMinutes)
             .put("a", clock(sleep.start)).put("b", clock(sleep.end))
-            .put("s", NightStrip.of(sleep.start, sleep.end, store.stages(sleep.start).map { SleepSegment(it.start, it.end, it.stage) }))
+            .put("s", NightStrip.of(sleep.start, sleep.end, stages.map { SleepSegment(it.start, it.end, it.stage) }))
             .putOpt("hr", body.restingHr).putOpt("hu", body.restingBaseline?.mean?.roundToInt())
             .putOpt("v", body.hrvMs?.roundToInt()).putOpt("vu", body.hrvBaseline?.typical?.roundToInt())
         return latest.date to message

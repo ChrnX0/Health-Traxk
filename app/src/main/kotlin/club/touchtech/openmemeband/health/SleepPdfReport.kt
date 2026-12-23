@@ -9,11 +9,12 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SourcedSleepReadings
 import club.touchtech.openmemeband.ui.components.counted
-import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.io.File
@@ -28,14 +29,14 @@ import kotlinx.coroutines.withContext
 
 /** User-selected nights, rendered locally for manual review and sharing. */
 internal object SleepPdfReport {
-    suspend fun share(context: Context, store: HealthStore, nights: List<Pair<LocalDate, HealthStore.Sleep?>>) {
+    suspend fun share(context: Context, store: HealthStore, nights: List<Pair<LocalDate, SleepDays.Day<HealthStore.Sleep>?>>) {
         require(nights.isNotEmpty())
         val file = withContext(Dispatchers.IO) {
             val locale = context.resources.configuration.locales[0]
             val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
             val clocks = timeFormat(context, locale)
-            val rows = nights.sortedBy { it.first }
-            val sleeps = rows.mapNotNull { it.second }
+            val rows = nights.sortedBy { it.first }.map { (date, night) -> date to night?.whole { store.stages(it.start) } }
+            val sleeps = rows.mapNotNull { it.second?.session }
             val readingSources = sleeps.zip(store.sleepReadingSources(sleeps)).associate { it.first.start to it.second }
             val range = if (rows.size == 1) dates.format(rows.single().first)
             else context.getString(R.string.traxk_sleep_pdf_range, dates.format(rows.first().first), dates.format(rows.last().first))
@@ -48,8 +49,8 @@ internal object SleepPdfReport {
                     val layout = ReportLayout(document, context.getString(R.string.traxk_sleep_pdf_title), range)
                     try {
                         layout.add(summary, context.getString(R.string.traxk_sleep_pdf_limits))
-                        for ((date, sleep) in rows) {
-                            layout.add(dates.format(date), body(context, store, sleep, clocks, sleep?.let { readingSources[it.start] }))
+                        for ((date, night) in rows) {
+                            layout.add(dates.format(date), body(context, store, night, clocks, night?.let { readingSources[it.session.start] }))
                         }
                     } finally {
                         layout.finish()
@@ -67,10 +68,9 @@ internal object SleepPdfReport {
         RouteExport.shareFile(context, file, "application/pdf")
     }
 
-    private fun body(context: Context, store: HealthStore, sleep: HealthStore.Sleep?, clocks: DateTimeFormatter, sources: SourcedSleepReadings?): String {
-        if (sleep == null) return context.getString(R.string.traxk_sleep_pdf_missing)
+    private fun body(context: Context, store: HealthStore, night: SleepNight?, clocks: DateTimeFormatter, sources: SourcedSleepReadings?): String {
+        val (sleep, stages) = night ?: return context.getString(R.string.traxk_sleep_pdf_missing)
         val zone = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else ZoneId.systemDefault()
-        val stages = store.stages(sleep.start)
         val readings = sources?.readings
         val evidence = SleepEvidence.of(sleep.start, sleep.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, readings)
         val asleep = sleep.recordedSleepMinutes

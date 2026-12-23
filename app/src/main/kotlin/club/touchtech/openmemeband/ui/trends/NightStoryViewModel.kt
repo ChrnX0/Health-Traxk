@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.health.recordedSleepMinutes
@@ -73,7 +74,7 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         )
         val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
         val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start)
-        val low = store.nightLow(date, sleep, earlier.byDay(zone).map { it.date to it.main })
+        val low = store.nightLow(date, sleep, earlier.byDay(zone).map { it.date to it.asOne })
         return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end), low)
     }
 

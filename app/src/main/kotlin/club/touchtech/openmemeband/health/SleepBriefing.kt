@@ -25,7 +25,6 @@ import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +77,6 @@ internal object SleepBriefing {
     fun onNewData(context: Context) {
         val now = ZonedDateTime.now()
         if (!enabled(context) || !hasPermission(context) || !inMorning(now) || !WakeSchedule.includes(now.dayOfWeek, days(context))) return
-        if (settings(context).getLong("delivered_day", Long.MIN_VALUE) == now.toLocalDate().toEpochDay()) return
         WorkManager.getInstance(context).enqueueUniqueWork(
             ON_CHANGE, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SleepBriefingWorker>().build(),
         )
@@ -90,29 +88,29 @@ internal object SleepBriefing {
         if (!enabled(context) || !hasPermission(context) || !inMorning(now) || !WakeSchedule.includes(now.dayOfWeek, days(context))) return
         val prefs = settings(context)
         val day = now.toLocalDate()
-        if (prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()) return
-        val midnight = day.atStartOfDay(now.zone).toEpochSecond()
         val store = HealthStore.get(context)
-        val night = store.sleeps(midnight, now.toEpochSecond())
-            .filter { !it.nap && !it.imported && it.end <= now.toEpochSecond() }
-            .filter { Instant.ofEpochSecond(it.end).atZone(now.zone).toLocalDate() == day }
-            .byDay(now.zone).lastOrNull() ?: return
+        // Grouped together: a stretch that ended before midnight can be the start of this night.
+        val nights = store.sleeps(day.minusDays(14).atStartOfDay(now.zone).toEpochSecond(), now.toEpochSecond())
+            .filter { it.end <= now.toEpochSecond() }.byDay(now.zone)
+        val night = nights.lastOrNull { it.date == day && !it.main.imported } ?: return
         val minutes = night.sleptMinutes ?: return
-        val stages = store.stages(night.main.start)
+        val (whole, stages) = night.whole { store.stages(it.start) }
         val diary = SleepDiaryStore.all(context)
-        val past = store.sleeps(day.minusDays(14).atStartOfDay(now.zone).toEpochSecond(), midnight)
-            .filter { it.end < midnight }.byDay(now.zone).filter { it.sleptMinutes != null }
+        val past = nights.filter { it.date < day && it.sleptMinutes != null }
             .map { SleepMorningNight(it.date, it.sleptMinutes, diary[it.date.toEpochDay()]?.isAtypicalContext() == true) }
         val reference = SleepMorningReference.from(day, past)
         val lines = buildList {
             add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             if (stages.isNotEmpty()) {
-                val evidence = SleepEvidence.of(night.main.start, night.main.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
+                val evidence = SleepEvidence.of(whole.start, whole.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
             if (reference != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
                 formatMinutes(reference.medianMinutes), context.counted(R.plurals.count_nights, reference.nights)))
         }
+        val text = lines.joinToString("\n")
+        val told = prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()
+        if (told && !nightMoved(context, NOTIFICATION_ID, text, prefs.getInt("delivered_minutes", 0), minutes)) return
         val notifications = context.getSystemService(NotificationManager::class.java) ?: return
         if (!notifications.areNotificationsEnabled()) return
         notifications.createNotificationChannel(NotificationChannel(
@@ -132,15 +130,16 @@ internal object SleepBriefing {
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
-            .setStyle(Notification.BigTextStyle().bigText(lines.joinToString("\n")))
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
+            .setOnlyAlertOnce(told)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .build()
         try {
             notifications.notify(NOTIFICATION_ID, card)
-            prefs.edit().putLong("delivered_day", day.toEpochDay()).apply()
+            prefs.edit().putLong("delivered_day", day.toEpochDay()).putInt("delivered_minutes", minutes).apply()
         } catch (_: SecurityException) {
             // Permission can be revoked after the initial check.
         }

@@ -87,6 +87,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.useJUnitPlatform()
+            // The machines that run this are in UTC, where a wrong time zone gives the right hour.
+            it.systemProperty("user.timezone", "America/Sao_Paulo")
             // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
             it.testLogging.events("passed", "failed", "skipped")
         }

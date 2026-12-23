@@ -28,6 +28,9 @@ import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.first
+import club.touchtech.openmemeband.health.last
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
@@ -282,7 +285,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         val scores = days.map { date ->
-            nights[date]?.main?.takeIf { !it.nap }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
+            nights[date]?.takeIf { !it.main.nap }?.whole { store.stages(it.start) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
         }
         val before = range.window(today, back + 1, firstDay).days.reversed()
         val previousResting = before.associateWith { summary(it)?.restingHr }
@@ -312,13 +315,13 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         zone: ZoneId,
     ): MonthlyPatterns.Result {
         fun day(date: LocalDate, night: SleepDays.Day<HealthStore.Sleep>?, steps: Int?, resting: Int?): MonthlyPatterns.Day {
-            val main = night?.main?.takeIf { !it.nap }
+            val slept = night?.takeIf { !it.main.nap }
             return MonthlyPatterns.Day(
                 weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY,
                 steps = steps,
                 sleepMinutes = night?.sleptMinutes,
-                bedtime = main?.let { SleepTiming.localMinute(it.start, it.tz) },
-                wake = main?.let { SleepTiming.localMinute(it.end, it.tz) },
+                bedtime = slept?.first?.let { SleepTiming.localMinute(it.start, it.tz) },
+                wake = slept?.last?.let { SleepTiming.localMinute(it.end, it.tz) },
                 restingHr = resting,
                 date = date.toEpochDay(),
             )

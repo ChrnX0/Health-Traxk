@@ -119,10 +119,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 )
                 if (selectingNights) {
                     val first = LocalDate.now().minusDays(days - 1L)
-                    val dates = nights.orEmpty().map { it.session }.filter { !it.nap }.map { sleep ->
-                        val zone = if (sleep.tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(sleep.tz) else ZoneId.systemDefault()
-                        Instant.ofEpochSecond(sleep.end).atZone(zone).toLocalDate()
-                    }.filter { it >= first && it <= LocalDate.now() }.distinct().sortedDescending()
+                    val dates = nights.orEmpty().map { it.session }.byDay(ZoneId.systemDefault()).filter { !it.main.nap }.map { it.date }
+                        .filter { it >= first && it <= LocalDate.now() }.sortedDescending()
                     val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
                     if (dates.isEmpty()) {
                         Text(stringResource(R.string.phase9_report_no_nights), style = Omb.text.body, color = Omb.colors.textSecondary)

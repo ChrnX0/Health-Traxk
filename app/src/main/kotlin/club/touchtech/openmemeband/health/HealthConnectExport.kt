@@ -488,9 +488,10 @@ class HealthConnectExport internal constructor(
             if (steps > 0 && can(StepsRecord::class)) add("steps") { StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")) }
             if (dist > 0 && can(DistanceRecord::class)) add("distance") { DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")) }
             val zoneSeconds = mins.first().tz
-            val dayStart = Math.floorDiv(start + zoneSeconds, 86_400L) * 86_400L - zoneSeconds
+            val date = LocalDate.ofEpochDay(Math.floorDiv(start + zoneSeconds, 86_400L))
+            val dayStart = date.toEpochDay() * 86_400L - zoneSeconds
             if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
-                add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(dayStart) }), meta("kcal-$start")) }
+                add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(date, dayStart) }), meta("kcal-$start")) }
             }
             if (totalKcal > 0 && can(TotalCaloriesBurnedRecord::class)) {
                 add("total kcal") { TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")) }
@@ -677,10 +678,11 @@ class HealthConnectExport internal constructor(
      * The band rounds every minute's calories up, so a day of minutes adds up to more than the day's own total, which
      * is what the app shows. This is the part of each minute to send for the two to agree.
      */
-    private fun kcalShare(dayStart: Long): Double {
+    private fun kcalShare(date: LocalDate, dayStart: Long): Double {
         val day = store.aggregate(dayStart, dayStart + 86_400)
         val minutes = day.activeKcal?.takeIf { it > 0 } ?: return 1.0
-        val summary = store.summary(dayStart - 3 * 3600, dayStart + 3 * 3600)
+        // By its date, as every screen has it: the summary keeps the midnight of the place the band was set to.
+        val summary = store.summary(date)
         val shown = DailyTotals.resolve(day.steps, minutes, day.activeKcalFloor, summary?.toSummaryCounters()).activeKcal ?: return 1.0
         return (shown.toDouble() / minutes).coerceAtMost(1.0)
     }

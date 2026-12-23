@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -9,20 +10,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Exports one selected session. The Android share sheet decides the destination. */
+/** Writes down one selected night, in all its stretches. The Android share sheet decides the destination. */
 internal object SleepReportExport {
-    suspend fun share(context: Context, store: HealthStore, sleep: HealthStore.Sleep) {
-        val report = report(store, sleep)
-        val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-sleep.json").apply { writeText(report) }
-        }
-        RouteExport.shareFile(context, file, "application/json")
-    }
-
-    suspend fun report(store: HealthStore, sleep: HealthStore.Sleep): String =
+    suspend fun report(store: HealthStore, night: SleepDays.Day<HealthStore.Sleep>): String =
         withContext(Dispatchers.IO) {
+            val (sleep, stages) = night.whole { store.stages(it.start) }
             val zone = ZoneOffset.ofTotalSeconds(sleep.tz)
-            val stages = store.stages(sleep.start)
             val score = SleepScores.of(store, sleep, stages)
             val minutes = listOfNotNull(sleep.deepMin, sleep.lightMin, sleep.remMin)
             JSONObject()

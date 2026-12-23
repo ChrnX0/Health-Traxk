@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.protocol.activity.AssistantAnswerComparison
 import club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -111,13 +112,13 @@ private data class ProviderOutcome(val provider: SleepAssistantProvider, val mod
 private data class ComparisonOutcome(val first: ProviderOutcome, val second: ProviderOutcome, val reference: String)
 
 @Composable
-internal fun SleepAssistantSheet(sleep: HealthStore.Sleep, health: HealthViewModel, onDismiss: () -> Unit) {
+internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health: HealthViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val navigator = nav
     val scope = retain { AskScope() }.scope
     val guardExport = rememberSensitiveExport()
-    val report by produceState<String?>(null, sleep) { value = health.sleepReport(sleep) }
+    val report by produceState<String?>(null, night) { value = health.sleepReport(night) }
     var provider by rememberSaveable { mutableStateOf(GuidancePrefs.choice(context, GuidancePrefs.Task.SLEEP)?.provider ?: SleepAssistantProvider.CLAUDE) }
     val primary = rememberCredentials(provider, GuidancePrefs.Task.SLEEP)
     var showLog by rememberSaveable { mutableStateOf(false) }
