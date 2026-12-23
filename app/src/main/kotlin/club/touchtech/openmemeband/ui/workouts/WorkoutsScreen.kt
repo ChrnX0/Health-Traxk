@@ -301,7 +301,7 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
     val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
     val second = rememberMillis(1_000)
     val now = remember(second) { SystemClock.elapsedRealtime() }
-    val pulse = gps.pulse(now).takeIf { lostAt == null }
+    val pulse = gps.pulse(now)
     // How long it has run; it stands still while paused.
     val elapsed = gps.startedAt?.let { (((gps.stoppedAt(lostAt) ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
     Column(

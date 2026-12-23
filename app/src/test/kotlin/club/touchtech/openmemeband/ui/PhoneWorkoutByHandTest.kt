@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.PhoneLocation
+import club.touchtech.openmemeband.health.PhoneWorkout
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.service.WorkoutNotification
 import java.time.Duration
@@ -103,6 +104,18 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("Treino de força")
         tap(GO)
         assertTrue("the last sport is offered first", await { going?.sport == 308 })
+        endedOnTheWrist(all = 2)
+    }
+
+    /** Ends the one going on by the band's button. The app has [all] of them then, and shows the page of none. */
+    private fun endedOnTheWrist(all: Int) {
+        assertSees("AO VIVO")
+        aMinuteLater()
+        band.finishWorkout()
+        assertGone("AO VIVO")
+        assertTrue("nobody heard of the end", await { stored().size == all && app.features.health.phone.state.value.told == null })
+        settle(600)
+        assertFalse(sees("Começado pelo celular"))
     }
 
     @Test
@@ -184,12 +197,28 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("Avisando a pulseira")
         ShadowSystemClock.advanceBy(Duration.ofSeconds(16))
         assertSees("A pulseira não respondeu")
+        // No passing word: it stays in the sheet until something else is tried.
+        settle(600)
+        assertEquals(PhoneWorkout.News.NO_ANSWER, app.features.health.phone.state.value.told?.news)
         pick("Treino de força")
         assertGone("A pulseira não respondeu")
         band.deafTo -= "8/26"
         tap(GO)
         assertTrue(await { going?.sport == 308 })
         assertSees("AO VIVO")
+    }
+
+    @Test
+    fun `while the band is asked, neither the sport nor the start can be touched`() {
+        treinos()
+        band.deafTo += "8/26"
+        tap(BEGIN)
+        pick("Ioga")
+        assertTrue(enabled("Trocar de esporte"))
+        tap(GO)
+        assertSees("Avisando a pulseira")
+        assertFalse(enabled("Trocar de esporte"))
+        assertFalse(enabled("Avisando a pulseira"))
     }
 
     @Test
@@ -211,12 +240,7 @@ class PhoneWorkoutByHandTest : RealUse() {
     fun `ended on the wrist, it joins the list and no page opens`() {
         treinos()
         begin("Ioga")
-        aMinuteLater()
-        band.finishWorkout()
-        assertGone("AO VIVO")
-        assertTrue("nobody heard of the end", await { stored().size == 1 && app.features.health.phone.state.value.told == null })
-        settle(600)
-        assertFalse(sees("Começado pelo celular"))
+        endedOnTheWrist(all = 1)
         assertSees("Ioga")
     }
 
@@ -287,6 +311,7 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("precisão de 6 m")
         pick("Ioga")
         assertGone("precisão de 6 m")
+        assertFalse("indoors there is no way to record", sees("Procurando o sinal"))
         assertTrue("nobody needs it now", await { PhoneLocation.users.value.isEmpty() })
         pick("Corrida ao ar livre")
         fix(0, accuracy = 6f)
