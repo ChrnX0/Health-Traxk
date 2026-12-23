@@ -51,7 +51,7 @@ public class RrIntervals(
     public val size: Int get() = intervalsMs.size
 }
 
-private typealias Packet = Triple<Int, Long, ByteArray>
+internal typealias Packet = Triple<Int, Long, ByteArray>
 
 /** Sleep files: docs/protocol/spec-activity-sleep-workouts.md §2. */
 public object SleepParsers {
@@ -364,32 +364,13 @@ public object SleepParsers {
     }
 
     /**
-     * Breaths a minute through the night, oldest first, from an all-day sleep file's 0x0A packets; null for
-     * other files, empty when the band sent none. A packet holds 4-byte records covering the 10 minutes that
-     * end at its header time; the second byte is the rate. The last record is placed at the header time and
-     * the ones before it evenly behind. Rates outside [BREATHING_RATES] are "no reading".
+     * When the wrist moved and how fast the person breathed in between, from an all-day sleep file; null for other files,
+     * empty when the band sent no such packets.
      */
-    public fun breathing(file: ActivityFile): List<SleepReading>? {
+    public fun motion(file: ActivityFile): SleepMotion? {
         if (file.id.type != 0 || (file.id.subtype != SUB_ALL_DAY && file.id.subtype != 7)) return null
-        val packets = readAllDay(file)?.packets ?: return null
-        val out = sortedMapOf<Long, Int>()
-        for ((type, ts, payload) in packets) {
-            if (type != 0x0A) continue
-            val end = (epochMillis(ts) ?: continue) / 1000
-            val count = payload.size / 4
-            for (i in 0 until count) {
-                val rate = payload[i * 4 + 1].toInt() and 0xFF
-                if (rate in BREATHING_RATES) out[end - BREATHING_WINDOW_S * (count - 1 - i) / count] = rate
-            }
-        }
-        return out.map { (time, rate) -> SleepReading(time, rate) }
+        return readAllDay(file)?.let { sleepMotion(it.packets) }
     }
-
-    /** Breaths a minute a sleeping person can have; the band sends 0 when it couldn't tell. */
-    private val BREATHING_RATES = 4..40
-
-    /** What one 0x0A packet covers. */
-    public const val BREATHING_WINDOW_S: Long = 600
 
     /** Header drift beyond which the running beat clock jumps to the packet time. */
     public const val RR_RESYNC_MS: Long = 30_000

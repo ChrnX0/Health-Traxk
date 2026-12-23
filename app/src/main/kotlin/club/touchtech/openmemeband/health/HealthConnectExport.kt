@@ -660,7 +660,7 @@ class HealthConnectExport internal constructor(
             withdraw(client, HeartRateVariabilityRmssdRecord::class, store.hiddenHrv(from, to).map { "health-traxk-hrv-${it.start}" })
         }
         if (can(RespiratoryRateRecord::class)) {
-            withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
+            withdraw(client, RespiratoryRateRecord::class, store.breathingGone(from, to).map { "health-traxk-breathing-$it" })
         }
         withdrawReplaced(granted, from, to)
         return counts

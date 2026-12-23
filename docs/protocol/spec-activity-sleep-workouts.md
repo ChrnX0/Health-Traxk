@@ -208,15 +208,40 @@ Packet types:
 
 | Type | Payload | Meaning |
 |---|---|---|
-| 0x00 | yes | accelerometer data (not decoded) |
+| 0x00 | 150 bytes | **movement**, second by second (below) |
 | 0x01 | yes | RR intervals: one u8 per beat, in 10 ms units ([spec-hrv-vo2-load.md](spec-hrv-vo2-load.md) §2.1) |
 | 0x02, 0x03 | none | fell asleep / woke up events. For all the "none" types the length field holds flags, not a byte count: the next packet starts right after the 17-byte header. |
 | 0x09, 0x0C, 0x0D, 0x0E, 0x0F, 0x12 | none | markers (meaning unknown) |
-| 0x0A | 4-byte records | for each record: motion, breathing rate (breaths/min), a value nobody has explained, quality. The records cover the 10 minutes that end at the packet ts. **Confirmed on a Band 10**, on two nights: the rate is filled in every record. The third byte takes too many values for a flag and does not follow the heart rate. Motion and quality are not verified. |
-| 0x0B | yes | seen on a test Band 10; meaning unknown |
+| 0x0A | 4-byte records | **breathing**, one record for each stretch without movement (below) |
+| 0x0B | yes | seen on a Band 10, most often with 8 bytes for each 0x0A record of the same ten minutes; meaning unknown |
 | 0x10 | yes | **sleep summary** (below) |
 | 0x11 | yes | **sleep stages** (below) |
 | 0x65 | `01 02 07 04` | manifest / version marker |
+
+Type 0x00 movement, **Confirmed on a Band 10** (firmware 3.2.7, two nights). The payload is one 2-bit code for each of the 600 seconds that **end** at the packet ts, the first second in the two high bits of the first byte:
+
+| Code | Meaning |
+|---|---|
+| 2 | the wrist was still |
+| 0, 1 | it moved. What tells one from the other is not known, so they must not be called light and strong. |
+| 3 | not seen |
+
+Packet times wander: a packet can begin up to 2 s before or after the end of the one before it. That is not a gap in the record.
+
+Type 0x0A breathing, **Confirmed on a Band 10** (the same nights). Each record is the breathing over the stillness that has just ended:
+
+| +Off | Size | Meaning |
+|---|---|---|
+| +0 | u8 | bits 0–7 of the second it was written in, 0–599 from the start of the packet's ten minutes |
+| +1 | u8 | breaths per minute over that stillness |
+| +2 | u8 | bits 0–7 of a second number, always under 600. Unknown: it is neither the heart rate nor a length. |
+| +3 | u8 | high nibble = bits 8–11 of the second, low nibble = bits 8–11 of the unknown number |
+
+- The record is written about a second after the first moving second. The stillness it speaks of can have begun packets before.
+- **How it was checked:** the band wrote a record at each of the 275 times a movement came after 4 s or more of code 2, and at none of the 365 times it came after less. No record was left without its stillness, and no rate was outside 4–40.
+- **A record is as good as its stillness is long.** A breath takes about 4 s, so a few seconds hold one or two. Within one breath of the middle of its own night: 18% of the records of 4–10 s, 41% of 10–30 s, 56% of 30–60 s, 75% of 1–2 min and 92% of 2–5 min. The average, the lowest and the highest of all records mislead. OpenMemeBand counts stillness of 60 s or more, each for as long as it lasted ([metricas-novas.md](../metricas-novas.md)).
+- The rate has not been compared with another device.
+- Xiaomi says it needs its setting on, a snug strap and more than 3 hours of sleep at night ([FAQ](https://www.mi.com/it/support/faq/details/KA-884912/)).
 
 Type 0x10 summary (packet ts in seconds):
 
@@ -813,7 +838,7 @@ Write records idempotently: set `Metadata.clientRecordId` from the 7-byte file I
 
 Health Connect rules: stages must lie within the session, stages must not overlap, and the session end must be after its start. Clamp to the session and drop zero-length segments.
 
-The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep window. SpO₂ goes to `OxygenSaturationRecord` (one record per sample). Breathing rate from packet 0x0A can go to `RespiratoryRateRecord`.
+The sleep HR series (§2.4) goes to a `HeartRateRecord` (samples) over the sleep window. SpO₂ goes to `OxygenSaturationRecord` (one record per sample). The night's breathing rate, from packets 0x0A and 0x00, can go to `RespiratoryRateRecord`.
 
 **Workout → `ExerciseSessionRecord`**
 

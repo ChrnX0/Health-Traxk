@@ -58,7 +58,7 @@ From OpenMemeBand's logs over many syncs:
   - The payload is a list of **u8, one per beat, in 10 ms units**, so 0–2.55 s at 10 ms resolution.
   - The packet header's u64 timestamp is in **nanoseconds** for this type. It marks roughly the start of a group of beats.
   - The band collects RR intervals in **groups of about 10 minutes**, one packet per group. The header time can jitter or drift by several seconds against the sum of the intervals. Keep a running "last beat" clock across packets, and resync to the header time when the two differ by more than about 30 s.
-  - Type `0x0A` packets in the same stream hold breathing rate, motion, a noisy-PPG flag and a quality value per record (10-minute windows). They can help pick clean RR stretches.
+  - Type `0x00` packets in the same stream say in which seconds the wrist moved, and could help pick clean RR stretches. Type `0x0A` holds breathing rates only: no motion, noise or quality value.
 - **Presence is Confirmed on a Band 10.** `0x01` packets appear every night, with hours of beats per night. Whether the header times are always Unix nanoseconds on the Band 10 is **Not yet confirmed on hardware**; OpenMemeBand picks the unit (ns, µs, ms or s) by magnitude.
 - **Band settings.** RR collection may depend on **advanced sleep monitoring** (`Health.8.5.1`), and maybe on **breathing score** (`Health.8.9`) or **sleep respiratory rate** (`Health.8.11`). **Not yet confirmed on hardware.**
 - **Live RR**: the realtime stream (8/45–47) gives bpm only, so there is no live RR over the protobuf channel.

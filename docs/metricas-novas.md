@@ -11,6 +11,7 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 | Débito de sono | `SleepDebt.of` | soma de 14 dias de necessidade menos sono; noite longa paga noite curta | 10 dos 14 dias | [Van Dongen et al. 2003](https://doi.org/10.1093/sleep/26.2.117) |
 | Jet lag social | `SocialJetLag.of` | diferença entre dias livres e de trabalho, corrigida pelo sono recuperado | 5 noites de trabalho e 4 livres em 28 dias | [Jankowski 2017](https://doi.org/10.1080/07420528.2017.1299162) |
 | Menor frequência da noite | `HealthStore.nightLow` | `NightHeart` sobre as leituras de todo o dia; o normal é o `PersonalRange` dos 60 dias anteriores | leituras em 3 horas diferentes; normal com 14 noites | escolha do app; nenhum limite de saúde é afirmado |
+| Respiração no sono | `NightBreathing.compute`, trechos em `SleepMotion` | a pulseira dá uma taxa para cada trecho em que o pulso ficou parado; a média pesa cada um pelo tempo que durou, e a menor e a maior são de um trecho inteiro. A marca é a parte do sono que esses trechos cobrem; o normal é o `PersonalRange` dos 60 dias anteriores | trechos de 1 min ou mais, que somem 30 min e um quinto do sono; normal com 14 noites | o acerto por duração do trecho foi medido nos arquivos da Band 10 (`docs/protocol/spec-activity-sleep-workouts.md`, §2.5). Contar por pouco tempo erra: a olho, por 15 s, o desvio médio foi de 1,85 por minuto ([Nakitende et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32226952/), resumo no PubMed). Os mínimos são escolha do app |
 | Tempo para adormecer | `TimeInBed`, dados em `nightInBed` | do deitar (`sleep.in_bed`) ao dormir; as horas que o usuário ajustou valem. O normal (`usualOf`) é o valor do meio das noites dos 28 dias anteriores | a hora de deitar; normal com 7 noites; semana e mês com 3 noites e um quinto dos dias | até 30 min é sinal de sono de boa qualidade: [Ohayon et al. 2017](https://doi.org/10.1016/j.sleh.2016.11.006), da National Sleep Foundation. Os mínimos são escolha do app |
 | Parcela da cama que foi sono | `TimeInBed.efficiency` | minutos das fases dormindo ÷ minutos entre deitar e acordar de vez | fases em 90% do tempo na cama; semana e mês com 3 noites | 85% ou mais é sinal de sono de boa qualidade, na mesma fonte |
 | Intensidade da atividade | `ActivityIntensity.levels` | vale a que a pulseira dá a cada minuto (3 moderado, 4 intenso, 7 nenhum dos dois; a prova está em `docs/protocol/spec-activity-daily.md`). Sem ela, por passos: moderado a partir de 100/min, intenso a partir de 130/min; dentro de um treino gravado, também por FC: 64% e 77% da máxima | minuto sem a medida da pulseira, passos nem FC não conta | [Tudor-Locke et al. 2019](https://doi.org/10.1186/s12966-019-0769-6), [McAvoy et al. 2021](https://doi.org/10.1186/s12966-021-01096-w) |
@@ -25,14 +26,14 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 ## Onde aparece
 
 - **Hoje:** cartão do esforço (`EffortCard`, dados em `EffortCalc`) e a marca nos números da noite.
-- **Sono:** sono em atraso, jet lag social (dias livres em `WorkWeekStore`, fim de semana até o usuário mudar), menor frequência da noite e tempo para adormecer, com a faixa do deitar ao acordar (`NightInBedCard`; na semana e no mês, `inBedPeriod`). Sem a hora de deitar, o cartão não aparece.
+- **Sono:** sono em atraso, jet lag social (dias livres em `WorkWeekStore`, fim de semana até o usuário mudar), menor frequência da noite e tempo para adormecer, com a faixa do deitar ao acordar (`NightInBedCard`; na semana e no mês, `inBedPeriod`). Sem a hora de deitar, o cartão não aparece. A respiração de cada trecho parado fica em **Leituras da noite** (`NightBreathingCard`).
 - **Treinos:** o cartão ao vivo ganha ritmo, passos por minuto, média, máxima, esforço, zonas e parciais.
 - **Um treino:** as calorias por minuto (`WorkoutCaloriesCard`) e, só quando a pulseira preenche, os números do esporte (`WorkoutMeasuresCard`: piscinas, braçadas, SWOLF, remadas, pulos, socos, contato com o solo) e a previsão de prova (`RaceForecastCard`).
 - **Detalhe de FC, oxigênio e estresse:** a marca na cobertura das leituras. Hoje conta só até agora. O mais alto e o mais baixo do dia trazem a hora e o treino ou o sono em que caíram (`DayExtremesParts`), e um dia que só tem o resumo mostra o resumo em vez de "sem dados".
 - **Passos:** as 24 horas do dia, em pé ou não (`StandingCard`), e na semana e no mês a que horas isso acontece (`standingPeriod`).
 - **Minutos ativos:** página da semana (`ActiveScreen`), aberta pelo cartão do Hoje e pela linha de Histórico. A Conexão Saúde recebe os mesmos minutos, em trechos.
 
-A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira e a respiração não diz quantas leituras deveria ter: ficam sem marca.
+A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira: ficam sem marca.
 
 ## O que a pulseira manda e o app agora guarda (schema 11)
 
@@ -46,6 +47,24 @@ Só o que a Band 10 mede. O histórico é preenchido uma vez pelos arquivos já 
 
 O diagnóstico traz as linhas **Filled in by the band**: quantos minutos, dias, noites e treinos têm cada campo, sem nenhum valor.
 
+## O movimento e a respiração de cada noite (schema 12)
+
+O arquivo de sono diz, segundo a segundo, se o pulso se mexeu, e dá a respiração de cada trecho parado. O app guarda uma linha por noite em `sleep_motion`. O histórico é preenchido uma vez pelos arquivos já guardados (`HealthStore.fillMotion`), sem mudar nada do que existe.
+
+| O quê | Coluna | Conta |
+| --- | --- | --- |
+| Tempo com registro | `seconds` | segundos do sono que a pulseira anotou; um buraco no registro não vira tempo parado |
+| Tempo em movimento | `moving` | segundos com movimento |
+| Movimentos | `moves` | o que começa menos de 30 s depois de outro é o mesmo. Escolha do app: entre 20 e 60 s a contagem quase não muda |
+| Maior tempo parado | `longest_still` | o trecho parado mais longo |
+| Respiração | `breaths`, `breaths_low`, `breaths_high`, `breaths_seconds` | a da tabela do começo desta página; vazia quando faltou tempo parado |
+
+As colunas de movimento ainda não têm tela.
+
+- A tabela `breathing` (schema 8) tem a conta antiga, em que toda leitura valia igual, até a de poucos segundos. Nada mais é escrito nela. Ela só responde por uma noite sem arquivo ou sem registro de movimento, e a tela avisa e tira a marca.
+- Nas duas noites conferidas, a média antiga dava cerca de 1 por minuto a mais.
+- Uma noite medida de novo que ficou sem número para de mostrar o antigo, e o registro sai da Conexão Saúde (`breathingGone`).
+
 ## O que não dizer
 
 - O hábito não é a necessidade: em laboratório, jovens dormiram cerca de 1 h além do hábito ([Kitamura et al. 2016](https://doi.org/10.1038/srep35812)). A tela chama o número de estimativa e avisa quando o hábito foi elevado para 7 h (`Basis.RAISED`) ou quando o sono dos dias livres é bem maior (`freeDayExtraMinutes`).
@@ -53,6 +72,8 @@ O diagnóstico traz as linhas **Filled in by the band**: quantos minutos, dias, 
 - Minuto intenso no treino de força não é o mesmo que na corrida: na musculação o batimento sobe mais que o consumo de oxigênio ([Collins et al. 1991](https://pubmed.ncbi.nlm.nih.gov/2072844/)). A tela conta os dois e diz isso.
 - O total de calorias do treino não está provado como atividade mais repouso: nos arquivos conferidos da Band 10, a diferença não segue a conta do gasto em repouso. A tela diz só que a pulseira não explica a diferença.
 - O que a pulseira chama de calorias totais do dia não é o gasto do corpo inteiro: nos minutos dormindo é zero. O app não mostra esse número nem o manda para a Conexão Saúde, que faz a própria conta a partir das calorias ativas.
+- A respiração no sono não foi comparada com outro aparelho, e a tela diz isso. Também não diga que ela muda com a fase do sono: nas duas noites conferidas a diferença foi fraca.
+- A pulseira usa dois códigos para movimento e ninguém provou o que os separa: não chame um de leve e o outro de forte.
 - Dia sem leitura não é dia parado: a semana diz que teve "pelo menos isso".
 - Quantos minutos de movimento uma hora precisa para ganhar a marca de em pé: a Xiaomi não publica, e a tela diz só o que a pulseira percebe.
 - O maior oxigênio do dia fica guardado com a hora e não aparece: a tela mostra o menor, que é o lado em que o número muda o que se entende do dia. Escolha do app.

@@ -42,7 +42,7 @@
     <string name="disc_change_none">No lasting change found</string>
     <string name="disc_change_line">%1$s: from %2$s to %3$s</string>
     <string name="disc_change_window">Around %1$s (between %2$s and %3$s)</string>
-    <string name="disc_change_source">The source switched between band and import around then, so it may be the device and not you.</string>
+    <string name="disc_change_source">The source or the way of measuring changed around then, so it may be the device and not you.</string>
     <string name="disc_change_firmware">The band\'s firmware changed around then, so it may be the device and not you.</string>
     <string name="disc_change_no_suspect">No switch of source or known firmware update around then.</string>
     <string name="disc_constancy_title">Sleep constancy</string>

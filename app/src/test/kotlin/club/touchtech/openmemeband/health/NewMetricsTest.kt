@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.protocol.activity.DayEffort
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
@@ -112,6 +114,12 @@ class NewMetricsTest {
         store.putHrv(HealthStore.Hrv(at(today.minusDays(1), 23), at(today, 7), 0, 42.0, 60, 40), "f")
         assertNotNull(store.nightQuality(NightMetric.HRV, today, zone))
         assertNull(store.nightQuality(NightMetric.HRV, today.minusDays(3), zone))
+        store.putMotion(
+            HealthStore.Motion(at(today.minusDays(1), 23), at(today, 7), 0, NightMotion(28_800, 300, 40, 3_000), NightBreathing(14.0, 12, 17, 21_600)), "f",
+        )
+        assertEquals(75 to MetricQuality.Grade.FAIR, store.nightQuality(NightMetric.BREATHING, today, zone)!!.let { it.coveragePercent to it.grade })
+        store.putOldBreathing(at(today.minusDays(3), 23), at(today.minusDays(2), 7), 15.3, "gone")
+        assertNull("nobody counted how much of it was measured", store.nightQuality(NightMetric.BREATHING, today.minusDays(2), zone))
         assertNull("the band sends it worked out", store.nightQuality(NightMetric.RESTING_HR, today, zone))
     }
 

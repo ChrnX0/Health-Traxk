@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -84,6 +85,8 @@ class ScreenTour {
             store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
         }
         store.writableDatabase.execSQL("DETACH DATABASE seed")
+        // The app does this once as it starts, when there was no night yet.
+        store.fillMotion()
         println("TOUR seeded $dbFile ${tables.size} tables")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()

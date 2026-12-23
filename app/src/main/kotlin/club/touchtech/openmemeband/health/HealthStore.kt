@@ -6,6 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -93,6 +95,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(VO2_TABLE)
         db.execSQL(HRV_TABLE)
         db.execSQL(BREATHING_TABLE)
+        db.execSQL(MOTION_TABLE)
         db.execSQL(HEALTH_EXPORT_TABLE)
         db.execSQL(DELETED_TABLE)
         EXTERNAL_TABLES.forEach(db::execSQL)
@@ -157,6 +160,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             db.execSQL("ALTER TABLE sleep ADD COLUMN $SLEEP_V11")
             db.execSQL(WORKOUT_FIELDS_TABLE)
         }
+        if (oldVersion < 12) {
+            // Only adds a table; ActivitySyncer fills it in from raw files.
+            db.execSQL(MOTION_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -202,7 +209,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing").associateWith { t ->
+    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion").associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -227,6 +234,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
                     listOf("recovery_hours", "fitness_status", "fitness_level", "fatigue_level", "training_stress"),
             ),
             line("nights", "sleep", "file IS NOT '$IMPORT_FILE'", listOf("in_bed")),
+            line("nights with movement", "sleep_motion", "1", listOf("breaths")),
             "$workouts workouts: ${fields.joinToString().ifEmpty { "none" }}",
         )
     }
@@ -348,8 +356,15 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
      */
     data class Hrv(val start: Long, val end: Long, val tz: Int, val rmssd: Double, val windows: Int, val used: Int)
 
-    /** Breaths a minute over the sleep [start]–[end], as the band measured them; see [Hrv] for why it is kept apart. */
-    data class Breathing(val start: Long, val end: Long, val tz: Int, val average: Double, val low: Int, val high: Int, val samples: Int)
+    /**
+     * Breaths a minute over the sleep [start]–[end], in the slowest and the fastest of its still stretches too, and the [seconds]
+     * they were counted in. Null [seconds] is how versions before schema 12 did it, for a night that can't be measured again:
+     * a plain average of every reading, however short. See [Hrv] for why it is kept apart from the sleep.
+     */
+    data class Breathing(val start: Long, val end: Long, val tz: Int, val average: Double, val low: Int, val high: Int, val seconds: Int?)
+
+    /** How the wrist moved over the sleep [start]–[end], and its [breathing], which is only counted while still; null when that was too little. */
+    data class Motion(val start: Long, val end: Long, val tz: Int, val night: NightMotion, val breathing: NightBreathing?)
 
     // --- workouts ---
 
@@ -412,7 +427,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 11
+        private const val VERSION = 12
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -457,9 +472,20 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         private const val HRV_TABLE = "CREATE TABLE IF NOT EXISTS hrv (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
             "rmssd REAL, windows INTEGER, used INTEGER, file TEXT)"
 
-        /** Schema 8: breaths a minute over a night, one row per sleep, keyed like [HRV_TABLE]. */
+        /**
+         * Schema 8: breaths a minute over a night, one row per sleep, keyed like [HRV_TABLE]. Nothing is written here since schema 12:
+         * what is in it stays as it was, for the nights [MOTION_TABLE] has nothing of.
+         */
         private const val BREATHING_TABLE = "CREATE TABLE IF NOT EXISTS breathing (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
             "average REAL, low INTEGER, high INTEGER, samples INTEGER, file TEXT)"
+
+        /**
+         * Schema 12: movement over a night and the breathing counted while it was still, one row per sleep, keyed like [HRV_TABLE].
+         * `seconds` is how much of the sleep the band kept a record of. The `breaths` columns are empty when too little of it was still.
+         */
+        private const val MOTION_TABLE = "CREATE TABLE IF NOT EXISTS sleep_motion (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, " +
+            "seconds INTEGER, moving INTEGER, moves INTEGER, longest_still INTEGER, breaths REAL, breaths_low INTEGER, breaths_high INTEGER, " +
+            "breaths_seconds INTEGER, file TEXT)"
 
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"
@@ -492,6 +518,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
+            "sleep_motion",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

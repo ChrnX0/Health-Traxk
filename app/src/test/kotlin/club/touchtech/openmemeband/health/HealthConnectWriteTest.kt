@@ -24,6 +24,7 @@ import androidx.health.connect.client.units.Energy
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -311,7 +312,7 @@ class HealthConnectWriteTest {
         fun record(from: Long) {
             store.putSleep(night(from, end), emptyList(), "f")
             store.putHrv(HealthStore.Hrv(from, end, -10_800, 40.0, 5, 5), "f")
-            store.putBreathing(HealthStore.Breathing(from, end, -10_800, 14.5, 12, 18, 9), "f")
+            store.putBreaths(from, end, -10_800, 14.5)
         }
         record(start)
         export.export()
@@ -320,6 +321,32 @@ class HealthConnectWriteTest {
         assertEquals(setOf("sleep-${start + 300}"), ids(connect.there<SleepSessionRecord>()))
         assertEquals(setOf("hrv-${start + 300}"), ids(connect.there<HeartRateVariabilityRmssdRecord>()))
         assertEquals(setOf("breathing-${start + 300}"), ids(connect.there<RespiratoryRateRecord>()))
+    }
+
+    @Test
+    fun `breathing that no longer counts is taken back, and a night measured again has the new number`() = runBlocking {
+        val length = 4 * 3600L
+        val last = hour - 2 * 3600 - length
+        val restless = last - 5 * 86_400
+        val gone = restless - 86_400
+        for (file in listOf(nightFile(restless, moves = (40..14_360 step 40).toList()), nightFile(last, moves = listOf(3_600, 9_000)))) {
+            store.putRaw(file)
+            store.markParsed(file.id, ok = true, note = null)
+        }
+        for (start in listOf(gone, restless, last)) {
+            store.putSleep(night(start, start + length), emptyList(), "f$start")
+            store.putOldBreathing(start, start + length, 15.3, "f$start")
+        }
+        suspend fun there() = connect.there<RespiratoryRateRecord>().associate { it.metadata.clientRecordId!!.removePrefix("health-traxk-breathing-").toLong() to it.rate }
+        export.export()
+        assertEquals(mapOf(gone to 15.3, restless to 15.3, last to 15.3), there())
+        store.fillMotion()
+        export.export()
+        assertEquals("no file of the first is left", mapOf(gone to 15.3, last to 14.0), there())
+        // The band sends the last night again, longer and with more movement than it had seen.
+        store.putMotion(HealthStore.Motion(last, last + length + 600, -10_800, NightMotion(15_000, 750, 375, 40), null), "f$last")
+        export.export()
+        assertEquals(mapOf(gone to 15.3), there())
     }
 
     @Test

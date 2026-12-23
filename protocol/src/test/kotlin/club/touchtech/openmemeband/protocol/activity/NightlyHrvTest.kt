@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import java.io.ByteArrayOutputStream
-import java.util.zip.CRC32
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.test.Test
@@ -13,54 +12,9 @@ import kotlin.test.assertTrue
 
 /** RR intervals from the all-day sleep file and nightly RMSSD (spec-hrv-vo2-load.md §2.1, §8.3), on synthetic data. */
 class NightlyHrvTest {
-    private fun hex(s: String) = s.split(" ").filter { it.isNotEmpty() }.map { it.toInt(16).toByte() }.toByteArray()
-
-    private fun ByteArrayOutputStream.le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
-
-    private fun ByteArrayOutputStream.packet(type: Int, ts: Long, payload: ByteArray) {
-        write(hex("FB FA FC FF 11")); le(ts, 8); write(0); write(type); write(payload.size shr 8); write(payload.size and 0xFF)
-        write(payload)
-    }
-
-    /** A v4 all-day sleep file: header, one HR series of 3, then [packets]. */
-    private fun allDay(packets: ByteArrayOutputStream.() -> Unit): ActivityFile {
-        val body = ByteArrayOutputStream().apply {
-            write(0b1111_0000)
-            write(1)
-            le(BED, 4); le(BED + 8 * 3600, 4); write(80)
-            le(60, 2); le(3, 2); le(BED, 4); write(60); write(58); write(0)
-            packets()
-        }.toByteArray()
-        return file("38 C5 00 6B 04 04 20 00", body)
-    }
-
-    private fun file(id: String, body: ByteArray): ActivityFile {
-        val raw = hex(id) + body
-        val crc = CRC32().apply { update(raw) }.value
-        return ActivityFile.parse(raw + byteArrayOf(crc.toByte(), (crc shr 8).toByte(), (crc shr 16).toByte(), (crc shr 24).toByte()))
-    }
+    private fun allDay(packets: ByteArrayOutputStream.() -> Unit) = allDaySleepFile(BED, packets)
 
     private fun units(vararg tens: Int) = ByteArray(tens.size) { tens[it].toByte() }
-
-    // --- breathing from the sleep file ---
-
-    @Test
-    fun `breathing packets give a rate per record, the last at the packet time`() {
-        val file = allDay {
-            packet(0x0A, (BED + 600) * 1_000_000_000L, units(0, 15, 60, 3))
-            packet(0x01, BED * 1_000_000_000L, units(100))
-            // Two records in one packet, then one the band couldn't tell and one that can't be right.
-            packet(0x0A, (BED + 1200) * 1_000_000_000L, units(0, 14, 60, 3, 0, 16, 60, 3))
-            packet(0x0A, (BED + 1800) * 1_000_000_000L, units(0, 0, 60, 0))
-            packet(0x0A, (BED + 2400) * 1_000_000_000L, units(0, 90, 60, 0))
-            packet(0x0A, 0, units(0, 15, 60, 3)) // no usable time
-        }
-        val rates = assertNotNull(SleepParsers.breathing(file))
-        assertEquals(listOf(SleepReading(BED + 600, 15), SleepReading(BED + 900, 14), SleepReading(BED + 1200, 16)), rates)
-        assertEquals(NightBreathing(15.0, 14, 16, 3), NightBreathing.compute(rates, BED, BED + 3600))
-        assertNull(NightBreathing.compute(rates, BED + 700, BED + 3600), "too few readings")
-        assertEquals(emptyList(), SleepParsers.breathing(allDay { packet(0x01, BED * 1_000_000_000L, units(100)) }))
-    }
 
     // --- RR intervals from the sleep file ---
 
@@ -71,7 +25,7 @@ class NightlyHrvTest {
             packet(0x0A, BED * 1_000_000_000L, ByteArray(4))
             // 10 s of header jitter: the running clock carries on.
             packet(0x01, (BED + 13) * 1_000_000_000L, units(250, 255))
-            packet(0x11, BED, hex("10 1E 20 3C"))
+            packet(0x11, BED, hexBytes("10 1E 20 3C"))
         }
         val rr = assertNotNull(SleepParsers.rrIntervals(file))
         assertContentEquals(intArrayOf(1000, 1040, 980, 2500, 2550), rr.intervalsMs)
@@ -104,10 +58,9 @@ class NightlyHrvTest {
 
     @Test
     fun `rr intervals only come from all-day sleep files`() {
-        val night = file("38 C5 00 6B 04 01 0C 00", ByteArray(40))
+        val night = activityFile("38 C5 00 6B 04 01 0C 00", ByteArray(40))
         assertEquals(SleepParsers.SUB_NIGHT, night.id.subtype)
         assertNull(SleepParsers.rrIntervals(night))
-        assertNull(SleepParsers.breathing(night))
     }
 
     // --- RMSSD ---

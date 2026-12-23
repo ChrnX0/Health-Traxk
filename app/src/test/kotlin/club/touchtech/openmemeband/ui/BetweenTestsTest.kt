@@ -5,7 +5,13 @@ import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the app of one test can still do to the next: tests that fail now and then with nothing wrong in the app. */
@@ -28,5 +34,30 @@ class BetweenTestsTest : RealApp() {
         assertEquals(1, store.manual(0, Long.MAX_VALUE).size)
         close()
         assertEquals(0, store.manual(0, Long.MAX_VALUE).size)
+    }
+
+    /** Between two tests there is no Android for a moment. A reader caught there fails, and the next test hears that the app would have closed. */
+    @Test
+    fun `what is still being read is over before the next test`() {
+        val begun = CountDownLatch(1)
+        var over = false
+        // As the readers of the screens, which nothing stops halfway.
+        CoroutineScope(Dispatchers.Default).launch {
+            begun.countDown()
+            val until = System.nanoTime() + 300_000_000
+            while (System.nanoTime() < until) Math.sqrt(until.toDouble())
+            over = true
+        }
+        begun.await()
+        close()
+        assertTrue(over)
+    }
+
+    /** What the app does with no screen open belongs to no screen: closing one doesn't stop it, and a new test starts another. */
+    @Test
+    fun `what runs with no screen open ends with its test`() {
+        val task = app.features.scope.launch { awaitCancellation() }
+        close()
+        assertTrue(task.isCompleted)
     }
 }

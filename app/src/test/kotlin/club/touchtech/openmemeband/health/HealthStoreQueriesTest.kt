@@ -10,6 +10,8 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -152,7 +154,7 @@ class HealthStoreQueriesTest {
         assertNull(store.sleepRawFile(day + 1))
         assertEquals(night.id, store.hrvRawFile(day + 10, day + 100)!!.id)
         assertNull(store.hrvRawFile(day - 90_000, day - 70_000))
-        store.putBreathing(HealthStore.Breathing(day, day + 20_000, 0, 14.6, 11, 19, 30), night.id.key())
+        store.putBreaths(day, day + 20_000, 0, 14.6, night.id.key())
         assertEquals(night.id, store.breathingRawFile(day + 10, day + 100)!!.id)
         assertNull(store.breathingRawFile(day - 90_000, day - 70_000))
         assertEquals(run.id, store.workoutSummaryFile(day + 40_000)!!.id)
@@ -630,6 +632,8 @@ class HealthStoreQueriesTest {
         store.putMinutes(0, listOf(MinuteSample(day, light = 321, sportType = 7), MinuteSample(day + 60, light = 654)))
         store.putSummary(fullDay.copy(maxHrTime = day + 100), day)
         store.putSleep(sleep(day, day + 20_000).copy(inBed = day - 480), emptyList(), "a")
+        store.putBreaths(day, day + 20_000, 0, 14.6, "a")
+        store.putMotion(HealthStore.Motion(day + 90_000, day + 110_000, 0, NightMotion(20_000, 900, 60, 50), null), "b")
         store.putWorkout(workout(day), "band")
         store.putWorkoutFields(day, mapOf(5 to 4_321L, 28 to 9L, 30 to 0L))
         // What an import brought says nothing about the band.
@@ -644,6 +648,7 @@ class HealthStoreQueriesTest {
                 "1 days: max_hr_ts 1, min_hr_ts 0, max_spo2_ts 0, min_spo2_ts 0, recovery_hours 1, fitness_status 1, fitness_level 1, " +
                     "fatigue_level 1, training_stress 1",
                 "1 nights: in_bed 1",
+                "2 nights with movement: breaths 1",
                 "1 workouts: distance_m 1, field 28 1",
             ),
             store.filledIn(),
@@ -866,18 +871,40 @@ class HealthStoreQueriesTest {
     }
 
     @Test
-    fun `the breathing with the most readings stays, and goes with its night`() {
-        val good = HealthStore.Breathing(day, day + 20_000, -10_800, 14.6, 11, 19, 30)
-        store.putBreathing(good, "a")
-        store.putBreathing(good.copy(start = day + 5_000, average = 20.0, samples = 8), "a")
-        assertEquals("a fuller one is kept", listOf(good), store.breathing(0, Long.MAX_VALUE))
-        store.putBreathing(good.copy(start = day + 90_000, end = day + 110_000, average = 15.2), "b")
-        assertEquals(15.2, store.breathingFor(day + 91_000, day + 100_000)!!.average, 0.0)
-        assertNull(store.breathingFor(day + 30_000, day + 40_000))
+    fun `every figure of a night's movement and breathing lands in its own column`() {
+        val night = HealthStore.Motion(day, day + 20_000, -10_800, NightMotion(19_800, 310, 41, 2_950), NightBreathing(14.6, 11, 19, 17_300))
+        val restless = HealthStore.Motion(day + 90_000, day + 110_000, -14_400, NightMotion(20_000, 900, 250, 58), null)
+        assertTrue(store.putMotion(restless, "b"))
+        assertTrue(store.putMotion(night, "a"))
+        assertEquals(listOf(night, restless), store.motion(0, Long.MAX_VALUE))
+        assertEquals("one that touches the time asked for", listOf(night), store.motion(day + 19_999, day + 90_000))
+        assertEquals(listOf(HealthStore.Breathing(day, day + 20_000, -10_800, 14.6, 11, 19, 17_300)), store.breathing(0, Long.MAX_VALUE))
+    }
 
-        store.putSleep(sleep(day, day + 20_000), emptyList(), "a")
-        store.deleteSleepRange(day, day)
-        assertEquals(listOf(15.2), store.breathing(0, Long.MAX_VALUE).map { it.average })
+    @Test
+    fun `a night's movement is of the same record as its sleep, the later one unless that is only a piece`() {
+        fun stored() = store.motion(0, Long.MAX_VALUE)
+        val whole = HealthStore.Motion(day, day + 20_000, 0, NightMotion(20_000, 300, 40, 3_000), NightBreathing(14.6, 11, 19, 17_000))
+        assertTrue(store.putMotion(whole, "a"))
+        assertFalse("a piece of it", store.putMotion(whole.copy(start = day + 11_000, night = whole.night.copy(seconds = 9_000)), "a"))
+        assertEquals(listOf(whole), stored())
+        val later = whole.copy(start = day + 300, end = day + 20_100, night = whole.night.copy(seconds = 19_700))
+        assertTrue("later, though a little shorter", store.putMotion(later, "b"))
+        assertEquals(listOf(later), stored())
+        assertFalse("an older file read again", store.putMotion(whole, "a", newer = false))
+        assertFalse("itself read again", store.putMotion(later, "b", newer = false))
+        assertEquals(listOf(later), stored())
+        assertTrue("an older file with much more of it", store.putMotion(whole.copy(end = day + 40_000), "a", newer = false))
+        assertEquals(day + 40_000, stored().single().end)
+    }
+
+    @Test
+    fun `sleeps that share a few minutes keep their own breathing, and the closest one's is found`() {
+        store.putBreaths(day, day + 20_100, 0, 14.9, "a")
+        store.putBreaths(day + 19_800, day + 40_000, 0, 15.2, "b")
+        assertEquals(15.2, store.breathingFor(day + 19_000, day + 25_000)!!.average, 0.0)
+        assertEquals(14.9, store.breathingFor(day + 10_000, day + 20_200)!!.average, 0.0)
+        assertNull(store.breathingFor(day + 40_000, day + 50_000))
     }
 
     // --- workouts ---

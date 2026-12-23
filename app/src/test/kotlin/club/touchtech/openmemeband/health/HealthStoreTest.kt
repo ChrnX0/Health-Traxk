@@ -289,6 +289,7 @@ class HealthStoreTest {
 
     private val derived = listOf(
         "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
+        "sleep_motion",
     )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
@@ -529,8 +530,19 @@ class HealthStoreTest {
         assertTrue(rows("hrv").isEmpty())
         store.putHrv(HealthStore.Hrv(nightStart + 120, nightStart + 5_000, 0, 40.0, 5, 5), night.id.key())
         assertTrue("a backfill doesn't bring it back", rows("hrv").isEmpty())
-        store.putBreathing(HealthStore.Breathing(nightStart + 120, nightStart + 5_000, 0, 14.5, 12, 18, 9), night.id.key())
-        assertTrue("nor its breathing", rows("breathing").isEmpty())
+        store.putBreaths(nightStart + 120, nightStart + 5_000, 0, 14.5, night.id.key())
+        assertTrue("nor its movement", rows("sleep_motion").isEmpty())
+    }
+
+    @Test
+    fun `deleting a night removes its movement and breathing, whichever version measured them`() {
+        val other = nightStart + 86_400
+        for (start in listOf(nightStart, other)) {
+            sync(nightFile(start, moves = listOf(3_600)))
+            store.putOldBreathing(start, start + 14_400, 15.3, "gone")
+        }
+        store.deleteSleepRange(nightStart, nightStart)
+        for (table in listOf("sleep_motion", "breathing")) assertEquals(table, listOf("$other"), rows(table).map { it["start"] })
     }
 
     @Test
@@ -596,9 +608,9 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Without what schemas 7, 9, 10 and 11 added the file is what version 6 wrote.
+        // Without what schemas 7, 9, 10, 11 and 12 added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            listOf("deleted_records", "external_records", "external_reads", "health_sent", "workout_fields").forEach { t -> it.execSQL("DROP TABLE $t") }
+            listOf("deleted_records", "external_records", "external_reads", "health_sent", "workout_fields", "sleep_motion").forEach { t -> it.execSQL("DROP TABLE $t") }
             it.without("minutes", EXTRA_COLUMNS.toSet())
             it.without("summaries", ADDED_IN_11.getValue("summaries"))
             it.without("sleep", ADDED_IN_11.getValue("sleep"))
@@ -677,6 +689,7 @@ class HealthStoreTest {
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             listOf(
                 "vo2max", "hrv", "breathing", "deleted_records", "health_export_pending", "external_records", "external_reads", "health_sent", "workout_fields",
+                "sleep_motion",
             ).forEach { db.execSQL("DROP TABLE $it") }
             later.forEach { (table, added) -> db.without(table, added) }
             db.version = 1
@@ -688,7 +701,7 @@ class HealthStoreTest {
         val upgraded = schema()
         assertEquals(fresh.keys, upgraded.keys)
         fresh.forEach { (table, columns) -> assertEquals(table, columns, upgraded[table]) }
-        (derived - listOf("hrv", "breathing", "workout_fields")).forEach { table ->
+        (derived - listOf("hrv", "breathing", "workout_fields", "sleep_motion")).forEach { table ->
             fun old(rows: List<Map<String, String?>>) = rows.map { it - later[table].orEmpty() }
             assertEquals(table, old(before.getValue(table)), old(rows(table)))
         }
@@ -739,6 +752,7 @@ class HealthStoreTest {
         store.close()
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.execSQL("DROP TABLE workout_fields")
+            db.execSQL("DROP TABLE sleep_motion")
             ADDED_IN_11.forEach { (table, columns) -> db.without(table, columns) }
             db.version = 10
         }
@@ -754,6 +768,117 @@ class HealthStoreTest {
         derived.forEach { assertEquals(it, whole[it], rows(it)) }
         assertEquals("again finds nothing left to fill", FilledFields(0, 0, 0), store.fillSummaryFields())
         derived.forEach { assertEquals(it, whole[it], rows(it)) }
+    }
+
+    /** Closes the store and opens it again as an update from schema 11 finds it. */
+    private fun updateFrom11() {
+        val path = store.writableDatabase.path
+        store.close()
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("DROP TABLE sleep_motion")
+            db.version = 11
+        }
+        store = HealthStore(RuntimeEnvironment.getApplication())
+        ingest = HealthIngest(store)
+    }
+
+    private fun breathing() = store.breathing(0, Long.MAX_VALUE)
+
+    @Test
+    fun `an update to schema 12 changes nothing stored and measures the past nights again from their files`() {
+        val gone = nightStart - 3 * 86_400
+        val file = nightFile(nightStart, moves = listOf(3_600, 3_610, 9_000)) { if (it.first < nightStart + 3_600) 13 else 16 }
+        store.importBatch { it.sleep(importedSleep(gone), emptyList()) }
+        sync(file, workoutSummary, details)
+        // What the version before kept of both nights; no file of the first is left.
+        store.putOldBreathing(gone, gone + 20_000, 15.3, "gone")
+        store.putOldBreathing(nightStart, nightStart + 14_400, 16.2, file.id.key())
+        store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
+        val tables = derived + "raw_files"
+        val whole = tables.associateWith(::rows)
+        assertEquals(1, whole.getValue("sleep_motion").size)
+
+        updateFrom11()
+
+        (tables - "sleep_motion").forEach { assertEquals(it, whole[it], rows(it)) }
+        assertTrue(rows("sleep_motion").isEmpty())
+        assertEquals("shown as before until the files are read", listOf(15.3, 16.2), breathing().map { it.average })
+
+        assertEquals(1, store.fillMotion())
+        tables.forEach { assertEquals(it, whole[it], rows(it)) }
+        // 3,600 seconds at 13, then 5,388 and none after the last movement at 16.
+        assertEquals(listOf(15.3 to null, 14.8 to 8_988), breathing().map { it.average to it.seconds })
+        assertEquals("sent to Health Connect again", listOf(file.id.key()), rows("health_export_pending").map { it["file_key"] })
+        store.acknowledgeHealthExport(store.pendingHealthExport().sequence)
+
+        assertEquals("again finds nothing left to measure", 0, store.fillMotion())
+        tables.forEach { assertEquals(it, whole[it], rows(it)) }
+        assertEquals(0, store.pendingHealthExportCount())
+    }
+
+    @Test
+    fun `measuring past nights again keeps to those that are still there`() {
+        val deleted = nightFile(nightStart - 86_400, moves = listOf(3_600))
+        sync(deleted, nightFile(nightStart, moves = listOf(3_600)))
+        store.deleteSleepRange(nightStart - 86_400, nightStart - 86_400)
+        // A copy of the file that a backup brought back.
+        store.putRaw(deleted)
+        updateFrom11()
+        assertEquals(1, store.fillMotion())
+        assertEquals(listOf("$nightStart"), rows("sleep_motion").map { it["start"] })
+    }
+
+    @Test
+    fun `of two files of one night the later counts, however often the past is measured`() {
+        sync(nightFile(nightStart, moves = listOf(3_600)) { 13 }, nightFile(nightStart + 300, moves = listOf(5_400)) { 16 })
+        val synced = rows("sleep_motion")
+        assertEquals(listOf("${nightStart + 300}"), synced.map { it["start"] })
+        updateFrom11()
+        for (found in listOf(1, 0)) {
+            assertEquals(found, store.fillMotion())
+            assertEquals(synced, rows("sleep_motion"))
+        }
+    }
+
+    @Test
+    fun `a night too restless to count breaths in has none, though the version before gave it some`() {
+        val file = nightFile(nightStart, moves = (40..14_360 step 40).toList())
+        store.putOldBreathing(nightStart, nightStart + 14_400, 15.3, "gone")
+        store.putOldBreathing(nightStart + 86_400, nightStart + 100_800, 14.1, "gone")
+        sync(file)
+        assertEquals(listOf(14.1), breathing().map { it.average })
+        assertNull(store.breathingFor(nightStart, nightStart + 14_400))
+        assertEquals("what was sent of it before is taken back", listOf(nightStart), store.breathingGone(0, Long.MAX_VALUE))
+        assertEquals("still stored", 2, rows("breathing").size)
+        val night = store.motion(0, Long.MAX_VALUE).single()
+        assertNull(night.breathing)
+        assertEquals(359, night.night.moves)
+        assertEquals(40, night.night.longestStill)
+    }
+
+    @Test
+    fun `reading again keeps the movement of a night whose file is gone, and what the version before measured`() {
+        val file = nightFile(nightStart - 86_400, moves = listOf(3_600, 7_200))
+        sync(file, nightFile(nightStart, moves = listOf(5_400)))
+        store.writableDatabase.delete("raw_files", "key = ?", arrayOf(file.id.key()))
+        store.putOldBreathing(nightStart, nightStart + 14_400, 15.3, "gone")
+        val before = derived.associateWith(::rows)
+        assertEquals(1, reread())
+        derived.forEach { assertEquals(it, before[it], rows(it)) }
+        assertEquals(2, rows("sleep_motion").size)
+    }
+
+    @Test
+    fun `a nap has no movement of its own, nor a night that turned out to be one`() {
+        val zone = java.time.ZoneId.systemDefault()
+        val afternoon = java.time.LocalDate.of(2026, 11, 21).atTime(14, 0).atZone(zone).toEpochSecond()
+        val nap = nightFile(afternoon, minutes = 120, moves = listOf(3_600))
+        sync(nap)
+        assertTrue(sleeps().single().nap)
+        assertTrue(rows("sleep_motion").isEmpty())
+        store.putBreaths(afternoon, afternoon + 11_000, 0, 14.5, nap.id.key())
+        sync(nap)
+        assertTrue(rows("sleep_motion").isEmpty())
     }
 
     @Test
@@ -801,8 +926,9 @@ class HealthStoreTest {
         store.putSleep(nap, emptyList(), "a")
         store.putSleep(night, emptyList(), "b")
         store.putHrv(HealthStore.Hrv(1000, 9000, 0, 40.0, 10, 9), "a")
-        store.putBreathing(HealthStore.Breathing(1000, 9000, 0, 15.0, 13, 18, 6), "a")
+        store.putBreaths(1000, 9000, 0, 15.0, "a")
         assertTrue(store.hiddenBreathing(0, 100_000).isEmpty())
+        assertTrue(store.breathingGone(0, 100_000).isEmpty())
         val before = store.sleeps(0, 100_000)
         assertEquals(2, before.size)
 
@@ -813,6 +939,7 @@ class HealthStoreTest {
         assertTrue(store.hrv(0, 100_000).isEmpty())
         assertEquals(1, store.hiddenHrv(0, 100_000).size)
         assertEquals(1, store.hiddenBreathing(0, 100_000).size)
+        assertEquals(listOf(1000L), store.breathingGone(0, 100_000))
 
         SleepMarksStore.set(app, 1000, 9000, SleepMarks.Kind.NAP)
         assertTrue(store.sleeps(0, 10_000).single().nap)

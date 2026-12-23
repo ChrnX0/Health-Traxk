@@ -150,6 +150,7 @@ import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.SleepNight
@@ -526,7 +527,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                 stringResource(R.string.ux_sleep_readings), stringResource(R.string.ux_sleep_readings_sub), R.drawable.ic_monitor_heart,
                                 readingsOpen, { readingsOpen = !readingsOpen },
                             ) {
-                                loaded?.breathing?.let { breaths -> BreathingCard(breaths, loaded?.breathingReadings, s, displayZone) }
+                                details.breathing?.let { breaths ->
+                                    NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
+                                }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
                                 if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.isNotEmpty()) {
                                     SleepInterruptionsCard(interruptions, offWrist, displayZone)
@@ -1561,21 +1564,35 @@ private fun StageTile(look: StageLook, minutes: Int, pct: Int, fill: Float, modi
 @Composable
 private fun Vitals(s: HealthStore.Sleep) {
     val c = Omb.colors
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val heart: @Composable (Modifier) -> Unit = { modifier ->
         VitalTile(
             icon = R.drawable.ic_favorite,
             value = s.avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: stringResource(R.string.trends_none),
             label = stringResource(R.string.sleep_avg_hr),
             tint = c.heart,
-            modifier = Modifier.weight(1f),
+            modifier = modifier,
         )
+    }
+    val oxygen: @Composable (Modifier) -> Unit = { modifier ->
         VitalTile(
             icon = R.drawable.ic_water_drop,
             value = s.avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: stringResource(R.string.trends_none),
             label = stringResource(R.string.sleep_avg_spo2),
             tint = c.water,
-            modifier = Modifier.weight(1f),
+            modifier = modifier,
         )
+    }
+    // Side by side, large text would cut their names.
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            heart(Modifier.fillMaxWidth())
+            oxygen(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            heart(Modifier.weight(1f))
+            oxygen(Modifier.weight(1f))
+        }
     }
 }
 
@@ -1598,31 +1615,6 @@ private fun HrvStat(rmssd: Double, onInfo: () -> Unit) {
             Text(stringResource(R.string.sleep_hrv), style = Omb.text.meta, color = c.text)
         }
         InfoButton(stringResource(R.string.info_about, stringResource(R.string.sleep_hrv)), c.text, onInfo)
-    }
-}
-
-/** Breaths a minute over the night, as the band measured them. */
-@Composable
-private fun BreathingCard(night: HealthStore.Breathing, readings: SleepReadingSeries?, s: HealthStore.Sleep, displayZone: ZoneId) {
-    val c = Omb.colors
-    val locale = uiLocale()
-    val clockFormat = timeFormat().withZone(displayZone)
-    Column(
-        Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.truth_breathing), style = Omb.text.cardTitle, color = c.text)
-        Text(
-            stringResource(R.string.truth_breathing_value, night.average),
-            style = Omb.text.figureM.copy(fontSize = 22.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
-            color = c.text,
-        )
-        Text(stringResource(R.string.truth_breathing_range, night.low, night.high), style = Omb.text.rowSub, color = c.textSecondary)
-        if (readings != null && s.end > s.start) {
-            SleepReadingPlot(R.string.truth_breathing_series, readings, s, clockFormat, c.sleep)
-            TimeAxis(s.start, s.end, displayZone, clockFormat, Modifier.fillMaxWidth().padding(start = stageLaneWidth() + 4.dp))
-        }
-        Text(stringResource(R.string.truth_breathing_note), style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 

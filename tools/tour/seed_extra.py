@@ -1,5 +1,6 @@
-"""Run after seed.py: adds body energy to the minutes, synthetic all-day sleep files (0x0A breathing) for the last 60 nights,
-and what the band says of each workout: the other fields of its summary and the calories of every second.
+"""Run after seed.py: adds body energy to the minutes, synthetic all-day sleep files (movement of every second and the breathing
+of each still stretch) for the last 60 nights, and what the band says of each workout: the other fields of its summary and the
+calories of every second.
 python seed_extra.py health.db"""
 import sqlite3,random,sys,zlib
 from struct import pack
@@ -13,14 +14,29 @@ for ts,hr,st in c.execute("select ts,hr,steps from minutes order by ts").fetchal
     c.execute("update minutes set energy=? where ts=?",(round(e),ts))
 MAG=bytes([0xFB,0xFA,0xFC,0xFF,17])
 pk=lambda ty,ts,p:MAG+pack("<Q",ts)+bytes([0,ty])+pack(">H",len(p))+p
+def night(a,b,stages):
+    """0x00 and 0x0A of one night: which seconds moved, and the breaths of each stillness of 4 s or more, noisier the shorter it is."""
+    move=bytearray(b-a); usual=random.gauss(14.6,.5)
+    for x,y,s in stages:
+        t=x
+        while (t:=t+int(random.expovariate({0:30,1:7,2:2,3:8}[s]/3600))+1)<y: n=min(b-t,1+int(random.expovariate(1/(12 if s==0 else 4)))); move[t-a:t-a+n]=b"\1"*n
+    out=b""; begin=0; found=[]
+    for i in range(1,b-a):
+        if move[i] and not move[i-1]:
+            if i-begin>=4: found.append((i+1,max(5,min(38,round(random.gauss(usual,9/(1+(i-begin)/4)**.5))))))
+        if move[i-1] and not move[i]: begin=i
+    for t in range(0,b-a,600):
+        codes=[1 if t+q<b-a and move[t+q] else 2 for q in range(600)]; end=(a+t+600)*10**9
+        out+=pk(0,end,bytes(codes[q]<<6|codes[q+1]<<4|codes[q+2]<<2|codes[q+3] for q in range(0,600,4)))
+        said=b"".join(bytes([at&255,r,44,at>>8<<4|1]) for at,r in ((q-t,r) for q,r in found if t<=q<t+600))
+        if said: out+=pk(0x0A,end,said)
+    return out
 c.execute("delete from raw_files where subtype=8 and type=0")
 for a,b in sl[-60:]:
     stages=c.execute("select start,end_ts,stage from sleep_stages where session=? order by start",(a,)).fetchall()
     # app ordinals AWAKE LIGHT DEEP REM are the file's own codes 0..3
     body=bytes([0b11110000,1])+pack("<II",a,b)+bytes([80])+pack("<HHI",60,3,a)+bytes([60,58,59])
-    t=a+600
-    while t<=b:
-        body+=pk(0x0A,(t+random.randint(-4,4))*10**9,bytes([0,max(10,min(21,round(random.gauss(14.5,1.5)))),58,3])); t+=600
+    body+=night(a,b,stages)
     body+=pk(0x11,a,b"".join(pack(">H",s<<12|(y-x)//60) for x,y,s in stages))
     raw=pack("<IbBB",b,-12,4,8<<2)+b"\0"+body; raw+=pack("<I",zlib.crc32(raw))
     c.execute("insert into raw_files(key,ts,tz,version,type,subtype,detail,bytes,received_at,parsed) values(?,?,?,4,0,8,0,?,?,1)",(raw[:7].hex(),b,-10800,raw,b*1000))

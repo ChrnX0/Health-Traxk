@@ -127,6 +127,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.joinWorkoutTwinsOnce()
         syncer.fillDroppedOnce()
         syncer.fillSummaryFieldsOnce()
+        syncer.fillMotionOnce()
         gps.start()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
         scope.launch {

@@ -5,7 +5,7 @@
 ```bash
 tools/tour/tour.sh tools/tour/screens.txt /tmp/tour            # 1ª vez: sem banco, grava um vazio em /tmp/tour
 python3 tools/tour/seed.py /tmp/tour/health.db                 # 4 meses de dados inventados
-python3 tools/tour/seed_extra.py /tmp/tour/health.db           # energia e respiração
+python3 tools/tour/seed_extra.py /tmp/tour/health.db           # energia, movimento e respiração
 tools/tour/tour.sh tools/tour/screens.txt /tmp/tour /tmp/tour/health.db
 ```
 

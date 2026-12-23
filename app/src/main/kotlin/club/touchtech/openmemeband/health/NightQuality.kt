@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import java.time.LocalDate
 import java.time.ZoneId
@@ -14,11 +15,15 @@ internal fun HealthStore.nightQuality(metric: NightMetric, date: LocalDate, zone
     val to = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
     return when (metric) {
         NightMetric.HRV -> hrv(from, to).lastOrNull { it.end in from until to }?.let(::hrvQuality)
-        // How many breathing readings a night should have isn't known, so their share isn't either.
-        NightMetric.BREATHING, NightMetric.RESTING_HR, NightMetric.SPO2, NightMetric.SLEEP_MINUTES -> null
+        NightMetric.BREATHING -> breathing(from, to).lastOrNull { it.end in from until to }?.let(::breathingQuality)
+        NightMetric.RESTING_HR, NightMetric.SPO2, NightMetric.SLEEP_MINUTES -> null
     }
 }
 
 /** The share of the night's stretches with beats that were clean enough to count. */
 internal fun hrvQuality(night: HealthStore.Hrv): MetricQuality =
     MetricQuality.of(if (night.windows > 0) night.used * 100 / night.windows else 0, night.used, minimum = 1)
+
+/** The share of the night still for long enough to count breaths in. Null when versions before schema 12 measured it, and didn't say. */
+internal fun breathingQuality(night: HealthStore.Breathing): MetricQuality? =
+    night.seconds?.let { NightBreathing.quality(it, night.start, night.end) }

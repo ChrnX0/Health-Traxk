@@ -43,6 +43,7 @@ object HealthDataExport {
         Table("vo2max", "ts", "ts", null),
         Table("hrv", "start", "start", "tz"),
         Table("breathing", "start", "start", "tz"),
+        Table("sleep_motion", "start", "start", "tz"),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME

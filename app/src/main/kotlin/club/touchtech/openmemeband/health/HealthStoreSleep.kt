@@ -5,10 +5,13 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
 import club.touchtech.openmemeband.health.HealthStore.Hrv
+import club.touchtech.openmemeband.health.HealthStore.Motion
 import club.touchtech.openmemeband.health.HealthStore.Sleep
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightHeart
+import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 import club.touchtech.openmemeband.protocol.activity.SleepReading
@@ -60,22 +63,27 @@ private fun overlapSession(start: Long, end: Long, source: Int, stagedMinutes: I
     SleepOverlap.Session(start, end, rank(source), staged = stagedMinutes > 0)
 
 /**
- * Makes room for the sleep [new] among the stored ones ([SleepOverlap]): takes out those it replaces, and returns
- * whether it may go in. Unless it is [newer], one that is only as good as what is there stays out.
+ * Which of the [stored] sleeps [new] takes the place of ([SleepOverlap]), or null when one of them keeps it out. Unless it is
+ * [newer], one that is only as good as what is there stays out.
  */
+private fun replacedBy(new: SleepOverlap.Session, stored: List<SleepOverlap.Session>, newer: Boolean): List<SleepOverlap.Session>? {
+    val clashing = stored.filter { it.start == new.start || SleepOverlap.clash(it, new) }
+    return clashing.takeIf { all -> all.all { if (newer) SleepOverlap.replaces(new, it) else !SleepOverlap.replaces(it, new) } }
+}
+
+/** Makes room for the sleep [new] among the stored ones: takes out those it replaces, and returns whether it may go in; see [replacedBy]. */
 internal fun settleSleep(db: SQLiteDatabase, new: SleepOverlap.Session, newer: Boolean = true): Boolean {
-    val clashing = db.rawQuery(
+    val stored = db.rawQuery(
         "SELECT start, end_ts, source, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep " +
             "WHERE start < ? AND end_ts > ?",
         arrayOf(new.end.toString(), new.start.toString()),
     ).use { c -> c.map { overlapSession(it.getLong(0), it.getLong(1), it.getInt(2), it.getInt(3)) } }
-        .filter { it.start == new.start || SleepOverlap.clash(it, new) }
-    val wins = clashing.all { if (newer) SleepOverlap.replaces(new, it) else !SleepOverlap.replaces(it, new) }
-    if (wins) clashing.forEach {
+    val replaced = replacedBy(new, stored, newer) ?: return false
+    replaced.forEach {
         db.delete("sleep", "start = ?", arrayOf(it.start.toString()))
         db.delete("sleep_stages", "session = ?", arrayOf(it.start.toString()))
     }
-    return wins
+    return true
 }
 
 internal fun Sleep.forOverlap() =
@@ -129,7 +137,7 @@ fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db 
 
 /** Takes out the figures of a night that [file] turned out to hold as a nap. */
 internal fun HealthStore.dropNightFigures(start: Long, file: String) = tx { db ->
-    for (table in listOf("hrv", "breathing")) db.delete(table, "start = ? AND file = ?", arrayOf(start.toString(), file))
+    for (table in listOf("hrv", "breathing", "sleep_motion")) db.delete(table, "start = ? AND file = ?", arrayOf(start.toString(), file))
 }
 
 /** Further than a correction can move a sleep. */
@@ -248,36 +256,69 @@ fun HealthStore.hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQu
 ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
     .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
 
-/** Stores a night's breathing, keeping the fullest of overlapping sleeps as [putHrv] does. */
-fun HealthStore.putBreathing(b: Breathing, file: String) = tx { db ->
-    if (deletedSleeps(db).any { it.overlaps(b.start, b.end) }) return@tx
-    val overlap = arrayOf(b.end.toString(), b.start.toString())
-    val best = db.rawQuery("SELECT MAX(samples) FROM breathing WHERE start < ? AND end_ts > ?", overlap).use { c ->
-        if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null
+/**
+ * Stores a night's movement and the breathing counted in it. Of two records of one night the same stays as in the table of sleeps, or its
+ * figures would be of another stretch than the night shown; [newer] is as for [replacedBy]. Returns whether it was stored.
+ */
+fun HealthStore.putMotion(m: Motion, file: String, newer: Boolean = true): Boolean {
+    fun session(start: Long, end: Long) = SleepOverlap.Session(start, end, rank = 0, staged = true)
+    var stored = false
+    tx { db ->
+        if (deletedSleeps(db).any { it.overlaps(m.start, m.end) }) return@tx
+        val before = db.rawQuery("SELECT start, end_ts FROM sleep_motion WHERE start < ? AND end_ts > ?", arrayOf(m.end.toString(), m.start.toString()))
+            .use { c -> c.map { session(it.getLong(0), it.getLong(1)) } }
+        val replaced = replacedBy(session(m.start, m.end), before, newer) ?: return@tx
+        replaced.forEach { db.delete("sleep_motion", "start = ?", arrayOf(it.start.toString())) }
+        db.insertOrThrow(
+            "sleep_motion",
+            null,
+            ContentValues().apply {
+                put("start", m.start)
+                put("end_ts", m.end)
+                put("tz", m.tz)
+                put("seconds", m.night.seconds)
+                put("moving", m.night.moving)
+                put("moves", m.night.moves)
+                put("longest_still", m.night.longestStill)
+                put("breaths", m.breathing?.average)
+                put("breaths_low", m.breathing?.low)
+                put("breaths_high", m.breathing?.high)
+                put("breaths_seconds", m.breathing?.seconds)
+                put("file", file)
+            },
+        )
+        stored = true
     }
-    if (best != null && best > b.samples) return@tx
-    db.delete("breathing", "start < ? AND end_ts > ?", overlap)
-    db.insert(
-        "breathing",
-        null,
-        ContentValues().apply {
-            put("start", b.start)
-            put("end_ts", b.end)
-            put("tz", b.tz)
-            put("average", b.average)
-            put("low", b.low)
-            put("high", b.high)
-            put("samples", b.samples)
-            put("file", file)
-        },
-    )
+    return stored
 }
 
 /** Nights whose sleep overlaps [from, to), oldest first, as recorded. */
-fun HealthStore.breathing(from: Long, to: Long): List<Breathing> = readableDatabase.rawQuery(
-    "SELECT start, end_ts, tz, average, low, high, samples FROM breathing WHERE start < ? AND end_ts > ? ORDER BY end_ts",
+fun HealthStore.motion(from: Long, to: Long): List<Motion> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, seconds, moving, moves, longest_still, breaths, breaths_low, breaths_high, breaths_seconds FROM sleep_motion " +
+        "WHERE start < ? AND end_ts > ? ORDER BY end_ts",
     arrayOf(to.toString(), from.toString()),
-).use { c -> c.map { Breathing(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5), it.getInt(6)) } }
+).use { c ->
+    c.map {
+        Motion(
+            it.getLong(0), it.getLong(1), it.getInt(2), NightMotion(it.getInt(3), it.getInt(4), it.getInt(5), it.getInt(6)),
+            if (it.isNull(7)) null else NightBreathing(it.getDouble(7), it.getInt(8), it.getInt(9), it.getInt(10)),
+        )
+    }
+}
+
+/**
+ * Breathing of the nights whose sleep overlaps [from, to), oldest first, as recorded. A night with its movement on record has only what
+ * was counted in that, be it nothing; what versions before schema 12 kept speaks for the others.
+ */
+fun HealthStore.breathing(from: Long, to: Long): List<Breathing> {
+    val counted = motion(from, to).mapNotNull { m -> m.breathing?.let { Breathing(m.start, m.end, m.tz, it.average, it.low, it.high, it.seconds) } }
+    val before = readableDatabase.rawQuery(
+        "SELECT start, end_ts, tz, average, low, high FROM breathing b WHERE start < ? AND end_ts > ? " +
+            "AND NOT EXISTS (SELECT 1 FROM sleep_motion m WHERE m.start < b.end_ts AND m.end_ts > b.start)",
+        arrayOf(to.toString(), from.toString()),
+    ).use { c -> c.map { Breathing(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5), seconds = null) } }
+    return (counted + before).sortedBy { it.end }
+}
 
 /** Of [breathing], the rows whose sleep is hidden. */
 fun HealthStore.hiddenBreathing(from: Long, to: Long): List<Breathing> {
@@ -286,13 +327,25 @@ fun HealthStore.hiddenBreathing(from: Long, to: Long): List<Breathing> {
     return rows.filter { onlyHidden(hidden, it.start, it.end) }
 }
 
+/**
+ * Where the nights in [from, to) without breathing to show begin: one the user hid, one with too little stillness to count it in, and one
+ * measured again under another start. Health Connect may still have what was sent of them.
+ */
+fun HealthStore.breathingGone(from: Long, to: Long): List<Long> {
+    val known = readableDatabase.rawQuery(
+        "SELECT start FROM sleep_motion WHERE start < ?1 AND end_ts > ?2 UNION SELECT start FROM breathing WHERE start < ?1 AND end_ts > ?2",
+        arrayOf(to.toString(), from.toString()),
+    ).use { c -> c.map { it.getLong(0) } }
+    return known - (breathing(from, to) - hiddenBreathing(from, to).toSet()).map { it.start }.toSet()
+}
+
 /** The breathing of the night overlapping [start, end) the most, if any. */
 fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
     breathing(start, end).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
 
 /** The sleep file the breathing chosen by [breathingFor] was read from, while it is kept. */
 fun HealthStore.breathingRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT b.start, b.end_ts, r.bytes FROM breathing b JOIN raw_files r ON r.key = b.file WHERE b.start < ? AND b.end_ts > ?",
+    "SELECT m.start, m.end_ts, r.bytes FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? AND m.breaths IS NOT NULL",
     arrayOf(end.toString(), start.toString()),
 ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
     .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
