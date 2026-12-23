@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.transport.SppV2Frame
 import club.touchtech.openmemeband.protocol.transport.SppV2Reader
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
@@ -236,6 +237,25 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
     @Volatile var tellsOnlyChanges = false
     private var told: Counters? = null
+
+    /** Something on its screen: a message, or with [call] the screen of a call that rings. */
+    class Notice(val title: String, val body: String, val call: Boolean)
+
+    /** What was sent to the wrist and is still there, by its id. The band keeps it until it is told that it was read. */
+    val notices = ConcurrentHashMap<Int, Notice>()
+
+    /** Who is calling, as its call screen says. */
+    val caller: String? get() = notices.values.firstOrNull { it.call }?.body
+
+    /** "Reject" on the call screen. */
+    fun turnDownCall() = send(7, 2)
+
+    /** One of the quick replies picked on the call screen. A Band 10 then turns the call down by itself, about 60 ms later. */
+    fun replyToCall(text: String) {
+        val number = caller.orEmpty()
+        send(7, 13) { it.message(9, Fields().message(12, Fields().int(1, 1).text(2, text).int(3, 1).text(4, number))) }
+        radio.schedule({ send(7, 2) }, 60, TimeUnit.MILLISECONDS)
+    }
 
     /** Says [counters] about once a second for as long as it was asked to. */
     private fun count() {
@@ -540,6 +560,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 out.message(22, Fields().message(1, list))
             }
             "20/3" -> write(type, subtype) { apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) } }
+            "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
+                notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1)
+            }
+            "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
             "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
             "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10))) }

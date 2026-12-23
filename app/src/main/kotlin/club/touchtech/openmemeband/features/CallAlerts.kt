@@ -18,7 +18,9 @@ import android.provider.ContactsContract
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -53,6 +55,9 @@ class CallAlerts(
     private val lets: (String?, Boolean) -> Boolean = { _, _ -> true },
 ) {
     @Volatile private var ringing = false
+
+    /** The user was in a call when the phone last told of anything but ringing: one that rings now is a second one. */
+    @Volatile private var inCall = false
     private var shownNumber: String? = null
     private var mutedVolume: Int? = null
     private var calls = 0
@@ -62,7 +67,7 @@ class CallAlerts(
 
     /**
      * The band follows every quick reply with a reject (7/2) about 60 ms later, since for it a reply
-     * means "text them and hang up". After "Answer call" that reject is ignored until this time.
+     * means "text them and hang up". The app has seen to the call by then, so that one is ignored if it comes until this time.
      */
     @Volatile private var ignoreRejectUntil = 0L
 
@@ -114,6 +119,7 @@ class CallAlerts(
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         runCatching { ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED) }
             .onFailure { LogBook.w("Couldn't listen for calls", it) }
+        inCall = callState() == TelephonyManager.CALL_STATE_OFFHOOK
         runCatching {
             ContextCompat.registerReceiver(context, smsSentReceiver, IntentFilter(ACTION_SMS_SENT), ContextCompat.RECEIVER_NOT_EXPORTED)
         }.onFailure { LogBook.w("Couldn't listen for SMS results", it) }
@@ -189,6 +195,7 @@ class CallAlerts(
 
     @Synchronized
     private fun onPhoneState(state: String?, number: String?) {
+        if (state != TelephonyManager.EXTRA_STATE_RINGING) inCall = state == TelephonyManager.EXTRA_STATE_OFFHOOK
         when (state) {
             TelephonyManager.EXTRA_STATE_RINGING -> {
                 if (!settings().callsOn) return
@@ -220,9 +227,10 @@ class CallAlerts(
     fun onBand(event: Incoming) {
         when (event) {
             Incoming.RejectCall -> if (SystemClock.elapsedRealtime() < ignoreRejectUntil) {
-                LogBook.i("Band's reject after Answer call ignored")
+                ignoreRejectUntil = 0L
+                LogBook.i("Band's own reject after a quick reply ignored")
             } else {
-                endCall("rejected from the band")
+                turnDown("rejected from the band")
             }
             Incoming.MuteCall -> silenceRinger()
             is Incoming.SmsReply -> sendQuickReply(event)
@@ -241,28 +249,70 @@ class CallAlerts(
         }
     }
 
-    @SuppressLint("MissingPermission") // checked on the first line
-    private fun endCall(why: String) {
-        if (!granted(Manifest.permission.ANSWER_PHONE_CALLS)) return LogBook.w("Call $why: no permission to end calls")
-        runCatching {
-            @Suppress("DEPRECATION") // still works for companion apps; the replacement needs a full InCallService
-            context.getSystemService(TelecomManager::class.java).endCall()
-        }.onSuccess { LogBook.i("Call $why: $it") }.onFailure { LogBook.w("Couldn't end the call", it) }
+    /**
+     * Turns down the call that rings, never another one. The band may still show the call screen of one that was
+     * answered on the phone, and a call can ring in the middle of another.
+     */
+    private fun turnDown(why: String) {
+        val rings = callState()?.let { it == TelephonyManager.CALL_STATE_RINGING } ?: ringing
+        if (!rings) return LogBook.i("Call $why: none is ringing")
+        val second = inCall && onTheLine()
+        val how = when {
+            !second && endCall() -> "ended"
+            declineOnPhone() -> "declined in the phone app"
+            else -> "left ringing"
+        }
+        LogBook.i("Call $why${if (second) ", in the middle of another" else ""}: $how")
     }
 
-    /** 7/13: text the caller the chosen reply, end the call, and answer 7/14 once the SMS is out. */
+    /** With a second call ringing, Android ends the one the user is in. */
+    @SuppressLint("MissingPermission") // checked on the first line
+    private fun endCall(): Boolean {
+        if (!granted(Manifest.permission.ANSWER_PHONE_CALLS)) return false.also { LogBook.w("No permission to end calls") }
+        return runCatching {
+            @Suppress("DEPRECATION") // still works for companion apps; the replacement needs a full InCallService
+            context.getSystemService(TelecomManager::class.java).endCall()
+        }.onFailure { LogBook.w("Couldn't end the call", it) }.getOrDefault(false)
+    }
+
+    /**
+     * Presses "Decline" on the phone app's own notice of the call that rings, which leaves any other call alone.
+     * Needs notification access, and a phone app that builds that notice the way Android documents.
+     */
+    private fun declineOnPhone(): Boolean {
+        val telecom = context.getSystemService(TelecomManager::class.java)
+        val phoneApps = setOf(telecom.defaultDialerPackage, telecom.systemDialerPackage, SAMSUNG_CALLS)
+        val notices = runCatching { BandNotificationListener.active?.activeNotifications }.getOrNull().orEmpty().filter { it.packageName in phoneApps }
+        val decline = notices.map { it.notification.extras }
+            .filter { it.getInt(NotificationCompat.EXTRA_CALL_TYPE) == NotificationCompat.CallStyle.CALL_TYPE_INCOMING }
+            .firstNotNullOfOrNull { BundleCompat.getParcelable(it, NotificationCompat.EXTRA_DECLINE_INTENT, PendingIntent::class.java) }
+            ?: return false.also { LogBook.i("The phone app offers no way to decline (${notices.size} notices)") }
+        return runCatching { decline.send() }.onFailure { LogBook.w("Couldn't decline in the phone app", it) }.isSuccess
+    }
+
+    /** What the phone's calls are doing now; its broadcasts come a moment later. */
+    @SuppressLint("MissingPermission") // null without it
+    private fun callState(): Int? = runCatching {
+        @Suppress("DEPRECATION") // the replacement tells of one SIM card only
+        context.getSystemService(TelephonyManager::class.java).callState
+    }.getOrNull()
+
+    /** Someone is on the line now: the first call may have ended while the second still rings, and no broadcast tells that. */
+    private fun onTheLine(): Boolean =
+        context.getSystemService(AudioManager::class.java).mode.let { it != AudioManager.MODE_NORMAL && it != AudioManager.MODE_RINGTONE }
+
+    /** 7/13: text the caller the chosen reply, turn the call down, and answer 7/14 once the SMS is out. */
     @SuppressLint("MissingPermission") // checked just before use
     private fun sendQuickReply(reply: Incoming.SmsReply) {
-        if (reply.message?.trim()?.let(::isAnswer) == true) {
-            // Set before answering: the band's reject may arrive while we're still in here.
-            ignoreRejectUntil = SystemClock.elapsedRealtime() + IGNORE_REJECT_MS
-            return answerCall()
-        }
+        // Set first: the band's own reject may arrive while we're still in here.
+        ignoreRejectUntil = SystemClock.elapsedRealtime() + IGNORE_REJECT_MS
+        if (reply.message?.trim()?.let(::isAnswer) == true) return answerCall()
         val number = reply.number?.takeIf { it.isNotBlank() }
         val text = reply.message?.takeIf { it.isNotBlank() && it.trim() != FILLER }
         if (number == null || text == null || !granted(Manifest.permission.SEND_SMS)) {
             LogBook.w("Quick reply refused (number ${number != null}, text ${text != null}, SMS permission ${granted(Manifest.permission.SEND_SMS)})")
             smsFailed++
+            ignoreRejectUntil = 0L // the band's own reject still turns the call down
             connection.send(Alerts.smsReplyResult(sent = false), "quick reply refused")
             return
         }
@@ -296,7 +346,7 @@ class CallAlerts(
             LogBook.w("Couldn't send the quick reply", it)
             finishReply(id, false, "send failed")
         }
-        endCall("ended after a quick reply")
+        turnDown("answered with a text")
     }
 
     /** "Answer call" was picked on the band: pick up. */
@@ -384,6 +434,9 @@ class CallAlerts(
 
         fun isAnswer(reply: String): Boolean = reply in ANSWER_REPLIES
         private const val IGNORE_REJECT_MS = 5_000L
+
+        /** On Samsung phones the call screen is an app of its own. */
+        private const val SAMSUNG_CALLS = "com.samsung.android.incallui"
 
         /** The SMS replies among what the band has: not padding, not "Answer call". */
         fun smsReplies(replies: List<String>): List<String> = replies.filter { it != FILLER && !isAnswer(it) }
