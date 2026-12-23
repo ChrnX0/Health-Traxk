@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -61,6 +64,8 @@ class WriteAndDeleteTest : RealApp() {
         addContact("Ana", "11988887777")
         flip(0)
         assertTrue(await { sosOn() })
+        // A slow band has it before the screen says so.
+        assertTrue(await { nodes().any { it.config.getOrNull(SemanticsProperties.ToggleableState) == ToggleableState.On } })
         tap("Remover")
         tap("Remover")
         assertTrue("SOS is on and calls nobody", await { contacts().isEmpty() && !sosOn() })

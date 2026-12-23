@@ -1,14 +1,11 @@
 package club.touchtech.openmemeband.features
 
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.media.MediaMetadata
-import android.media.session.MediaController
-import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
@@ -34,18 +31,10 @@ class MusicControl(
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
-    private var controller: MediaController? = null
+    private val player = PhonePlayer(context) { schedulePush() }
     private var lastSent: NowPlaying? = null
     private var lastSentAt = 0L
     private var buttons = 0
-
-    private val callback = object : MediaController.Callback() {
-        override fun onPlaybackStateChanged(state: PlaybackState?) = schedulePush()
-        override fun onMetadataChanged(metadata: MediaMetadata?) = schedulePush()
-        override fun onSessionDestroyed() = refreshSessions()
-    }
-
-    private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { refreshSessions() }
 
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = schedulePush()
@@ -54,45 +43,18 @@ class MusicControl(
     private val pushNow = Runnable { push(force = false) }
 
     fun start() {
-        // Unofficial but long-standing broadcast; if it ever stops, volume just updates on the next push.
-        ContextCompat.registerReceiver(
-            context,
-            volumeReceiver,
-            IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
-            ContextCompat.RECEIVER_EXPORTED,
-        )
+        ContextCompat.registerReceiver(context, volumeReceiver, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_EXPORTED)
     }
 
     /** Called by the listener once notification access is live. */
     fun onListenerConnected() {
-        main.post {
-            val manager = context.getSystemService(MediaSessionManager::class.java)
-            runCatching { manager.addOnActiveSessionsChangedListener(sessionsChanged, listener(), main) }
-                .onFailure { LogBook.w("Can't watch media sessions", it) }
-            refreshSessions()
-        }
-    }
-
-    private fun refreshSessions() {
-        main.post {
-            val sessions = runCatching {
-                context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listener())
-            }.getOrElse { emptyList() }
-            val best = sessions.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: sessions.firstOrNull()
-            if (best?.sessionToken != controller?.sessionToken) {
-                controller?.unregisterCallback(callback)
-                controller = best
-                best?.registerCallback(callback, main)
-                LogBook.i("Media session: ${best?.packageName ?: "none"}")
-            }
-            schedulePush()
-        }
+        main.post { player.start() }
     }
 
     fun onBand(event: Incoming) {
         when (event) {
             Incoming.MusicRequest -> main.post {
-                if (controller == null) refreshSessions()
+                if (player.current == null) player.refresh()
                 push(force = true)
             }
             is Incoming.MediaButton -> main.post { press(event) }
@@ -103,12 +65,12 @@ class MusicControl(
     private fun press(event: Incoming.MediaButton) {
         if (!settings().musicOn) return
         buttons++
-        val controls = controller?.transportControls
+        val controls = player.current?.transportControls
         LogBook.i("Media button ${event.key} from the band")
         when (event.key) {
             Music.KEY_PLAY -> controls?.play()
             Music.KEY_PAUSE -> controls?.pause()
-            Music.KEY_TOGGLE -> if (controller?.playbackState?.state == PlaybackState.STATE_PLAYING) controls?.pause() else controls?.play()
+            Music.KEY_TOGGLE -> if (player.current?.playbackState.plays()) controls?.pause() else controls?.play()
             Music.KEY_PREVIOUS -> controls?.skipToPrevious()
             Music.KEY_NEXT -> controls?.skipToNext()
             Music.KEY_VOLUME -> event.volume?.let(::setVolume)
@@ -122,9 +84,9 @@ class MusicControl(
         runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
     }
 
+    /** Counted from the first change: a player that says where it is several times a second would put it off for good. */
     private fun schedulePush() {
-        main.removeCallbacks(pushNow)
-        main.postDelayed(pushNow, DEBOUNCE_MS)
+        if (!main.hasCallbacks(pushNow)) main.postDelayed(pushNow, GATHER_MS)
     }
 
     private fun push(force: Boolean) {
@@ -140,9 +102,8 @@ class MusicControl(
     }
 
     private fun nowPlaying(): NowPlaying {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val volume = (100.0 * audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max).roundToInt()
-        val c = controller ?: return NowPlaying(PlayState.NOTHING, volume)
+        val volume = audio.musicVolume()
+        val c = player.current ?: return NowPlaying(PlayState.NOTHING, volume)
         val state = when (c.playbackState?.state) {
             PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING -> PlayState.PLAYING
             PlaybackState.STATE_PAUSED, PlaybackState.STATE_STOPPED, PlaybackState.STATE_CONNECTING -> PlayState.PAUSED
@@ -160,14 +121,12 @@ class MusicControl(
         )
     }
 
-    private fun listener() = ComponentName(context, BandNotificationListener::class.java)
-
     fun report(): List<String> = listOf(
-        "Music on: ${settings().musicOn}; session: ${controller?.packageName ?: "none"}; buttons from band: $buttons; last state sent: ${lastSent?.state}",
+        "Music on: ${settings().musicOn}; session: ${player.current?.packageName ?: "none"}; buttons from band: $buttons; last state sent: ${lastSent?.state}",
     )
 
     internal companion object {
-        private const val DEBOUNCE_MS = 300L
+        private const val GATHER_MS = 300L
         private const val JUMP_SECONDS = 3
 
         /** Whether [now] is somewhere the track would not have reached by itself in [elapsedMs]: someone moved it. */

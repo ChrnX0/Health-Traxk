@@ -1,0 +1,84 @@
+package club.touchtech.openmemeband.features
+
+import android.content.ComponentName
+import android.content.Context
+import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import club.touchtech.openmemeband.diagnostics.LogBook
+import kotlin.math.roundToInt
+
+/**
+ * The media app the user means: the one that plays, else the last that did. Android says when its list of players changes,
+ * not when another one of them starts to play, so each of them is watched and the choice is made again every time.
+ *
+ * Needs notification access: the system only shows other apps' players to a notification listener. Main thread only.
+ */
+internal class PhonePlayer(context: Context, private val changed: () -> Unit) {
+    private val main = Handler(Looper.getMainLooper())
+    private val manager = context.getSystemService(MediaSessionManager::class.java)
+    private val listener = ComponentName(context, BandNotificationListener::class.java)
+    private val listChanged = MediaSessionManager.OnActiveSessionsChangedListener { refresh() }
+
+    /** In Android's order: the one that last started to play comes first. */
+    private var players = emptyList<Watched>()
+    private var chosen: Watched? = null
+
+    val current: MediaController? get() = chosen?.player
+
+    /** Safe to call again: with the access taken away Android forgets the listener, but would still take a second one for a repeat. */
+    fun start() {
+        runCatching {
+            manager.removeOnActiveSessionsChangedListener(listChanged)
+            manager.addOnActiveSessionsChangedListener(listChanged, listener, main)
+        }.onFailure { LogBook.w("Can't watch media sessions", it) }
+        refresh()
+    }
+
+    fun stop() {
+        runCatching { manager.removeOnActiveSessionsChangedListener(listChanged) }
+        players.forEach { it.player.unregisterCallback(it) }
+        players = emptyList()
+        chosen = null
+    }
+
+    fun refresh() {
+        val now = runCatching { manager.getActiveSessions(listener) }.getOrElse { emptyList() }
+        val before = players
+        players = now.map { p -> before.firstOrNull { it.player.sessionToken == p.sessionToken } ?: Watched(p).also { p.registerCallback(it, main) } }
+        (before - players.toSet()).forEach { it.player.unregisterCallback(it) }
+        players.forEach { it.plays = it.player.playbackState.plays() }
+        val best = players.firstOrNull { it.plays } ?: players.firstOrNull()
+        if (best !== chosen) {
+            chosen = best
+            LogBook.i("Media session: ${best?.player?.packageName ?: "none"}")
+        }
+        changed()
+    }
+
+    private inner class Watched(val player: MediaController) : MediaController.Callback() {
+        var plays = false
+
+        override fun onPlaybackStateChanged(state: PlaybackState?) = if (state.plays() != plays) refresh() else tell()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = tell()
+        override fun onSessionDestroyed() = refresh()
+
+        private fun tell() {
+            if (this === chosen) changed()
+        }
+    }
+}
+
+/** Playing, or about to. */
+internal fun PlaybackState?.plays(): Boolean = this?.state == PlaybackState.STATE_PLAYING || this?.state == PlaybackState.STATE_BUFFERING
+
+/** Unofficial but long-standing broadcast; if it ever stops, the volume just follows with the next change. */
+internal const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+
+/** The phone's music volume, in percent. */
+internal fun AudioManager.musicVolume(): Int =
+    (100.0 * getStreamVolume(AudioManager.STREAM_MUSIC) / getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)).roundToInt()

@@ -220,7 +220,7 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 **When to push 18/1:**
 
 - in reply to every 18/0;
-- on any change of play state, track metadata or volume (from the Android `MediaSession` / `AudioManager` callbacks);
+- on any change of play state, track metadata or volume (from the Android `MediaSession` / `AudioManager` callbacks). Android says when its list of players changes, not when one already in it starts to play, so every player has to be watched (`PhonePlayer`), not only the one shown;
 - optionally every few seconds while playing, to correct position drift. Whether the band runs its own progress bar between updates is not yet confirmed.
 
 ---
