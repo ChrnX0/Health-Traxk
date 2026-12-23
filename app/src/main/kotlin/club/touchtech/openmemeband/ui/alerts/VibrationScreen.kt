@@ -113,9 +113,9 @@ fun VibrationScreen() {
                     }
                 }
                 VibrationPreset.entries.forEach { preset ->
-                    val stored = s.patterns.firstOrNull { it.name == preset.bandName }
+                    val stored = s.patterns.firstOrNull { VibrationPreset.of(it.name) == preset }
                     row {
-                        PatternRow(stringResource(presetName(preset)), stored != null && stored.id == current, onTest = { vibrations.test(preset) }) {
+                        PatternRow(stringResource(presetName(preset)), stored != null && stored.id == current, onTest = { vibrations.play(preset.rhythm) }) {
                             vibrations.choose(event, preset)
                             done()
                         }
@@ -149,7 +149,7 @@ private fun PatternRow(name: String, selected: Boolean, onTest: (() -> Unit)? = 
     )
 }
 
-private fun presetOf(pattern: StoredVibration): VibrationPreset? = VibrationPreset.entries.firstOrNull { it.bandName == pattern.name }
+private fun presetOf(pattern: StoredVibration): VibrationPreset? = VibrationPreset.of(pattern.name)
 
 @Composable
 private fun patternName(id: Int, settings: VibrationSettings): String {
