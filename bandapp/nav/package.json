@@ -2,7 +2,7 @@
   "name": "omb-nav",
   "version": "0.7.1",
   "private": true,
-  "description": "OpenMemeBand Navigate: Google Maps turn-by-turn directions on the Band 10",
+  "description": "Health-Traxk Navigate: Google Maps turn-by-turn directions on the Band 10",
   "license": "GPL-3.0-only",
   "scripts": {
     "build": "aiot build",

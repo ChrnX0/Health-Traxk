@@ -111,7 +111,9 @@ class MapsNavigation(
 
         val ic = runCatching { renderIcon(n) }.onFailure { LogBook.w("Navigation icon failed", it) }.getOrNull()
         if (ic != null) icon = ic
-        val next = Step(parsed.first, parsed.second, parsed.third, progress, ic?.key ?: icon?.key, runCatching { traffic(e) }.getOrNull())
+        // Without a picture, the last arrow still holds for the same instruction, never for another one.
+        val arrow = ic?.key ?: step?.takeIf { it.text == parsed.second }?.iconKey
+        val next = Step(parsed.first, parsed.second, parsed.third, progress, arrow, runCatching { traffic(e) }.getOrNull())
         updates++
         val starting = navKey == null
         if (starting) logProgressBar(e, n.actions?.size ?: 0)
@@ -152,13 +154,13 @@ class MapsNavigation(
     }
 
     /**
-     * The phone's UTC offset and 12/24-hour setting, so Navigate's clock matches the phone's
+     * The phone's UTC offset, 12/24-hour setting and language, so Navigate's clock matches the phone's
      * without relying on the band app's own time zone.
      */
     private fun sendClock() {
         val offsetMin = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
         val h24 = android.text.format.DateFormat.is24HourFormat(context)
-        link.send(NAV_APP, JSONObject().put("t", "clock").put("o", offsetMin).put("h24", h24).toString())
+        link.send(NAV_APP, JSONObject().put("t", "clock").put("o", offsetMin).put("h24", h24).put("l", bandAppLanguage(context)).toString())
     }
 
     override fun onMessage(payload: ByteArray) {

@@ -183,8 +183,11 @@ class CalendarFeed(
         return out.distinct()
     }
 
-    /** Visible calendars' event instances from now to [DAYS_AHEAD] days on, recurring ones expanded. */
-    private fun upcoming(): List<CalendarEntry> {
+    /**
+     * What goes on the band, with each event's id: visible calendars' instances from now to [DAYS_AHEAD] days
+     * on, recurring ones expanded, without the cancelled ones and those the user declined.
+     */
+    private fun instances(): List<Pair<Long, CalendarEntry>> {
         val now = System.currentTimeMillis()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             android.content.ContentUris.appendId(it, now - 6 * 3600_000L)
@@ -199,12 +202,14 @@ class CalendarFeed(
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.VISIBLE,
             CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         )
         val out = ArrayList<Pair<Long, CalendarEntry>>()
         context.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
             while (c.moveToNext()) {
                 if (c.getInt(6) == 0) continue
                 if (c.getInt(7) == CalendarContract.Instances.STATUS_CANCELED) continue
+                if (c.getInt(8) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                 val allDay = c.getInt(5) == 1
                 val begin = c.getLong(3)
                 val end = c.getLong(4)
@@ -221,9 +226,17 @@ class CalendarFeed(
                 )
             }
         }
-        val reminders = reminderMinutes(out.map { it.first }.distinct())
-        return out.take(CalendarSync.MAX_EVENTS).map { (id, e) -> e.copy(notifyMinutesBefore = reminders[id] ?: 0) }
+        return out.take(CalendarSync.MAX_EVENTS)
     }
+
+    private fun upcoming(): List<CalendarEntry> {
+        val events = instances()
+        val reminders = reminderMinutes(events.map { it.first }.distinct())
+        return events.map { (id, e) -> e.copy(notifyMinutesBefore = reminders[id] ?: 0) }
+    }
+
+    /** How many events the band gets, for Alerts. 0 without permission. */
+    fun count(): Int = if (canRead()) runCatching { instances().size }.getOrDefault(0) else 0
 
     private fun localMidnight(utcMillis: Long): Long {
         val date = java.time.Instant.ofEpochMilli(utcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()

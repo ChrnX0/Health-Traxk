@@ -19,6 +19,7 @@ import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
@@ -37,7 +38,7 @@ data class QuickReplies(val replies: List<String>, val min: Int, val max: Int) {
 /**
  * Incoming calls on the band: caller on ring, close the call screen when it stops ringing,
  * reject/mute from the band, and quick SMS replies. With "Answer from the band", one quick reply
- * is [ANSWER_REPLY]: picking it answers the call (Android puts it on a connected headset, otherwise
+ * is the "Answer call" entry: picking it answers the call (Android puts it on a connected headset, otherwise
  * the earpiece; switching to the speaker needs the watch companion role, deferred). Numbers, names
  * and reply text are never logged.
  */
@@ -114,8 +115,8 @@ class CallAlerts(
     fun setQuickReplies(replies: List<String>): Boolean {
         val current = _quickReplies.value ?: return false
         if (!current.supported) return false
-        val cleaned = replies.map { it.trim() }.filter { it.isNotEmpty() && it != ANSWER_REPLY }
-        return write(current, if (wantAnswerEntry()) listOf(ANSWER_REPLY) + cleaned else cleaned)
+        val cleaned = replies.map { it.trim() }.filter { it.isNotEmpty() && !isAnswer(it) }
+        return write(current, if (wantAnswerEntry()) listOf(answerReply()) + cleaned else cleaned)
     }
 
     /**
@@ -126,10 +127,11 @@ class CallAlerts(
         val current = _quickReplies.value ?: return
         if (!current.supported || (answerEntryWritten && !force)) return
         val want = on && granted(Manifest.permission.ANSWER_PHONE_CALLS)
-        if ((ANSWER_REPLY in current.replies) == want) return
+        // Also when it's there in the other language: the phone's may have changed since.
+        if (current.replies.filter(::isAnswer) == (if (want) listOf(answerReply()) else emptyList())) return
         answerEntryWritten = true
         val others = smsReplies(current.replies)
-        write(current, if (want) listOf(ANSWER_REPLY) + others else others)
+        write(current, if (want) listOf(answerReply()) + others else others)
     }
 
     private fun write(current: QuickReplies, list: List<String>): Boolean {
@@ -143,13 +145,15 @@ class CallAlerts(
         return ok
     }
 
+    private fun answerReply() = context.getString(R.string.alerts_answer_reply)
+
     private fun wantAnswerEntry() = settings().answerFromBand && granted(Manifest.permission.ANSWER_PHONE_CALLS)
 
     private fun smsRepliesAllowed(): Boolean =
         granted(Manifest.permission.SEND_SMS) && _quickReplies.value?.let { it.supported && smsReplies(it.replies).isNotEmpty() } == true
 
     private fun answerAllowed(): Boolean =
-        wantAnswerEntry() && _quickReplies.value?.replies?.contains(ANSWER_REPLY) == true
+        wantAnswerEntry() && _quickReplies.value?.replies?.any(::isAnswer) == true
 
     @Synchronized
     private fun onPhoneState(state: String?, number: String?) {
@@ -192,7 +196,7 @@ class CallAlerts(
             is Incoming.SmsReply -> sendQuickReply(event)
             is Incoming.CannedReplies -> {
                 _quickReplies.value = QuickReplies(event.replies, event.min, event.max)
-                LogBook.i("Band quick replies: ${event.replies.size} (min ${event.min}, max ${event.max}), answer entry ${ANSWER_REPLY in event.replies}")
+                LogBook.i("Band quick replies: ${event.replies.size} (min ${event.min}, max ${event.max}), answer entry ${event.replies.any(::isAnswer)}")
                 syncAnswerEntry()
             }
             else -> Unit
@@ -211,7 +215,7 @@ class CallAlerts(
     /** 7/13: text the caller the chosen reply, end the call, and answer 7/14 once the SMS is out. */
     @SuppressLint("MissingPermission") // checked just before use
     private fun sendQuickReply(reply: Incoming.SmsReply) {
-        if (reply.message?.trim() == ANSWER_REPLY) {
+        if (reply.message?.trim()?.let(::isAnswer) == true) {
             // Set before answering: the band's reject may arrive while we're still in here.
             ignoreRejectUntil = SystemClock.elapsedRealtime() + IGNORE_REJECT_MS
             return answerCall()
@@ -320,7 +324,7 @@ class CallAlerts(
         "Calls on: ${settings().callsOn}; phone state: ${granted(Manifest.permission.READ_PHONE_STATE)}, " +
             "call log (number): ${granted(Manifest.permission.READ_CALL_LOG)}, contacts: ${granted(Manifest.permission.READ_CONTACTS)}, " +
             "end calls: ${granted(Manifest.permission.ANSWER_PHONE_CALLS)}; calls shown since start: $calls",
-        "Quick replies: ${_quickReplies.value?.let { "${it.replies.size} on band (min ${it.min}, max ${it.max}), answer entry ${ANSWER_REPLY in it.replies}" } ?: "not read"}; " +
+        "Quick replies: ${_quickReplies.value?.let { "${it.replies.size} on band (min ${it.min}, max ${it.max}), answer entry ${it.replies.any(::isAnswer)}" } ?: "not read"}; " +
             "SMS permission: ${granted(Manifest.permission.SEND_SMS)}; replies sent $smsSent, failed $smsFailed; answered from the band $answers",
     )
 
@@ -330,10 +334,14 @@ class CallAlerts(
         private const val SMS_TIMEOUT_MS = 20_000L
 
         /** The quick reply that answers the call instead of texting. */
-        const val ANSWER_REPLY = "Answer call"
+        /** The entry in every language the app has: one written in another language must never go out as a text. */
+        private val ANSWER_REPLIES = setOf("Answer call", "Atender")
+
+        /** Is [reply] the entry that answers the call, rather than a text to send? */
+        fun isAnswer(reply: String): Boolean = reply in ANSWER_REPLIES
         private const val IGNORE_REJECT_MS = 5_000L
 
         /** The SMS replies among what the band has: not padding, not "Answer call". */
-        fun smsReplies(replies: List<String>): List<String> = replies.filter { it != "-" && it != ANSWER_REPLY }
+        fun smsReplies(replies: List<String>): List<String> = replies.filter { it != "-" && !isAnswer(it) }
     }
 }

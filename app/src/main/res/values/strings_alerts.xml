@@ -113,6 +113,8 @@
     <string name="alerts_qr_sub">Pick one on the band during a call: the caller gets it as a text and the call ends.</string>
     <string name="alerts_qr_reply_n">Reply %1$d</string>
     <string name="alerts_qr_save">Save to band</string>
+    <!-- Goes on the band as a quick reply; CallAlerts knows both languages' text. -->
+    <string name="alerts_answer_reply">Answer call</string>
     <string name="alerts_qr_answer_row">Answers the call instead of texting. Switch it off under Answer from the band.</string>
     <string name="alerts_qr_sms_needed">Allow sending SMS to offer quick replies on the band.</string>
     <string name="alerts_qr_connect_sub">The replies live on the band</string>

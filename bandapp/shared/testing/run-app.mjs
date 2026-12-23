@@ -133,6 +133,8 @@ export function runApp(file, band) {
     tree,
     advance,
     receive: deliver,
+    /** The band's side of the phone link, to drop it and bring it back: link().onclose(), link().onopen(). */
+    link: () => conn,
     /** The band had the app asleep for [ms]: time passes and no timer runs. */
     asleep: (ms) => { band.now += ms },
     text: () => tree().map(said).join(' '),

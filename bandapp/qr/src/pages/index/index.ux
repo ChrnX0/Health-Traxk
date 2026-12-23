@@ -2,7 +2,7 @@
   <!-- Halo palette, like Navigate. One page: the list, no codes yet, or one code. -->
   <div class="page">
     <scroll if="{{ state === 'list' }}" class="listPage" scroll-y="true">
-      <text class="label">QR CODES</text>
+      <text class="label">{{ t.title }}</text>
       <div for="{{ (n, row) in rows }}" class="row" onclick="openAt(n)">
         <text class="rowText">{{ row.n }}</text>
       </div>
@@ -10,8 +10,8 @@
 
     <div if="{{ state === 'empty' }}" class="column">
       <image class="emptyIcon" src="/common/logo.png"></image>
-      <text class="statusTitle">No codes yet</text>
-      <text class="statusDetail">Add them in OpenMemeBand on your phone</text>
+      <text class="statusTitle">{{ t.none }}</text>
+      <text class="statusDetail">{{ t.add }}</text>
     </div>
 
     <!-- A code: black blocks on a white panel. Only the dark areas are drawn, merged into
@@ -25,7 +25,7 @@
     <text if="{{ state === 'code' }}" class="{{ nameClass }}" style="top: {{ nameTop }}px;">{{ curName }}</text>
     <text if="{{ state === 'code' && ready && curX }}" class="xText" style="top: {{ xTop }}px;">{{ curX }}</text>
     <div if="{{ state === 'code' }}" class="back" style="top: {{ backTop }}px;" onclick="closeCode">
-      <text class="backText">Back</text>
+      <text class="backText">{{ t.back }}</text>
     </div>
   </div>
 </template>
@@ -224,6 +224,25 @@ const K_INDEX = 'idx'
 const K_HAVE = 'have'
 const codeKey = (id) => 'c.' + id
 
+// The phone says which language it's in with each 'list'; kept for the next start.
+const K_LANG = 'lang'
+const TEXTS = {
+  en: {
+    title: 'QR CODES',
+    none: 'No codes yet',
+    add: 'Add them in Health-Traxk on your phone',
+    back: 'Back',
+    getting: 'Getting it from your phone…'
+  },
+  pt: {
+    title: 'CÓDIGOS QR',
+    none: 'Nenhum código ainda',
+    add: 'Adicione no Health-Traxk do celular',
+    back: 'Voltar',
+    getting: 'Buscando no celular…'
+  }
+}
+
 let link = null
 let index = [] // [{i, n, r}], the phone's order
 let saved = {} // id -> rev of codes saved in storage (persisted as K_HAVE)
@@ -243,6 +262,7 @@ let listSeen = false
 let bright = false
 let savedLevel = null
 let screenKept = false
+let lang = null // set once the phone or the storage says
 
 // ---- storage, all optional ----
 
@@ -384,6 +404,7 @@ const WAIT_BACK_TOP = WAIT_TOP + 184 + M_NAME_GAP + M_NAME_H + BACK_GAP
 
 export default {
   private: {
+    t: TEXTS.en,
     state: 'start',
     rows: [],
     ready: false,
@@ -408,6 +429,7 @@ export default {
       this.openLink()
     }
     setTimeout(start, STORAGE_WAIT_MS)
+    sget(K_LANG, (l) => { if (lang === null) this.speak(l) })
     sget(K_HAVE, (haveText) => {
       const h = parse(haveText)
       if (!listSeen && h && typeof h === 'object') Object.keys(h).forEach((id) => {
@@ -422,6 +444,12 @@ export default {
         if (this.state !== 'code') this.preload()
       })
     })
+  },
+
+  speak(l) {
+    if ((l !== 'pt' && l !== 'en') || l === lang) return
+    lang = l
+    this.t = TEXTS[l]
   },
 
   onShow() {
@@ -484,6 +512,10 @@ export default {
 
   onList(msg) {
     listSeen = true
+    if (msg.l && msg.l !== lang) {
+      this.speak(msg.l)
+      if (lang) sset(K_LANG, lang)
+    }
     index = cleanList(msg.c)
     const keep = {}
     index.forEach((e) => { keep[e.i] = true })
@@ -603,7 +635,7 @@ export default {
       // for right now.
       if (saved[id] !== undefined) { delete saved[id]; sset(K_HAVE, JSON.stringify(saved)) }
       if (got[id] !== undefined && !mem[id]) delete got[id]
-      this.waitText = 'Getting it from your phone…'
+      this.waitText = this.t.getting
       if (needTimer && needIds.indexOf(id) >= 0) return
       if (needIds.indexOf(id) < 0) needIds.push(id)
       needTries = 0

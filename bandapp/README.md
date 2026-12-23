@@ -30,7 +30,7 @@ An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after
 
 ## Talking to the phone
 
-Apps talk to OpenMemeBand through `@system.interconnect`. On the wire that's type 20 (docs/protocol/spec-watchfaces-apps.md §2.3):
+Apps talk to Health-Traxk through `@system.interconnect`. On the wire that's type 20 (docs/protocol/spec-watchfaces-apps.md §2.3):
 - 20/4 opens an app.
 - Each time an app starts, the band asks whether its phone side is there (20/6), and the phone says yes (20/7, status 1). Until then `send` fails with 1006 "not connected".
 - 20/8 carries phone → band messages and 20/9 band → phone messages, with no acks.
@@ -53,9 +53,9 @@ Seen on a Band 10 (firmware 3.2.7, Vela 3.6.1, API level 2):
 
 | Direction | `t` | Fields |
 |---|---|---|
-| phone → band | `nav` | `d` distance to the next step, `i` instruction or road, `e` arrival line(s), `p` trip progress 0–100 (−1 if unknown), `k` arrow key, `tc` (0.7.0, when Maps colours its trip bar by traffic) 15 colours, one per progress dot, `""` where traffic is normal; plus `g` when the arrow changes: 32 rows of 8 hex digits, a 1-bit 32 × 32 arrow drawn with blocks |
-| phone → band | `end` / `idle` | Directions finished (Navigate closes 8 s later) / none running |
-| phone → band | `clock` | `o` the phone's UTC offset in minutes, `h24` its 12/24-hour setting; sent with each hello, for the clock at the top (0.6.0) |
+| phone → band | `nav` | `d` distance to the next step, `i` instruction or road, `e` arrival line(s), `p` trip progress 0–100 (−1 if unknown), `k` arrow key (empty when Maps gives no arrow: a pin shows instead), `tc` (0.7.0, when Maps colours its trip bar by traffic) 15 colours, one per progress dot, `""` where traffic is normal; plus `g` when the arrow changes: 32 rows of 8 hex digits, a 1-bit 32 × 32 arrow drawn with blocks |
+| phone → band | `end` / `idle` | Directions finished (Navigate closes 8 s later) / none running, which ends a step still showing (0.8.0) |
+| phone → band | `clock` | `o` the phone's UTC offset in minutes, `h24` its 12/24-hour setting; sent with each hello, for the clock at the top (0.6.0); `l` the language to write in, `pt` or `en` (0.8.0) |
 | band → phone | `hello` | App opened: send the current step (answered with `welcome`, see above) |
 | band → phone | `need` | Got a new arrow key without its picture: resend |
 
@@ -72,10 +72,10 @@ Bundled PNGs must be truecolour with an alpha channel (RGBA). The band draws a p
 | Direction | `t` | Fields |
 |---|---|---|
 | band → phone | `hello` | App opened (`v` 1, the protocol version); answered with `welcome`, then `list` |
-| phone → band | `list` | `c`: the whole list in order, at most 30 `{i id, n name, r revision}`. The band keeps it as its index, deletes saved codes whose id isn't in it, and asks for the rest with `need`. A rename only changes `n`, so it never makes the band refetch |
+| phone → band | `list` | `l` the language to write in, `pt` or `en` (0.3.0); `c`: the whole list in order, at most 30 `{i id, n name, r revision}`. The band keeps it as its index, deletes saved codes whose id isn't in it, and asks for the rest with `need`. A rename only changes `n`, so it never makes the band refetch |
 | band → phone | `need` | `i`: ids the band has no code for, or an older revision of. Asked again 4 s later for those still missing, at most 3 times per `list`; also when a code that should be saved turns out to be missing as it's opened |
 | phone → band | `code` | `i`, `r`; `k` `m` (2D matrix, square modules) or `b` (1D barcode, turned so the bars run across: `w` 1, one row per module); `w` × `h` modules; `g` the bitmap, `h` rows of ceil(`w`/4) hex digits, most significant bit leftmost, 1 = dark, rows run together; `x` (optional) the text under a barcode. For `m` the phone includes the quiet zone; for `b` the band adds it above and below |
-| phone → band | `show` | `i`: open that code now (sent after the phone opens the app from "Show on band"); if its `code` hasn't come yet it shows "Getting it from your phone…" until it does |
+| phone → band | `show` | `i`: open that code now (sent after the phone opens the app from "Show on band"); if its `code` hasn't come yet it shows that it's waiting for the phone until it does |
 
 The band saves the index as `idx`, each code as `c.<id>` (the `code` message's fields as JSON) and `have`, `{id: revision}` of the codes it has saved, in `@system.storage`. Without storage it works from what the phone sends while it's open. Names and contents are only shown, never sent back.
 

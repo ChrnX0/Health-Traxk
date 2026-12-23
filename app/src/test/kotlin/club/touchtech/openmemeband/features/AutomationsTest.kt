@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.CalendarContract.Instances
 import android.telephony.TelephonyManager
 import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Meeting
@@ -167,6 +168,22 @@ class AutomationsTest {
     }
 
     @Test
+    @Config(qualifiers = "pt-rBR")
+    fun `the entry that answers follows the phone's language and is never texted`() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ANSWER_PHONE_CALLS)
+        val link = FakeBandLink()
+        val calls = CallAlerts(context, link, { FeatureState(callsOn = true, answerFromBand = true) }, { _, _ -> true })
+        calls.onBand(Incoming.CannedReplies(listOf("Answer call", "Na reunião"), 1, 5))
+        assertEquals(listOf("Atender", "Na reunião"), calls.quickReplies.value?.replies)
+        assertEquals(listOf("Na reunião"), CallAlerts.smsReplies(listOf("Answer call", "Atender", "Na reunião", "-")))
+        // The band's list as it should be: nothing to write.
+        val sent = link.sent.size
+        calls.onReady()
+        calls.onBand(Incoming.CannedReplies(listOf("Atender", "Na reunião"), 1, 5))
+        assertEquals(sent + 1, link.sent.size)
+    }
+
+    @Test
     fun `a held call never shows, and its end isn't sent either`() {
         val link = FakeBandLink()
         var pass = false
@@ -212,6 +229,31 @@ class AutomationsTest {
             ),
         )
         assertEquals(listOf(Meeting(100, 200)), CalendarFeed(context, FakeBandLink(), backgroundScope, { FeatureState() }).meetings())
+    }
+
+    @Test
+    fun `a declined event stays off the band, and out of its count`() = runTest {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.READ_CALENDAR)
+        val soon = System.currentTimeMillis() + 3_600_000
+        fun event(title: String, vararg extra: Pair<String, Any>) =
+            mapOf<String, Any>(Instances.TITLE to title, Instances.BEGIN to soon, Instances.END to soon + 3_600_000, Instances.VISIBLE to 1) + extra
+        ShadowContentResolver.registerProviderInternal(
+            "com.android.calendar",
+            Calendar(
+                listOf(
+                    event("Lunch"),
+                    event("Declined", Instances.SELF_ATTENDEE_STATUS to android.provider.CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED),
+                    event("Cancelled", Instances.STATUS to Instances.STATUS_CANCELED),
+                ),
+            ),
+        )
+        val band = FakeBandLink()
+        val feed = CalendarFeed(context, band, backgroundScope, { FeatureState(calendarOn = true) })
+        assertEquals(1, feed.count())
+        feed.onReady()
+        val sent = band.sent.single().decodeToString()
+        assertTrue("Lunch" in sent)
+        assertFalse("Declined" in sent || "Cancelled" in sent)
     }
 
     private companion object {

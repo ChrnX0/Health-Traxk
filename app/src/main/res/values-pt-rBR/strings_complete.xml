@@ -104,6 +104,7 @@
     <string name="alerts_picker_search">Buscar apps</string>
     <string name="alerts_picker_selected">Selecionado</string>
     <string name="alerts_picker_title">Escolher apps</string>
+    <string name="alerts_answer_reply">Atender</string>
     <string name="alerts_qr_answer_row">Atende a chamada em vez de enviar uma mensagem. Desative em Atender pela pulseira.</string>
     <string name="alerts_qr_connect_sub">As respostas ficam guardadas na pulseira</string>
     <string name="alerts_qr_reading_sub">Costuma levar um segundo.</string>

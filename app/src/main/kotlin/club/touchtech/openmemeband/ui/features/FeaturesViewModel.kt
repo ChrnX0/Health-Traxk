@@ -84,6 +84,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** Starred contacts with a number: what "favourite contacts" would send. */
     suspend fun starredCount(): Int = withContext(Dispatchers.IO) { hub.contacts.starredCount() }
 
+    /** How many calendar events the band gets. */
+    suspend fun calendarCount(): Int = withContext(Dispatchers.IO) { hub.calendar.count() }
+
     fun loadApps() {
         if (_apps.value != null) return
         viewModelScope.launch {

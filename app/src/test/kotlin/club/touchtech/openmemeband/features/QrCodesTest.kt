@@ -33,6 +33,27 @@ class QrCodesTest {
         QrCodes(context, BandAppLink(FakeBandLink(), backgroundScope, MutableStateFlow(null)), backgroundScope, StandardTestDispatcher(testScheduler))
 
     @Test
+    fun `a damaged code costs only itself`() = runTest {
+        File(context.filesDir, "qr_codes.json").writeText(
+            """{"codes":[{"id":"a","name":"Gym","text":"A1","format":"QR_CODE"},{"id":"b","name":"Broken"},7,{"id":"c","name":"Plane","text":"C3","format":"QR_CODE","rev":2}]}""",
+        )
+        codes().apply {
+            runCurrent()
+            assertEquals(listOf("Gym", "Plane"), codes.value.map { it.name })
+            add("New", "D4", "QR_CODE")
+            runCurrent()
+        }
+        assertEquals(listOf("Gym", "Plane", "New"), codes().also { runCurrent() }.codes.value.map { it.name })
+    }
+
+    @Test
+    fun `a file that can't be read is kept aside, not written over`() = runTest {
+        File(context.filesDir, "qr_codes.json").writeText("""{"codes":[{"id":"a","na""")
+        codes().apply { runCurrent(); add("New", "D4", "QR_CODE"); runCurrent() }
+        assertEquals("""{"codes":[{"id":"a","na""", File(context.filesDir, "qr_codes.json.damaged").readText())
+    }
+
+    @Test
     fun `a code added while the file is still being read doesn't replace the ones in it`() = runTest {
         codes().apply {
             runCurrent()
