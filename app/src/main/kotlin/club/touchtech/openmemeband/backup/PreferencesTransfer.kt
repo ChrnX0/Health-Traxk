@@ -31,6 +31,7 @@ internal object PreferencesTransfer {
     /** Settings only: nothing here records what was synced or exported, so it can't make data be skipped. */
     internal val PATHS = listOf(
         "files/datastore/features.preferences_pb",
+        "files/days_off.json",
         "files/guidance.json",
         "files/readiness_feedback.json",
         "files/sport_zones.json",

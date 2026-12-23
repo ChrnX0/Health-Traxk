@@ -102,6 +102,7 @@
     <string name="control_words_automations">quando automático automação silenciar dormir reunião treino rotina se então</string>
     <string name="control_words_alerts">notificações avisos mensagens WhatsApp aplicativos chamadas ligações</string>
     <string name="control_words_alarms">despertador acordar alarme</string>
+    <string name="control_words_days_off">feriado férias folga recesso carnaval natal trabalho escala dia útil alarme</string>
     <string name="control_words_screen_on">acender ligar tela notificação aviso</string>
     <string name="control_words_only_locked">celular travado em uso notificações avisos</string>
     <string name="control_words_only_worn">pulso usando vestida notificações avisos</string>

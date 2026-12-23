@@ -41,11 +41,12 @@ public object HolidayCalendar {
             .message(Alarms.F_COMMAND, ProtoWriter().message(F_CALENDAR, calendar)).toByteArray()
     }
 
-    /** The calendar in a command made by [answer], with the dates it had to add. Null for anything else. */
+    /** The calendar in a command made by [answer], without the dates it had to add. Null for anything else. */
     public fun read(command: ByteArray): HolidayYear? = runCatching {
         val calendar = ProtoMessage.parse(command).takeIf { it.int(1) == Alarms.TYPE && it.int(2) == SUB_ANSWER }
             ?.message(Alarms.F_COMMAND)?.message(F_CALENDAR) ?: return null
-        HolidayYear(calendar.int(1) ?: return null, calendar.strings(2).map { LocalDate.parse(it, DATE) }, calendar.strings(3).map { LocalDate.parse(it, DATE) })
+        fun dates(field: Int, week: Boolean) = calendar.strings(field).map { LocalDate.parse(it, DATE) }.filter { inWeek(it) == week }
+        HolidayYear(calendar.int(1) ?: return null, off = dates(2, week = true), worked = dates(3, week = false))
     }.getOrNull()
 
     /** A date for a list that has none. The other list only has all of them when somebody works every day, or never. */

@@ -102,6 +102,7 @@
     <string name="control_words_automations">when automatic automation silence sleep asleep meeting workout routine if then</string>
     <string name="control_words_alerts">notifications messages WhatsApp apps calls</string>
     <string name="control_words_alarms">alarm clock wake up</string>
+    <string name="control_words_days_off">holiday vacation leave day off carnival christmas work shift weekday alarm</string>
     <string name="control_words_screen_on">light up screen notification wake</string>
     <string name="control_words_only_locked">phone locked in use notifications</string>
     <string name="control_words_only_worn">wrist wearing notifications</string>

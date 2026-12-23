@@ -197,6 +197,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     FeatureHub.LANGUAGE -> R.string.set_language
     FeatureHub.PROFILE -> R.string.settings_profile
     BandListKeys.ALARMS -> R.string.band_alarms
+    BandListKeys.DAYS_OFF -> R.string.daysoff_title
     BandListKeys.TASKS -> R.string.band_tasks_title
     BandListKeys.CLOCKS -> R.string.wc_title
     BandListKeys.WIDGETS -> R.string.widgets_title
@@ -228,7 +229,7 @@ internal fun settingKind(key: String): SettingKind? = SettingKind.entries.firstO
 internal fun hexBytes(text: String): ByteArray? = runCatching { text.hexToByteArray() }.getOrNull()
 
 private val LISTS = setOf(
-    BandListKeys.ALARMS, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.WIDGETS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,
+    BandListKeys.ALARMS, BandListKeys.DAYS_OFF, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.WIDGETS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,
 )
 
 /** A remembered value in words, for anything that isn't one of the band's byte settings. */

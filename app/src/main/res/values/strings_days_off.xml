@@ -10,4 +10,58 @@
     <string name="daysoff_next_ring">Next ring: %1$s</string>
     <string name="daysoff_rings_on_holidays">Rings on holidays</string>
     <string name="daysoff_quiet_on_holidays">Quiet on holidays</string>
+    <string name="daysoff_see">See holidays and days off</string>
+    <string name="daysoff_row_sub">The days a working-day alarm stays quiet</string>
+
+    <!-- Whether the band has the list. -->
+    <string name="daysoff_on_band">Send to the band</string>
+    <string name="daysoff_state_off">Off: the band goes Monday to Friday and rings on holidays too</string>
+    <string name="daysoff_state_unknown">Connect the band so it can say whether it takes the list</string>
+    <string name="daysoff_state_not_offered">This band has no alarm that follows holidays</string>
+    <string name="daysoff_state_sending">Sending…</string>
+    <string name="daysoff_state_waiting">Goes to the band as soon as it is near</string>
+    <string name="daysoff_state_leaving">Leaves the band as soon as it is near</string>
+    <string name="daysoff_state_on_band">The band accepted %1$s and %2$s</string>
+    <string name="daysoff_state_refused">The band turned the list down</string>
+    <string name="daysoff_state_no_answer">The band didn\'t answer</string>
+    <string name="daysoff_check">The band says whether it took the list, but can\'t show it back. On the first holiday, check that the alarm stayed quiet.</string>
+
+    <!-- Dates of one's own. -->
+    <string name="daysoff_own">Your dates</string>
+    <string name="daysoff_own_none">Vacation, a local holiday, a Saturday at work: mark them here.</string>
+    <string name="daysoff_add">Add dates</string>
+    <string name="daysoff_new">New dates</string>
+    <string name="daysoff_edit">Edit dates</string>
+    <string name="daysoff_kind_off">Day off</string>
+    <string name="daysoff_kind_work">Working day</string>
+    <string name="daysoff_name">Name (optional)</string>
+    <string name="daysoff_from">From</string>
+    <string name="daysoff_to">To</string>
+    <string name="daysoff_repeat">Repeat every year</string>
+    <string name="daysoff_every_year">every year</string>
+    <string name="daysoff_over">over</string>
+    <string name="daysoff_range">%1$s to %2$s</string>
+    <string name="daysoff_delete_q">Delete these dates?</string>
+
+    <!-- The holidays of Brazil. -->
+    <string name="daysoff_national">National holidays</string>
+    <string name="daysoff_optional">Optional days off</string>
+    <string name="daysoff_optional_none">None marked as a day off</string>
+    <string name="daysoff_optional_note">On these days each company decides whether it works. Mark the ones you have off.</string>
+    <string name="daysoff_new_year">New Year\'s Day</string>
+    <string name="daysoff_carnival_monday">Carnival Monday</string>
+    <string name="daysoff_carnival_tuesday">Carnival Tuesday</string>
+    <string name="daysoff_ash_wednesday">Ash Wednesday</string>
+    <string name="daysoff_good_friday">Good Friday</string>
+    <string name="daysoff_tiradentes">Tiradentes</string>
+    <string name="daysoff_labour_day">Labour Day</string>
+    <string name="daysoff_corpus_christi">Corpus Christi</string>
+    <string name="daysoff_independence">Independence Day</string>
+    <string name="daysoff_aparecida">Our Lady of Aparecida</string>
+    <string name="daysoff_all_souls">All Souls\' Day</string>
+    <string name="daysoff_republic">Republic Day</string>
+    <string name="daysoff_black_awareness">Black Awareness Day</string>
+    <string name="daysoff_christmas_eve">Christmas Eve</string>
+    <string name="daysoff_christmas">Christmas</string>
+    <string name="daysoff_new_years_eve">New Year\'s Eve</string>
 </resources>

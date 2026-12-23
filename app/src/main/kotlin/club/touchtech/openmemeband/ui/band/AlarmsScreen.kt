@@ -40,31 +40,38 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.control.TestingSeal
+import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 @Composable
-fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = viewModel()) {
+fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = viewModel(), off: DaysOffViewModel = viewModel()) {
     val navigator = nav
     val book by vm.book.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
     val refused by vm.readRefused.collectAsStateWithLifecycle()
     val daysOff by vm.daysOff.collectAsStateWithLifecycle()
-    val daysOffProven by vm.daysOffProven.collectAsStateWithLifecycle()
+    val daysOffState by off.state.collectAsStateWithLifecycle()
+    val daysOffProven by off.proven.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by rememberSaveable { mutableStateOf<BandAlarm?>(null) }
@@ -94,8 +101,12 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
                     AlarmCard(alarm, daysOff, onEdit = { editing = alarm }, onToggle = { vm.setEnabled(alarm, it) })
                 }
                 if (full) item { Footnote(stringResource(R.string.band_full, max)) }
-                item { Spacer(Modifier.height(72.dp)) }
             }
+            // Also out of the band's reach: the list is kept here, and goes when it is back.
+            if (daysOffState != DaysOffFeed.State.NOT_OFFERED) {
+                item { RowGroup { row { NavRow(stringResource(R.string.daysoff_title), daysOffStatus(off), R.drawable.ic_calendar_today) { navigator.push(Route.DaysOff) } } } }
+            }
+            if (phase == ListPhase.READY) item { Spacer(Modifier.height(72.dp)) }
         }
         if (phase == ListPhase.READY) {
             ExtendedFab(
@@ -128,6 +139,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
                 alarm = alarm,
                 byDaysOff = current?.calendar == true,
                 proven = daysOffProven,
+                onSeeDaysOff = { navigator.push(Route.DaysOff) },
                 onSave = {
                     vm.saveOwn(it)
                     editing = null
@@ -219,6 +231,7 @@ private fun AlarmEditorSheet(
     byDaysOff: Boolean,
     /** Whether it has ever taken such a list. */
     proven: Boolean,
+    onSeeDaysOff: () -> Unit,
     onSave: (BandAlarm) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -332,6 +345,7 @@ private fun AlarmEditorSheet(
                         },
                     ),
                 )
+                PillButton(stringResource(R.string.daysoff_see), onSeeDaysOff, style = PillStyle.TEXT)
             }
         }
         Row(

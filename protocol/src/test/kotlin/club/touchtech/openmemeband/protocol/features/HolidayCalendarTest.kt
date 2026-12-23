@@ -77,11 +77,11 @@ class HolidayCalendarTest {
     }
 
     @Test
-    fun `what was sent can be read again, with the dates that change nothing`() {
+    fun `what was sent can be read again, without the dates that change nothing`() {
         val sent = HolidayYear(2026, listOf(d("2026-12-24"), christmas), listOf(saturday))
         assertEquals(sent, HolidayCalendar.read(HolidayCalendar.answer(sent)))
         val plain = HolidayCalendar.read(HolidayCalendar.answer(HolidayYear(2026, emptyList(), emptyList())))!!
-        assertEquals(HolidayYear(2026, listOf(d("2026-01-03")), listOf(d("2026-01-01"))), plain)
+        assertEquals(HolidayYear(2026, emptyList(), emptyList()), plain, "only there because the band turns down an empty list")
         assertTrue(HolidayCalendar.isWorkday(d("2026-01-01"), listOf(plain)))
         assertFalse(HolidayCalendar.isWorkday(d("2026-01-03"), listOf(plain)))
         assertNull(HolidayCalendar.read(byteArrayOf(1, 2, 3)), "not a calendar")

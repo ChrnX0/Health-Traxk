@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.band.AlarmsTile
@@ -120,6 +121,7 @@ fun ControlTab(
     val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
     val alarms by vm.alarms.collectAsStateWithLifecycle()
     val daysOff by vm.daysOff.collectAsStateWithLifecycle()
+    val daysOffState by vm.daysOffState.collectAsStateWithLifecycle()
     val faces by vm.faces.collectAsStateWithLifecycle()
     val apps by vm.apps.collectAsStateWithLifecycle()
     val facePreviews by vm.facePreviews.collectAsStateWithLifecycle()
@@ -146,7 +148,7 @@ fun ControlTab(
     val searching = query.isNotBlank()
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
-    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true)
+    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED)
     val onOpen: (Opens) -> Unit = { opens ->
         when (opens) {
             is Opens.Screen -> navigator.push(opens.route)

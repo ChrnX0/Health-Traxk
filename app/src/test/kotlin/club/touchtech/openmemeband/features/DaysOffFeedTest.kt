@@ -319,6 +319,21 @@ class DaysOffFeedTest {
     }
 
     @Test
+    fun `turned down for one year, that isn't the last word while the other is on its way`() = runTest {
+        DaysOffStore.setOnBand(context, true)
+        status = 3
+        val feed = feed()
+        book.value = alarms
+        quiet()
+        assertEquals(listOf(2026), sent())
+        settle(50)
+        assertEquals("the first no is in, and the second year has just gone", listOf(2027), sent())
+        assertEquals(DaysOffFeed.State.WAITING, feed.state.value)
+        settle(50)
+        assertEquals(DaysOffFeed.State.REFUSED, feed.state.value)
+    }
+
+    @Test
     fun `without an answer it is tried twice, and then told`() = runTest {
         DaysOffStore.setOnBand(context, true)
         silent = true

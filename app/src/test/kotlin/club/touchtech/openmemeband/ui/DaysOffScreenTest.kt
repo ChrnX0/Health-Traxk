@@ -1,17 +1,22 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.protocol.activity.BrazilHoliday
 import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,6 +133,220 @@ class DaysOffScreenTest : RealApp() {
         assertEquals("Monday, Saturday and Sunday", 5 to 0b1100001, band.alarmRepeat(1))
         assertFalse("${band.commands}", "17/6" in band.commands)
     }
+
+    @Test
+    fun `turned off in its screen, the band goes back to its plain week and the alarm says that it rings on holidays`() {
+        DaysOffStore.setOnBand(app, true)
+        band.alarms.clear()
+        band.alarms += 1 to Fields().message(2, SimulatedBand.time(6, 30)).int(3, WORKING_DAYS).bool(5, true).int(7, 2).encode()
+        openWithBand()
+        go(Route.Alarms)
+        assertSees("Próximo toque")
+        assertGone("Toca em feriado")
+        tap("Feriados e folgas")
+        assertSees("A pulseira aceitou ${today.year} e ${today.year + 1}")
+        assertFalse(band.daysOff.works(holiday.second))
+        flip(0)
+        assertSees("toca também em feriado")
+        assertTrue(await { band.daysOff.works(holiday.second) })
+        back()
+        assertSees("Toca em feriado")
+        tap("06:30 Dias de trabalho")
+        assertSees("de segunda a sexta, mesmo em feriado")
+    }
+
+    @Test
+    fun `a holiday one works leaves the list, and an optional day off joins it`() {
+        openDaysOff(onBand = true)
+        assertTrue(await { band.daysOff.years.keys == bothYears && !band.daysOff.works(holiday.second) })
+        tap(holiday.first)
+        assertTrue(await { band.daysOff.works(holiday.second) })
+        assertFalse("kept out of the way", sees("Corpus Christi"))
+        val corpusChristi = BrazilHoliday.CORPUS_CHRISTI.date(today.year + 1)
+        assertTrue(band.daysOff.works(corpusChristi))
+        tap("Pontos facultativos")
+        tap("Corpus Christi")
+        assertTrue(await { !band.daysOff.works(corpusChristi) })
+    }
+
+    @Test
+    fun `who works on Saturdays says so here too`() {
+        openDaysOff(onBand = true)
+        // Never a holiday, and Carnival is no Saturday.
+        val saturday = LocalDate.of(today.year + 1, 3, 1).with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
+        assertTrue(await { band.daysOff.years.keys == bothYears })
+        assertFalse(band.daysOff.works(saturday))
+        tap("Seus dias livres")
+        tap("Sábado")
+        assertTrue(await { band.daysOff.works(saturday) })
+    }
+
+    @Test
+    fun `a band that turns the list down is told, and can be asked again`() {
+        openDaysOff(onBand = false)
+        band.writes = Answers.NO
+        flip(0)
+        assertSees("A pulseira recusou a lista")
+        band.writes = Answers.YES
+        tap("Tentar de novo")
+        assertSees("A pulseira aceitou")
+        assertGone("Tentar de novo")
+    }
+
+    @Test
+    fun `a band whose alarms don't go by days off isn't offered them`() {
+        band.alarmsByDaysOff = false
+        openWithBand()
+        go(Route.Alarms)
+        tap("06:30 Todos os dias")
+        assertSees("Personalizado")
+        assertFalse(sees("Dias de trabalho"))
+        tap("Cancelar")
+        assertFalse(sees("Feriados e folgas"))
+        back()
+        tap("Controle")
+        type("Buscar qualquer ajuste", "feriado")
+        assertSees("Feriados e folgas")
+        assertSees("Até agora, sua pulseira não ofereceu este ajuste")
+    }
+
+    @Test
+    fun `found in Controle, tested by the first yes, and told in the history`() {
+        openWithBand()
+        tap("Controle")
+        type("Buscar qualquer ajuste", "feriado")
+        tap("Feriados e folgas")
+        assertSees("em teste")
+        assertFalse(sees("No primeiro feriado"))
+        flip(0)
+        assertSees("A pulseira aceitou")
+        assertSees("No primeiro feriado, confira se o alarme ficou quieto")
+        assertGone("em teste")
+        go(Route.ControlHistory)
+        assertSees("Feriados e folgas")
+    }
+
+    @Test
+    fun `dates of one's own are added, moved and taken away`() {
+        openDaysOff(onBand = true)
+        val (monday, tuesday, wednesday, thursday) = week
+        assertTrue(await { band.daysOff.years.keys == bothYears && week.take(5).all(band.daysOff::works) })
+        tap("Adicionar datas")
+        type("Nome (opcional)", "Viagem")
+        pick("De ", tuesday)
+        pick("Até ", thursday) { assertTrue("an end before the start", inCalendar(monday).config.contains(SemanticsProperties.Disabled)) }
+        tap("Salvar")
+        assertTrue(await { listOf(tuesday, wednesday, thursday).none(band.daysOff::works) })
+        assertTrue(band.daysOff.works(monday))
+
+        tap("Viagem")
+        assertSees("Editar datas")
+        // The same three days, from another start.
+        pick("De ", monday)
+        tap("Salvar")
+        assertTrue(await { band.daysOff.works(thursday) })
+        assertTrue(listOf(monday, tuesday, wednesday).none(band.daysOff::works))
+
+        tap("Viagem")
+        tap("Excluir")
+        assertSees("Excluir estas datas?")
+        tap("Excluir")
+        assertGone("Viagem")
+        assertTrue(await { band.daysOff.works(monday) })
+        assertSees("Férias, feriado da sua cidade")
+    }
+
+    @Test
+    fun `a Saturday at work is a working day, and without a name it is called that`() {
+        openDaysOff(onBand = true)
+        val saturday = week.last()
+        assertTrue(await { band.daysOff.years.keys == bothYears && !band.daysOff.works(saturday) })
+        tap("Adicionar datas")
+        tap("Dia de trabalho")
+        pick("De ", saturday)
+        flip(0)
+        tap("Salvar")
+        assertTrue(await { band.daysOff.works(saturday) })
+        assertTrue("${texts()}", texts().any { it.startsWith("Dia de trabalho sáb., ${saturday.dayOfMonth} de") && it.endsWith(" · todo ano") })
+    }
+
+    @Test
+    fun `the dates that come first are on top, and those that are over say so`() {
+        fun save(name: String, from: LocalDate) = DaysOffStore.save(app, DaysOffStore.Own(name, name, MarkedDays(from, from.plusDays(1), works = false, everyYear = false)))
+        save("Recesso", today.minusDays(9))
+        save("Viagem", today.plusDays(9))
+        save("Mudança", today.plusDays(3))
+        openDaysOff(onBand = false)
+        assertSees("já passou")
+        val rows = texts().filter { "Folga · " in it }
+        assertEquals("$rows", listOf("Mudança", "Viagem", "Recesso"), rows.map { it.substringBefore(" Folga") })
+        assertEquals(listOf(false, false, true), rows.map { it.endsWith("já passou") })
+    }
+
+    @Test
+    fun `what is being chosen is still there after the phone is turned, and after a look at the holidays`() {
+        openDaysOff(onBand = false)
+        tap("Adicionar datas")
+        type("Nome (opcional)", "Viagem")
+        pick("De ", week.last())
+        tap("Dia de trabalho")
+        val from = texts().first { it.startsWith("De ") }
+        rotate()
+        assertSees("Novas datas")
+        assertSees("Viagem")
+        assertTrue(chosen("Dia de trabalho"))
+        assertTrue(from, sees(from))
+        tap("Cancelar")
+        back()
+
+        tap("Novo alarme")
+        tap("OK")
+        tap("Dias de folga")
+        tap("Ver feriados e folgas")
+        assertSees("Feriados nacionais")
+        back()
+        assertSees("07:00")
+        assertTrue(chosen("Dias de folga"))
+        tap("Salvar na pulseira")
+        assertTrue(await { band.alarms.last().first >= 10 && band.alarmRepeat(band.alarms.last().first).first == DAYS_OFF })
+    }
+
+    private fun openDaysOff(onBand: Boolean) {
+        DaysOffStore.setOnBand(app, onBand)
+        openWithBand()
+        go(Route.Alarms)
+        tap("Feriados e folgas")
+    }
+
+    /** A national holiday of next year that isn't on a weekend, so that a plain week works on it. */
+    private val holiday = listOf(
+        "Ano-Novo" to LocalDate.of(today.year + 1, 1, 1), "Tiradentes" to LocalDate.of(today.year + 1, 4, 21), "Dia do Trabalho" to LocalDate.of(today.year + 1, 5, 1),
+    ).first { it.second.dayOfWeek < DayOfWeek.SATURDAY }
+
+    /** Monday to Saturday of the first week from next month on that has no holiday, not even an optional one. */
+    private val week: List<LocalDate> = generateSequence(today.plusMonths(1).withDayOfMonth(1).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))) { it.plusWeeks(1) }
+        .map { monday -> (0L..5L).map(monday::plusDays) }
+        .first { days -> days.first().month == days.last().month && BrazilHoliday.entries.none { it.date(days.first().year) in days } }
+
+    /** Chooses [date] in the calendar that the field called [field] opens; [look] at it before. */
+    private fun pick(field: String, date: LocalDate, look: () -> Unit = {}) {
+        tap(field)
+        assertSees("Mudar para o próximo mês")
+        repeat(3) { if (texts().none(called(date))) tap("Mudar para o próximo mês") }
+        look()
+        inCalendar(date).config[SemanticsActions.OnClick].action?.invoke()
+        settle(400)
+        tap("OK")
+    }
+
+    private fun inCalendar(date: LocalDate) = nodes().first { called(date)(words(it)) }
+
+    private fun called(date: LocalDate): (String) -> Boolean {
+        val day = date.format(DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR")))
+        return { it.endsWith(", $day") }
+    }
+
+    private fun chosen(chip: String) = nodes().first { words(it) == chip && it.config.getOrNull(SemanticsProperties.Selected) != null }.config[SemanticsProperties.Selected]
 
     private fun chosenDays() = DayOfWeek.entries.map { it.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR")) }.filter { day ->
         nodes().single { words(it).endsWith(" $day") }.config.getOrNull(SemanticsProperties.Selected) == true

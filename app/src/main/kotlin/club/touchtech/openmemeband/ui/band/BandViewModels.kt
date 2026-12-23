@@ -229,6 +229,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
 
     /** The calendars of days off that the band's alarms go by. */
     val daysOff = hub.daysOff.held
+    val daysOffState = hub.daysOff.state
     val tasks: StateFlow<TaskBook?> = remembered(hub.schedule.tasks)
     val clocks: StateFlow<List<String>?> = remembered(hub.schedule.clocks)
     val faces: StateFlow<List<WatchFace>?> = remembered(hub.files.faces)
@@ -300,10 +301,6 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     /** The days off the band has said yes to: its alarms for working days and for days off go by them. */
     val daysOff = hub.daysOff.held
 
-    /** Whether the band has ever taken such a list. */
-    val daysOffProven: StateFlow<Boolean> = hub.settingMemory.records.map { BandListKeys.DAYS_OFF in it.proven }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, BandListKeys.DAYS_OFF in hub.settingMemory.records.value.proven)
-
     fun save(alarm: BandAlarm) {
         // The band sends the same list back, which would look like no answer.
         if (book.value?.alarms?.contains(alarm) == true) return say(R.string.band_alarm_saved)
@@ -336,6 +333,17 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     private fun restore(alarm: BandAlarm) = write(alarm.copy(id = null), BandMessage(R.string.band_alarm_restored), ListEdit.RESTORE)
 
     fun full(max: Int) = say(BandMessage(R.string.band_full, listOf(max)))
+}
+
+/** The holidays and days off, as far as the band goes: whether it has the list, and how the last try ended. */
+class DaysOffViewModel(application: Application) : BandScreenViewModel(application) {
+    val state = hub.daysOff.state
+
+    /** Whether a band has ever taken such a list. */
+    val proven: StateFlow<Boolean> = hub.settingMemory.records.map { BandListKeys.DAYS_OFF in it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, BandListKeys.DAYS_OFF in hub.settingMemory.records.value.proven)
+
+    fun retry() = hub.daysOff.retry()
 }
 
 /**

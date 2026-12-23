@@ -165,14 +165,14 @@ class DaysOffFeed(
     private fun stateNow(): State {
         (book.value?.calendar ?: offered)?.let { if (!it) return State.NOT_OFFERED }
         val missing = wanted().filterNot(::isHeld)
+        val givenUp = missing.mapNotNull { failures.value[command(it)] }.filter { it.tries >= TRIES }
         return when {
             missing.isEmpty() -> if (DaysOffStore.onBand(context)) State.ON_BAND else State.OFF
             book.value == null && offered == null && heldNow().isEmpty() -> State.UNKNOWN
-            else -> when (missing.mapNotNull { failures.value[command(it)] }.firstOrNull { it.tries >= TRIES }?.outcome) {
-                SettingOutcome.REFUSED -> State.REFUSED
-                SettingOutcome.NO_REPLY -> State.NO_ANSWER
-                else -> State.WAITING
-            }
+            // One of the years is still on its way, or about to be.
+            givenUp.size < missing.size -> State.WAITING
+            givenUp.first().outcome == SettingOutcome.REFUSED -> State.REFUSED
+            else -> State.NO_ANSWER
         }
     }
 

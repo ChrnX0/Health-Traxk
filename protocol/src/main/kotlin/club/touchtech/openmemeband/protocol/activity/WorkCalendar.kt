@@ -55,6 +55,13 @@ public data class MarkedDays(val from: LocalDate, val to: LocalDate, val works: 
         // One that goes over New Year may have started the year before.
         return date >= from && listOf(date.year, date.year - 1).any { from.withYear(it).let { start -> date in start..start.plusDays(length) } }
     }
+
+    /** The first of these days that isn't before [today], or null when they are over. */
+    public fun next(today: LocalDate): LocalDate? = when {
+        today in this -> today
+        !everyYear -> from.takeIf { it > today }
+        else -> maxOf(from, listOf(today.year, today.year + 1).map(from::withYear).first { it > today })
+    }
 }
 
 /** On which dates somebody works: their week, the holidays they keep and the days they marked. */

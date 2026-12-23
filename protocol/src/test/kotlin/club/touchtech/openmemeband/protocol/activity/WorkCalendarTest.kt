@@ -117,6 +117,20 @@ class WorkCalendarTest {
     }
 
     @Test
+    fun `the next of the marked days, until they are over`() {
+        val vacation = off("2027-01-11", "2027-01-30")
+        assertEquals(d("2027-01-11"), vacation.next(d("2026-12-23")))
+        assertEquals(d("2027-01-20"), vacation.next(d("2027-01-20")))
+        assertEquals(null, vacation.next(d("2027-01-31")))
+        val city = off("2026-01-25", everyYear = true)
+        assertEquals(d("2027-01-25"), city.next(d("2026-12-23")))
+        assertEquals(d("2026-01-25"), city.next(d("2025-03-01")), "not before its first time")
+        val recess = off("2026-12-22", "2027-01-05", everyYear = true)
+        assertEquals(d("2028-01-03"), recess.next(d("2028-01-03")), "it goes over New Year")
+        assertEquals(d("2028-12-22"), recess.next(d("2028-01-06")))
+    }
+
+    @Test
     fun `days can't end before they start`() {
         assertFailsWith<IllegalArgumentException> { off("2027-01-15", "2027-01-04") }
     }
