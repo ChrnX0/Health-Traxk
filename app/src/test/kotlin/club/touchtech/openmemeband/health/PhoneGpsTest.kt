@@ -61,11 +61,14 @@ class PhoneGpsTest {
     @After
     fun close() {
         Dispatchers.resetMain()
-        PhoneGps.sharing.value = false
+        PhoneLocation.users.value = emptySet()
         store.close()
     }
 
     private var process: Job? = null
+
+    /** Whether the app's service says that the location is on. */
+    private val sharing get() = PhoneLocation.users.value.isNotEmpty()
 
     private fun TestScope.gps(zones: (Int) -> List<Int>? = { null }): PhoneGps {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -79,7 +82,7 @@ class PhoneGpsTest {
         process?.cancel()
         val locations = context.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
-        PhoneGps.sharing.value = false
+        PhoneLocation.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away.toLong()))
         return gps(zones).apply { start() }
     }
@@ -121,7 +124,7 @@ class PhoneGpsTest {
         assertEquals(0, link.sent.size)
         pass(1, gps)
         assertArrayEquals(yes(), link.sent.single())
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         gps.onBand(open())
         assertEquals("the band repeats itself until it hears back", 2, link.count("8/30"))
     }
@@ -146,7 +149,25 @@ class PhoneGpsTest {
         pass(10, gps)
         assertArrayEquals(yes(LiveWorkout.ACCURACY_LOW), link.sent.single())
         assertFalse(gps.state.value.active)
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
+    }
+
+    @Test
+    fun `the location somebody else turned on is not this one's to turn off`() = runTest {
+        val gps = gps()
+        val other = PhoneLocation(context, backgroundScope) {}
+        other.start {}
+        gps.onDisconnected()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(3))
+        runCurrent()
+        assertTrue(sharing)
+        gps.onBand(open())
+        assertTrue(gps.state.value.active)
+        gps.onBand(status(3))
+        assertTrue("on for the other", sharing)
+        other.stop()
+        assertFalse(sharing)
     }
 
     @Test
@@ -156,7 +177,7 @@ class PhoneGpsTest {
         gps.onBand(open())
         pass(10, gps)
         assertArrayEquals(LiveWorkout.openReply(LiveWorkout.CODE_NO_PERMISSION, 2, LiveWorkout.ACCURACY_UNKNOWN), link.sent.single())
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
     }
 
     @Test
@@ -167,7 +188,7 @@ class PhoneGpsTest {
         gps.onBand(status(3))
         runCurrent()
         assertFalse(gps.state.value.active)
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
         assertEquals(0, finished)
         pass(5, gps)
         assertEquals(1, finished)
@@ -181,12 +202,12 @@ class PhoneGpsTest {
         gps.onBand(open())
         pass(5, gps, talking = true)
         gps.onDisconnected()
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
         link.sent.clear()
         gps.onBand(stats)
         runCurrent()
         assertTrue(gps.state.value.active)
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         fix(1_700_000_100)
         assertEquals("already answered before the drop", listOf("8/48"), link.commands)
     }
@@ -665,7 +686,7 @@ class PhoneGpsTest {
         gps.onBand(stats)
         runCurrent()
         assertTrue(gps.state.value.active)
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         fix(1_700_000_200)
         assertEquals("the band had our yes already", listOf("8/48"), link.commands)
     }

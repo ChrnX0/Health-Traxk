@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Companion.CONFIRMED_FILE
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
+import club.touchtech.openmemeband.health.HealthStore.Companion.PHONE_FILE
 import club.touchtech.openmemeband.health.HealthStore.Companion.TRACK_FILE
 import club.touchtech.openmemeband.health.HealthStore.Point
 import club.touchtech.openmemeband.health.HealthStore.Sample
@@ -109,6 +110,27 @@ fun HealthStore.addFileWorkout(w: Workout, samples: List<Sample>, route: List<Po
     return added
 }
 
+/**
+ * Adds a workout started from the phone. Its readings and its route are here already, stored while it ran: the readings
+ * maybe for a while after its end, before anyone knew of it. A suggestion confirmed for the same time gives way to it.
+ * Should the band have kept a record too, that one takes it in ([takeOver]).
+ */
+fun HealthStore.putPhoneWorkout(w: Workout) {
+    tx { db ->
+        db.delete("workout_samples", "workout = ? AND ts > ?", arrayOf(w.start.toString(), w.end.toString()))
+        db.delete("workouts", "file = ? AND start < ? AND end_ts > ?", arrayOf(CONFIRMED_FILE, w.end.toString(), w.start.toString()))
+        putWorkout(w, PHONE_FILE)
+        if (route(w.start).isNotEmpty()) markPhoneGps(w.start)
+        joinWorkoutTwins()
+    }
+    notifyChanged()
+}
+
+/** Throws away what was stored of a workout started from the phone, for one too short to keep. */
+fun HealthStore.dropPhoneWorkout(start: Long) = tx { db ->
+    listOf("workout_samples", "route").forEach { db.delete(it, "workout = ?", arrayOf(start.toString())) }
+}
+
 /** Takes back a workout added by [addConfirmedWorkout]; never touches one the band or an import gave. */
 fun HealthStore.removeConfirmedWorkout(start: Long): Boolean {
     val removed = writableDatabase.delete("workouts", "start = ? AND file = ?", arrayOf(start.toString(), CONFIRMED_FILE)) > 0
@@ -128,7 +150,7 @@ fun HealthStore.putBandWorkout(w: Workout, file: String) = tx { db ->
     twins.forEach { takeOver(db, it, w.start) }
 }
 
-internal val Workout.fromBand get() = !confirmed && !imported && !fromFile
+internal val Workout.fromBand get() = !confirmed && !imported && !fromFile && !fromPhone
 
 /** The stored records of the session [w] that didn't come from the band. */
 private fun HealthStore.twinsOf(w: Workout): List<Workout> = workoutsIn(w.start, w.end)
@@ -168,11 +190,11 @@ private fun HealthStore.takeOver(db: SQLiteDatabase, other: Workout, start: Long
             "UPDATE workout_samples SET workout = ?1 WHERE workout = ?2 AND NOT EXISTS (SELECT 1 FROM workout_samples WHERE workout = ?1)",
             ids,
         )
-        db.delete("workouts", "start = ? AND file IN (?, ?, ?)", arrayOf(ids[1], CONFIRMED_FILE, IMPORT_FILE, TRACK_FILE))
+        db.delete("workouts", "start = ? AND file IN (?, ?, ?, ?)", arrayOf(ids[1], CONFIRMED_FILE, IMPORT_FILE, TRACK_FILE, PHONE_FILE))
     } else {
         db.execSQL("UPDATE OR IGNORE route SET source = 1 WHERE workout = ?", arrayOf(start.toString()))
     }
-    if (other.fromFile && route(start).isNotEmpty()) markPhoneGps(start)
+    if ((other.fromFile || other.fromPhone) && route(start).isNotEmpty()) markPhoneGps(start)
 }
 
 /** Joins the sessions stored twice before [putBandWorkout] looked at imports and files. Returns how many. */
@@ -311,6 +333,7 @@ private fun readWorkout(c: Cursor) = Workout(
     confirmed = c.getString(27) == CONFIRMED_FILE,
     fromFile = c.getString(27) == TRACK_FILE,
     imported = c.getString(27) == IMPORT_FILE,
+    fromPhone = c.getString(27) == PHONE_FILE,
 )
 
 fun HealthStore.putSamples(workout: Long, samples: List<Sample>) = tx { db ->

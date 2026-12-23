@@ -1,13 +1,7 @@
 package club.touchtech.openmemeband.health
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.os.Looper
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
@@ -15,7 +9,6 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.GpsLoan
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
-import club.touchtech.openmemeband.protocol.activity.PhoneFix
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
@@ -76,6 +69,8 @@ class PhoneGps(
         val session: LiveSession.Snapshot? = null,
         /** When the link dropped mid-workout, while nobody knows whether it still runs ([running] is false then). */
         val lostAt: Long? = null,
+        /** Begun by the phone ([PhoneWorkout]), which goes on with it out of the band's reach: [running] stays true then. */
+        val byPhone: Boolean = false,
     ) {
         /** The pulse of the moment [now], on the clock of [startedAt]; null once the last one is too old to pass for it. */
         fun pulse(now: Long): Int? = heartRate?.takeIf { pulseAt == null || now - pulseAt <= PULSE_OLD_MS }
@@ -104,8 +99,7 @@ class PhoneGps(
         }
     }
 
-    private val locations = context.getSystemService(LocationManager::class.java)
-    private var listening = false
+    private val location = PhoneLocation(context, scope, ::onFix)
     private var replied = false
     private val loan = GpsLoan()
     private var version = 2
@@ -168,8 +162,6 @@ class PhoneGps(
     private var unknownFields: Set<Int> = emptySet()
     private var opens = 0
     private var sessions = 0
-
-    private val listener = LocationListener { onFix(it) }
 
     /** Takes up the workout that was going on when Android closed the app. Until the band speaks it is out of reach, as after a lost link. */
     @Synchronized
@@ -326,6 +318,7 @@ class PhoneGps(
                 onStatus(m)
                 keep(now = true)
             }
+            is WorkoutMessage.Answer, is WorkoutMessage.Running -> Unit
             is WorkoutMessage.Stats -> {
                 // Still in the queue when the link dropped or the workout ended: it says nothing about now.
                 if (!connection.isReady || over) return
@@ -371,7 +364,7 @@ class PhoneGps(
         }
     }
 
-    private fun canLocate() = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    private fun canLocate() = location.allowed()
 
     /** The state for a workout of [sport]; the band repeats 8/30, which must not start the time again. */
     private fun started(sport: Int, active: Boolean, note: String?): State {
@@ -604,55 +597,22 @@ class PhoneGps(
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun startListening() {
-        if (listening || !canLocate()) return
-        sharing.value = true
-        // Set before the request runs, so a stop() that comes first still takes the listener off after it.
-        listening = true
-        scope.launch(Dispatchers.Main) {
-            runCatching {
-                val provider = LocationManager.GPS_PROVIDER
-                locations.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
-                // A recent fix lets the band start right away.
-                locations.getLastKnownLocation(provider)?.takeIf { System.currentTimeMillis() - it.time < 10_000 }?.let(::onFix)
-            }.onFailure {
-                listening = false
-                LogBook.w("Workout: location updates failed", it)
-                _state.update { s -> s.copy(note = "Location unavailable") }
-            }
-        }
-    }
+    private fun startListening() = location.start { _state.update { it.copy(note = "Location unavailable") } }
 
     private fun stop(why: String) {
         replyTimer?.cancel()
         watchdog?.cancel()
-        if (listening) {
-            scope.launch(Dispatchers.Main) { runCatching { locations.removeUpdates(listener) } }
-            listening = false
-            LogBook.i("Workout: GPS stopped ($why), ${_state.value.fixes} fixes sent")
-        }
-        sharing.value = false
+        if (location.stop()) LogBook.i("Workout: GPS stopped ($why), ${_state.value.fixes} fixes sent")
         replied = false
         if (_state.value.active) _state.update { it.copy(active = false, note = "Stopped: $why") }
     }
 
     private fun onFix(location: Location) {
         if (!_state.value.active) return
-        val t = location.time / 1000
-        if (t == lastFixTime) return
-        lastFixTime = t
+        val fix = location.toFix()
+        if (fix.time == lastFixTime) return
+        lastFixTime = fix.time
         if (!replied) reply("first fix")
-        val fix = PhoneFix(
-            time = t,
-            lat = location.latitude,
-            lon = location.longitude,
-            altitudeM = location.altitude.takeIf { location.hasAltitude() },
-            speedMs = location.speed.takeIf { location.hasSpeed() },
-            bearing = location.bearing.takeIf { location.hasBearing() },
-            accuracyM = location.accuracy.takeIf { location.hasAccuracy() },
-            verticalAccuracyM = location.verticalAccuracyMeters.takeIf { location.hasVerticalAccuracy() },
-        )
         val level = when {
             !location.hasAccuracy() -> LiveWorkout.ACCURACY_UNKNOWN
             location.accuracy <= 20 -> LiveWorkout.ACCURACY_HIGH
@@ -663,7 +623,7 @@ class PhoneGps(
         connection.send(LiveWorkout.location(fix, level), "workout location", quiet = true)
         _state.update { it.copy(fixes = it.fixes + 1, note = "Sharing location") }
         scope.launch(io) {
-            store.putRoute(0, listOf(HealthStore.Point(t, fix.lat, fix.lon, fix.altitudeM, fix.accuracyM?.toDouble())), source = 1)
+            store.putRoute(0, listOf(HealthStore.Point(fix.time, fix.lat, fix.lon, fix.altitudeM, fix.accuracyM?.toDouble())), source = 1)
         }
     }
 
@@ -714,8 +674,5 @@ class PhoneGps(
         private const val PULSE_OLD_MS = 20_000L
         private const val CLOCK_SLACK_S = 60L
         private const val GROWING_S = 120L
-
-        /** True while a workout borrows the phone's location; the service adds the location type then. */
-        val sharing = MutableStateFlow(false)
     }
 }

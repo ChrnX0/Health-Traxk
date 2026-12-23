@@ -40,6 +40,10 @@ object Sports {
     /** Outdoor rock climbing records a route whatever its file subtype. */
     private const val OUTDOOR_ROCK_CLIMBING = 1001
 
+    private const val LAST_SUBTYPE = 25
+    const val FREESTYLE = 8
+    const val OUTDOOR_WORKOUT = 22
+
     fun of(w: HealthStore.Workout): Sport = SportCodes.byCode(w.sport) ?: SportCodes.byCode(w.fileSubtype) ?: OTHER
 
     /** Whether the band's 8/30 for [sport] (a file subtype or sport code) needs the phone's location. */
@@ -52,6 +56,16 @@ object Sports {
     fun hasRoute(w: HealthStore.Workout): Boolean = hasRoute(w.fileSubtype, w.sport)
 
     fun hasRoute(fileSubtype: Int, sport: Int): Boolean = fileSubtype in GPS_SUBTYPES || sport == OUTDOOR_ROCK_CLIMBING
+
+    /**
+     * The file subtype of a workout the band made no file of. With a [route], a sport that never shows one still counts as
+     * an outdoor workout.
+     */
+    fun subtype(sport: Int, route: Boolean): Int = when {
+        sport <= LAST_SUBTYPE && (!route || hasRoute(sport, sport)) -> sport
+        route -> OUTDOOR_WORKOUT
+        else -> FREESTYLE
+    }
 }
 
 /**
