@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest
 import android.content.Context
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
@@ -7,6 +8,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.PhoneLocation
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
 
 /** A workout started on the wrist, from its first second to its place in the list, while the link comes and goes. */
@@ -281,7 +284,49 @@ class WholeWorkoutTest : RealUse() {
     @Test
     fun `it lasts too for a workout that sends no numbers`() = quietWhileTraining(Telling.NOTHING)
 
+    /** The band tells of a workout only whoever was there as it began. */
+    private fun begunAlone(sport: Int, name: String) {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        use()
+        synced()
+        walkAway()
+        band.counters = Counters(4_000, 210, 125, 5)
+        band.startWorkout(sport)
+        settle(1_000)
+        assertTrue("${shade()}", shade().none { name in it })
+        walkBack()
+        tap("Treinos")
+        assertSees("AO VIVO")
+        assertSees("125")
+        assertTrue("${shade()}", await { shade().any { name in it && "125 bpm" in it } })
+    }
+
+    @Test
+    fun `begun out of reach, it is there once the band is back`() {
+        begunAlone(STRENGTH, "Treino de força")
+        // It tells of the pause and of the end just as little: the app asks once a minute.
+        band.pauseWorkout()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
+        assertSees("Em pausa")
+        band.finishWorkout()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
+        assertGone("Em pausa")
+        assertTrue("${shade()}", await { shade().none { "Treino de força" in it } })
+        assertTrue("its file never came", await { app.features.health.store.workoutsIn(0, Long.MAX_VALUE).size == 1 })
+        assertSees("Treino de força")
+    }
+
+    @Test
+    fun `begun out of reach outdoors, it gets the phone's location once the band is back`() {
+        begunAlone(RUNNING, "Corrida ao ar livre")
+        assertTrue(await { PhoneLocation.users.value.isNotEmpty() })
+        band.finishWorkout()
+        assertGone("AO VIVO")
+        assertTrue(await { PhoneLocation.users.value.isEmpty() })
+    }
+
     private companion object {
         const val STRENGTH = 308
+        const val RUNNING = 1
     }
 }

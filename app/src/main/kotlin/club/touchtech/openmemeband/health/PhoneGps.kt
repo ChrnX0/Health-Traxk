@@ -80,8 +80,11 @@ class PhoneGps(
          * this class runs while the phone sleeps.
          */
         fun lostSince(now: Long, link: LinkState): Long? =
-            // Turned off by the user: there is no band to wait for.
-            lostAt?.takeIf { link !is LinkState.Idle && link !is LinkState.Failed && now - it < SAME_WORKOUT_MS }
+            // Turned off by the user: there is no band to wait for. One of the phone's own doesn't wait: it goes on.
+            lostAt?.takeIf { byPhone || link !is LinkState.Idle && link !is LinkState.Failed && now - it < SAME_WORKOUT_MS }
+
+        /** When its time came to a stand: paused, or out of reach where nobody knows what came after. Null while it counts. */
+        fun stoppedAt(lostAt: Long?): Long? = pausedAt ?: lostAt?.takeUnless { byPhone }
     }
 
     private val prefs = context.getSharedPreferences("phone_gps", Context.MODE_PRIVATE)

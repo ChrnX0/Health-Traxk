@@ -48,7 +48,7 @@ class WorkoutNotificationTest {
     fun allow() = shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
     private fun TestScope.hub(): HealthHub = HealthHub(context, link, backgroundScope).also {
-        WorkoutNotification(context, backgroundScope) { null }.start(it.gps.state, link.state)
+        WorkoutNotification(context, backgroundScope) { null }.start(it.workout, link.state)
         runCurrent()
     }
 
@@ -64,6 +64,18 @@ class WorkoutNotificationTest {
     }
 
     private fun HealthHub.pulse(bpm: Int?) = onBand(Incoming.Realtime(RealtimeStats(steps = 4_000, calories = 300, heartRate = bpm, standingHours = 3)))
+
+    /** One begun on the phone; the band says yes. */
+    private fun HealthHub.begun(sport: Int = STRENGTH) {
+        phone.begin(sport)
+        onBand(Incoming.Workout(WorkoutMessage.Answer(0)))
+    }
+
+    /** What the band counts aloud in one of those. */
+    private fun HealthHub.counts(bpm: Int, metres: Int? = null) =
+        onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = bpm, calories = 57, steps = metres?.let { it * 5 / 4 }, distanceM = metres)))
+
+    private fun buttons() = shown()!!.actions.orEmpty().map { it.title.toString() }
 
     private fun shown(): Notification? = shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(41360)
     private fun words() = shown()?.text()
@@ -309,7 +321,58 @@ class WorkoutNotificationTest {
         assertEquals("with one every second it isn't needed any more", 1, link.count("8/46"))
     }
 
+    @Test
+    fun `only one begun on the phone has buttons, and ending it takes two`() = runTest {
+        val hub = hub()
+        hub.strength()
+        pass(5)
+        assertEquals("the band obeys for none of its own", emptyList<String>(), buttons())
+        hub.strength(status = 3)
+        pass(5)
+        hub.begun()
+        pass(5)
+        assertEquals(listOf("Pausar"), buttons())
+        hub.phone.pause()
+        runCurrent()
+        assertEquals("without waiting its turn", listOf("Retomar", "Encerrar"), buttons())
+        hub.phone.resume()
+        runCurrent()
+        assertEquals(listOf("Pausar"), buttons())
+    }
+
+    @Test
+    fun `begun on the phone, it goes on without the band`() = runTest {
+        val hub = hub()
+        hub.begun()
+        pass(20) { hub.counts(128) }
+        link.isReady = false
+        link.state.value = LinkState.Waiting(null, 0)
+        hub.onDisconnected()
+        pass(40)
+        assertTrue(words()!!, "Sem contato" in words()!! && "128" !in words()!!)
+        assertTrue("its time goes on", shown()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        hub.phone.pause()
+        pass(5)
+        assertTrue("a pause pressed here is known: ${words()}", "Pausado" in words()!! && "01:00" in words()!! && "Sem contato com" in words()!!)
+        assertFalse(shown()!!.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        pass(700)
+        assertNotNull("and nobody has to wait for the band", shown())
+    }
+
+    @Test
+    fun `the distance is there once there is one`() = runTest {
+        val hub = hub()
+        hub.begun(RUNNING)
+        pass(5) { hub.counts(150, metres = 0) }
+        assertFalse(words()!!, "km" in words()!!)
+        var metres = 1_000
+        pass(10) { hub.counts(150, ++metres) }
+        assertTrue(words()!!, "150 bpm · 1,01 km · 57 kcal" in words()!!)
+    }
+
     private companion object {
+        const val RUNNING = 1
+
         /** Strength training, which has no route and no distance. */
         const val STRENGTH = 308
     }

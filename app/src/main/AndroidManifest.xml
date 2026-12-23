@@ -234,6 +234,9 @@
             android:name=".service.WorkoutNotification$Dismissed"
             android:exported="false" />
         <receiver
+            android:name=".service.WorkoutNotification$Pressed"
+            android:exported="false" />
+        <receiver
             android:name=".features.WristClock$Receiver"
             android:exported="false" />
         <receiver

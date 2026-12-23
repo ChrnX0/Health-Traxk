@@ -89,7 +89,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val n = nav
     val context = LocalContext.current
     val workouts by health.workouts.collectAsStateWithLifecycle()
-    val gps by health.gps.collectAsStateWithLifecycle()
+    val gps by health.workout.collectAsStateWithLifecycle()
     val sync by health.sync.collectAsStateWithLifecycle()
     val suggestions by vm.suggestions.collectAsStateWithLifecycle()
     val link by context.bandManager.link.collectAsStateWithLifecycle()
@@ -251,7 +251,7 @@ internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
     val now = remember(second) { SystemClock.elapsedRealtime() }
     val pulse = gps.pulse(now).takeIf { lostAt == null }
     // How long it has run; it stands still while paused.
-    val elapsed = gps.startedAt?.let { (((gps.pausedAt ?: lostAt ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
+    val elapsed = gps.startedAt?.let { (((gps.stoppedAt(lostAt) ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -298,7 +298,7 @@ internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )
-        gps.session?.let { LiveDetails(it, gps, pulse, moving = gps.pausedAt == null && lostAt == null) }
+        gps.session?.let { LiveDetails(it, gps, pulse, moving = gps.stoppedAt(lostAt) == null) }
         val note = when {
             lostAt != null -> stringResource(R.string.live_workout_lost_since, timeOfDay(lostAt))
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)

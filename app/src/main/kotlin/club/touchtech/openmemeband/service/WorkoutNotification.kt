@@ -16,7 +16,9 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.Metric.FixedInt
 import androidx.core.app.NotificationCompat.Metric.FixedText
@@ -26,12 +28,15 @@ import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.PhoneGps
+import club.touchtech.openmemeband.health.PhoneWorkout
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.ui.workouts.HeartZoneMath
 import club.touchtech.openmemeband.ui.workouts.ZoneMethod
+import club.touchtech.openmemeband.ui.workouts.km
 import club.touchtech.openmemeband.ui.workouts.zoneNameRes
 import java.text.NumberFormat
 import java.time.Duration
@@ -55,8 +60,8 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 /**
- * The workout running on the band, on the phone's lock screen: heart rate and its zone, time, the band's own
- * calories and its battery. It asks Android 16 to show it as a live update, and Android 17 to draw the numbers
+ * The workout going on, on the phone's lock screen: heart rate and its zone, time, distance, the band's own calories
+ * and its battery. One begun on the phone can be paused and ended from there. It asks Android 16 to show it as a live update, and Android 17 to draw the numbers
  * side by side; elsewhere it stays an ordinary silent notification. Swiping it away keeps it away until the next
  * workout. While it is up, [BandService] uses it as its own, so the connection's notification isn't there too.
  */
@@ -67,15 +72,26 @@ internal class WorkoutNotification(private val context: Context, private val sco
         val startedAt: Long?,
         val pausedAt: Long?,
         val lostAt: Long?,
+        /** Since when its time stands still; null while it counts. */
+        val stoppedAt: Long?,
         val heartRate: Int?,
         /** When the last pulse came, only once it is too old to show. */
         val lastPulseAt: Long?,
+        val distanceM: Int?,
         val kcal: Int?,
         val battery: Int?,
         val gps: Boolean,
         /** Hours and minutes it has run, from the first hour on: with seconds they don't fit. */
         val long: Pair<Long, Int>?,
+        val byPhone: Boolean,
     )
+
+    /** What can be pressed. The band obeys only for a workout begun on the phone. */
+    private enum class Button(@StringRes val label: Int, @DrawableRes val icon: Int, val press: PhoneWorkout.() -> Unit) {
+        PAUSE(R.string.live_workout_pause, R.drawable.ic_pause, PhoneWorkout::pause),
+        RESUME(R.string.live_workout_resume, R.drawable.ic_play_arrow, PhoneWorkout::resume),
+        FINISH(R.string.live_workout_finish, R.drawable.ic_flag, PhoneWorkout::finish),
+    }
 
     private var own: Pair<Int?, SportZones.Version?>? = null
     private val power = context.getSystemService(PowerManager::class.java)
@@ -126,7 +142,10 @@ internal class WorkoutNotification(private val context: Context, private val sco
 
     /** Nothing began, stopped or went missing since [before]; that doesn't wait its turn. */
     private fun Shown.onlyNumbersMoved(before: Shown?): Boolean = before != null && (heartRate == null) == (before.heartRate == null) &&
-        copy(heartRate = before.heartRate, lastPulseAt = before.lastPulseAt, kcal = before.kcal, battery = before.battery, long = before.long) == before
+        copy(
+            heartRate = before.heartRate, lastPulseAt = before.lastPulseAt, distanceM = before.distanceM, kcal = before.kcal,
+            battery = before.battery, long = before.long,
+        ) == before
 
     private fun shown(s: PhoneGps.State, link: LinkState): Shown? {
         val now = SystemClock.elapsedRealtime()
@@ -134,14 +153,16 @@ internal class WorkoutNotification(private val context: Context, private val sco
         if (!s.running && lostAt == null) return null
         val heartRate = s.pulse(now)
         return Shown(
-            s.sport, s.startedAt, s.pausedAt, lostAt,
+            s.sport, s.startedAt, s.pausedAt, lostAt, s.stoppedAt(lostAt),
             heartRate = heartRate,
             lastPulseAt = s.pulseAt.takeIf { heartRate == null },
+            distanceM = s.distanceM?.takeIf { it > 0 && (lostAt == null || s.byPhone) },
             kcal = s.kcal.takeIf { lostAt == null },
             battery = (link as? LinkState.Connected)?.battery?.levelPercent,
             gps = s.active,
-            long = s.startedAt?.let { Duration.ofMillis((s.pausedAt ?: lostAt ?: now) - it) }
+            long = s.startedAt?.let { Duration.ofMillis((s.stoppedAt(lostAt) ?: now) - it) }
                 ?.takeIf { it.toHours() > 0 }?.let { it.toHours() to (it.toMinutes() % 60).toInt() },
+            byPhone = s.byPhone,
         )
     }
 
@@ -194,8 +215,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
     private fun build(shown: Shown): Notification {
         val zone = shown.heartRate?.let { zone(shown.sport, it) }
         // How long it has run, when that stands still; null while it counts or is unknown.
-        val stoppedAt = shown.pausedAt ?: shown.lostAt
-        val stopped = if (shown.startedAt != null && stoppedAt != null) Duration.ofMillis((stoppedAt - shown.startedAt).coerceAtLeast(0)) else null
+        val stopped = if (shown.startedAt != null && shown.stoppedAt != null) Duration.ofMillis((shown.stoppedAt - shown.startedAt).coerceAtLeast(0)) else null
         val battery = shown.battery?.let { context.getString(R.string.live_workout_battery, it) }
         val gps = if (shown.gps) context.getString(R.string.live_workout_gps) else null
 
@@ -206,7 +226,8 @@ internal class WorkoutNotification(private val context: Context, private val sco
             else -> context.getString(R.string.live_workout_no_pulse)
         }
         val calories = shown.kcal?.let { context.getString(R.string.workouts_value_kcal, NumberFormat.getIntegerInstance().format(it)) }
-        val line = listOfNotNull(pulse, calories).joinToString(" · ")
+        val distance = shown.distanceM?.let { context.getString(R.string.workouts_value_km, km(it, 2)) }
+        val line = listOfNotNull(pulse, distance, calories).joinToString(" · ")
         val more = listOfNotNull(stopped?.let { context.getString(R.string.live_workout_time, clock(it)) }, battery, gps).joinToString(" · ")
 
         val sport = context.getString(shown.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
@@ -216,8 +237,9 @@ internal class WorkoutNotification(private val context: Context, private val sco
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(
                 when {
+                    // A pause of one of the phone's own is known, whatever the band is doing.
+                    shown.pausedAt != null && (shown.lostAt == null || shown.byPhone) -> context.getString(R.string.live_workout_title_paused, sport)
                     shown.lostAt != null -> context.getString(R.string.live_workout_title_lost, sport)
-                    shown.pausedAt != null -> context.getString(R.string.live_workout_title_paused, sport)
                     else -> sport
                 },
             )
@@ -234,26 +256,32 @@ internal class WorkoutNotification(private val context: Context, private val sco
             // One UI shows live updates only of the apps on Samsung's own list, unless this undocumented extra is there.
             .addExtras(Bundle().apply { putBoolean(SAMSUNG_LIVE, true) })
         shown.heartRate?.let { builder.setShortCriticalText(it.toString()) }
+        // Ending it takes a pause first: one touch by mistake must not be the end of it.
+        val buttons = if (!shown.byPhone) emptyList() else if (shown.pausedAt == null) listOf(Button.PAUSE) else listOf(Button.RESUME, Button.FINISH)
+        for (button in buttons) {
+            val press = Intent(context, Pressed::class.java).setAction(button.name)
+            builder.addAction(button.icon, context.getString(button.label), PendingIntent.getBroadcast(context, ID, press, PendingIntent.FLAG_IMMUTABLE))
+        }
 
         if (Build.VERSION.SDK_INT >= 37) {
             val metrics = metrics(shown, zone?.first, stopped)
             val style = NotificationCompat.MetricStyle()
             metrics.forEach(style::addMetric)
             builder.setStyle(style)
-            // The battery is one of the numbers when there are no calories.
+            // The battery is one of the numbers when there is no distance and no calories.
             // Beside the title and the app's name there is room for very little.
-            val under = if (shown.kcal != null) shown.battery?.let { context.getString(R.string.live_workout_battery_short, it) } else gps
+            val under = if (shown.distanceM != null || shown.kcal != null) shown.battery?.let { context.getString(R.string.live_workout_battery_short, it) } else gps
             if (under != null) builder.setSubText(under)
         } else {
             if (more.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText("$line\n$more"))
-            if (shown.startedAt != null && stoppedAt == null) {
+            if (shown.startedAt != null && shown.stoppedAt == null) {
                 builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - shown.startedAt)).setUsesChronometer(true).setShowWhen(true)
             }
         }
         return builder.build()
     }
 
-    /** At most three, which is what fits: pulse, time, and calories or else the band's battery. */
+    /** At most three, which is what fits: pulse, time, and the distance, or else the calories, or else the band's battery. */
     @RequiresApi(37)
     private fun metrics(shown: Shown, zone: Int?, stopped: Duration?): List<NotificationCompat.Metric> {
         val time = when {
@@ -269,6 +297,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
             ),
             time?.let { NotificationCompat.Metric(it, context.getString(R.string.live_workout_time_label)) },
             when {
+                shown.distanceM != null -> NotificationCompat.Metric(FixedText(km(shown.distanceM, 2)), context.getString(R.string.workouts_unit_km))
                 shown.kcal != null -> NotificationCompat.Metric(FixedInt(shown.kcal), context.getString(R.string.workouts_unit_kcal))
                 shown.battery != null -> NotificationCompat.Metric(FixedText(context.getString(R.string.live_workout_percent, shown.battery)), context.getString(R.string.live_workout_band))
                 else -> null
@@ -281,6 +310,13 @@ internal class WorkoutNotification(private val context: Context, private val sco
         DateFormat.getTimeFormat(context).format(Date(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at)))
 
     private fun clock(time: Duration): String = DateUtils.formatElapsedTime(time.seconds)
+
+    /** One of its buttons was pressed. */
+    class Pressed : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Button.entries.find { it.name == intent.action }?.press?.invoke(context.features.health.phone)
+        }
+    }
 
     /** The user swiped it away. */
     class Dismissed : BroadcastReceiver() {
