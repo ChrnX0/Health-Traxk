@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -57,8 +58,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Individual received packets, including equal values; these are not independent sensor samples. */
     val liveUpdates = _liveUpdates.asSharedFlow()
 
+    /** Every 8/47, also those that come only for a workout with no screen open. */
+    private val heard = MutableSharedFlow<RealtimeStats>(extraBufferCapacity = 64)
+
     /** Today's count as the band last gave it, for the screens that don't watch and for when it is out of reach. */
-    val counters = TodayCounters(liveUpdates, scope)
+    val counters = TodayCounters(heard, gps.state.mapNotNull { s -> s.heartRate.takeIf { s.running } }.distinctUntilChanged(), scope)
 
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
@@ -187,6 +191,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 return
             } else if (liveWatchers > 0 || workoutPulse) {
                 gps.onPulse(event.stats)
+                heard.tryEmit(event.stats)
                 if (liveWatchers > 0) {
                     _live.value = event.stats
                     _liveUpdates.tryEmit(event.stats)

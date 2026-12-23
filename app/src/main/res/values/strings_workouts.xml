@@ -20,6 +20,7 @@
 
     <!-- Live workout card -->
     <string name="workouts_live">LIVE</string>
+    <string name="workouts_live_lost">NO CONTACT</string>
     <string name="workouts_live_on_band">%1$s on band</string>
     <string name="workouts_live_workout">Workout</string>
     <string name="workouts_live_bpm">bpm</string>

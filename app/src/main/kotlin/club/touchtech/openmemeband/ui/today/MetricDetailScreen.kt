@@ -75,6 +75,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -120,6 +121,7 @@ private class DetailContext(
     val extras: DayExtras?,
     /** Today's live numbers, also on the page of another day, whose week can hold today. */
     val liveToday: RealtimeStats?,
+    val counted: Counted?,
     val vm: TodayViewModel,
     val bandSettings: Map<SettingKind, ByteArray>,
 ) {
@@ -153,6 +155,7 @@ fun MetricDetailScreen(
         if (openOn == null) health.showDay(d) else if (!d.isAfter(today)) ownDay = d.toEpochDay()
     }
     val live by health.live.collectAsStateWithLifecycle()
+    val counted by health.counted.collectAsStateWithLifecycle()
     val bandSettings by vm.bandSettings.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     WarmNeighbourDays(health, vm, day)
@@ -191,7 +194,7 @@ fun MetricDetailScreen(
             OmbTopBar(
                 title = title,
                 onBack = { navigator.back() },
-                subtitle = periodSubtitle(metric, period, shown, connected),
+                subtitle = periodSubtitle(metric, period, shown, connected, pulseNow = live?.heartRate != null),
                 actions = {
                     PeriodArrows(period, canPrevious = pager.currentPage > 0, canNext = pager.currentPage < period.last) { step ->
                         if (period == Period.DAY) {
@@ -225,7 +228,7 @@ fun MetricDetailScreen(
                     DetailList {
                         if (d == null) return@DetailList
                         val isToday = start == today
-                        val ctx = DetailContext(start, isToday, d, ex, live, vm, bandSettings)
+                        val ctx = DetailContext(start, isToday, d, ex, live, counted, vm, bandSettings)
                         when (metric) {
                             Metric.STEPS -> stepsDetail(ctx)
                             Metric.HEART_RATE -> heartDetail(ctx)
@@ -255,7 +258,7 @@ fun MetricDetailScreen(
                     val pd by flow.collectAsStateWithLifecycle(initial)
                     DetailList {
                         val p = pd ?: return@DetailList
-                        val x = PeriodContext(p, today, day, live, vm, openDay)
+                        val x = PeriodContext(p, today, day, live, counted, vm, openDay)
                         when (metric) {
                             Metric.STEPS -> stepsPeriod(x)
                             Metric.HEART_RATE -> heartPeriod(x)
@@ -484,16 +487,16 @@ private fun DetailList(content: LazyListScope.() -> Unit) {
     }
 }
 
-/** "Today · updates live", "This week · 24–30 Nov", "October 2026". */
+/** "Today · updates live", "This week · 24–30 Nov", "October 2026". Connected isn't enough for a live heart rate: the band may be off the wrist. */
 @Composable
-private fun periodSubtitle(metric: Metric, period: Period, start: LocalDate, connected: Boolean): String {
+private fun periodSubtitle(metric: Metric, period: Period, start: LocalDate, connected: Boolean, pulseNow: Boolean): String {
     val today = currentDate()
     return when (period) {
         Period.DAY -> {
             val isToday = start == today
             val what = when (metric) {
                 Metric.STEPS -> if (isToday && connected) stringResource(R.string.today_sub_steps_live) else null
-                Metric.HEART_RATE -> if (isToday && connected) stringResource(R.string.today_sub_heart_live) else null
+                Metric.HEART_RATE -> if (isToday && pulseNow) stringResource(R.string.today_sub_heart_live) else null
                 Metric.STRESS -> stringResource(R.string.today_sub_stress)
                 Metric.SPO2 -> stringResource(R.string.today_spo2)
                 Metric.CALORIES -> stringResource(R.string.today_sub_calories)
@@ -642,14 +645,14 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
 private fun LazyListScope.heartDetail(x: DetailContext) {
     val d = x.d
     val liveHr = x.live?.heartRate
+    val last = d.lastPulse(x.counted)
     val manual = d.manual.filter { it.kind == ManualKind.HEART_RATE || it.kind == ManualKind.BLOOD_PRESSURE || it.kind == ManualKind.TEMPERATURE }
-    if (d.heartRate.isEmpty() && liveHr == null && manual.isEmpty()) {
+    if (last == null && liveHr == null && manual.isEmpty()) {
         item(key = "empty") { NoDataCard() }
     } else {
         item(key = "hero") {
             val c = Omb.colors
             val clock = rememberClock()
-            val last = d.heartRate.lastOrNull()
             val value = liveHr ?: last?.second
             Column(
                 Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.roseContainer).padding(20.dp),
@@ -677,7 +680,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                 )
             }
         }
-        if (d.heartRate.isNotEmpty()) item(key = "day") { HeartDayCard(d) }
+        if (d.heartRate.isNotEmpty()) item(key = "day") { HeartDayCard(d, d.highestPulse(x.counted)) }
         if (manual.isNotEmpty()) {
             item(key = "manual-title") { SectionTitle(stringResource(R.string.h_manual)) }
             item(key = "manual") { ManualGroup(manual) }
@@ -738,10 +741,9 @@ private fun HeroStat(label: String, value: String?, color: Color, modifier: Modi
 }
 
 @Composable
-private fun HeartDayCard(d: DayData) {
+private fun HeartDayCard(d: DayData, max: Pair<Int, Int>?) {
     val c = Omb.colors
     val clock = rememberClock()
-    val max = d.heartRate.maxByOrNull { it.second }
     val values = d.heartRate.map { it.second }
     // Whole twenties, so the scale beside the line reads in round numbers.
     val lo = ((listOfNotNull(values.minOrNull(), d.restingHr).minOrNull() ?: 40) - 4) / 20 * 20f

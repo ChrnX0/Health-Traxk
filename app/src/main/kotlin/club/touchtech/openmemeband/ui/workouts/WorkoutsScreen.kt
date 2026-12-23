@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,6 +68,7 @@ import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.dateRange
 import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.today.rememberClock
 import club.touchtech.openmemeband.ui.trends.DayBars
 import club.touchtech.openmemeband.ui.trends.TileTitle
 import club.touchtech.openmemeband.ui.trends.hm
@@ -76,7 +76,6 @@ import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.delay
 
 /** More than this at once would push the workouts themselves off the screen. */
 private const val MAX_SUGGESTIONS = 3
@@ -113,6 +112,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     }
     val months = remember(log) { WorkoutLog.months(log) }
     val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
+    val lostAt = lostSince(gps, link)
 
     TabScreen {
         item(key = "header") {
@@ -120,7 +120,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 if (types.size > 1) FilterChip(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
             }
         }
-        if (gps.running || gps.active) item(key = "live") { LiveCard(gps) }
+        if (gps.running || gps.active || lostAt != null) item(key = "live") { LiveCard(gps, lostAt) }
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             item(key = "suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
@@ -225,11 +225,32 @@ private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: ()
 
 // ---------------------------------------------------------------- Live
 
+/** Since when the running workout is out of reach, as its notification says it; null while it isn't. */
 @Composable
-internal fun LiveCard(gps: PhoneGps.State) {
+private fun lostSince(gps: PhoneGps.State, link: LinkState): Long? {
+    if (gps.lostAt == null) return null
+    // The wait has an end, and nobody else looks at the clock.
+    rememberMillis(30_000)
+    return gps.lostSince(SystemClock.elapsedRealtime(), link)
+}
+
+/** The time of day of a moment on [SystemClock.elapsedRealtime]. */
+@Composable
+private fun timeOfDay(at: Long): String {
+    val clock = rememberClock()
+    return remember(at, clock) { clock.at((System.currentTimeMillis() - (SystemClock.elapsedRealtime() - at)) / 1000) }
+}
+
+/** The running workout. With [lostAt] it is out of reach: what is there is what was known then, and the card says so. */
+@Composable
+internal fun LiveCard(gps: PhoneGps.State, lostAt: Long? = null) {
     val c = Omb.colors
     val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
-    val elapsed = elapsedSeconds(gps)
+    val second = rememberMillis(1_000)
+    val now = remember(second) { SystemClock.elapsedRealtime() }
+    val pulse = gps.pulse(now).takeIf { lostAt == null }
+    // How long it has run; it stands still while paused.
+    val elapsed = gps.startedAt?.let { (((gps.pausedAt ?: lostAt ?: now) - it) / 1000).toInt().coerceAtLeast(0) }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -245,7 +266,7 @@ internal fun LiveCard(gps: PhoneGps.State) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        stringResource(R.string.workouts_live),
+                        stringResource(if (lostAt == null) R.string.workouts_live else R.string.workouts_live_lost),
                         style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
                         color = if (c.isDark) c.primary else c.onSunContainer,
                     )
@@ -254,7 +275,7 @@ internal fun LiveCard(gps: PhoneGps.State) {
                     stringResource(R.string.workouts_live_on_band, sport),
                     style = Omb.text.cardTitle.copy(fontSize = 17.sp),
                     color = c.onPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -266,7 +287,7 @@ internal fun LiveCard(gps: PhoneGps.State) {
         val none = stringResource(R.string.workouts_none)
         Figures(
             listOf(
-                (gps.heartRate?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
+                (pulse?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
                 if (gps.active || (gps.distanceM ?: 0) > 0) {
                     (gps.distanceM?.let { km(it, 2) } ?: none) to stringResource(R.string.workouts_unit_km)
                 } else {
@@ -276,8 +297,9 @@ internal fun LiveCard(gps: PhoneGps.State) {
             ),
             Omb.text.figureL, c.onPrimary, gap = 8.dp,
         )
-        gps.session?.let { LiveDetails(it, gps) }
+        gps.session?.let { LiveDetails(it, gps, pulse, moving = gps.pausedAt == null && lostAt == null) }
         val note = when {
+            lostAt != null -> stringResource(R.string.live_workout_lost_since, timeOfDay(lostAt))
             gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
             !gps.active -> null
             gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
@@ -287,12 +309,14 @@ internal fun LiveCard(gps: PhoneGps.State) {
     }
 }
 
-/** What the app adds to the band's numbers: pace, cadence, average and highest pulse, effort, zones and the last kilometres. */
+/**
+ * What the app adds to the band's numbers: pace, cadence, average and highest pulse, effort, zones and the last kilometres.
+ * What is only true at this moment goes away with the [pulse] and once it isn't [moving].
+ */
 @Composable
-private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State) {
+private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int?, moving: Boolean) {
     val c = Omb.colors
     val sport = gps.sport?.let(SportCodes::byCode)
-    val moving = gps.pausedAt == null
     val cells = listOfNotNull(
         s.paceSeconds?.takeIf { moving && sport?.pace != false }?.let { stringResource(R.string.live_pace) to pace(it) },
         s.cadence?.takeIf { moving && it > 0 }?.let { stringResource(R.string.live_cadence) to count(it) },
@@ -303,14 +327,16 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State) {
         gps.kcal?.takeIf { gps.active || (gps.distanceM ?: 0) > 0 }?.let { stringResource(R.string.workouts_unit_kcal) to count(it) },
     )
     if (cells.isNotEmpty()) StatGrid(cells, 3, c.onPrimary, c.onPrimary, rowGap = 10.dp)
-    val zone = s.zone
-    if (zone != null && s.zoneSeconds.isNotEmpty()) {
-        val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
+    val zone = s.zone?.takeIf { pulse != null && s.zoneSeconds.isNotEmpty() }
+    val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
+    if (zone != null || spent.isNotEmpty()) {
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(s.zoneSeconds.size) { i ->
-                    Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = if (i + 1 == zone) 1f else 0.3f)))
+            if (zone != null) {
+                Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(s.zoneSeconds.size) { i ->
+                        Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = if (i + 1 == zone) 1f else 0.3f)))
+                    }
                 }
             }
             if (spent.isNotEmpty()) Text(spent.joinToString(" · "), style = Omb.text.rowSub, color = c.onPrimary)
@@ -327,19 +353,6 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State) {
 }
 
 private const val SHOWN_SPLITS = 3
-
-/** How long the workout has run, counted here every second; it stands still while paused. */
-@Composable
-private fun elapsedSeconds(gps: PhoneGps.State): Int? {
-    val started = gps.startedAt ?: return null
-    val now by produceState(SystemClock.elapsedRealtime(), started, gps.pausedAt) {
-        while (gps.pausedAt == null) {
-            value = SystemClock.elapsedRealtime()
-            delay(1_000)
-        }
-    }
-    return (((gps.pausedAt ?: now) - started) / 1000).toInt().coerceAtLeast(0)
-}
 
 // ---------------------------------------------------------------- List
 

@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -64,7 +65,7 @@ const val SPO2_LOW = 93
 
 /** The day's measurements, with the most recent sleep session above the other metrics. */
 @Composable
-fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>, order: List<String>, titles: Boolean = true) {
+fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, counted: Counted?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>, order: List<String>, titles: Boolean = true) {
     val energy = remember(d) { BodyEnergy.of(d.energy) }
     // Not every band sends its energy, and a tile that is always empty only takes room.
     val visible = TodayCardOrder.normalize(order).filterNot { it in hidden || (it == "energy" && energy == null) }
@@ -94,7 +95,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
                         )
                     } else when (card) {
                         "energy" -> if (energy != null) EnergyTile(d, energy, Modifier.fillMaxWidth())
-                        "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, Modifier.fillMaxWidth().height(IntrinsicSize.Min))
+                        "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, d.lastPulse(counted), Modifier.fillMaxWidth().height(IntrinsicSize.Min))
                         "oxygen" -> Spo2Tile(d, Modifier.fillMaxWidth())
                         "stress" -> StressTile(d, Modifier.fillMaxWidth())
                     }
@@ -188,11 +189,10 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
 }
 
 @Composable
-private fun HeartTile(d: DayData, liveHr: Int?, modifier: Modifier) {
+private fun HeartTile(d: DayData, liveHr: Int?, last: Pair<Int, Int>?, modifier: Modifier) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
-    val last = d.heartRate.lastOrNull()
     val value = liveHr ?: last?.second
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

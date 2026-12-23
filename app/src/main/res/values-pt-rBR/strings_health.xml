@@ -148,6 +148,7 @@
     <string name="workouts_cat_winter">Esportes de inverno</string>
     <string name="workouts_cat_other">Outros</string>
     <string name="workouts_live">AO VIVO</string>
+    <string name="workouts_live_lost">SEM CONTATO</string>
     <string name="workouts_live_on_band">%1$s na pulseira</string>
     <string name="workouts_live_workout">Treino</string>
     <string name="workouts_live_locations">localizações enviadas</string>

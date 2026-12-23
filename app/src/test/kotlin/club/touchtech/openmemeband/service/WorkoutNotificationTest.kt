@@ -110,12 +110,21 @@ class WorkoutNotificationTest {
     }
 
     @Test
-    fun `a workout that sends its own pulse doesn't need the other stream`() = runTest {
+    fun `a workout that sends its own pulse soon lets go of the other stream`() = runTest {
         val hub = hub()
         hub.strength()
-        pass(60) { hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 140, calories = 57, steps = null, distanceM = null))) }
-        assertEquals(0, link.count("8/45"))
-        assertTrue(words()!!, "140 bpm" in words()!! && "57 kcal" in words()!!)
+        hub.strength(status = 0)
+        repeat(40) {
+            // Each message wakes the phone for a moment, too short for a timer to get on.
+            sleep(seconds = 1)
+            hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 140, calories = 57, steps = null, distanceM = null)))
+            runCurrent()
+        }
+        assertEquals(1, link.count("8/45"))
+        assertEquals(1, link.count("8/46"))
+        pass(20) { hub.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = 141, calories = 58, steps = null, distanceM = null))) }
+        assertEquals("and doesn't ask again", 1, link.count("8/45"))
+        assertTrue(words()!!, "141 bpm" in words()!! && "58 kcal" in words()!!)
     }
 
     @Test
@@ -247,6 +256,23 @@ class WorkoutNotificationTest {
         hub.strength(status = 1)
         runCurrent()
         assertTrue("a pause doesn't wait its turn: ${words()}", "Pausado" in words()!!)
+    }
+
+    @Test
+    fun `asleep in a pocket from the start, the workout has its pulse all the same`() = runTest {
+        shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+        val hub = hub()
+        hub.strength()
+        assertEquals("the band waits for another answer first", 0, link.count("8/45"))
+        hub.strength(status = 0)
+        repeat(5) {
+            sleep(seconds = 6)
+            // The band sends this stream only once it was asked to, and nothing else would wake the phone.
+            if (link.count("8/45") > 0) hub.pulse(118)
+            runCurrent()
+        }
+        assertTrue(words()!!, "118 bpm" in words()!!)
+        assertEquals(1, link.count("8/45"))
     }
 
     @Test

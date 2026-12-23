@@ -229,6 +229,77 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         radio.schedule(::count, 1, TimeUnit.SECONDS)
     }
 
+    /** What a workout says of itself each second. Which of them a strength workout does, nobody has seen on a real band. */
+    enum class Telling { NUMBERS, NO_PULSE, NOTHING }
+
+    /** A workout going on at the wrist, which the band counts whether the phone listens or not. */
+    class Exercise(val sport: Int, val telling: Telling) {
+        val start = System.currentTimeMillis() / 1000
+
+        /** The pulse of each second that wasn't paused. */
+        val pulse = ArrayList<Int>()
+        val kcal: Int get() = pulse.size / 8
+
+        @Volatile var paused = false
+
+        /** The phone was asked for its position and has not answered. The band waits with the start. */
+        @Volatile var asking = true
+    }
+
+    @Volatile var exercise: Exercise? = null
+        private set
+
+    /** Someone starts a workout on the wrist. At the start of any of them the band asks for the phone's position, until it hears back. */
+    fun startWorkout(sport: Int, telling: Telling = Telling.NUMBERS) {
+        exercise = Exercise(sport, telling)
+        ask()
+        train()
+    }
+
+    private fun ask() {
+        val e = exercise?.takeIf { it.asking } ?: return
+        if (line?.ready != true) return begin(e)
+        send(8, 30) { it.message(10, Fields().message(25, Fields().int(1, e.sport).int(2, 1).int(2, 2).int(3, e.sport))) }
+        radio.schedule(::ask, 1, TimeUnit.SECONDS)
+    }
+
+    private fun begin(e: Exercise) {
+        e.asking = false
+        say(e, 0)
+    }
+
+    /** 8/26: 0 it began, 1 it stands still, 2 it goes on, 3 it is over. The band says each once and never again. */
+    private fun say(e: Exercise, status: Int, files: List<ActivityFile> = emptyList()) = send(8, 26) { out ->
+        val body = Fields().int(1, (System.currentTimeMillis() / 1000).toInt()).int(3, e.sport).int(4, status)
+        if (files.isNotEmpty()) body.bytes(5, files.fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })
+        out.message(10, Fields().message(20, body))
+    }
+
+    /** A second of the workout goes by. Whether a real band goes on talking while it is paused isn't known; this one is silent. */
+    private fun train() {
+        val e = exercise ?: return
+        if (!e.asking && !e.paused) {
+            e.pulse += counters.heartRate
+            if (e.telling != Telling.NOTHING) send(8, 50) { out ->
+                out.message(10, Fields().message(42, Fields().int(1, if (e.telling == Telling.NUMBERS) counters.heartRate else 0).int(2, e.kcal)))
+            }
+        }
+        radio.schedule(::train, 1, TimeUnit.SECONDS)
+    }
+
+    fun pauseWorkout() = checkNotNull(exercise).let { it.paused = true; say(it, 1) }
+
+    fun resumeWorkout() = checkNotNull(exercise).let { it.paused = false; say(it, 2) }
+
+    /** The band writes the files down at once and says which they are. */
+    fun finishWorkout(): BandWorkout {
+        val e = checkNotNull(exercise)
+        exercise = null
+        val done = BandWorkout(e.sport, e.start, System.currentTimeMillis() / 1000, e.pulse.toList(), e.kcal)
+        say(e, 3, memory.finish(done))
+        return done
+    }
+
     fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
 
     private val connection = app.bandManager.connection
@@ -285,12 +356,16 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         this.state().value = state
     }
 
-    /** The connection that the phone's own Bluetooth opened; null after [connect]. */
+    /** The connection that the phone's own Bluetooth opened; null while out of reach, and after [connect]. */
     @Volatile private var line: BandLine? = null
+
+    /** Reached over the phone's Bluetooth: what it says while there is no [line] is lost. */
+    @Volatile private var onAir = false
 
     /** Pairs it with the phone and puts it in reach. The app finds it once its service looks for it. */
     fun turnOn() {
         pair("Xiaomi Smart Band 10")
+        onAir = true
         ShadowBandSocket.inReach = this
     }
 
@@ -322,6 +397,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             radio.schedule({ open.say(command) }, answerMs, TimeUnit.MILLISECONDS)
             return
         }
+        if (onAir) return
         val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
         radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, answerMs, TimeUnit.MILLISECONDS)
     }
@@ -387,6 +463,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 memory.unasked(id)?.let(::sendFile)
             }
             "2/6", "8/0" -> write(type, subtype) {}
+            "8/30" -> exercise?.takeIf { it.asking }?.let(::begin)
             // Neither gets an answer: the counters themselves are the answer to the first.
             "8/45" -> if (!counting) {
                 counting = true

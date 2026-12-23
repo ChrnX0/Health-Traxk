@@ -10,6 +10,7 @@ import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.GpsLoan
 import club.touchtech.openmemeband.protocol.activity.LiveSession
@@ -75,7 +76,18 @@ class PhoneGps(
         val session: LiveSession.Snapshot? = null,
         /** When the link dropped mid-workout, while nobody knows whether it still runs ([running] is false then). */
         val lostAt: Long? = null,
-    )
+    ) {
+        /** The pulse of the moment [now], on the clock of [startedAt]; null once the last one is too old to pass for it. */
+        fun pulse(now: Long): Int? = heartRate?.takeIf { pulseAt == null || now - pulseAt <= PULSE_OLD_MS }
+
+        /**
+         * [lostAt] while the workout may still be going on out of reach. Both this and [pulse] go by the clock, since no timer of
+         * this class runs while the phone sleeps.
+         */
+        fun lostSince(now: Long, link: LinkState): Long? =
+            // Turned off by the user: there is no band to wait for.
+            lostAt?.takeIf { link !is LinkState.Idle && link !is LinkState.Failed && now - it < SAME_WORKOUT_MS }
+    }
 
     private val prefs = context.getSharedPreferences("phone_gps", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(State())
@@ -121,6 +133,12 @@ class PhoneGps(
     /** When 8/50 last brought a pulse. */
     private var statsPulseAt: Long? = null
 
+    /** Since when it has brought one without a gap. */
+    private var steadySince = 0L
+
+    /** From when on 8/50 could have brought its first pulse. */
+    private var pulseDueSince = 0L
+
     /** The last pulse of 8/47 and when it came. */
     private var livePulse: Pair<Long, Int>? = null
     private var needsPulse = false
@@ -159,11 +177,9 @@ class PhoneGps(
         stop("band disconnected")
         // Said again on every step of the reconnecting; only the first one cuts the workout.
         if (!_state.value.running) return
-        ended()
         val now = SystemClock.elapsedRealtime()
+        ended(lostAt = now)
         cutAt = now
-        _state.update { it.copy(lostAt = now, heartRate = null) }
-        lostTimer?.cancel()
         lostTimer = watch(LOST_CHECK_MS) {
             val waiting = SystemClock.elapsedRealtime() - now < SAME_WORKOUT_MS
             if (!waiting) _state.update { it.copy(lostAt = null) }
@@ -281,6 +297,7 @@ class PhoneGps(
                 val own = m.heartRate?.takeIf { it in PULSE }
                 if (own != null) {
                     counts.statsPulses++
+                    if (statsPulseAt?.let { now - it <= PULSE_WAIT_MS } != true) steadySince = now
                     statsPulseAt = now
                 }
                 val bpm = own ?: livePulse?.takeIf { recent(it.first, now) }?.second
@@ -296,6 +313,7 @@ class PhoneGps(
                     // After a long gap it may be another workout, and a pause may have ended unheard: how long it has run is then not known.
                     goOn { s -> s.copy(startedAt = s.startedAt.takeIf { sure && s.pausedAt == null }, pausedAt = null) }
                 }
+                lookForPulse()
                 // Reconnected mid-workout: the band won't ask again, so pick the stream back up.
                 if (!_state.value.active && enabled && canLocate()) loan.resume()?.let(::resume)
             }
@@ -341,13 +359,14 @@ class PhoneGps(
         counts = Counts()
     }
 
-    private fun ended() {
+    /** With [lostAt] it isn't over, only out of reach. Said in one step: without it, even for a moment, it would look like the end. */
+    private fun ended(lostAt: Long? = null) {
         quietWatch?.cancel()
         pulseWatch?.cancel()
         lostTimer?.cancel()
         needPulse(false)
         if (_state.value.running) lastWorkout.edit().putString("streams", streams()).putInt("rise", counts.dayCalories?.let { it.last - it.first } ?: 0).remove("ratio").apply()
-        _state.update { it.copy(running = false, lostAt = null) }
+        _state.update { it.copy(running = false, lostAt = lostAt, heartRate = it.heartRate.takeIf { lostAt == null }) }
     }
 
     private fun needPulse(on: Boolean) {
@@ -357,26 +376,29 @@ class PhoneGps(
         onNeedsPulse(on)
     }
 
-    /** Drops a pulse that got old, and asks for the general live stream when the workout's own messages bring none. */
+    /** [lookForPulse] every few seconds while the phone is awake. Asleep, only a message from the band makes it look. */
     private fun watchPulse() {
         pulseWatch?.cancel()
-        val since = SystemClock.elapsedRealtime()
-        // How many looks in a row found a recent pulse in 8/50.
-        var steady = 0
+        pulseDueSince = SystemClock.elapsedRealtime()
         pulseWatch = watch(PULSE_CHECK_MS) {
-            val now = SystemClock.elapsedRealtime()
-            val s = _state.value
-            if (s.heartRate != null && s.pulseAt != null && now - s.pulseAt > PULSE_OLD_MS) _state.update { it.copy(heartRate = null) }
-            val forgotten = s.pausedAt != null && now - s.pausedAt > SAME_WORKOUT_MS
-            val enough = now - (statsPulseAt ?: since) <= PULSE_WAIT_MS
-            steady = if (enough) steady + 1 else 0
-            when {
-                forgotten -> needPulse(false)
-                !enough -> if (!needsPulse || now - maxOf(askedAt, livePulse?.first ?: 0L) > PULSE_ASK_AGAIN_MS) needPulse(true)
-                // One pulse now and then would switch the other stream on and off all the time.
-                steady >= STEADY_LOOKS -> needPulse(false)
-            }
+            lookForPulse()
             true
+        }
+    }
+
+    /** Drops a pulse that got old, and asks for the general live stream for as long as the workout's own messages bring none. */
+    private fun lookForPulse() {
+        val now = SystemClock.elapsedRealtime()
+        val s = _state.value
+        if (s.heartRate != null && s.pulse(now) == null) _state.update { it.copy(heartRate = null) }
+        val forgotten = s.pausedAt != null && now - s.pausedAt > SAME_WORKOUT_MS
+        val last = statsPulseAt
+        when {
+            forgotten -> needPulse(false)
+            now - (last ?: pulseDueSince) > PULSE_WAIT_MS ->
+                if (!needsPulse || now - maxOf(askedAt, livePulse?.first ?: 0L) > PULSE_ASK_AGAIN_MS) needPulse(true)
+            // One pulse now and then would switch the other stream on and off all the time.
+            last != null && now - steadySince >= STEADY_MS -> needPulse(false)
         }
     }
 
@@ -452,6 +474,8 @@ class PhoneGps(
                 newSession(_state.value.sport)
                 markStart()
                 _state.update { it.copy(note = "Workout running", startedAt = SystemClock.elapsedRealtime(), pausedAt = null, session = null) }
+                // Not left to a timer: with the phone in a pocket none runs, and a workout that sends no 8/50 wakes it no more.
+                if (!needsPulse) needPulse(true)
             }
             1 -> {
                 joinUnheard(m.sport)
@@ -610,7 +634,7 @@ class PhoneGps(
 
         /** A pause this long means the end was missed; the location must not stay on for nothing. */
         private const val PAUSE_TIMEOUT_MS = 2 * 3_600_000L
-        internal const val SAME_WORKOUT_MS = 10 * 60_000L
+        private const val SAME_WORKOUT_MS = 10 * 60_000L
         private const val QUIET_CHECK_MS = 10_000L
         private const val LOST_CHECK_MS = 30_000L
         private const val FILES_READY_DELAY_MS = 5_000L
@@ -625,10 +649,10 @@ class PhoneGps(
         /** An 8/50 pulse gets this long to come before the general stream is asked for. */
         private const val PULSE_WAIT_MS = 8_000L
         private const val PULSE_ASK_AGAIN_MS = 30_000L
-        private const val STEADY_LOOKS = 6
+        private const val STEADY_MS = 30_000L
 
         /** From this age on a pulse is no longer the current one. */
-        internal const val PULSE_OLD_MS = 20_000L
+        private const val PULSE_OLD_MS = 20_000L
         private const val START_SLACK_S = 60L
         private const val GROWING_S = 120L
 

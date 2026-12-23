@@ -130,11 +130,9 @@ internal class WorkoutNotification(private val context: Context, private val sco
 
     private fun shown(s: PhoneGps.State, link: LinkState): Shown? {
         val now = SystemClock.elapsedRealtime()
-        // Turned off by the user: there is no band to wait for.
-        val off = link is LinkState.Idle || link is LinkState.Failed
-        val lostAt = s.lostAt?.takeIf { !off && now - it < PhoneGps.SAME_WORKOUT_MS }
+        val lostAt = s.lostSince(now, link)
         if (!s.running && lostAt == null) return null
-        val heartRate = s.heartRate?.takeIf { s.pulseAt == null || now - s.pulseAt <= PhoneGps.PULSE_OLD_MS }
+        val heartRate = s.pulse(now)
         return Shown(
             s.sport, s.startedAt, s.pausedAt, lostAt,
             heartRate = heartRate,

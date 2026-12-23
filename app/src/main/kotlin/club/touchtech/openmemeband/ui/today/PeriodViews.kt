@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -66,13 +67,14 @@ internal class PeriodContext(
     /** The day the Day view shows; its label is highlighted. */
     val selected: LocalDate,
     live: RealtimeStats?,
+    counted: Counted?,
     val vm: TodayViewModel,
     /** Opens the Day view on that day. */
     val openDay: (LocalDate) -> Unit,
 ) {
     val month: Boolean get() = data.period == Period.MONTH
 
-    /** The period's days, today's topped up with the band's live counters. */
+    /** The period's days, today's topped up with the band's live counters and the pulse heard live. */
     val days: List<PeriodDay> = data.days.map { d ->
         if (live == null || d.date != today) {
             d
@@ -82,6 +84,8 @@ internal class PeriodContext(
                 steps = liveActivity.steps,
                 activeKcal = liveActivity.activeKcal,
                 activity = liveActivity,
+                minHr = if (counted != null) counted.low(d.minHr) else d.minHr,
+                maxHr = if (counted != null) counted.high(d.maxHr) else d.maxHr,
             )
         }
     }
