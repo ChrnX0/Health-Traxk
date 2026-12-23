@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandStatus
 import club.touchtech.openmemeband.ui.control.deliveryLine
@@ -150,7 +151,7 @@ fun DisplayLockScreen() {
                         mode,
                         enabled = connected,
                     ) { viewModel.writeWearingMode(it) }
-                    StatusText(bandStatus(records, connected, MiscSettingsFeed.WEARING, records.lastChange(MiscSettingsFeed.WEARING)))
+                    AnswerText(bandStatus(records, connected, MiscSettingsFeed.WEARING, records.lastChange(MiscSettingsFeed.WEARING)), MiscSettingsFeed.WEARING, viewModel)
                     if (mode !in MiscSettings.WEARING_MODES) Text(stringResource(R.string.feat_wearing_other), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
             }
@@ -185,7 +186,7 @@ fun DisplayLockScreen() {
                         if (change.outcome == SettingOutcome.CONFIRMED && viewModel.canUndo(change)) {
                             HintRow(stringResource(R.string.bandsettings_wrist_gesture_changed), stringResource(R.string.band_undo)) { viewModel.undo(change) }
                         } else {
-                            StatusText(bandStatus(records, connected, MiscSettingsFeed.WRIST_GESTURE, change))
+                            AnswerText(bandStatus(records, connected, MiscSettingsFeed.WRIST_GESTURE, change), MiscSettingsFeed.WRIST_GESTURE, viewModel)
                         }
                     }
                 }

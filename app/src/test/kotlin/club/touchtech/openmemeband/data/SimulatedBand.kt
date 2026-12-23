@@ -123,7 +123,16 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     val commands = CopyOnWriteArrayList<String>()
 
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
-    class Setting(val type: Int, val get: Int, val set: Int, val outer: Int, val inner: Int, var value: ByteArray)
+    class Setting(
+        val type: Int,
+        val get: Int,
+        val set: Int,
+        val outer: Int,
+        val inner: Int,
+        var value: ByteArray,
+        /** What a Band 10 does with a write it can't use: it says yes and keeps [value]. Given the old value and the new one. */
+        val takes: (old: Message, new: Message) -> Boolean = { _, _ -> true },
+    )
 
     val nightMode = Setting(2, 10, 11, 4, 23, Fields().int(1, 2).message(2, time(22, 0)).message(3, time(7, 0)).encode())
     val stress = Setting(8, 14, 15, 10, 10, Fields().bool(1, true).message(2, Fields().bool(1, false)).encode())
@@ -134,8 +143,24 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     val workoutList = Setting(2, 39, 40, 4, 14, Fields().apply { listOf(1, 3, 6).forEach { message(1, Fields().int(1, it).bool(2, true)) } }.encode())
     val alwaysOn = Setting(2, 65, 66, 4, 11, Fields().int(1, 1).message(2, time(8, 0)).message(3, time(20, 0)).encode())
     val raiseToWake = Setting(2, 24, 25, 4, 7, Fields().int(1, 0).message(2, time(7, 0)).message(3, time(23, 0)).encode())
-    val heartRate = Setting(8, 10, 11, 10, 8, Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).message(8, Fields().bool(1, false).int(2, 40)).encode())
-    private val settings = listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate)
+    /**
+     * Seen on a real Band 10 (firmware 3.2.7, 2026-12-23): 100, 110, 120, 130, 140 and 150 bpm are kept; 105, 115, 125, 135
+     * and 145 are acknowledged and the old limit stays. No other option of this message has been tried on a band, so nothing
+     * else is turned down here: docs/handoff-codex.md says what still needs a real test.
+     */
+    val heartRate = Setting(
+        8, 10, 11, 10, 8, Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).message(8, Fields().bool(1, false).int(2, 40)).encode(),
+        takes = { old, new -> new.int(4) in HIGH_LIMITS || new.int(4) == old.int(4) },
+    )
+    val spo2 = Setting(8, 8, 9, 10, 7, Fields().bool(1, true).int(2, 2).int(3, 30).message(4, Fields().bool(1, true).int(2, 90)).encode())
+    val standing = Setting(
+        8, 12, 13, 10, 9,
+        Fields().bool(1, true).message(2, time(8, 0)).message(3, time(22, 0)).bool(4, true).message(6, time(12, 0)).message(7, time(14, 0)).encode(),
+    )
+    private val settings = listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate, spo2, standing)
+
+    /** The model the band said it is: what a Band 10 won't do, another may. */
+    private var model = BAND_10
 
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
@@ -166,8 +191,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** Connects as if the band had just logged in. [capabilities] are the bits of a Band 10. */
     @Suppress("UNCHECKED_CAST")
-    fun connect(capabilities: Long = 0xF7EEFF3FL, model: String = "M2459B1", name: String = "Xiaomi Smart Band 10") {
+    fun connect(capabilities: Long = 0xF7EEFF3FL, model: String = BAND_10, name: String = "Xiaomi Smart Band 10") {
         SoftwareKeyStore.install()
+        this.model = model
         runBlocking {
             app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", name))
             app.bandManager.settings.saveAuthKey(key)
@@ -234,12 +260,19 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     private fun answer(type: Int, subtype: Int, r: Message) {
         settings.firstOrNull { it.type == type && it.get == subtype }?.let { s ->
+            if (model == BAND_10) when (s) {
+                // docs/protocol/spec-display-layout.md §1 and §5a, spec-band-settings-extra.md §2.
+                nightMode, alwaysOn -> return send(type, subtype) { it.int(STATUS, 1) }
+                raiseToWake -> return
+            }
             return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.value)) }
         }
         settings.firstOrNull { it.type == type && it.set == subtype }?.let { s ->
             val now = System.nanoTime() / 1_000_000
             if (now - (lastWrite.put(type, now) ?: -busyMs) < busyMs) return
-            return write(type, subtype) { r.message(s.outer)?.bytes(s.inner)?.let { s.value = it } }
+            return write(type, subtype) {
+                r.message(s.outer)?.bytes(s.inner)?.let { if (s.takes(Message(s.value), Message(it))) s.value = it }
+            }
         }
         when ("$type/$subtype") {
             "2/6", "8/0" -> write(type, subtype) {}
@@ -306,6 +339,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     companion object {
         const val STATUS = 100
+        const val BAND_10 = "M2459B1"
+
+        /** The high heart rate limits a real Band 10 keeps. */
+        val HIGH_LIMITS = listOf(100, 110, 120, 130, 140, 150)
 
         fun time(hour: Int, minute: Int) = Fields().int(1, hour).int(2, minute)
 

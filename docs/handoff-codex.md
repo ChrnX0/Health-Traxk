@@ -118,6 +118,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 - Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
 - Abrir **Histórico → Descobertas** com as noites reais: anotar quantas têm VFC e respiração, quanto a tela demora e se os avisos antigos tiveram motivo. Na origem dos dados, conferir uma troca conhecida entre importação e pulseira.
 - Validar com a **Xiaomi Smart Band 10** real:
+  - Opções dos ajustes ainda sem prova: frequência alta foi confirmada só em 100, 110, 120, 130, 140 e 150 bpm (a pulseira diz sim a 105, 115, 125, 135 e 145 e mantém o valor antigo). Testar uma opção de cada vez, anotando e devolvendo o valor anterior: frequência baixa, intervalos, alerta de treino, oxigênio, pausas e os demais. `SimulatedBand` só recusa o que a pulseira real já recusou; cada recusa nova entra lá.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Sincronização adaptada à bateria (`006`) com bateria da pulseira/celular ≤ 20%, confirmando que arquivos adiados não recebem `ack` e sincronizam após recarga.
   - Paridade de métricas, qualidade das amostras (`013`) e cobertura contra o Mi Fitness.

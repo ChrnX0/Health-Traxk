@@ -45,6 +45,12 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun `only the high heart rate limits a Band 10 keeps are offered`() {
+        // Tried on a Band 10, firmware 3.2.7: 105, 115, 125, 135 and 145 are acknowledged and dropped.
+        assertEquals(listOf(100, 110, 120, 130, 140, 150), HeartRateSettings.HIGH_THRESHOLDS)
+    }
+
+    @Test
     fun `sleep tracking lives in the heart rate settings`() {
         // hrRaw has 5 {1: true} and 9 = 1, no 11.
         val sleep = SleepTrackingSettings.read(hrRaw)
