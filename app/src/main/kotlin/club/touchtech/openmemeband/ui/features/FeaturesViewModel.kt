@@ -166,6 +166,11 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         if (!hub.misc.writeWearingMode(mode)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
     }
 
+    /** EM TESTE / INFERRED: the wrist-raise gesture (`system.35.1.4`), behind the experimental flag. */
+    fun writeWristGesture(mode: Int) {
+        if (!hub.misc.writeWristGesture(mode)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+    }
+
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
     fun matchPhoneLanguage() {

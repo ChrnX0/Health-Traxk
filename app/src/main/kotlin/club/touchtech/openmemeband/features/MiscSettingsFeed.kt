@@ -59,6 +59,16 @@ class MiscSettingsFeed(
     fun writeWearingMode(mode: Int): Boolean =
         write(MiscSettings.WEARING_MODE, MiscSettings.writeWearingMode(mode), MiscSettings(wearingMode = mode))
 
+    /**
+     * EM TESTE / INFERRED. Sets the wrist-raise gesture. It lives in the notifications group, so
+     * the read-back asks that group again and the band's own value replaces the optimistic one —
+     * the caller can see whether the (inferred) write actually took. Kept out of [SettingMemory]
+     * on purpose: it is experimental and has its own undo in the screen. The old value is already
+     * in [values] from the read on [onReady], which is what that undo restores.
+     */
+    fun writeWristGesture(mode: Int): Boolean =
+        write(MiscSettings.NOTIFICATIONS, MiscSettings.writeWristGesture(mode), MiscSettings(wristGesture = mode))
+
     /** Writes one setting from its key and text, for an undo. */
     fun write(key: String, value: String): Boolean = when (key) {
         WAKE_SCREEN -> writeNotifications(MiscSettings(wakeScreen = value.toBoolean()))
