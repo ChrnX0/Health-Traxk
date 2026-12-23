@@ -2,7 +2,7 @@
   "name": "omb-qr",
   "version": "0.2.3",
   "private": true,
-  "description": "OpenMemeBand QR codes: QR codes and barcodes from the phone, kept on the Band 10",
+  "description": "Health-Traxk QR codes: QR codes and barcodes from the phone, kept on the Band 10",
   "license": "GPL-3.0-only",
   "scripts": {
     "build": "aiot build",

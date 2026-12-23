@@ -1,14 +1,14 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
-import android.util.AtomicFile
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.health.JsonFile
+import club.touchtech.openmemeband.health.objects
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandCode
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.clip
 import club.touchtech.openmemeband.protocol.rules.Elapsed
-import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -37,8 +37,8 @@ data class SavedCode(val id: String, val name: String, val text: String, val for
  *
  * Code texts and names are never logged: logs say how many.
  */
-class QrCodes(context: Context, private val link: BandAppLink, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) : BandAppLink.Handler {
-    private val file = AtomicFile(File(context.filesDir, "qr_codes.json"))
+class QrCodes(private val context: Context, private val link: BandAppLink, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) : BandAppLink.Handler {
+    private val file = JsonFile("qr_codes.json")
     private val lock = Mutex()
 
     private val _codes = MutableStateFlow<List<SavedCode>>(emptyList())
@@ -124,7 +124,7 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
             "hello" -> {
                 lastHello = System.currentTimeMillis()
                 // The app repeats hello until it's welcomed; one list is enough.
-                if (lastHello - lastList > HELLO_DEBOUNCE_MS || pendingShow != null) sendList()
+                if (!Elapsed.within(lastHello, lastList, HELLO_DEBOUNCE_MS) || pendingShow != null) sendList()
             }
             "need" -> {
                 val ids = msg.optJSONArray("i") ?: return
@@ -140,7 +140,7 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
         val list = _codes.value
         val c = JSONArray()
         list.forEach { c.put(JSONObject().put("i", it.id).put("n", it.name).put("r", it.rev)) }
-        if (link.send(APP, JSONObject().put("t", "list").put("c", c).toString())) {
+        if (link.send(APP, JSONObject().put("t", "list").put("l", bandAppLanguage(context)).put("c", c).toString())) {
             lastList = System.currentTimeMillis()
             lists++
             LogBook.i("QR codes: sent the list of ${list.size} to the band app")
@@ -175,26 +175,18 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
         if (Elapsed.within(System.currentTimeMillis(), lastHello, LIVE_MS)) sendList()
     }
 
+    /** A damaged entry costs only itself; a file that can't be read at all is set aside ([JsonFile]). */
     private fun load(): List<SavedCode> = runCatching {
-        if (!file.baseFile.exists()) return emptyList()
-        val arr = JSONObject(file.readFully().decodeToString()).getJSONArray("codes")
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
+        file.read(context).objects("codes") { o ->
             SavedCode(o.getString("id"), o.optString("name"), o.getString("text"), o.getString("format"), o.optInt("rev", 1))
         }
-    }.onFailure { LogBook.w("QR codes: couldn't read the saved list", it) }.getOrDefault(emptyList())
+    }.onFailure { LogBook.w("QR codes: couldn't read the saved list (${it.javaClass.simpleName})") }.getOrDefault(emptyList())
 
     private fun save(list: List<SavedCode>) {
         val arr = JSONArray()
         list.forEach { arr.put(JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("format", it.format).put("rev", it.rev)) }
-        val out = file.startWrite()
-        try {
-            out.write(JSONObject().put("codes", arr).toString().encodeToByteArray())
-            file.finishWrite(out)
-        } catch (e: Exception) {
-            file.failWrite(out)
-            LogBook.w("QR codes: couldn't save the list", e)
-        }
+        runCatching { file.edit(context) { it.put("codes", arr) } }
+            .onFailure { LogBook.w("QR codes: couldn't save the list (${it.javaClass.simpleName})") }
     }
 
     private fun clean(name: String) = name.trim().replace(Regex("\\s+"), " ").clip(BandCodes.NAME_MAX)

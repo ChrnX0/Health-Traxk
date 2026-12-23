@@ -1,8 +1,8 @@
 {
   "package": "club.touchtech.openmemeband.qr",
   "name": "QR codes",
-  "versionName": "0.2.3",
-  "versionCode": 5,
+  "versionName": "0.3.0",
+  "versionCode": 6,
   "minAPILevel": 1,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],

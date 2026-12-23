@@ -84,7 +84,7 @@ fun AlertsScreen() {
     val notificationsAllowed = remember(resume, permTick) { context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() }
     val dndAccess = remember(resume, permTick) { context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted }
     val events by produceState<Int?>(null, resume, permTick, s.calendarOn) {
-        value = if (s.calendarOn && calendarGranted) countUpcomingEvents(context) else null
+        value = if (s.calendarOn && calendarGranted) viewModel.calendarCount() else null
     }
     val starred by produceState<Int?>(null, resume, permTick, s.favouritesOn) {
         value = if (s.favouritesOn && contactsGranted) viewModel.starredCount() else null
@@ -366,7 +366,7 @@ private fun repliesSummary(replies: QuickReplies?): String = when {
     else -> {
         val n = CallAlerts.smsReplies(replies.replies).size
         val count = pluralStringResource(R.plurals.alerts_replies_count, n, n)
-        if (CallAlerts.ANSWER_REPLY in replies.replies) stringResource(R.string.alerts_replies_answer_first, count) else count
+        if (replies.replies.any(CallAlerts::isAnswer)) stringResource(R.string.alerts_replies_answer_first, count) else count
     }
 }
 

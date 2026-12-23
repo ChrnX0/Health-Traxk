@@ -103,7 +103,7 @@ internal fun StateCard(content: @Composable () -> Unit) {
 @Composable
 private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolean, onAskSms: () -> Unit, onSave: (List<String>) -> Unit) {
     val c = Omb.colors
-    val hasAnswer = CallAlerts.ANSWER_REPLY in current.replies
+    val hasAnswer = current.replies.any(CallAlerts::isAnswer)
     // "Answer call" takes one of the band's slots and isn't edited here.
     val slots = (current.max - if (hasAnswer) 1 else 0).coerceIn(0, MAX_EDIT_SLOTS)
     val original = remember(current) {
@@ -115,7 +115,7 @@ private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolea
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (hasAnswer) {
             RowGroup {
-                row { ListRow(title = "“${CallAlerts.ANSWER_REPLY}”", subtitle = stringResource(R.string.alerts_qr_answer_row)) }
+                row { ListRow(title = "“${stringResource(R.string.alerts_answer_reply)}”", subtitle = stringResource(R.string.alerts_qr_answer_row)) }
             }
         }
         RowGroup {

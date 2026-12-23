@@ -106,7 +106,7 @@ class TraxkBandApp(
             JSONObject().put("n", e.name).put("r", last.reps).putOpt("w", last.kg)
         }
         return JSONObject().put("t", "cfg")
-            .put("l", if (context.resources.configuration.locales[0].language == "pt") "pt" else "en")
+            .put("l", bandAppLanguage(context))
             .put("o", TimeZone.getDefault().getOffset(clock()) / 60_000)
             .put("h24", DateFormat.is24HourFormat(context))
             .put("x", JSONArray(exercises))

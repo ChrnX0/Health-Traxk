@@ -1,8 +1,8 @@
 {
   "package": "club.touchtech.openmemeband.nav",
   "name": "Navigate",
-  "versionName": "0.7.1",
-  "versionCode": 12,
+  "versionName": "0.8.0",
+  "versionCode": 13,
   "minAPILevel": 1,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],
@@ -10,7 +10,8 @@
     { "name": "system.router" },
     { "name": "system.interconnect" },
     { "name": "system.brightness" },
-    { "name": "system.vibrator" }
+    { "name": "system.vibrator" },
+    { "name": "system.storage" }
   ],
   "config": {
     "designWidth": 212

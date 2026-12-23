@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import android.content.Context
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandApp
@@ -10,6 +11,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+
+/** The language our band apps write in: the phone's when it's Portuguese, else English. */
+internal fun bandAppLanguage(context: Context): String =
+    if (context.resources.configuration.locales[0].language == "pt") "pt" else "en"
 
 /**
  * Talks to our own apps on the band (spec-watchfaces-apps.md §2.3). Each time one of them

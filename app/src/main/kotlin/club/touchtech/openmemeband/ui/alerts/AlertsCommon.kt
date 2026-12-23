@@ -2,13 +2,11 @@ package club.touchtech.openmemeband.ui.alerts
 
 import android.Manifest
 import android.content.ComponentName
-import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.CalendarContract
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.LruCache
@@ -65,7 +63,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
-import club.touchtech.openmemeband.protocol.features.CalendarSync
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
@@ -123,39 +120,6 @@ fun clockText(minuteOfDay: Int): String =
 fun Context.appLabel(packageName: String): String = runCatching {
     packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
 }.getOrDefault(packageName)
-
-/**
- * How many calendar events the band gets: the same window and filters as CalendarFeed (visible,
- * not cancelled, not over), capped at the band's maximum. Reads times only, never titles.
- */
-suspend fun countUpcomingEvents(context: Context): Int = withContext(Dispatchers.IO) {
-    if (!context.granted(Manifest.permission.READ_CALENDAR)) return@withContext 0
-    runCatching {
-        val now = System.currentTimeMillis()
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
-            ContentUris.appendId(it, now - 6 * 3600_000L)
-            ContentUris.appendId(it, now + 14 * 86_400_000L)
-        }.build()
-        val cols = arrayOf(
-            CalendarContract.Instances.END,
-            CalendarContract.Instances.ALL_DAY,
-            CalendarContract.Instances.VISIBLE,
-            CalendarContract.Instances.STATUS,
-        )
-        var n = 0
-        context.contentResolver.query(uri, cols, null, null, null)?.use { c ->
-            while (c.moveToNext()) {
-                if (c.getInt(2) == 0) continue
-                if (c.getInt(3) == CalendarContract.Instances.STATUS_CANCELED) continue
-                // All-day ends are UTC midnights; a day's slack is close enough for a count.
-                val end = c.getLong(0) + if (c.getInt(1) == 1) 86_400_000L else 0L
-                if (end < now) continue
-                n++
-            }
-        }
-        n.coerceAtMost(CalendarSync.MAX_EVENTS)
-    }.getOrDefault(0)
-}
 
 // ------------------------------------------------------------------ App icons
 
