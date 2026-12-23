@@ -203,6 +203,12 @@ public object DailyTotals {
         return minuteKcal != null && minuteKcal <= kcalMidpoint
     }
 
+    /** A stored total larger than the band's own counter explains: an import knew more of that day. */
+    private fun aboveCounter(total: Int?, offset: Int, band: Int?): Int? =
+        total?.takeIf { band != null && it > offset + band }
+
+    private fun Int?.atLeast(floor: Int?): Int? = listOfNotNull(this, floor).maxOrNull()
+
     /** Merges a newly arrived band summary into an existing band-sourced summary for the same day. */
     public fun mergeSummary(prev: SummaryCounters, newSteps: Int?, newKcal: Int?): MergedCounters {
         val oldBandSteps = prev.stepsBand ?: prev.steps
@@ -216,12 +222,12 @@ public object DailyTotals {
             bandSteps != null -> stepsOffset + bandSteps
             stepsOffset > 0 -> stepsOffset
             else -> prev.steps
-        }
+        }.atLeast(aboveCounter(prev.steps, prev.stepsOffset, prev.stepsBand))
         val kcal = when {
             bandKcal != null -> kcalOffset + bandKcal
             kcalOffset > 0 -> kcalOffset
             else -> prev.activeKcal
-        }
+        }.atLeast(aboveCounter(prev.activeKcal, prev.kcalOffset, prev.kcalBand))
         return MergedCounters(
             steps = steps,
             activeKcal = kcal,

@@ -101,10 +101,60 @@ class HealthStoreTest {
     }
 
     @Test
-    fun `a workout from a file stays when the band also recorded that time`() {
-        assertTrue(store.addFileWorkout(confirmed(workoutStart + 60, workoutStart + 3_500), emptyList(), emptyList()))
+    fun `the band's own recording takes in the same workout from a file, route and all`() {
+        val route = listOf(HealthStore.Point(workoutStart + 60, 1.0, 2.0, 5.0, null), HealthStore.Point(workoutStart + 120, 1.001, 2.0, null, null))
+        val samples = listOf(HealthStore.Sample(workoutStart + 60, 100, 2.5, null))
+        assertTrue(store.addFileWorkout(confirmed(workoutStart + 60, workoutStart + 3_500), samples, route))
         sync(workoutSummary)
-        assertEquals(2, store.workouts().size)
+        val one = store.workouts().single()
+        assertEquals(workoutStart, one.start)
+        assertFalse(one.fromFile)
+        assertEquals(route, store.route(workoutStart))
+        assertEquals("until the band sends its own", samples, store.samples(workoutStart))
+        reread()
+        assertEquals(one, store.workouts().single())
+        assertEquals(route, store.route(workoutStart))
+        store.putBandSamples(workoutStart, listOf(HealthStore.Sample(workoutStart, 90, null, null), HealthStore.Sample(workoutStart + 90, 95, null, null)))
+        assertEquals(listOf(90, 95), store.samples(workoutStart).map { it.hr })
+    }
+
+    @Test
+    fun `an imported workout and the band's record of it count once`() {
+        store.importBatch { it.workout(importedWorkout(workoutStart - 5).copy(end = workoutStart + 3_590, vo2max = 47, avgHr = 1)) }
+        sync(workoutSummary)
+        val one = store.workouts().single()
+        assertFalse(one.imported)
+        assertEquals("the import knew it, the band didn't say", 47, one.vo2max)
+        assertTrue("the band's own figure stays", one.avgHr != 1)
+    }
+
+    @Test
+    fun `workouts stored twice by an earlier version are joined`() {
+        sync(workoutSummary)
+        val band = store.workouts().single()
+        val other = importedWorkout(workoutStart + 7_200)
+        store.putWorkout(importedWorkout(workoutStart + 5).copy(end = band.end), HealthStore.IMPORT_FILE)
+        store.putWorkout(confirmed(workoutStart + 9, band.end), HealthStore.TRACK_FILE)
+        store.putWorkout(other, HealthStore.IMPORT_FILE)
+        assertEquals(2, store.joinWorkoutTwins())
+        assertEquals(listOf(other.start, workoutStart), store.workouts().map { it.start })
+        assertEquals(band.avgHr, store.workout(workoutStart)!!.avgHr)
+        assertTrue("still tied to its file", store.workoutSummaryFile(workoutStart) != null)
+        assertEquals(0, store.joinWorkoutTwins())
+    }
+
+    @Test
+    fun `a partial day from the band leaves the larger imported count`() {
+        val midnight = 1_795_132_800L
+        fun day() = store.summary(midnight, midnight + 86_400)!!
+        fun import() = store.importBatch { w -> w.day(midnight, 0, List(13) { listOf(8_000, 310).getOrNull(it) }) }
+        import()
+        store.putSummary(DailySummary(midnight, 0, steps = 1_200, activeKcal = 20), midnight + 40_000)
+        assertEquals(8_000 to 310, day().steps to day().activeKcal)
+        store.putSummary(DailySummary(midnight, 0, steps = 1_500, activeKcal = 25), midnight + 50_000)
+        assertEquals(8_000 to 310, day().steps to day().activeKcal)
+        store.putSummary(DailySummary(midnight, 0, steps = 9_100, activeKcal = 330), midnight + 80_000)
+        assertEquals("the band went past it", 9_100 to 330, day().steps to day().activeKcal)
     }
 
     // --- long histories ---

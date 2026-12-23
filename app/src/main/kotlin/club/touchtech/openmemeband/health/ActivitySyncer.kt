@@ -256,6 +256,18 @@ class ActivitySyncer(
             .onFailure { LogBook.w("Activity: reading the sleep files again failed", it) }
     }
 
+    /** Once: joins the workouts an import or a file had stored a second time, see [joinWorkoutTwins]. */
+    fun joinWorkoutTwinsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("workout_twins_joined", false)) return@launch
+        runCatching { store.joinWorkoutTwins() }
+            .onSuccess {
+                prefs.edit { putBoolean("workout_twins_joined", true) }
+                LogBook.i("Activity: joined $it workouts stored twice")
+                if (it > 0) store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: joining workouts failed", it) }
+    }
+
     /** Once after the schema-9 upgrade: see [fillDropped]. */
     fun fillDroppedOnce() = scope.launch(io) {
         if (prefs.getBoolean("dropped_fields_backfill", false)) return@launch

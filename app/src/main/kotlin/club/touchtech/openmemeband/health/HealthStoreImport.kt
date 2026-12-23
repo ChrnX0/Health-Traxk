@@ -28,7 +28,9 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
             "stress = COALESCE(stress, ?7), " +
             "hr_origin = CASE WHEN hr IS NULL AND ?5 IS NOT NULL THEN $ORIGIN_IMPORT ELSE hr_origin END, " +
             "spo2_origin = CASE WHEN spo2 IS NULL AND ?6 IS NOT NULL THEN $ORIGIN_IMPORT ELSE spo2_origin END, " +
-            "stress_origin = CASE WHEN stress IS NULL AND ?7 IS NOT NULL THEN $ORIGIN_IMPORT ELSE stress_origin END WHERE ts = ?1",
+            "stress_origin = CASE WHEN stress IS NULL AND ?7 IS NOT NULL THEN $ORIGIN_IMPORT ELSE stress_origin END " +
+            "WHERE ts = ?1 AND (${raises("steps", 2)} OR ${raises("distance", 3)} OR ${raises("active_kcal", 4)} OR " +
+            "${fills("hr", 5)} OR ${fills("spo2", 6)} OR ${fills("stress", 7)})",
     )
     private val dayInsert = db.compileStatement("INSERT OR IGNORE INTO summaries (ts, tz) VALUES (?, ?)")
     private val dayUpdate = db.compileStatement(
@@ -36,14 +38,22 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
             "resting_hr = COALESCE(resting_hr, ?4), avg_hr = COALESCE(avg_hr, ?5), min_hr = COALESCE(min_hr, ?6), max_hr = COALESCE(max_hr, ?7), " +
             "avg_stress = COALESCE(avg_stress, ?8), min_stress = COALESCE(min_stress, ?9), max_stress = COALESCE(max_stress, ?10), " +
             "avg_spo2 = COALESCE(avg_spo2, ?11), min_spo2 = COALESCE(min_spo2, ?12), max_spo2 = COALESCE(max_spo2, ?13), " +
-            "standing_mask = COALESCE(standing_mask, ?14) WHERE ts = ?1",
+            "standing_mask = COALESCE(standing_mask, ?14) WHERE ts = ?1 AND (${raises("steps", 2)} OR ${raises("active_kcal", 3)} OR " +
+            listOf(
+                "resting_hr", "avg_hr", "min_hr", "max_hr", "avg_stress", "min_stress", "max_stress", "avg_spo2", "min_spo2", "max_spo2",
+                "standing_mask",
+            ).withIndex().joinToString(" OR ") { (i, column) -> fills(column, i + 4) } + ")",
     )
     private val trainingUpdate = db.compileStatement(
         "UPDATE summaries SET load_day = COALESCE(load_day, ?2), load_week = COALESCE(load_week, ?3), load_level = COALESCE(load_level, ?4), " +
             "vitality_total = COALESCE(vitality_total, ?5), vitality_low = COALESCE(vitality_low, ?6), " +
             "vitality_medium = COALESCE(vitality_medium, ?7), vitality_high = COALESCE(vitality_high, ?8), " +
             "vitality_today = COALESCE(vitality_today, ?9), vitality_suggest_type = COALESCE(vitality_suggest_type, ?10), " +
-            "vitality_suggest_min = COALESCE(vitality_suggest_min, ?11) WHERE ts = ?1",
+            "vitality_suggest_min = COALESCE(vitality_suggest_min, ?11) WHERE ts = ?1 AND (" +
+            listOf(
+                "load_day", "load_week", "load_level", "vitality_total", "vitality_low", "vitality_medium", "vitality_high",
+                "vitality_today", "vitality_suggest_type", "vitality_suggest_min",
+            ).withIndex().joinToString(" OR ") { (i, column) -> fills(column, i + 2) } + ")",
     )
     private val manualInsert = db.compileStatement(
         "INSERT OR IGNORE INTO manual (ts, kind, value, value2, origin) VALUES (?, ?, ?, NULL, $ORIGIN_IMPORT)",
@@ -52,7 +62,12 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
 
     private fun android.database.sqlite.SQLiteStatement.bind(i: Int, v: Int?) = if (v == null) bindNull(i) else bindLong(i, v.toLong())
 
-    fun minute(ts: Long, tz: Int, steps: Int?, distance: Int?, kcal: Int?, hr: Int?, spo2: Int?, stress: Int?) {
+    /** Whether the value bound at [index] would change [column]. An empty one never does. */
+    private fun fills(column: String, index: Int) = "($column IS NULL AND ?$index IS NOT NULL)"
+    private fun raises(column: String, index: Int) = "(${fills(column, index)} OR ?$index > $column)"
+
+    /** Returns whether the minute gained anything. */
+    fun minute(ts: Long, tz: Int, steps: Int?, distance: Int?, kcal: Int?, hr: Int?, spo2: Int?, stress: Int?): Boolean {
         minuteInsert.bindLong(1, ts)
         minuteInsert.bindLong(2, tz.toLong())
         minuteInsert.executeInsert()
@@ -63,34 +78,35 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         minuteUpdate.bind(5, hr)
         minuteUpdate.bind(6, spo2)
         minuteUpdate.bind(7, stress)
-        minuteUpdate.executeUpdateDelete()
+        return minuteUpdate.executeUpdateDelete() > 0
     }
 
-    /** [ts] is local midnight, like the band's own daily summaries. */
-    fun day(ts: Long, tz: Int, values: List<Int?>) {
+    /** [ts] is local midnight, like the band's own daily summaries. Returns whether the day gained anything. */
+    fun day(ts: Long, tz: Int, values: List<Int?>): Boolean {
         require(values.size == 13)
         dayInsert.bindLong(1, ts)
         dayInsert.bindLong(2, tz.toLong())
         dayInsert.executeInsert()
         dayUpdate.bindLong(1, ts)
         values.forEachIndexed { i, v -> dayUpdate.bind(i + 2, v) }
-        dayUpdate.executeUpdateDelete()
+        return dayUpdate.executeUpdateDelete() > 0
     }
 
     /**
      * A day's training load and Vitality, filling only what the band left empty. [values] is load day,
      * load week, load level, Vitality total, low, medium, high, suggested type and minutes.
+     * Returns whether the day gained anything.
      */
-    fun dayTraining(ts: Long, tz: Int, values: List<Int?>) {
+    fun dayTraining(ts: Long, tz: Int, values: List<Int?>): Boolean {
         require(values.size == 9)
-        if (values.all { it == null }) return
+        if (values.all { it == null }) return false
         dayInsert.bindLong(1, ts)
         dayInsert.bindLong(2, tz.toLong())
         dayInsert.executeInsert()
         trainingUpdate.bindLong(1, ts)
         val today = values.subList(4, 7).filterNotNull().takeIf { it.isNotEmpty() }?.sum()
         (values.take(7) + today + values.drop(7)).forEachIndexed { i, v -> trainingUpdate.bind(i + 2, v) }
-        trainingUpdate.executeUpdateDelete()
+        return trainingUpdate.executeUpdateDelete() > 0
     }
 
     /** An imported VO₂ max estimate. Returns whether it was new. */
@@ -101,11 +117,12 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         return vo2Insert.executeInsert() != -1L
     }
 
-    fun manual(ts: Long, kind: ManualKind, value: Int) {
+    /** Returns whether the reading was new. */
+    fun manual(ts: Long, kind: ManualKind, value: Int): Boolean {
         manualInsert.bindLong(1, ts)
         manualInsert.bindLong(2, kind.ordinal.toLong())
         manualInsert.bindLong(3, value.toLong())
-        manualInsert.executeInsert()
+        return manualInsert.executeInsert() != -1L
     }
 
     /** Adds a workout unless one already covers that time. Returns whether it was added. */
@@ -115,7 +132,14 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
         return !taken
     }
 
-    fun sleep(s: Sleep, stages: List<Stage>) = store.putSleep(s, stages, IMPORT_FILE)
+    /** Returns whether the session is new here, not one already stored or covered by a better record. */
+    fun sleep(s: Sleep, stages: List<Stage>): Boolean {
+        fun stored() = db.rawQuery("SELECT 1 FROM sleep WHERE start = ? AND end_ts = ?", arrayOf(s.start.toString(), s.end.toString()))
+            .use { it.moveToFirst() }
+        val before = stored()
+        store.putSleep(s, stages, IMPORT_FILE)
+        return !before && stored()
+    }
 
     private val scoreUpdate = db.compileStatement("UPDATE sleep SET score = ?1 WHERE start = ?2 AND score IS NULL")
 
@@ -129,17 +153,26 @@ class HealthImportWriter internal constructor(private val store: HealthStore, pr
 
 data class ExistingSleep(val start: Long, val end: Long, val rank: Int, val hasScore: Boolean, val staged: Boolean)
 
+/** What a stored minute or day holds: its field mask and the counts an import can still raise. */
+data class StoredFields(val mask: Int, val counts: MiFitnessImportAudit.Counts) {
+    companion object {
+        val NONE = StoredFields(0, MiFitnessImportAudit.Counts())
+    }
+}
+
 class ImportAuditSnapshot(
-    val summaryMasks: Map<Long, Int>,
+    val summaries: Map<Long, StoredFields>,
     val manualKeys: Set<Pair<Long, Int>>,
     val vo2Times: Set<Long>,
     val workoutIntervals: List<Pair<Long, Long>>,
     val sleepSessions: List<ExistingSleep>,
 ) {
-    fun toLookup(minuteMaskOf: (Long) -> Int): MiFitnessImportAudit.ExistingLookup =
+    fun toLookup(minuteOf: (Long) -> StoredFields): MiFitnessImportAudit.ExistingLookup =
         object : MiFitnessImportAudit.ExistingLookup {
-            override fun minuteFieldMask(time: Long): Int = minuteMaskOf(time)
-            override fun summaryFieldMask(dayStart: Long): Int = summaryMasks[dayStart] ?: 0
+            override fun minuteFieldMask(time: Long): Int = minuteOf(time).mask
+            override fun minuteCounts(time: Long): MiFitnessImportAudit.Counts = minuteOf(time).counts
+            override fun summaryFieldMask(dayStart: Long): Int = summaries[dayStart]?.mask ?: 0
+            override fun summaryCounts(dayStart: Long): MiFitnessImportAudit.Counts = (summaries[dayStart] ?: StoredFields.NONE).counts
             override fun hasManual(time: Long, kindOrdinal: Int): Boolean = (time to kindOrdinal) in manualKeys
             override fun hasVo2Max(time: Long): Boolean = time in vo2Times
             override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
@@ -159,7 +192,7 @@ class ImportAuditSnapshot(
 /** Reads existing keys and field bitmasks without mutating the database, for dry-run import audit (item 018). */
 fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     val db = readableDatabase
-    val summaryMasks = HashMap<Long, Int>()
+    val summaries = HashMap<Long, StoredFields>()
     db.rawQuery(
         "SELECT ts, steps, active_kcal, resting_hr, avg_hr, min_hr, max_hr, avg_stress, min_stress, max_stress, " +
             "avg_spo2, min_spo2, max_spo2, standing_mask, load_day, load_week, load_level, " +
@@ -186,7 +219,7 @@ fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
             if (!c.isNull(17) || !c.isNull(18) || !c.isNull(19) || !c.isNull(20) || !c.isNull(21) || !c.isNull(22)) {
                 mask = mask or MiFitnessImportAudit.SUMMARY_VITALITY
             }
-            summaryMasks[c.getLong(0)] = mask
+            summaries[c.getLong(0)] = StoredFields(mask, MiFitnessImportAudit.Counts(steps = c.int(1), kcal = c.int(2)))
         }
     }
     val manualKeys = HashSet<Pair<Long, Int>>()
@@ -203,13 +236,13 @@ fun HealthStore.readImportAuditSnapshot(): ImportAuditSnapshot {
     val sleepSessions = db.rawQuery("SELECT start, end_ts, source, score, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) FROM sleep", null).use { c ->
         c.map { ExistingSleep(it.getLong(0), it.getLong(1), rank(it.getInt(2)), !c.isNull(3), it.getInt(4) > 0) }
     }
-    return ImportAuditSnapshot(summaryMasks, manualKeys, vo2Times, workoutIntervals, sleepSessions)
+    return ImportAuditSnapshot(summaries, manualKeys, vo2Times, workoutIntervals, sleepSessions)
 }
 
-/** Looks up existing per-minute field masks in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */
-fun HealthStore.minuteFieldMasks(times: Collection<Long>): Map<Long, Int> {
+/** Looks up what existing minutes hold in chunks <= 500 to stay safely within SQLite parameter limits on API 29+. */
+fun HealthStore.minuteFields(times: Collection<Long>): Map<Long, StoredFields> {
     if (times.isEmpty()) return emptyMap()
-    val out = HashMap<Long, Int>(times.size)
+    val out = HashMap<Long, StoredFields>(times.size)
     val db = readableDatabase
     for (chunk in times.distinct().chunked(500)) {
         val placeholders = List(chunk.size) { "?" }.joinToString(",")
@@ -226,7 +259,7 @@ fun HealthStore.minuteFieldMasks(times: Collection<Long>): Map<Long, Int> {
                 if (!c.isNull(4)) mask = mask or MiFitnessImportAudit.MINUTE_HR
                 if (!c.isNull(5)) mask = mask or MiFitnessImportAudit.MINUTE_SPO2
                 if (!c.isNull(6)) mask = mask or MiFitnessImportAudit.MINUTE_STRESS
-                out[c.getLong(0)] = mask
+                out[c.getLong(0)] = StoredFields(mask, MiFitnessImportAudit.Counts(c.int(1), c.int(2), c.int(3)))
             }
         }
     }

@@ -84,15 +84,80 @@ fun HealthStore.removeConfirmedWorkout(start: Long): Boolean {
 }
 
 /**
- * Stores a workout the band recorded. It can arrive after the user confirmed the same stretch from a
- * suggestion; the band's own record then takes its place, so the workout isn't counted twice.
+ * Stores a workout the band recorded. The same one can already be here: confirmed by hand from a suggestion,
+ * from a Mi Fitness export or from another app's file. The band's own record then takes its place, so it isn't
+ * counted twice, and keeps what only the other one had ([takeOver]).
  */
 fun HealthStore.putBandWorkout(w: Workout, file: String) = tx { db ->
-    val band = RecordedSpan(w.start, w.end)
-    workoutsIn(w.start, w.end)
-        .filter { it.confirmed && SessionOverlap.same(band, RecordedSpan(it.start, it.end)) }
-        .forEach { db.delete("workouts", "start = ? AND file = ?", arrayOf(it.start.toString(), CONFIRMED_FILE)) }
-    putWorkout(w, file)
+    val twins = twinsOf(w)
+    // Reading the file again must not lose what an earlier twin had filled in.
+    putWorkout((twins + listOfNotNull(workout(w.start))).fold(w, ::filledFrom), file)
+    twins.forEach { takeOver(db, it, w.start) }
+}
+
+private val Workout.fromBand get() = !confirmed && !imported && !fromFile
+
+/** The stored records of the session [w] that didn't come from the band. */
+private fun HealthStore.twinsOf(w: Workout): List<Workout> = workoutsIn(w.start, w.end)
+    .filter { !it.fromBand && SessionOverlap.same(RecordedSpan(w.start, w.end), RecordedSpan(it.start, it.end)) }
+
+/** [band] with its empty fields taken from [other], a second record of the same session. */
+private fun filledFrom(band: Workout, other: Workout) = band.copy(
+    distanceM = band.distanceM ?: other.distanceM,
+    kcal = band.kcal ?: other.kcal,
+    avgHr = band.avgHr ?: other.avgHr,
+    maxHr = band.maxHr ?: other.maxHr,
+    minHr = band.minHr ?: other.minHr,
+    steps = band.steps ?: other.steps,
+    avgPaceS = band.avgPaceS ?: other.avgPaceS,
+    avgCadence = band.avgCadence ?: other.avgCadence,
+    ascentM = band.ascentM ?: other.ascentM,
+    descentM = band.descentM ?: other.descentM,
+    load = band.load ?: other.load,
+    effect = band.effect ?: other.effect,
+    vo2max = band.vo2max ?: other.vo2max,
+    vo2maxLevel = band.vo2maxLevel ?: other.vo2maxLevel,
+    recoveryHours = band.recoveryHours ?: other.recoveryHours,
+    anaerobicEffect = band.anaerobicEffect ?: other.anaerobicEffect,
+    loadLevel = band.loadLevel ?: other.loadLevel,
+)
+
+/**
+ * Hands the route and the readings of [other] to the band's record of the same session at [start], then drops its
+ * row. The route goes in as the phone's, which the band's own track outranks. Readings only go to a workout
+ * without any; the band's replace them when they come.
+ */
+private fun HealthStore.takeOver(db: SQLiteDatabase, other: Workout, start: Long) {
+    if (other.start != start) {
+        val ids = arrayOf(start.toString(), other.start.toString())
+        db.execSQL("UPDATE OR IGNORE route SET workout = ?1, source = 1 WHERE workout = ?2", ids)
+        db.execSQL(
+            "UPDATE workout_samples SET workout = ?1 WHERE workout = ?2 AND NOT EXISTS (SELECT 1 FROM workout_samples WHERE workout = ?1)",
+            ids,
+        )
+        db.delete("workouts", "start = ? AND file IN (?, ?, ?)", arrayOf(ids[1], CONFIRMED_FILE, IMPORT_FILE, TRACK_FILE))
+    } else {
+        db.execSQL("UPDATE OR IGNORE route SET source = 1 WHERE workout = ?", arrayOf(start.toString()))
+    }
+    if (other.fromFile && route(start).isNotEmpty()) markPhoneGps(start)
+}
+
+/** Joins the sessions stored twice before [putBandWorkout] looked at imports and files. Returns how many. */
+fun HealthStore.joinWorkoutTwins(): Int {
+    var joined = 0
+    tx { db ->
+        for (band in workouts().filter { it.fromBand }) {
+            val twins = twinsOf(band)
+            if (twins.isEmpty()) continue
+            val filled = twins.fold(band, ::filledFrom)
+            val file = db.rawQuery("SELECT file FROM workouts WHERE start = ?", arrayOf(band.start.toString()))
+                .use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            putWorkout(filled, file)
+            twins.forEach { takeOver(db, it, band.start) }
+            joined += twins.size
+        }
+    }
+    return joined
 }
 
 /** The workouts here that share time with [from]..[to]. */
@@ -199,6 +264,18 @@ fun HealthStore.putSamples(workout: Long, samples: List<Sample>) = tx { db ->
             SQLiteDatabase.CONFLICT_REPLACE,
         )
     }
+}
+
+/** The band's readings of [workout]: they replace the ones another app's file gave for that stretch. */
+fun HealthStore.putBandSamples(workout: Long, samples: List<Sample>) = tx { db ->
+    if (samples.isNotEmpty()) {
+        db.delete(
+            "workout_samples",
+            "workout = ? AND ts BETWEEN ? AND ?",
+            arrayOf(workout.toString(), samples.minOf { it.time }.toString(), samples.maxOf { it.time }.toString()),
+        )
+    }
+    putSamples(workout, samples)
 }
 
 /** Adds the speed to stored readings that have none; a deleted workout has no readings, so it stays gone. */

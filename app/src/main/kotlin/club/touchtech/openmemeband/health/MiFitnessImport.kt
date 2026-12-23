@@ -58,8 +58,11 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
     private var pending: PendingImport? = null
 
     private class Counts {
-        var minutes = 0
-        var days = 0
+        /** By time: one minute or day can come in several rows, and in several files. */
+        val minuteTimes = HashSet<Long>()
+        val dayStarts = HashSet<Long>()
+        val minutes get() = minuteTimes.size
+        val days get() = dayStarts.size
         var manual = 0
         var sleeps = 0
         var workouts = 0
@@ -82,9 +85,9 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
             val zone = ZoneId.systemDefault()
             try {
                 val snapshot = store.readImportAuditSnapshot()
-                val minuteMaskCache = HashMap<Long, Int>()
+                val minuteCache = HashMap<Long, StoredFields>()
                 val accumulator = MiFitnessImportAudit.Accumulator(
-                    existing = snapshot.toLookup { minuteMaskCache[it] ?: 0 },
+                    existing = snapshot.toLookup { minuteCache[it] ?: StoredFields.NONE },
                     dayStartResolver = { anchor -> dayStart(anchor, zone) },
                 )
                 for (uri in uris) {
@@ -97,11 +100,11 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                             continue
                         }
                         context.contentResolver.openInputStream(uri)?.use {
-                            auditTable(table, it, accumulator, stats, minuteMaskCache)
+                            auditTable(table, it, accumulator, stats, minuteCache)
                         }
                     } else {
                         context.contentResolver.openInputStream(uri)?.use {
-                            auditZip(it, password, accumulator, stats, minuteMaskCache)
+                            auditZip(it, password, accumulator, stats, minuteCache)
                         }
                     }
                 }
@@ -234,7 +237,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         password: CharArray,
         accumulator: MiFitnessImportAudit.Accumulator,
         stats: MiFitnessExport.Stats,
-        minuteMaskCache: MutableMap<Long, Int>,
+        minuteCache: MutableMap<Long, StoredFields>,
     ) {
         ZipInputStream(BufferedInputStream(input, 1 shl 16), password.takeIf { it.isNotEmpty() }).use { zip ->
             while (true) {
@@ -251,7 +254,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                     object : FilterInputStream(zip) { override fun close() = Unit },
                     accumulator,
                     stats,
-                    minuteMaskCache,
+                    minuteCache,
                 )
             }
         }
@@ -262,7 +265,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         input: InputStream,
         accumulator: MiFitnessImportAudit.Accumulator,
         stats: MiFitnessExport.Stats,
-        minuteMaskCache: MutableMap<Long, Int>,
+        minuteCache: MutableMap<Long, StoredFields>,
     ) {
         accumulator.recordTableFound()
         _state.update { it.copy(step = context.getString(label(table))) }
@@ -271,11 +274,11 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         fun flush() {
             if (batch.isEmpty()) return
             val uncachedMinuteTimes = batch.mapNotNull { (it as? ExportRecord.Minute)?.time }
-                .filter { it !in minuteMaskCache }
+                .filter { it !in minuteCache }
             if (uncachedMinuteTimes.isNotEmpty()) {
-                val fetched = store.minuteFieldMasks(uncachedMinuteTimes)
+                val fetched = store.minuteFields(uncachedMinuteTimes)
                 for (t in uncachedMinuteTimes) {
-                    minuteMaskCache[t] = fetched[t] ?: 0
+                    minuteCache[t] = fetched[t] ?: StoredFields.NONE
                 }
             }
             batch.forEach(accumulator::inspect)
@@ -344,19 +347,17 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
     private fun write(w: HealthImportWriter, r: ExportRecord, zone: ZoneId, counts: Counts) {
         when (r) {
             is ExportRecord.Minute -> {
-                w.minute(r.time, offset(zone, r.time), r.steps, r.distanceM, r.kcal, r.heartRate, r.spo2, r.stress)
-                counts.minutes++
+                if (w.minute(r.time, offset(zone, r.time), r.steps, r.distanceM, r.kcal, r.heartRate, r.spo2, r.stress)) {
+                    counts.minuteTimes += r.time
+                }
             }
-            is ExportRecord.Manual -> {
-                w.manual(r.time, r.kind, r.value)
-                counts.manual++
-            }
+            is ExportRecord.Manual -> if (w.manual(r.time, r.kind, r.value)) counts.manual++
             is ExportRecord.SleepScore -> if (w.sleepScore(r.bedtime, r.score)) counts.scores++
             is ExportRecord.Vo2Max -> if (w.vo2(r.time, r.value, r.level)) counts.vo2++
             is ExportRecord.Daily -> {
                 val start = dayStart(r.dayAnchor, zone)
                 val standing = r.standHours?.let { if (it >= 24) 0xFFFFFF else (1 shl it) - 1 }
-                w.day(
+                val day = w.day(
                     start,
                     offset(zone, start),
                     listOf(
@@ -364,7 +365,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                         r.avgSpo2, r.minSpo2, r.maxSpo2, standing,
                     ),
                 )
-                w.dayTraining(
+                val training = w.dayTraining(
                     start,
                     offset(zone, start),
                     listOf(
@@ -372,12 +373,12 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                         r.vitalitySuggestedType, r.vitalitySuggestedMin,
                     ),
                 )
-                counts.days++
+                if (day || training) counts.dayStarts += start
             }
             is ExportRecord.Sleep -> {
                 val s = r.session
                 val tz = if (r.zoneKnown) s.zoneOffsetSeconds else offset(zone, s.start)
-                w.sleep(
+                val added = w.sleep(
                     HealthStore.Sleep(
                         start = s.start,
                         end = s.end,
@@ -394,7 +395,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                     ),
                     s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
                 )
-                counts.sleeps++
+                if (added) counts.sleeps++
             }
             is ExportRecord.Workout -> {
                 val added = w.workout(

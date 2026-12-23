@@ -385,12 +385,18 @@ class HealthStoreQueriesTest {
         store.putMinutes(0, listOf(MinuteSample(day, steps = 1, activeKcal = 1, spo2 = 97), MinuteSample(day + 60, distanceM = 4, heartRate = 60, stress = 9)))
         assertEquals(
             mapOf(
-                day to (MiFitnessImportAudit.MINUTE_STEPS or MiFitnessImportAudit.MINUTE_KCAL or MiFitnessImportAudit.MINUTE_SPO2),
-                day + 60 to (MiFitnessImportAudit.MINUTE_DISTANCE or MiFitnessImportAudit.MINUTE_HR or MiFitnessImportAudit.MINUTE_STRESS),
+                day to StoredFields(
+                    MiFitnessImportAudit.MINUTE_STEPS or MiFitnessImportAudit.MINUTE_KCAL or MiFitnessImportAudit.MINUTE_SPO2,
+                    MiFitnessImportAudit.Counts(steps = 1, kcal = 1),
+                ),
+                day + 60 to StoredFields(
+                    MiFitnessImportAudit.MINUTE_DISTANCE or MiFitnessImportAudit.MINUTE_HR or MiFitnessImportAudit.MINUTE_STRESS,
+                    MiFitnessImportAudit.Counts(distanceM = 4),
+                ),
             ),
-            store.minuteFieldMasks((0L..1_200L).map { day + it * 60 }),
+            store.minuteFields((0L..1_200L).map { day + it * 60 }),
         )
-        assertTrue(store.minuteFieldMasks(emptyList()).isEmpty())
+        assertTrue(store.minuteFields(emptyList()).isEmpty())
 
         // One day per field group, each set through the last of its columns.
         val masks = linkedMapOf(
@@ -410,11 +416,14 @@ class HealthStoreQueriesTest {
         store.putSleep(sleep(1_000, 2_000), emptyList(), "a")
         store.putSleep(sleep(3_000, 4_000, MiFitnessExport.SLEEP_SOURCE).copy(score = null), emptyList(), "b")
 
-        val found = store.readImportAuditSnapshot().toLookup { if (it == 7L) 5 else 0 }
+        val found = store.readImportAuditSnapshot().toLookup { if (it == 7L) StoredFields(5, MiFitnessImportAudit.Counts(steps = 3)) else StoredFields.NONE }
 
         assertEquals(masks.values.toList(), masks.keys.indices.map { found.summaryFieldMask(it.toLong()) })
         assertEquals(0, found.summaryFieldMask(day))
         assertEquals(5, found.minuteFieldMask(7))
+        assertEquals(3, found.minuteCounts(7).steps)
+        assertEquals(MiFitnessImportAudit.Counts(steps = 1), found.summaryCounts(0))
+        assertEquals(MiFitnessImportAudit.Counts(kcal = 1), found.summaryCounts(1))
         assertTrue(found.hasManual(day, ManualKind.STRESS.ordinal))
         assertFalse(found.hasManual(day, ManualKind.SPO2.ordinal))
         assertTrue(found.hasVo2Max(day))
