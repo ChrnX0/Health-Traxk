@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.delayWithSleep
@@ -76,7 +77,16 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** A running workout takes its pulse from 8/47, with or without a screen open. */
     @Volatile
     private var workoutPulse = false
-    private var liveSync: Job? = null
+
+    /** What runs while a screen watches. */
+    private var watching: Job? = null
+
+    /** When the last 8/47 came and when it was last asked for, by the clock that doesn't stop while the phone sleeps. */
+    @Volatile
+    private var liveHeardAt = 0L
+
+    @Volatile
+    private var liveAskedAt = 0L
 
     fun start() {
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
@@ -129,7 +139,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
                     syncAutomatically()
-                    if (liveWatchers > 0 || workoutPulse) connection.send(ActivitySync.realtime(true), "live stats on")
+                    if (liveWatchers > 0 || workoutPulse) askLive("live stats on")
                     syncer.awaitSync()
                     gps.onSynced(reconnected = true)
                 }
@@ -193,6 +203,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 gps.onPulse(event.stats)
                 heard.tryEmit(event.stats)
                 if (liveWatchers > 0) {
+                    liveHeardAt = SystemClock.elapsedRealtime()
                     _live.value = event.stats
                     _liveUpdates.tryEmit(event.stats)
                 }
@@ -208,23 +219,42 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     fun watchLive(on: Boolean) {
         liveWatchers = (liveWatchers + if (on) 1 else -1).coerceAtLeast(0)
         if (on && liveWatchers == 1) {
-            connection.send(ActivitySync.realtime(true), "live stats on")
-            // Live readings arrive separately. Leave the initial file sync to onReady(), then fetch
-            // history in batches so live data and feature setup don't trigger competing startup work.
-            liveSync?.cancel()
-            liveSync = scope.launch {
+            askLive("live stats on")
+            watching?.cancel()
+            watching = scope.launch {
+                // Live readings arrive separately. Leave the initial file sync to onReady(), then fetch
+                // history in batches so live data and feature setup don't trigger competing startup work.
+                launch {
+                    while (true) {
+                        delay(LIVE_SYNC_MS)
+                        syncAutomatically(minGapMillis = LIVE_SYNC_MS / 2)
+                    }
+                }
                 while (true) {
-                    delay(LIVE_SYNC_MS)
-                    syncAutomatically(minGapMillis = LIVE_SYNC_MS / 2)
+                    delay(LIVE_CHECK_MS)
+                    renewLive()
                 }
             }
         }
         if (!on && liveWatchers == 0) {
-            liveSync?.cancel()
-            liveSync = null
+            watching?.cancel()
+            watching = null
             if (!workoutPulse) connection.send(ActivitySync.realtime(false), "live stats off")
             _live.value = null
         }
+    }
+
+    private fun askLive(why: String) {
+        liveAskedAt = SystemClock.elapsedRealtime()
+        connection.send(ActivitySync.realtime(true), why)
+    }
+
+    /** The band counts aloud once a second. When it goes quiet, its last number isn't live any more, and it is asked again. */
+    private fun renewLive() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - liveHeardAt < LIVE_OLD_MS) return
+        _live.value = null
+        if (connection.isReady && now - liveAskedAt >= LIVE_ASK_AGAIN_MS) askLive("live stats on (none came)")
     }
 
     @Synchronized
@@ -245,7 +275,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         if (loginSynced) syncIfStale()
     }
 
-    internal fun syncNearWake() = syncAutomatically(minGapMillis = 10 * 60_000L)
+    /** Returns once the night is in: the phone is kept awake only as long as this takes. */
+    internal suspend fun syncNearWake() {
+        syncAutomatically(minGapMillis = 10 * 60_000L)
+        syncer.awaitSync()
+    }
 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
@@ -262,5 +296,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
         const val OTHERS_GAP_S = 5 * 60L
         const val LIVE_SYNC_MS = 5 * 60_000L
+        const val LIVE_CHECK_MS = 5_000L
+        const val LIVE_OLD_MS = 20_000L
+        const val LIVE_ASK_AGAIN_MS = 30_000L
     }
 }

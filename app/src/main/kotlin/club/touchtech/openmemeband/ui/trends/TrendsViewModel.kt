@@ -141,9 +141,9 @@ data class TrendPage(
     val isEmpty: Boolean get() = trends.days.none { it.recorded } && workouts.all { it == 0 }
 
     /** The page with today's count as the band last gave it, the same one Hoje has. */
-    fun with(counted: Counted?): TrendPage {
-        val live = counted?.takeIf { it.date == trends.today }?.stats ?: return this
-        val at = trends.days.indexOfFirst { it.date == counted.date }
+    fun with(counted: Map<LocalDate, Counted>): TrendPage {
+        val live = counted[trends.today]?.stats ?: return this
+        val at = trends.days.indexOfFirst { it.date == trends.today }
         if (at < 0) return this
         return copy(
             trends = trends.copy(days = trends.days.mapIndexed { i, day -> if (i == at) day.withLive(live) else day }),

@@ -96,7 +96,7 @@ class WholeWorkoutTest : RealUse() {
         assertTrue("${shade()}", await { "Sem contato" in shown() })
         assertSees("SEM CONTATO")
         // "Sem contato com a pulseira desde 12:29"
-        assertSees(shown().substringAfter(" | "))
+        assertSees(shown().substringAfter(" | ").substringBefore("\n"))
         assertFalse("${texts()}", sees("AO VIVO"))
         assertFalse("an old pulse isn't the current one", "112" in texts().takeWhile { it != "bpm" })
         assertFalse("${texts()}", texts().any { Regex("Zona \\d agora").matches(it) })

@@ -49,11 +49,18 @@ abstract class RealUse : RealApp() {
     private var widget = 0
     private val home = TimeZone.getDefault()
 
-    /** Makes it [hour] o'clock and something where the phone is: the real clock can't be moved, the place can. */
-    protected fun atHour(hour: Int) {
-        val ahead = Math.floorMod(hour - Instant.now().atZone(ZoneOffset.UTC).hour + 11, 24) - 11
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(ahead)))
+    /** Makes it [hour] o'clock and something, or that hour and [minute], where the phone is: the real clock can't be moved, the place can. */
+    protected fun atHour(hour: Int, minute: Int? = null) {
+        val now = Instant.now().atZone(ZoneOffset.UTC)
+        val ahead = Math.floorMod((hour - now.hour) * 60 + (minute?.minus(now.minute) ?: 0) + 11 * 60, 24 * 60) - 11 * 60
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead * 60)))
         app.features.onClockChanged()
+    }
+
+    /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
+    protected fun later(minutes: Int) {
+        val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(ahead + minutes * 60)))
     }
 
     /**
@@ -127,9 +134,10 @@ abstract class RealUse : RealApp() {
         await { runServices(); app.bandManager.link.value is LinkState.Connected },
     )
 
-    /** Title and text of every notification in the shade. */
+    /** Title and text of every notification in the shade, as they read once pulled open. */
     protected fun shade(): List<String> = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { n ->
-        listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT).mapNotNull { n.extras.getCharSequence(it) }.joinToString(" | ")
+        val said = if (n.extras.containsKey(Notification.EXTRA_BIG_TEXT)) Notification.EXTRA_BIG_TEXT else Notification.EXTRA_TEXT
+        listOf(Notification.EXTRA_TITLE, said, Notification.EXTRA_SUB_TEXT).mapNotNull { n.extras.getCharSequence(it) }.joinToString(" | ")
     }
 
     /** What the battery widget on the home screen says. */

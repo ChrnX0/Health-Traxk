@@ -148,12 +148,16 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val today: StateFlow<LocalDate> = _today.asStateFlow()
 
     /** What the band had counted today when it last said so; null until it does. */
-    val counted: StateFlow<Counted?> = combine(hub.counters.state, _today) { counted, today -> counted?.takeIf { it.date == today } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, hub.counters.state.value?.takeIf { it.date == _today.value })
+    val counted: StateFlow<Counted?> = combine(hub.counters.state, _today) { days, today -> days[today] }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, hub.counters.state.value[_today.value])
 
-    /** The band's latest packet while a screen watches, and [counted], without a heart rate, once it stops. */
-    val live: StateFlow<RealtimeStats?> = combine(hub.live, counted) { live, counted -> live ?: counted?.stats }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, hub.live.value ?: counted.value?.stats)
+    /** [counted], with the pulse of the band's latest packet while a screen watches. */
+    val live: StateFlow<RealtimeStats?> = combine(hub.live, counted, ::now)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, now(hub.live.value, counted.value))
+
+    /** Only the pulse comes from the packet itself: its count has no date, and just after midnight it can still be yesterday's. */
+    private fun now(live: RealtimeStats?, counted: Counted?): RealtimeStats? =
+        counted?.stats?.copy(heartRate = live?.heartRate) ?: live?.let { RealtimeStats(null, null, it.heartRate, null) }
 
     /** Looks at the calendar again; a screen that was on today follows it. */
     fun followDate() {

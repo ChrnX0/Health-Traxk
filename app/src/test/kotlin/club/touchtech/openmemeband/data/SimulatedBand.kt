@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.transport.SppV2Frame
 import club.touchtech.openmemeband.protocol.transport.SppV2Reader
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -117,8 +118,8 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     @Volatile var reads = Answers.YES
 
     /**
-     * How soon after a write another one to the same service is lost without a word, as the Band 10 did with
-     * settings asked for in one burst. 0 takes everything.
+     * How soon after a write another one to the same service is lost without a word. A Band 10 was never seen doing it:
+     * the two requests that seemed lost this way are ones it doesn't answer at all. 0 takes everything.
      */
     @Volatile var busyMs = 0L
 
@@ -128,6 +129,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** "type/subtype", oldest first. */
     val commands = CopyOnWriteArrayList<String>()
+
+    /** Requests, as in [commands], that get lost on the way: the band does nothing and says nothing. */
+    val deafTo = CopyOnWriteArraySet<String>()
 
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
     class Setting(
@@ -194,6 +198,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** Whether the app asked for [counters] on this connection. A new connection has to ask again. */
     @Volatile private var counting = false
+
+    /** Stops saying [counters] without having been asked to. Nobody has checked whether a real one ever does. */
+    fun hush() {
+        counting = false
+    }
 
     /** What the band's own face shows. The app hears of a change only when it asks. */
     @Volatile var battery = BatteryStatus(72, false)
@@ -416,7 +425,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         val type = request.int(1) ?: 0
         val subtype = request.int(2) ?: 0
         commands += "$type/$subtype"
-        answer(type, subtype, request)
+        if ("$type/$subtype" !in deafTo) answer(type, subtype, request)
     }
 
     private fun read(type: Int, subtype: Int, body: (Fields) -> Unit) = when (reads) {

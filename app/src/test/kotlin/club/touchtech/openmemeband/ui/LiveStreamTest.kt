@@ -1,0 +1,89 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.BandMinute
+import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
+
+/** What the band says once a second while a screen watches: when it stops, when it never starts, and at midnight. */
+class LiveStreamTest : RealUse() {
+    private val asked get() = band.commands.count { it == "8/45" }
+
+    private fun live() = sees("Ao vivo 88 bpm")
+
+    @Before
+    fun counts() {
+        band.counters = Counters(steps = 4_200, kcal = 180, heartRate = 88, standingHours = 5)
+    }
+
+    /** The two requests of a login: at once for the open screen, and again when the first sync begins. */
+    private fun loggedIn() {
+        use()
+        assertTrue("$asked", await { asked == 2 })
+    }
+
+    @Test
+    fun `a pulse that stopped coming isn't live, and is asked for again`() {
+        loggedIn()
+        assertTrue("${texts()}", await { live() })
+        band.deafTo += "8/45"
+        band.hush()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
+        assertTrue("still live: ${texts()}", await { !live() })
+        assertTrue("the count holds: ${texts()}", sees("4.200"))
+        band.deafTo -= "8/45"
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
+        assertTrue("$asked requests: ${texts()}", await { live() })
+    }
+
+    @Test
+    fun `a request that got lost is made again`() {
+        band.deafTo += "8/45"
+        loggedIn()
+        band.deafTo -= "8/45"
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
+        assertTrue("$asked requests: ${texts()}", await { live() })
+        assertSees("4.200")
+    }
+
+    /** Late in the evening, with the band's clock a few seconds away from the phone's. */
+    private fun beforeMidnight() {
+        atHour(23, 57)
+        band.memory.add(Instant.now().epochSecond - 600, BandMinute(steps = 3_900, heartRate = 74))
+        use()
+        assertSees("4.200")
+    }
+
+    private val shownToday get() = ViewModelProvider(activity)[HealthViewModel::class.java].today.value
+
+    @Test
+    fun `yesterday's count isn't today's`() {
+        beforeMidnight()
+        later(3)
+        assertTrue(await { shownToday == LocalDate.now() })
+        assertTrue("${texts()}", await { !sees("4.200") })
+        band.counters = Counters(steps = 12, kcal = 1, heartRate = 88)
+        later(3)
+        assertSees("12 passos")
+    }
+
+    @Test
+    fun `the day that ends keeps its count until the screen moves on`() {
+        beforeMidnight()
+        val ending = LocalDate.now()
+        later(3)
+        band.counters = Counters(steps = 12, kcal = 1, heartRate = 88)
+        assertTrue(await { app.features.health.live.value?.steps == 12 })
+        settle(300)
+        assertEquals("too late to see it", ending, shownToday)
+        assertTrue("${texts()}", sees("4.200"))
+    }
+}

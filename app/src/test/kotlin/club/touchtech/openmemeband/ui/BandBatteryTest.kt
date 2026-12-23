@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.text.format.DateUtils
+import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
 import java.time.Duration
@@ -51,6 +52,22 @@ class BandBatteryTest : RealUse() {
         ShadowSystemClock.simulateDeepSleep(Duration.ofSeconds(65))
         assertAskedSoon()
         everywhere(74)
+    }
+
+    /** A strength workout that says nothing of itself: the level is one of the figures in its notification. */
+    @Test
+    fun `the level that falls during a workout falls everywhere`() {
+        use()
+        everywhere(72)
+        band.startWorkout(308, Telling.NOTHING)
+        assertTrue("${shade()}", await { shade().any { "Treino de força" in it && "72%" in it } })
+        leave()
+        band.battery = BatteryStatus(69, false)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(16))
+        assertAskedSoon()
+        comeBack()
+        everywhere(69)
+        assertTrue("${shade()}", shade().single().startsWith("Treino de força"))
     }
 
     @Test

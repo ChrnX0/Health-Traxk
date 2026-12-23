@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import club.touchtech.openmemeband.data.BandFiles
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -73,6 +75,14 @@ class NightNoticesTest {
     /** The band's minutes up to [until], as the last sync left them. */
     private fun syncedUntil(until: Long) = store.putMinutes(0, (until - 7_200 until until step 60).map { MinuteSample(it - it % 60, heartRate = 52) })
 
+    /** The night as it was in the band's file when that came, [hoursAgo] hours ago. */
+    private fun sent(night: BandSleep, hoursAgo: Int) {
+        val file = BandFiles.sleep(listOf(night))
+        store.putRaw(file)
+        store.writableDatabase.execSQL("UPDATE raw_files SET received_at = received_at - ? WHERE key = ?", arrayOf<Any>(hoursAgo * 3_600_000L, file.id.key()))
+        HealthIngest(store).ingest(file)
+    }
+
     private fun told(): Int = app.getSystemService(NotificationManager::class.java).activeNotifications.size
 
     private fun sentinel() = SentinelMorning.check(app, store)
@@ -113,6 +123,22 @@ class NightNoticesTest {
         PersonalAlertNotifier.check(app, store)
         assertEquals(0, told())
         syncedUntil(now)
+        PersonalAlertNotifier.check(app, store)
+        assertEquals(1, told())
+    }
+
+    @Test
+    fun `a sync cut short after the morning's minutes says nothing about the night`() {
+        clockReads(9)
+        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(Kind.SHORT_SLEEP), days = 2))
+        ordinaryNights(from = 24, to = 2)
+        night(at(1, 1), at(1, 5))
+        // The band files a night under the hour it began, and that of someone who fell asleep after midnight comes last.
+        sent(BandSleep(at(0, 1), listOf(1 to 120)), hoursAgo = 6)
+        syncedUntil(now)
+        PersonalAlertNotifier.check(app, store)
+        assertEquals(0, told())
+        sent(BandSleep(at(0, 1), listOf(1 to 230)), hoursAgo = 0)
         PersonalAlertNotifier.check(app, store)
         assertEquals(1, told())
     }
