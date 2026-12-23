@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import androidx.core.content.edit
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,8 +35,13 @@ internal object BedtimeReminder {
         return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    fun set(context: Context, enabled: Boolean, minute: Int) {
-        prefs(context).edit().putBoolean("enabled", enabled).putInt("minute", minute.coerceIn(0, 1439)).apply()
+    fun set(context: Context, enabled: Boolean, minute: Int, now: ZonedDateTime = ZonedDateTime.now()) {
+        val time = minute.coerceIn(0, 1439)
+        prefs(context).edit {
+            putBoolean("enabled", enabled).putInt("minute", time)
+            // A new time still ahead rings today as well; one whose half hour is running would ring twice in a row.
+            if (time != minute(context) && BedtimeWindow.scheduledDay(now, time) == null) remove("last_day")
+        }
         if (enabled) schedule(context)
         else {
             WorkManager.getInstance(context).cancelUniqueWork(WORK)

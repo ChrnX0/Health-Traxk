@@ -193,7 +193,7 @@
         <item quantity="other">Faltam %d horas em pé.</item>
     </plurals>
     <string name="today_spo2_meta">Mínima de %1$d%% às %2$s</string>
-    <string name="today_goals_swap">Substituir</string>
+    <string name="today_goals_swap">Trocar %1$s por</string>
     <string name="today_goals_send_sub">Metas de passos, calorias e tempo em pé</string>
     <string name="today_goals_send_no_profile">Configure o perfil primeiro.</string>
     <string name="today_goals_buzz">Vibrar ao atingir uma meta</string>

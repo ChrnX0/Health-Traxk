@@ -102,6 +102,8 @@
     <string name="traxk_integrations_webhook">HTTPS webhook</string>
     <string name="traxk_integrations_configure">Configure Home Assistant or another receiver</string>
     <string name="traxk_integrations_remove">Turn off webhook</string>
+    <string name="traxk_integrations_remove_q">Turn off the webhook to %1$s? Its address is erased from this phone.</string>
+    <string name="traxk_integrations_active">On for %1$s. The full address stays hidden; type another one to replace it.</string>
     <string name="traxk_integrations_privacy">After a completed sync with new files, the automation gets the event type and time. Your health measurements stay in the app.</string>
     <string name="traxk_integrations_sent">Last event delivered: %1$s</string>
     <string name="traxk_integrations_failed">Could not deliver the last event.</string>
@@ -150,7 +152,7 @@
     <string name="traxk_sync_files_progress">Files processed: %1$d of %2$d</string>
     <string name="traxk_google_data">Automatic Health Connect sync</string>
     <string name="traxk_google_data_sub">Send approved metrics to Health Connect on this phone.</string>
-    <string name="traxk_google_system">Android backup options</string>
+    <string name="traxk_google_system">Health Connect backup</string>
     <string name="traxk_google_system_sub">Open Health Connect to check whether this phone offers scheduled export and a cloud destination.</string>
     <string name="traxk_personal_patterns">Your patterns</string>
     <string name="traxk_pattern_sleep_short">Your recorded sleep was %1$s shorter than your median of the last 14 days. If short nights repeat, check whether you can make more time for sleep.</string>

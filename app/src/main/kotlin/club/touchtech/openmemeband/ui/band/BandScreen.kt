@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.ui.components.FitText
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.heightIn
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
@@ -135,7 +138,7 @@ internal fun DeviceCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else "– –")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusChip(mode, state)
+                    StatusChip(mode)
                     Text(name, style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onPrimaryContainer)
                     // Connected with no reading yet, the line is still there to ask for one.
                     if (battery != null || link != null) {
@@ -202,7 +205,7 @@ internal fun DeviceCard(
             is CardMode.Error -> DeviceButtonPair(
                 { m ->
                     DeviceButton(
-                        stringResource(fixLabel(mode.error)), R.drawable.ic_refresh, { onFix(mode.error) }, m,
+                        stringResource(fixLabel(mode.error)), fixIcon(mode.error), { onFix(mode.error) }, m,
                         container = c.primary, content = c.onPrimary,
                     )
                 },
@@ -227,25 +230,29 @@ private fun BandRender(time: String) {
             drawRoundRect(body, Offset(8 * u, 20 * u), Size(48 * u, 72 * u), CornerRadius(20 * u))
             drawRoundRect(screen, Offset(13 * u, 25 * u), Size(38 * u, 62 * u), CornerRadius(16 * u))
         }
-        Text(time, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary, maxLines = 1)
+        // Part of the drawing: it keeps the drawing's size, whatever the text size.
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+            Text(time, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary, maxLines = 1)
+        }
     }
 }
 
 @Composable
-private fun StatusChip(mode: CardMode, state: SetupUiState) {
+private fun StatusChip(mode: CardMode) {
     val c = Omb.colors
     val (bg, fg) = when (mode) {
         CardMode.Connected -> c.mintContainer to c.onMintContainer
         CardMode.NotSetUp, CardMode.Stopped -> c.sunContainer to c.onSunContainer
         is CardMode.Error -> c.roseContainer to c.onRoseContainer
-        CardMode.Busy -> c.surface to c.onPrimaryContainer
+        // The connection banner right under the card says how it is going.
+        CardMode.Busy -> return
     }
     val text = when (mode) {
         CardMode.Connected -> stringResource(R.string.band_connected)
         CardMode.NotSetUp -> stringResource(R.string.bn_not_set_up)
         CardMode.Stopped -> stringResource(R.string.band_not_connected_chip)
         is CardMode.Error -> stringResource(errorTitle(mode.error))
-        CardMode.Busy -> stringResource(if (state.link is LinkState.Waiting) R.string.bn_reconnecting else R.string.bn_connecting)
+        CardMode.Busy -> return
     }
     Box(Modifier.heightIn(min = 24.dp).clip(OmbShapes.inner).background(bg).padding(horizontal = 10.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
@@ -342,7 +349,7 @@ internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, m
         }
         when {
             book == null -> Unit
-            nextClock == null -> Text(stringResource(R.string.band_off), style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1)
+            nextClock == null -> FitText(stringResource(R.string.band_off), Omb.text.figureL.copy(letterSpacing = 0.sp), c.text)
             else -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1, softWrap = false)
                 if (nextClock.amPm != null) {

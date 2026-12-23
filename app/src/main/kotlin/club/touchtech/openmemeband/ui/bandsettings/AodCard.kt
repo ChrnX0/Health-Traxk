@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,7 +57,7 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
             AodSettings.SMART to R.string.bandsettings_aod_smart,
             AodSettings.SCHEDULED to R.string.bandsettings_aod_scheduled,
         )
-        Row(Modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.surface).padding(4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
             options.forEach { (mode, label) ->
                 val on = mode == aod.mode
                 Box(
@@ -70,6 +73,8 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
                         stringResource(label),
                         style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
                         color = if (on) c.onPrimary else c.onPrimaryContainer,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }
             }

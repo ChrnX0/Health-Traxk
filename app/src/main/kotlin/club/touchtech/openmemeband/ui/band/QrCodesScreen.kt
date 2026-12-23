@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import androidx.annotation.StringRes
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -200,6 +201,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
         EditSheet(
             code = code,
             canShow = app != null && connected,
+            why = if (!connected) R.string.qrc_show_offline else R.string.qrc_show_no_app,
             onShow = { vm.showOnBand(code) },
             onSave = { name -> vm.rename(code, name) },
             onDelete = { vm.delete(code) },
@@ -381,7 +383,7 @@ internal fun BandAppGroup(
 // ------------------------------------------------------------------ Sheets
 
 @Composable
-private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun EditSheet(code: SavedCode, canShow: Boolean, @StringRes why: Int, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
     var name by rememberSaveable { mutableStateOf(code.name) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -389,7 +391,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onS
         Text(stringResource(R.string.qrc_edit_title), style = BandType.sheetTitle, color = c.text)
         code.band?.let { PreviewPanel(it) }
         TypeLine(code.text, code.format)
-        CodeField(stringResource(R.string.qrc_field_name), name, { name = it.take(BandCodes.NAME_MAX) }, capitalization = KeyboardCapitalization.Sentences)
+        CodeField(stringResource(R.string.qrc_field_name), name, { name = it }, capitalization = KeyboardCapitalization.Sentences, max = BandCodes.NAME_MAX)
         PillButton(
             stringResource(R.string.qrc_show_on_band),
             {
@@ -403,6 +405,7 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onS
             icon = R.drawable.ic_watch,
             content = c.primary,
         )
+        if (!canShow) Text(stringResource(why), style = Omb.text.rowSub, color = c.textSecondary)
         SheetButtons(
             leading = {
                 PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
@@ -470,7 +473,7 @@ private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Uni
         TypeLine(draft.text, draft.format)
         PreviewToggle(showPreview) { showPreview = it }
         preview?.let { PreviewPanel(it) }
-        CodeField(stringResource(R.string.qrc_field_name), name, { name = it.take(BandCodes.NAME_MAX) }, capitalization = KeyboardCapitalization.Sentences)
+        CodeField(stringResource(R.string.qrc_field_name), name, { name = it }, capitalization = KeyboardCapitalization.Sentences, max = BandCodes.NAME_MAX)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
             PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)

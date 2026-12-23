@@ -34,6 +34,7 @@
     <string name="sos_off_saved">Emergency SOS off</string>
     <string name="sos_contact_saved">Emergency contacts saved to band</string>
     <string name="sos_contact_removed">Contact removed</string>
+    <string name="sos_last_contact_removed">Contact removed. SOS is off, since there is nobody left to call</string>
     <string name="sos_no_number">That contact has no phone number.</string>
     <string name="sos_already">That number is already an emergency contact.</string>
     <string name="sos_full">The band takes up to %d emergency contacts.</string>

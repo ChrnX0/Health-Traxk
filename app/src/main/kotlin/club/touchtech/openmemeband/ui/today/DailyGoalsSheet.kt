@@ -109,7 +109,7 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
         GoalRows(goals, Modifier.bleed(8.dp))
         Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                stringResource(if (goals.size < DailyGoal.MAX) R.string.today_goals_add else R.string.today_goals_swap).uppercase(),
+                (if (goals.size < DailyGoal.MAX) stringResource(R.string.today_goals_add) else stringResource(R.string.today_goals_swap, stringResource(goals.last().kind.label))).uppercase(),
                 style = Omb.text.eyebrow.copy(letterSpacing = 1.3.sp),
                 color = c.textSecondary,
             )

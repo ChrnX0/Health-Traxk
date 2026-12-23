@@ -17,7 +17,7 @@
     <string name="traxk_drive_restore">Restore from Drive</string>
     <string name="traxk_drive_restore_sub">Check the saved copy before replacing local data.</string>
     <string name="traxk_drive_scope">Drive keeps this phone’s latest encrypted copy. Copies made before you reinstalled the app or by another phone stay there, and you choose which one to restore. Keep the backup password. You will need it to restore.</string>
-    <string name="traxk_drive_last">Last upload %1$s</string>
+    <string name="traxk_drive_last">Last upload: %1$s</string>
     <string name="traxk_drive_working">Working…</string>
     <string name="traxk_drive_oauth_missing">This build needs a registered Google OAuth client for its package and signing certificate.</string>
     <string name="traxk_drive_authorize_failed">Google authorization could not be completed.</string>

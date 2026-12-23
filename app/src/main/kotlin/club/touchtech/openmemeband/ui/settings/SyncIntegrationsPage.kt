@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,6 +39,7 @@ internal fun SyncIntegrationsPage() {
     val status by integrations.status.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     PushedScreen(stringResource(R.string.traxk_integrations_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_integrations_automation) {
             row {
@@ -54,7 +56,7 @@ internal fun SyncIntegrationsPage() {
                 ) { editing = true }
             }
             if (status.host != null) row {
-                SettingsNavRow(stringResource(R.string.traxk_integrations_remove), null) { integrations.clearWebhook() }
+                SettingsNavRow(stringResource(R.string.traxk_integrations_remove), null) { removing = true }
             }
         }
         item {
@@ -68,6 +70,17 @@ internal fun SyncIntegrationsPage() {
             }
         }
     }
+    if (removing) {
+        ConfirmDialog(
+            question = stringResource(R.string.traxk_integrations_remove_q, status.host.orEmpty()),
+            confirm = stringResource(R.string.traxk_integrations_remove),
+            onConfirm = {
+                removing = false
+                integrations.clearWebhook()
+            },
+            onDismiss = { removing = false },
+        )
+    }
     if (editing) {
         val url = remember { TextFieldState() }
         var rejectedUrl by remember { mutableStateOf<String?>(null) }
@@ -76,6 +89,7 @@ internal fun SyncIntegrationsPage() {
         val invalid = currentUrl == rejectedUrl || currentUrl.length > 2048
         OmbSheet(onDismiss = { if (!saving) editing = false }) {
             Text(stringResource(R.string.traxk_integrations_webhook), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            status.host?.let { BodyNote(stringResource(R.string.traxk_integrations_active, it)) }
             BodyNote(stringResource(R.string.traxk_integrations_privacy))
             OutlinedSecureTextField(
                 state = url,

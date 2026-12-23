@@ -63,7 +63,7 @@ fun AppRulesListScreen(viewModel: FeaturesViewModel = viewModel()) {
             item { SearchField(query, { query = it }, stringResource(R.string.alerts_rules_list_search)) }
         }
         if (custom.isEmpty() && defaults.isEmpty()) {
-            item { Footnote(stringResource(R.string.alerts_picker_none)) }
+            item { Footnote(stringResource(if (query.isBlank()) R.string.alerts_rules_list_empty else R.string.alerts_picker_none)) }
         }
         listOf(R.string.alerts_rules_list_custom to custom, R.string.alerts_rules_list_default to defaults).forEach { (title, pkgs) ->
             if (pkgs.isNotEmpty()) {

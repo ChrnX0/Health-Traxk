@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.settings
 
-import android.app.TimePickerDialog
 import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.LocalTime
@@ -47,6 +46,7 @@ import club.touchtech.openmemeband.data.CompanionLink
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -257,7 +257,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
     SettingsNavRow(
         title,
         stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
-        icon = R.drawable.ic_sync,
+        icon = R.drawable.ic_calendar_today,
     ) { draft = days; editing = true }
     if (editing) {
         AlertDialog(
@@ -293,6 +293,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
 private fun MorningSyncRow() {
     val context = LocalContext.current
     var wake by remember(context) { mutableStateOf(BandSyncPlan.wakeAt(context)) }
+    var picking by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
     val time = wake
     SettingsSwitchRow(
@@ -302,21 +303,26 @@ private fun MorningSyncRow() {
             time.format(timeFormat()),
         ) else stringResource(R.string.traxk_band_morning_off),
         checked = time != null,
-        icon = R.drawable.ic_sync,
-        onRowClick = {
-            val initial = time ?: BandSyncPlan.defaultWake()
-            TimePickerDialog(
-                context, { _, hour, minute ->
-                    val selected = LocalTime.of(hour, minute)
-                    BandSyncPlan.setWakeAt(context, selected)
-                    wake = selected
-                }, initial.hour, initial.minute, android.text.format.DateFormat.is24HourFormat(context),
-            ).show()
-        },
+        icon = R.drawable.ic_schedule,
+        onRowClick = { picking = true },
     ) { enabled ->
         val selected = if (enabled) BandSyncPlan.defaultWake() else null
         BandSyncPlan.setWakeAt(context, selected)
         wake = selected
+    }
+    if (picking) {
+        val initial = time ?: BandSyncPlan.defaultWake()
+        OmbTimePickerDialog(
+            initial.hour,
+            initial.minute,
+            onPick = { hour, minute ->
+                val selected = LocalTime.of(hour, minute)
+                BandSyncPlan.setWakeAt(context, selected)
+                wake = selected
+                picking = false
+            },
+            onDismiss = { picking = false },
+        )
     }
 }
 

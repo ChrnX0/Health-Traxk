@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The ribbon-or-list reading test. Goes away with it once the home screen is decided. -->
-    <string name="ribbon_title">Teste da fita</string>
-    <string name="ribbon_row_sub">O que conta seu dia mais rápido: a fita ou uma lista</string>
-    <string name="ribbon_loading">Desenhando seus últimos 14 dias…</string>
-    <string name="ribbon_intro_title">14 dias, 5 segundos cada</string>
-    <string name="ribbon_intro_body">Cada dia aparece por cinco segundos, como fita ou como lista. Depois ele some e vêm até três perguntas. Se não deu para ver, diga que não deu. Leva cerca de quatro minutos.</string>
-    <string name="ribbon_start">Começar</string>
-    <string name="ribbon_privacy">Seus dados são lidos só neste celular. Nada é guardado nem enviado.</string>
-    <string name="ribbon_progress">Dia %1$d de %2$d</string>
-    <string name="ribbon_to_question">Ir para as perguntas</string>
+    <!-- How the day is told: the ribbon, its legend and the list. -->
     <string name="ribbon_legend_title">Como ler a fita</string>
     <string name="ribbon_legend_low">Coração abaixo do seu normal naquela hora</string>
     <string name="ribbon_legend_normal">Coração no seu normal</string>
@@ -25,27 +16,4 @@
     <string name="ribbon_line_pulse">Coração acima do seu normal, %1$s</string>
     <string name="ribbon_line_gap">Sem leitura, %1$s</string>
     <string name="ribbon_list_empty">Nada se destacou neste dia.</string>
-    <string name="ribbon_ask_steps">Quando você mais andou?</string>
-    <string name="ribbon_ask_pulse">Quando seu coração ficou mais acima do seu normal?</string>
-    <string name="ribbon_ask_gap">Houve uma hora ou mais sem leitura?</string>
-    <string name="ribbon_dawn">De madrugada, até as 6h</string>
-    <string name="ribbon_morning">De manhã, das 6h às 12h</string>
-    <string name="ribbon_afternoon">À tarde, das 12h às 18h</string>
-    <string name="ribbon_evening">À noite, depois das 18h</string>
-    <string name="ribbon_yes">Sim</string>
-    <string name="ribbon_no">Não</string>
-    <string name="ribbon_unsure">Não deu para ver</string>
-    <string name="ribbon_won">A fita ganhou</string>
-    <string name="ribbon_lost">A lista ganhou</string>
-    <string name="ribbon_tie">Empate</string>
-    <string name="ribbon_too_few">Poucos dias para decidir</string>
-    <string name="ribbon_scores">Acertos: fita %1$d de %2$d, lista %3$d de %4$d.</string>
-    <string name="ribbon_density">Últimos 14 dias: %1$d%% do tempo com algo para desenhar, batimento em %2$d%% dos minutos, energia do corpo em %3$d%%.</string>
-    <string name="ribbon_ask_preference">Qual das duas você abriria todo dia?</string>
-    <string name="ribbon_prefers_ribbon">A fita</string>
-    <string name="ribbon_prefers_list">A lista</string>
-    <string name="ribbon_copy">Copiar resultado</string>
-    <string name="ribbon_copied">Copiado</string>
-    <string name="ribbon_again">Fazer de novo</string>
-    <string name="ribbon_result_note">Uma ou duas respostas de diferença são sorte e contam como empate. O resultado copiado leva só o que está escrito acima. Abaixo, todos os dias nas duas formas.</string>
 </resources>

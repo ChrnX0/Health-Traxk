@@ -323,6 +323,8 @@ internal fun BandSettingCard(
     title: String,
     kind: SettingKind,
     features: FeaturesViewModel,
+    /** What this card is about, for when the band is away and only the last values can be told. */
+    details: @Composable (raw: ByteArray) -> List<Pair<String, String>> = { bandDetails(kind, it) },
     content: @Composable ColumnScope.(raw: ByteArray) -> Unit,
 ) {
     val (state, raw) = rememberBandSetting(kind, features)
@@ -345,7 +347,7 @@ internal fun BandSettingCard(
                 StatusText(bandStatus(records, connected = true, key, records.changes.firstOrNull { it.key == key }))
             }
         }
-        if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features)
+        if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features, details)
     }
 }
 
@@ -361,13 +363,13 @@ internal fun RefusedRow(onRetry: () -> Unit) = BandStateRow(
 
 /** What the band had when it was last read, so a card still says something while it's away. */
 @Composable
-private fun LastRead(kind: SettingKind, features: FeaturesViewModel) {
+private fun LastRead(kind: SettingKind, features: FeaturesViewModel, details: @Composable (ByteArray) -> List<Pair<String, String>>) {
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val key = BandSupport.setting(kind)
     val raw = records.values[key]?.let { hexBytes(it.value) }?.takeIf { SettingValues.readable(kind, it) } ?: return
     InnerGroup {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            bandDetails(kind, raw).forEach { (name, value) ->
+            details(raw).forEach { (name, value) ->
                 Text(stringResource(R.string.control_value, name, value), style = Omb.text.rowSub, color = Omb.colors.text)
             }
             StatusText(bandStatus(records, connected = false, key, change = null))

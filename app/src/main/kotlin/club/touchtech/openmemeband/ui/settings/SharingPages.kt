@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.settings
 
+import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.app.Application
 import android.content.ClipData
 import android.content.Context
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import club.touchtech.openmemeband.ui.components.ticked
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -273,6 +276,7 @@ internal fun SharedAccessPage() {
     var making by rememberSaveable { mutableStateOf(false) }
     var key by rememberSaveable { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<AccessGrant?>(null) }
+    var revoking by remember { mutableStateOf<AccessGrant?>(null) }
     val now = System.currentTimeMillis() / 1000
 
     PushedScreen(stringResource(R.string.traxk_share_title), onBack = { navigator.back() }) {
@@ -301,7 +305,7 @@ internal fun SharedAccessPage() {
                     row {
                         val what = r.scope?.let { stringResource(scopeName(it)) } ?: stringResource(R.string.traxk_share_nothing_named)
                         val outcome = if (r.outcome == AccessGrants.Outcome.ALLOWED) {
-                            stringResource(R.string.traxk_share_rows, r.rows)
+                            counted(R.plurals.traxk_share_rows, r.rows)
                         } else {
                             stringResource(outcomeName(r.outcome))
                         }
@@ -330,14 +334,25 @@ internal fun SharedAccessPage() {
                     stringResource(if (active) R.string.traxk_share_revoke else R.string.traxk_share_forget),
                     {
                         open = null
-                        scope.launch(Dispatchers.IO) { if (active) SharedAccess.revoke(context, g.id) else SharedAccess.forget(context, g.id) }
+                        if (active) revoking = g else scope.launch(Dispatchers.IO) { SharedAccess.forget(context, g.id) }
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
                 )
-                PillButton(stringResource(R.string.cancel), { open = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+                PillButton(stringResource(R.string.truth_close), { open = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }
         }
+    }
+    revoking?.let { g ->
+        ConfirmDialog(
+            question = stringResource(R.string.traxk_share_revoke_q, g.label),
+            confirm = stringResource(R.string.traxk_share_revoke),
+            onConfirm = {
+                revoking = null
+                scope.launch(Dispatchers.IO) { SharedAccess.revoke(context, g.id) }
+            },
+            onDismiss = { revoking = null },
+        )
     }
 }
 
@@ -375,6 +390,7 @@ private fun NewGrantSheet(onDismiss: () -> Unit, onCreate: (String, Set<AccessGr
                         ListRow(
                             stringResource(scopeName(s)),
                             null,
+                            Modifier.ticked(s in scopes),
                             onClick = { scopes = if (s in scopes) scopes - s else scopes + s },
                             trailing = { Checkbox(checked = s in scopes, onCheckedChange = null) },
                         )
@@ -401,6 +417,7 @@ private fun KeySheet(key: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    var copied by remember { mutableStateOf(false) }
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.traxk_share_key), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -408,12 +425,15 @@ private fun KeySheet(key: String, onDismiss: () -> Unit) {
             SelectionContainer { Text(key, style = Omb.text.body.copy(fontFamily = FontFamily.Monospace), color = Omb.colors.text) }
             SelectionContainer { BodyNote(howToRead(context)) }
             PillButton(
-                stringResource(R.string.traxk_share_copy),
+                stringResource(if (copied) R.string.traxk_share_copied else R.string.traxk_share_copy),
                 {
                     val clip = ClipData.newPlainText("", key)
                     // Keeps the key out of the clipboard preview.
                     clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-                    scope.launch { clipboard.setClipEntry(clip.toClipEntry()) }
+                    scope.launch {
+                        clipboard.setClipEntry(clip.toClipEntry())
+                        copied = true
+                    }
                 },
                 Modifier.fillMaxWidth(),
                 large = true,

@@ -255,8 +255,8 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                 },
             )
         }
-        // Only when the band is low: big files need it above about 20 %.
-        if ((lastBattery ?: 100) < 30) item(key = "battery") {
+        // Only when the band is too low for big files.
+        if ((lastBattery ?: 100) <= 20) item(key = "battery") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
                 Icon(painterResource(R.drawable.ic_battery_charging), null, Modifier.size(16.dp), tint = Omb.colors.textSecondary)
                 Text(stringResource(R.string.band_battery_note), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = Omb.colors.textSecondary)
@@ -517,7 +517,7 @@ private fun OurAppRow(
     ) {
         AppIcon(icon) { IconTile(fallback) }
         Column(Modifier.weight(1f)) {
-            Text(app.name.ifBlank { name }, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 if (update && bundled != null) stringResource(R.string.band_nav_app_update, bundled.manifest.versionName) else sub,
                 style = Omb.text.rowSub,

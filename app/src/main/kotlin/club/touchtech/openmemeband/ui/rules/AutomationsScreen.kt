@@ -127,7 +127,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
             item(key = "ready") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle(stringResource(R.string.ux_rules_ready))
-                    Templates(add)
+                    Templates(ruleTemplates, add)
                     Footnote(stringResource(R.string.ux_rules_ready_sub))
                 }
             }
@@ -148,7 +148,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     }
 
     if (adding) {
-        AddSheet(onDismiss = { adding = false }) { trigger, action ->
+        AddSheet(rules, onDismiss = { adding = false }) { trigger, action ->
             adding = false
             automations.edit { it + AutomationRule(newId(), trigger, action) }
         }
@@ -249,17 +249,19 @@ private fun RuleHints(rule: AutomationRule, settings: FeatureState, onCalendar: 
 }
 
 @Composable
-private fun AddSheet(onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
+private fun AddSheet(rules: List<AutomationRule>, onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
+    // The same rule twice would do nothing more.
+    val left = ruleTemplates.filter { (trigger, action) -> rules.none { it.trigger == trigger && it.action == action } }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.rules_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
         BodyNote(stringResource(R.string.rules_add_sub))
-        Templates(onPick)
+        if (left.isEmpty()) Footnote(stringResource(R.string.rules_add_none)) else Templates(left, onPick)
     }
 }
 
 @Composable
-private fun Templates(onPick: (Trigger, Action) -> Unit) = RowGroup {
-    ruleTemplates.forEach { (trigger, action) ->
+private fun Templates(templates: List<Pair<Trigger, Action>>, onPick: (Trigger, Action) -> Unit) = RowGroup {
+    templates.forEach { (trigger, action) ->
         row {
             ListRow(
                 rulePieces(AutomationRule("", trigger, action)).joinToString("") { it.text },

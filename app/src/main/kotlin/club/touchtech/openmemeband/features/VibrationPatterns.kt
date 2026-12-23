@@ -38,7 +38,12 @@ enum class VibrationStatus { IDLE, READING, SAVING, NO_ANSWER, REFUSED, FULL, NO
  * the first time, then assigns it, and reads the list back to check. Patterns already on the band
  * are never renamed or deleted. See docs/protocol/spec-vibration.md.
  */
-class VibrationPatterns(private val connection: BandLink, private val scope: CoroutineScope) {
+class VibrationPatterns(
+    private val connection: BandLink,
+    private val scope: CoroutineScope,
+    /** Told how each change ended. */
+    private val onEnd: (SettingOutcome) -> Unit = {},
+) {
     private val _settings = MutableStateFlow<VibrationSettings?>(null)
     val settings: StateFlow<VibrationSettings?> = _settings.asStateFlow()
 
@@ -86,6 +91,7 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
             val id = now?.let { patternId(it) }
             if (id == null) {
                 if (_status.value == VibrationStatus.SAVING) _status.value = notSaved()
+                ended()
                 return@launch
             }
             connection.send(Vibration.assign(eventType, id), "set vibration for event $eventType")
@@ -93,9 +99,19 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
             val kept = read()?.assignments?.firstOrNull { it.eventType == eventType }?.patternId
             if (kept != id) LogBook.w("Vibration for event $eventType not kept (sent $id, band has ${kept ?: "no answer"})")
             _status.value = if (kept == id) VibrationStatus.IDLE else notSaved()
+            ended()
         }
         return true
     }
+
+    private fun ended() = onEnd(
+        when (_status.value) {
+            VibrationStatus.IDLE -> SettingOutcome.CONFIRMED
+            VibrationStatus.REFUSED, VibrationStatus.FULL -> SettingOutcome.REFUSED
+            VibrationStatus.NO_ANSWER -> SettingOutcome.NO_REPLY
+            else -> SettingOutcome.KEPT_OTHER
+        },
+    )
 
     private fun notSaved() = refusal ?: if (readRefused) VibrationStatus.REFUSED else VibrationStatus.NOT_SAVED
 

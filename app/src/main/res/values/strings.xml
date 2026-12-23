@@ -70,6 +70,7 @@
     <string name="key_error_not_hex">Only 0–9 and a–f are allowed</string>
     <string name="key_error_length">Should be 32 characters, this one has %1$d</string>
     <string name="key_paste">Paste</string>
+    <string name="key_paste_empty">There is no text to paste. Copy the key first.</string>
     <string name="key_show">Show key</string>
     <string name="key_hide">Hide key</string>
 
@@ -192,6 +193,7 @@
     <string name="set_minutes">%1$d min</string>
     <string name="set_hr_high">Alert on high heart rate</string>
     <string name="set_hr_high_sub">When resting above the limit below.</string>
+    <string name="set_hr_workout_sub">During a workout, above this rate</string>
     <string name="set_hr_low">Alert on low heart rate</string>
     <string name="set_bpm">%1$d bpm</string>
     <string name="set_spo2_title">Blood oxygen</string>

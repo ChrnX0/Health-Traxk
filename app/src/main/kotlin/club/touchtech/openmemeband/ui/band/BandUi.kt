@@ -103,6 +103,8 @@ internal fun CollectBandMessages(messages: Flow<BandMessage>) {
                     resources.getString(m.text, *m.args.toTypedArray())
                 }
                 val duration = if (m.long) SnackbarDuration.Long else SnackbarDuration.Short
+                // Waiting its turn, an "Undo" would come seconds after what it undoes. One already up stays its time.
+                host.currentSnackbarData?.takeIf { it.visuals.actionLabel == null }?.dismiss()
                 val result = host.showSnackbar(text, m.action?.let(resources::getString), duration = duration)
                 if (result == SnackbarResult.ActionPerformed) m.onAction?.invoke()
             }
@@ -239,7 +241,7 @@ internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Un
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .shadow(6.dp, shape)
             .clip(shape)
             .background(Omb.colors.primary.copy(alpha = if (dimmed) 0.5f else 1f))
@@ -271,7 +273,7 @@ internal fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier
-            .height(36.dp)
+            .heightIn(min = 36.dp)
             .clip(shape)
             .then(if (selected) Modifier.background(c.primary) else Modifier.border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.4f)), shape))
             .clickable(role = Role.RadioButton) { onClick() }

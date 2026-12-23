@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -104,7 +105,7 @@ internal fun PermissionHistoryPage() {
                     val level = now[access]
                     SettingsNavRow(
                         accessLabel(access),
-                        level?.let { levelLabel(it) } ?: stringResource(R.string.traxk_perm_unknown),
+                        level?.let { levelLabel(access, it) } ?: stringResource(R.string.traxk_perm_unknown),
                         icon = accessIcon(access),
                         enabled = access != Access.EXTERNAL_AI || level == Level.ON,
                     ) {
@@ -122,7 +123,7 @@ internal fun PermissionHistoryPage() {
             settingsSection(R.string.traxk_perm_changes) {
                 log.take(60).forEach { entry ->
                     row {
-                        val level = levelLabel(entry.level)
+                        val level = levelLabel(entry.access, entry.level)
                         ListRow(
                             title = accessLabel(entry.access),
                             subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level} · ${dateTime(context, entry.at)}",
@@ -166,8 +167,9 @@ private fun accessIcon(access: Access) = when (access) {
 }
 
 @Composable
-private fun levelLabel(level: Level) = stringResource(
-    when (level) {
+private fun levelLabel(access: Access, level: Level) = stringResource(
+    // Saved keys aren't something Android allows or not.
+    if (access == Access.EXTERNAL_AI) (if (level == Level.OFF) R.string.traxk_perm_ai_none else R.string.traxk_perm_ai_some) else when (level) {
         Level.OFF -> R.string.traxk_perm_off
         Level.PARTIAL -> R.string.traxk_perm_partial
         Level.ON -> R.string.traxk_perm_on
@@ -222,7 +224,11 @@ internal fun RetentionPage() {
                             it to if (it == 0) stringResource(R.string.traxk_keep_all) else stringResource(R.string.traxk_keep_days, it)
                         },
                         days.getValue(kind),
-                    ) { choice -> if (choice == 0) set(kind, 0) else asking = kind to choice }
+                    ) { choice ->
+                        // Only a shorter period takes anything away.
+                        val current = days.getValue(kind)
+                        if (choice == 0 || current in 1..choice) set(kind, choice) else asking = kind to choice
+                    }
                 }
             }
         }
@@ -230,13 +236,13 @@ internal fun RetentionPage() {
     }
     asking?.let { (kind, picked) ->
         val spent by produceState<Int?>(null, kind, picked) {
-            val cutoff = System.currentTimeMillis() / 1000 - picked * 86_400L
-            value = if (kind == Retention.Kind.RAW_FILES) withContext(Dispatchers.IO) { HealthStore.get(context).countSpentRawFiles(cutoff) } else null
+            val cutoff = System.currentTimeMillis() - picked * 86_400_000L
+            value = withContext(Dispatchers.IO) { runCatching { RetentionPrefs.count(context, kind, cutoff) }.getOrNull() }
         }
         val body = stringResource(R.string.traxk_keep_confirm_body, picked)
         ConfirmSheet(
             title = stringResource(R.string.traxk_keep_confirm),
-            body = spent?.let { "$body ${stringResource(R.string.traxk_keep_raw_count, it)}" } ?: body,
+            body = spent?.let { "$body ${stringResource(R.string.traxk_keep_count, it)}" } ?: body,
             action = stringResource(R.string.traxk_keep_confirm_button),
             onDismiss = { asking = null },
         ) { set(kind, picked) }
@@ -339,6 +345,11 @@ internal fun GuidancePage() {
         }
     }
 
+    var resetting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbar.current
+    val resetDone = stringResource(R.string.traxk_guide_reset_done)
+
     PushedScreen(stringResource(R.string.traxk_guide_title), onBack = { navigator.back() }) {
         item {
             SettingsCard(stringResource(R.string.traxk_guide_morning)) {
@@ -360,6 +371,7 @@ internal fun GuidancePage() {
                         enabled = !on || morning.topics.size > 1,
                     ) { GuidancePrefs.setMorning(context, morning.copy(topics = if (it) morning.topics + topic else morning.topics - topic)) }
                 }
+                if (morning.topics.size == 1) BodyNote(stringResource(R.string.traxk_guide_one_topic))
                 ChoiceLabel(stringResource(R.string.traxk_guide_frequency))
                 ChoicePills(
                     listOf(
@@ -451,7 +463,19 @@ internal fun GuidancePage() {
             row { SettingsNavRow(stringResource(R.string.traxk_learned_tips), stringResource(R.string.traxk_learned_tips_sub)) { navigator.push(Route.Tips()) } }
         }
         item { Footnote(stringResource(R.string.traxk_learned_note)) }
-        item { PillButton(stringResource(R.string.traxk_guide_reset), { GuidancePrefs.resetGuidance(context) }, style = PillStyle.TEXT) }
+        item { PillButton(stringResource(R.string.traxk_guide_reset), { resetting = true }, style = PillStyle.TEXT) }
+    }
+    if (resetting) {
+        ConfirmDialog(
+            question = stringResource(R.string.traxk_guide_reset_q),
+            confirm = stringResource(R.string.traxk_guide_reset_yes),
+            onConfirm = {
+                resetting = false
+                GuidancePrefs.resetGuidance(context)
+                scope.launch { snackbar.showSnackbar(resetDone) }
+            },
+            onDismiss = { resetting = false },
+        )
     }
 }
 

@@ -108,7 +108,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
                 if (missing > 0) {
                     row {
                         SettingsNavRow(
-                            stringResource(R.string.hcx_missing_title), stringResource(R.string.hcx_missing_sub, missing),
+                            stringResource(R.string.hcx_missing_title), pluralStringResource(R.plurals.hcx_missing_sub, missing, missing),
                             icon = R.drawable.ic_shield_check, iconContainer = Omb.colors.sunContainer, iconContent = Omb.colors.onSunContainer,
                         ) { asking = true }
                     }
@@ -208,7 +208,7 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
             stringResource(R.string.hcx_counts, writes.count { it in granted }, writes.size, reads.count { it in granted }, reads.size),
             style = Omb.text.body, color = Omb.colors.text,
         )
-        BodyNote("${status.lastExportMillis.let { if (it == null) stringResource(R.string.settings_hc_never) else stringResource(R.string.hcx_sent_last, ago(it)) }}\n${if (lastRead == null) stringResource(R.string.hcx_read_never) else stringResource(R.string.hcx_read_last, ago(lastRead))}")
+        if (on) BodyNote("${status.lastExportMillis.let { if (it == null) stringResource(R.string.settings_hc_never) else stringResource(R.string.hcx_sent_last, ago(it)) }}\n${if (lastRead == null) stringResource(R.string.hcx_read_never) else stringResource(R.string.hcx_read_last, ago(lastRead))}")
         when (status.issue) {
             HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions), error = true)
             HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing), error = true)
@@ -238,7 +238,7 @@ private fun WrittenKinds(health: HealthViewModel, status: HealthConnectExport.St
                         when {
                             !allowed -> stringResource(R.string.hcx_state_off)
                             kind.lastExportMillis == null -> stringResource(R.string.hcx_state_waiting)
-                            else -> stringResource(R.string.traxk_hc_type_last, kind.lastCount ?: 0, ago(kind.lastExportMillis))
+                            else -> pluralStringResource(R.plurals.traxk_hc_type_last, kind.lastCount ?: 0, kind.lastCount ?: 0, ago(kind.lastExportMillis))
                         },
                         // The route goes with its workout.
                         trailing = if (on && allowed && kind.key != "route") ({

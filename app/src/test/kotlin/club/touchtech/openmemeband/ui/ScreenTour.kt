@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui
 
+import org.robolectric.shadows.ShadowChoreographer
+import club.touchtech.openmemeband.data.SimulatedBand
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -101,9 +103,14 @@ class ScreenTour {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if ("ampm" in qualifiers) "12" else "24")
         RuntimeEnvironment.setFontScale(if (qualifiers.contains("big")) 1.5f else 1f)
         runBlocking { FeatureSettings(app).let { s -> s.update { it.copy(themeMode = ThemeMode.SYSTEM, reduceMotion = true) } } }
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        // A loading circle that never stops would keep the clock of the test busy.
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(3000)
+        val band = if ("band" in qualifiers) SimulatedBand(app).also { it.connect() } else null
+        if (band != null) settle(2000)
         for (step in steps) {
             when {
                 step.startsWith("tab:") -> navigator().select(Tab.valueOf(step.drop(4)))
@@ -119,6 +126,7 @@ class ScreenTour {
         }
         shot(name)
         println("TOUR OK $name")
+        band?.disconnect()
         controller.pause().stop().destroy()
     }
 

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
@@ -391,7 +392,7 @@ internal fun StepThreeFooter(onFinish: () -> Unit) {
         PillButton(
             stringResource(R.string.settings_setup_open_app),
             onFinish,
-            Modifier.fillMaxWidth().height(56.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
             large = true,
         )
     }

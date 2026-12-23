@@ -63,6 +63,7 @@
     <string name="day_legend_ahead">The dashed line is what is still to come: events, planned workouts, your usual bedtime and the alarm. It is drawn shorter than the past. The violet stretch is the time asleep.</string>
     <string name="day_set_list">Day as a list</string>
     <string name="day_set_list_sub">A plain list instead of the ribbon</string>
+    <string name="day_set_list_unused">No effect while the old Today screen is on</string>
     <string name="day_set_tone">Colour follows the hour</string>
     <string name="day_set_tone_sub">Morning, day, evening and night on Today</string>
     <string name="day_set_classic">Previous Today screen</string>

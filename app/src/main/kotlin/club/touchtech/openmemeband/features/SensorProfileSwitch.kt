@@ -32,6 +32,11 @@ class SensorProfileSwitch(
     val status: StateFlow<Status> = _status.asStateFlow()
     private var job: Job? = null
 
+    /** The failure was told: coming back to the screen doesn't tell it again. */
+    fun shown() {
+        _status.compareAndSet(Status.FAILED, Status.IDLE)
+    }
+
     fun apply(profile: SensorProfile) = run { key ->
         val saved = SensorProfileStore.read(context, key)
         // A field the band only reported later is added to what was saved, never replaced.

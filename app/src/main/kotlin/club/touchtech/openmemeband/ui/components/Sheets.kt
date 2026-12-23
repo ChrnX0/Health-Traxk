@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +39,9 @@ import club.touchtech.openmemeband.ui.theme.Omb
 /** The drag handle at the top of the designs' sheets: 36×4, text-secondary at 40%. */
 @Composable
 fun SheetHandle() {
-    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+    // The sheet makes its handle a button, which a screen reader would read as nothing.
+    val name = stringResource(R.string.sheet_handle)
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
         Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(Omb.colors.textSecondary.copy(alpha = 0.4f)))
     }
 }

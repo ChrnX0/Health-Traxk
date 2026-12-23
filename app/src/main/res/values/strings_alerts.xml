@@ -15,6 +15,8 @@
 
     <!-- Sections -->
     <string name="alerts_when_to_buzz">When to buzz</string>
+    <string name="alerts_when_off">Notifications are off</string>
+    <string name="alerts_when_off_sub">What you choose here counts once they are on.</string>
     <string name="alerts_screen_off">Only when the screen is off</string>
     <string name="alerts_screen_off_sub">Skip while you use the phone</string>
     <string name="alerts_clear_phone">Clear on phone too</string>

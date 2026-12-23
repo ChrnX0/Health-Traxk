@@ -144,7 +144,7 @@ private fun Editor(current: QuickReplies, connected: Boolean, smsGranted: Boolea
                         val state = rememberHoistedTextFieldState(value) { fields[i] = it.replace('\n', ' ') }
                         BasicTextField(
                             state = state,
-                            lineLimits = TextFieldLineLimits.SingleLine,
+                            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
                             textStyle = Omb.text.rowTitle.copy(color = c.text),
                             cursorBrush = SolidColor(c.primary),
                             keyboardOptions = KeyboardOptions(imeAction = if (i < fields.lastIndex) ImeAction.Next else ImeAction.Done),

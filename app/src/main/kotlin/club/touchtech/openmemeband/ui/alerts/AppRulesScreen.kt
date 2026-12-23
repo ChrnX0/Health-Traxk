@@ -63,6 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -243,42 +244,50 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.alerts_rules_repeat), style = Omb.text.chip, color = c.text)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stepper(
-                    label = stringResource(R.string.alerts_rules_every),
-                    value = stringResource(R.string.alerts_rules_minutes, every),
-                    dimmed = !repeating,
-                    enabled = repeating,
-                    onDown = { stepEvery(false) },
-                    onUp = { stepEvery(true) },
-                    modifier = Modifier.weight(1f),
-                )
-                Stepper(
-                    label = stringResource(R.string.alerts_rules_up_to),
-                    value = if (repeating) pluralStringResource(R.plurals.alerts_rules_times, rule.repeatTimes, rule.repeatTimes) else stringResource(R.string.nr_off),
-                    dimmed = false,
-                    onDown = { stepTimes(false) },
-                    onUp = { stepTimes(true) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            AdaptiveCards(
+                { m ->
+                    Stepper(
+                        label = stringResource(R.string.alerts_rules_every),
+                        value = stringResource(R.string.alerts_rules_minutes, every),
+                        dimmed = !repeating,
+                        enabled = repeating,
+                        canDown = every > EVERY_MINUTES.min(),
+                        canUp = every < EVERY_MINUTES.max(),
+                        onDown = { stepEvery(false) },
+                        onUp = { stepEvery(true) },
+                        modifier = m,
+                    )
+                },
+                { m ->
+                    Stepper(
+                        label = stringResource(R.string.alerts_rules_up_to),
+                        value = if (repeating) pluralStringResource(R.plurals.alerts_rules_times, rule.repeatTimes, rule.repeatTimes) else stringResource(R.string.nr_off),
+                        dimmed = false,
+                        canDown = repeating,
+                        canUp = rule.repeatTimes < MAX_REPEATS,
+                        onDown = { stepTimes(false) },
+                        onUp = { stepTimes(true) },
+                        modifier = m,
+                    )
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, canDown: Boolean = true, canUp: Boolean = true) {
     val c = Omb.colors
     Row(
         modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled, onDown)
+        StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled && canDown, onDown)
         Column(Modifier.weight(1f).alpha(if (dimmed) 0.5f else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = Omb.text.meta, color = c.textSecondary)
             Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.text)
         }
-        StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase) + ", " + label, enabled, onUp)
+        StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase) + ", " + label, enabled && canUp, onUp)
     }
 }
 

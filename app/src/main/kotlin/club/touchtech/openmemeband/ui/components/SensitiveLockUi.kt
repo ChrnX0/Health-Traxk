@@ -1,8 +1,8 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,31 +55,39 @@ internal fun SensitiveLockGate(content: @Composable () -> Unit) {
                 lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
                 unlock()
             }
-            Column(
-                Modifier.fillMaxSize()
-                    .background(Omb.colors.surface)
-                    // Swallow touches so nothing underneath reacts.
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                IconTile(R.drawable.ic_lock, size = 64.dp)
-                Text(
-                    stringResource(R.string.phase10_lock_screen_title),
-                    style = Omb.text.sheetTitle,
-                    color = Omb.colors.text,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(R.string.phase10_lock_screen_body),
-                    style = Omb.text.body,
-                    color = Omb.colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                PillButton(stringResource(R.string.phase10_lock_unlock), unlock)
-            }
+            Box(Modifier.fillMaxSize().background(Omb.colors.surface))
+            // Open sheets and dialogs have windows of their own, above the app's: the cover needs one too.
+            Dialog(
+                onDismissRequest = { context.findActivity()?.moveTaskToBack(true) },
+                properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            ) { LockCover(unlock) }
         }
+    }
+}
+
+@Composable
+private fun LockCover(unlock: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize()
+            .background(Omb.colors.surface)
+            .padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconTile(R.drawable.ic_lock, size = 64.dp)
+        Text(
+            stringResource(R.string.phase10_lock_screen_title),
+            style = Omb.text.sheetTitle,
+            color = Omb.colors.text,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.phase10_lock_screen_body),
+            style = Omb.text.body,
+            color = Omb.colors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
+        PillButton(stringResource(R.string.phase10_lock_unlock), unlock)
     }
 }
 

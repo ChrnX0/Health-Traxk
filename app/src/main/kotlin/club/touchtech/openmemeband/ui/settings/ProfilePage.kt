@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -283,6 +285,7 @@ private fun <T> ChoicePillsOnSheet(options: List<Pair<T, String>>, selected: T, 
             PillButton(
                 label,
                 { onSelect(value) },
+                Modifier.semantics { this.selected = on },
                 style = PillStyle.FILLED,
                 container = if (on) Omb.colors.primary else Omb.colors.surfaceContainer,
                 content = if (on) Omb.colors.onPrimary else Omb.colors.text,

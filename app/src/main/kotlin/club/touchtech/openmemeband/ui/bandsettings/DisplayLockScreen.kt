@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -139,12 +142,13 @@ fun DisplayLockScreen() {
             }
         }
         // Shown once the band has said how it's worn.
-        misc.wearingMode?.let { mode ->
+        (misc.wearingMode ?: records.values[MiscSettingsFeed.WEARING]?.value?.toIntOrNull())?.let { mode ->
             item {
                 BandCard(stringResource(R.string.bandsettings_worn_as)) {
                     ChoicePills(
                         MiscSettings.WEARING_MODES.map { it to stringResource(wearingLabel(it)) },
                         mode,
+                        enabled = connected,
                     ) { viewModel.writeWearingMode(it) }
                     StatusText(bandStatus(records, connected, MiscSettingsFeed.WEARING, records.lastChange(MiscSettingsFeed.WEARING)))
                     if (mode !in MiscSettings.WEARING_MODES) Text(stringResource(R.string.feat_wearing_other), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
@@ -162,13 +166,14 @@ fun DisplayLockScreen() {
                     subtitle = stringResource(R.string.bandsettings_wrist_gesture_warn),
                     onClick = { viewModel.update { it.copy(experimentalWristGesture = !on) } },
                     trailing = { OmbSwitch(stringResource(R.string.bandsettings_wrist_gesture_enable), on, { next -> viewModel.update { it.copy(experimentalWristGesture = next) } }) },
+                    margin = 0.dp,
                 )
                 if (on) {
                     Text(
                         stringResource(R.string.bandsettings_wrist_gesture_em_teste),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                     ChoicePills(
                         MiscSettings.WRIST_GESTURES.map { it to it.toString() },
@@ -260,7 +265,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
             Text(stringResource(R.string.bandsettings_raise_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
         val options = listOf(0 to R.string.set_raise_always, 1 to R.string.set_raise_scheduled, 2 to R.string.set_raise_off)
-        Row(Modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.surface).padding(4.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
             options.forEach { (mode, label) ->
                 val on = mode == wake.mode
                 Box(
@@ -276,6 +281,8 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
                         stringResource(label),
                         style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
                         color = if (on) c.onPrimary else c.onPrimaryContainer,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }
             }

@@ -48,6 +48,8 @@
     <string name="qrc_preview_hide">Hide preview</string>
     <string name="qrc_save">Save</string>
     <string name="qrc_show_on_band">Show on band</string>
+    <string name="qrc_show_offline">Connect the band to show it there.</string>
+    <string name="qrc_show_no_app">Install the QR app on the band to show it there.</string>
     <string name="qrc_shown">Opening it on the band</string>
     <string name="qrc_delete_q">Delete “%1$s”? It leaves the band too.</string>
     <string name="qrc_preview">Code preview</string>

@@ -5,6 +5,7 @@ import java.io.OutputStream
 import java.security.Key
 import java.security.KeyStoreSpi
 import java.security.Provider
+import java.security.ProviderException
 import java.security.SecureRandom
 import java.security.Security
 import java.security.cert.Certificate
@@ -19,6 +20,9 @@ import javax.crypto.spec.SecretKeySpec
 object SoftwareKeyStore {
     /** The one alias the app uses. */
     private const val ALIAS = "openmemeband.settings.v1"
+
+    /** The phone's key store fails, as some do after a system update. */
+    @Volatile var broken = false
     private val keys = HashMap<String, SecretKey>()
 
     fun install() {
@@ -33,7 +37,7 @@ object SoftwareKeyStore {
     }
 
     class Store : KeyStoreSpi() {
-        override fun engineGetKey(alias: String?, password: CharArray?): Key? = keys[alias]
+        override fun engineGetKey(alias: String?, password: CharArray?): Key? = if (broken) throw ProviderException("broken for a test") else keys[alias]
         override fun engineContainsAlias(alias: String?) = alias in keys
         override fun engineIsKeyEntry(alias: String?) = alias in keys
         override fun engineAliases() = Collections.enumeration(keys.keys)

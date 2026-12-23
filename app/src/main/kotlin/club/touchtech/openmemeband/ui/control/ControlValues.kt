@@ -6,11 +6,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.BandMenu
@@ -53,6 +56,19 @@ internal fun momentText(millis: Long): String {
 @Composable
 private fun range(on: Boolean, start: DayTime, end: DayTime): String =
     if (on) stringResource(R.string.settings_time_range, formatDayTime(start), formatDayTime(end)) else stringResource(R.string.settings_off)
+
+/** The parts of the heart-rate setting, which three cards share. */
+internal enum class HeartPart { MEASURING, ALERTS, SLEEP }
+
+@Composable
+internal fun heartDetails(raw: ByteArray, part: HeartPart): List<Pair<String, String>> {
+    val own = when (part) {
+        HeartPart.MEASURING -> setOf(R.string.set_hr_on, R.string.set_hr_interval)
+        HeartPart.ALERTS -> setOf(R.string.set_hr_high, R.string.set_hr_low, R.string.control_workout_alert, R.string.set_hr_irregular)
+        HeartPart.SLEEP -> setOf(R.string.set_sleep_advanced, R.string.set_sleep_breathing, R.string.set_sleep_resp_rate)
+    }.map { stringResource(it) }
+    return bandDetails(SettingKind.HEART_RATE, raw).filter { it.first in own }
+}
 
 /** Everything the app can read in one band setting, as name and value. The history shows the lines that differ. */
 @Composable
@@ -124,7 +140,28 @@ internal fun bandDetails(kind: SettingKind, raw: ByteArray): List<Pair<String, S
     SettingKind.SCREEN_ON_NOTIFICATIONS -> listOf(stringResource(R.string.gaps_screen_on) to onOff(ScreenOnSettings.read(raw).enabled))
 }
 
-/** The name of what a line of the history changed. */
+/**
+ * The name of what [change] changed. One of the band's settings can hold several of the app's:
+ * when only one of those moved, it gets its own name.
+ */
+internal fun changeTitle(change: SettingChange): Int {
+    val general = changeTitle(change.key)
+    val old = change.before?.let(::hexBytes) ?: return general
+    val new = hexBytes(change.after) ?: return general
+    val parts: List<Pair<Int, (ByteArray) -> Any?>> = when (settingKind(change.key)) {
+        SettingKind.HEART_RATE -> listOf(
+            R.string.set_hr_title to HeartRateSettings::read,
+            R.string.set_hr_irregular to IrregularRhythmSettings::read,
+            R.string.set_sleep_tracking_title to SleepTrackingSettings::read,
+            R.string.control_workout_alert to WorkoutHeartRateAlert::read,
+        )
+        SettingKind.STANDING -> listOf(R.string.set_stand_title to StandingSettings::read, R.string.set_stand_pause to StandingPause::read)
+        else -> return general
+    }
+    return runCatching { parts.filter { (_, read) -> read(old) != read(new) } }.getOrDefault(emptyList()).singleOrNull()?.first ?: general
+}
+
+/** The name of a setting by its [key]. */
 internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.NOTIFICATIONS -> R.string.control_notifications
     PhoneSettings.SKIP_SCREEN_ON -> R.string.alerts_screen_off
@@ -159,6 +196,13 @@ internal fun changeTitle(key: String): Int = when (key) {
     MiscSettingsFeed.WRIST_GESTURE -> R.string.bandsettings_wrist_gesture
     FeatureHub.LANGUAGE -> R.string.set_language
     FeatureHub.PROFILE -> R.string.settings_profile
+    BandListKeys.ALARMS -> R.string.band_alarms
+    BandListKeys.TASKS -> R.string.band_tasks_title
+    BandListKeys.CLOCKS -> R.string.wc_title
+    BandListKeys.WIDGETS -> R.string.widgets_title
+    BandListKeys.VIBRATIONS -> R.string.vib_title
+    BandListKeys.REPLIES -> R.string.alerts_quick_replies
+    BandListKeys.SOS -> R.string.sos_title
     else -> when (settingKind(key)) {
         SettingKind.HEART_RATE -> R.string.set_hr_title
         SettingKind.SPO2 -> R.string.set_spo2_title
@@ -183,6 +227,10 @@ internal fun settingKind(key: String): SettingKind? = SettingKind.entries.firstO
 
 internal fun hexBytes(text: String): ByteArray? = runCatching { text.hexToByteArray() }.getOrNull()
 
+private val LISTS = setOf(
+    BandListKeys.ALARMS, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.WIDGETS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,
+)
+
 /** A remembered value in words, for anything that isn't one of the band's byte settings. */
 @Composable
 internal fun plainValue(key: String, value: String): String = when (key) {
@@ -195,6 +243,13 @@ internal fun plainValue(key: String, value: String): String = when (key) {
             ThemeMode.LIGHT.name -> R.string.settings_theme_light
             ThemeMode.DARK.name -> R.string.settings_theme_dark
             else -> R.string.settings_theme_system
+        },
+    )
+    in LISTS -> stringResource(
+        when (value) {
+            ListEdit.DELETE.name -> R.string.control_list_deleted
+            ListEdit.RESTORE.name -> R.string.control_list_restored
+            else -> R.string.control_list_saved
         },
     )
     MiscSettingsFeed.WEARING -> value.toIntOrNull()?.let { stringResource(wornAs(it)) } ?: value

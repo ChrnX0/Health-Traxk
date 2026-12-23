@@ -10,10 +10,15 @@
     <string name="hcx_read_failed">Não deu para ler desta vez: %1$s. O app tenta de novo sozinho.</string>
     <string name="hcx_now">Sincronizar agora</string>
     <string name="hcx_missing_title">Permitir o que falta</string>
-    <string name="hcx_missing_sub">%1$d permissões ainda desligadas</string>
+    <plurals name="hcx_missing_sub">
+        <item quantity="one">%1$d permissão ainda desligada</item>
+        <item quantity="many">%1$d permissões ainda desligadas</item>
+        <item quantity="other">%1$d permissões ainda desligadas</item>
+    </plurals>
     <string name="hcx_others_title">Dados de outros apps</string>
     <string name="hcx_others_none">Balança, pressão, alimentação e o que mais eles gravarem</string>
     <string name="hcx_others_some">%1$d tipos com registros</string>
+    <string name="hcx_this_phone">Este celular</string>
     <string name="hcx_writes_title">O que este app grava</string>
     <string name="hcx_reads_title">O que este app lê</string>
     <string name="hcx_allowed">%1$d de %2$d permitidos</string>
@@ -113,6 +118,7 @@
     <string name="traxk_hc_type_planned">Treinos planejados</string>
     <string name="traxk_hc_type_mindfulness">Respiração guiada</string>
     <string name="control_words_other_apps">balança peso pressão glicose água comida alimentação Omron outros apps ler</string>
+    <string name="control_other_apps_sub">O que outros apps gravaram na Conexão Saúde</string>
     <string name="hcx_more">Mostrar mais</string>
     <string name="hcx_sleep_note">Profundo %1$s, REM %2$s</string>
     <string name="hcx_vigorous">Vigoroso: %1$s</string>

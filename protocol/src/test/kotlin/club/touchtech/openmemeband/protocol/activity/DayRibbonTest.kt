@@ -6,7 +6,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -157,39 +156,5 @@ class DayRibbonTest {
         val rome = ZoneId.of("Europe/Rome")
         val short = DayRibbon.bounds(LocalDate.of(2026, 3, 29), emptyList(), rome)
         assertEquals(23 * 3600L, short.end - short.start)
-    }
-
-    @Test
-    fun `questions have the answer in the data`() {
-        val rows = readings(date, 10, hr = { m -> if (m in 840..899) 100 else 60 }, steps = { m -> if (m in 480..539) 700 else 0 })
-        val questions = RibbonTrial.questions(build(rows), zone)
-        assertEquals(RibbonTrial.Part.MORNING.ordinal, questions.first { it.topic == RibbonTrial.Topic.MOST_STEPS }.answer)
-        assertEquals(RibbonTrial.Part.AFTERNOON.ordinal, questions.first { it.topic == RibbonTrial.Topic.HIGHEST_PULSE }.answer)
-        assertEquals(0, questions.first { it.topic == RibbonTrial.Topic.LONG_GAP }.answer)
-    }
-
-    @Test
-    fun `a close call is not asked`() {
-        val rows = readings(date, 10, steps = { m -> if (m in 480..539 || m in 840..899) 700 else 0 })
-        assertNull(RibbonTrial.questions(build(rows), zone).firstOrNull { it.topic == RibbonTrial.Topic.MOST_STEPS })
-    }
-
-    @Test
-    fun `each day comes up once and the formats are even`() {
-        val days = (0..13L).map { build(readings(date, 10)).copy(date = date.minusDays(it)) }
-        val rounds = RibbonTrial.rounds(days, zone, Random(1))
-        assertEquals(days.map { it.date }.toSet(), rounds.map { it.day.date }.toSet())
-        assertEquals(7, rounds.count { it.format == RibbonTrial.Format.RIBBON })
-        assertNotNull(rounds.first().questions.firstOrNull())
-        assertTrue(RibbonTrial.rounds(listOf(build(emptyList())), zone, Random(1)).isEmpty())
-    }
-
-    @Test
-    fun `one lucky answer does not decide`() {
-        fun score(right: Int) = RibbonTrial.Score(right, 20)
-        assertEquals(RibbonTrial.Verdict.TIE, RibbonTrial.verdict(score(15), score(14)))
-        assertEquals(RibbonTrial.Verdict.RIBBON, RibbonTrial.verdict(score(17), score(14)))
-        assertEquals(RibbonTrial.Verdict.LIST, RibbonTrial.verdict(score(10), score(14)))
-        assertEquals(RibbonTrial.Verdict.TOO_FEW, RibbonTrial.verdict(RibbonTrial.Score(3, 3), score(14)))
     }
 }

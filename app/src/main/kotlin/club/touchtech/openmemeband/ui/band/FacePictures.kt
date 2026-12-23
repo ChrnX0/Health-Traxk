@@ -81,7 +81,8 @@ internal fun FaceThumb(
     val inner = RoundedCornerShape(screenWidth * 0.45f - bezel)
     Box(
         modifier
-            .size(screenWidth + bezel * 2, screenWidth / BAND_ASPECT + bezel * 2)
+            // As wide with the thick edge as with the thin one, so the names in a list line up.
+            .size(screenWidth + 6.dp, screenWidth / BAND_ASPECT + 6.dp)
             .clip(outer)
             .background(if (image != null) Color.Black else swatch)
             .border(bezel, if (current) c.primary else c.text, outer)

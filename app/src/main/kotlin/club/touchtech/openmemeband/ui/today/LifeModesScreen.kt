@@ -74,7 +74,7 @@ internal fun LifeModesScreen() {
     val owed = LifeModes.toPutBack(periods, day)
     val connected = link is LinkState.Connected
     val busy = status == LifeModeSwitch.Status.WORKING
-    var mode by rememberSaveable { mutableStateOf(LifeMode.SICK) }
+    var mode by rememberSaveable { mutableStateOf<LifeMode?>(null) }
     var until by rememberSaveable { mutableLongStateOf(day + 2) }
     var silence by rememberSaveable { mutableStateOf(false) }
     var alarms by rememberSaveable { mutableStateOf(false) }
@@ -139,13 +139,13 @@ internal fun LifeModesScreen() {
                             row { SwitchListRow(stringResource(R.string.mode_alarms), pluralStringResource(R.plurals.mode_alarms_sub, on, on), alarms) { alarms = it } }
                         }
                         if (canMeasure) {
-                            row { SwitchListRow(stringResource(R.string.mode_measure), stringResource(measureText(mode)), measure) { measure = it } }
+                            row { SwitchListRow(stringResource(R.string.mode_measure), stringResource(mode?.let(::measureText) ?: R.string.mode_measure_any), measure) { measure = it } }
                         }
                     }
                     PillButton(
                         stringResource(R.string.mode_start, dayName(LocalDate.ofEpochDay(until))),
-                        { switch.start(mode, LocalDate.ofEpochDay(until), silence, alarms && connected && on > 0, measure && canMeasure) },
-                        Modifier.fillMaxWidth(), large = true, enabled = !busy && until >= day,
+                        { mode?.let { chosen -> switch.start(chosen, LocalDate.ofEpochDay(until), silence, alarms && connected && on > 0, measure && canMeasure) } },
+                        Modifier.fillMaxWidth(), large = true, enabled = mode != null && !busy && until >= day,
                     )
                 }
             }

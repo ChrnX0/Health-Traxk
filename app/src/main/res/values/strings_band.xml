@@ -29,7 +29,7 @@
     <string name="band_erase_word">ERASE</string>
     <string name="band_erase_button">Erase band</string>
     <string name="band_erase_done">Erase sent. Forget the band in Android’s Bluetooth settings, then pair it again in Mi Fitness.</string>
-    <string name="band_face_unnamed">Face 0x%1$s</string>
+    <string name="band_face_unnamed">Face %1$s</string>
     <string name="band_row_alerts">Alerts &amp; calls</string>
     <string name="band_row_faces">Faces &amp; apps</string>
     <string name="band_row_weather">Weather &amp; music</string>
@@ -109,6 +109,7 @@
     <string name="band_today">Today</string>
     <string name="band_tomorrow">Tomorrow</string>
     <string name="band_every_day">Every day</string>
+    <string name="band_from_day">from %1$s</string>
     <string name="band_mon_fri">Mon–Fri</string>
 
     <!-- Alarms -->
@@ -131,6 +132,7 @@
     <string name="band_task_new">New task</string>
     <string name="band_task_edit">Edit task</string>
     <string name="band_task_field">What to do</string>
+    <string name="band_task_needs_title">Give the task a title to save it</string>
     <string name="band_task_untitled">Untitled</string>
     <string name="band_task_remind">Remind me</string>
     <string name="band_task_remind_sub">The band buzzes at this time</string>

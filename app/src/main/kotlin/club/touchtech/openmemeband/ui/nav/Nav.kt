@@ -52,7 +52,6 @@ enum class SettingsPage {
     OTHER_APPS,
     MOVE_PHONE,
     SHARED_ACCESS,
-    RIBBON_TEST,
 }
 
 /** Screens pushed over the tabs (no bottom bar). */

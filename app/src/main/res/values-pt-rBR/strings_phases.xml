@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
-    <string name="traxk_hc_type_last">%1$d enviados · %2$s</string>
+    <plurals name="traxk_hc_type_last">
+        <item quantity="one">%1$d enviado · %2$s</item>
+        <item quantity="many">%1$d enviados · %2$s</item>
+        <item quantity="other">%1$d enviados · %2$s</item>
+    </plurals>
     <string name="traxk_hc_type_steps">Passos</string>
     <string name="traxk_hc_type_distance">Distância</string>
     <string name="traxk_hc_type_active_kcal">Calorias ativas</string>
@@ -185,9 +189,9 @@
     <string name="traxk_delete_cat_workouts">Treinos</string>
     <string name="traxk_delete_cat_diary">Diário matinal</string>
     <string name="traxk_delete_cat_conn">Log de conexão</string>
-    <string name="traxk_delete_range_7d">Últimos 7d</string>
-    <string name="traxk_delete_range_30d">Últimos 30d</string>
-    <string name="traxk_delete_range_older90">Mais de 90d</string>
+    <string name="traxk_delete_range_7d">Últimos 7 dias</string>
+    <string name="traxk_delete_range_30d">Últimos 30 dias</string>
+    <string name="traxk_delete_range_older90">Mais de 90 dias</string>
     <string name="traxk_delete_range_all">Tudo</string>
     <string name="traxk_delete_action">Apagar dados selecionados</string>
     <string name="traxk_delete_confirm_title">Confirmar exclusão local</string>
@@ -366,6 +370,7 @@
     <string name="vib_not_saved">A pulseira não confirmou a mudança. Confira a lista e tente de novo.</string>
     <string name="vib_default">Padrão da pulseira</string>
     <string name="vib_in_use">Em uso</string>
+    <string name="vib_made_elsewhere">Não foi criada aqui, então não dá para testar</string>
     <string name="vib_test">Testar</string>
     <string name="vib_pattern_number">Vibração %1$d</string>
     <string name="vib_preset_short">Curta</string>
@@ -381,7 +386,7 @@
     <string name="vib_event_sms">Mensagens</string>
     <string name="vib_event_goal">Meta atingida</string>
     <string name="vib_event_calendar">Evento da agenda</string>
-    <string name="vib_event_other">Outro (%1$d)</string>
+    <string name="vib_event_other">Outros avisos (tipo %1$d)</string>
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">Toque em um widget para trocá-lo por outro do mesmo tamanho.</string>
     <string name="widgets_screen">Tela %1$d</string>
@@ -550,6 +555,7 @@
     <string name="traxk_pause_reason">Motivo (opcional)</string>
     <string name="traxk_pause_add">Adicionar pausa</string>
     <string name="traxk_pause_delete">Apagar pausa</string>
+    <string name="traxk_pause_delete_q">Apagar esta pausa? As metas desses dias voltam a contar.</string>
     <string name="traxk_pause_note">Dias em pausa não contam nem a favor nem contra as metas no Histórico. Passos, sono e o resto continuam registrados, e a pulseira mantém as metas dela.</string>
     <string name="traxk_pause_today">Metas em pausa neste dia</string>
     <string name="traxk_pause_trend">Dias em pausa fora da conta: %1$d</string>
@@ -586,7 +592,9 @@
     <string name="traxk_perm_bluetooth">Bluetooth</string>
     <string name="traxk_perm_location">Localização</string>
     <string name="traxk_perm_notifications">Notificações</string>
-    <string name="traxk_perm_ai">IA externa (chaves salvas)</string>
+    <string name="traxk_perm_ai">IA externa</string>
+    <string name="traxk_perm_ai_none">Nenhuma chave salva</string>
+    <string name="traxk_perm_ai_some">Chave salva</string>
     <string name="traxk_perm_ai_remove">Remover chaves de IA salvas</string>
     <string name="traxk_perm_ai_remove_body">As chaves salvas neste celular são apagadas. Para consultar uma IA de novo, será preciso digitar uma chave. A chave continua válida no provedor até você revogá-la lá.</string>
     <string name="traxk_keep_title">Por quanto tempo guardar</string>
@@ -602,9 +610,9 @@
     <string name="traxk_keep_exports_sub">As cópias internas dos arquivos que você compartilhou. O que já foi enviado continua onde está.</string>
     <string name="traxk_keep_raw">Arquivos brutos de minutos da pulseira</string>
     <string name="traxk_keep_raw_sub">Só arquivos já lidos e exportados. As leituras ficam, mas uma correção futura na leitura não alcançará esses dias. Arquivos de sono e treino são sempre mantidos.</string>
-    <string name="traxk_keep_raw_count">Arquivos que sairiam agora: %1$d.</string>
     <string name="traxk_keep_confirm">Apagar os itens mais antigos?</string>
     <string name="traxk_keep_confirm_body">Tudo deste tipo com mais de %1$d dias é apagado agora e, depois, uma vez por dia. Não dá para desfazer.</string>
+    <string name="traxk_keep_count">Itens que sairiam agora: %1$d.</string>
     <string name="traxk_keep_confirm_button">Aplicar este prazo</string>
     <string name="traxk_keep_backups">O Google Drive guarda uma única cópia, substituída a cada backup, e os backups salvos em arquivo ficam sob seu controle. Por isso nenhum dos dois tem prazo aqui.</string>
     <string name="traxk_report_title">Relatório de diagnóstico</string>
@@ -645,6 +653,10 @@
     <string name="traxk_guide_task_second">Segunda opinião: %1$s, %2$s</string>
     <string name="traxk_guide_forget">Esquecer estas escolhas</string>
     <string name="traxk_guide_reset">Restaurar temas, frequência e tom</string>
+    <string name="traxk_guide_reset_q">Voltar aos temas, à frequência e ao tom iniciais?</string>
+    <string name="traxk_guide_reset_yes">Restaurar</string>
+    <string name="traxk_guide_reset_done">Temas, frequência e tom restaurados</string>
+    <string name="traxk_guide_one_topic">Um tema sempre fica ligado. Para não receber nenhum resumo, desative a notificação da manhã.</string>
     <string name="traxk_learned_title">O que o app aprendeu</string>
     <string name="traxk_learned_none">Ainda não há noites suficientes</string>
     <string name="traxk_learned_value">%1$s, a partir de %2$s</string>
@@ -752,11 +764,11 @@
     <string name="traxk_sensor_training_body">Frequência cardíaca a cada minuto, com oxigênio no sangue e estresse o dia todo. É o que mais gasta bateria.</string>
     <string name="traxk_sensor_endurance">Autonomia</string>
     <string name="traxk_sensor_endurance_body">Frequência cardíaca a cada 30 minutos. Oxigênio no sangue, estresse e sono detalhado ficam desligados, e esses registros param.</string>
-    <string name="traxk_sensor_on">Ligado</string>
+    <string name="traxk_sensor_on">Ativado</string>
     <string name="traxk_sensor_use">Ver mudanças</string>
     <string name="traxk_sensor_in_use">Em uso</string>
     <string name="traxk_sensor_mine">Seus ajustes</string>
-    <string name="traxk_sensor_mine_body">Guardados antes do envio de “%1$s”, em %2$s.</string>
+    <string name="traxk_sensor_mine_body">Seus valores de antes do perfil “%1$s”, guardados em %2$s.</string>
     <string name="traxk_sensor_restore">Voltar aos meus ajustes</string>
     <string name="traxk_sensor_nothing">A pulseira já está com esses valores.</string>
     <string name="traxk_sensor_will_change">Isto muda na pulseira:</string>
@@ -773,9 +785,13 @@
     <string name="traxk_band_state_battery_at">%1$d%% · %2$s</string>
     <string name="traxk_band_state_sync">Última sincronização</string>
     <string name="traxk_band_state_drops">Desconexões em 7 dias</string>
-    <string name="traxk_band_state_drops_sub">%1$d registradas, incluindo as que você pediu</string>
+    <plurals name="traxk_band_state_drops_sub">
+        <item quantity="one">%1$d registrada, incluindo as que você pediu</item>
+        <item quantity="many">%1$d registradas, incluindo as que você pediu</item>
+        <item quantity="other">%1$d registradas, incluindo as que você pediu</item>
+    </plurals>
     <string name="traxk_band_state_drain">Consumo da bateria</string>
-    <string name="traxk_band_state_rate">Consumo médio, últimos 30 dias</string>
+    <string name="traxk_band_state_rate">Consumo médio</string>
     <string name="traxk_band_state_rate_sub">%1$s%% por dia, em %2$s dias de uso</string>
     <string name="traxk_band_state_rate_none">Ainda faltam dados: é preciso um dia de uso e 5% de bateria.</string>
     <string name="traxk_band_state_left">Tempo restante nesse ritmo</string>
@@ -886,10 +902,14 @@
     <string name="traxk_share_new">Nova chave</string>
     <string name="traxk_share_until">Até %1$s</string>
     <string name="traxk_share_expired">Vencida</string>
-    <string name="traxk_share_revoked">Cancelada</string>
+    <string name="traxk_share_revoked">Revogada</string>
     <string name="traxk_share_log">Leituras recentes</string>
     <string name="traxk_share_nothing_named">Dado desconhecido</string>
-    <string name="traxk_share_rows">%1$d linhas lidas</string>
+    <plurals name="traxk_share_rows">
+        <item quantity="one">%1$d linha lida</item>
+        <item quantity="many">%1$d linhas lidas</item>
+        <item quantity="other">%1$d linhas lidas</item>
+    </plurals>
     <string name="traxk_share_allowed">Permitida</string>
     <string name="traxk_share_unknown_key">Recusada: chave errada</string>
     <string name="traxk_share_out_of_scope">Recusada: fora do que a chave permite</string>
@@ -899,7 +919,8 @@
     <string name="traxk_share_workouts">Treinos</string>
     <string name="traxk_share_note">Para o outro app: endereço content://%1$s/steps, com a chave como único argumento de seleção. from e to são opcionais, em segundos Unix. Rotas, anotações e dados do ciclo nunca são compartilhados.</string>
     <string name="traxk_share_detail">Pode ler: %1$s. Dados desde %2$s. Vale até %3$s.</string>
-    <string name="traxk_share_revoke">Cancelar a chave</string>
+    <string name="traxk_share_revoke">Revogar a chave</string>
+    <string name="traxk_share_revoke_q">Revogar a chave de “%1$s”? O app que a usa para de ler na hora.</string>
     <string name="traxk_share_forget">Tirar da lista</string>
     <string name="traxk_share_who">Para qual app?</string>
     <string name="traxk_share_valid">A chave vale por</string>
@@ -908,6 +929,7 @@
     <string name="traxk_share_key">Copie a chave agora</string>
     <string name="traxk_share_key_body">Ela não fica guardada, então só aparece desta vez. Quem tiver a chave pode ler o que você permitiu, a partir de um app deste celular.</string>
     <string name="traxk_share_copy">Copiar a chave</string>
+    <string name="traxk_share_copied">Chave copiada</string>
     <string name="traxk_share_key_done">Pronto</string>
     <string name="traxk_splits_kmh">%1$s km/h</string>
     <string name="traxk_splits_climb">+%1$d m</string>

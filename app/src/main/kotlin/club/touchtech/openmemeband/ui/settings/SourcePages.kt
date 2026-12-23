@@ -20,6 +20,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import club.touchtech.openmemeband.ui.components.ticked
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -213,6 +214,7 @@ private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> 
     ListRow(
         stringResource(name),
         parts.joinToString(" · "),
+        Modifier.ticked(chosen),
         enabled = new,
         onClick = if (new) onToggle else null,
         trailing = { Checkbox(checked = chosen, onCheckedChange = null, enabled = new) },
@@ -363,16 +365,8 @@ private fun amount(measure: HealthConnectSources.Measure, value: Double?): Strin
 }
 
 @Composable
-private fun sourceName(source: String): String {
-    val context = LocalContext.current
-    return if (source == HealthConnectSources.OWN) {
-        stringResource(R.string.app_name)
-    } else {
-        remember(source) {
-            runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source)
-        }
-    }
-}
+private fun sourceName(source: String): String =
+    if (source == HealthConnectSources.OWN) stringResource(R.string.app_name) else otherAppName(source)
 
 @Composable
 private fun hourName(start: Long): String {

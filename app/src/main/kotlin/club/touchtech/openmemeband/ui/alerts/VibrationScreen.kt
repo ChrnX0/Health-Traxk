@@ -124,7 +124,7 @@ fun VibrationScreen() {
                 // Patterns made elsewhere: the band doesn't send how they feel, so there's no test button.
                 s.patterns.filter { presetOf(it) == null }.forEach { p ->
                     row {
-                        PatternRow(p.name, p.id == current) {
+                        PatternRow(patternName(p.id, s), p.id == current, note = stringResource(R.string.vib_made_elsewhere)) {
                             vibrations.chooseStored(event, p.id)
                             done()
                         }
@@ -136,10 +136,10 @@ fun VibrationScreen() {
 }
 
 @Composable
-private fun PatternRow(name: String, selected: Boolean, onTest: (() -> Unit)? = null, onChoose: () -> Unit) {
+private fun PatternRow(name: String, selected: Boolean, onTest: (() -> Unit)? = null, note: String? = null, onChoose: () -> Unit) {
     ListRow(
         title = name,
-        subtitle = if (selected) stringResource(R.string.vib_in_use) else null,
+        subtitle = listOfNotNull(if (selected) stringResource(R.string.vib_in_use) else null, note).joinToString(" · ").ifEmpty { null },
         onClick = onChoose,
         trailing = if (onTest == null) {
             null
@@ -155,8 +155,15 @@ private fun presetOf(pattern: StoredVibration): VibrationPreset? = VibrationPres
 private fun patternName(id: Int, settings: VibrationSettings): String {
     if (id == 0) return stringResource(R.string.vib_default)
     val pattern = settings.patterns.firstOrNull { it.id == id } ?: return stringResource(R.string.vib_pattern_number, id)
-    return presetOf(pattern)?.let { stringResource(presetName(it)) } ?: pattern.name
+    presetOf(pattern)?.let { return stringResource(presetName(it)) }
+    return if (saysNothing(pattern, settings)) stringResource(R.string.vib_pattern_number, id) else pattern.name
 }
+
+/** The band's own "vibrate4", or a name several patterns share: the number tells them apart, the name doesn't. */
+internal fun saysNothing(pattern: StoredVibration, settings: VibrationSettings): Boolean =
+    pattern.name.isBlank() || RAW_NAME.matches(pattern.name.trim()) || settings.patterns.count { it.name == pattern.name } > 1
+
+private val RAW_NAME = Regex("vibrate\\s*\\d*", RegexOption.IGNORE_CASE)
 
 private fun presetName(preset: VibrationPreset): Int = when (preset) {
     VibrationPreset.SHORT -> R.string.vib_preset_short

@@ -34,7 +34,12 @@ data class WidgetsOnBand(val now: WidgetScreens, val catalogue: List<Widget>, va
  * checked by reading the list again. The list as first read on this connection is kept, so the
  * user can go back to it. See docs/protocol/spec-widgets.md.
  */
-class WidgetsFeed(private val connection: BandLink, private val scope: CoroutineScope) {
+class WidgetsFeed(
+    private val connection: BandLink,
+    private val scope: CoroutineScope,
+    /** Told how each change ended. */
+    private val onEnd: (SettingOutcome) -> Unit = {},
+) {
     private val _widgets = MutableStateFlow<WidgetsOnBand?>(null)
     val widgets: StateFlow<WidgetsOnBand?> = _widgets.asStateFlow()
 
@@ -111,6 +116,7 @@ class WidgetsFeed(private val connection: BandLink, private val scope: Coroutine
                 refused -> WidgetsStatus.REFUSED
                 else -> WidgetsStatus.NOT_SAVED
             }
+            onEnd(if (kept) SettingOutcome.CONFIRMED else if (refused) SettingOutcome.REFUSED else SettingOutcome.KEPT_OTHER)
         }
         return true
     }

@@ -128,14 +128,6 @@ class SetupViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onKeyInputChanged(input: String) = local.update { it.copy(keyInput = input) }
 
-    fun saveKey() {
-        val key = (AuthKey.parse(local.value.keyInput) as? AuthKey.ParseResult.Valid)?.key ?: return
-        viewModelScope.launch {
-            repository.saveAuthKey(key)
-            local.update { it.copy(keyInput = "", import = ImportStatus.None) }
-        }
-    }
-
     /** Caller must hold BLUETOOTH_CONNECT on Android 12+ (checked in the UI). */
     @SuppressLint("MissingPermission")
     fun openPicker() {

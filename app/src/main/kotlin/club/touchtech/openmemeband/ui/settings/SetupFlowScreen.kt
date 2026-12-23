@@ -155,10 +155,11 @@ fun SetupFlowScreen(asRoot: Boolean, setup: SetupViewModel = viewModel(), settin
     }
 
     val savedText = stringResource(R.string.settings_setup_saved)
+    val notSavedText = stringResource(R.string.settings_setup_not_saved)
     val onSave = {
         val allowed = PairedDevices.hasPermission(context)
         val input = state.keyInput
-        settingsVm.saveKey(input, connect = allowed) {
+        settingsVm.saveKey(input, connect = allowed, onFailed = { scope.launch { snackbar.showSnackbar(notSavedText) } }) {
             setup.onKeyInputChanged("")
             setup.dismissImport()
             scope.launch { snackbar.showSnackbar(savedText) }
@@ -484,6 +485,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
     val scope = rememberCoroutineScope()
     // The key shows in full only while it's being entered; the eye hides it.
     var visible by rememberSaveable { mutableStateOf(true) }
+    var nothingToPaste by remember { mutableStateOf(false) }
     val pickLogs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) setup.importLogs(uri) }
     val validation = state.keyValidation
     val bad = validation is KeyValidation.NotHex || validation is KeyValidation.WrongLength
@@ -561,7 +563,8 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 {
                     scope.launch {
                         val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-                        if (text != null) setup.onKeyInputChanged(text.toString().filterNot { it.isWhitespace() }.lowercase())
+                        nothingToPaste = text.isNullOrBlank()
+                        if (!text.isNullOrBlank()) setup.onKeyInputChanged(text.toString().filterNot { it.isWhitespace() }.lowercase())
                     }
                 },
                 modifier = Modifier.heightIn(min = 40.dp),
@@ -579,6 +582,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 content = c.onPrimaryContainer,
             )
         }
+        if (nothingToPaste && state.keyInput.isEmpty()) Text(stringResource(R.string.key_paste_empty), style = Omb.text.rowSub, color = c.error)
         when (val status = state.import) {
             ImportStatus.None, is ImportStatus.Choose -> Unit
             ImportStatus.Working -> {
@@ -684,7 +688,7 @@ private fun SetupFooter(state: SetupUiState, onSave: () -> Unit, onConnect: () -
         PillButton(
             stringResource(if (reconnectOnly) R.string.settings_setup_connect else R.string.settings_setup_save),
             if (reconnectOnly) onConnect else onSave,
-            Modifier.fillMaxWidth().height(56.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
             large = true,
             enabled = reconnectOnly || state.keyValidation == KeyValidation.Valid,
         )

@@ -124,7 +124,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         2, 29, 30, 4, 10,
         Fields().apply { listOf("Treino", "Sono", "Clima").forEachIndexed { i, name -> message(1, Fields().text(1, "app$i").text(2, name).bool(3, false).bool(4, false).bool(5, false).bool(6, false)) } }.encode(),
     )
-    private val settings = listOf(nightMode, stress, appMenu)
+    val alwaysOn = Setting(2, 65, 66, 4, 11, Fields().int(1, 1).message(2, time(8, 0)).message(3, time(20, 0)).encode())
+    val raiseToWake = Setting(2, 24, 25, 4, 7, Fields().int(1, 0).message(2, time(7, 0)).message(3, time(23, 0)).encode())
+    val heartRate = Setting(8, 10, 11, 10, 8, Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).message(8, Fields().bool(1, false).int(2, 40)).encode())
+    private val settings = listOf(nightMode, stress, appMenu, alwaysOn, raiseToWake, heartRate)
 
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
@@ -134,6 +137,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     class Face(val id: String, val name: String, var current: Boolean, val removable: Boolean)
 
     val faces = mutableListOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true))
+
+    class QuickApp(val id: String, val name: String, val removable: Boolean = true)
+
+    val apps = mutableListOf<QuickApp>()
     var replies = listOf("Não posso falar agora", "Já te ligo")
     var wristGesture = 1
     var wornAs = 0
@@ -151,10 +158,10 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** Connects as if the band had just logged in. [capabilities] are the bits of a Band 10. */
     @Suppress("UNCHECKED_CAST")
-    fun connect(capabilities: Long = 0xF7EEFF3FL) {
+    fun connect(capabilities: Long = 0xF7EEFF3FL, model: String = "M2459B1", name: String = "Xiaomi Smart Band 10") {
         SoftwareKeyStore.install()
         runBlocking {
-            app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", "Xiaomi Smart Band 10"))
+            app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", name))
             app.bandManager.settings.saveAuthKey(key)
         }
         val reader = SppV2Reader()
@@ -174,7 +181,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
         field(connection, "addressInUse").set(connection, "AA:BB:CC:DD:EE:FF")
-        state().value = LinkState.Connected(DeviceInfo("M2459B1", "3.2.7", "SIMULATED"), BatteryStatus(72, false))
+        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), BatteryStatus(72, false))
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
     }
@@ -250,7 +257,13 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 if (writes == Answers.YES) if (subtype == 1) faces.forEach { it.current = it.id == id } else faces.removeAll { it.id == id }
                 send(type, subtype) { it.message(6, Fields().bool(4, writes != Answers.NO)) }
             }
-            "20/0" -> read(type, subtype) { it.message(22, Fields().message(1, Fields())) }
+            // Erase everything and unpair: a real band answers by going away.
+            "2/0" -> Unit
+            "20/0" -> read(type, subtype) { out ->
+                val list = Fields().apply { apps.forEach { message(1, Fields().text(1, it.id).bytes(2, byteArrayOf(1, 2)).int(3, 1).bool(4, it.removable).text(5, it.name)) } }
+                out.message(22, Fields().message(1, list))
+            }
+            "20/3" -> write(type, subtype) { apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) } }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
             "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
             "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10))) }

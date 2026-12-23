@@ -157,6 +157,18 @@ class SettingMemoryTest {
     }
 
     @Test
+    fun `a third value found later says nothing about a change nobody answered`() = runTest {
+        val memory = memory()
+        memory.read("any", "a")
+        memory.sent("any", "a", "b")
+        memory.onDisconnected()
+        memory.read("any", "c")
+        assertEquals(SettingOutcome.NO_REPLY, memory.outcome("any"))
+        memory.read("any", "a")
+        assertEquals(SettingOutcome.KEPT_OTHER, memory.outcome("any"))
+    }
+
+    @Test
     fun `quick changes become one, back to the first value`() = runTest {
         val memory = memory()
         val settings = sync(memory)

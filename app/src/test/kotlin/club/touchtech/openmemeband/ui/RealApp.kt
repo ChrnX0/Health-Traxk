@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband.ui
 
+import org.robolectric.shadows.ShadowChoreographer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -73,6 +75,10 @@ abstract class RealApp {
         }
         // Kept for the whole process, it would hand every later test the first one's app.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        // As on a phone. By default a frame comes every millisecond, and whatever keeps moving takes minutes to test.
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        // A loading circle that never stops would keep the clock of the test busy.
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)

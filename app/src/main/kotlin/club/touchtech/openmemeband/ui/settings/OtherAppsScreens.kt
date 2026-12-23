@@ -340,9 +340,13 @@ private fun dateText(seconds: Long, zone: ZoneId): String {
     return remember(seconds, locale) { Instant.ofEpochSecond(seconds).atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)) }
 }
 
+/** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */
+internal fun isPhoneItself(source: String): Boolean = source == "android" || source.startsWith("com.android.healthconnect.phone")
+
 @Composable
 internal fun otherAppName(source: String): String {
     val context = LocalContext.current
+    if (isPhoneItself(source)) return stringResource(R.string.hcx_this_phone)
     return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
 }
 

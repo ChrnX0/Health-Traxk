@@ -36,6 +36,7 @@ class MusicControl(
     private val audio = context.getSystemService(AudioManager::class.java)
     private var controller: MediaController? = null
     private var lastSent: NowPlaying? = null
+    private var lastSentAt = 0L
     private var buttons = 0
 
     private val callback = object : MediaController.Callback() {
@@ -130,8 +131,12 @@ class MusicControl(
         if (!settings().musicOn || !connection.isReady) return
         val np = nowPlaying()
         // Position changes on every state callback; only resend for a real change, or when asked.
-        if (!force && np.copy(positionSeconds = 0) == lastSent?.copy(positionSeconds = 0)) return
-        if (connection.send(Music.nowPlaying(np), "now playing (${np.state.name.lowercase()}, vol ${np.volumePercent})")) lastSent = np
+        val at = SystemClock.elapsedRealtime()
+        if (!force && np.copy(positionSeconds = 0) == lastSent?.copy(positionSeconds = 0) && !jumped(lastSent!!, np, at - lastSentAt)) return
+        if (connection.send(Music.nowPlaying(np), "now playing (${np.state.name.lowercase()}, vol ${np.volumePercent})")) {
+            lastSent = np
+            lastSentAt = at
+        }
     }
 
     private fun nowPlaying(): NowPlaying {
@@ -163,6 +168,13 @@ class MusicControl(
 
     internal companion object {
         private const val DEBOUNCE_MS = 300L
+        private const val JUMP_SECONDS = 3
+
+        /** Whether [now] is somewhere the track would not have reached by itself in [elapsedMs]: someone moved it. */
+        fun jumped(before: NowPlaying, now: NowPlaying, elapsedMs: Long): Boolean {
+            val expected = before.positionSeconds + if (before.state == PlayState.PLAYING) elapsedMs / 1000 else 0L
+            return kotlin.math.abs(now.positionSeconds - expected) > JUMP_SECONDS
+        }
 
         /**
          * Where the track is at [now] (elapsed realtime), in ms. Players say the position only when something

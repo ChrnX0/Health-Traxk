@@ -1,11 +1,31 @@
 package club.touchtech.openmemeband.features
 
+import androidx.annotation.StringRes
+import club.touchtech.openmemeband.R
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/** The lists the band keeps, as the history of changes names them. */
+object BandListKeys {
+    const val ALARMS = "list_alarms"
+    const val TASKS = "list_tasks"
+    const val CLOCKS = "list_clocks"
+    const val WIDGETS = "list_widgets"
+    const val VIBRATIONS = "list_vibrations"
+    const val REPLIES = "list_replies"
+    const val SOS = "list_sos"
+}
+
+/** What was done to an entry of a list, and what to say when the band doesn't answer. */
+enum class ListEdit(@StringRes val unanswered: Int) {
+    SAVE(R.string.band_save_no_answer),
+    DELETE(R.string.band_delete_no_answer),
+    RESTORE(R.string.band_restore_no_answer),
+}
 
 /** Why the band didn't take a change. */
 enum class BandRefusal { REFUSED, FULL }
