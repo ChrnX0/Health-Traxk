@@ -243,6 +243,8 @@ class PhoneGps(
             2 -> {
                 session.resume()
                 val now = SystemClock.elapsedRealtime()
+                // The band says nothing while paused; it gets the usual time to speak up again.
+                lastStats = now
                 // The time paused is left out of how long it has run.
                 _state.update { it.copy(note = "Running", startedAt = it.startedAt?.plus(now - (it.pausedAt ?: now)), pausedAt = null) }
             }
@@ -274,7 +276,9 @@ class PhoneGps(
         watchdog = scope.launch {
             while (true) {
                 delay(10_000)
-                if (SystemClock.elapsedRealtime() - lastStats > STATS_TIMEOUT_MS) {
+                // Paused, the band can go quiet without the workout being over; only a very long pause is a lost end.
+                val limit = if (_state.value.pausedAt != null) PAUSE_TIMEOUT_MS else STATS_TIMEOUT_MS
+                if (SystemClock.elapsedRealtime() - lastStats > limit) {
                     stop("no workout stats for a minute")
                     ended()
                     onFinished()
@@ -364,6 +368,9 @@ class PhoneGps(
 
         /** A workout that never sends stats is taken as over after this long. */
         private const val NO_STATS_TIMEOUT_MS = 4 * 3_600_000L
+
+        /** A pause this long means the end was missed; the location must not stay on for nothing. */
+        private const val PAUSE_TIMEOUT_MS = 2 * 3_600_000L
         private const val SAME_WORKOUT_MS = 10 * 60_000L
         private const val FILES_READY_DELAY_MS = 5_000L
 

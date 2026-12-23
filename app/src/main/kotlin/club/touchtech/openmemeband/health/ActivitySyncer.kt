@@ -289,6 +289,8 @@ class ActivitySyncer(
         var batterySavingActive = false
         var deferredCount = 0
         var result = "Interrupted"
+        // Also true if the process dies before the end below.
+        prefs.edit { putBoolean("interrupted", true) }
         val resume = loadCheckpoint(address)
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
@@ -337,7 +339,7 @@ class ActivitySyncer(
                     deferredCount = deferredCount,
                 )
             }
-            var missingFile = false
+            val missing = mutableListOf<ActivityFileId>()
             for ((i, id) in queue.withIndex()) {
                 val received = fetch(id) { file ->
                     stored++
@@ -346,17 +348,19 @@ class ActivitySyncer(
                         saveCheckpoint(Checkpoint(address, System.currentTimeMillis(), finished.toSet()))
                     }
                 }
-                missingFile = missingFile || !received
+                if (!received) missing += id
                 _status.update { it.copy(done = i + 1) }
             }
             // A dropped link makes every request after it fail at once, before the cancellation gets here.
             passed = connection.readyAddress == address
-            complete = !missingList && !missingFile
+            complete = !missingList && if (passed) onlyLostCauses(missing) else missing.isEmpty()
+            // Files that came without being asked for are kept, but don't count here.
+            val came = queue.size - missing.size
             result = when {
-                !complete -> "Incomplete: $stored of ${queue.size} files"
-                deferredCount > 0 -> "$stored of ${queue.size} files ($deferredCount deferred on low battery)"
+                !complete -> "Incomplete: $came of ${queue.size} files"
+                deferredCount > 0 -> "$came of ${queue.size} files ($deferredCount deferred on low battery)"
                 queue.isEmpty() -> "Nothing new"
-                else -> "$stored of ${queue.size} files"
+                else -> "$came of ${queue.size} files"
             }
             LogBook.i("Activity: sync done, $result")
         } finally {
@@ -390,6 +394,17 @@ class ActivitySyncer(
             }
             if (passed && news) _completedWithData.tryEmit(now)
         }
+    }
+
+    /**
+     * Notes the [missing] files of a whole pass. The band can keep listing a file it never sends; once it failed
+     * [LOST_AFTER] passes in a row it no longer makes the sync count as incomplete, though it is still asked for.
+     */
+    private fun onlyLostCauses(missing: List<ActivityFileId>): Boolean {
+        val before = prefs.getStringSet(KEY_MISSING, emptySet()).orEmpty().associate { it.substringBeforeLast('=') to (it.substringAfterLast('=').toIntOrNull() ?: 0) }
+        val now = missing.associate { it.key() to (before[it.key()] ?: 0) + 1 }
+        prefs.edit { putStringSet(KEY_MISSING, now.map { (key, times) -> "$key=$times" }.toSet()) }
+        return now.values.all { it >= LOST_AFTER }
     }
 
     private suspend fun awaitList(today: Boolean): List<ActivityFileId>? = withTimeoutOrNull(LIST_TIMEOUT_MS) {
@@ -465,6 +480,8 @@ class ActivitySyncer(
     private companion object {
         const val KEY_BATTERY_ADAPTIVE = "battery_adaptive_sync"
         const val KEY_NEWS = "unannounced_news"
+        const val KEY_MISSING = "missing_files"
+        const val LOST_AFTER = 3
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L

@@ -147,6 +147,37 @@ class ActivitySyncerTest {
         assertFalse(status.running)
         assertTrue(status.interrupted)
         assertNull("not a successful sync", status.lastSyncMillis)
+        assertEquals("Incomplete: 1 of 2 files", status.lastResult)
+    }
+
+    @Test
+    fun `a file the band lists but never sends stops holding back the sync time`() = runTest {
+        earlier = listOf(file(1_000), file(2_000))
+        mute += earlier[0].id
+        start()
+        repeat(2) { syncer.sync(background = false); advanceTimeBy(10_001) }
+        assertNull("it may still come", syncer.status.value.lastSyncMillis)
+        syncer.sync(background = false)
+        advanceTimeBy(10_001)
+        assertNotNull(syncer.status.value.lastSyncMillis)
+        assertFalse(syncer.status.value.interrupted)
+        assertEquals("still asked for", 3, requested(earlier[0]))
+        // Another one missing counts from the start.
+        earlier = earlier + file(3_000)
+        mute += earlier[2].id
+        syncer.sync(background = false)
+        advanceTimeBy(20_002)
+        assertTrue(syncer.status.value.interrupted)
+    }
+
+    @Test
+    fun `a sync cut by the end of the process reads as incomplete`() = runTest {
+        earlier = listOf(file(1_000))
+        mute += earlier[0].id
+        start()
+        syncer.sync(background = false)
+        runCurrent()
+        assertTrue(ActivitySyncer(context, link, backgroundScope, store).status.value.interrupted)
     }
 
     @Test
@@ -186,6 +217,7 @@ class ActivitySyncerTest {
         assertNotNull(store.receivedAt(extra.id))
         assertNotNull(store.receivedAt(asked.id))
         assertEquals(1, acked(extra))
+        assertEquals("1 of 1 files", syncer.status.value.lastResult)
         assertFalse(syncer.status.value.interrupted)
     }
 
