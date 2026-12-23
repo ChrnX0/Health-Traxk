@@ -2,16 +2,19 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.app.Activity
 import android.text.format.DateUtils
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.AppBackup
 import club.touchtech.openmemeband.backup.DriveBackup
+import club.touchtech.openmemeband.backup.DriveBackupApi
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -51,6 +55,8 @@ internal fun DriveBackupPage() {
     var working by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Int?>(null) }
     var passwordAction by remember { mutableStateOf<PasswordAction?>(null) }
+    var copies by remember { mutableStateOf<List<DriveBackupApi.Copy>>(emptyList()) }
+    var chosen by remember { mutableStateOf<DriveBackupApi.Copy?>(null) }
     var staged by remember { mutableStateOf<AppBackup.Summary?>(null) }
 
     fun run(action: suspend () -> Unit) {
@@ -138,7 +144,16 @@ internal fun DriveBackupPage() {
                     stringResource(R.string.traxk_drive_restore_sub),
                     icon = R.drawable.ic_download,
                     enabled = enabled,
-                ) { passwordAction = PasswordAction.RESTORE }
+                ) {
+                    run {
+                        val found = drive.copies()
+                        when (found.size) {
+                            0 -> message = R.string.traxk_drive_no_copy
+                            1 -> { chosen = found.single(); passwordAction = PasswordAction.RESTORE }
+                            else -> copies = found
+                        }
+                    }
+                }
             }
         }
         item {
@@ -154,6 +169,7 @@ internal fun DriveBackupPage() {
                     DriveBackup.Issue.PASSWORD -> R.string.traxk_drive_issue_password
                     DriveBackup.Issue.CONNECTION -> R.string.traxk_drive_issue_connection
                     DriveBackup.Issue.EMPTY_HISTORY -> R.string.traxk_drive_issue_empty
+                    DriveBackup.Issue.STORAGE_FULL -> R.string.traxk_drive_issue_full
                     null -> null
                 }
                 issue?.let { BodyNote(stringResource(it)) }
@@ -169,13 +185,30 @@ internal fun DriveBackupPage() {
                 if (action == PasswordAction.ENABLE) {
                     drive.enable(password)
                 } else {
-                    when (val copy = drive.restore(password)) {
-                        DriveBackup.Restore.NoCopy -> message = R.string.traxk_drive_no_copy
-                        is DriveBackup.Restore.Checked -> when (val checked = copy.result) {
-                            is AppBackup.RestoreResult.Staged -> staged = checked.summary
-                            AppBackup.RestoreResult.TooNew -> message = R.string.restore_too_new
-                            AppBackup.RestoreResult.NotABackup -> message = R.string.restore_not_a_backup
-                        }
+                    val copy = chosen ?: return@run
+                    when (val checked = drive.restore(copy, password)) {
+                        is AppBackup.RestoreResult.Staged -> staged = checked.summary
+                        AppBackup.RestoreResult.TooNew -> message = R.string.restore_too_new
+                        AppBackup.RestoreResult.NotABackup -> message = R.string.restore_not_a_backup
+                    }
+                }
+            }
+        }
+    }
+    if (copies.isNotEmpty()) {
+        OmbSheet(onDismiss = { copies = emptyList() }) {
+            Text(stringResource(R.string.traxk_drive_choose), style = Omb.text.sheetTitle, color = Omb.colors.text)
+            BodyNote(stringResource(R.string.traxk_drive_choose_help))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                copies.forEach { copy ->
+                    val made = DateUtils.formatDateTime(
+                        context, copy.modifiedAt,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
+                    )
+                    SettingsNavRow(made, Formatter.formatShortFileSize(context, copy.size)) {
+                        chosen = copy
+                        copies = emptyList()
+                        passwordAction = PasswordAction.RESTORE
                     }
                 }
             }

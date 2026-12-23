@@ -16,7 +16,7 @@
     <string name="traxk_drive_queued">Backup scheduled.</string>
     <string name="traxk_drive_restore">Restore from Drive</string>
     <string name="traxk_drive_restore_sub">Check the saved copy before replacing local data.</string>
-    <string name="traxk_drive_scope">Drive holds the latest encrypted copy from the devices on this account. Keep the backup password. You will need it when you restore on another device.</string>
+    <string name="traxk_drive_scope">Drive keeps this phone’s latest encrypted copy. Copies made before you reinstalled the app or by another phone stay there, and you choose which one to restore. Keep the backup password. You will need it to restore.</string>
     <string name="traxk_drive_last">Last upload %1$s</string>
     <string name="traxk_drive_working">Working…</string>
     <string name="traxk_drive_oauth_missing">This build needs a registered Google OAuth client for its package and signing certificate.</string>
@@ -32,4 +32,7 @@
     <string name="traxk_drive_password">Backup passphrase</string>
     <string name="traxk_drive_password_repeat">Repeat passphrase</string>
     <string name="traxk_drive_check_copy">Check backup</string>
+    <string name="traxk_drive_issue_full">Google Drive is full. Free some space for the next backup.</string>
+    <string name="traxk_drive_choose">Choose a copy</string>
+    <string name="traxk_drive_choose_help">A much smaller copy usually holds less history.</string>
 </resources>
