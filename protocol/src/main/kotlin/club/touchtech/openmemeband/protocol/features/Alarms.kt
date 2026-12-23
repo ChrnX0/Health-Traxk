@@ -34,7 +34,7 @@ public data class BandAlarm(
     val smart: Boolean,
     /** The band's repeat value as read; what we send back for [AlarmRepeat.OTHER]. */
     val rawRepeat: Int = repeat.wire,
-)
+) : java.io.Serializable // so an open editor outlives the phone being turned
 
 /** Schedule service alarms, type 17, Command field 19. See the spec §3.3. */
 public object Alarms {

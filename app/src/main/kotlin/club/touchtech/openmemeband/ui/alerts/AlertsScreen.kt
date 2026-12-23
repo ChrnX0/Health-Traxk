@@ -405,7 +405,7 @@ private fun Hero(
                     )
                 }
             }
-            CardSwitch(s.notificationsOn, onSwitch, on = c.onPrimary, off = c.primary)
+            CardSwitch(stringResource(R.string.alerts_hero_title), s.notificationsOn, onSwitch, on = c.onPrimary, off = c.primary)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val order = recent.withIndex().associate { it.value to it.index }
@@ -424,7 +424,7 @@ private fun Hero(
                 if (n == 0) stringResource(R.string.alerts_no_apps) else pluralStringResource(R.plurals.alerts_apps_count, n, n),
                 style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
                 color = c.onPrimary,
-                maxLines = 1,
+                maxLines = 2,
                 modifier = Modifier.weight(1f),
             )
             PillButton(

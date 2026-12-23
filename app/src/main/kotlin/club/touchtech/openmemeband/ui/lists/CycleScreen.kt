@@ -52,6 +52,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
     val d by vm.data.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
+    val sends by vm.sends.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf<Boolean?>(null) } // true: start, false: end
     var deleting by remember { mutableStateOf<Period?>(null) }
     var clearing by remember { mutableStateOf(false) }
@@ -159,11 +160,12 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
             Footnote(
                 stringResource(
                     when {
+                        !sends -> R.string.cycle_band_profile
                         link !is LinkState.Connected -> R.string.cycle_band_later
                         status == CycleBandStatus.READING -> R.string.cycle_band_reading
                         status == CycleBandStatus.TOOK_BAND -> R.string.cycle_band_took
                         status == CycleBandStatus.SENT_HISTORY || status == CycleBandStatus.SENT_TABLE -> R.string.cycle_band_sent
-                        else -> R.string.cycle_band_later
+                        else -> R.string.cycle_band_not_yet
                     },
                 ),
             )

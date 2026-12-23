@@ -363,6 +363,6 @@ private fun ToggleRow(icon: Int, title: String, subtitle: String, checked: Boole
             Text(title, style = Omb.text.rowTitle.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text.copy(alpha = alpha))
             Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary.copy(alpha = alpha))
         }
-        OmbSwitch(checked, onChange, enabled)
+        OmbSwitch(title, checked, onChange, enabled)
     }
 }

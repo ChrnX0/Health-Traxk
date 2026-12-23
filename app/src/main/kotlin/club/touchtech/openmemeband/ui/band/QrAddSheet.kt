@@ -2,17 +2,16 @@ package club.touchtech.openmemeband.ui.band
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,15 +95,15 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             else -> CodeType.TEXT
         }
     }
-    var type by remember { mutableStateOf(start) }
-    var protocol by remember { mutableStateOf(initial?.let(::splitProtocol)?.first ?: PROTOCOLS.first()) }
-    var address by remember { mutableStateOf(initial?.let(::splitProtocol)?.second.orEmpty()) }
-    var text by remember { mutableStateOf(if (start == CodeType.TEXT) initial.orEmpty() else "") }
-    var number by remember { mutableStateOf("") }
-    var ssid by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
-    var named by remember { mutableStateOf(false) }
+    var type by rememberSaveable { mutableStateOf(start) }
+    var protocol by rememberSaveable { mutableStateOf(initial?.let(::splitProtocol)?.first ?: PROTOCOLS.first()) }
+    var address by rememberSaveable { mutableStateOf(initial?.let(::splitProtocol)?.second.orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(if (start == CodeType.TEXT) initial.orEmpty() else "") }
+    var number by rememberSaveable { mutableStateOf("") }
+    var ssid by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var named by rememberSaveable { mutableStateOf(false) }
 
     val content = when (type) {
         CodeType.LINK -> address.trim().takeIf { it.isNotEmpty() }?.let { protocol + it }.orEmpty()
@@ -114,7 +114,7 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
     val format = if (type == CodeType.BARCODE) barcodeFormat(content) else QR
     val linkBad = type == CodeType.LINK && address.trim().any { it.isWhitespace() }
     val ok = content.isNotEmpty() && !linkBad
-    var showPreview by remember { mutableStateOf(false) }
+    var showPreview by rememberSaveable { mutableStateOf(false) }
     val preview = remember(content, format, ok, showPreview) { if (ok && showPreview) CodeImages.encode(content, format).getOrNull() else null }
     val suggested = if (type == CodeType.WIFI) ssid.trim().take(BandCodes.NAME_MAX) else if (ok) suggestedName(content, format) else ""
     val shownName = if (named) name else suggested
@@ -132,7 +132,8 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(stringResource(R.string.qrc_or_make), Modifier.padding(top = 0.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Wraps, so no kind waits unseen past the edge.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CodeType.makeable.forEach { t -> TypeChoice(t, t == type) { type = t } }
             }
         }
@@ -217,7 +218,7 @@ private fun ProtocolMenu(protocol: String, onPick: (String) -> Unit) {
     Box {
         Row(
             Modifier
-                .height(32.dp)
+                .heightIn(min = 32.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(c.surface)
                 .clickable(role = Role.DropdownList) { open = true }

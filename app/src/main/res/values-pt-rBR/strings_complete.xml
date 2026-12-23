@@ -270,6 +270,7 @@
     <string name="band_next_at">próxima: %1$s</string>
     <string name="band_next_up">A seguir</string>
     <string name="band_no_city">Nenhuma cidade encontrada.</string>
+    <string name="band_city_have">%1$s já está na pulseira.</string>
     <string name="band_none_set">Nenhuma definida</string>
     <string name="band_none_yet">Nada ainda</string>
     <string name="band_not_connected_chip">Desconectada</string>
@@ -382,6 +383,8 @@
     <string name="bandsettings_nav_body_active">Enviando as rotas do Google Maps à pulseira.</string>
     <string name="bandsettings_nav_body_manual">Inicie uma rota no Google Maps e abra a navegação na pulseira.</string>
     <string name="bandsettings_nav_body_missing">O miniapp de navegação não está na pulseira. Instale-o para ver as rotas no pulso.</string>
+    <string name="bandsettings_nav_body_unknown">Conecte a pulseira para ver se o Navegação está instalado nela.</string>
+    <string name="bandsettings_nav_body_checking">Conferindo se o Navegação está na pulseira.</string>
     <string name="bandsettings_nav_body_missing_no_file">O miniapp de navegação está ausente. Instale omb-nav.rpk em Mostradores e miniapps.</string>
     <string name="bandsettings_nav_body_no_access">Permita o acesso às notificações para o app ler as rotas do Maps.</string>
     <string name="bandsettings_nav_body_off">As rotas não estão sendo enviadas.</string>
@@ -389,6 +392,8 @@
     <string name="bandsettings_nav_build">Versão %1$d</string>
     <string name="bandsettings_nav_hero">As curvas do Google Maps no seu pulso</string>
     <string name="bandsettings_nav_missing">Não instalado</string>
+    <string name="bandsettings_nav_unknown">Pulseira desconectada</string>
+    <string name="bandsettings_nav_checking">Lendo os apps da pulseira…</string>
     <string name="bandsettings_nav_no_access">Precisa de acesso</string>
     <string name="bandsettings_nav_note_access">Usa o acesso às notificações para ler as rotas do Maps</string>
     <string name="bandsettings_nav_preview_distance">120 m</string>
@@ -457,6 +462,8 @@
     <string name="bandsettings_weather_place_sub">%1$s · atualizado %2$s</string>
     <string name="bandsettings_weather_privacy_short">Dados do clima de Open-Meteo.com (CC BY 4.0) e qualidade do ar do CAMS. O Open-Meteo recebe apenas as coordenadas do local, arredondadas para cerca de 1 km, e o texto digitado na busca de cidades. Outros locais de clima da pulseira são removidos.</string>
     <string name="bandsettings_weather_range">Máx. %1$d° · mín. %2$d° · umidade %3$d%%</string>
+    <string name="bandsettings_weather_range_only">Máx. %1$d° · mín. %2$d°</string>
+    <string name="bandsettings_weather_no_forecast">Sem previsão para hoje</string>
     <string name="bandsettings_weather_send">Enviar agora</string>
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_waiting">Buscando o clima…</string>
@@ -475,6 +482,8 @@
     <string name="chart_open_value">Abrir</string>
     <string name="conn_battery_value">%1$d%%</string>
     <string name="cycle_band_later">Será enviado à pulseira quando ela se conectar.</string>
+    <string name="cycle_band_not_yet">Ainda não enviado à pulseira.</string>
+    <string name="cycle_band_profile">Não é enviado à pulseira por causa do sexo informado no perfil. O registro fica no celular.</string>
     <string name="cycle_band_reading">Lendo o histórico da pulseira…</string>
     <string name="cycle_band_reminders">Lembretes na pulseira</string>
     <string name="cycle_band_reminders_sub">3 dias antes da menstruação e 1 dia antes da ovulação e da janela fértil</string>
@@ -535,7 +544,7 @@
     <string name="feat_weather_no_place">Não definido</string>
     <string name="feat_weather_no_results">Nenhum lugar encontrado.</string>
     <string name="feat_weather_search_button">Buscar</string>
-    <string name="feat_weather_search_failed">Falha na busca: %1$s</string>
+    <string name="feat_weather_search_failed">Não foi possível buscar. Verifique a internet e tente de novo.</string>
     <string name="find_channel">Encontrar celular</string>
     <string name="find_channel_desc">Aparece somente enquanto a pulseira faz o celular tocar.</string>
     <string name="find_phone_found">Encontrei</string>

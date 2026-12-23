@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -160,7 +161,7 @@ fun DisplayLockScreen() {
                     title = stringResource(R.string.bandsettings_wrist_gesture_enable),
                     subtitle = stringResource(R.string.bandsettings_wrist_gesture_warn),
                     onClick = { viewModel.update { it.copy(experimentalWristGesture = !on) } },
-                    trailing = { OmbSwitch(on, { next -> viewModel.update { it.copy(experimentalWristGesture = next) } }) },
+                    trailing = { OmbSwitch(stringResource(R.string.bandsettings_wrist_gesture_enable), on, { next -> viewModel.update { it.copy(experimentalWristGesture = next) } }) },
                 )
                 if (on) {
                     Text(
@@ -201,7 +202,7 @@ fun DisplayLockScreen() {
                     subtitle = stringResource(R.string.band_shots_sub),
                     onClick = { viewModel.update { it.copy(bandScreenshots = !on) } },
                     leading = { RowIcon(R.drawable.ic_image) },
-                    trailing = { OmbSwitch(on, { next -> viewModel.update { it.copy(bandScreenshots = next) } }) },
+                    trailing = { OmbSwitch(stringResource(R.string.band_shots_title), on, { next -> viewModel.update { it.copy(bandScreenshots = next) } }) },
                 )
             }
             if (features.bandScreenshots) row {
@@ -268,7 +269,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(if (on) c.primary else c.surface)
-                        .clickable(role = Role.RadioButton) { if (!on) onSave(wake.copy(mode = mode)) },
+                        .selectable(selected = on, role = Role.RadioButton) { if (!on) onSave(wake.copy(mode = mode)) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -305,7 +306,7 @@ private fun LockCard(lock: OffWristLock, onChange: (Boolean) -> Unit) {
                 Text(stringResource(R.string.set_lock), style = Omb.text.rowTitle, color = c.text)
                 Text(stringResource(R.string.bandsettings_lock_sub), style = Omb.text.rowSub, color = c.textSecondary)
             }
-            OmbSwitch(lock.enabled, onChange)
+            OmbSwitch(stringResource(R.string.set_lock), lock.enabled, onChange)
         }
         if (lock.required) {
             Row(

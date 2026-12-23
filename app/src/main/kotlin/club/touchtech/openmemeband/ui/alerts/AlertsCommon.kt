@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -210,10 +211,11 @@ fun HintRow(text: String, action: String, onAction: () -> Unit) {
 
 /** The 52×32 switch in custom colours, for switches on coloured cards (hero, music). */
 @Composable
-fun CardSwitch(checked: Boolean, onChange: (Boolean) -> Unit, on: androidx.compose.ui.graphics.Color, off: androidx.compose.ui.graphics.Color) {
+fun CardSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit, on: androidx.compose.ui.graphics.Color, off: androidx.compose.ui.graphics.Color) {
     androidx.compose.material3.Switch(
         checked = checked,
         onCheckedChange = onChange,
+        modifier = Modifier.semantics { contentDescription = name },
         colors = androidx.compose.material3.SwitchDefaults.colors(
             checkedThumbColor = off,
             checkedTrackColor = on,

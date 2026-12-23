@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.semantics.contentDescription
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.today.HeroStats
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -628,13 +629,14 @@ private fun ExportCard(
                 }
                 if (config.zones.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val name = stringResource(R.string.traxk_route_zones_apply, config.zones.size)
                         Text(
-                            stringResource(R.string.traxk_route_zones_apply, config.zones.size),
+                            name,
                             Modifier.weight(1f),
                             style = Omb.text.rowSub,
                             color = c.text,
                         )
-                        Switch(checked = applyZones, onCheckedChange = { applyZones = it })
+                        Switch(checked = applyZones, onCheckedChange = { applyZones = it }, modifier = Modifier.semantics { contentDescription = name })
                     }
                     config.zones.forEach { zone ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

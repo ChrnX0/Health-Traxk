@@ -42,6 +42,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -195,8 +196,9 @@ private fun RuleCard(
     Column(Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer)) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(linked, Modifier.weight(1f), style = Omb.text.body, color = if (rule.enabled) c.text else c.textSecondary)
-                Box(Modifier.semantics { contentDescription = sentence }) { OmbSwitch(rule.enabled, onEnabled) }
+                // Each word is tapped on its own, so the lines keep apart.
+                Text(linked, Modifier.weight(1f), style = Omb.text.body.copy(lineHeight = 30.sp), color = if (rule.enabled) c.text else c.textSecondary)
+                OmbSwitch(sentence, rule.enabled, onEnabled)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(proofText(proof), Modifier.weight(1f), style = Omb.text.rowSub, color = if (proof is AutomationProof.Now) c.primary else c.textSecondary)

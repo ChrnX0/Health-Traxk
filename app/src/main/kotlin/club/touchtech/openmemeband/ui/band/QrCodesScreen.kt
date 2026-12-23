@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,10 +111,11 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
     CollectBandMessages(vm.messages)
     CollectBandMessages(files.messages)
 
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     // Text shared from another app, to start the add sheet with.
-    var sharedText by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf<SavedCode?>(null) }
+    var sharedText by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editing = codes.firstOrNull { it.id == editingId }
     var confirmRemove by remember { mutableStateOf(false) }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> uri?.let(vm::readPicture) }
@@ -157,7 +159,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
                             onChange = { order -> vm.reorder(order.map { it.id }) },
                             scroll = reorder,
                         ) { code, r ->
-                            CodeRow(code, onClick = { editing = code }) { if (codes.size > 1) DragHandle(code.name, r) }
+                            CodeRow(code, onClick = { editingId = code.id }) { if (codes.size > 1) DragHandle(code.name, r) }
                         }
                     }
                 }
@@ -201,7 +203,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
             onShow = { vm.showOnBand(code) },
             onSave = { name -> vm.rename(code, name) },
             onDelete = { vm.delete(code) },
-            onDismiss = { editing = null },
+            onDismiss = { editingId = null },
         )
     }
     if (confirmRemove && app != null) {
@@ -381,7 +383,7 @@ internal fun BandAppGroup(
 @Composable
 private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onSave: (String) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
-    var name by remember { mutableStateOf(code.name) }
+    var name by rememberSaveable { mutableStateOf(code.name) }
     var confirmDelete by remember { mutableStateOf(false) }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.qrc_edit_title), style = BandType.sheetTitle, color = c.text)
@@ -460,7 +462,7 @@ private fun TypeLine(text: String, format: String) {
 @Composable
 private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Unit) {
     val c = Omb.colors
-    var name by remember { mutableStateOf(suggestedName(draft.text, draft.format)) }
+    var name by rememberSaveable { mutableStateOf(suggestedName(draft.text, draft.format)) }
     var showPreview by remember { mutableStateOf(false) }
     val preview = remember(draft, showPreview) { if (showPreview) CodeImages.encode(draft.text, draft.format).getOrNull() else null }
     OmbSheet(onDone) {

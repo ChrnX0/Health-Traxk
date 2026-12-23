@@ -187,6 +187,7 @@
     <string name="band_add_city_title">Add a city</string>
     <string name="band_search_city">Search cities</string>
     <string name="band_no_city">No city matches that.</string>
+    <string name="band_city_have">%1$s is already on the band.</string>
     <string name="band_add_named">Add %1$s</string>
 
     <!-- Faces and apps -->

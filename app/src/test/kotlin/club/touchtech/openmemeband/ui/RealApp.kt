@@ -17,9 +17,11 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.SleepMarksStore
@@ -56,11 +58,13 @@ abstract class RealApp {
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
     protected val app: OpenMemeBandApp get() = RuntimeEnvironment.getApplication() as OpenMemeBandApp
 
-    protected fun open(language: String = "pt-rBR", height: Int = 3600) {
+    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false) {
+        RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
         readOnePicture()
-        app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
+        app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", !setup).commit()
         runBlocking {
+            if (setup) app.bandManager.settings.clearAuthKey()
             app.features.update {
                 it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
             }
@@ -174,6 +178,26 @@ abstract class RealApp {
     ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ')
 
     protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
+
+    /**
+     * Texts that don't fit where they are drawn. Text cut on purpose, with "…", counts too.
+     * (hasVisualOverflow can't be used: it is also true for a paragraph a hair wider than its box.)
+     */
+    protected fun cutTexts(): List<String> = nodes().mapNotNull { n ->
+        val results = mutableListOf<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val laid = results.firstOrNull() ?: return@mapNotNull null
+        words(n).takeIf { laid.multiParagraph.height > laid.size.height + 1 || laid.multiParagraph.didExceedMaxLines }
+    }.distinct()
+
+    /** Things that can be tapped and that a screen reader has no words for. */
+    protected fun unnamed(): List<String> = nodes().filter {
+        val c = it.config
+        (c.contains(SemanticsActions.OnClick) || c.contains(SemanticsProperties.ToggleableState)) && !c.contains(SemanticsProperties.LinkTestMarker) &&
+            all(it).all { n -> words(n).isBlank() } && it.size.width > 0
+    }.map { "${it.config.getOrNull(SemanticsProperties.Role)} at ${it.boundsInRoot}, after '${before(it)}'" }
+
+    private fun before(n: SemanticsNode): String = nodes().lastOrNull { words(it).isNotBlank() && it.boundsInRoot.top <= n.boundsInRoot.bottom && it.root === n.root }?.let(::words).orEmpty()
 
     protected fun sees(text: String): Boolean = texts().any { text in it }
 

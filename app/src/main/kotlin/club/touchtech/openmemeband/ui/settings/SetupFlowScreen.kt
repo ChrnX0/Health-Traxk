@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -80,6 +81,7 @@ import club.touchtech.openmemeband.data.PairedDevice
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
 import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTopBar
@@ -253,6 +255,7 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
     val hasPermission = remember(tick, refresh) { PairedDevices.hasPermission(context) }
     val bluetoothOn = remember(tick, refresh) { runCatching { PairedDevices.isBluetoothOn(context) }.getOrDefault(false) }
     var askNearby by remember { mutableStateOf(false) }
+    var doubtful by remember { mutableStateOf<PairedDevice?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     val bluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
 
@@ -289,14 +292,14 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
                     } else {
                         val (bands, others) = devices.partition { it.isMiBand10 }
                         if (bands.isNotEmpty()) DeviceGroup(stringResource(R.string.band_picker_recommended), bands, state.band?.address) { setup.chooseBand(it); onChosen() }
-                        if (others.isNotEmpty()) DeviceGroup(stringResource(R.string.band_picker_other), others, state.band?.address) { setup.chooseBand(it); onChosen() }
+                        if (others.isNotEmpty()) DeviceGroup(stringResource(R.string.band_picker_other), others, state.band?.address) { doubtful = it }
                     }
                     PillButton(
                         stringResource(R.string.settings_setup_refresh),
                         { refresh++ },
                         style = PillStyle.OUTLINED,
                         content = c.onPrimaryContainer,
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier.heightIn(min = 40.dp),
                     )
                 }
             }
@@ -323,6 +326,18 @@ private fun StepOne(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
             PillButton(stringResource(R.string.settings_setup_skip), onSkip, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
         }
         Spacer(Modifier.height(16.dp))
+    }
+    doubtful?.let { device ->
+        ConfirmDialog(
+            question = stringResource(R.string.settings_setup_not_band_q, device.name ?: stringResource(R.string.band_unnamed)),
+            confirm = stringResource(R.string.settings_setup_not_band_yes),
+            onConfirm = {
+                doubtful = null
+                setup.chooseBand(device)
+                onChosen()
+            },
+            onDismiss = { doubtful = null },
+        )
     }
     if (askNearby) {
         PermissionSheet(
@@ -540,7 +555,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
             }
             ValidationLine(state)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(
                 stringResource(R.string.key_paste),
                 {
@@ -549,7 +564,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                         if (text != null) setup.onKeyInputChanged(text.toString().filterNot { it.isWhitespace() }.lowercase())
                     }
                 },
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.heightIn(min = 40.dp),
                 icon = R.drawable.ic_content_paste,
                 container = if (c.isDark) c.onPrimaryContainer else c.surface,
                 content = if (c.isDark) c.primaryContainer else c.onPrimaryContainer,
@@ -557,7 +572,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
             PillButton(
                 stringResource(R.string.settings_setup_find_logs),
                 { pickLogs.launch(arrayOf("application/zip", "application/x-zip-compressed", "text/plain", "application/octet-stream")) },
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.heightIn(min = 40.dp),
                 style = PillStyle.OUTLINED,
                 enabled = state.import != ImportStatus.Working,
                 icon = R.drawable.ic_history,

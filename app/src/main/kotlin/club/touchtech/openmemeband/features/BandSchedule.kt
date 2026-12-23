@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
+import android.icu.text.TimeZoneNames
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandList
@@ -22,21 +23,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** A world clock city: the band's city code with its zone and name (spec-worldclock-reminders.md §2.5). */
-data class City(val code: String, val zone: ZoneId, val name: String)
+/**
+ * A world clock city: the band's city code with its zone and [english] name
+ * (spec-worldclock-reminders.md §2.5), and its [name] in the phone's language.
+ */
+data class City(val code: String, val zone: ZoneId, val name: String, val english: String = name)
 
-/** The city table in assets, loaded once. */
+/** The city table in assets, loaded once per language. */
 object WorldCities {
-    @Volatile private var cache: List<City>? = null
+    @Volatile private var cache: Pair<Locale, List<City>>? = null
 
-    fun all(context: Context): List<City> = cache ?: synchronized(this) {
-        cache ?: load(context).also { cache = it }
+    fun all(context: Context): List<City> {
+        val locale = context.resources.configuration.locales[0]
+        cache?.takeIf { it.first == locale }?.let { return it.second }
+        return synchronized(this) {
+            load(context, locale).also { cache = locale to it }
+        }
     }
 
     fun byCode(context: Context): Map<String, City> = all(context).associateBy { it.code }
 
-    private fun load(context: Context): List<City> =
-        context.assets.open("worldclock_cities.tsv").bufferedReader().useLines { lines ->
+    private fun load(context: Context, locale: Locale): List<City> {
+        val local = CityNames(locale)
+        return context.assets.open("worldclock_cities.tsv").bufferedReader().useLines { lines ->
             lines.drop(1).mapNotNull { line ->
                 val parts = line.split('\t')
                 if (parts.size < 3) return@mapNotNull null
@@ -44,11 +53,45 @@ object WorldCities {
                 val zone = runCatching { ZoneId.of(parts[1]) }.getOrNull()
                     ?: OLD_IDS[parts[1]]?.let { runCatching { ZoneId.of(it) }.getOrNull() }
                     ?: return@mapNotNull null
-                City(parts[0], zone, parts[2])
+                City(parts[0], zone, local.of(parts[2], zone), parts[2])
             }.toList()
         }
+    }
 
     private val OLD_IDS = mapOf("Europe/Kyiv" to "Europe/Kiev")
+}
+
+/**
+ * City names in the phone's language. Android knows the one each time zone is named after; the
+ * others that change in Portuguese are listed here, and any other keeps its English name.
+ */
+internal class CityNames(private val locale: Locale) {
+    private val local = TimeZoneNames.getInstance(locale)
+    private val english = TimeZoneNames.getInstance(Locale.ENGLISH)
+
+    fun of(name: String, zone: ZoneId): String {
+        if (locale.language == "en") return name
+        if (locale.language == "pt") PORTUGUESE[name]?.let { return it }
+        // Only when the zone is named after this very city: Milan is in Rome's.
+        return if (english.getExemplarLocationName(zone.id) == name) local.getExemplarLocationName(zone.id) ?: name else name
+    }
+
+    private companion object {
+        val PORTUGUESE = mapOf(
+            "Alaska" to "Alasca", "Ankara" to "Ancara", "Beijing" to "Pequim", "Belize City" to "Cidade de Belize",
+            "Bengaluru" to "Bangalore", "Canary Islands" to "Ilhas Canárias", "Cape Town" to "Cidade do Cabo",
+            "Cape Verde" to "Cabo Verde", "Cayman Islands" to "Ilhas Cayman", "Delhi" to "Délhi",
+            "Dominican Republic" to "República Dominicana", "Easter Island" to "Ilha de Páscoa", "Frankfurt am Main" to "Frankfurt",
+            "Geneva" to "Genebra", "Guangzhou" to "Cantão", "Guatemala City" to "Cidade da Guatemala", "Hamburg" to "Hamburgo",
+            "Hanoi" to "Hanói", "Hawaii" to "Havaí", "Ho Chi Minh City" to "Cidade de Ho Chi Minh", "Kraków" to "Cracóvia",
+            "Kuwait City" to "Cidade do Kuwait", "Mexico City" to "Cidade do México", "Milan" to "Milão", "Munich" to "Munique",
+            "New Delhi" to "Nova Délhi", "New Orleans" to "Nova Orleans", "New South Wales" to "Nova Gales do Sul",
+            "New York City" to "Nova York", "Newfoundland" to "Terra Nova", "Panama City" to "Cidade do Panamá",
+            "Philadelphia" to "Filadélfia", "Qatar" to "Catar", "Saint Lucia" to "Santa Lúcia",
+            "Saint Petersburg" to "São Petersburgo", "San Francisco" to "São Francisco", "Sanaa" to "Saná",
+            "Santo Domingo" to "São Domingos", "South Pole" to "Polo Sul", "Vatican City" to "Cidade do Vaticano",
+        )
+    }
 }
 
 /**
