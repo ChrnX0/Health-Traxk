@@ -113,6 +113,71 @@ class NotificationForwarderTest {
         assertEquals(listOf("7/0", "7/1"), link.commands)
     }
 
+    /** The band keeps showing what it has: read on the phone in another room, a message would stay on the wrist for good. */
+    @Test
+    fun `what is cleared out of reach leaves the band once it is back`() = runTest {
+        val forwarder = forwarder()
+        val ids = arrive(forwarder, 3)
+        out(forwarder)
+        forwarder.onRemoved(posted("hi", id = 1))
+        forwarder.onRemoved(posted("hi", id = 3))
+        forwarder.onReady()
+        assertEquals(emptyList<String>(), link.commands)
+        back(forwarder)
+        assertEquals(listOf("7/1"), link.commands)
+        assertEquals(listOf(ids[0], ids[2]), clearedIn(link.sent.single()))
+        forwarder.onReady()
+        assertEquals("once is enough", 1, link.sent.size)
+    }
+
+    /** For up to a minute and a half what the phone sends goes nowhere, and it doesn't know. */
+    @Test
+    fun `what was cleared just before the loss was noticed goes again, and nothing older`() = runTest {
+        val forwarder = forwarder()
+        val ids = arrive(forwarder, 3)
+        forwarder.onRemoved(posted("hi", id = 1))
+        advanceTimeBy(10 * 60_000L)
+        forwarder.onRemoved(posted("hi", id = 2))
+        advanceTimeBy(90_000L)
+        out(forwarder)
+        advanceTimeBy(3_600_000L)
+        back(forwarder)
+        assertEquals(listOf("7/1"), link.commands)
+        assertEquals(listOf(ids[1]), clearedIn(link.sent.single()))
+    }
+
+    @Test
+    fun `many cleared out of reach go a few at a time`() = runTest {
+        val forwarder = forwarder()
+        val ids = arrive(forwarder, 25)
+        out(forwarder)
+        (1..25).forEach { forwarder.onRemoved(posted("hi", id = it)) }
+        back(forwarder)
+        assertEquals(listOf(10, 10, 5), link.sent.map { clearedIn(it).size })
+        assertEquals(ids, link.sent.flatMap(::clearedIn))
+    }
+
+    /** [count] notifications from different chats, and the ids the band has them under. */
+    private fun arrive(forwarder: NotificationForwarder, count: Int): List<Int> {
+        (1..count).forEach { forwarder.onPosted(posted("hi", id = it)) }
+        return link.sent.map(::idOf).also { assertEquals(count, it.size) }
+    }
+
+    private fun out(forwarder: NotificationForwarder) {
+        link.isReady = false
+        forwarder.onDisconnected()
+        link.sent.clear()
+    }
+
+    private fun back(forwarder: NotificationForwarder) {
+        link.isReady = true
+        forwarder.onReady()
+    }
+
+    /** The ids a 7/1 takes off the band. */
+    private fun clearedIn(dismiss: ByteArray): List<Int> =
+        ProtoDump.describe(dismiss).lines().map { it.trim() }.filter { it.startsWith("1: ") }.drop(1).map { it.substringAfter(": ").toInt() }
+
     @Test
     fun `a title-only app never sends the message text`() = runTest {
         state = state.copy(appRules = mapOf(CHAT to AppRule(titleOnly = true)))

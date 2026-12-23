@@ -301,6 +301,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                         runCatching { misc.onReady() }
                     }
                 }
+                runCatching { notifications.onReady() }
                 runCatching { calls.onReady() }
                 runCatching { sendProfile() }
                 runCatching { syncLanguage() }
@@ -317,6 +318,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     saveAnswers()
                 } else {
                     synchronized(answers) { answers.clear() }
+                    notifications.onDisconnected()
                     alarms.onDisconnected()
                     schedule.onDisconnected()
                     files.onDisconnected()
