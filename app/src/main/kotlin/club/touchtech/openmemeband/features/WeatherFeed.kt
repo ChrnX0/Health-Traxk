@@ -192,13 +192,13 @@ class WeatherFeed(
         }.getOrNull()?.also { _snapshot.value = it }
     }
 
-    private fun parse(place: WeatherPlace, json: JSONObject, aqi: Int?): WeatherSnapshot {
+    internal fun parse(place: WeatherPlace, json: JSONObject, aqi: Int?): WeatherSnapshot {
         val offset = ZoneOffset.ofTotalSeconds(json.optInt("utc_offset_seconds", 0))
         val cur = json.getJSONObject("current")
         val current = CurrentWeather(
             condition = Weather.conditionFromWmo(cur.getInt("weather_code")),
             temperatureC = cur.getDouble("temperature_2m").roundToInt(),
-            humidityPercent = cur.optDouble("relative_humidity_2m", 0.0).roundToInt(),
+            humidityPercent = cur.optDouble("relative_humidity_2m").takeIf { !it.isNaN() }?.roundToInt(),
             windBeaufort = Weather.beaufort(cur.optDouble("wind_speed_10m", 0.0)),
             windDirectionDegrees = cur.optDouble("wind_direction_10m", 0.0).roundToInt(),
             uvIndex = cur.optDouble("uv_index", 0.0).roundToInt(),
@@ -209,7 +209,8 @@ class WeatherFeed(
 
         val d = json.getJSONObject("daily")
         val codes = d.getJSONArray("weather_code")
-        val daily = (0 until codes.length()).map { i ->
+        // A gap ends the list, as the band counts days and hours from the first entry.
+        val daily = (0 until codes.length()).takeWhile { i -> listOf("weather_code", "temperature_2m_max", "temperature_2m_min").none { d.getJSONArray(it).isNull(i) } }.map { i ->
             val code = Weather.conditionFromWmo(codes.getInt(i))
             DailyWeather(
                 dayCondition = code,
@@ -227,7 +228,7 @@ class WeatherFeed(
         val times = h.getJSONArray("time")
         val thisHour = LocalDateTime.now(offset).withMinute(0).withSecond(0).withNano(0).toEpochSecond(offset)
         val start = (0 until times.length()).firstOrNull { times.getLong(it) >= thisHour } ?: 0
-        val hourly = (start until minOf(start + 23, times.length())).map { i ->
+        val hourly = (start until minOf(start + 23, times.length())).takeWhile { i -> listOf("weather_code", "temperature_2m").none { h.getJSONArray(it).isNull(i) } }.map { i ->
             HourlyWeather(
                 condition = Weather.conditionFromWmo(h.getJSONArray("weather_code").getInt(i)),
                 temperatureC = h.getJSONArray("temperature_2m").getDouble(i).roundToInt(),
@@ -258,7 +259,7 @@ class WeatherFeed(
         /** City search for the settings screen. Returns at most 8 places. */
         suspend fun search(query: String): List<WeatherPlace> = withContext(Dispatchers.IO) {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
-            val json = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=8&format=json"))
+            val json = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=8&language=${java.util.Locale.getDefault().language}&format=json"))
             val results = json.optJSONArray("results") ?: return@withContext emptyList()
             (0 until results.length()).map { i ->
                 val r = results.getJSONObject(i)

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.health.adjusted
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.napMinutes
@@ -768,9 +769,10 @@ private fun SleepDiaryCard(
             val unusual = full?.isAtypicalContext() == true
             val marked = SleepDiaryStore.Factor.ATYPICAL.key in factors
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.traxk_diary_unusual), modifier = Modifier.weight(1f), style = Omb.text.body)
+                val name = stringResource(R.string.traxk_diary_unusual)
+                Text(name, modifier = Modifier.weight(1f), style = Omb.text.body)
                 // Travel, illness or a shift change already make it one; those are taken back above.
-                Switch(checked = unusual, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
+                Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
             }
             if (unusual) Text(
                 stringResource(R.string.traxk_diary_unusual_note),

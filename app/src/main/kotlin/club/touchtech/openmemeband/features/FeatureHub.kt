@@ -40,6 +40,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
@@ -69,7 +70,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         context,
         scope,
         manager.settings.settings.map { it.band?.address },
-        context.lastSeen.value.map { it.model },
+        // Before the first connection only the name it was paired under says which band it is.
+        combine(context.lastSeen.value, manager.settings.settings) { seen, saved -> seen.model ?: BandSupport.modelFromName(saved.band?.name, saved.band == null) },
         onAnswer = ::rememberAnswer,
     )
     val notifications = NotificationForwarder(context, connection, scope, current, ::ruleLets)

@@ -15,7 +15,8 @@ public data class CurrentWeather(
     /** Band condition code 0–33 (see [Weather.MAX_CONDITION]). */
     val condition: Int,
     val temperatureC: Int,
-    val humidityPercent: Int,
+    /** Null when the forecast came without it. */
+    val humidityPercent: Int?,
     val windBeaufort: Int,
     val windDirectionDegrees: Int,
     val uvIndex: Int,
@@ -49,7 +50,7 @@ public object Weather {
             .message(1, meta(meta))
             .uint(2, w.condition.coerceIn(0, MAX_CONDITION))
             .message(3, unitValue(CELSIUS, w.temperatureC))
-            .message(4, unitValue("%", w.humidityPercent))
+            .message(4, unitValue("%", w.humidityPercent ?: 0))
             .message(5, unitValue(w.windDirectionDegrees.toString(), w.windBeaufort))
             .message(6, unitValue("", w.uvIndex))
             .message(7, unitValue(w.aqiLabel, w.aqi ?: 0))

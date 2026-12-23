@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,7 +75,7 @@ fun SosContactsScreen(vm: SosViewModel = viewModel(), setup: SetupViewModel = vi
     val (phase, retry) = rememberListPhase(link, setupState.isReady, read != null)
     val connect = rememberConnectAction(setup)
     val perms = rememberPermissionFlow()
-    var typing by remember { mutableStateOf(false) }
+    var typing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<BandContact?>(null) }
     CollectBandMessages(vm.messages)
     LaunchedEffect(Unit) { vm.refresh() }
@@ -208,8 +209,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.bandOnlyRows(s: Emerg
 
 @Composable
 private fun TypeContactSheet(onAdd: (BandContact) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var number by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var number by rememberSaveable { mutableStateOf("") }
     val clean = EmergencySos.cleanNumber(number)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.sos_type_title), style = BandType.sheetTitle, color = Omb.colors.text)

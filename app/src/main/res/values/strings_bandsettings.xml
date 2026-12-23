@@ -10,6 +10,8 @@
     <string name="bandsettings_nav_active">Navigating</string>
     <string name="bandsettings_nav_off">Off</string>
     <string name="bandsettings_nav_missing">Not installed</string>
+    <string name="bandsettings_nav_unknown">Band not connected</string>
+    <string name="bandsettings_nav_checking">Reading the band’s apps…</string>
     <string name="bandsettings_nav_no_access">Needs access</string>
     <string name="bandsettings_nav_hero">Google Maps turns, on your wrist</string>
     <string name="bandsettings_nav_body_ready">The Navigate app opens by itself when you start directions.</string>
@@ -17,6 +19,8 @@
     <string name="bandsettings_nav_body_active">Sending Google Maps directions to the band.</string>
     <string name="bandsettings_nav_body_off">Directions aren’t being sent.</string>
     <string name="bandsettings_nav_body_missing">Navigate isn’t on your band. Install it to see directions there.</string>
+    <string name="bandsettings_nav_body_unknown">Connect the band to see whether Navigate is on it.</string>
+    <string name="bandsettings_nav_body_checking">Checking whether Navigate is on the band.</string>
     <string name="bandsettings_nav_body_missing_no_file">Navigate isn’t on your band. This build doesn’t include it; install the omb-nav .rpk from Faces &amp; apps.</string>
     <string name="bandsettings_nav_body_no_access">Allow notification access so the app can read Maps directions.</string>
     <string name="bandsettings_nav_install">Install</string>
@@ -96,6 +100,8 @@
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_no_temp">–°</string>
     <string name="bandsettings_weather_range">High %1$d° · low %2$d° · humidity %3$d%%</string>
+    <string name="bandsettings_weather_range_only">High %1$d° · low %2$d°</string>
+    <string name="bandsettings_weather_no_forecast">No forecast for today</string>
     <string name="bandsettings_weather_humidity">Humidity %1$d%%</string>
     <string name="bandsettings_weather_pick_place">Pick a place to get weather on the band</string>
     <string name="bandsettings_weather_waiting">Fetching the weather…</string>

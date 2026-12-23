@@ -1,12 +1,16 @@
 package club.touchtech.openmemeband.ui
 
+import android.Manifest
 import club.touchtech.openmemeband.data.Answers
+import club.touchtech.openmemeband.data.LinkError
+import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** What each screen says when the band refuses, stays silent or keeps its own value. */
 class BandAnswersTest : RealApp() {
@@ -99,6 +103,51 @@ class BandAnswersTest : RealApp() {
         band.sos = null
         go(Route.SosContacts)
         assertSees("A pulseira não oferece contatos de emergência")
+    }
+
+    @Test
+    fun `an alarm that is off stays off when its time is edited`() {
+        openConnected()
+        go(Route.Alarms)
+        tap("09:00 Todos os dias")
+        tap("Seg–Sex")
+        tap("Salvar")
+        assertTrue(await { "17/2" in band.commands })
+        settle(600)
+        assertFalse(band.alarmOn(2))
+    }
+
+    @Test
+    fun `with the band away nobody claims to know its apps`() {
+        open()
+        go(Route.Navigation)
+        assertSees("Pulseira desconectada")
+        assertFalse(sees("Não instalado"))
+    }
+
+    @Test
+    fun `a log that never goes to the band doesn't promise it will`() {
+        openConnected()
+        app.features.cycle.setEnabled(true)
+        go(Route.Cycle)
+        assertSees("Não é enviado à pulseira por causa do sexo informado no perfil")
+        assertFalse(sees("Será enviado à pulseira"))
+    }
+
+    @Test
+    fun `setting up says what went wrong, not always that the band is far`() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        open(setup = true)
+        band.connect()
+        settle(1500)
+        type("Cole ou digite a chave", "00112233445566778899aabbccddeeff")
+        band.disconnect(LinkState.Failed(LinkError.NOT_BOUND))
+        tap("Salvar e conectar")
+        band.disconnect(LinkState.Failed(LinkError.NOT_BOUND))
+        assertSees("Pulseira sem conta vinculada")
+        assertFalse(sees("Chave recusada"))
+        band.disconnect(LinkState.Failed(LinkError.REJECTED))
+        assertGone("Pulseira sem conta vinculada")
     }
 
     private companion object {

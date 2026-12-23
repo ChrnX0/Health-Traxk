@@ -27,6 +27,14 @@ class GoalSyncTest {
     }
 
     @Test
+    fun `editing something else doesn't settle a goal the two disagree on`() {
+        val taller = state.withProfile(profile.copy(heightCm = 171))
+        assertEquals(listOf(Triple(GoalKind.CALORIES, 600, 350)), taller.goalConflicts())
+        assertEquals(350, taller.withProfileGoals().dailyGoals.first { it.kind == GoalKind.CALORIES }.target)
+        assertTrue(taller.withProfileGoals().goalConflicts().isEmpty())
+    }
+
+    @Test
     fun `goals kept apart on purpose stay apart`() {
         val apart = state.copy(sendGoalsToBand = false)
         assertEquals(600, apart.withProfile(profile).dailyGoals.first { it.kind == GoalKind.CALORIES }.target)

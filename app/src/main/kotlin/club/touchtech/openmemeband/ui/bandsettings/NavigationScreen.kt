@@ -69,7 +69,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 
-private enum class NavState { READY, ACTIVE, OFF, MISSING, NO_ACCESS }
+private enum class NavState { READY, ACTIVE, OFF, MISSING, NO_ACCESS, UNKNOWN }
 
 /**
  * The Navigate band app's page, opened from Faces & apps: whether directions reach the band, the
@@ -98,8 +98,11 @@ fun NavigationScreen() {
     // The band's app list is read after login; until then, trust what the navigation feature last saw.
     val app = apps?.firstOrNull { it.packageName == MapsNavigation.NAV_APP }
     val installed = apps?.let { app != null } ?: status.bandAppInstalled
+    // Nothing has said whether the band has it: that isn't the same as knowing it doesn't.
+    val unknown = apps == null && !status.bandAppInstalled
     val working = job is FileJob.Working
     val state = when {
+        unknown -> NavState.UNKNOWN
         !installed -> NavState.MISSING
         !s.navOn -> NavState.OFF
         !hasAccess -> NavState.NO_ACCESS
@@ -109,6 +112,7 @@ fun NavigationScreen() {
     val shipped = bundled
     val version = app?.versionCode
     val subtitle = when {
+        unknown -> null
         !installed -> stringResource(R.string.bandsettings_nav_app_sub_missing)
         version != null && shipped != null && shipped.manifest.versionCode == version -> stringResource(R.string.bandsettings_nav_app_sub, shipped.manifest.versionName)
         version != null -> stringResource(R.string.bandsettings_nav_app_sub_build, version)
@@ -121,6 +125,7 @@ fun NavigationScreen() {
         item {
             PreviewCard(
                 state = state,
+                connected = link is LinkState.Connected,
                 autoOpen = s.navAutoOpen,
                 canInstall = shipped != null,
                 busy = working,
@@ -230,7 +235,7 @@ private fun AppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpd
 }
 
 @Composable
-private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
+private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
     val c = Omb.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp),
@@ -254,6 +259,7 @@ private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean,
                             NavState.OFF -> R.string.bandsettings_nav_off
                             NavState.MISSING -> R.string.bandsettings_nav_missing
                             NavState.NO_ACCESS -> R.string.bandsettings_nav_no_access
+                            NavState.UNKNOWN -> if (connected) R.string.bandsettings_nav_checking else R.string.bandsettings_nav_unknown
                         },
                     ),
                     style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
@@ -269,6 +275,7 @@ private fun PreviewCard(state: NavState, autoOpen: Boolean, canInstall: Boolean,
                         NavState.OFF -> R.string.bandsettings_nav_body_off
                         NavState.MISSING -> if (canInstall) R.string.bandsettings_nav_body_missing else R.string.bandsettings_nav_body_missing_no_file
                         NavState.NO_ACCESS -> R.string.bandsettings_nav_body_no_access
+                        NavState.UNKNOWN -> if (connected) R.string.bandsettings_nav_body_checking else R.string.bandsettings_nav_body_unknown
                     },
                 ),
                 style = Omb.text.rowSub.copy(lineHeight = 19.sp),

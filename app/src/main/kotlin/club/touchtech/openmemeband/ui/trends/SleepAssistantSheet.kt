@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui.trends
 import androidx.compose.runtime.retain.RetainObserver
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.nav.Route
 import android.content.Context
@@ -441,7 +443,7 @@ private fun ProviderKeyFields(credentials: ProviderCredentials, busy: Boolean, p
 private fun SwitchLine(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = Omb.text.body)
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label }, enabled = enabled)
     }
 }
 

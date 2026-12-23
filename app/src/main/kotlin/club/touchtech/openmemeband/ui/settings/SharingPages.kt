@@ -270,8 +270,8 @@ internal fun SharedAccessPage() {
             SharedAccess.grants(context) to SharedAccess.reads(context)
         }
     }
-    var making by remember { mutableStateOf(false) }
-    var key by remember { mutableStateOf<String?>(null) }
+    var making by rememberSaveable { mutableStateOf(false) }
+    var key by rememberSaveable { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf<AccessGrant?>(null) }
     val now = System.currentTimeMillis() / 1000
 
@@ -361,10 +361,10 @@ private fun outcomeName(outcome: AccessGrants.Outcome): Int = when (outcome) {
 
 @Composable
 private fun NewGrantSheet(onDismiss: () -> Unit, onCreate: (String, Set<AccessGrant.Scope>, Int, Int) -> Unit) {
-    var label by remember { mutableStateOf("") }
-    var scopes by remember { mutableStateOf(emptySet<AccessGrant.Scope>()) }
-    var valid by remember { mutableStateOf(1) }
-    var past by remember { mutableStateOf(1) }
+    var label by rememberSaveable { mutableStateOf("") }
+    var scopes by rememberSaveable { mutableStateOf(emptySet<AccessGrant.Scope>()) }
+    var valid by rememberSaveable { mutableStateOf(1) }
+    var past by rememberSaveable { mutableStateOf(1) }
     OmbSheet(onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.traxk_share_new), style = Omb.text.sheetTitle, color = Omb.colors.text)

@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
@@ -20,6 +21,7 @@ import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withDailyGoals
 import club.touchtech.openmemeband.features.withProfile
+import club.touchtech.openmemeband.features.withProfileGoals
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -43,7 +45,7 @@ sealed interface PlaceSearch {
     data object Idle : PlaceSearch
     data object Searching : PlaceSearch
     data class Results(val places: List<WeatherPlace>) : PlaceSearch
-    data class Error(val message: String) : PlaceSearch
+    data object Error : PlaceSearch
 }
 
 class FeaturesViewModel(application: Application) : AndroidViewModel(application) {
@@ -156,7 +158,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             val found = runCatching { WeatherFeed.search(query) }
             // Replaced by a newer search, or closed: a late answer must not show.
             ensureActive()
-            _search.value = found.fold({ PlaceSearch.Results(it) }, { PlaceSearch.Error(it.message ?: it.javaClass.simpleName) })
+            _search.value = found.fold({ PlaceSearch.Results(it) }, { LogBook.w("Place search failed", it); PlaceSearch.Error })
         }
     }
 
@@ -240,10 +242,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun clearChanges() = hub.settingMemory.clearChanges()
 
     /** Goals the band also has follow the profile, and the other way round when [fromApp]. */
-    fun settleGoals(fromApp: Boolean) = update { s ->
-        val profile = s.profile ?: return@update s
-        if (fromApp) s.withDailyGoals(s.dailyGoals) else s.withProfile(profile)
-    }
+    fun settleGoals(fromApp: Boolean) = update { s -> if (fromApp) s.withDailyGoals(s.dailyGoals) else s.withProfileGoals() }
 
     fun saveProfile(profile: UserProfile) {
         if (connection.isReady && profile != settings.value.profile) asked += FeatureHub.PROFILE

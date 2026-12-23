@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +70,7 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
     val refused by vm.readRefused.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, codes != null, refused)
     val connect = rememberConnectAction(setup)
-    var adding by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow(15_000L)
     val byCode = remember(cities) { cities.associateBy { it.code } }
     CollectBandMessages(vm.messages)
@@ -120,7 +121,8 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
 
     if (adding) {
         AddCitySheet(
-            cities = cities.filter { it.code !in codes.orEmpty() },
+            cities = cities,
+            taken = codes.orEmpty(),
             onAdd = {
                 vm.add(it)
                 adding = false
@@ -201,23 +203,27 @@ private fun ClockRow(code: String, city: City?, now: ZonedDateTime, onRemove: ()
 
 // ------------------------------------------------------------------ Add a city
 
+/** Cities called [query] in the phone's language, in English or by their time zone; those starting with it first. */
+internal fun findCities(cities: List<City>, query: String): List<City> {
+    val q = searchKey(query.trim())
+    if (q.isEmpty()) return cities.sortedBy { searchKey(it.name) }
+    return cities.filter { q in searchKey(it.name) || q in searchKey(it.english) || q in searchKey(it.zone.id.replace('_', ' ')) }
+        .sortedWith(compareBy({ !searchKey(it.name).startsWith(q) }, { searchKey(it.name) }))
+}
+
 @Composable
-private fun AddCitySheet(cities: List<City>, onAdd: (City) -> Unit, onDismiss: () -> Unit) {
+private fun AddCitySheet(cities: List<City>, taken: List<String>, onAdd: (City) -> Unit, onDismiss: () -> Unit) {
     val c = Omb.colors
-    var query by remember { mutableStateOf("") }
-    val shown = remember(query, cities) {
-        val q = searchKey(query.trim())
-        val matches = if (q.isEmpty()) cities.sortedBy { it.name } else {
-            cities.filter { searchKey(it.name).contains(q) || it.zone.id.contains(q, ignoreCase = true) }
-                .sortedWith(compareBy({ !searchKey(it.name).startsWith(q) }, { it.name }))
-        }
-        matches.take(MAX_RESULTS)
-    }
+    var query by rememberSaveable { mutableStateOf("") }
+    val matches = remember(query, cities) { findCities(cities, query) }
+    val shown = matches.filter { it.code !in taken }.take(MAX_RESULTS)
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.band_add_city_title), style = BandType.sheetTitle, color = c.text)
         SearchField(query) { query = it }
         if (shown.isEmpty()) {
-            Footnote(stringResource(R.string.band_no_city))
+            // The one city that matches may be left out because it's already on the band.
+            val have = matches.firstOrNull()
+            Footnote(if (have != null) stringResource(R.string.band_city_have, have.name) else stringResource(R.string.band_no_city))
         } else {
             RowGroup {
                 shown.forEach { city -> row { CityRow(city) { onAdd(city) } } }
@@ -231,7 +237,7 @@ private fun SearchField(value: String, onValue: (String) -> Unit) {
     val c = Omb.colors
     val label = stringResource(R.string.wc_search)
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(c.surfaceContainer).padding(start = 16.dp, end = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape).background(c.surfaceContainer).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

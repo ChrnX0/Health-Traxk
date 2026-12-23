@@ -164,7 +164,7 @@ internal fun SettingsSwitchRow(
         enabled = enabled,
         onClick = onRowClick ?: { onChange(!checked) },
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { OmbSwitch(checked, onChange, switchEnabled) },
+        trailing = { OmbSwitch(title, checked, onChange, switchEnabled) },
     )
 }
 
@@ -209,7 +209,7 @@ internal fun InnerSwitch(title: String, subtitle: String?, checked: Boolean, ena
             Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
         }
-        OmbSwitch(checked, onChange, enabled)
+        OmbSwitch(title, checked, onChange, enabled)
     }
 }
 

@@ -33,11 +33,21 @@ fun List<DailyGoal>.withBandGoals(profile: UserProfile): List<DailyGoal> =
 fun FeatureState.withDailyGoals(goals: List<DailyGoal>): FeatureState =
     if (goals.isEmpty()) this else copy(dailyGoals = goals, profile = if (sendGoalsToBand) profile?.withGoals(goals) else profile)
 
-/** A new profile; the daily goals follow when they are shared with the band. */
-fun FeatureState.withProfile(new: UserProfile): FeatureState =
-    copy(profile = new, dailyGoals = if (sendGoalsToBand) dailyGoals.withBandGoals(new) else dailyGoals)
+/**
+ * A new profile; the daily goals it changed follow when they are shared with the band. A goal left as it was
+ * stays where the app has it: when the two already differed, the person still picks which one stays.
+ */
+fun FeatureState.withProfile(new: UserProfile): FeatureState {
+    if (!sendGoalsToBand) return copy(profile = new)
+    val old = profile
+    val synced = dailyGoals.withBandGoals(new)
+    return copy(profile = new, dailyGoals = dailyGoals.mapIndexed { i, g -> if (old != null && old.goal(g.kind) == new.goal(g.kind)) g else synced[i] })
+}
 
-/** Goals that should be the same and aren't: kind, the app's target, the band's. Left from versions that kept them apart. */
+/** The goals in the profile win over the app's. */
+fun FeatureState.withProfileGoals(): FeatureState = profile?.let { copy(dailyGoals = dailyGoals.withBandGoals(it)) } ?: this
+
+/** Goals that should be the same and aren't: kind, the app's target, the saved profile's. Left from versions that kept them apart. */
 fun FeatureState.goalConflicts(): List<Triple<GoalKind, Int, Int>> {
     val p = profile?.takeIf { sendGoalsToBand } ?: return emptyList()
     return dailyGoals.zip(dailyGoals.withBandGoals(p)).filter { (app, band) -> app != band }.map { (app, band) -> Triple(app.kind, app.target, band.target) }

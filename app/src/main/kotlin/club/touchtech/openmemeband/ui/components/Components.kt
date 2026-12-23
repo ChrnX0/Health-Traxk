@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -337,7 +339,7 @@ fun SwitchListRow(
         enabled = enabled,
         onClick = { onChange(!checked) },
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
-        trailing = { OmbSwitch(checked, onChange, enabled) },
+        trailing = { OmbSwitch(title, checked, onChange, enabled) },
     )
 }
 
@@ -349,13 +351,14 @@ fun IconTile(@DrawableRes icon: Int, container: Color = Omb.colors.primaryContai
     }
 }
 
-/** The designs' 52×32 switch: filled primary when on, outlined when off. */
+/** The designs' 52×32 switch: filled primary when on, outlined when off. A screen reader stops on it alone, so it says its [name]. */
 @Composable
-fun OmbSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+fun OmbSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = Omb.colors
     Switch(
         checked = checked,
         onCheckedChange = onChange,
+        modifier = Modifier.semantics { contentDescription = name },
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = c.onPrimary,
@@ -404,17 +407,22 @@ fun PillButton(
         modifier
             .heightIn(min = if (large) 52.dp else 36.dp)
             .clip(CircleShape)
-            .background(bg.copy(alpha = if (enabled) bg.alpha else bg.alpha * 0.4f))
+            // Off, it takes the text colour's tint: the button's own colours faded into each other in the dark theme.
+            .background(if (enabled || bg == Color.Transparent) bg else c.text.copy(alpha = 0.12f))
             .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, fg), CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (large) 24.dp else 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        val tint = fg.copy(alpha = if (enabled) 1f else 0.5f)
+        val tint = when {
+            enabled -> fg
+            bg == Color.Transparent -> fg.copy(alpha = 0.6f)
+            else -> c.text.copy(alpha = 0.6f)
+        }
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
         // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
-        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
     }
 }
 
@@ -446,7 +454,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 Modifier
                     .clip(CircleShape)
                     .background(if (on) Omb.colors.primary else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(value) }
+                    .selectable(selected = on, role = Role.Tab) { onSelect(value) }
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

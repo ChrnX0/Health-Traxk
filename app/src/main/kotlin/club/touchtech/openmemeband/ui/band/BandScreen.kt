@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -267,7 +268,10 @@ private fun DeviceButtonPair(first: @Composable (Modifier) -> Unit, second: @Com
     }
 }
 
-/** The device card's buttons, at least 44 dp tall: filled, or outlined in the on-primary-container colour. */
+/**
+ * The device card's buttons: filled, or outlined in the on-primary-container colour. Always tall enough for two
+ * lines, because the height a label asks for beforehand can be a line short of what it takes once laid out.
+ */
 @Composable
 private fun DeviceButton(
     text: String,
@@ -278,9 +282,11 @@ private fun DeviceButton(
     container: Color = Color.Transparent,
     content: Color = Omb.colors.onPrimaryContainer,
 ) {
+    val style = Omb.text.chip.copy(lineHeight = 19.sp)
+    val twoLines = with(LocalDensity.current) { (style.lineHeight * 2).toDp() }
     Row(
         modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = twoLines + 12.dp)
             .clip(CircleShape)
             .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), CircleShape) else Modifier.background(container))
             .clickable(role = Role.Button, onClick = onClick)
@@ -289,7 +295,7 @@ private fun DeviceButton(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = content)
-        Text(text, style = Omb.text.chip, color = content, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+        Text(text, style = style, color = content, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
