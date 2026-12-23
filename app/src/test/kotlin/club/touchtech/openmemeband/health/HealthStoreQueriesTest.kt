@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.ui.today.reportDays
 import club.touchtech.openmemeband.ui.today.ReportReading
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
@@ -846,6 +847,32 @@ class HealthStoreQueriesTest {
         assertEquals(setOf(day..day + 1_800, day + 40_000..day + 50_000), store.recordedSpans(day, day + 90_000).toSet())
         assertTrue("the ends are open", store.recordedSpans(day + 1_800, day + 40_000).isEmpty())
         assertTrue(store.workoutSpans(day, day + 90_000).isEmpty())
+    }
+
+    @Test
+    fun `the minutes that may be active are the ones the band calls so, and where it says nothing the ones that moved or beat enough`() {
+        fun at(minute: Int) = day + minute * 60L
+        store.putMinutes(
+            -10_800,
+            listOf(
+                MinuteSample(at(0), steps = 0, heartRate = 90, intensity = 3),
+                MinuteSample(at(1), steps = 140, heartRate = 170, intensity = 7),
+                MinuteSample(at(2), steps = 5, heartRate = 170, intensity = 4),
+                MinuteSample(at(3), steps = 100),
+                MinuteSample(at(4), steps = 99, heartRate = 115),
+                MinuteSample(at(5), steps = 0, heartRate = 116),
+                MinuteSample(at(6), steps = 120, intensity = 5),
+                MinuteSample(at(7), steps = 120),
+            ),
+        )
+        assertEquals(
+            listOf(
+                ActivityIntensity.Minute(at(0), 0, 90, 3), ActivityIntensity.Minute(at(2), 5, 170, 4), ActivityIntensity.Minute(at(3), 100, null),
+                ActivityIntensity.Minute(at(5), 0, 116), ActivityIntensity.Minute(at(6), 120, null, 5),
+            ).map { it to -10_800 },
+            store.maybeActive(at(0), at(7), maxHeartRate = 180),
+        )
+        assertEquals("without a highest rate only the steps tell", listOf(at(0), at(2), at(3), at(6)), store.maybeActive(at(0), at(7), null).map { it.first.time })
     }
 
     @Test

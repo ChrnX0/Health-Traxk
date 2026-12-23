@@ -292,6 +292,7 @@ class HealthConnectExport internal constructor(
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
         for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
         withdrawReplacedOnce(writes)
+        ranges.lastOrNull()?.let { recheckIntensityOnce(writes, it.last) }
         // A set or a plan added later to a workout the export no longer goes back to.
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
             count(write(writes.intersect(EXERCISE_WRITES), start, start + 1, notes, force = false))
@@ -648,8 +649,7 @@ class HealthConnectExport internal constructor(
             }
         }
         if (can(ActivityIntensityRecord::class)) {
-            val made = HealthConnectExtras.intensity(minutes, store.workoutsIn(alignedFrom, to), highestHeartRate(), ::meta)
-            val sent = reconcile(INTENSITY, ActivityIntensityRecord::class, alignedFrom, made, force, to)
+            val sent = writeIntensity(alignedFrom, to, force, ::meta)
             if (sent > 0) counts[INTENSITY] = sent
         }
         // Sent before the other app's copy showed up.
@@ -672,6 +672,24 @@ class HealthConnectExport internal constructor(
         }
         withdrawReplaced(granted, from, to)
         return counts
+    }
+
+    /** The active stretches from [from] to [to], both on the hour. The band may tell of a minute, or of a workout's last one, in the record after it. */
+    private suspend fun writeIntensity(from: Long, to: Long, force: Boolean, meta: (String) -> Metadata): Int {
+        val highest = highestHeartRate()
+        val made = HealthConnectExtras.intensity(store.maybeActive(from, to + 60, highest), store.workoutsIn(from - 60, to), highest, meta)
+        return reconcile(INTENSITY, ActivityIntensityRecord::class, from, made.filter { it.start in from until to }, force, to)
+    }
+
+    /** Versions before this one worked active minutes out from steps and heart rate alone; once, what they sent is held against the band's own measure. */
+    private suspend fun recheckIntensityOnce(writes: Set<String>, until: Long) {
+        if (!can(writes, ActivityIntensityRecord::class) || prefs.getString("intensity_checked", null) == access.installation) return
+        val version = System.currentTimeMillis()
+        val first = store.sent(INTENSITY, 0, until).filter { it.install == access.installation }.minOfOrNull { it.start }
+        if (first != null) HealthExportWindow.ranges(first, until, emptyList()).forEach { range ->
+            writeIntensity(range.first, range.last + 1, force = false) { Metadata.autoRecorded(DEVICE, "health-traxk-$it", version) }
+        }
+        prefs.edit().putString("intensity_checked", access.installation).apply()
     }
 
     /**

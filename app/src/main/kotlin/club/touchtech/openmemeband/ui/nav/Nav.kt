@@ -62,6 +62,9 @@ sealed interface Route : Serializable {
 
     /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
     data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route
+
+    /** The week's active minutes: the week holding [day], or this one. */
+    data class ActiveMinutes(val day: LocalDate? = null) : Route
     data class Workout(val start: Long) : Route
 
     /** One kind of record from other apps, by its key in `ExternalKinds`. */

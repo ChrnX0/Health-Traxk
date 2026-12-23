@@ -26,7 +26,7 @@
     <string name="hcx_state_empty">Allowed · no records</string>
     <string name="hcx_records">Records kept: %1$s</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
-    <string name="hcx_why_intensity" formatted="false">Activity minutes come from the band: 100 steps a minute is moderate and 130 vigorous. During a workout 64% and 77% of your highest heart rate count too.</string>
+    <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>
     <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends.</string>
     <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90 days. If something is deleted in Health Connect, it goes from here too.</string>
@@ -83,7 +83,7 @@
     <string name="hcx_k_total_kcal">Total calories</string>
     <string name="hcx_k_floors">Floors climbed</string>
     <string name="hcx_k_climb">Elevation gained</string>
-    <string name="hcx_k_intensity">Activity minutes</string>
+    <string name="hcx_k_intensity">Active minutes</string>
     <string name="hcx_k_wheelchair">Wheelchair pushes</string>
     <string name="hcx_k_exercise">Workouts</string>
     <string name="hcx_k_planned">Planned workouts</string>

@@ -11,6 +11,12 @@ import club.touchtech.openmemeband.health.HealthStore.Manual
 import club.touchtech.openmemeband.health.HealthStore.Minute
 import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.HealthStore.Summary
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.BAND_MODERATE
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.BAND_NONE
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.BAND_VIGOROUS
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_HEART_PERCENT
+import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_STEPS
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -323,6 +329,17 @@ fun HealthStore.minutes(from: Long, to: Long): List<Minute> = readableDatabase.r
             readingOrigin(it.getInt(10)), readingOrigin(it.getInt(11)), readingOrigin(it.getInt(12)))
     }
 }
+
+/**
+ * The minutes in [from, to) worth asking [ActivityIntensity.levels] about, each with its time zone: those the band calls
+ * moderate or vigorous and, where it said neither yes nor no, those with the steps or the heart rate for it. Weeks at a
+ * time, that is a small part of [minutes].
+ */
+fun HealthStore.maybeActive(from: Long, to: Long, maxHeartRate: Int?): List<Pair<ActivityIntensity.Minute, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, steps, hr, intensity, tz FROM minutes WHERE ts >= ? AND ts < ? AND (intensity IN ($BAND_MODERATE, $BAND_VIGOROUS) OR " +
+        "(intensity IS NOT $BAND_NONE AND (steps >= $MODERATE_STEPS OR hr * 100 >= $MODERATE_HEART_PERCENT * CAST(? AS INTEGER)))) ORDER BY ts",
+    arrayOf(from.toString(), to.toString(), (maxHeartRate?.takeIf { it > 0 } ?: Int.MAX_VALUE).toString()),
+).use { c -> c.map { ActivityIntensity.Minute(it.getLong(0), it.int(1), it.int(2), it.int(3)) to it.getInt(4) } }
 
 /** Every half hour in [from, to) with a heart rate or steps: when it starts, the average rate and the steps. */
 fun HealthStore.halfHours(from: Long, to: Long): List<Triple<Long, Int?, Int?>> = readableDatabase.rawQuery(

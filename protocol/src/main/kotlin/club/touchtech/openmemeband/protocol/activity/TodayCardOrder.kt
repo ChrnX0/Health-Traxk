@@ -1,10 +1,10 @@
 package club.touchtech.openmemeband.protocol.activity
 
 public object TodayCardOrder {
-    public val defaults: List<String> = listOf("sleep", "energy", "heart", "oxygen", "stress", "activity")
+    public val defaults: List<String> = listOf("sleep", "energy", "heart", "oxygen", "stress", "activity", "active")
 
     /** Cards added after people had already saved an order, and the card each one belongs under. */
-    private val addedLater = mapOf("energy" to "sleep")
+    private val addedLater = mapOf("energy" to "sleep", "active" to "activity")
 
     /** Drops unknown and repeated cards. A missing one goes last, or beside its neighbour if it is newer than the saved order. */
     public fun normalize(order: List<String>): List<String> {
