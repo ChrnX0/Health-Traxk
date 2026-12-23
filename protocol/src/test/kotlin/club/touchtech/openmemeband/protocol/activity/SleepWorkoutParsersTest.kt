@@ -171,6 +171,41 @@ class SleepWorkoutParsersTest {
         assertEquals(listOf(null, null), SleepParsers.readingsForWindows(ActivityFile.parse(night), listOf(0L to 1L, start to start + 60)))
     }
 
+    /** A v5 all-day file: asleep from [start] for two hours, then a second sleep, with the header's five extra fields. */
+    private fun allDayV5(start: Long, inBed: Long, duration: Long, secondWake: Long, flags: Int = 0xDF): ActivityFile {
+        val body = java.io.ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            write(flags); write(0)
+            write(1); le(start, 4); le(start + 7_200, 4); write(0)
+            le(7, 4); write(0); le(duration, 4); le(inBed, 4); le(secondWake, 4)
+            for (at in listOf(start, start + 40_000)) {
+                write(hex("FB FA FC FF 11")); le(at, 8); write(0); write(0x11); write(0); write(2)
+                write(hex("10 78")) // 120 minutes of light sleep
+            }
+        }.toByteArray()
+        val raw = hex("38 C5 00 6B 04 05 21 00") + body
+        val crc = java.util.zip.CRC32().apply { update(raw) }.value
+        return ActivityFile.parse(raw + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
+    @Test
+    fun `the time in bed goes with the sleep it led to, and only when the band's own numbers agree`() {
+        val start = 1795212600L
+        val wake = start + 7_200
+        fun inBed(file: ActivityFile) = SleepParsers.parse(file)!!.value.map { it.inBed }
+        assertEquals(listOf(start - 600, null), inBed(allDayV5(start, start - 600, 7_800, wake)))
+        assertEquals(listOf(start, null), inBed(allDayV5(start, start, 7_200, wake)), "asleep at once")
+        val none = listOf(null, null)
+        assertEquals(none, inBed(allDayV5(start, 0, 0, 0)), "not filled in")
+        assertEquals(none, inBed(allDayV5(start, start - 600, 7_800, wake, flags = 0xDD)), "marked invalid")
+        assertEquals(none, inBed(allDayV5(start, start - 600, 9_000, wake)), "its length says something else")
+        assertEquals(none, inBed(allDayV5(start, start + 600, 6_600, wake)), "in bed after falling asleep")
+        assertEquals(none, inBed(allDayV5(start, start - 20_000, 27_200, wake)), "hours before")
+        assertEquals(none, inBed(allDayV5(start, start - 600, 11_400, wake + 3_600)), "another wake-up time")
+        // Two of version 5's fields are unexplained: the log says they were filled in, and no more.
+        assertEquals("header 0 1 3 4 5 7", SleepParsers.parse(allDayV5(start, 0, 0, 0, flags = 0xDD))!!.census!!.substringAfter("census: ").substringBefore(";"))
+    }
+
     @Test
     fun `workout summary worked example`() {
         val file = ActivityFile.parse(cycling)

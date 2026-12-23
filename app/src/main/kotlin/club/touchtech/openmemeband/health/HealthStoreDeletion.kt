@@ -106,7 +106,7 @@ private fun sleepFiles(db: SQLiteDatabase): Map<String, List<SleepSession>> {
 }
 
 /**
- * Deletes workouts (and their samples, routes and raw files) starting within [fromSeconds, toSeconds],
+ * Deletes workouts (and their fields, samples, routes and raw files) starting within [fromSeconds, toSeconds],
  * and remembers them so the band sending one again doesn't bring it back.
  */
 fun HealthStore.deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
@@ -120,6 +120,7 @@ fun HealthStore.deleteWorkoutsRange(fromSeconds: Long, toSeconds: Long): Int {
         spans(db, "SELECT start, end_ts FROM workouts WHERE start >= ? AND start <= ?", *args).forEach { gone[it.start] = it }
         gone.values.forEach { markDeleted(db, DELETED_WORKOUT, it) }
         db.delete("workouts", "start >= ? AND start <= ?", args)
+        db.delete("workout_fields", "workout >= ? AND workout <= ?", args)
         // Workout 0 is where the phone's own points wait for the band's summary, not a workout.
         db.delete("workout_samples", "workout > 0 AND workout >= ? AND workout <= ?", args)
         db.delete("route", "workout > 0 AND workout >= ? AND workout <= ?", args)

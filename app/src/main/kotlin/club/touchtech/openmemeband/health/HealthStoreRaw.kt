@@ -8,6 +8,8 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
 import club.touchtech.openmemeband.protocol.activity.DailyDetailsParser
+import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
+import club.touchtech.openmemeband.protocol.activity.SleepParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutSpeed
 import kotlinx.coroutines.flow.update
@@ -102,9 +104,7 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
         .use { c -> c.map { it.getString(0) } }
     var files = 0
     for (key in keys) {
-        val bytes = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
-            .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: continue
-        val file = runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue
+        val file = rawFile(key) ?: continue
         ingest(file)
         queueHealthExport(file.id)
         files++
@@ -132,9 +132,7 @@ internal fun HealthStore.fillDropped(): Pair<Int, Int> {
     var minutes = 0
     var workouts = 0
     for (key in keys) {
-        val bytes = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
-            .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: continue
-        val file = runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue
+        val file = rawFile(key) ?: continue
         when (file.id.kind) {
             ActivityKind.DAILY_DETAILS -> runCatching { DailyDetailsParser.parse(file) }.getOrNull()?.let { minutes += backfillMinuteExtras(it.value) }
             ActivityKind.WORKOUT_DETAILS -> runCatching { WorkoutParsers.details(file) }.getOrNull()?.let {
@@ -145,6 +143,37 @@ internal fun HealthStore.fillDropped(): Pair<Int, Int> {
     }
     return minutes to workouts
 }
+
+/** How many days, nights and workouts [fillSummaryFields] found something new for. */
+internal data class FilledFields(val days: Int, val nights: Int, val workouts: Int)
+
+/**
+ * Fills what schema 11 added from the band's summary and sleep files: when each extreme of a day happened, when a night
+ * began in bed, and every field of a workout's summary. Only what is empty and still comes from that file; nothing else changes.
+ */
+internal fun HealthStore.fillSummaryFields(): FilledFields {
+    val keys = readableDatabase.rawQuery(
+        "SELECT key FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 0 AND subtype IN (7, 8)) OR (type = 1 AND detail = 1) ORDER BY ts",
+        null,
+    ).use { c -> c.map { it.getString(0) } }
+    var days = 0
+    var nights = 0
+    var workouts = 0
+    for (key in keys) {
+        val file = rawFile(key) ?: continue
+        when (file.id.kind) {
+            ActivityKind.DAILY_SUMMARY -> runCatching { DailySummaryParser.parse(file) }.getOrNull()?.let { if (fillExtremeTimes(it.value)) days++ }
+            ActivityKind.WORKOUT_SUMMARY -> runCatching { WorkoutParsers.summary(file) }.getOrNull()?.let { if (fillWorkoutFields(key, it.value.fields)) workouts++ }
+            else -> runCatching { SleepParsers.parse(file) }.getOrNull()?.let { if (fillInBed(file, it.value)) nights++ }
+        }
+    }
+    return FilledFields(days, nights, workouts)
+}
+
+/** One stored file, read on its own so years of them don't have to fit in memory; null when it is gone or damaged. */
+private fun HealthStore.rawFile(key: String): ActivityFile? =
+    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getBlob(0) else null }
+        ?.let { bytes -> runCatching { ActivityFile.parse(bytes) }.getOrNull() }
 
 /** When a raw file arrived (Unix s), or null if it isn't stored. */
 fun HealthStore.receivedAt(id: ActivityFileId): Long? =

@@ -30,6 +30,7 @@ internal object SleepIngest {
                     avgSpo2 = s.avgSpo2,
                     nap = s.nap,
                     source = s.source,
+                    inBed = s.inBed,
                 ),
                 s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
                 file.id.key(),
@@ -117,6 +118,7 @@ internal object WorkoutIngest {
             ActivityKind.WORKOUT_SUMMARY -> WorkoutParsers.summary(file)?.also { (w, _) ->
                 if (deleted) return@also
                 store.putBandWorkout(w.toStore(key), file.id.key())
+                store.putWorkoutFields(key, w.fields)
                 // A phone-recorded route made while the band ran this workout belongs to it, but
                 // only if it is a GPS sport: a strength workout overlapping a walk gets nothing.
                 if (Sports.hasRoute(w.fileSubtype, w.sport)) store.attachPhoneRoute(key, w.end)

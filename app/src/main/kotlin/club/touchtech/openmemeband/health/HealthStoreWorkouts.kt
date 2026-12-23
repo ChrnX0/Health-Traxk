@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.health.HealthStore.Vo2
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
 import kotlinx.coroutines.flow.update
@@ -222,6 +223,37 @@ private fun trainingValues(w: Workout) = ContentValues().apply {
 fun HealthStore.backfillWorkout(w: Workout) {
     writableDatabase.update("workouts", trainingValues(w), "start = ?", arrayOf(w.start.toString()))
 }
+
+/** Everything the band filled in for [workout], by its own number for the field, in place of what an earlier file said. */
+fun HealthStore.putWorkoutFields(workout: Long, fields: Map<Int, Number>) = tx { db ->
+    db.delete("workout_fields", "workout = ?", arrayOf(workout.toString()))
+    db.compileStatement("INSERT INTO workout_fields (workout, field, value) VALUES (?, ?, ?)").use { insert ->
+        fields.forEach { (field, value) ->
+            insert.bindLong(1, workout)
+            insert.bindLong(2, field.toLong())
+            // A Float goes through its text: 41.3 stored as the nearest Double, not as 41.29999923706055.
+            if (value is Float) insert.bindDouble(3, value.toString().toDouble()) else insert.bindLong(3, value.toLong())
+            insert.executeInsert()
+        }
+    }
+}
+
+/** Stores the [fields] of the summary file [key] when the workout read from it has none yet. Returns whether it did. */
+internal fun HealthStore.fillWorkoutFields(key: String, fields: Map<Int, Number>): Boolean {
+    val start = readableDatabase.rawQuery(
+        "SELECT start FROM workouts WHERE file = ? AND NOT EXISTS (SELECT 1 FROM workout_fields WHERE workout = start)",
+        arrayOf(key),
+    ).use { if (it.moveToFirst()) it.getLong(0) else null }
+    if (start == null || fields.isEmpty()) return false
+    putWorkoutFields(start, fields)
+    return true
+}
+
+/** What the band filled in for [workout], the fields nobody can name left out. */
+fun HealthStore.workoutFields(workout: Long): Map<WorkoutField, Double> = readableDatabase.rawQuery(
+    "SELECT field, value FROM workout_fields WHERE workout = ? ORDER BY field",
+    arrayOf(workout.toString()),
+).use { c -> c.map { row -> WorkoutField.of(row.getInt(0))?.let { it to row.getDouble(1) } } }.filterNotNull().toMap()
 
 /** Newest first; all of them unless a [limit] is given. */
 fun HealthStore.workouts(limit: Int = Int.MAX_VALUE): List<Workout> = readableDatabase.rawQuery(

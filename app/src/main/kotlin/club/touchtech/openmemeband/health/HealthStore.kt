@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,13 +69,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             "CREATE TABLE summaries (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, active_kcal INTEGER, total_kcal INTEGER, " +
                 "resting_hr INTEGER, max_hr INTEGER, min_hr INTEGER, avg_hr INTEGER, avg_stress INTEGER, max_stress INTEGER, " +
                 "min_stress INTEGER, standing_mask INTEGER, max_spo2 INTEGER, min_spo2 INTEGER, avg_spo2 INTEGER, " +
-                "vitality_total INTEGER, vitality_today INTEGER, load_day INTEGER, load_week INTEGER, $SUMMARY_V2, $SUMMARY_V4)",
+                "vitality_total INTEGER, vitality_today INTEGER, load_day INTEGER, load_week INTEGER, $SUMMARY_V2, $SUMMARY_V4, $SUMMARY_V11)",
         )
         db.execSQL("CREATE TABLE manual (ts INTEGER, kind INTEGER, value INTEGER, value2 INTEGER, " +
             "origin INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ts, kind))")
         db.execSQL(
             "CREATE TABLE sleep (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, deep_min INTEGER, light_min INTEGER, " +
-                "rem_min INTEGER, awake_min INTEGER, score INTEGER, avg_hr INTEGER, avg_spo2 INTEGER, is_nap INTEGER, file TEXT, source INTEGER)",
+                "rem_min INTEGER, awake_min INTEGER, score INTEGER, avg_hr INTEGER, avg_spo2 INTEGER, is_nap INTEGER, file TEXT, source INTEGER, $SLEEP_V11)",
         )
         db.execSQL("CREATE TABLE sleep_stages (session INTEGER, start INTEGER, end_ts INTEGER, stage INTEGER, PRIMARY KEY (session, start))")
         db.execSQL(
@@ -83,6 +84,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
                 "steps INTEGER, avg_pace_s INTEGER, avg_cadence INTEGER, ascent_m INTEGER, descent_m INTEGER, " +
                 "load INTEGER, effect REAL, file TEXT, phone_gps INTEGER DEFAULT 0, $WORKOUT_V2)",
         )
+        db.execSQL(WORKOUT_FIELDS_TABLE)
         db.execSQL("CREATE TABLE workout_samples (workout INTEGER, ts INTEGER, hr INTEGER, speed REAL, cadence INTEGER, PRIMARY KEY (workout, ts))")
         db.execSQL(
             "CREATE TABLE route (workout INTEGER, ts INTEGER, lat REAL, lon REAL, alt REAL, accuracy REAL, source INTEGER, " +
@@ -149,6 +151,12 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds tables; no stored data is touched.
             EXTERNAL_TABLES.forEach(db::execSQL)
         }
+        if (oldVersion < 11) {
+            // Only adds; ActivitySyncer fills it all in from raw files.
+            SUMMARY_V11.split(", ").forEach { db.execSQL("ALTER TABLE summaries ADD COLUMN $it") }
+            db.execSQL("ALTER TABLE sleep ADD COLUMN $SLEEP_V11")
+            db.execSQL(WORKOUT_FIELDS_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -196,6 +204,31 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing").associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
+    }
+
+    /**
+     * How often the band filled in what only it sends and no screen explains, for the diagnostics. Counts only: the values
+     * are health data. What an import brought is left out, and a workout field nobody has explained goes by its number.
+     */
+    fun filledIn(): List<String> {
+        fun line(what: String, table: String, fromBand: String, columns: List<String>) =
+            readableDatabase.rawQuery("SELECT COUNT(*), ${columns.joinToString { "COUNT($it)" }} FROM $table WHERE $fromBand", null).use { c ->
+                c.moveToFirst()
+                "${c.getInt(0)} $what: " + columns.withIndex().joinToString { (i, column) -> "$column ${c.getInt(i + 1)}" }
+            }
+        val workouts = readableDatabase.rawQuery("SELECT COUNT(DISTINCT workout) FROM workout_fields", null).use { it.moveToFirst(); it.getInt(0) }
+        val fields = readableDatabase.rawQuery("SELECT field, COUNT(*) FROM workout_fields WHERE value != 0 GROUP BY field ORDER BY field", null)
+            .use { c -> c.map { (WorkoutField.of(it.getInt(0))?.key ?: "field ${it.getInt(0)}") + " ${it.getInt(1)}" } }
+        return listOf(
+            line("minutes", "minutes", "$ORIGIN_BAND IN (hr_origin, spo2_origin, stress_origin)", listOf("energy", "abnormal") + EXTRA_COLUMNS),
+            line(
+                "days", "summaries", "updated_at IS NOT NULL",
+                (SUMMARY_V11.split(", ").map { it.substringBefore(' ') }) +
+                    listOf("recovery_hours", "fitness_status", "fitness_level", "fatigue_level", "training_stress"),
+            ),
+            line("nights", "sleep", "file IS NOT '$IMPORT_FILE'", listOf("in_bed")),
+            "$workouts workouts: ${fields.joinToString().ifEmpty { "none" }}",
+        )
     }
 
     // --- daily ---
@@ -286,6 +319,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val imported: Boolean = false,
         /** What the user said this session is, when they corrected it. */
         val mark: SleepMarks.Kind? = null,
+        /** When the band noticed the person lying down, at or before [start]; null when it didn't say. */
+        val inBed: Long? = null,
     )
 
     data class Stage(val start: Long, val end: Long, val stage: SleepStage)
@@ -362,7 +397,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 10
+        private const val VERSION = 11
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -418,6 +453,17 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         private const val MINUTE_V9 = "light INTEGER, body_momentum INTEGER, activity_type INTEGER, sport_type INTEGER, " +
             "energy_state INTEGER, energy_change INTEGER, hr_before_abnormal INTEGER"
 
+        /** Columns added in schema 11: when the day's extremes happened, each for the value stored beside it. */
+        private const val SUMMARY_V11 = "max_hr_ts INTEGER, min_hr_ts INTEGER, max_spo2_ts INTEGER, min_spo2_ts INTEGER"
+        private const val SLEEP_V11 = "in_bed INTEGER"
+
+        /**
+         * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
+         * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
+         */
+        private const val WORKOUT_FIELDS_TABLE = "CREATE TABLE IF NOT EXISTS workout_fields (workout INTEGER NOT NULL, field INTEGER NOT NULL, " +
+            "value NUMERIC NOT NULL, PRIMARY KEY (workout, field))"
+
         @Volatile private var instance: HealthStore? = null
 
         /** The `file` value on sleeps and workouts that came from a Mi Fitness export. */
@@ -429,7 +475,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         /** The `file` value on workouts read from another app's GPX, TCX or FIT file. */
         const val TRACK_FILE = "track-file"
 
-        val EXPORT_TABLES = setOf("summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv", "breathing")
+        val EXPORT_TABLES = setOf(
+            "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
+        )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
             instance ?: HealthStore(context.applicationContext).also { instance = it }

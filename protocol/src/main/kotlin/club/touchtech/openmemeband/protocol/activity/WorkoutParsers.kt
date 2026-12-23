@@ -44,6 +44,11 @@ public data class WorkoutSummary(
     val trainingLoadLevel: Int? = null,
     /** Field 117: Vitality points earned in this workout. */
     val vitalityGain: Int? = null,
+    /**
+     * Everything the band filled in, as sent, by its own number for the field, known ([WorkoutField]) or not.
+     * The start and the end are left out: they say when, and the row already does.
+     */
+    val fields: Map<Int, Number> = emptyMap(),
 )
 
 public data class WorkoutSample(
@@ -300,6 +305,7 @@ public object WorkoutParsers {
                 vo2maxLevel = int(109)?.takeIf { it > 0 },
                 trainingLoadLevel = int(111)?.takeIf { it > 0 },
                 vitalityGain = int(117),
+                fields = values.filter { (field, value) -> field > 2 && (value as? Float)?.isFinite() != false }.toSortedMap(),
             ),
             notes,
             census,

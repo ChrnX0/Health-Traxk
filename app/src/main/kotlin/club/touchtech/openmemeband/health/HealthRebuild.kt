@@ -84,6 +84,11 @@ internal object HealthRebuild {
         columns += counter("active_kcal", "kcal_offset", "kcal_band")
         listOf("max_hr", "max_stress", "max_spo2").forEach { columns[it] = larger(it) }
         listOf("min_hr", "min_stress", "min_spo2").forEach { columns[it] = lowest(it) }
+        // When an extreme happened goes with the copy it came from.
+        listOf("max_hr", "min_hr", "max_spo2", "min_spo2").forEach {
+            val kept = columns.getValue(it)
+            columns["${it}_ts"] = "CASE WHEN $kept = n.$it AND n.${it}_ts IS NOT NULL THEN n.${it}_ts WHEN $kept = o.$it THEN o.${it}_ts END"
+        }
         // Hours in a row from midnight are an import's count, not hours to add to the band's. SQLite can't count bits itself.
         fun hours(row: String) = (0..23).joinToString("+", "(", ")") { "($row.standing_mask >> $it & 1)" }
         columns["standing_mask"] = "CASE WHEN n.standing_mask IS NULL THEN o.standing_mask WHEN o.standing_mask IS NULL THEN n.standing_mask " +
