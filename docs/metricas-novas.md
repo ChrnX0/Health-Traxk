@@ -13,6 +13,8 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 | Menor frequência da noite | `HealthStore.nightLow` | `NightHeart` sobre as leituras de todo o dia; o normal é o `PersonalRange` dos 60 dias anteriores | leituras em 3 horas diferentes; normal com 14 noites | escolha do app; nenhum limite de saúde é afirmado |
 | Intensidade da atividade | `ActivityIntensity.levels` | vale a que a pulseira dá a cada minuto (3 moderado, 4 intenso, 7 nenhum dos dois; a prova está em `docs/protocol/spec-activity-daily.md`). Sem ela, por passos: moderado a partir de 100/min, intenso a partir de 130/min; dentro de um treino gravado, também por FC: 64% e 77% da máxima | minuto sem a medida da pulseira, passos nem FC não conta | [Tudor-Locke et al. 2019](https://doi.org/10.1186/s12966-019-0769-6), [McAvoy et al. 2021](https://doi.org/10.1186/s12966-021-01096-w) |
 | Minutos ativos da semana | `ActiveWeek`, dados em `ActiveCalc` | moderados + 2 × intensos, contra 150 a 300 min e força em 2 dias | número com selo fraco ou melhor; a média habitual usa as 4 semanas anteriores com selo médio ou melhor, 2 no mínimo | [OMS 2020](https://www.ncbi.nlm.nih.gov/books/NBK566046/); o dobro do minuto intenso é a [regra prática do CDC](https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html) |
+| Calorias por minuto do treino | `WorkoutCalories`, `UsualCalories` | soma das calorias de cada segundo, em barras de 1 min ou mais (até 60 barras); o normal é a mediana dos treinos parecidos | a soma dos segundos precisa bater com o total de atividade da pulseira; normal com 4 treinos parecidos | medida da pulseira. Em outros 7 aparelhos de pulso, nenhum errou menos de 20% nas calorias: [Shcherbina et al. 2017](https://doi.org/10.3390/jpm7020003) |
+| Previsão de prova | `RacePrediction` | tempos que a pulseira manda no resumo da corrida; o app não calcula nada | cada tempo dá um ritmo entre 2:30 e 15:00 por km e cresce com a distância; senão nenhum aparece | a pulseira não diz como calcula, e a tela avisa |
 | Treino ao vivo | `LiveSession` | ritmo, cadência, parciais, zonas e esforço a partir de FC, passos e distância | 15 s de leitura para ritmo | aritmética sobre os campos confirmados de 8/50 |
 
 ## Onde aparece
@@ -20,6 +22,7 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 - **Hoje:** cartão do esforço (`EffortCard`, dados em `EffortCalc`) e a marca nos números da noite.
 - **Sono:** sono em atraso, jet lag social (dias livres em `WorkWeekStore`, fim de semana até o usuário mudar) e menor frequência da noite.
 - **Treinos:** o cartão ao vivo ganha ritmo, passos por minuto, média, máxima, esforço, zonas e parciais.
+- **Um treino:** as calorias por minuto (`WorkoutCaloriesCard`) e, só quando a pulseira preenche, os números do esporte (`WorkoutMeasuresCard`: piscinas, braçadas, SWOLF, remadas, pulos, socos, contato com o solo) e a previsão de prova (`RaceForecastCard`).
 - **Detalhe de FC, oxigênio e estresse:** a marca na cobertura das leituras. Hoje conta só até agora.
 - **Minutos ativos:** página da semana (`ActiveScreen`), aberta pelo cartão do Hoje e pela linha de Histórico. A Conexão Saúde recebe os mesmos minutos, em trechos.
 
@@ -42,6 +45,7 @@ O diagnóstico traz as linhas **Filled in by the band**: quantos minutos, dias, 
 - O hábito não é a necessidade: em laboratório, jovens dormiram cerca de 1 h além do hábito ([Kitamura et al. 2016](https://doi.org/10.1038/srep35812)). A tela chama o número de estimativa e avisa quando o hábito foi elevado para 7 h (`Basis.RAISED`) ou quando o sono dos dias livres é bem maior (`freeDayExtraMinutes`).
 - O alvo de esforço não promete evitar lesão. A razão aguda:crônica ficou de fora porque [não há evidência para guiar treino por ela](https://doi.org/10.1123/ijspp.2019-0864).
 - Minuto intenso no treino de força não é o mesmo que na corrida: na musculação o batimento sobe mais que o consumo de oxigênio ([Collins et al. 1991](https://pubmed.ncbi.nlm.nih.gov/2072844/)). A tela conta os dois e diz isso.
+- O total de calorias do treino não está provado como atividade mais repouso: nos arquivos conferidos da Band 10, a diferença não segue a conta do gasto em repouso. A tela diz só que a pulseira não explica a diferença.
 - Dia sem leitura não é dia parado: a semana diz que teve "pelo menos isso".
 - Débito sem peso por dia: não achei valores de peso validados para uma pessoa.
 - Jet lag social descreve o horário; não é diagnóstico.

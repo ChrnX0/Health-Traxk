@@ -57,11 +57,13 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
+import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -170,12 +172,27 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
         if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones, extras?.recovery) }
+        extras?.calories?.let { found ->
+            item(key = "calories") {
+                WorkoutCaloriesCard(
+                    found, extras.fields[WorkoutField.ACTIVE_KCAL]?.roundToInt() ?: 0, extras.fields[WorkoutField.TOTAL_KCAL]?.roundToInt(),
+                    story?.usualCalories, (w.end - w.start).toInt(),
+                )
+            }
+        }
         story?.ribbon?.let { found -> item(key = "ribbon") { WorkoutRibbon(found, story!!, w.seconds()) } }
         story?.lifts?.takeIf { it.isNotEmpty() }?.let { item(key = "lifts") { WorkoutLifts(it) } }
         val splits = extras?.splits.orEmpty()
-        if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport.pace) }
-        item(key = "training") { TrainingCard(w) }
-        item(key = "stats") { MoreStats(w) }
+        if (splits.isNotEmpty()) item(key = "splits") { SplitsCard(splits, sport) }
+        val fields = extras?.fields.orEmpty()
+        // One item for the three: a card with nothing to say would still leave a gap in the list.
+        item(key = "numbers") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TrainingCard(w)
+                WorkoutMeasuresCard(w, fields)
+                RaceForecastCard(RacePrediction.of(fields))
+            }
+        }
         // The same route is the closer match, so the "similar workout" only stands in when there is none.
         if (sameRoute.isNotEmpty()) {
             item(key = "compare") {
@@ -247,11 +264,11 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
                     Column(
                         Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        Text(label, style = Omb.text.meta, color = fg, maxLines = 2)
+                        Text(label, style = Omb.text.meta, color = fg)
                         Text(value, style = heroStatFigure, color = fg, maxLines = 1)
                     }
                 }
-                repeat(3 - cells.size) { Spacer(Modifier.weight(1f)) }
+                if (cells.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -260,7 +277,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
 // ---------------------------------------------------------------- Cards
 
 @Composable
-private fun Card(content: @Composable () -> Unit) {
+internal fun Card(content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -268,7 +285,7 @@ private fun Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
+internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 6.dp).size(18.dp), tint = iconTint)
         val noteText: @Composable () -> Unit = {
@@ -367,32 +384,21 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
         )
         val percents = Shares.percents(zones.zones.map { it.seconds }, whole)
         zones.zones.forEachIndexed { i, zone ->
-            val color = colors[zone.index]
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.width(108.dp)) {
-                    Text(zoneName(zones.method, zone.index), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.text, maxLines = 1)
-                    val low = zone.low
-                    val high = zone.high
-                    val range = when {
-                        low != null && high != null -> stringResource(R.string.workouts_zone_range, low, high)
-                        low != null -> stringResource(R.string.workouts_zone_range_above, low)
-                        else -> null
+            val bar: @Composable (Modifier) -> Unit = { ZoneBar(zone.seconds / longest.toFloat(), colors[zone.index], it) }
+            if (largeText) {
+                // With large text, the name and the time leave no room for a bar between them.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ZoneName(zones.method, zone, Modifier.weight(1f))
+                        ZoneTime(zone.seconds, percents[i])
                     }
-                    if (range != null) Text(range, style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
+                    bar(Modifier.fillMaxWidth())
                 }
-                Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(c.surface)) {
-                    if (zone.seconds > 0) {
-                        Box(Modifier.fillMaxWidth(zone.seconds / longest.toFloat()).fillMaxHeight().clip(CircleShape).background(color))
-                    }
-                }
-                Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.End) {
-                    Text(clock(zone.seconds), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.text, textAlign = TextAlign.End)
-                    Text(
-                        stringResource(R.string.workouts_zone_percent, percents[i]),
-                        style = Omb.text.meta,
-                        color = c.textSecondary,
-                        textAlign = TextAlign.End,
-                    )
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ZoneName(zones.method, zone, Modifier.width(108.dp))
+                    bar(Modifier.weight(1f))
+                    ZoneTime(zone.seconds, percents[i])
                 }
             }
         }
@@ -400,9 +406,39 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
 }
 
 @Composable
-private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
+private fun ZoneName(method: ZoneMethod, zone: HeartZone, modifier: Modifier) {
+    val low = zone.low
+    val high = zone.high
+    val range = when {
+        low != null && high != null -> stringResource(R.string.workouts_zone_range, low, high)
+        low != null -> stringResource(R.string.workouts_zone_range_above, low)
+        else -> null
+    }
+    Column(modifier) {
+        Text(zoneName(method, zone.index), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text)
+        if (range != null) Text(range, style = Omb.text.meta, color = Omb.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun ZoneBar(share: Float, color: Color, modifier: Modifier) {
+    Box(modifier.height(12.dp).clip(CircleShape).background(Omb.colors.surface)) {
+        if (share > 0) Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(color))
+    }
+}
+
+@Composable
+private fun ZoneTime(seconds: Int, percent: Int) {
+    Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.End) {
+        Text(clock(seconds), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = Omb.colors.text, textAlign = TextAlign.End)
+        Text(stringResource(R.string.workouts_zone_percent, percent), style = Omb.text.meta, color = Omb.colors.textSecondary, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun SplitsCard(splits: List<Split>, sport: Sports.Sport) {
     @Composable
-    fun speed(split: Split) = if (asPace) pace(split.paceS) else stringResource(R.string.traxk_splits_kmh, oneDecimal(3600.0 / split.paceS.coerceAtLeast(1)))
+    fun speed(split: Split) = if (sport.pace) pace(split.paceS) else stringResource(R.string.traxk_splits_kmh, oneDecimal(3600.0 / split.paceS.coerceAtLeast(1)))
     val c = Omb.colors
     val full = splits.filter { it.full }
     val fastest = full.minByOrNull { it.paceS }
@@ -442,7 +478,7 @@ private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
                 // With large text there is no room for the heart rate beside the bar: it comes below, without asking.
                 val readings = listOfNotNull(
                     split.avgHr?.takeIf { largeText }?.let { stringResource(R.string.workouts_value_bpm, it) },
-                    split.cadence?.takeIf { more }?.let { stringResource(R.string.workouts_value_spm, it) },
+                    split.cadence?.takeIf { more }?.let { cadence(sport, it) },
                     split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
                 )
                 if (readings.isNotEmpty()) {
@@ -562,15 +598,6 @@ private fun ComparisonCard(cmp: WorkoutComparison) {
         CardHead(stringResource(R.string.traxk_workout_cmp_title), dayName(cmp.previousStart))
         StatGrid(cells, maxColumns = 2, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 12.dp)
         Text(stringResource(R.string.traxk_workout_cmp_note), style = Omb.text.meta, color = Omb.colors.textSecondary)
-    }
-}
-
-@Composable
-private fun MoreStats(w: HealthStore.Workout) {
-    val stats = workoutStats(w, listOf(Stat.CADENCE, Stat.STEPS, Stat.STRIDE, Stat.ASCENT))
-    if (stats.isEmpty()) return
-    Box(Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(18.dp)) {
-        StatGrid(stats, maxColumns = 3, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp)
     }
 }
 

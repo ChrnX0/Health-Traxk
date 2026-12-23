@@ -286,6 +286,41 @@ class SleepWorkoutParsersTest {
         assertEquals(82, samples[1].cadence)
     }
 
+    /** A per-second file: [flags] says which sport's (docs/protocol/spec-activity-sleep-workouts.md §1.1), [groups] which readings each second has. */
+    private fun seconds(flags: Int, version: Int, groups: String, head: java.io.ByteArrayOutputStream.() -> Unit = {}, tail: Int, vararg records: List<Int>): WorkoutDetails {
+        val body = java.io.ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            write(hex("78 48 01 6B 04")); write(version); write(flags); write(0); write(hex(groups)); head()
+            le(records.size.toLong(), 4); le(1795246200, 4)
+            repeat(tail) { write(0) }
+            records.forEach { record -> record.forEach { write(it) } }
+        }.toByteArray()
+        val crc = java.util.zip.CRC32().apply { update(body) }.value
+        val parsed = WorkoutParsers.details(ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() }))!!
+        assertEquals(emptyList(), parsed.notes)
+        return parsed.value
+    }
+
+    @Test
+    fun `each sport's calories are read from their own place in a second`() {
+        fun kcal(details: WorkoutDetails) = details.segments.single().map { it.heartRate to it.kcal }
+        val altitude: java.io.ByteArrayOutputStream.() -> Unit = { write(byteArrayOf(0, 0, 0, 0)) }
+        assertEquals(listOf(121 to 1, 122 to 0), kcal(seconds(0xA0, 3, "CC CC", tail = 1, records = arrayOf(listOf(121, 1, 0, 0), listOf(122, 0, 0, 0)))), "strength and other training")
+        assertEquals(listOf(121 to 1), kcal(seconds(0xC0, 1, "CC", tail = 0, records = arrayOf(listOf(121, 1)))), "intervals")
+        assertEquals(listOf(121 to 2), kcal(seconds(0xB4, 4, "CC C0", tail = 5, records = arrayOf(listOf(121, 2, 24)))), "rowing machine")
+        assertEquals(listOf(121 to 1), kcal(seconds(0xDC, 1, "CC CC", head = altitude, tail = 1, records = arrayOf(listOf(1, 121, 0, 5)))), "cycling")
+        // With the steps, or the turns, of the same second in the lower half of the byte.
+        assertEquals(listOf(121 to 1, 122 to 0), kcal(seconds(0xD8, 1, "CC CC", head = altitude, tail = 1, records = arrayOf(listOf(0x13, 121, 0, 28), listOf(0x02, 122, 0, 28)))), "running and walking")
+        assertEquals(listOf(121 to 1), kcal(seconds(0x8C, 1, "CC C0", tail = 0, records = arrayOf(listOf(0x13, 121, 28)))), "treadmill")
+        assertEquals(listOf(121 to 1), kcal(seconds(0x9C, 2, "CC CC", tail = 0, records = arrayOf(listOf(0x11, 121, 5, 3)))), "indoor cycling")
+    }
+
+    @Test
+    fun `calories nobody burns in a second, or not in the file, are unknown`() {
+        assertEquals(listOf(null), seconds(0xA0, 3, "CC CC", tail = 1, records = arrayOf(listOf(121, 0xFF, 0, 0))).segments.single().map { it.kcal })
+        assertEquals(listOf(null), seconds(0xA0, 3, "C0 CC", tail = 1, records = arrayOf(listOf(121, 0, 0))).segments.single().map { it.kcal })
+    }
+
     @Test
     fun `live workout messages match the spec hex`() {
         val open = hex("08 08 10 1E 52 09 CA 01 06 08 06 10 02 18 06")

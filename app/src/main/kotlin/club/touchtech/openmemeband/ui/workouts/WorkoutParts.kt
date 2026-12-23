@@ -92,6 +92,8 @@ internal fun count(n: Int): String = NumberFormat.getIntegerInstance().format(n)
 
 internal fun oneDecimal(v: Double): String = String.format(locale, "%.1f", v)
 
+internal fun twoDecimals(v: Double): String = String.format(locale, "%.2f", v)
+
 // ---------------------------------------------------------------- Dates
 
 private fun timeFormat(context: Context): DateTimeFormatter =
@@ -125,23 +127,30 @@ internal fun whenText(epoch: Long): String = stringResource(R.string.workouts_da
 
 // ---------------------------------------------------------------- Layout
 
-/** A small label above a value, as the stat grids use. */
+/** A small label above a value, as the stat grids use, and what is said about it under the value. */
 @Composable
-internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier) {
-    Column(modifier) {
+internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier, note: String? = null) {
+    // Read out as one: a value alone says nothing.
+    Column(modifier.semantics(mergeDescendants = true) {}) {
         Text(label, style = Omb.text.meta, color = labelColor)
         Text(value, style = Omb.text.cardTitle, color = valueColor)
+        if (note != null) Text(note, style = Omb.text.meta, color = labelColor)
     }
 }
 
 /** Lays [cells] out in rows of [maxColumns] equal columns, two at most with large text. */
 @Composable
-internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
+internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) =
+    MeasureGrid(cells.map { (label, value) -> Measure(label, value) }, maxColumns, labelColor, valueColor, rowGap, colGap)
+
+/** [StatGrid], for cells that can have something to say under the value. */
+@Composable
+internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
     val columns = if (largeText) minOf(maxColumns, 2) else maxColumns
     Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
         cells.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(colGap)) {
-                row.forEach { (label, value) -> StatCell(label, value, labelColor, valueColor, Modifier.weight(1f)) }
+                row.forEach { StatCell(it.label, it.value, labelColor, valueColor, Modifier.weight(1f), it.note) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -197,31 +206,6 @@ internal fun ShareButtons(start: Long, hasRoute: Boolean, color: Color, onShare:
     if (hasRoute) ShareButton(stringResource(R.string.workouts_gpx), color, { onShare(start, RouteExport.Format.GPX) }, horizontalPadding)
     ShareButton(stringResource(R.string.workouts_tcx), color, { onShare(start, RouteExport.Format.TCX) }, horizontalPadding)
     ShareButton(stringResource(R.string.workouts_fit), color, { onShare(start, RouteExport.Format.FIT) }, horizontalPadding)
-}
-
-/** Which stats a grid shows, in order. */
-internal enum class Stat { PACE, CADENCE, ASCENT, STEPS, STRIDE, EFFECT, LOAD }
-
-/** The [order]ed stats this workout has, as (label, value). */
-@Composable
-internal fun workoutStats(w: HealthStore.Workout, order: List<Stat>): List<Pair<String, String>> = order.mapNotNull { stat ->
-    when (stat) {
-        Stat.PACE -> w.shownPace()?.let { stringResource(R.string.h_pace) to stringResource(R.string.workouts_value_pace, pace(it)) }
-        Stat.CADENCE -> w.avgCadence?.takeIf { it > 0 }?.let { stringResource(R.string.h_cadence) to stringResource(R.string.workouts_value_spm, it) }
-        Stat.ASCENT -> w.ascentM?.takeIf { it > 0 && Sports.of(w).outdoor }?.let { stringResource(R.string.h_ascent) to stringResource(R.string.workouts_value_m, count(it)) }
-        Stat.STEPS -> w.steps?.takeIf { it > 0 }?.let { stringResource(R.string.h_steps) to count(it) }
-        Stat.STRIDE -> {
-            val d = w.shownDistance()
-            val s = w.steps
-            if (d != null && s != null && s > 0 && Sports.of(w).pace) {
-                stringResource(R.string.workouts_stride) to stringResource(R.string.workouts_value_m, String.format(locale, "%.2f", d.toDouble() / s))
-            } else {
-                null
-            }
-        }
-        Stat.EFFECT -> w.effect?.takeIf { it > 0 }?.let { stringResource(R.string.h_effect) to oneDecimal(it) }
-        Stat.LOAD -> w.load?.takeIf { it > 0 }?.let { stringResource(R.string.h_load) to count(it) }
-    }
 }
 
 // ---------------------------------------------------------------- Charts

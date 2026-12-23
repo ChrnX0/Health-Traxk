@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A workout's page: its calories along the way, the numbers of its own sport and the race times the band forecasts. -->
+    <string name="wcal_title">Calories per minute</string>
+    <string name="wcal_avg_max">avg %1$s · max %2$s</string>
+    <string name="wcal_rate">%1$s\u00A0kcal/min</string>
+    <string name="wcal_usual">Dashed line: your usual, %1$s (workouts compared:\u00A0%2$d)</string>
+    <string name="wcal_of_total">%1$s\u00A0kcal from activity, out of the workout\'s %2$s\u00A0kcal</string>
+    <string name="wcal_how">The band notes down the calories of every second. The app adds them up and only shows this chart when they match the band\'s own total for the activity.</string>
+    <string name="wcal_bars">Each bar is the average of %1$s of the workout. An empty space is a pause or time without a record.</string>
+    <string name="wcal_total">The bars hold only the calories of the activity. The band also sends a higher total for the workout and doesn\'t say what the difference is made of.</string>
+    <string name="wcal_estimate">These are the band\'s estimates. In a study of seven other wrist devices, none got calories right to within 20%. Use them to compare your workouts with one another.</string>
+    <string name="wmeasure_title">More from this workout</string>
+    <string name="wmeasure_max">max %1$s</string>
+    <string name="wmeasure_per_min">%1$s\u00A0a\u00A0minute</string>
+    <string name="wmeasure_best">best: %1$s</string>
+    <string name="wmeasure_lengths">Lengths</string>
+    <string name="wmeasure_pool">of %1$s\u00A0m</string>
+    <string name="wmeasure_strokes">Strokes</string>
+    <string name="wmeasure_swolf">Average SWOLF</string>
+    <string name="wmeasure_swolf_how">SWOLF adds the seconds and the strokes of one length of the pool: the lower, the better. It is higher in a longer pool.</string>
+    <string name="wmeasure_rowing">Rowing strokes</string>
+    <string name="wmeasure_jumps">Jumps</string>
+    <string name="wmeasure_interruptions">Interruptions</string>
+    <string name="wmeasure_sets">Sets</string>
+    <string name="wmeasure_punches">Punches</string>
+    <string name="wmeasure_punches_perfect">Perfect</string>
+    <string name="wmeasure_punches_good">Good</string>
+    <string name="wmeasure_punches_missed">Missed</string>
+    <string name="wmeasure_throws_light">Light throws</string>
+    <string name="wmeasure_throws_medium">Medium throws</string>
+    <string name="wmeasure_throws_hard">Hard throws</string>
+    <string name="wmeasure_speed">Average speed</string>
+    <string name="workouts_value_rpm">%1$d\u00A0rpm</string>
+    <string name="wmeasure_ground">Ground contact</string>
+    <string name="wmeasure_ground_how">Ground contact is how long the foot stays on the floor at each step.</string>
+    <string name="wmeasure_ms">%1$s\u00A0ms</string>
+    <string name="wmeasure_fastest">Fastest pace</string>
+    <string name="wmeasure_descent">descent: %1$s\u00A0m</string>
+    <string name="wmeasure_top">Highest point</string>
+    <string name="wmeasure_bottom">lowest: %1$s\u00A0m</string>
+    <string name="wrace_title">Race forecast</string>
+    <string name="wrace_half">Half marathon</string>
+    <string name="wrace_marathon">Marathon</string>
+    <string name="wrace_how">The band works these times out and doesn\'t say how. Take them as a reference, not as a promise.</string>
+</resources>

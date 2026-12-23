@@ -60,6 +60,8 @@ public data class WorkoutSample(
     val altitudeM: Double?,
     /** Cumulative within the workout, metres. */
     val distanceM: Double?,
+    /** Active calories of this second. */
+    val kcal: Int? = null,
 )
 
 public data class WorkoutDetails(val segments: List<List<WorkoutSample>>)
@@ -326,7 +328,13 @@ public object WorkoutParsers {
         val altitude: Int? = null,
         val speed: Int? = null,
         val cadence: Int? = null,
+        val kcal: Int? = null,
+        /** The calories are the upper half of their byte; the lower one counts the steps, or the turns, of the same second. */
+        val kcalShared: Boolean = false,
     )
+
+    /** From here on a second's calories mean "none": half a byte, or a whole one, with every bit set. */
+    private const val NO_KCAL = 0xF
 
     private val DETAILS: Map<Int, DetailFamily> = buildMap {
         put(
@@ -336,7 +344,7 @@ public object WorkoutParsers {
                 segmentFields = listOf(1 to 1, 4 to 3, 4 to 7, 4 to 6, 2 to 6),
                 groups = listOf(1 to 1, 1 to 1, 1 to 1, 1 to 1, 1 to 2, 4 to 4, 1 to 5, 1 to 5, 2 to 5, 2 to 6, 2 to 6, 2 to 8, 2 to 8),
                 validity = table(1..1 to 2, 2..4 to 3, 5..5 to 5, 6..7 to 6, 8..8 to 7),
-                hr = 1, distance = 3, altitude = 2, cadence = 7,
+                hr = 1, distance = 3, altitude = 2, cadence = 7, kcal = 0, kcalShared = true,
             ),
         )
         put(
@@ -346,7 +354,7 @@ public object WorkoutParsers {
                 segmentFields = listOf(1 to 1, 4 to 2, 4 to 5, 2 to 4),
                 groups = listOf(1 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 3, 1 to 3),
                 validity = table(1..2 to 2, 3..5 to 3),
-                hr = 1, distance = 3, distanceScale = 1.0, altitude = 2, speed = 4, cadence = 5,
+                hr = 1, distance = 3, distanceScale = 1.0, altitude = 2, speed = 4, cadence = 5, kcal = 0,
             ),
         )
         put(
@@ -356,16 +364,16 @@ public object WorkoutParsers {
                 segmentFields = listOf(1 to 2, 4 to 4, 4 to 8, 2 to 7),
                 groups = listOf(1 to 1, 1 to 1, 1 to 1, 1 to 3, 4 to 5, 1 to 6, 1 to 6, 2 to 6, 2 to 7, 2 to 9, 2 to 9),
                 validity = table(1..4 to 2, 5..5 to 3, 6..6 to 4, 7..8 to 5, 9..9 to 6),
-                hr = 1, distance = 2, cadence = 6,
+                hr = 1, distance = 2, cadence = 6, kcal = 0, kcalShared = true,
             ),
         )
         put(
             8,
-            DetailFamily(false, listOf(1 to 2, 4 to 4), listOf(1 to 1, 1 to 1, 1 to 3, 1 to 3), table(1..2 to 1, 3..4 to 2), hr = 0),
+            DetailFamily(false, listOf(1 to 2, 4 to 4), listOf(1 to 1, 1 to 1, 1 to 3, 1 to 3), table(1..2 to 1, 3..4 to 2), hr = 0, kcal = 1),
         )
-        put(16, DetailFamily(false, listOf(1 to 2), listOf(1 to 1, 1 to 1), emptyMap(), hr = 0))
-        put(13, DetailFamily(false, listOf(1 to 2, 4 to 3), listOf(1 to 1, 1 to 1, 1 to 1), table(1..4 to 2), hr = 0))
-        put(7, DetailFamily(false, listOf(1 to 3, 4 to 4), listOf(1 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 5, 2 to 6, 1 to 6), table(1..1 to 1, 2..4 to 2, 5..5 to 3, 6..6 to 4), hr = 1, cadence = 6))
+        put(16, DetailFamily(false, listOf(1 to 2), listOf(1 to 1, 1 to 1), emptyMap(), hr = 0, kcal = 1))
+        put(13, DetailFamily(false, listOf(1 to 2, 4 to 3), listOf(1 to 1, 1 to 1, 1 to 1), table(1..4 to 2), hr = 0, kcal = 1))
+        put(7, DetailFamily(false, listOf(1 to 3, 4 to 4), listOf(1 to 1, 1 to 1, 1 to 1, 1 to 1, 2 to 5, 2 to 6, 1 to 6), table(1..1 to 1, 2..4 to 2, 5..5 to 3, 6..6 to 4), hr = 1, cadence = 6, kcal = 0, kcalShared = true))
     }
 
     public fun details(file: ActivityFile): Parsed<WorkoutDetails>? {
@@ -412,7 +420,8 @@ public object WorkoutParsers {
                     }
                     val speed = if (has(fam.speed)) raw[fam.speed!!] / 10.0 / 3.6 else null
                     val cadence = if (has(fam.cadence)) raw[fam.cadence!!].takeIf { it > 0 } else null
-                    samples += WorkoutSample(start + k, hr, speed, cadence, altitude, if (fam.distance != null && present[fam.distance]) cumulative else null)
+                    val kcal = if (has(fam.kcal)) raw[fam.kcal!!].let { if (fam.kcalShared) it shr 4 else it }.takeIf { it < NO_KCAL } else null
+                    samples += WorkoutSample(start + k, hr, speed, cadence, altitude, if (fam.distance != null && present[fam.distance]) cumulative else null, kcal)
                 }
                 segments += samples
             }

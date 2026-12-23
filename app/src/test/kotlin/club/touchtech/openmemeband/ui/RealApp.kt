@@ -70,9 +70,9 @@ abstract class RealApp {
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
     protected val app: OpenMemeBandApp get() = RuntimeEnvironment.getApplication() as OpenMemeBandApp
 
-    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false) {
+    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411) {
         RuntimeEnvironment.setFontScale(fontScale)
-        RuntimeEnvironment.setQualifiers("+$language-w411dp-h${height}dp-notnight-xhdpi")
+        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-notnight-xhdpi")
         readOnePicture(app.cacheDir)
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", !setup).commit()
         runBlocking {
@@ -228,6 +228,16 @@ abstract class RealApp {
         words(n).takeIf { laid.multiParagraph.height > laid.size.height + 1 || laid.multiParagraph.didExceedMaxLines }
     }.distinct()
 
+    /** Words too wide for their column, which go on in the next line without a hyphen: "recuperaçã" and "o". */
+    protected fun brokenWords(): List<String> = nodes().mapNotNull { n ->
+        val results = mutableListOf<TextLayoutResult>()
+        n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        val laid = results.firstOrNull() ?: return@mapNotNull null
+        val text = laid.layoutInput.text.text
+        val broken = (0 until laid.lineCount - 1).map(laid::getLineEnd).any { it in 1 until text.length && text[it - 1].isLetter() && text[it].isLetter() }
+        words(n).takeIf { broken }
+    }.distinct()
+
     /** Things that can be tapped and that a screen reader has no words for. */
     protected fun unnamed(): List<String> = nodes().filter {
         val c = it.config
@@ -298,6 +308,21 @@ abstract class RealApp {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         send(MotionEvent.ACTION_UP, at.y + step * 8)
         settle(400)
+    }
+
+    /** What the chart called [name] says at each of its values, as a screen reader steps through them; the empty places it passes over. */
+    protected fun tips(name: String): List<String> {
+        fun chart() = nodes().firstOrNull { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(n).any { words(it) == name } }
+            ?: throw AssertionError("no chart called '$name': ${texts().distinct().take(80)}")
+        await { sees(name) }
+        val said = mutableListOf<String>()
+        while (true) {
+            chart().config[SemanticsActions.CustomActions].first().action()
+            settle(240)
+            val now = chart().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
+            if (now == null || now == said.lastOrNull()) return said
+            said += now
+        }
     }
 
     companion object {
