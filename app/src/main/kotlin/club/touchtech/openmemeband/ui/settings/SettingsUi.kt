@@ -64,6 +64,8 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
+import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -292,6 +294,7 @@ internal fun rememberBandSetting(kind: SettingKind, features: FeaturesViewModel)
     val unsupported by features.unsupportedSettings.collectAsStateWithLifecycle()
     val noAnswer by features.noAnswerSettings.collectAsStateWithLifecycle()
     val saidNo by features.refusedSettings.collectAsStateWithLifecycle()
+    ReadWhileOpen(link is LinkState.Connected, READ_SETTING_MS) { features.readAgain(kind) }
     val raw = values[kind]
     val state = when {
         link !is LinkState.Connected -> when (link) {
@@ -353,7 +356,7 @@ internal fun BandSettingCard(
                 val records by features.settingRecords.collectAsStateWithLifecycle()
                 val key = BandSupport.setting(kind)
                 val change = records.lastChange(key)?.takeIf { tellsAnswer && (part == null || it.touches(part)) }
-                AnswerText(bandStatus(records, connected = true, key, change), key.takeIf { change != null }, features)
+                AnswerText(bandStatus(records, connected = true, key, change, part), key.takeIf { change != null }, features)
             }
         }
         if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features, details)
@@ -365,7 +368,7 @@ internal fun BandSettingCard(
 internal fun AnswerLine(kind: SettingKind, features: FeaturesViewModel, part: (raw: ByteArray) -> Any?) {
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val key = BandSupport.setting(kind)
-    val change = records.lastChange(key)?.takeIf { it.isNews() && it.touches(part) } ?: return
+    val change = records.lastChange(key)?.takeIf { records.isNews(it, part) && it.touches(part) } ?: return
     AnswerText(changeLine(change), key, features)
 }
 

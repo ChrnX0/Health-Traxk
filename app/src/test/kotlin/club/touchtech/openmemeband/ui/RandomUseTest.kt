@@ -6,6 +6,7 @@ import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
@@ -47,6 +48,9 @@ class RandomUseTest : RealUse() {
     private var knowsPause = false
     private var unsure = false
     private var finished = 0
+
+    /** The only alarm that is on. It can be changed on the wrist, and the band tells nobody. */
+    private var alarm = LocalTime.of(6, 30)
 
     /** The battery that the app was told last. The band says by itself that it is on the charger, not how full it is. */
     private var told = 0
@@ -162,6 +166,11 @@ class RandomUseTest : RealUse() {
             told = band.battery.levelPercent
             band.charge(!charging)
         },
+        // With Controle open it takes up to a minute to show there: longer than a check waits.
+        Act("changes the alarm on the wrist", 2, { !near || !looking || tab != "Controle" }) {
+            alarm = LocalTime.of(random.nextInt(24), random.nextInt(60))
+            band.alarms[0] = 1 to SimulatedBand.alarm(alarm.hour, alarm.minute, on = true)
+        },
         Act("a message comes", 4) { messageComes() },
         Act("a chat goes on", 2, { inShade.isNotEmpty() }) { messageComes(inShade.keys.random(random)) },
         Act("a message is read", 4, { inShade.isNotEmpty() }) { messageRead(inShade.keys.random(random)) },
@@ -180,7 +189,7 @@ class RandomUseTest : RealUse() {
             comeBack()
         },
         Act("opens a tab", 5, { looking && page == null }) {
-            tab = listOf("Hoje", "Treinos", "Histórico").random(random)
+            tab = listOf("Hoje", "Treinos", "Histórico", "Controle").random(random)
             tap(tab)
         },
         Act("opens a page", 3, { looking && page == null }) { page = listOf(Metric.HEART_RATE, Metric.STEPS).random(random).also { go(Route.MetricDetail(it)) } },
@@ -269,6 +278,7 @@ class RandomUseTest : RealUse() {
                 if (near && !has(grouped(steps))) add("Hoje hasn't $steps steps")
                 stepsBefore?.let { if (it != steps && it > 999 && has("Passos ${grouped(it)}")) add("Hoje still has yesterday's $it steps") }
             }
+            tab == "Controle" -> if (near && "$alarm" !in row("Alarmes")) add("Controle says ${row("Alarmes")}, not the alarm at $alarm")
             tab == "Histórico" -> if (near && steps > 0 && !has(grouped(steps)) && stepsBefore == null) add("Histórico hasn't $steps steps")
             tab == "Treinos" -> {
                 val card = when {

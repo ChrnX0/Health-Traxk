@@ -45,4 +45,22 @@ class BackInReachTest : RealUse() {
         val inThePocket = waitAfterAnotherTry() / 1000
         assertTrue("$inThePocket s", inThePocket > 200)
     }
+
+    @Test
+    fun `a tab first opened with the band out of reach has the lists it sent before`() {
+        use()
+        val read = await {
+            app.features.run { listOf(alarms.book, schedule.tasks, schedule.clocks, files.faces, files.apps).all { it.value != null } }
+        }
+        assertTrue("the lists weren't read", read)
+        band.carryAway()
+        val away = await { !app.bandManager.connection.isReady }
+        assertTrue("the band is still in reach", away)
+        tap("Controle")
+        assertRow("Alarmes", "06:30")
+        assertRow("Mostradores e apps", "Clássico")
+        tap("O que ela leva")
+        assertRow("Tarefas", "1 pendente")
+        assertRow("Relógios mundiais", "Lisboa")
+    }
 }

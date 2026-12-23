@@ -70,16 +70,27 @@ internal fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
     else -> outcomeLine(d.outcome, d.sentAt)
 }
 
-/** Still worth telling: not settled, or settled in the last day. */
-internal fun SettingChange.isNews(): Boolean =
-    outcome == SettingOutcome.WAITING || outcome == SettingOutcome.NO_REPLY || System.currentTimeMillis() - (endedAt ?: at) < RECENT_MS
+/**
+ * Still worth telling: not settled, or settled in the last day. And only while the band has said nothing else since, for the same setting
+ * can be changed on the wrist: what was confirmed then would be said of a value nobody confirmed. [part] as in [ControlItem.part].
+ */
+internal fun SettingRecords.isNews(change: SettingChange, part: ((ByteArray) -> Any?)? = null): Boolean {
+    val recent = System.currentTimeMillis() - (change.endedAt ?: change.at) < RECENT_MS
+    return when (change.outcome) {
+        SettingOutcome.WAITING -> true
+        SettingOutcome.NO_REPLY -> (values[change.key]?.readAt ?: 0) <= (change.endedAt ?: change.at)
+        SettingOutcome.CONFIRMED -> recent && hasTaken(change, part) != false
+        SettingOutcome.KEPT_OTHER, SettingOutcome.REFUSED -> recent && hasTaken(change, part) != true
+        SettingOutcome.ON_PHONE -> recent
+    }
+}
 
 /** The status line of a setting the band keeps under [key]: the news about [change], else when the value was read. */
 @Composable
-internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String, change: SettingChange?): StatusLine {
+internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String, change: SettingChange?, part: ((ByteArray) -> Any?)? = null): StatusLine {
     val readAt = records.values[key]?.readAt
     return when {
-        change != null && change.isNews() -> changeLine(change)
+        change != null && records.isNews(change, part) -> changeLine(change)
         readAt == null -> StatusLine(stringResource(if (connected) R.string.control_not_answered else R.string.control_never_read))
         connected -> StatusLine(stringResource(R.string.control_on_band, momentText(readAt)))
         else -> StatusLine(stringResource(R.string.control_last_read, momentText(readAt)))
@@ -90,7 +101,7 @@ internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String
 private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
     delivery != null -> deliveryLine(f.records.deliveries[delivery])
     onPhone -> StatusLine(stringResource(R.string.control_on_phone))
-    key != null -> bandStatus(f.records, f.connected, key, lastChange(f))
+    key != null -> bandStatus(f.records, f.connected, key, lastChange(f), part)
     else -> null
 }
 

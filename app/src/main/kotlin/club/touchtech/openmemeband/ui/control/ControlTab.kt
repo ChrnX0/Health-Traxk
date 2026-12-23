@@ -135,7 +135,11 @@ fun ControlTab(
 
     val mode = cardMode(state)
     val connected = mode == CardMode.Connected
-    LaunchedEffect(connected) { if (connected) vm.refreshBandState() }
+    LaunchedEffect(connected) {
+        if (!connected) return@LaunchedEffect
+        vm.refreshBandState()
+        vm.readAgain()
+    }
     val connect = rememberConnectAction(setup)
     val fix = rememberFixAction(setup, connect)
 
@@ -226,7 +230,7 @@ fun ControlTab(
         }
         item(key = "tiles") {
             AdaptiveCards(
-                first = { AlarmsTile(alarms, daysOff, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
+                first = { AlarmsTile(alarms, vm::alarmsReadAt, daysOff, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
                 second = { FacesTile(faces, facePreviews, apps?.size, mode, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
             )
         }

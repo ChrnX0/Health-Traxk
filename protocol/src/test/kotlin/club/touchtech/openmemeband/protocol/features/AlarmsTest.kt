@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.features
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -138,6 +139,29 @@ class AlarmsTest {
         assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = true), Incoming.parse(17, 0, reply(true)))
         assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = false), Incoming.parse(17, 0, reply(false)))
         assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = false), Incoming.parse(17, 0, reply(null)))
+    }
+
+    private fun at(text: String) = LocalDateTime.parse(text)
+
+    @Test
+    fun `one that rings once has rung when its time came since the list was read`() {
+        val once = weekdays.copy(repeat = AlarmRepeat.ONCE)
+        assertFalse(once.rangSince(at("2026-12-23T06:40"), at("2026-12-23T06:44")), "not yet")
+        assertTrue(once.rangSince(at("2026-12-23T06:40"), at("2026-12-23T06:45")), "at its minute")
+        assertFalse(once.rangSince(at("2026-12-23T06:45"), at("2026-12-23T23:00")), "read as it rang or later, still on: it is for tomorrow")
+        assertTrue(once.rangSince(at("2026-12-23T06:46"), at("2026-12-24T06:45")))
+        assertFalse(once.rangSince(at("2026-12-23T06:46"), at("2026-12-23T06:40")), "the clock was put back")
+        assertFalse(weekdays.rangSince(at("2026-12-23T06:40"), at("2026-12-23T06:50")), "one that repeats rings again")
+    }
+
+    @Test
+    fun `a list read before one for once rang has it off after that`() {
+        val once = weekdays.copy(id = 1, repeat = AlarmRepeat.ONCE)
+        val list = listOf(once, weekdays, once.copy(id = 2, hour = 9), once.copy(id = 4, enabled = false))
+        val later = Alarms.asOf(list, readAt = at("2026-12-23T06:00"), now = at("2026-12-23T07:00"))
+        assertEquals(listOf(once.copy(enabled = false)) + list.drop(1), later)
+        assertEquals(list, Alarms.asOf(list, readAt = at("2026-12-23T06:00"), now = at("2026-12-23T06:30")))
+        assertEquals(list, Alarms.asOf(list, readAt = null, now = at("2026-12-23T07:00")), "nobody knows how old the list is")
     }
 }
 

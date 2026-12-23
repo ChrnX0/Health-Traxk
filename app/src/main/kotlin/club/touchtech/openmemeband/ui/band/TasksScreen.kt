@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
@@ -99,6 +100,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
     val cleaning by vm.cleaning.collectAsStateWithLifecycle()
     val now = rememberNow(60_000L)
     CollectBandMessages(vm.messages)
+    ReadWhileOpen(phase == ListPhase.READY) { vm.readAgain() }
 
     val current = book
     val full = current != null && current.max > 0 && current.tasks.size >= current.max

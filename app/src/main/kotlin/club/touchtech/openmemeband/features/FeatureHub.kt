@@ -98,6 +98,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val bandApps = BandAppLink(connection, scope, files.apps)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
+
+    /** The band's lists as it last sent them, kept while it is out of reach, whether a screen was open or not. Its alarms: [BandAlarms.last]. */
+    val lastTasks = schedule.tasks.kept()
+    val lastClocks = schedule.clocks.kept()
+    val lastFaces = files.faces.kept()
+    val lastApps = files.apps.kept()
+
+    private fun <T : Any> StateFlow<T?>.kept(): StateFlow<T?> = filterNotNull().stateIn(scope, SharingStarted.Eagerly, null)
+
     val health = HealthHub(context, connection, scope)
     val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
@@ -134,6 +143,18 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** An unreadable file must not keep notifications from the band. */
     private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
+
+    /**
+     * Reads once more the lists and settings the band has given on this connection. All of them can be changed on the
+     * wrist, and it tells almost nothing of that.
+     */
+    fun readAgain() {
+        alarms.readAgain()
+        schedule.readClocksAgain()
+        schedule.readTasksAgain()
+        files.readAgain()
+        bandSettings.readAgain()
+    }
 
     /** One at a time, in the order the band said it. */
     private val stateLogs = Dispatchers.IO.limitedParallelism(1)

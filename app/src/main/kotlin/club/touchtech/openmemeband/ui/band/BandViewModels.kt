@@ -218,6 +218,8 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
 
     fun refreshBandState() = hub.bandState.refresh()
 
+    fun readAgain() = hub.readAgain()
+
     /** The last model, firmware and battery seen, kept across restarts (app-wide store). */
     val lastSeen: StateFlow<LastSeen> = application.lastSeen.value
 
@@ -225,15 +227,18 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val attempts: StateFlow<Attempts> = _attempts.asStateFlow()
 
     /** The lists as last read on any connection, so the tiles keep their values while disconnected. */
-    val alarms: StateFlow<AlarmBook?> = remembered(hub.alarms.book)
+    val alarms: StateFlow<AlarmBook?> = hub.alarms.last
+
+    /** What the clock showed when [alarms] were last read. */
+    fun alarmsReadAt() = hub.alarms.readAt
 
     /** The calendars of days off that the band's alarms go by. */
     val daysOff = hub.daysOff.held
     val daysOffState = hub.daysOff.state
-    val tasks: StateFlow<TaskBook?> = remembered(hub.schedule.tasks)
-    val clocks: StateFlow<List<String>?> = remembered(hub.schedule.clocks)
-    val faces: StateFlow<List<WatchFace>?> = remembered(hub.files.faces)
-    val apps: StateFlow<List<BandApp>?> = remembered(hub.files.apps)
+    val tasks: StateFlow<TaskBook?> = hub.lastTasks
+    val clocks: StateFlow<List<String>?> = hub.lastClocks
+    val faces: StateFlow<List<WatchFace>?> = hub.lastFaces
+    val apps: StateFlow<List<BandApp>?> = hub.lastApps
     val facePreviews: StateFlow<Map<String, Picture>> = hub.files.previews.faces
 
     private val _cities = MutableStateFlow<Map<String, City>>(emptyMap())
@@ -252,12 +257,6 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
         viewModelScope.launch {
             _cities.value = withContext(Dispatchers.IO) { runCatching { WorldCities.byCode(application) }.getOrDefault(emptyMap()) }
         }
-    }
-
-    private fun <T : Any> remembered(live: StateFlow<T?>): StateFlow<T?> {
-        val last = MutableStateFlow(live.value)
-        viewModelScope.launch { live.collect { if (it != null) last.value = it } }
-        return last.asStateFlow()
     }
 
     fun findBand(start: Boolean) {
@@ -297,6 +296,8 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     override val listKey = BandListKeys.ALARMS
 
     fun refresh() = hub.alarms.refresh()
+
+    fun readAgain() = hub.alarms.readAgain()
 
     /** The days off the band has said yes to: its alarms for working days and for days off go by them. */
     val daysOff = hub.daysOff.held
@@ -357,6 +358,8 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
     override val listKey = BandListKeys.TASKS
 
     fun refresh() = hub.schedule.refresh()
+
+    fun readAgain() = hub.schedule.readTasksAgain()
 
     /** A new task ([task] null) or an edit of [task] as the band sent it. */
     fun save(task: BandTask?, draft: TaskDraft) =
@@ -449,6 +452,8 @@ class WorldClocksViewModel(application: Application) : BandScreenViewModel(appli
 
     fun refresh() = hub.schedule.refresh()
 
+    fun readAgain() = hub.schedule.readClocksAgain()
+
     fun full() = say(BandMessage(R.string.band_full, listOf(max)))
 
     fun add(city: City) {
@@ -492,6 +497,8 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun refresh() = hub.files.refresh()
+
+    fun readAgain() = hub.files.readAgain()
 
     private val _bundledNav = MutableStateFlow<BundledApp?>(null)
     private val _bundledQr = MutableStateFlow<BundledApp?>(null)

@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.protocol.features
 
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -45,5 +47,46 @@ class SettingValuesTest {
         val broken = byteArrayOf(8)
         assertFalse(SettingValues.readable(SettingKind.STRESS, broken))
         assertFalse(SettingValues.same(SettingKind.STRESS, broken, broken))
+    }
+
+    /** The low alert left out, as the band may do with what is off. */
+    private val shown = ProtoWriter().uint(2, 10).uint(4, 120).message(8, ProtoWriter().uint(2, 40)).uint(10, 2).toByteArray()
+
+    private fun ByteArray.heart(change: HeartRateSettings.() -> HeartRateSettings) = HeartRateSettings.read(this).change().applyTo(this)
+
+    @Test
+    fun `a change goes in on top of what was changed on the wrist`() {
+        val now = IrregularRhythmSettings(true).applyTo(shown.heart { copy(intervalMinutes = 30, lowAlert = true) })
+        val out = SettingValues.rebase(shown, asked = shown.heart { copy(highAlert = true) }, now)
+        assertEquals(HeartRateSettings(true, 30, true, 120, true, 40), HeartRateSettings.read(out))
+        assertEquals(IrregularRhythmSettings(true), IrregularRhythmSettings.read(out))
+    }
+
+    @Test
+    fun `what was changed here and on the wrist is as asked here`() {
+        val out = SettingValues.rebase(shown, asked = shown.heart { copy(intervalMinutes = 1) }, now = shown.heart { copy(intervalMinutes = 30) })
+        assertEquals(1, HeartRateSettings.read(out).intervalMinutes)
+    }
+
+    @Test
+    fun `switching off what was on isn't lost`() {
+        val on = shown.heart { copy(highAlert = true) }
+        val out = SettingValues.rebase(on, asked = on.heart { copy(highAlert = false) }, now = on.heart { copy(intervalMinutes = 30) })
+        assertEquals(HeartRateSettings(true, 30, false, 120, false, 40), HeartRateSettings.read(out))
+        // Taking a change back may leave the field out.
+        assertFalse(HeartRateSettings.read(SettingValues.rebase(on, asked = shown, now = on.heart { copy(intervalMinutes = 30) })).highAlert)
+    }
+
+    @Test
+    fun `a list that was changed goes out whole`() {
+        fun list(vararg codes: Int) = codes.fold(ProtoWriter()) { w, code -> w.bytes(1, ProtoWriter().uint(1, code).bool(2, true).toByteArray()) }.toByteArray()
+        assertArrayEquals(list(2, 1, 3), SettingValues.rebase(list(1, 2, 3), asked = list(2, 1, 3), now = list(3, 2, 1)))
+        assertArrayEquals(list(3, 2, 1), SettingValues.rebase(list(1, 2, 3), asked = list(1, 2, 3), now = list(3, 2, 1)))
+    }
+
+    @Test
+    fun `with nothing changed on the wrist it goes out as asked`() {
+        val asked = shown.heart { copy(highAlert = true) }
+        assertArrayEquals(asked, SettingValues.rebase(shown, asked, now = shown.copyOf()))
     }
 }

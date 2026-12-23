@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.features
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** How an alarm repeats. [OTHER] is a mode we don't know, kept as [BandAlarm.rawRepeat] and sent back unchanged. */
 public enum class AlarmRepeat(internal val wire: Int) {
@@ -77,6 +78,16 @@ public data class BandAlarm(
         AlarmRepeat.OTHER -> null
     }
 
+    /**
+     * Whether it is one that rings once and its time came after [since], and up to [now]. The band switches such an alarm
+     * off once it has rung, and doesn't tell the phone. Says nothing about [enabled].
+     */
+    public fun rangSince(since: LocalDateTime, now: LocalDateTime): Boolean {
+        if (repeat != AlarmRepeat.ONCE) return false
+        val sameDay = since.toLocalDate().atTime(hour, minute)
+        return (if (sameDay > since) sameDay else sameDay.plusDays(1)) <= now
+    }
+
     /** Whether [other] rings when this one does. Its id may differ, and so may the way its days are told. */
     public fun sameAs(other: BandAlarm): Boolean = plain() == other.plain()
 
@@ -96,6 +107,10 @@ public object Alarms {
     /** The days of [AlarmRepeat.MON_TO_FRI]. */
     public const val WEEKDAYS: Int = 0b0011111
     public const val EVERY_DAY: Int = 0b1111111
+
+    /** [alarms], as the band gave them at [readAt], the way it has them [now]: one for once that rang meanwhile is off. */
+    public fun asOf(alarms: List<BandAlarm>, readAt: LocalDateTime?, now: LocalDateTime): List<BandAlarm> =
+        if (readAt == null) alarms else alarms.map { if (it.enabled && it.rangSince(readAt, now)) it.copy(enabled = false) else it }
 
     /** 17/0 */
     public fun listRequest(): ByteArray = command(SUB_LIST) {}

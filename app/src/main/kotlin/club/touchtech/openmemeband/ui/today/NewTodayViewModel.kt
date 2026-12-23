@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.ui.health.DayCache
 import club.touchtech.openmemeband.ui.ribbon.RibbonSource
@@ -88,7 +89,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     init {
         viewModelScope.launch {
-            merge(store.changes.drop(1), hub.alarms.book.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
+            merge(store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
         }
         viewModelScope.launch {
             merge(store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1))
@@ -166,8 +167,8 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val workouts = store.workoutsIn(from, dayEnd)
         val whole = RibbonSource.day(store, date, zone, history.normal)
 
-        val alarms = hub.alarms.book.value?.alarms?.also { lastAlarms = it } ?: lastAlarms
-        val band = if (isToday) DayAhead.next(alarms, now, hub.daysOff.held.value) else null
+        val alarms = hub.alarms.last.value?.alarms.orEmpty()
+        val band = if (isToday) DayAhead.next(Alarms.asOf(alarms, hub.alarms.readAt, now.toLocalDateTime()), now, hub.daysOff.held.value) else null
         val phone = if (isToday) context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.div(1000) else null
         val alarmAt = listOfNotNull(band?.second, phone).minOrNull()
         val planned = if (!isToday) {
@@ -215,8 +216,5 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     private companion object {
         const val BEDTIME_NIGHTS = 14
-
-        /** The band's alarms as last read, kept while it is out of reach. */
-        @Volatile var lastAlarms: List<BandAlarm> = emptyList()
     }
 }

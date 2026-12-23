@@ -94,10 +94,26 @@ class BandFiles(
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
 
     fun refresh() {
-        faceAnswers.clear()
-        appAnswers.clear()
+        faceAnswers.asked()
+        appAnswers.asked()
         connection.send(Watchfaces.listRequest(), "watch face list request")
         connection.send(QuickApps.listRequest(), "band app list request")
+    }
+
+    /**
+     * Asks once more for what the band has given on this connection: it says nothing when another face is put on, on the
+     * wrist. Not in the middle of a job, which waits for a list of its own.
+     */
+    fun readAgain() {
+        if (busy) return
+        if (_faces.value != null) {
+            faceAnswers.asked(routine = true)
+            connection.send(Watchfaces.listRequest(), "watch face list request", quiet = true)
+        }
+        if (_apps.value != null) {
+            appAnswers.asked(routine = true)
+            connection.send(QuickApps.listRequest(), "band app list request", quiet = true)
+        }
     }
 
     fun onDisconnected() {
@@ -111,13 +127,14 @@ class BandFiles(
         when (event) {
             is Incoming.FaceList -> {
                 faceAnswers.clear()
+                if (!faceAnswers.routine || event.faces != _faces.value) LogBook.i("Band has ${event.faces.size} watch faces (${event.faces.count { it.canRemove }} removable)")
                 _faces.value = event.faces
-                LogBook.i("Band has ${event.faces.size} watch faces (${event.faces.count { it.canRemove }} removable)")
             }
             is Incoming.AppList -> {
                 appAnswers.clear()
-                _apps.value = event.apps.sortedBy { it.name.lowercase() }
-                LogBook.i("Band has ${event.apps.size} apps (${event.apps.count { it.canRemove }} removable)")
+                val apps = event.apps.sortedBy { it.name.lowercase() }
+                if (!appAnswers.routine || apps != _apps.value) LogBook.i("Band has ${apps.size} apps (${apps.count { it.canRemove }} removable)")
+                _apps.value = apps
             }
             is Incoming.ListRefused -> when (event.list) {
                 BandList.FACES -> faceAnswers.readRefused()

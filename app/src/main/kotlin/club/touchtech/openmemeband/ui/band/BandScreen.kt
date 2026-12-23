@@ -48,6 +48,8 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.AlarmBook
+import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.counted
@@ -58,6 +60,7 @@ import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentZone
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
 
@@ -326,11 +329,12 @@ internal fun unreadText(mode: CardMode): String = stringResource(
 )
 
 @Composable
-internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, daysOff: List<HolidayYear>, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
+internal fun AlarmsTile(book: AlarmBook?, readAt: () -> LocalDateTime?, daysOff: List<HolidayYear>, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val now = rememberNow().toLocalDateTime()
-    val next = book?.alarms?.mapNotNull { a -> a.nextRing(daysOff, now)?.let { a to it } }?.minByOrNull { it.second }?.first
-    val on = book?.alarms?.count { it.enabled } ?: 0
+    val alarms = Alarms.asOf(book?.alarms.orEmpty(), readAt(), now)
+    val next = alarms.mapNotNull { a -> a.nextRing(daysOff, now)?.let { a to it } }.minByOrNull { it.second }?.first
+    val on = alarms.count { it.enabled }
     val nextClock = next?.let { clockText(it.hour, it.minute, is24Hour(), locale()) }
     Column(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),

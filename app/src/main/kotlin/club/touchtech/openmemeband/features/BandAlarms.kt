@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.Incoming
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,6 +24,14 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     /** Null until the band has answered a list request on this connection. */
     val book: StateFlow<AlarmBook?> = _book.asStateFlow()
 
+    private val _last = MutableStateFlow<AlarmBook?>(null)
+
+    /**
+     * [book], kept while the band is out of reach: every screen goes by this one then. A switch it hadn't answered when it
+     * left isn't in here, for the band may never have got it.
+     */
+    val last: StateFlow<AlarmBook?> = _last.asStateFlow()
+
     private val _reads = MutableStateFlow(0)
 
     /** Goes up with every list the band sends, also one that says the same as before. */
@@ -34,13 +43,29 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     private var sentByBand: AlarmBook? = null
     private var unconfirmed: Job? = null
 
+    /** A switch went out and the band hasn't said a word about it: a list that comes now was asked for before. */
+    @Volatile private var switching = false
+
+    /** What the clock showed when the band last sent its alarms. One that rings once is off after that, and the band doesn't tell. */
+    @Volatile var readAt: LocalDateTime? = null
+        private set
+
     fun refresh(): Boolean {
-        answers.clear()
+        answers.asked()
         return connection.send(Alarms.listRequest(), "alarm list request")
+    }
+
+    /** Asks once more for the list, if the band has given it on this connection: it says nothing when an alarm is changed on the wrist. */
+    fun readAgain() {
+        if (_book.value == null || switching) return
+        answers.asked(routine = true)
+        connection.send(Alarms.listRequest(), "alarm list request", quiet = true)
     }
 
     fun onDisconnected() {
         unconfirmed?.cancel()
+        switching = false
+        sentByBand?.let { _last.value = it }
         sentByBand = null
         _book.value = null
         answers.clear()
@@ -53,11 +78,13 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
         if (alarm.id == null) return false
         if (!connection.send(Alarms.setEnabled(alarm, enabled), "alarm ${alarm.id} ${if (enabled) "on" else "off"}")) return false
         // Show the change right away; the list is re-read when the band confirms.
-        _book.value = _book.value?.let { b -> b.copy(alarms = b.alarms.map { if (it.id == alarm.id) it.copy(enabled = enabled) else it }) }
+        _book.value?.let { b -> show(b.copy(alarms = b.alarms.map { if (it.id == alarm.id) it.copy(enabled = enabled) else it })) }
         unconfirmed?.cancel()
+        switching = true
         unconfirmed = scope.launch {
             // No answer: ask what the band has, and without that either, show what it last said.
             delay(ANSWER_MS)
+            switching = false
             refresh()
             delay(ANSWER_MS)
             putBack()
@@ -66,7 +93,12 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     }
 
     private fun putBack() {
-        sentByBand?.let { _book.value = it }
+        sentByBand?.let(::show)
+    }
+
+    private fun show(book: AlarmBook) {
+        _book.value = book
+        _last.value = book
     }
 
     fun delete(alarm: BandAlarm): Boolean {
@@ -77,15 +109,18 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.AlarmList -> {
+                if (switching) return
                 unconfirmed?.cancel()
                 answers.clear()
                 val book = AlarmBook(event.alarms.sortedWith(compareBy({ it.hour }, { it.minute })), event.max, event.calendar)
+                if (!answers.routine || book != sentByBand) LogBook.i("Band has ${event.alarms.size} alarms (max ${event.max})")
                 sentByBand = book
-                _book.value = book
+                readAt = LocalDateTime.now()
+                show(book)
                 _reads.value++
-                LogBook.i("Band has ${event.alarms.size} alarms (max ${event.max})")
             }
             is Incoming.AlarmsChanged -> {
+                switching = false
                 if (event.status != null && event.status != 0) {
                     LogBook.w("Band answered alarm change 17/${event.subtype} with status ${event.status}")
                     putBack()

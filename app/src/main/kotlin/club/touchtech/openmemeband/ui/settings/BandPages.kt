@@ -47,6 +47,8 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -97,6 +99,8 @@ private fun fieldValue(field: SensorField, value: Int): String = when (field) {
     else -> stringResource(if (value == 1) R.string.traxk_sensor_on else R.string.settings_off)
 }
 
+private val SENSOR_KINDS = SensorField.entries.map { it.kind }.distinct().toTypedArray()
+
 /** What the open sheet would send: a profile, or null for the values from before it. */
 private data class Pending(val profile: SensorProfile?, val changes: List<SensorProfiles.Change>)
 
@@ -116,6 +120,7 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     }
     var pending by remember { mutableStateOf<Pending?>(null) }
     val connected = link is LinkState.Connected
+    ReadWhileOpen(connected, READ_SETTING_MS) { features.readAgain(*SENSOR_KINDS) }
     val readable = connected && SensorProfiles.snapshot(values).isNotEmpty()
     val writing = status == SensorProfileSwitch.Status.WRITING
     val failed = stringResource(R.string.traxk_sensor_failed)
