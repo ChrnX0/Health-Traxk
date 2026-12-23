@@ -10,6 +10,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TrackFilesTest {
+    @Test
+    fun `the way between two segments isn't part of the distance`() {
+        fun p(lat: Double, minute: Int) = """<trkpt lat="$lat" lon="-46.0"><time>2026-12-01T10:%02d:00Z</time></trkpt>""".format(minute)
+        fun distance(vararg segments: String) =
+            TrackFiles.parse("<gpx><trk>${segments.joinToString("") { "<trkseg>$it</trkseg>" }}</trk></gpx>".toByteArray()).single().distanceM!!
+        // 1.1 km, a ride of 11 km with the recording stopped, 1.1 km more.
+        val split = distance(p(-23.00, 0) + p(-23.01, 10), p(-23.11, 30) + p(-23.12, 40))
+        assertEquals(2224, split)
+        assertEquals(13_343, distance(p(-23.00, 0) + p(-23.01, 10) + p(-23.11, 30) + p(-23.12, 40)))
+    }
+
     private val start = 1_790_000_000L
 
     private fun fit(): ByteArray = FitActivity.encode(

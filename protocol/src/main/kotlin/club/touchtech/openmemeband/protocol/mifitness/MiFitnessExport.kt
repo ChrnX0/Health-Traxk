@@ -219,9 +219,9 @@ public object MiFitnessExport {
                 (v.long("date_time") ?: rowTime)?.let { out += ExportRecord.Daily(it, restingHr = bpm) }
             }
             "steps" -> if (t != null) {
-                val steps = v.int("steps")
-                val distance = v.int("distance")
-                val kcal = v.int("calories")
+                val steps = v.count("steps")
+                val distance = v.count("distance")
+                val kcal = v.count("calories")
                 if ((steps ?: 0) > 0 || (distance ?: 0) > 0 || (kcal ?: 0) > 0) out += ExportRecord.Minute(minute(t), steps, distance, kcal)
             }
             "calories" -> v.pos("calories")?.let { if (t != null) out += ExportRecord.Minute(minute(t), kcal = it) }
@@ -296,10 +296,10 @@ public object MiFitnessExport {
             nap = daytime || (end - start < 3 * 3600 && localHour in 8..19),
             segments = segments,
             score = (s.int("total_score") ?: s.int("sleep_score"))?.takeIf { it in 1..100 },
-            deepMin = s.int("sleep_deep_duration"),
-            lightMin = s.int("sleep_light_duration"),
-            remMin = s.int("sleep_rem_duration"),
-            awakeMin = s.int("sleep_awake_duration"),
+            deepMin = s.count("sleep_deep_duration"),
+            lightMin = s.count("sleep_light_duration"),
+            remMin = s.count("sleep_rem_duration"),
+            awakeMin = s.count("sleep_awake_duration"),
             avgHr = s.pos("avg_hr"),
             avgSpo2 = s.pos("avg_spo2"),
         )
@@ -321,8 +321,8 @@ public object MiFitnessExport {
             return true
         }
         out += when (key) {
-            "steps" -> ExportRecord.Daily(day, steps = v.int("steps"), distanceM = v.int("distance"), kcal = v.int("calories"))
-            "calories" -> ExportRecord.Daily(day, kcal = v.int("calories"))
+            "steps" -> ExportRecord.Daily(day, steps = v.count("steps"), distanceM = v.count("distance"), kcal = v.count("calories"))
+            "calories" -> ExportRecord.Daily(day, kcal = v.count("calories"))
             "heart_rate" -> ExportRecord.Daily(day, avgHr = v.pos("avg_hr"), minHr = v.pos("min_hr"), maxHr = v.pos("max_hr"), restingHr = v.pos("avg_rhr"))
             "spo2" -> ExportRecord.Daily(day, avgSpo2 = v.pos("avg_spo2"), minSpo2 = v.pos("min_spo2"), maxSpo2 = v.pos("max_spo2"))
             "stress" -> ExportRecord.Daily(day, avgStress = v.pos("avg_stress"), minStress = v.pos("min_stress"), maxStress = v.pos("max_stress"))
@@ -361,8 +361,8 @@ public object MiFitnessExport {
             steps = v.pos("steps"),
             avgPaceS = v.pos("avg_pace"),
             avgCadence = v.pos("avg_cadence"),
-            ascentM = v.int("rise_height"),
-            descentM = v.int("fall_height"),
+            ascentM = v.count("rise_height"),
+            descentM = v.count("fall_height"),
             load = v.pos("train_load"),
             effect = v.num("train_effect")?.takeIf { it > 0 },
             vo2max = v.int("vo2_max")?.takeIf { it in 10..100 },

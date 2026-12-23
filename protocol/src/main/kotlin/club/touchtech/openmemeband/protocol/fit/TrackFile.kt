@@ -92,12 +92,12 @@ public object TrackFiles {
         }
     }
 
-    /** Drops impossible readings, sorts, keeps one point a second and fills totals the file left out. */
-    internal fun finish(raw: TrackActivity): TrackActivity {
+    /** Drops impossible readings, sorts, keeps one point a second and fills totals the file left out. [breaks]: see TrackXml. */
+    internal fun finish(raw: TrackActivity, breaks: Set<Long> = emptySet()): TrackActivity {
         val points = raw.points.map(::clean).sortedBy { it.time }.distinctBy { it.time }
         val hr = points.mapNotNull { it.heartRate }
         val along = points.lastOrNull { it.distanceM != null }?.distanceM ?: points.filter { it.lat != null }.let { fixes ->
-            if (fixes.size < 2) null else fixes.zipWithNext { a, b -> metres(a, b) }.sum()
+            if (fixes.size < 2) null else fixes.zipWithNext { a, b -> if (breaks.any { it in a.time + 1..b.time }) 0.0 else metres(a, b) }.sum()
         }
         return raw.copy(
             points = points,

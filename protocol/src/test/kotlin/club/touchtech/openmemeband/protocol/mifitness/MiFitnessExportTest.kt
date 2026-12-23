@@ -49,6 +49,26 @@ class MiFitnessExportTest {
     }
 
     @Test
+    fun `counts below zero mean no value`() {
+        val (minutes, _) = read(
+            MiFitnessExport.Table.FITNESS_DATA,
+            """
+            Uid,Sid,Key,Time,Value,UpdateTime
+            100,200,steps,1767254460,"{""time"":1767254460,""steps"":42,""distance"":-1,""calories"":-3}",1767258000
+            """,
+        )
+        assertEquals(ExportRecord.Minute(1767254460, steps = 42), minutes.single())
+        val (days, _) = read(
+            MiFitnessExport.Table.DAILY,
+            """
+            Uid,Sid,Tag,Key,Time,Value,UpdateTime
+            100,200,daily_report,steps,1767225600,"{""steps"":-1,""distance"":0,""calories"":120}",1767258000
+            """,
+        )
+        assertEquals(ExportRecord.Daily(1767225600, distanceM = 0, kcal = 120), days.single())
+    }
+
+    @Test
     fun `fitness data`() {
         val (records, stats) = read(
             MiFitnessExport.Table.FITNESS_DATA,

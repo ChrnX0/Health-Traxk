@@ -211,6 +211,8 @@ public object WorkoutParsers {
     /** The families we can decode (summary). */
     public fun supportsSummary(subtype: Int): Boolean = subtype in FAMILIES
 
+    private const val MAX_WORKOUT_S = 3 * 86_400L
+
     public fun summary(file: ActivityFile): Parsed<WorkoutSummary>? {
         val id = file.id
         val all = fields(id.subtype) ?: return null
@@ -253,8 +255,10 @@ public object WorkoutParsers {
         fun int(i: Int) = values[i]?.toLong()?.takeIf { it in 0..Int.MAX_VALUE }?.toInt()
         fun hr(i: Int) = int(i)?.takeIf { it in 25..250 }
         fun float(i: Int) = (values[i] as? Float)?.takeIf { it.isFinite() }
-        val start = values[1]?.toLong()?.takeIf { it > 0 } ?: id.timestamp
-        val end = values[2]?.toLong()?.takeIf { it >= start } ?: (start + (int(3) ?: 0))
+        // Times a damaged file can hold: a start a day from the file's own, or a workout of several days.
+        val seconds = int(3)?.takeIf { it <= MAX_WORKOUT_S }
+        val start = values[1]?.toLong()?.takeIf { it > 0 && kotlin.math.abs(it - id.timestamp) <= 86_400 } ?: id.timestamp
+        val end = values[2]?.toLong()?.takeIf { it - start in 0..MAX_WORKOUT_S } ?: (start + (seconds ?: 0))
         val zones = listOf(30, 31, 32, 33, 34).map { int(it) }
         val limits = listOf(158, 159, 160, 161, 162).map { int(it)?.takeIf { bpm -> bpm in 25..250 } }
         val distance = (if (id.subtype == 3) int(100) else null) ?: int(5)
@@ -269,7 +273,7 @@ public object WorkoutParsers {
                 sport = int(65)?.takeIf { it > 0 } ?: id.subtype,
                 start = start,
                 end = end,
-                durationS = int(3),
+                durationS = seconds,
                 distanceM = distance?.takeIf { it > 0 },
                 activeKcal = int(6),
                 totalKcal = int(7),

@@ -69,6 +69,10 @@ internal object TrackXml {
 
         private var sport: String? = null
         private var points = ArrayList<FitActivity.Point>()
+
+        /** When each GPX segment starts: the way from the end of the one before wasn't recorded. */
+        private val breaks = HashSet<Long>()
+        private var newSegment = false
         private var lapStart: Long? = null
         private var firstLap: Long? = null
         private var lapsEnd: Long? = null
@@ -101,6 +105,7 @@ internal object TrackXml {
             text.setLength(0)
             when (name) {
                 "trk" -> reset()
+                "trkseg" -> newSegment = true
                 "Activity" -> {
                     reset()
                     sport = attributes.getValue("Sport")
@@ -148,7 +153,13 @@ internal object TrackXml {
             when (name) {
                 "trkpt", "Trackpoint" -> {
                     val at = time
-                    if (at == null) untimed = true else points += FitActivity.Point(at, lat, lon, alt, hr, distance, null, cadence)
+                    if (at == null) {
+                        untimed = true
+                    } else {
+                        if (newSegment) breaks += at
+                        newSegment = false
+                        points += FitActivity.Point(at, lat, lon, alt, hr, distance, null, cadence)
+                    }
                 }
                 "type" -> if (parent == "trk") sport = value
                 "TotalTimeSeconds" -> if (parent == "Lap") {
@@ -169,6 +180,8 @@ internal object TrackXml {
         private fun reset() {
             sport = null
             points = ArrayList()
+            breaks.clear()
+            newSegment = false
             lapStart = null
             firstLap = null
             lapsEnd = null
@@ -195,6 +208,7 @@ internal object TrackXml {
                     maxHr = maxHr,
                     points = points,
                 ),
+                breaks,
             )
         }
 
