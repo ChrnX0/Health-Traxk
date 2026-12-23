@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui
 
-import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
@@ -11,8 +10,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -43,6 +42,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -50,8 +50,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -60,7 +58,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -79,12 +79,10 @@ import club.touchtech.openmemeband.ui.alerts.FavouriteContactsScreen
 import club.touchtech.openmemeband.ui.alerts.QuickRepliesScreen
 import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
-import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
-import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
-import club.touchtech.openmemeband.ui.band.TraxkBandScreen
 import club.touchtech.openmemeband.ui.band.TasksScreen
+import club.touchtech.openmemeband.ui.band.TraxkBandScreen
 import club.touchtech.openmemeband.ui.band.WorldClocksScreen
 import club.touchtech.openmemeband.ui.bandsettings.BandLayoutScreen
 import club.touchtech.openmemeband.ui.bandsettings.BandWidgetsScreen
@@ -96,30 +94,33 @@ import club.touchtech.openmemeband.ui.components.ChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
-import club.touchtech.openmemeband.ui.features.FeaturesViewModel
-import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
+import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
 import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
-import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
 import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.OtherAppMetricScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
+import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BreathingScreen
 import club.touchtech.openmemeband.ui.today.GoalPausesScreen
 import club.touchtech.openmemeband.ui.today.LifeModesScreen
-import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
 import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
 import club.touchtech.openmemeband.ui.today.TodayTab
+import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
 import club.touchtech.openmemeband.ui.trends.SleepScreen
 import club.touchtech.openmemeband.ui.trends.TrendsTab
 import club.touchtech.openmemeband.ui.update.UpdateHost
@@ -131,6 +132,7 @@ import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Shows a short message at the bottom of the app (the designs' snackbar). */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("No snackbar host") }
@@ -527,18 +529,14 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 private fun SnackbarBridge(host: SnackbarHostState) {
     val features: FeaturesViewModel = viewModel()
     val health: HealthViewModel = viewModel()
-    val a by features.toast.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val b by health.toast.collectAsStateWithLifecycle()
-    LaunchedEffect(a) {
-        a?.let {
-            features.toastShown()
-            host.showSnackbar(it)
-        }
-    }
+    LaunchedEffect(features) { features.toast.collect { host.showSnackbar(it) } }
     LaunchedEffect(b) {
         b?.let {
+            // Outside this effect, which ends as soon as the message is taken.
+            scope.launch { host.showSnackbar(it) }
             health.toastShown()
-            host.showSnackbar(it)
         }
     }
 }

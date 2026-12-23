@@ -7,8 +7,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -53,6 +56,9 @@ data class SettingChange(
 /** The last time something the band has no read for was sent. */
 data class Delivery(val sentAt: Long, val outcome: SettingOutcome, val endedAt: Long? = null)
 
+/** How the band settled what was sent for [key]. */
+data class SettingAnswer(val key: String, val outcome: SettingOutcome)
+
 /** What is known about the saved band's settings, and the changes made to them and to the phone's own. */
 data class SettingRecords(
     val values: Map<String, RememberedValue> = emptyMap(),
@@ -80,6 +86,11 @@ class SettingMemory(
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _records = MutableStateFlow(SettingRecords())
     val records: StateFlow<SettingRecords> = _records.asStateFlow()
+
+    private val _answers = MutableSharedFlow<SettingAnswer>(extraBufferCapacity = 16)
+
+    /** Emits once for each change as it ends, for whoever made it. */
+    val answers: SharedFlow<SettingAnswer> = _answers.asSharedFlow()
 
     private var band: String? = null
     private val timers = mutableMapOf<String, Job>()
@@ -207,7 +218,15 @@ class SettingMemory(
         if (new == old) return
         _records.value = new
         save(new)
+        old.waiting().forEach { key ->
+            new.outcomeOf(key)?.takeIf { it != SettingOutcome.WAITING }?.let { _answers.tryEmit(SettingAnswer(key, it)) }
+        }
     }
+
+    private fun SettingRecords.waiting(): Set<String> =
+        changes.filter { it.outcome == SettingOutcome.WAITING }.map { it.key }.toSet() + deliveries.filterValues { it.outcome == SettingOutcome.WAITING }.keys
+
+    private fun SettingRecords.outcomeOf(key: String): SettingOutcome? = deliveries[key]?.outcome ?: lastChange(key)?.outcome
 
     private fun save(r: SettingRecords) = prefs.edit {
         val (phone, own) = r.changes.partition { it.outcome == SettingOutcome.ON_PHONE }

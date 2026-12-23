@@ -1009,9 +1009,6 @@
     <string name="traxk_file_face_failed">The band couldn\'t install the face (code %1$d)</string>
     <string name="traxk_file_failed">Failed (%1$s)</string>
     <string name="traxk_file_stopped">Sending stopped before the end. Try again.</string>
-    <string name="traxk_schedule_refused">The band didn\'t take that change.</string>
-    <string name="traxk_schedule_clocks_full">The band can\'t hold more world clocks.</string>
-    <string name="traxk_schedule_task_refused">The band didn\'t take the task.</string>
     <plurals name="traxk_plan_done_of">
         <item quantity="one">Plan: %1$d of %2$d session done · %3$s planned</item>
         <item quantity="other">Plan: %1$d of %2$d sessions done · %3$s planned</item>

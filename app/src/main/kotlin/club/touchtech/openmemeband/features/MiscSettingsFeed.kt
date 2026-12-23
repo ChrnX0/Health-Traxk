@@ -36,6 +36,9 @@ class MiscSettingsFeed(
     /** Oldest first: acknowledgements don't say which change they answer. */
     private val inFlight = ArrayDeque<Write>()
 
+    /** Answered or given up on, and asked for again; the next reading settles them. */
+    private val readingBack = mutableSetOf<Write>()
+
     fun onReady() {
         reading?.cancel()
         reading = scope.launch {
@@ -62,9 +65,8 @@ class MiscSettingsFeed(
     /**
      * EM TESTE / INFERRED. Sets the wrist-raise gesture. It lives in the notifications group, so
      * the read-back asks that group again and the band's own value replaces the optimistic one —
-     * the caller can see whether the (inferred) write actually took. Kept out of [SettingMemory]
-     * on purpose: it is experimental and has its own undo in the screen. The old value is already
-     * in [values] from the read on [onReady], which is what that undo restores.
+     * the caller can see whether the (inferred) write actually took. [SettingMemory] says how it
+     * ended, like for any other setting.
      */
     fun writeWristGesture(mode: Int): Boolean =
         write(MiscSettings.NOTIFICATIONS, MiscSettings.writeWristGesture(mode), MiscSettings(wristGesture = mode))
@@ -74,6 +76,7 @@ class MiscSettingsFeed(
         WAKE_SCREEN -> writeNotifications(MiscSettings(wakeScreen = value.toBoolean()))
         ONLY_LOCKED -> writeNotifications(MiscSettings(onlyWhenLocked = value.toBoolean()))
         ONLY_WORN -> writeNotifications(MiscSettings(onlyWhenWorn = value.toBoolean()))
+        WRIST_GESTURE -> value.toIntOrNull()?.takeIf { it in MiscSettings.WRIST_GESTURES }?.let(::writeWristGesture) ?: false
         WEARING -> value.toIntOrNull()?.takeIf { it in MiscSettings.WEARING_MODES }?.let(::writeWearingMode) ?: false
         else -> false
     }
@@ -99,11 +102,14 @@ class MiscSettingsFeed(
     }
 
     private fun readBack(write: Write) {
+        synchronized(inFlight) { readingBack += write }
         read(write.group)
         scope.launch {
             delay(ANSWER_MS)
-            // Does nothing once the answer has settled the change.
-            if (!isWaiting(write)) write.change.byKey().keys.forEach { memory?.ended(it, SettingOutcome.NO_REPLY) }
+            if (!synchronized(inFlight) { readingBack.remove(write) } || isWaiting(write)) return@launch
+            // Nobody answered: show what the band last said, not what was asked of it.
+            _values.value = _values.value.with(write.before.only(write.change))
+            write.change.byKey().keys.forEach { memory?.ended(it, SettingOutcome.NO_REPLY) }
         }
     }
 
@@ -117,6 +123,8 @@ class MiscSettingsFeed(
                 // Values the user changed since this was asked for stay as the user left them.
                 _values.value = _values.value.with(event.settings).with(waiting)
                 val changing = waiting.byKey().keys
+                val read = event.settings.byKey().keys
+                synchronized(inFlight) { readingBack.removeAll { it.change.byKey().keys.any(read::contains) } }
                 event.settings.byKey().filterKeys { it !in changing }.forEach { (key, value) -> memory?.read(key, value) }
             }
             // Read back what the band actually kept.
@@ -139,6 +147,7 @@ class MiscSettingsFeed(
         synchronized(inFlight) {
             inFlight.forEach { it.timer?.cancel() }
             inFlight.clear()
+            readingBack.clear()
         }
         _values.value = MiscSettings()
     }
@@ -150,6 +159,7 @@ class MiscSettingsFeed(
         const val ONLY_LOCKED = "misc_only_locked"
         const val ONLY_WORN = "misc_only_worn"
         const val WEARING = "misc_wearing"
+        const val WRIST_GESTURE = "misc_wrist_gesture"
 
         private val GROUPS = listOf(MiscSettings.NOTIFICATIONS, MiscSettings.DND_SYNC, MiscSettings.WEARING_MODE)
         private const val READ_DELAY_MS = 2_000L
@@ -165,6 +175,7 @@ class MiscSettingsFeed(
         onlyWhenLocked?.let { put(ONLY_LOCKED, it.toString()) }
         onlyWhenWorn?.let { put(ONLY_WORN, it.toString()) }
         wearingMode?.let { put(WEARING, it.toString()) }
+        wristGesture?.let { put(WRIST_GESTURE, it.toString()) }
     }
 
     /** These values, only where [change] sets one. */
@@ -173,5 +184,6 @@ class MiscSettingsFeed(
         onlyWhenLocked = onlyWhenLocked.takeIf { change.onlyWhenLocked != null },
         onlyWhenWorn = onlyWhenWorn.takeIf { change.onlyWhenWorn != null },
         wearingMode = wearingMode.takeIf { change.wearingMode != null },
+        wristGesture = wristGesture.takeIf { change.wristGesture != null },
     )
 }

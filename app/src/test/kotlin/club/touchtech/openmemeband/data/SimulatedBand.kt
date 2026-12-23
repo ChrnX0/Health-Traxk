@@ -1,0 +1,293 @@
+package club.touchtech.openmemeband.data
+
+import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.protocol.auth.AuthKey
+import club.touchtech.openmemeband.protocol.auth.SessionKeys
+import club.touchtech.openmemeband.protocol.features.BandCapabilities
+import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.protocol.messages.DeviceInfo
+import club.touchtech.openmemeband.protocol.messages.PhoneInfo
+import club.touchtech.openmemeband.protocol.session.BandEvent
+import club.touchtech.openmemeband.protocol.session.BandSession
+import club.touchtech.openmemeband.protocol.session.Stage
+import club.touchtech.openmemeband.protocol.transport.DataPayload
+import club.touchtech.openmemeband.protocol.transport.FrameType
+import club.touchtech.openmemeband.protocol.transport.SppV2Frame
+import club.touchtech.openmemeband.protocol.transport.SppV2Reader
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+
+/** What the simulated band does with a request. */
+enum class Answers {
+    YES,
+
+    /** Answers with an error code. */
+    NO,
+    SILENCE,
+
+    /** Says yes and keeps its old value (writes only). */
+    YES_BUT_KEEPS,
+}
+
+/** Writes protobuf fields; the protocol module's own writer is internal to it. */
+class Fields {
+    private val out = ByteArrayOutputStream()
+
+    private fun varint(value: Long) {
+        var v = value
+        while (v and 0x7FL.inv() != 0L) {
+            out.write(((v and 0x7F) or 0x80).toInt())
+            v = v ushr 7
+        }
+        out.write(v.toInt())
+    }
+
+    fun int(field: Int, value: Int) = apply {
+        varint((field shl 3).toLong())
+        varint(value.toLong() and 0xFFFFFFFFL)
+    }
+
+    fun bool(field: Int, value: Boolean) = int(field, if (value) 1 else 0)
+
+    fun bytes(field: Int, value: ByteArray) = apply {
+        varint(((field shl 3) or 2).toLong())
+        varint(value.size.toLong())
+        out.write(value)
+    }
+
+    fun text(field: Int, value: String) = bytes(field, value.toByteArray())
+    fun message(field: Int, value: Fields) = bytes(field, value.encode())
+    fun encode(): ByteArray = out.toByteArray()
+}
+
+/** Reads what [Fields] writes. */
+class Message(data: ByteArray) {
+    val fields = mutableListOf<Pair<Int, Any>>()
+
+    init {
+        var at = 0
+        fun varint(): Long {
+            var value = 0L
+            var shift = 0
+            while (true) {
+                val b = data[at++].toInt() and 0xFF
+                value = value or ((b and 0x7F).toLong() shl shift)
+                shift += 7
+                if (b and 0x80 == 0) return value
+            }
+        }
+
+        fun take(n: Int) = data.copyOfRange(at, at + n).also { at += n }
+        while (at < data.size) {
+            val tag = varint().toInt()
+            fields += (tag ushr 3) to when (tag and 7) {
+                0 -> varint()
+                1 -> take(8)
+                2 -> take(varint().toInt())
+                5 -> take(4)
+                else -> error("wire type ${tag and 7}")
+            }
+        }
+    }
+
+    fun int(field: Int) = (fields.lastOrNull { it.first == field }?.second as? Long)?.toInt()
+    fun bytes(field: Int) = fields.lastOrNull { it.first == field }?.second as? ByteArray
+    fun message(field: Int) = bytes(field)?.let(::Message)
+    fun all(field: Int) = fields.filter { it.first == field }.mapNotNull { it.second as? ByteArray }
+    fun text(field: Int) = bytes(field)?.let { String(it) }
+}
+
+/**
+ * A made-up Band 10 at the other end of the app's real session. It keeps what the app writes, sends
+ * what the app reads, and can say no, stay silent or keep its own value. [commands] has everything it was sent.
+ */
+class SimulatedBand(private val app: OpenMemeBandApp) {
+    @Volatile var writes = Answers.YES
+
+    @Volatile var reads = Answers.YES
+
+    /** "type/subtype", oldest first. */
+    val commands = CopyOnWriteArrayList<String>()
+
+    /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
+    class Setting(val type: Int, val get: Int, val set: Int, val outer: Int, val inner: Int, var value: ByteArray)
+
+    val nightMode = Setting(2, 10, 11, 4, 23, Fields().int(1, 2).message(2, time(22, 0)).message(3, time(7, 0)).encode())
+    val stress = Setting(8, 14, 15, 10, 10, Fields().bool(1, true).message(2, Fields().bool(1, false)).encode())
+    val appMenu = Setting(
+        2, 29, 30, 4, 10,
+        Fields().apply { listOf("Treino", "Sono", "Clima").forEachIndexed { i, name -> message(1, Fields().text(1, "app$i").text(2, name).bool(3, false).bool(4, false).bool(5, false).bool(6, false)) } }.encode(),
+    )
+    private val settings = listOf(nightMode, stress, appMenu)
+
+    /** Id and the alarm's own message. */
+    val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
+    val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
+    val clocks = mutableListOf("C173")
+
+    class Face(val id: String, val name: String, var current: Boolean, val removable: Boolean)
+
+    val faces = mutableListOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true))
+    var replies = listOf("Não posso falar agora", "Já te ligo")
+    var wristGesture = 1
+    var wornAs = 0
+    var sos: ByteArray? = Fields().bool(1, false).int(5, 0).bool(6, false).int(7, 0).encode()
+    private var nextId = 10
+
+    fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
+
+    private val connection = app.bandManager.connection
+    private val key = (AuthKey.parse("00112233445566778899aabbccddeeff") as AuthKey.ParseResult.Valid).key
+    private val keys = SessionKeys.derive(key, ByteArray(16) { it.toByte() }, ByteArray(16) { (it + 1).toByte() })
+    private val radio = Executors.newSingleThreadScheduledExecutor { Thread(it, "simulated band").apply { isDaemon = true } }
+
+    private fun field(owner: Any, name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+
+    /** Connects as if the band had just logged in. [capabilities] are the bits of a Band 10. */
+    @Suppress("UNCHECKED_CAST")
+    fun connect(capabilities: Long = 0xF7EEFF3FL) {
+        SoftwareKeyStore.install()
+        runBlocking {
+            app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", "Xiaomi Smart Band 10"))
+            app.bandManager.settings.saveAuthKey(key)
+        }
+        val reader = SppV2Reader()
+        lateinit var session: BandSession
+        session = BandSession(
+            key, PhoneInfo(35, "Phone", "PT"),
+            send = { bytes ->
+                reader.feed(bytes).filter { it.type == FrameType.DATA }.forEach { frame ->
+                    session.onBytes(SppV2Frame.ack(frame.sequence).encode())
+                    val data = DataPayload.decode(frame.payload)
+                    if (data.channel == DataPayload.CHANNEL_COMMAND) receive(if (data.encrypted) keys.encryptStream(data.body) else data.body)
+                }
+            },
+            onEvent = {},
+        )
+        field(session, "keys").set(session, keys)
+        field(session, "stage").set(session, Stage.READY)
+        field(connection, "session").set(connection, session)
+        field(connection, "addressInUse").set(connection, "AA:BB:CC:DD:EE:FF")
+        state().value = LinkState.Connected(DeviceInfo("M2459B1", "3.2.7", "SIMULATED"), BatteryStatus(72, false))
+        (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
+        (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun state() = field(connection, "_state").get(connection) as MutableStateFlow<LinkState>
+
+    fun disconnect() {
+        field(connection, "session").set(connection, null)
+        state().value = LinkState.Waiting(LinkError.DISCONNECTED, System.currentTimeMillis() + 60_000)
+    }
+
+    fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {
+        val event = BandEvent.Unhandled(type, subtype, Fields().int(1, type).int(2, subtype).also(body).encode())
+        val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
+        radio.schedule({ deliver.invoke(connection, event) }, 40, TimeUnit.MILLISECONDS)
+    }
+
+    private fun receive(command: ByteArray) {
+        val request = Message(command)
+        val type = request.int(1) ?: 0
+        val subtype = request.int(2) ?: 0
+        commands += "$type/$subtype"
+        answer(type, subtype, request)
+    }
+
+    private fun read(type: Int, subtype: Int, body: (Fields) -> Unit) = when (reads) {
+        Answers.NO -> send(type, subtype) { it.int(STATUS, 1) }
+        Answers.SILENCE -> Unit
+        else -> send(type, subtype, body)
+    }
+
+    private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, change: () -> Unit) {
+        when (writes) {
+            Answers.NO -> return send(type, subtype) { it.int(STATUS, 1) }
+            Answers.SILENCE -> return
+            Answers.YES -> change()
+            Answers.YES_BUT_KEEPS -> Unit
+        }
+        send(type, subtype, ok)
+    }
+
+    private fun answer(type: Int, subtype: Int, r: Message) {
+        settings.firstOrNull { it.type == type && it.get == subtype }?.let { s ->
+            return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.value)) }
+        }
+        settings.firstOrNull { it.type == type && it.set == subtype }?.let { s ->
+            return write(type, subtype) { r.message(s.outer)?.bytes(s.inner)?.let { s.value = it } }
+        }
+        when ("$type/$subtype") {
+            "2/6", "8/0" -> write(type, subtype) {}
+            "2/14" -> read(type, subtype) { out ->
+                val group = when (r.message(4)?.message(34)?.int(1)) {
+                    1 -> Fields().message(1, Fields().int(1, 1).int(2, 2).int(3, 1).int(4, wristGesture))
+                    2 -> Fields().message(2, Fields().bool(1, false))
+                    else -> Fields().message(3, Fields().int(1, wornAs))
+                }
+                out.message(4, Fields().message(35, group))
+            }
+            "2/15" -> write(type, subtype) {
+                val group = r.message(4)?.message(35)
+                group?.message(1)?.int(4)?.let { wristGesture = it }
+                group?.message(3)?.let { wornAs = it.int(1) ?: 0 }
+            }
+            "2/46" -> read(type, subtype) { out ->
+                out.message(4, Fields().message(38, Fields().apply { (0..8).forEach { event -> message(1, Fields().int(1, event).int(2, 0)) } }.int(2, 50)))
+            }
+            "4/0" -> read(type, subtype) { out ->
+                out.message(6, Fields().message(1, Fields().apply { faces.forEach { message(1, Fields().text(1, it.id).text(2, it.name).bool(3, it.current).bool(4, it.removable)) } }))
+            }
+            "4/1", "4/2" -> if (writes != Answers.SILENCE) {
+                val id = r.message(6)?.text(2)
+                if (writes == Answers.YES) if (subtype == 1) faces.forEach { it.current = it.id == id } else faces.removeAll { it.id == id }
+                send(type, subtype) { it.message(6, Fields().bool(4, writes != Answers.NO)) }
+            }
+            "20/0" -> read(type, subtype) { it.message(22, Fields().message(1, Fields())) }
+            "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
+            "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
+            "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10))) }
+            "17/1" -> write(type, subtype) { alarms += nextId++ to r.message(19)!!.bytes(2)!! }
+            "17/2", "17/5" -> write(type, subtype) { replace(alarms, r.message(19)!!.message(3)!!) }
+            "17/4" -> write(type, subtype) { remove(alarms, r.message(19)!!.message(5)!!) }
+            "17/10" -> read(type, subtype) { out -> out.message(19, Fields().message(11, Fields().apply { clocks.forEach { text(1, it) } })) }
+            "17/11" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks += r.message(19)!!.message(11)!!.all(1).map { String(it) } }
+            "17/13" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks -= r.message(19)!!.message(11)!!.all(1).map { String(it) }.toSet() }
+            "17/14" -> read(type, subtype) { out -> out.message(19, Fields().message(10, listing(tasks, 50))) }
+            "17/15" -> write(type, subtype, ok = { it.message(19, Fields().int(4, nextId - 1)) }) { tasks += nextId++ to r.message(19)!!.bytes(14)!! }
+            "17/17" -> write(type, subtype, ok = { it.message(19, Fields()) }) { replace(tasks, r.message(19)!!.message(15)!!) }
+            "17/18" -> write(type, subtype, ok = { it.message(19, Fields()) }) { remove(tasks, r.message(19)!!.message(17)!!) }
+            "21/0" -> read(type, subtype) { out -> sos?.let { out.message(23, Fields().bytes(1, it)) } ?: out.int(STATUS, 1) }
+            "21/1" -> write(type, subtype) { sos = r.message(23)!!.bytes(1)!! }
+        }
+    }
+
+    private fun listing(items: List<Pair<Int, ByteArray>>, max: Int) = Fields().apply { items.forEach { (id, own) -> message(1, Fields().int(1, id).bytes(2, own)) } }.int(2, max)
+
+    private fun replace(items: MutableList<Pair<Int, ByteArray>>, new: Message) {
+        val at = items.indexOfFirst { it.first == new.int(1) }
+        if (at >= 0) items[at] = items[at].first to new.bytes(2)!!
+    }
+
+    private fun remove(items: MutableList<Pair<Int, ByteArray>>, which: Message) {
+        val ids = which.fields.map { (it.second as Long).toInt() }
+        items.removeAll { it.first in ids }
+    }
+
+    private companion object {
+        const val STATUS = 100
+
+        fun time(hour: Int, minute: Int) = Fields().int(1, hour).int(2, minute)
+
+        fun alarm(hour: Int, minute: Int, on: Boolean) = Fields().message(2, time(hour, minute)).int(3, 1).bool(5, on).int(7, 2).encode()
+
+        fun task(text: String) = Fields().message(1, Fields().int(1, 2030).int(2, 12).int(3, 28)).message(2, time(15, 0)).int(3, 0).int(4, 1).text(5, text).int(7, 2).int(8, 1).encode()
+    }
+}

@@ -35,6 +35,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.MiscSettings
@@ -53,6 +56,9 @@ import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.control.StatusText
+import club.touchtech.openmemeband.ui.control.bandStatus
+import club.touchtech.openmemeband.ui.control.deliveryLine
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
@@ -75,9 +81,7 @@ fun DisplayLockScreen() {
     val navigator = nav
     val locale = LocalConfiguration.current.locales[0]
     var picking by remember { mutableStateOf<Boolean?>(null) }
-    // EM TESTE: the value to put back if the user undoes a wrist-gesture change. Null means there
-    // was no confirmed earlier value, so there is nothing coherent to restore.
-    var wristUndoTo by remember { mutableStateOf<Int?>(null) }
+    val records by viewModel.settingRecords.collectAsStateWithLifecycle()
 
     /**
      * The state row for a setting that isn't on screen yet. Settings the band doesn't offer (it
@@ -125,7 +129,7 @@ fun DisplayLockScreen() {
                 row {
                     ListRow(
                         title = stringResource(R.string.set_language),
-                        subtitle = stringResource(R.string.bandsettings_language_sub, locale.getDisplayName(locale)),
+                        subtitle = stringResource(R.string.bandsettings_language_sub, locale.getDisplayName(locale)) + "\n" + deliveryLine(records.deliveries[FeatureHub.LANGUAGE]).text,
                         enabled = connected,
                         onClick = viewModel::matchPhoneLanguage,
                         leading = { RowIcon(R.drawable.ic_translate) },
@@ -141,6 +145,7 @@ fun DisplayLockScreen() {
                         MiscSettings.WEARING_MODES.map { it to stringResource(wearingLabel(it)) },
                         mode,
                     ) { viewModel.writeWearingMode(it) }
+                    StatusText(bandStatus(records, connected, MiscSettingsFeed.WEARING, records.lastChange(MiscSettingsFeed.WEARING)))
                     if (mode !in MiscSettings.WEARING_MODES) Text(stringResource(R.string.feat_wearing_other), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
             }
@@ -168,14 +173,13 @@ fun DisplayLockScreen() {
                         MiscSettings.WRIST_GESTURES.map { it to it.toString() },
                         misc.wristGesture ?: -1,
                         enabled = connected,
-                    ) { picked ->
-                        wristUndoTo = misc.wristGesture
-                        viewModel.writeWristGesture(picked)
-                    }
-                    wristUndoTo?.let { prev ->
-                        HintRow(stringResource(R.string.bandsettings_wrist_gesture_changed), stringResource(R.string.band_undo)) {
-                            viewModel.writeWristGesture(prev)
-                            wristUndoTo = null
+                    ) { picked -> viewModel.writeWristGesture(picked) }
+                    // Only a change the band confirmed can be taken back: after a refusal nothing changed.
+                    records.lastChange(MiscSettingsFeed.WRIST_GESTURE)?.let { change ->
+                        if (change.outcome == SettingOutcome.CONFIRMED && viewModel.canUndo(change)) {
+                            HintRow(stringResource(R.string.bandsettings_wrist_gesture_changed), stringResource(R.string.band_undo)) { viewModel.undo(change) }
+                        } else {
+                            StatusText(bandStatus(records, connected, MiscSettingsFeed.WRIST_GESTURE, change))
                         }
                     }
                 }

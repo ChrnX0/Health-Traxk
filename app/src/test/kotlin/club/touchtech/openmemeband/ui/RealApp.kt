@@ -58,6 +58,8 @@ abstract class RealApp {
                 it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
             }
         }
+        // Kept for the whole process, it would hand every later test the first one's app.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         activity = controller.get()
         settle(1200)
@@ -76,6 +78,11 @@ abstract class RealApp {
         controller.recreate()
         activity = controller.get()
         settle(1200)
+    }
+
+    protected fun back() {
+        ViewModelProvider(activity)[Navigator::class.java].back()
+        settle(900)
     }
 
     protected fun go(route: Route) {
@@ -147,6 +154,14 @@ abstract class RealApp {
 
     protected fun tap(label: String) {
         find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+    }
+
+    /** Flips the switch at [index], from the top of the screen. */
+    protected fun flip(index: Int) {
+        fun switches() = nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
+        await { switches().size > index }
+        switches()[index].config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
 

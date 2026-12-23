@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
+import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DataUpload
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.QuickApps
@@ -36,13 +37,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Where an install or other face/app action stands, for the card. */
 sealed interface FileJob {
     data object Idle : FileJob
-    data class Working(val step: String, val progress: Float? = null) : FileJob
-    data class Done(val message: String, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
-    data class Failed(val message: String, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
+
+    /** [install] is false for a switch or a removal, whose card says only what is being done. */
+    data class Working(val step: String, val progress: Float? = null, val install: Boolean = true) : FileJob
+    data class Done(val message: String, override val install: Boolean = true, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
+    data class Failed(val message: String, override val install: Boolean = true, override val at: Long = SystemClock.elapsedRealtime()) : FileJob, Finished
 
     /** A result; [at] is when it came in (elapsed realtime), so its card's timer runs from then, not from when it's shown. */
     sealed interface Finished {
         val at: Long
+        val install: Boolean
     }
 }
 
@@ -66,6 +70,9 @@ class BandFiles(
     private val _job = MutableStateFlow<FileJob>(FileJob.Idle)
     val job: StateFlow<FileJob> = _job.asStateFlow()
 
+    val faceAnswers = ListAnswers()
+    val appAnswers = ListAnswers()
+
     /** Face previews and app icons taken from files installed through this app. */
     val previews = FacePreviews(context, scope)
 
@@ -87,6 +94,8 @@ class BandFiles(
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
 
     fun refresh() {
+        faceAnswers.clear()
+        appAnswers.clear()
         connection.send(Watchfaces.listRequest(), "watch face list request")
         connection.send(QuickApps.listRequest(), "band app list request")
     }
@@ -94,17 +103,26 @@ class BandFiles(
     fun onDisconnected() {
         _faces.value = null
         _apps.value = null
+        faceAnswers.clear()
+        appAnswers.clear()
     }
 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.FaceList -> {
+                faceAnswers.clear()
                 _faces.value = event.faces
                 LogBook.i("Band has ${event.faces.size} watch faces (${event.faces.count { it.canRemove }} removable)")
             }
             is Incoming.AppList -> {
+                appAnswers.clear()
                 _apps.value = event.apps.sortedBy { it.name.lowercase() }
                 LogBook.i("Band has ${event.apps.size} apps (${event.apps.count { it.canRemove }} removable)")
+            }
+            is Incoming.ListRefused -> when (event.list) {
+                BandList.FACES -> faceAnswers.readRefused()
+                BandList.APPS -> appAnswers.readRefused()
+                else -> Unit
             }
             is Incoming.UploadAnswer -> awaitingUploadAnswer = false
             Incoming.UploadCancelled -> {
@@ -116,23 +134,23 @@ class BandFiles(
         replies.tryEmit(event)
     }
 
-    fun setCurrentFace(face: WatchFace) = job(text(R.string.traxk_file_switching)) {
+    fun setCurrentFace(face: WatchFace) = job(text(R.string.traxk_file_switching), install = false) {
         val ok = request(Watchfaces.setCurrent(face.id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
         refreshFaces()
-        if (ok?.ok != true) throw Stop(text(R.string.traxk_file_no_switch))
+        if (ok?.ok != true) throw Stop(text(if (ok == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_switch))
         text(R.string.traxk_file_face_set)
     }
 
-    fun deleteFace(face: WatchFace) = job(text(R.string.traxk_file_deleting)) {
+    fun deleteFace(face: WatchFace) = job(text(R.string.traxk_file_deleting), install = false) {
         if (!face.canRemove || face.current) throw Stop(text(R.string.traxk_file_face_locked))
         val ok = request(Watchfaces.delete(face.id), "delete watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_DELETE } }
         refreshFaces()
-        if (ok?.ok != true) throw Stop(text(R.string.traxk_file_no_delete))
+        if (ok?.ok != true) throw Stop(text(if (ok == null) R.string.traxk_file_no_answer else R.string.traxk_file_no_delete))
         previews.deleteFace(face.id)
         text(R.string.traxk_file_face_deleted)
     }
 
-    fun uninstallApp(app: BandApp) = job(text(R.string.traxk_file_removing)) {
+    fun uninstallApp(app: BandApp) = job(text(R.string.traxk_file_removing), install = false) {
         if (!app.canRemove) throw Stop(text(R.string.traxk_file_app_locked))
         // The band often doesn't answer; give it a moment, then check the list.
         request(QuickApps.uninstall(app), "uninstall band app", 3_000) { it as? Incoming.AppChanged }
@@ -207,23 +225,23 @@ class BandFiles(
         if (_job.value is FileJob.Done || _job.value is FileJob.Failed) _job.value = FileJob.Idle
     }
 
-    private fun job(first: String, block: suspend () -> String) {
+    private fun job(first: String, install: Boolean = true, block: suspend () -> String) {
         if (busy) return
         if (!connection.isReady) {
-            _job.value = FileJob.Failed(text(R.string.band_not_connected))
+            _job.value = FileJob.Failed(text(R.string.band_not_connected), install)
             return
         }
-        _job.value = FileJob.Working(first)
+        _job.value = FileJob.Working(first, install = install)
         running = scope.launch {
             _job.value = try {
-                FileJob.Done(block())
+                FileJob.Done(block(), install)
             } catch (e: Stop) {
-                FileJob.Failed(e.text)
+                FileJob.Failed(e.text, install)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 LogBook.w("Face/app job failed", e)
-                FileJob.Failed(text(R.string.traxk_file_failed, e.javaClass.simpleName))
+                FileJob.Failed(text(R.string.traxk_file_failed, e.javaClass.simpleName), install)
             } finally {
                 awaitingUploadAnswer = false
             }

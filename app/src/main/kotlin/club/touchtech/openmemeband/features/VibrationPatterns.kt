@@ -30,7 +30,7 @@ enum class VibrationPreset(val bandName: String, val durationsMs: List<Int>) {
 }
 
 /** Where the vibration screen stands. */
-enum class VibrationStatus { IDLE, READING, SAVING, NO_ANSWER, FULL, NOT_SAVED }
+enum class VibrationStatus { IDLE, READING, SAVING, NO_ANSWER, REFUSED, FULL, NOT_SAVED }
 
 /**
  * Which vibration the band uses for each kind of event (call, notification, alarm…). Read when the
@@ -45,15 +45,21 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
     private val _status = MutableStateFlow(VibrationStatus.IDLE)
     val status: StateFlow<VibrationStatus> = _status.asStateFlow()
 
-    /** Every full list the band sends, for whoever is waiting for one. */
-    private val lists = MutableSharedFlow<VibrationSettings>(extraBufferCapacity = 4)
+    /** Every full list the band sends, for whoever is waiting for one; null when it refuses to send it. */
+    private val lists = MutableSharedFlow<VibrationSettings?>(extraBufferCapacity = 4)
+
+    /** How the band turned down the change being saved, if it did. */
+    @Volatile private var refusal: VibrationStatus? = null
+
+    /** The band turned down the last request for the list. */
+    @Volatile private var readRefused = false
     private var job: Job? = null
 
     fun refresh() {
         if (job?.isActive == true || !connection.isReady) return
         job = scope.launch {
             _status.value = VibrationStatus.READING
-            _status.value = if (read() != null) VibrationStatus.IDLE else VibrationStatus.NO_ANSWER
+            _status.value = if (read() != null) VibrationStatus.IDLE else if (readRefused) VibrationStatus.REFUSED else VibrationStatus.NO_ANSWER
         }
     }
 
@@ -74,21 +80,24 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
         if (job?.isActive == true) return true // one change at a time; the screen shows it's busy
         job = scope.launch {
             _status.value = VibrationStatus.SAVING
+            refusal = null
             // Start from what the band has now, not from an old copy.
             val now = read()
             val id = now?.let { patternId(it) }
             if (id == null) {
-                if (_status.value == VibrationStatus.SAVING) _status.value = VibrationStatus.NOT_SAVED
+                if (_status.value == VibrationStatus.SAVING) _status.value = notSaved()
                 return@launch
             }
             connection.send(Vibration.assign(eventType, id), "set vibration for event $eventType")
             delay(SETTLE_MS)
             val kept = read()?.assignments?.firstOrNull { it.eventType == eventType }?.patternId
             if (kept != id) LogBook.w("Vibration for event $eventType not kept (sent $id, band has ${kept ?: "no answer"})")
-            _status.value = if (kept == id) VibrationStatus.IDLE else VibrationStatus.NOT_SAVED
+            _status.value = if (kept == id) VibrationStatus.IDLE else notSaved()
         }
         return true
     }
+
+    private fun notSaved() = refusal ?: if (readRefused) VibrationStatus.REFUSED else VibrationStatus.NOT_SAVED
 
     /** The id of [preset] on the band; stores it if missing. Null when that didn't work. */
     private suspend fun storedId(now: VibrationSettings, preset: VibrationPreset, eventType: Int): Int? {
@@ -105,19 +114,29 @@ class VibrationPatterns(private val connection: BandLink, private val scope: Cor
     }
 
     private suspend fun read(): VibrationSettings? = withTimeoutOrNull(READ_TIMEOUT_MS) {
-        lists.onSubscription { connection.send(Vibration.request(), "read vibrations") }.first()
+        lists.onSubscription {
+            readRefused = false
+            connection.send(Vibration.request(), "read vibrations")
+        }.first()
     }
 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.VibrationList -> {
                 // After a change the band may send a partial list, without the event types; skip it.
+                if (event.settings == null && (event.status ?: 0) != 0) {
+                    LogBook.w("Band refused to send its vibrations (status ${event.status})")
+                    readRefused = true
+                    lists.tryEmit(null)
+                    return
+                }
                 val list = event.settings?.takeIf { it.assignments.isNotEmpty() } ?: return
                 _settings.value = list
                 lists.tryEmit(list)
             }
             is Incoming.VibrationChanged ->
                 if ((event.status ?: 0) != 0 || (event.ack ?: 0) != 0) {
+                    refusal = if (event.ack == 1) VibrationStatus.FULL else VibrationStatus.REFUSED
                     LogBook.w("Band refused vibration change 2/${event.subtype} (status ${event.status}, ack ${event.ack})")
                 }
             else -> Unit

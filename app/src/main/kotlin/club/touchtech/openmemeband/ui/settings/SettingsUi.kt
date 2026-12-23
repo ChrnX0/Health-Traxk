@@ -47,17 +47,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.features.BandSupport
-import club.touchtech.openmemeband.protocol.features.SettingValues
-import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
-import club.touchtech.openmemeband.ui.control.StatusText
-import club.touchtech.openmemeband.ui.control.bandDetails
-import club.touchtech.openmemeband.ui.control.bandStatus
-import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -69,6 +65,10 @@ import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.control.StatusText
+import club.touchtech.openmemeband.ui.control.bandDetails
+import club.touchtech.openmemeband.ui.control.bandStatus
+import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalTime
@@ -273,7 +273,7 @@ internal fun TimePickRow(label: String, time: DayTime, enabled: Boolean = true, 
 // ------------------------------------------------------------------ Band-backed cards
 
 /** Where a band setting stands, for the card's state row or a row's subtitle. */
-internal enum class BandValueState { NOT_CONNECTED, CONNECTING, NO_ANSWER, READING, READY }
+internal enum class BandValueState { NOT_CONNECTED, CONNECTING, NO_ANSWER, REFUSED, READING, READY }
 
 /** The raw bytes the band sent for [kind] (null until it has), and why there are none. */
 @Composable
@@ -283,12 +283,14 @@ internal fun rememberBandSetting(kind: SettingKind, features: FeaturesViewModel)
     val values by features.bandSettings.collectAsStateWithLifecycle()
     val unsupported by features.unsupportedSettings.collectAsStateWithLifecycle()
     val noAnswer by features.noAnswerSettings.collectAsStateWithLifecycle()
+    val saidNo by features.refusedSettings.collectAsStateWithLifecycle()
     val raw = values[kind]
     val state = when {
         link !is LinkState.Connected -> when (link) {
             LinkState.Connecting, is LinkState.LoggingIn -> BandValueState.CONNECTING
             else -> BandValueState.NOT_CONNECTED
         }
+        raw == null && kind in saidNo -> BandValueState.REFUSED
         raw == null && (kind in unsupported || kind in noAnswer) -> BandValueState.NO_ANSWER
         raw == null -> BandValueState.READING
         else -> BandValueState.READY
@@ -303,6 +305,7 @@ internal fun BandValueState.rowNote(): String = stringResource(
         BandValueState.NOT_CONNECTED -> R.string.settings_note_connect
         BandValueState.CONNECTING -> R.string.settings_note_connecting
         BandValueState.NO_ANSWER -> R.string.settings_note_no_answer
+        BandValueState.REFUSED -> R.string.band_state_refused
         BandValueState.READING, BandValueState.READY -> R.string.set_reading
     },
 )
@@ -329,6 +332,7 @@ internal fun BandSettingCard(
                 stringResource(R.string.settings_state_no_answer_sub),
                 stringResource(R.string.set_try_again),
             ) { features.retrySetting(kind) }
+            BandValueState.REFUSED -> RefusedRow { features.retrySetting(kind) }
             BandValueState.READING -> BandStateRow(BandState.LOADING, stringResource(R.string.set_reading), null, null) {}
             BandValueState.READY -> {
                 content(raw!!)
@@ -340,6 +344,16 @@ internal fun BandSettingCard(
         if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features)
     }
 }
+
+/** The band said no when asked for a setting: this firmware may not have it. */
+@Composable
+internal fun RefusedRow(onRetry: () -> Unit) = BandStateRow(
+    BandState.NOT_OFFERED,
+    stringResource(R.string.band_state_refused),
+    stringResource(R.string.setting_refused_sub),
+    stringResource(R.string.set_try_again),
+    onRetry,
+)
 
 /** What the band had when it was last read, so a card still says something while it's away. */
 @Composable

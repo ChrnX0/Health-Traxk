@@ -66,7 +66,8 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
     val cities by vm.cities.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
-    val (phase, retry) = rememberListPhase(link, setupState.isReady, codes != null)
+    val refused by vm.readRefused.collectAsStateWithLifecycle()
+    val (phase, retry) = rememberListPhase(link, setupState.isReady, codes != null, refused)
     val connect = rememberConnectAction(setup)
     var adding by remember { mutableStateOf(false) }
     val now = rememberNow(15_000L)

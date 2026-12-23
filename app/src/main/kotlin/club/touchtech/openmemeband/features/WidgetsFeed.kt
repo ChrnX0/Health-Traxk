@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class WidgetsStatus { IDLE, READING, SAVING, NO_ANSWER, NOT_OFFERED, NOT_SAVED }
+enum class WidgetsStatus { IDLE, READING, SAVING, NO_ANSWER, NOT_OFFERED, NOT_SAVED, REFUSED }
 
 /** The band's widget screens; [catalogue] is every widget it can show (empty when it didn't say). */
 data class WidgetsOnBand(val now: WidgetScreens, val catalogue: List<Widget>, val changed: Boolean) {
@@ -45,6 +45,9 @@ class WidgetsFeed(private val connection: BandLink, private val scope: Coroutine
     private var original: List<WidgetScreen>? = null
     private var catalogue: List<Widget> = emptyList()
     private var job: Job? = null
+
+    /** The band turned down the change being saved. */
+    @Volatile private var refused = false
 
     fun refresh() {
         if (job?.isActive == true || !connection.isReady) return
@@ -98,11 +101,16 @@ class WidgetsFeed(private val connection: BandLink, private val scope: Coroutine
                 return@launch
             }
             delay(SPACING_MS)
+            refused = false
             connection.send(bytes, "write widgets")
             delay(SPACING_MS)
             val kept = readList()?.screens?.contents() == expected
             if (!kept) LogBook.w("Widget change not kept by the band")
-            _status.value = if (kept) WidgetsStatus.IDLE else WidgetsStatus.NOT_SAVED
+            _status.value = when {
+                kept -> WidgetsStatus.IDLE
+                refused -> WidgetsStatus.REFUSED
+                else -> WidgetsStatus.NOT_SAVED
+            }
         }
         return true
     }
@@ -124,6 +132,10 @@ class WidgetsFeed(private val connection: BandLink, private val scope: Coroutine
     }
 
     fun onBand(event: Incoming) {
+        if (event is Incoming.Ack) {
+            if (event.type == TYPE_SYSTEM && event.subtype == SUB_SET && (event.status ?: 0) != 0) refused = true
+            return
+        }
         answers.tryEmit(event)
     }
 
@@ -143,5 +155,7 @@ class WidgetsFeed(private val connection: BandLink, private val scope: Coroutine
     private companion object {
         const val READ_TIMEOUT_MS = 5_000L
         const val SPACING_MS = 600L
+        const val TYPE_SYSTEM = 2
+        const val SUB_SET = 52
     }
 }

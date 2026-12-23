@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.features.StressSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -122,12 +123,14 @@ class SettingMemoryTest {
     fun `a write nobody answers is asked about twice, then has no reply`() = runTest {
         val memory = memory()
         val settings = sync(memory)
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
         settings.write(SettingKind.STRESS, on)
         advanceTimeBy(14_000)
         assertEquals(SettingOutcome.WAITING, memory.outcome())
         advanceTimeBy(2_000)
         assertEquals(SettingOutcome.NO_REPLY, memory.outcome())
         assertEquals(listOf("8/15", "8/14", "8/14"), link.commands)
+        assertArrayEquals("shows what the band last said", off, settings.values.value[SettingKind.STRESS])
     }
 
     @Test
@@ -208,10 +211,46 @@ class SettingMemoryTest {
         assertEquals(SettingOutcome.REFUSED, memory.outcome(MiscSettingsFeed.ONLY_WORN))
         assertEquals(true, misc.values.value.onlyWhenWorn)
 
+        misc.onBand(Incoming.Misc(MiscSettings(wearingMode = 0)))
         misc.writeWearingMode(1)
+        assertEquals(1, misc.values.value.wearingMode)
         advanceTimeBy(11_000)
+        assertEquals("shows what the band last said", 0, misc.values.value.wearingMode)
         assertEquals(SettingOutcome.NO_REPLY, memory.outcome(MiscSettingsFeed.WEARING))
         assertEquals("the band is asked what it kept", "2/14", link.commands.last())
+    }
+
+    @Test
+    fun `the wrist gesture is confirmed or refused like any other setting`() = runTest {
+        val memory = memory()
+        val misc = MiscSettingsFeed(link, backgroundScope, memory)
+        misc.onBand(Incoming.Misc(MiscSettings(wristGesture = 1)))
+        misc.writeWristGesture(2)
+        misc.onBand(Incoming.Ack(2, 15, status = 1))
+        assertEquals(SettingOutcome.REFUSED, memory.outcome(MiscSettingsFeed.WRIST_GESTURE))
+        assertEquals(1, misc.values.value.wristGesture)
+        assertTrue(misc.write(MiscSettingsFeed.WRIST_GESTURE, "2"))
+        misc.onBand(Incoming.Ack(2, 15, status = 0))
+        misc.onBand(Incoming.Misc(MiscSettings(wristGesture = 2)))
+        advanceTimeBy(20_000)
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(MiscSettingsFeed.WRIST_GESTURE))
+        assertEquals("nothing undoes a confirmed change later", 2, misc.values.value.wristGesture)
+    }
+
+    @Test
+    fun `how a change ended is told once`() = runTest {
+        val memory = memory()
+        val told = mutableListOf<SettingAnswer>()
+        backgroundScope.launch { memory.answers.collect { told += it } }
+        val settings = sync(memory)
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
+        settings.write(SettingKind.STRESS, on)
+        settings.onBand(Incoming.Ack(8, 15, status = 1))
+        settings.onBand(Incoming.Setting(SettingKind.STRESS, off))
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        advanceTimeBy(60_000)
+        assertEquals(listOf(SettingAnswer(stress, SettingOutcome.REFUSED), SettingAnswer("language", SettingOutcome.CONFIRMED)), told)
     }
 
     @Test

@@ -353,7 +353,6 @@
     <string name="bandsettings_layout_not_shown">Fora da pulseira</string>
     <string name="bandsettings_layout_rare">Raramente usados</string>
     <string name="bandsettings_layout_save">Salvar</string>
-    <string name="bandsettings_layout_saved">Enviado à pulseira</string>
     <string name="bandsettings_layout_shown">Na pulseira · %1$d de %2$d</string>
     <string name="bandsettings_layout_sport_code">Treino %1$d</string>
     <string name="bandsettings_layout_tab_apps">Apps</string>
@@ -827,7 +826,6 @@
     <string name="sos_on_saved">SOS de emergência ativado</string>
     <string name="sos_order_note">A pulseira liga nesta ordem. As alterações são salvas nela imediatamente.</string>
     <string name="sos_pick">Dos contatos</string>
-    <string name="sos_refused">A pulseira não aceitou a alteração (código %d).</string>
     <string name="sos_remove">Remover</string>
     <string name="sos_remove_q">Remover %s dos seus contatos de emergência?</string>
     <string name="sos_row_sub">Para quem a pulseira liga quando você precisa de ajuda</string>

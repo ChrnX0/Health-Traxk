@@ -59,6 +59,12 @@ fun VibrationScreen() {
                             stringResource(R.string.alerts_state_no_answer_sub),
                             stringResource(R.string.set_try_again),
                         ) { vibrations.refresh() }
+                        status == VibrationStatus.REFUSED -> BandStateRow(
+                            BandState.DIDNT_ANSWER,
+                            stringResource(R.string.band_state_refused),
+                            stringResource(R.string.band_state_refused_sub),
+                            stringResource(R.string.set_try_again),
+                        ) { vibrations.refresh() }
                         else -> BandStateRow(BandState.LOADING, stringResource(R.string.alerts_state_reading), stringResource(R.string.alerts_state_reading_sub), null) {}
                     }
                 }
@@ -68,6 +74,7 @@ fun VibrationScreen() {
                 VibrationStatus.SAVING -> R.string.vib_saving
                 VibrationStatus.FULL -> R.string.vib_full
                 VibrationStatus.NOT_SAVED -> R.string.vib_not_saved
+                VibrationStatus.REFUSED -> R.string.band_change_refused
                 else -> null
             }
             if (note != null) item { Text(stringResource(note), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }

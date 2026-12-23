@@ -91,8 +91,6 @@
     <string name="traxk_sleep_pdf_oxygen">SpO₂ média registrada: %1$d%%</string>
     <string name="traxk_sleep_pdf_hrv">RMSSD noturno calculado pelos intervalos de pulso: %1$.1f ms</string>
     <string name="traxk_quick_replies_saved">Respostas rápidas salvas na pulseira.</string>
-    <string name="traxk_language_sent">Idioma enviado à pulseira.</string>
-    <string name="traxk_profile_sent">Perfil e metas enviados à pulseira.</string>
     <string name="traxk_profile_waiting">Dados salvos. O perfil e as metas serão enviados quando a pulseira conectar.</string>
     <string name="traxk_ai_preview_report">Conferir relatório para exportação</string>
     <string name="traxk_integrations_title">Automações de sincronização</string>

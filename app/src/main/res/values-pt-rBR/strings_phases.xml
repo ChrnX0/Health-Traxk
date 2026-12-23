@@ -1011,9 +1011,6 @@
     <string name="traxk_file_face_failed">A pulseira não conseguiu instalar o mostrador (código %1$d)</string>
     <string name="traxk_file_failed">Não deu certo (%1$s)</string>
     <string name="traxk_file_stopped">O envio parou antes do fim. Tente de novo.</string>
-    <string name="traxk_schedule_refused">A pulseira não aceitou essa mudança.</string>
-    <string name="traxk_schedule_clocks_full">A pulseira não aceita mais relógios mundiais.</string>
-    <string name="traxk_schedule_task_refused">A pulseira não aceitou a tarefa.</string>
     <plurals name="traxk_plan_done_of">
         <item quantity="one">Plano: %1$d de %2$d treino feito · %3$s planejados</item>
         <item quantity="many">Plano: %1$d de %2$d treinos feitos · %3$s planejados</item>
