@@ -1,5 +1,12 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -280,13 +287,15 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    // 0 inside a card that already has its own margin, so the row lines up with the card's title.
+    margin: Dp = 16.dp,
 ) {
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = margin, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -298,6 +307,12 @@ fun ListRow(
         }
         trailing?.invoke(this)
     }
+}
+
+/** For a row that is ticked as a whole: a screen reader says it is a checkbox, and whether it is on. */
+fun Modifier.ticked(on: Boolean): Modifier = semantics {
+    role = Role.Checkbox
+    toggleableState = ToggleableState(on)
 }
 
 /** A row that opens another screen: chevron on the right. */
@@ -409,9 +424,10 @@ fun PillButton(
             .clip(CircleShape)
             // Off, it takes the text colour's tint: the button's own colours faded into each other in the dark theme.
             .background(if (enabled || bg == Color.Transparent) bg else c.text.copy(alpha = 0.12f))
-            .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, fg), CircleShape) else Modifier)
+            .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, if (enabled) fg else fg.copy(alpha = 0.3f)), CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (large) 24.dp else 14.dp, vertical = 6.dp),
+            // An icon already gives the label air: narrower sides keep two large buttons on one line each.
+            .padding(horizontal = if (!large) 14.dp else if (icon != null) 16.dp else 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
@@ -424,6 +440,12 @@ fun PillButton(
         // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
         Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
     }
+}
+
+/** One line that gets smaller, never cut, when its place is narrower than the text. */
+@Composable
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    BasicText(text, modifier, style.copy(color = color), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
 }
 
 /** A small rounded chip with an optional leading icon (distance "6.1 km", "Deep 1h 31m"). */

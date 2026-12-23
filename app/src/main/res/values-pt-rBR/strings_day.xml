@@ -63,6 +63,7 @@
     <string name="day_legend_ahead">A linha tracejada é o que ainda vem: compromissos, treinos planejados, sua hora normal de dormir e o despertador. Ela é desenhada mais curta que o passado. O trecho violeta é o tempo dormindo.</string>
     <string name="day_set_list">Dia em lista</string>
     <string name="day_set_list_sub">Uma lista simples no lugar da fita</string>
+    <string name="day_set_list_unused">Sem efeito enquanto a Tela Hoje antiga estiver ativada</string>
     <string name="day_set_tone">Cor acompanha a hora</string>
     <string name="day_set_tone_sub">Manhã, dia, entardecer e noite na tela Hoje</string>
     <string name="day_set_classic">Tela Hoje antiga</string>

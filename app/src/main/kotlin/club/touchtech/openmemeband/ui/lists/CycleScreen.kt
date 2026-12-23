@@ -116,7 +116,7 @@ fun CycleScreen(vm: CycleViewModel = viewModel()) {
                         row {
                             val days = (ChronoUnit.DAYS.between(p.start, p.end ?: today) + 1).toInt()
                             ListRow(
-                                title = p.end?.let { "${shortDate(p.start)} – ${shortDate(it)}" } ?: shortDate(p.start),
+                                title = p.end?.takeIf { it != p.start }?.let { "${shortDate(p.start)} – ${shortDate(it)}" } ?: shortDate(p.start),
                                 subtitle = if (p.end == null) stringResource(R.string.cycle_ongoing, days) else pluralStringResource(R.plurals.cycle_days, days, days),
                                 trailing = { RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.cycle_delete)) { deleting = p } },
                             )

@@ -87,7 +87,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
 @Composable
 private fun ChangeRow(change: SettingChange, canUndo: Boolean, offline: Boolean, onUndo: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(changeTitle(change.key)), style = Omb.text.rowTitle, color = Omb.colors.text)
+        Text(stringResource(changeTitle(change)), style = Omb.text.rowTitle, color = Omb.colors.text)
         changeLines(change.key, change.before, change.after).forEach {
             Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }

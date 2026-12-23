@@ -30,6 +30,9 @@
     <string name="control_value">%1$s: %2$s</string>
     <string name="control_from_to">%1$s → %2$s</string>
     <string name="control_reordered">New order</string>
+    <string name="control_list_saved">Saved</string>
+    <string name="control_list_deleted">Deleted</string>
+    <string name="control_list_restored">Put back</string>
     <string name="control_notifications">Notifications on the band</string>
     <string name="control_other">Another setting</string>
     <string name="control_workout_alert">High heart rate in workouts</string>
@@ -88,6 +91,7 @@
     <string name="control_words_layout">menu order hide apps list arrange</string>
     <string name="control_words_workout_list">sports exercise order hide</string>
     <string name="control_words_widgets">cards shortcuts swipe</string>
+    <string name="control_widgets_sub">The cards you swipe through on the band</string>
     <string name="control_words_lock">password PIN security code</string>
     <string name="control_words_worn">wrist strap pendant shoe necklace left right</string>
     <string name="control_words_language">language translation portuguese english</string>
@@ -158,7 +162,6 @@
     <string name="control_words_morning">notification summary wake up</string>
     <string name="control_words_gps">location route map workout</string>
     <string name="control_words_guidance">tips tone coach recommendations</string>
-    <string name="control_words_ribbon">today day colours experiment</string>
     <string name="control_words_updates">version download APK new</string>
     <string name="control_words_developer">log diagnosis debug raw</string>
 

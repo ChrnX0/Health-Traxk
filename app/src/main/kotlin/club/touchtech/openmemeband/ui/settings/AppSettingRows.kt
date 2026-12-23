@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,7 +90,7 @@ private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, modi
     val fg = if (on) c.onPrimary else c.text
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(OmbShapes.inner)
             .background(bg)
             .clickable(role = Role.RadioButton, onClick = onClick)

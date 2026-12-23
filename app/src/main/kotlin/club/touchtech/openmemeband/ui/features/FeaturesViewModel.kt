@@ -108,7 +108,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     private fun answered(answer: SettingAnswer) {
         if (!asked.remove(answer.key)) return
-        val name = getApplication<Application>().getString(changeTitle(answer.key))
+        val name = getApplication<Application>().getString(hub.settingMemory.records.value.lastChange(answer.key)?.let(::changeTitle) ?: changeTitle(answer.key))
         when (answer.outcome) {
             // The screen already shows the new value, and when the band confirmed it, except for these.
             SettingOutcome.CONFIRMED -> if (answer.key in TOLD_WHEN_DONE) say(R.string.setting_answer_done, name)

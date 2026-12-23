@@ -190,7 +190,7 @@ internal object ControlCatalog {
             "workout_list", R.string.bandsettings_layout_workouts, ControlGroup.SCREEN, R.drawable.ic_fitness_center, R.string.control_words_workout_list, Opens.Screen(Route.BandLayout),
             listed = false, kind = SettingKind.WORKOUT_LIST, value = oneValue(SettingKind.WORKOUT_LIST),
         ),
-        ControlItem("widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets), proof = "widgets"),
+        ControlItem("widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets), proof = "widgets", value = { stringResource(R.string.control_widgets_sub) }),
         ControlItem(
             "lock", R.string.set_lock, ControlGroup.SCREEN, R.drawable.ic_lock, R.string.control_words_lock, Opens.Screen(Route.DisplayLock),
             kind = SettingKind.OFF_WRIST_LOCK,
@@ -383,7 +383,7 @@ internal object ControlCatalog {
         // ---------------------------------------------------------------- Connection and data
         ControlItem(CONNECTION, R.string.settings_connection_hub_title, ControlGroup.CONNECTION, R.drawable.ic_bluetooth, R.string.control_words_connection, page(SettingsPage.CONNECTION)),
         ControlItem(HEALTH_CONNECT, R.string.h_hc_title, ControlGroup.CONNECTION, R.drawable.ic_sync, R.string.control_words_health_connect, page(SettingsPage.HEALTH_CONNECT)),
-        ControlItem("other_apps", R.string.hcx_others_title, ControlGroup.CONNECTION, R.drawable.ic_apps, R.string.control_words_other_apps, page(SettingsPage.OTHER_APPS)),
+        ControlItem("other_apps", R.string.hcx_others_title, ControlGroup.CONNECTION, R.drawable.ic_apps, R.string.control_words_other_apps, page(SettingsPage.OTHER_APPS), value = { stringResource(R.string.control_other_apps_sub) }),
         ControlItem(DATA, R.string.settings_data_hub_title, ControlGroup.CONNECTION, R.drawable.ic_history, R.string.control_words_data, page(SettingsPage.DATA_BACKUPS)),
         ControlItem("drive", R.string.traxk_drive_title, ControlGroup.CONNECTION, R.drawable.ic_upload_file, R.string.control_words_drive, page(SettingsPage.DRIVE_BACKUP), listed = false),
         ControlItem("import", R.string.h_import_title, ControlGroup.CONNECTION, R.drawable.ic_download, R.string.control_words_import, page(SettingsPage.IMPORT_MI_FITNESS), listed = false),
@@ -394,7 +394,7 @@ internal object ControlCatalog {
         ControlItem(THEME, R.string.settings_theme, ControlGroup.APP, R.drawable.ic_dark_mode, R.string.control_words_theme),
         ControlItem("contrast", R.string.traxk_contrast, ControlGroup.APP, R.drawable.ic_visibility, R.string.control_words_contrast, flip = phoneFlip(PhoneSettings.CONTRAST), value = { stringResource(R.string.traxk_contrast_sub) }),
         ControlItem("motion", R.string.traxk_motion, ControlGroup.APP, R.drawable.ic_waves, R.string.control_words_motion, flip = phoneFlip(PhoneSettings.MOTION), value = { stringResource(R.string.traxk_motion_sub) }),
-        ControlItem("today_list", R.string.day_set_list, ControlGroup.APP, R.drawable.ic_event_note, R.string.control_words_day_list, flip = phoneFlip(PhoneSettings.TODAY_LIST), value = { stringResource(R.string.day_set_list_sub) }),
+        ControlItem("today_list", R.string.day_set_list, ControlGroup.APP, R.drawable.ic_event_note, R.string.control_words_day_list, flip = phoneFlip(PhoneSettings.TODAY_LIST).let { flip -> Flip({ f -> flip.read(f).takeIf { !f.s.todayClassic } }, flip.write) }, value = { stringResource(if (it.s.todayClassic) R.string.day_set_list_unused else R.string.day_set_list_sub) }),
         ControlItem("today_tone", R.string.day_set_tone, ControlGroup.APP, R.drawable.ic_sunny, R.string.control_words_day_tone, flip = phoneFlip(PhoneSettings.TODAY_TONE), value = { stringResource(R.string.day_set_tone_sub) }),
         ControlItem("today_classic", R.string.day_set_classic, ControlGroup.APP, R.drawable.ic_nav_today, R.string.control_words_day_classic, flip = phoneFlip(PhoneSettings.TODAY_CLASSIC), value = { stringResource(R.string.day_set_classic_sub) }),
         ControlItem(SENSITIVE_LOCK, R.string.phase10_lock_title, ControlGroup.APP, R.drawable.ic_lock, R.string.control_words_app_lock),
@@ -402,8 +402,6 @@ internal object ControlCatalog {
         ControlItem(MORNING, R.string.traxk_morning_notif_title, ControlGroup.APP, R.drawable.ic_bedtime, R.string.control_words_morning),
         ControlItem(GPS, R.string.h_gps_title, ControlGroup.APP, R.drawable.ic_gps_fixed, R.string.control_words_gps),
         ControlItem("guidance", R.string.traxk_guide_title, ControlGroup.APP, R.drawable.ic_help_outline, R.string.control_words_guidance, page(SettingsPage.GUIDANCE), value = { stringResource(R.string.traxk_guide_sub) }),
-        // Goes away with the ribbon test.
-        ControlItem("ribbon", R.string.ribbon_title, ControlGroup.APP, R.drawable.ic_visibility, R.string.control_words_ribbon, page(SettingsPage.RIBBON_TEST), value = { stringResource(R.string.ribbon_row_sub) }),
         ControlItem(UPDATES, R.string.upd_section, ControlGroup.APP, R.drawable.ic_download, R.string.control_words_updates, page(SettingsPage.UPDATES)),
         ControlItem(DEVELOPER, R.string.settings_developer_hub_title, ControlGroup.APP, R.drawable.ic_tune, R.string.control_words_developer, page(SettingsPage.DEVELOPER)),
     )

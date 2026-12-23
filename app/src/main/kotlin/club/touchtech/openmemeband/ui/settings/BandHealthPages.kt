@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
+import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,11 +38,14 @@ import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
+import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.control.HeartPart
+import club.touchtech.openmemeband.ui.control.heartDetails
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -94,7 +98,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     PushedScreen(stringResource(R.string.set_hr_title), onBack = { navigator.back() }) {
         item {
-            BandSettingCard(stringResource(R.string.set_hr_title), SettingKind.HEART_RATE, features) { raw ->
+            BandSettingCard(stringResource(R.string.set_hr_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.MEASURING) }) { raw ->
                 val hr = HeartRateSettings.read(raw)
                 fun save(v: HeartRateSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
                 InnerGroup {
@@ -111,7 +115,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
             }
         }
         item {
-            BandSettingCard(stringResource(R.string.settings_hr_alerts), SettingKind.HEART_RATE, features) { raw ->
+            BandSettingCard(stringResource(R.string.settings_hr_alerts), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.ALERTS) }) { raw ->
                 val hr = HeartRateSettings.read(raw)
                 fun save(v: HeartRateSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
                 InnerGroup {
@@ -127,6 +131,17 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                 if (hr.lowAlert) {
                     val options = (HeartRateSettings.LOW_THRESHOLDS + hr.lowThreshold).distinct().sorted()
                     ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { save(hr.copy(lowThreshold = it)) }
+                }
+                // Shown only on a band that has it.
+                WorkoutHeartRateAlert.read(raw)?.let { workout ->
+                    fun save(v: WorkoutHeartRateAlert) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                    InnerGroup {
+                        InnerSwitch(stringResource(R.string.control_workout_alert), stringResource(R.string.set_hr_workout_sub), checked = workout.enabled) { save(workout.copy(enabled = it)) }
+                    }
+                    if (workout.enabled) {
+                        val options = (WorkoutHeartRateAlert.THRESHOLDS + workout.threshold).distinct().sorted()
+                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, workout.threshold) { save(workout.copy(threshold = it)) }
+                    }
                 }
                 // Shown only on a band that offers the check.
                 IrregularRhythmSettings.read(raw)?.let { rhythm ->
@@ -148,7 +163,12 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     var briefing by remember { mutableStateOf(SleepBriefing.enabled(context)) }
     var briefingDays by remember { mutableIntStateOf(SleepBriefing.days(context)) }
     var permissionDenied by remember { mutableStateOf(false) }
+    // Taken back in Android's settings, nothing would arrive: then the switch is off as well.
+    val resume = rememberResumeTick()
+    val allowed = remember(resume, briefing, permissionDenied) { SleepBriefing.hasPermission(context) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Refused before, Android no longer asks: only its settings can turn it on.
+        if (!granted && permissionDenied) context.openAppDetails()
         permissionDenied = !granted
         if (granted) {
             SleepBriefing.setEnabled(context, true)
@@ -158,7 +178,7 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.set_sleep_tracking_title), onBack = { navigator.back() }) {
         item {
             // Sleep tracking switches live in the heart-rate settings; only the ones this band offers are shown.
-            BandSettingCard(stringResource(R.string.set_sleep_tracking_title), SettingKind.HEART_RATE, features) { raw ->
+            BandSettingCard(stringResource(R.string.set_sleep_tracking_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.SLEEP) }) { raw ->
                 val sleep = SleepTrackingSettings.read(raw)
                 fun save(v: SleepTrackingSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
                 if (!sleep.anyOffered) {
@@ -198,8 +218,8 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
             row {
                 SettingsSwitchRow(
                     stringResource(R.string.traxk_sleep_briefing_title),
-                    stringResource(if (permissionDenied) R.string.traxk_sleep_briefing_permission else R.string.traxk_sleep_briefing_subtitle),
-                    checked = briefing,
+                    stringResource(if (permissionDenied || briefing && !allowed) R.string.traxk_sleep_briefing_permission else R.string.traxk_sleep_briefing_subtitle),
+                    checked = briefing && allowed,
                     icon = R.drawable.ic_notifications,
                 ) { enabled ->
                     if (enabled && !SleepBriefing.hasPermission(context)) {

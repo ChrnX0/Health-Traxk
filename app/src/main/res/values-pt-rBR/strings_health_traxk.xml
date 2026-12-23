@@ -104,6 +104,8 @@
     <string name="traxk_integrations_webhook">Webhook HTTPS</string>
     <string name="traxk_integrations_configure">Configurar Home Assistant ou outro destino</string>
     <string name="traxk_integrations_remove">Desativar webhook</string>
+    <string name="traxk_integrations_remove_q">Desativar o webhook de %1$s? O endereço é apagado deste celular.</string>
+    <string name="traxk_integrations_active">Ativo para %1$s. O endereço completo fica oculto; digite outro para trocar.</string>
     <string name="traxk_integrations_privacy">Ao concluir uma sincronização com arquivos novos, a automação recebe o tipo e o horário do evento. As medições de saúde ficam no app.</string>
     <string name="traxk_integrations_sent">Último evento entregue: %1$s</string>
     <string name="traxk_integrations_failed">Não foi possível entregar o último evento.</string>
@@ -203,7 +205,7 @@
     <string name="traxk_sleep_sample_at">%1$s · %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
     <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular.</string>
-    <string name="traxk_google_system">Opções de backup do Android</string>
+    <string name="traxk_google_system">Backup da Conexão Saúde</string>
     <string name="traxk_google_system_sub">Abra a Conexão Saúde para conferir se o celular oferece exportação agendada e destino na nuvem.</string>
     <string name="traxk_personal_patterns">Seu padrão</string>
     <string name="traxk_pattern_sleep_short">Você registrou %1$s de sono a menos que sua mediana dos últimos 14 dias. Se isso se repetir, veja se consegue reservar mais tempo para dormir.</string>

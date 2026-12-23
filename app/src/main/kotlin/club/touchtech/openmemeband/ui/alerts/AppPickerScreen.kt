@@ -138,7 +138,7 @@ internal fun SearchField(
 ) {
     val c = Omb.colors
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(c.surfaceContainer).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape).background(c.surfaceContainer).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

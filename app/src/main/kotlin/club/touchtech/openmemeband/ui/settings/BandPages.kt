@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.settings
 
+import androidx.compose.ui.res.pluralStringResource
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -116,7 +119,12 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val readable = connected && SensorProfiles.snapshot(values).isNotEmpty()
     val writing = status == SensorProfileSwitch.Status.WRITING
     val failed = stringResource(R.string.traxk_sensor_failed)
-    LaunchedEffect(status) { if (status == SensorProfileSwitch.Status.FAILED) snackbar.showSnackbar(failed) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(status) {
+        if (status != SensorProfileSwitch.Status.FAILED) return@LaunchedEffect
+        scope.launch { snackbar.showSnackbar(failed) }
+        features.sensorProfiles.shown()
+    }
 
     PushedScreen(stringResource(R.string.traxk_sensor_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_sensor_intro)) }
@@ -226,7 +234,7 @@ internal fun BandConditionPage() {
             }
             row { ListRow(stringResource(R.string.traxk_band_state_sync), sync.lastSyncMillis?.let { dateTime(context, it) } ?: stringResource(R.string.h_never_synced)) }
             row {
-                SettingsNavRow(stringResource(R.string.traxk_band_state_drops), stringResource(R.string.traxk_band_state_drops_sub, drops)) {
+                SettingsNavRow(stringResource(R.string.traxk_band_state_drops), pluralStringResource(R.plurals.traxk_band_state_drops_sub, drops, drops)) {
                     navigator.push(Route.SettingsSub(SettingsPage.CONNECTION))
                 }
             }

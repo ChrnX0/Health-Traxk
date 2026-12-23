@@ -166,6 +166,8 @@
     <string name="alerts_state_reading_sub">Costuma levar um segundo.</string>
     <string name="alerts_until">Até</string>
     <string name="alerts_when_to_buzz">Quando vibrar</string>
+    <string name="alerts_when_off">As notificações estão desligadas</string>
+    <string name="alerts_when_off_sub">O que você escolher aqui passa a valer quando estiverem ligadas.</string>
     <string name="app_name">Health-Traxk</string>
     <string name="band_add_city_title">Adicionar uma cidade</string>
     <string name="band_add_named">Adicionar %1$s</string>
@@ -247,8 +249,9 @@
     <string name="band_err_unsupported_sub">Só a Xiaomi Smart Band 10 foi testada.</string>
     <string name="band_err_wrong_key_sub">A chave de autenticação não vale mais para esta pulseira.</string>
     <string name="band_every_day">Todos os dias</string>
+    <string name="band_from_day">a partir de %1$s</string>
     <string name="band_face_no_name">Sem nome na pulseira</string>
-    <string name="band_face_unnamed">Mostrador 0x%1$s</string>
+    <string name="band_face_unnamed">Mostrador %1$s</string>
     <plurals name="band_faces">
         <item quantity="one">%d mostrador</item>
         <item quantity="other">%d mostradores</item>
@@ -260,7 +263,7 @@
     <string name="band_how_to">Como fazer</string>
     <string name="band_in_use">Em uso</string>
     <string name="band_last_tried">Última tentativa: %1$s</string>
-    <string name="band_mon_fri">Seg–Sex</string>
+    <string name="band_mon_fri">Seg. a sex.</string>
     <string name="band_monthly_on_day">todo dia %1$d</string>
     <string name="band_monthly_on_day_cap">Todo dia %1$d</string>
     <string name="band_music_off">música desativada</string>
@@ -306,6 +309,7 @@
     <string name="band_task_deleted">Tarefa excluída</string>
     <string name="band_task_edit">Editar tarefa</string>
     <string name="band_task_field">O que fazer</string>
+    <string name="band_task_needs_title">Dê um título à tarefa para salvar</string>
     <string name="band_task_new">Nova tarefa</string>
     <string name="band_task_other_note">A repetição desta tarefa foi definida em outro app. Ao salvar, ela é mantida, a menos que você escolha outra.</string>
     <string name="band_task_remind">Lembrar</string>
@@ -385,7 +389,7 @@
     <string name="bandsettings_nav_body_missing">O miniapp de navegação não está na pulseira. Instale-o para ver as rotas no pulso.</string>
     <string name="bandsettings_nav_body_unknown">Conecte a pulseira para ver se o Navegação está instalado nela.</string>
     <string name="bandsettings_nav_body_checking">Conferindo se o Navegação está na pulseira.</string>
-    <string name="bandsettings_nav_body_missing_no_file">O miniapp de navegação está ausente. Instale omb-nav.rpk em Mostradores e miniapps.</string>
+    <string name="bandsettings_nav_body_missing_no_file">O miniapp de navegação está ausente. Instale omb-nav.rpk em Mostradores e apps.</string>
     <string name="bandsettings_nav_body_no_access">Permita o acesso às notificações para o app ler as rotas do Maps.</string>
     <string name="bandsettings_nav_body_off">As rotas não estão sendo enviadas.</string>
     <string name="bandsettings_nav_body_ready">O miniapp de navegação abre sozinho quando você inicia uma rota.</string>
@@ -449,8 +453,9 @@
     <string name="bandsettings_raise_sub">Levante o pulso para acender a tela</string>
     <string name="bandsettings_weather_aqi">IQA %1$d · %2$s</string>
     <string name="bandsettings_weather_f">Mostrar °F na pulseira</string>
-    <string name="bandsettings_weather_f_off">Desativado · a pulseira mostra °C</string>
-    <string name="bandsettings_weather_f_on">Ativado · a pulseira mostra °F</string>
+    <string name="bandsettings_weather_f_off">Desativado · o clima vai para a pulseira em °C</string>
+    <string name="bandsettings_weather_f_on">Ativado · o clima vai para a pulseira em °F</string>
+    <string name="bandsettings_weather_f_later">Vale no app agora, e na pulseira quando o clima estiver ligado com um lugar</string>
     <string name="bandsettings_weather_failed">A última atualização falhou</string>
     <string name="bandsettings_weather_humidity">Umidade %1$d%%</string>
     <string name="bandsettings_weather_no_temp">–°</string>
@@ -643,6 +648,8 @@
     <string name="qrc_scan_picture">Ler uma foto ou captura de tela</string>
     <string name="qrc_share_label">Adicionar aos códigos QR da pulseira</string>
     <string name="qrc_show_on_band">Mostrar na pulseira</string>
+    <string name="qrc_show_offline">Conecte a pulseira para mostrar nela.</string>
+    <string name="qrc_show_no_app">Instale o app de QR na pulseira para mostrar nela.</string>
     <string name="qrc_shown">Abrindo na pulseira</string>
     <string name="qrc_small_warning">Fica pequeno na tela da pulseira: aproxime bem do leitor.</string>
     <string name="qrc_synced_note">As alterações chegam à pulseira na próxima vez que você abrir os códigos QR nela.</string>
@@ -824,6 +831,7 @@
     <string name="sos_already">Esse número já é um contato de emergência.</string>
     <string name="sos_capacity">%1$d de %2$d</string>
     <string name="sos_contact_removed">Contato removido</string>
+    <string name="sos_last_contact_removed">Contato removido. O SOS foi desativado, porque não há mais ninguém para chamar</string>
     <string name="sos_contact_saved">Contatos de emergência salvos na pulseira</string>
     <string name="sos_contacts">Contatos de emergência</string>
     <string name="sos_fall">Detecção de quedas</string>
@@ -981,9 +989,9 @@
     <string name="upd_no_changelog">Correções e melhorias.</string>
     <string name="upd_no_release">Ainda não há versão neste canal</string>
     <string name="upd_not_checked">Ainda não verificado</string>
-    <string name="upd_note_nightly">O canal Noturno recebe uma versão por dia quando há mudanças. Pode ter erros.</string>
+    <string name="upd_note_nightly">O canal Noturna recebe uma versão por dia quando há mudanças. Pode ter erros.</string>
     <string name="upd_note_stable">O canal Estável recebe cada lançamento.</string>
-    <string name="upd_note_switch">Seus dados e configurações são mantidos na troca. Voltar do canal Noturno para o Estável depende do próximo lançamento, porque o Android não volta a uma versão anterior sem apagar os dados do app.</string>
+    <string name="upd_note_switch">Seus dados e configurações são mantidos na troca. Voltar do canal Noturna para o Estável depende do próximo lançamento, porque o Android não volta a uma versão anterior sem apagar os dados do app.</string>
     <string name="upd_perm_allow">Abrir configurações</string>
     <string name="upd_perm_body">O Android pergunta uma vez antes de um app poder instalar as próprias atualizações. Você ainda confirma cada uma delas.</string>
     <string name="upd_perm_eyebrow">Necessário para atualizar</string>

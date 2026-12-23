@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettings
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.service.BandService
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,12 +42,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Saves the key typed in Setup, then (when [connect]) turns the background connection on.
-     * The key is never logged; [onSaved] runs on the main thread once it is stored.
+     * The key is never logged; [onSaved] runs on the main thread once it is stored, or [onFailed]
+     * when the phone's key store won't take it.
      */
-    fun saveKey(input: String, connect: Boolean, onSaved: () -> Unit) {
+    fun saveKey(input: String, connect: Boolean, onFailed: () -> Unit, onSaved: () -> Unit) {
         val key = (AuthKey.parse(input) as? AuthKey.ParseResult.Valid)?.key ?: return
         viewModelScope.launch {
-            manager.settings.saveAuthKey(key)
+            val saved = runCatching { manager.settings.saveAuthKey(key) }
+                .onFailure { LogBook.w("Saving the auth key failed", it) }.isSuccess
+            if (!saved) return@launch onFailed()
             if (connect) manager.setKeepConnected(true)
             onSaved()
         }

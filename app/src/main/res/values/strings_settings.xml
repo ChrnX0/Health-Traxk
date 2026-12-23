@@ -172,7 +172,7 @@
     <string name="settings_setup_key_format">32 characters, 0–9 and a–f</string>
     <string name="settings_setup_key_placeholder">Paste or type the key</string>
     <string name="settings_setup_saved_key">Saved key ends in %1$s</string>
-    <string name="settings_setup_find_logs">Find in Mi Fitness logs</string>
+    <string name="settings_setup_find_logs">Look in Mi Fitness logs</string>
     <string name="settings_setup_import_filled">Found the key for %1$s.</string>
     <string name="settings_setup_help_title">Where is my key?</string>
     <string name="settings_setup_help_body">In Mi Fitness, open Profile → About, tap the logo 10 times, and tap Share logs to save a .zip. Pick that zip above, then close Mi Fitness before connecting.</string>
@@ -180,6 +180,7 @@
     <string name="settings_setup_connect">Connect</string>
     <string name="settings_setup_footer">After saving, only the last 4 characters are shown.</string>
     <string name="settings_setup_saved">Key saved. Connecting…</string>
+    <string name="settings_setup_not_saved">The phone couldn’t store the key. Restart it and try again</string>
     <string name="settings_setup_or">Already set up before?</string>
     <string name="settings_setup_restore_title">Restore from a backup</string>
     <string name="settings_setup_restore_sub">Bring back your health data, QR codes and settings</string>

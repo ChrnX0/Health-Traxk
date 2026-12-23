@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.PillStyle
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -41,6 +42,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.settings.SettingsCard
+import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -83,9 +85,7 @@ internal fun WristQuestionsScreen() {
                         listOf(true to stringResource(R.string.wrist_yes), false to stringResource(R.string.wrist_no), null to stringResource(R.string.wrist_unanswered)), now,
                     ) { WristQuestionStore.answer(context, q.id, today.toEpochDay(), it) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { picking = q.id }) {
-                            Text(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)))
-                        }
+                        PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)), { picking = q.id }, Modifier.weight(1f, fill = false), style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
                         TextButton(onClick = { deleting = q.id }) { Text(stringResource(R.string.alarms_delete)) }
                         OmbSwitch(q.text, q.on, { save(q.copy(on = it)) })
                     }
@@ -96,14 +96,14 @@ internal fun WristQuestionsScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(stringResource(R.string.wrist_new))
                 FilledField(stringResource(R.string.wrist_text), text, { text = it }, max = TEXT_MAX)
-                TextButton(onClick = { picking = "" }) {
-                    Text(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)))
-                }
+                val asked = questions.any { it.text.trim().equals(text.trim(), ignoreCase = true) }
+                if (asked) Text(stringResource(R.string.wrist_already), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, minute * 60)), { picking = "" }, style = PillStyle.OUTLINED, icon = R.drawable.ic_schedule)
                 PillButton(stringResource(R.string.wrist_add), {
                     save(WristQuestions.Question(UUID.randomUUID().toString(), text.trim(), minute))
                     text = ""
                     if (!allowed && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }, Modifier.fillMaxWidth(), large = true, enabled = text.isNotBlank())
+                }, Modifier.fillMaxWidth(), large = true, enabled = text.isNotBlank() && !asked)
             }
         }
         if (!allowed && questions.isNotEmpty()) item(key = "permission") { Footnote(stringResource(R.string.wrist_no_permission)) }

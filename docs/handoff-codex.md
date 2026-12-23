@@ -116,7 +116,6 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 
 - Os APKs publicados recebem um `versionCode` crescente do workflow e mostram o commit curto no nome da versão. Para validar a instalação, confira a versão nas informações do app no Android e compare com a release.
 - Preservar uma cópia privada da chave de assinatura do Dell. O secret `OMB_DEBUG_KEYSTORE_BASE64` está configurado e a publicação verifica a impressão digital do certificado antes de disponibilizar um APK. Para instalações antigas assinadas por um runner temporário, exportar os dados no app antigo antes de migrar para a assinatura fixa. Testar a atualização por cima de uma instalação com a chave fixa e conferir o cadastro OAuth com esse certificado.
-- Tirar o **Teste da fita** do app (`RibbonTestScreen`, `RibbonTestViewModel`, `RibbonTrial` e os textos dele em `strings_ribbon.xml`): a fita foi escolhida para a tela Hoje em 22/12/2026, sem precisar do teste de 14 dias. `DayRibbon`, `drawRibbon` e a legenda ficam.
 - Abrir **Histórico → Descobertas** com as noites reais: anotar quantas têm VFC e respiração, quanto a tela demora e se os avisos antigos tiveram motivo. Na origem dos dados, conferir uma troca conhecida entre importação e pulseira.
 - Validar com a **Xiaomi Smart Band 10** real:
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.

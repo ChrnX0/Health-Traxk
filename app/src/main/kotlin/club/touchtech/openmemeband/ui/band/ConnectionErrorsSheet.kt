@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.band
 
+import androidx.annotation.DrawableRes
+import androidx.compose.runtime.saveable.rememberSaveable
+import club.touchtech.openmemeband.ui.components.FoldGroup
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -121,6 +124,15 @@ internal fun fixLabel(e: LinkError): Int = when (e) {
     else -> R.string.conn_retry
 }
 
+@DrawableRes
+internal fun fixIcon(e: LinkError): Int = when (e) {
+    LinkError.WRONG_KEY -> R.drawable.ic_edit
+    LinkError.NOT_BOUND -> R.drawable.ic_help_outline
+    LinkError.BLUETOOTH_OFF -> R.drawable.ic_bluetooth
+    LinkError.NO_PERMISSION -> R.drawable.ic_shield_check
+    else -> R.drawable.ic_refresh
+}
+
 /** Runs the fix for an error: setup for key problems, Bluetooth on, permission, or try again. */
 @Composable
 internal fun rememberFixAction(setup: SetupViewModel, connect: () -> Unit): (LinkError) -> Unit {
@@ -161,6 +173,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
         scope.launch { runCatching { LogExport.share(context) }.onFailure { LogBook.w("Log export failed", it) } }
     }
     var expanded by remember { mutableStateOf<LinkError?>(null) }
+    var showOthers by rememberSaveable { mutableStateOf(current == null) }
 
     OmbSheet(onDismiss) {
         if (current != null) {
@@ -193,8 +206,8 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(stringResource(if (current != null) R.string.band_err_other else R.string.band_err_all), Modifier.padding(top = 0.dp))
+        // With a known reason, the others are only there for whoever asks.
+        FoldGroup(stringResource(if (current != null) R.string.band_err_other else R.string.band_err_all), null, R.drawable.ic_help_outline, showOthers, { showOthers = !showOthers }) {
             RowGroup {
                 ALL_ERRORS.filter { it != current }.forEach { e ->
                     row {

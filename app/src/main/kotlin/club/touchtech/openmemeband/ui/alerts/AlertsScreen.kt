@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.alerts
 
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.ListRow
+import androidx.annotation.DrawableRes
 import android.Manifest
 import android.app.NotificationManager
 import android.os.Build
@@ -38,6 +41,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.control.hexBytes
+import club.touchtech.openmemeband.features.MiscSettingsFeed
+import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.CallAlerts
 import club.touchtech.openmemeband.features.FeatureState
@@ -69,8 +77,11 @@ fun AlertsScreen() {
     val recent by viewModel.recentApps.collectAsStateWithLifecycle()
     val bandSettings by viewModel.bandSettings.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
+    val records by viewModel.settingRecords.collectAsStateWithLifecycle()
     val capabilities by viewModel.capabilities.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val link by context.bandManager.link.collectAsStateWithLifecycle()
+    val connected = link is LinkState.Connected
     val navigator = nav
     val perms = rememberPermissionFlow()
     val resume = rememberResumeTick()
@@ -122,18 +133,23 @@ fun AlertsScreen() {
         }
 
         section(R.string.alerts_when_to_buzz) {
+            if (!s.notificationsOn || !hasAccess) row { ListRow(stringResource(R.string.alerts_when_off), stringResource(R.string.alerts_when_off_sub), leading = { IconTile(R.drawable.ic_notifications) }) }
             row {
                 SwitchListRow(stringResource(R.string.alerts_screen_off), stringResource(R.string.alerts_screen_off_sub), checked = s.skipWhenScreenOn, icon = R.drawable.ic_visibility_off) { on ->
                     viewModel.update { it.copy(skipWhenScreenOn = on) }
                 }
             }
-            // The band keeps these; each row is there once the band has sent its value. The screen
-            // switch can come from either of two commands, and is written with the one that answered.
+            // The band keeps these; each row is there once the band has sent its value, and stays with
+            // the last one read, locked, while the band is away. The screen switch can come from either
+            // of two commands, and is written with the one that answered.
+            fun lastRead(key: String) = records.values[key]?.value.takeIf { !connected }
             val screenRaw = bandSettings[SettingKind.SCREEN_ON_NOTIFICATIONS]
             val screenOn = screenRaw?.let { ScreenOnSettings.read(it).enabled } ?: misc.wakeScreen
+                ?: lastRead(BandSupport.setting(SettingKind.SCREEN_ON_NOTIFICATIONS))?.let(::hexBytes)?.let { ScreenOnSettings.read(it).enabled }
+                ?: lastRead(MiscSettingsFeed.WAKE_SCREEN)?.toBooleanStrictOrNull()
             if (screenOn != null) {
                 row {
-                    BandScreenRow(R.string.gaps_screen_on, R.string.gaps_screen_on_sub, screenOn) { on ->
+                    BandScreenRow(R.string.gaps_screen_on, R.string.gaps_screen_on_sub, screenOn, connected) { on ->
                         if (screenRaw != null) {
                             viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(screenRaw))
                         } else {
@@ -142,16 +158,16 @@ fun AlertsScreen() {
                     }
                 }
             }
-            misc.onlyWhenLocked?.let { locked ->
+            (misc.onlyWhenLocked ?: lastRead(MiscSettingsFeed.ONLY_LOCKED)?.toBooleanStrictOrNull())?.let { locked ->
                 row {
-                    BandScreenRow(R.string.gaps_only_locked, R.string.gaps_only_locked_sub, locked) { on ->
+                    BandScreenRow(R.string.gaps_only_locked, R.string.gaps_only_locked_sub, locked, connected, R.drawable.ic_lock) { on ->
                         viewModel.writeScreenOptions(MiscSettings(onlyWhenLocked = on))
                     }
                 }
             }
-            misc.onlyWhenWorn?.let { worn ->
+            (misc.onlyWhenWorn ?: lastRead(MiscSettingsFeed.ONLY_WORN)?.toBooleanStrictOrNull())?.let { worn ->
                 row {
-                    BandScreenRow(R.string.gaps_only_worn, R.string.gaps_only_worn_sub, worn) { on ->
+                    BandScreenRow(R.string.gaps_only_worn, R.string.gaps_only_worn_sub, worn, connected) { on ->
                         viewModel.writeScreenOptions(MiscSettings(onlyWhenWorn = on))
                     }
                 }
@@ -327,14 +343,15 @@ fun AlertsScreen() {
     }
 }
 
-/** A switch the band itself stores, about alerts on its screen. */
+/** A switch the band itself stores, about alerts on its screen; without the band it shows the last value read. */
 @Composable
-private fun BandScreenRow(title: Int, subtitle: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun BandScreenRow(title: Int, subtitle: Int, checked: Boolean, connected: Boolean, @DrawableRes icon: Int = R.drawable.ic_watch, onChange: (Boolean) -> Unit) {
     SwitchListRow(
         stringResource(title),
-        stringResource(subtitle),
+        stringResource(if (connected) subtitle else R.string.today_goals_buzz_connect),
         checked = checked,
-        icon = R.drawable.ic_watch,
+        enabled = connected,
+        icon = icon,
         iconContainer = Omb.colors.sunContainer,
         iconContent = Omb.colors.onSunContainer,
         onChange = onChange,
@@ -405,7 +422,8 @@ private fun Hero(
                     )
                 }
             }
-            CardSwitch(stringResource(R.string.alerts_hero_title), s.notificationsOn, onSwitch, on = c.onPrimary, off = c.primary)
+            // Without the access nothing is forwarded, so it doesn't look on.
+            CardSwitch(stringResource(R.string.alerts_hero_title), s.notificationsOn && hasAccess, onSwitch, on = c.onPrimary, off = c.primary)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val order = recent.withIndex().associate { it.value to it.index }
@@ -424,7 +442,6 @@ private fun Hero(
                 if (n == 0) stringResource(R.string.alerts_no_apps) else pluralStringResource(R.plurals.alerts_apps_count, n, n),
                 style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
                 color = c.onPrimary,
-                maxLines = 2,
                 modifier = Modifier.weight(1f),
             )
             PillButton(

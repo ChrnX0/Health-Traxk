@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.features.TraxkBandApp
+import club.touchtech.openmemeband.features.QrCodes
+import club.touchtech.openmemeband.features.MapsNavigation
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -13,12 +16,15 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AlarmBook
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.BandRefusal
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.City
 import club.touchtech.openmemeband.features.FileJob
+import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.Picture
+import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.TaskBook
 import club.touchtech.openmemeband.features.TaskDuplicates
 import club.touchtech.openmemeband.features.WorldCities
@@ -83,6 +89,9 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     /** The band turning down a change to the list this screen shows. */
     protected open val refusals: Flow<BandRefusal> = emptyFlow()
 
+    /** That list's name in the history of changes; null keeps its changes out of it. */
+    protected open val listKey: String? = null
+
     protected fun say(message: BandMessage) {
         _messages.trySend(message)
     }
@@ -93,17 +102,18 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
      * Runs [send]; if it went out, waits for [watch] to change (the band re-sends its list after
      * a change) and reports [ok], [failed] with a Retry when the band stays quiet, or that it said no.
      */
-    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, @StringRes ok: Int, @StringRes failed: Int, send: () -> Boolean) =
-        sendAndConfirm(watch, BandMessage(ok), failed, send)
+    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, @StringRes ok: Int, edit: ListEdit, send: () -> Boolean) =
+        sendAndConfirm(watch, BandMessage(ok), edit, send)
 
     /** As above, reporting [ok] (which may carry an Undo) once the band has taken the change. */
-    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) =
-        sendAndConfirm(watch, watch.value, ok, failed, send)
+    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, edit: ListEdit, send: () -> Boolean) =
+        sendAndConfirm(watch, watch.value, ok, edit, send)
 
-    private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, @StringRes failed: Int, send: () -> Boolean) {
+    private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, edit: ListEdit, send: () -> Boolean) {
         viewModelScope.launch {
             val sent = sendUntilChanged(watch, before, CONFIRM_MS, refusals, send)
-            if (sent == Sent.CHANGED) say(ok) else explain(sent, failed) { sendAndConfirm(watch, before, ok, failed, send) }
+            remember(edit, sent)
+            if (sent == Sent.CHANGED) say(ok) else explain(sent, edit.unanswered) { sendAndConfirm(watch, before, ok, edit, send) }
         }
     }
 
@@ -111,6 +121,7 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     protected fun <T : Any> switchAndConfirm(watch: StateFlow<T?>, holds: () -> Boolean, send: () -> Boolean) {
         viewModelScope.launch {
             val sent = sendUntilChanged(watch, watch.value, CONFIRM_MS, refusals, send)
+            remember(ListEdit.SAVE, sent)
             when {
                 sent != Sent.CHANGED -> explain(sent, R.string.band_save_no_answer) { switchAndConfirm(watch, holds, send) }
                 // The first list may have been asked for before the switch went out.
@@ -118,6 +129,17 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
                 else -> say(R.string.band_change_kept)
             }
         }
+    }
+
+    private fun remember(edit: ListEdit, sent: Sent) {
+        val key = listKey ?: return
+        val outcome = when (sent) {
+            Sent.CHANGED -> SettingOutcome.CONFIRMED
+            Sent.REFUSED, Sent.FULL -> SettingOutcome.REFUSED
+            Sent.NO_ANSWER -> SettingOutcome.NO_REPLY
+            Sent.OFFLINE -> return
+        }
+        hub.settingMemory.noted(key, edit, outcome)
     }
 
     /** Says why a change isn't on the band, with a way to try again when that can help. */
@@ -251,18 +273,19 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     val book = hub.alarms.book
     val readRefused = hub.alarms.answers.readRefused
     override val refusals = hub.alarms.answers.refusals
+    override val listKey = BandListKeys.ALARMS
 
     fun refresh() = hub.alarms.refresh()
 
     fun save(alarm: BandAlarm) {
         // The band sends the same list back, which would look like no answer.
         if (book.value?.alarms?.contains(alarm) == true) return say(R.string.band_alarm_saved)
-        sendAndConfirm(book, R.string.band_alarm_saved, R.string.band_save_no_answer) { hub.alarms.save(alarm) }
+        sendAndConfirm(book, R.string.band_alarm_saved, ListEdit.SAVE) { hub.alarms.save(alarm) }
     }
 
     /** Gives [alarm] another time; the snackbar's Undo sends the old one again. */
     fun move(alarm: BandAlarm, hour: Int, minute: Int) =
-        sendAndConfirm(book, undoable(R.string.day_alarm_moved) { save(alarm) }, R.string.band_save_no_answer) {
+        sendAndConfirm(book, undoable(R.string.day_alarm_moved) { save(alarm) }, ListEdit.SAVE) {
             hub.alarms.save(alarm.copy(hour = hour, minute = minute))
         }
 
@@ -273,10 +296,10 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
 
     /** Deletes [alarm]; the snackbar's Undo puts the same alarm back (under a new id). */
     fun delete(alarm: BandAlarm) =
-        sendAndConfirm(book, undoable(R.string.band_alarm_deleted) { restore(alarm) }, R.string.band_delete_no_answer) { hub.alarms.delete(alarm) }
+        sendAndConfirm(book, undoable(R.string.band_alarm_deleted) { restore(alarm) }, ListEdit.DELETE) { hub.alarms.delete(alarm) }
 
     private fun restore(alarm: BandAlarm) =
-        sendAndConfirm(book, R.string.band_alarm_restored, R.string.band_restore_no_answer) { hub.alarms.save(alarm.copy(id = null)) }
+        sendAndConfirm(book, R.string.band_alarm_restored, ListEdit.RESTORE) { hub.alarms.save(alarm.copy(id = null)) }
 
     fun full(max: Int) = say(BandMessage(R.string.band_full, listOf(max)))
 }
@@ -289,21 +312,22 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
     val book: StateFlow<TaskBook?> = hub.schedule.tasks
     val readRefused = hub.schedule.taskAnswers.readRefused
     override val refusals = hub.schedule.taskAnswers.refusals
+    override val listKey = BandListKeys.TASKS
 
     fun refresh() = hub.schedule.refresh()
 
     /** A new task ([task] null) or an edit of [task] as the band sent it. */
     fun save(task: BandTask?, draft: TaskDraft) =
-        sendAndConfirm(book, R.string.band_task_saved, R.string.band_save_no_answer) { hub.schedule.saveTask(task, draft) }
+        sendAndConfirm(book, R.string.band_task_saved, ListEdit.SAVE) { hub.schedule.saveTask(task, draft) }
 
     /** Deletes [task]; the snackbar's Undo puts it back exactly as it was (under a new id). */
     fun delete(task: BandTask) =
-        sendAndConfirm(book, undoable(R.string.band_task_deleted) { restore(task) }, R.string.band_delete_no_answer) {
+        sendAndConfirm(book, undoable(R.string.band_task_deleted) { restore(task) }, ListEdit.DELETE) {
             hub.schedule.deleteTasks(listOf(task.id))
         }
 
     private fun restore(task: BandTask) =
-        sendAndConfirm(book, R.string.band_task_restored, R.string.band_restore_no_answer) { hub.schedule.restoreTask(task) }
+        sendAndConfirm(book, R.string.band_task_restored, ListEdit.RESTORE) { hub.schedule.restoreTask(task) }
 
     fun setDone(task: BandTask, done: Boolean) =
         switchAndConfirm(book, holds = { book.value?.tasks?.firstOrNull { it.id == task.id }?.done != !done }) { hub.schedule.setDone(task, done) }
@@ -346,6 +370,7 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
                 val after = book.value
                 val left = after?.tasks?.count { it.id in ids } ?: ids.size
                 val removed = ids.size - left
+                if (removed > 0) hub.settingMemory.noted(listKey, ListEdit.DELETE, SettingOutcome.CONFIRMED)
                 LogBook.i("Duplicate tasks: asked to delete ${ids.size}, $removed gone")
                 when {
                     after == null -> say(BandMessage(R.string.band_dupes_failed, action = R.string.band_retry, onAction = ::removeDuplicates))
@@ -368,6 +393,7 @@ class WorldClocksViewModel(application: Application) : BandScreenViewModel(appli
     val codes = hub.schedule.clocks
     val readRefused = hub.schedule.clockAnswers.readRefused
     override val refusals = hub.schedule.clockAnswers.refusals
+    override val listKey = BandListKeys.CLOCKS
     val max = WorldClocks.MAX
 
     private val _cities = MutableStateFlow<List<City>>(emptyList())
@@ -385,20 +411,20 @@ class WorldClocksViewModel(application: Application) : BandScreenViewModel(appli
 
     fun add(city: City) {
         if ((codes.value?.size ?: 0) >= max) return full()
-        sendAndConfirm(codes, R.string.band_city_added, R.string.band_save_no_answer) { hub.schedule.addClock(city.code) }
+        sendAndConfirm(codes, R.string.band_city_added, ListEdit.SAVE) { hub.schedule.addClock(city.code) }
     }
 
     /** Removes the clock for [code]; the snackbar's Undo adds the city back. */
     fun remove(code: String) {
         val name = _cities.value.firstOrNull { it.code == code }?.name ?: code
-        sendAndConfirm(codes, undoable(R.string.band_city_removed, listOf(name)) { restore(code) }, R.string.band_delete_no_answer) {
+        sendAndConfirm(codes, undoable(R.string.band_city_removed, listOf(name)) { restore(code) }, ListEdit.DELETE) {
             hub.schedule.removeClock(code)
         }
     }
 
     private fun restore(code: String) {
         if ((codes.value?.size ?: 0) >= max) return full()
-        sendAndConfirm(codes, R.string.band_city_restored, R.string.band_restore_no_answer) { hub.schedule.addClock(code) }
+        sendAndConfirm(codes, R.string.band_city_restored, ListEdit.RESTORE) { hub.schedule.addClock(code) }
     }
 }
 
@@ -480,9 +506,17 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
                 say(R.string.band_install_failed)
                 return@launch
             }
-            if (start(from, app.manifest.name)) hub.files.installApp(Uri.fromFile(file))
+            if (start(from, ourName(app.manifest.packageName) ?: app.manifest.name)) hub.files.installApp(Uri.fromFile(file))
         }
     }
+
+    /** What this app calls its own band apps on screen; their files carry an English name. */
+    private fun ourName(packageName: String): String? = when (packageName) {
+        MapsNavigation.NAV_APP -> R.string.band_nav_app_name
+        QrCodes.APP -> R.string.qrc_title
+        TraxkBandApp.APP -> R.string.traxk_band_title
+        else -> null
+    }?.let { getApplication<Application>().getString(it) }
 
     fun installFace(uri: Uri, from: Route) {
         if (start(from, displayName(uri))) hub.files.installFace(uri)

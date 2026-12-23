@@ -50,7 +50,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,7 +128,7 @@ internal fun PickerField(label: String, value: String, @DrawableRes icon: Int, o
         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = c.primary)
         Column {
             Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary)
-            Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp), color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp), color = c.text)
         }
     }
 }

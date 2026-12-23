@@ -159,7 +159,7 @@ class CallAlerts(
     /** What was read stays as it is until the band sends its list again. */
     private fun write(current: QuickReplies, list: List<String>, told: (SettingOutcome) -> Boolean): Boolean {
         val cut = list.take(current.max)
-        val padded = cut + List((current.min - cut.size).coerceAtLeast(0)) { "-" }
+        val padded = cut + List((current.min - cut.size).coerceAtLeast(0)) { FILLER }
         val ok = connection.send(Alerts.setCannedReplies(padded, current.min, current.max), "write ${padded.size} quick replies")
         if (ok) {
             val now = Saving(padded, told)
@@ -229,7 +229,7 @@ class CallAlerts(
             is Incoming.CannedReplies -> {
                 _repliesRefused.value = false
                 _quickReplies.value = QuickReplies(event.replies, event.min, event.max)
-                saving?.let { settle(it, if (event.replies.filter { r -> r != "-" } == it.replies.filter { r -> r != "-" }) SettingOutcome.CONFIRMED else SettingOutcome.KEPT_OTHER) }
+                saving?.let { settle(it, if (event.replies.filter { r -> r != FILLER } == it.replies.filter { r -> r != FILLER }) SettingOutcome.CONFIRMED else SettingOutcome.KEPT_OTHER) }
                 LogBook.i("Band quick replies: ${event.replies.size} (min ${event.min}, max ${event.max}), answer entry ${event.replies.any(::isAnswer)}")
                 syncAnswerEntry()
             }
@@ -259,7 +259,7 @@ class CallAlerts(
             return answerCall()
         }
         val number = reply.number?.takeIf { it.isNotBlank() }
-        val text = reply.message?.takeIf { it.isNotBlank() }
+        val text = reply.message?.takeIf { it.isNotBlank() && it.trim() != FILLER }
         if (number == null || text == null || !granted(Manifest.permission.SEND_SMS)) {
             LogBook.w("Quick reply refused (number ${number != null}, text ${text != null}, SMS permission ${granted(Manifest.permission.SEND_SMS)})")
             smsFailed++
@@ -379,10 +379,13 @@ class CallAlerts(
         private val ANSWER_REPLIES = setOf("Answer call", "Atender")
 
         /** Is [reply] the entry that answers the call, rather than a text to send? */
+        /** Fills the list up to the fewest entries the band takes; never a message to anyone. */
+        const val FILLER = "-"
+
         fun isAnswer(reply: String): Boolean = reply in ANSWER_REPLIES
         private const val IGNORE_REJECT_MS = 5_000L
 
         /** The SMS replies among what the band has: not padding, not "Answer call". */
-        fun smsReplies(replies: List<String>): List<String> = replies.filter { it != "-" && !isAnswer(it) }
+        fun smsReplies(replies: List<String>): List<String> = replies.filter { it != FILLER && !isAnswer(it) }
     }
 }

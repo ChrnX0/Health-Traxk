@@ -48,6 +48,9 @@ internal object PermissionHistory {
         if (kept.size < log.size) write(context, kept)
     }
 
+    /** How many entries [prune] would drop. */
+    fun countOlder(context: Context, oldest: Long): Int = list(context).let { it.size - PermissionLog.trim(it, MAX, oldest).size }
+
     private fun write(context: Context, log: List<PermissionLog.Entry>) = file.edit(context) { root ->
         root.put(
             "entries",

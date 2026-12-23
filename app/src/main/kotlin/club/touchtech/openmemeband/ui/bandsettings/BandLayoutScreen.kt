@@ -327,4 +327,4 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
 }
 
 @Composable
-private fun sportName(code: Int): String = SportCodes.byCode(code)?.name ?: stringResource(R.string.bandsettings_layout_sport_code, code)
+private fun sportName(code: Int): String = SportCodes.byCode(code)?.let { stringResource(it.nameRes) } ?: stringResource(R.string.bandsettings_layout_sport_code, code)

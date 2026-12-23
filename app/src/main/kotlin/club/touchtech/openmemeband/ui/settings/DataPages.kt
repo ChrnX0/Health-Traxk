@@ -119,26 +119,6 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             }
         }
         settingsSection(R.string.settings_data_section_backup) {
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.traxk_google_data),
-                    stringResource(R.string.traxk_google_data_sub),
-                    icon = R.drawable.ic_history,
-                    iconContainer = Omb.colors.primaryContainer,
-                    iconContent = Omb.colors.onPrimaryContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) }
-            }
-            if (health.healthConnectAvailability() == HealthConnectExport.Availability.AVAILABLE) {
-                row {
-                    SettingsNavRow(
-                        stringResource(R.string.traxk_google_system),
-                        stringResource(R.string.traxk_google_system_sub),
-                        icon = R.drawable.ic_open_in_new,
-                        iconContainer = Omb.colors.surfaceContainer,
-                        iconContent = Omb.colors.text,
-                    ) { context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
-                }
-            }
             row { BackupRow() }
             row {
                 SettingsNavRow(
@@ -184,6 +164,24 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
             }
         }
         settingsSection(R.string.settings_data_section_transfer) {
+            row {
+                SettingsNavRow(
+                    stringResource(R.string.traxk_google_data),
+                    stringResource(R.string.traxk_google_data_sub),
+                    icon = R.drawable.ic_history,
+                    iconContainer = Omb.colors.primaryContainer,
+                    iconContent = Omb.colors.onPrimaryContainer,
+                ) { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_CONNECT)) }
+            }
+            if (health.healthConnectAvailability() == HealthConnectExport.Availability.AVAILABLE) {
+                row {
+                    SettingsNavRow(
+                        stringResource(R.string.traxk_google_system),
+                        stringResource(R.string.traxk_google_system_sub),
+                        icon = R.drawable.ic_open_in_new,
+                    ) { context.openSafely(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
+                }
+            }
             row {
                 SettingsNavRow(
                     stringResource(R.string.traxk_integrations_title),
@@ -377,6 +375,8 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
+                    container = Omb.colors.onRoseContainer,
+                    content = Omb.colors.roseContainer,
                 )
                 PillButton(stringResource(R.string.cancel), { confirming = false }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }

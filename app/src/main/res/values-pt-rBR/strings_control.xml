@@ -30,6 +30,9 @@
     <string name="control_value">%1$s: %2$s</string>
     <string name="control_from_to">%1$s → %2$s</string>
     <string name="control_reordered">Nova ordem</string>
+    <string name="control_list_saved">Salvo</string>
+    <string name="control_list_deleted">Excluído</string>
+    <string name="control_list_restored">Colocado de volta</string>
     <string name="control_notifications">Notificações na pulseira</string>
     <string name="control_other">Outro ajuste</string>
     <string name="control_workout_alert">Batimento alto no treino</string>
@@ -88,6 +91,7 @@
     <string name="control_words_layout">menu ordem ocultar aplicativos lista organizar arrumar</string>
     <string name="control_words_workout_list">esportes exercícios treinos ordem ocultar</string>
     <string name="control_words_widgets">cartões atalhos deslizar</string>
+    <string name="control_widgets_sub">Os cartões que aparecem ao deslizar a tela da pulseira</string>
     <string name="control_words_lock">senha PIN segurança código pulso</string>
     <string name="control_words_worn">pulso cordão pescoço tênis esquerdo direito colar</string>
     <string name="control_words_language">idioma língua tradução português inglês</string>
@@ -158,7 +162,6 @@
     <string name="control_words_morning">notificação resumo manhã acordar aviso</string>
     <string name="control_words_gps">localização rota mapa treino</string>
     <string name="control_words_guidance">dicas tom conselhos recomendações</string>
-    <string name="control_words_ribbon">hoje dia cores experimento</string>
     <string name="control_words_updates">versão baixar APK nova atualizar</string>
     <string name="control_words_developer">registro diagnóstico log depuração</string>
 

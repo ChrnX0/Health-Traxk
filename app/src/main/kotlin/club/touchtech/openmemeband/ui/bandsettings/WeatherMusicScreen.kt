@@ -184,7 +184,14 @@ fun WeatherMusicScreen() {
                 row {
                     SwitchListRow(
                         stringResource(R.string.bandsettings_weather_f),
-                        stringResource(if (s.fahrenheit) R.string.bandsettings_weather_f_on else R.string.bandsettings_weather_f_off),
+                        stringResource(
+                            when {
+                                // The unit goes to the band with the weather, never on its own.
+                                !s.weatherOn || s.weatherPlace == null -> R.string.bandsettings_weather_f_later
+                                s.fahrenheit -> R.string.bandsettings_weather_f_on
+                                else -> R.string.bandsettings_weather_f_off
+                            },
+                        ),
                         checked = s.fahrenheit,
                         icon = R.drawable.ic_thermostat,
                         iconContainer = Omb.colors.mintContainer,
@@ -215,17 +222,10 @@ fun WeatherMusicScreen() {
                     content = Omb.colors.primary,
                 )
             }
-            // Beside the button, large text would leave the note one word wide.
-            if (largeText) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    privacy(Modifier)
-                    send()
-                }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    privacy(Modifier.weight(1f))
-                    send()
-                }
+            // Beside the button, the note would be a few words wide.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                privacy(Modifier)
+                send()
             }
         }
         item {

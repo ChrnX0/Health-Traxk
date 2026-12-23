@@ -6,6 +6,7 @@
     <string name="rules_empty">Uma regra é uma frase: quando algo acontece, o app decide o que chega à pulseira. Comece por uma pronta e troque as palavras.</string>
     <string name="rules_add">Nova regra</string>
     <string name="rules_add_sub">Escolha uma. Dá para trocar as palavras depois.</string>
+    <string name="rules_add_none">Você já tem todas as regras prontas. Mude as palavras de uma das suas e a versão original volta para cá.</string>
     <string name="rules_delete">Apagar a regra: %1$s</string>
     <string name="rules_delete_question">Apagar esta regra?</string>
     <string name="rules_row_none">Nenhuma ligada</string>

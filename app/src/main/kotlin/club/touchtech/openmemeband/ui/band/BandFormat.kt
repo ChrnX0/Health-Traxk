@@ -83,13 +83,18 @@ private fun signedHours(seconds: Int, zeroSign: String): String {
     return if (m == 0) "$sign$h" else "$sign$h:%02d".format(m)
 }
 
-/** "3:30" style difference between two zones right now, without a sign; null when equal. */
+/** "3 h 30 min" style difference between two zones right now, without a sign; null when equal. */
 internal fun zoneDifference(zone: ZoneId, home: ZoneId, at: Instant = Instant.now()): Pair<String, Boolean>? {
     val diff = zone.rules.getOffset(at).totalSeconds - home.rules.getOffset(at).totalSeconds
     if (diff == 0) return null
     val h = abs(diff) / 3600
     val m = abs(diff) % 3600 / 60
-    return "$h:%02d".format(m) to (diff > 0)
+    val text = when {
+        m == 0 -> "$h h"
+        h == 0 -> "$m min"
+        else -> "$h h $m min"
+    }
+    return text to (diff > 0)
 }
 
 /** The city a zone is named after, as the phone's language writes it: "America/Sao_Paulo" → "São Paulo". */
@@ -136,7 +141,11 @@ internal fun alarmRepeatText(alarm: BandAlarm): String? {
     return when (alarm.repeat) {
         AlarmRepeat.DAILY -> stringResource(R.string.band_every_day)
         AlarmRepeat.MON_TO_FRI -> stringResource(R.string.band_mon_fri)
-        AlarmRepeat.CUSTOM -> daysText(alarm.days, loc)
+        AlarmRepeat.CUSTOM -> when (alarm.days and ALL_DAYS) {
+            ALL_DAYS -> stringResource(R.string.band_every_day)
+            WEEKDAYS -> stringResource(R.string.band_mon_fri)
+            else -> daysText(alarm.days, loc)
+        }
         AlarmRepeat.OTHER -> null
         AlarmRepeat.ONCE -> {
             val next = alarm.copy(enabled = true).nextRing()?.toLocalDate()
@@ -217,13 +226,14 @@ internal fun reminderWhen(r: BandTask, longRepeat: Boolean = false): String? {
     val loc = locale()
     return when (r.repeat) {
         TaskRepeat.ONCE, TaskRepeat.NO_TIME -> shortDate(local.toLocalDate()) + " · " + clock
-        TaskRepeat.DAILY -> stringResource(R.string.band_every_day) + " · " + clock
+        TaskRepeat.DAILY -> stringResource(R.string.band_every_day) + " · " + clock + startsLater(local.toLocalDate())
         TaskRepeat.WEEKLY -> {
             val mask = if (r.days and ALL_DAYS == 0) local.dayOfWeek.bit() else r.days
             if (mask and ALL_DAYS == ALL_DAYS) {
-                stringResource(R.string.band_every_day) + " · " + clock
+                stringResource(R.string.band_every_day) + " · " + clock + startsLater(local.toLocalDate())
             } else {
-                stringResource(R.string.band_weekly) + " · " + daysText(mask, loc) + " · " + clock
+                // Its first day is always one of its weekdays: only a start past this week needs saying.
+                stringResource(R.string.band_weekly) + " · " + daysText(mask, loc) + " · " + clock + startsLater(local.toLocalDate(), after = 7)
             }
         }
         TaskRepeat.MONTHLY -> {
@@ -239,3 +249,8 @@ internal fun reminderWhen(r: BandTask, longRepeat: Boolean = false): String? {
         TaskRepeat.OTHER -> shortDate(local.toLocalDate()) + " · " + clock
     }
 }
+
+/** " · from 3 Jan" for a repeat that only starts more than [after] days from now; nothing otherwise. */
+@Composable
+private fun startsLater(first: LocalDate, after: Long = 0): String =
+    if (first > currentDate().plusDays(after)) " · " + stringResource(R.string.band_from_day, shortDate(first)) else ""

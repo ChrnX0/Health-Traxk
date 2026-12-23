@@ -124,7 +124,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
             } else {
                 if (current.tasks.isEmpty()) item { Footnote(stringResource(R.string.band_tasks_none)) }
                 if (extraCount > 0) item(key = "dupes") { DuplicatesCard(extraCount, cleaning) { confirmDupes = true } }
-                if (next != null) item(key = "next") { NextUpCard(next) { editing = Editing(next) } }
+                if (next != null) item(key = "next") { NextUpCard(next, if (current.canTick(next)) ({ vm.setDone(next, it) }) else null) { editing = Editing(next) } }
                 val rest = open.map { it.first }.filter { it !== next }
                 if (rest.isNotEmpty()) {
                     item(key = "open") {
@@ -230,7 +230,7 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         TaskTitle(r, Omb.text.chip, if (r.title.isBlank()) c.textSecondary else c.text)
-                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }
                     Text(stringResource(R.string.band_dupes_group, group.size), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary)
                 }
@@ -242,20 +242,23 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
 }
 
 @Composable
-private fun NextUpCard(t: BandTask, onClick: () -> Unit) {
+private fun NextUpCard(t: BandTask, onTick: ((Boolean) -> Unit)?, onClick: () -> Unit) {
     val c = Omb.colors
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
             .background(c.sunContainer)
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 20.dp, end = if (onTick != null) 8.dp else 20.dp, top = 20.dp, bottom = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.band_next_up).uppercase(), style = Omb.text.eyebrow, color = c.onSunContainer)
-        TaskTitle(t, Omb.text.cardTitle.copy(fontSize = 24.sp), c.onSunContainer)
-        reminderWhen(t, longRepeat = true)?.let { Text(it, style = Omb.text.rowTitle.copy(fontSize = 15.sp), color = c.onSunContainer) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.band_next_up).uppercase(), style = Omb.text.eyebrow, color = c.onSunContainer)
+            TaskTitle(t, Omb.text.cardTitle.copy(fontSize = 24.sp), c.onSunContainer)
+            reminderWhen(t, longRepeat = true)?.let { Text(it, style = Omb.text.rowTitle.copy(fontSize = 15.sp), color = c.onSunContainer) }
+        }
+        if (onTick != null) TickBox(t.done, onTick)
     }
 }
 
@@ -381,6 +384,8 @@ private fun TaskEditorSheet(
             },
         )
     }
+    // One already on the band without a title may stay so.
+    val nameless = title.isBlank() && task?.title?.isBlank() != true
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTime by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -390,7 +395,7 @@ private fun TaskEditorSheet(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FilledField(stringResource(R.string.band_task_field), title, { title = it }, max = titleMax)
             Text(
-                "${title.length} / $titleMax",
+                if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length} / $titleMax",
                 style = Omb.text.meta,
                 color = c.textSecondary,
                 modifier = Modifier.align(Alignment.End).padding(end = 4.dp),
@@ -425,7 +430,7 @@ private fun TaskEditorSheet(
         SheetActions(
             onDelete = if (task != null) ({ confirmDelete = true }) else null,
             onCancel = onDismiss,
-            saveEnabled = !remind || repeat != TaskRepeat.WEEKLY || days and ALL_DAYS != 0,
+            saveEnabled = !nameless && (!remind || repeat != TaskRepeat.WEEKLY || days and ALL_DAYS != 0),
             onSave = {
                 if (!remind) {
                     onSave(TaskDraft(title.trim(), null, TaskRepeat.NO_TIME, 0))

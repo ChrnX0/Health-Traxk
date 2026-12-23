@@ -13,11 +13,12 @@
     <string name="wrist_text">Por exemplo: tomou a creatina?</string>
     <string name="wrist_every_day">Todo dia às %1$s</string>
     <string name="wrist_add">Adicionar a pergunta</string>
+    <string name="wrist_already">Você já tem esta pergunta.</string>
     <string name="wrist_yes">Sim</string>
     <string name="wrist_no">Não</string>
     <string name="wrist_unanswered">Sem resposta</string>
     <string name="wrist_none_yet">Nenhuma resposta nos últimos 7 dias.</string>
-    <string name="wrist_week">Últimos 7 dias: sim em %1$d dos %2$s que você respondeu.</string>
+    <string name="wrist_week">Últimos 7 dias: %2$s com resposta, sim em %1$d.</string>
     <string name="wrist_delete">Excluir esta pergunta e as respostas dela?</string>
     <string name="wrist_no_permission">As notificações deste app estão desligadas, então a pergunta só pode aparecer na pulseira.</string>
     <string name="wrist_how">A pergunta chega como notificação no celular e na pulseira. Na pulseira, toque em “Abrir no celular” para dizer sim; nada se abre. Para dizer não, use o celular. Um dia sem resposta fica como desconhecido, nunca como não. A hora pode atrasar alguns minutos com o celular parado. A resposta pela pulseira está em teste.</string>
@@ -40,6 +41,7 @@
         <item quantity="other">%1$d despertadores estão ligados. Em teste.</item>
     </plurals>
     <string name="mode_measure">Mudar a medição</string>
+    <string name="mode_measure_any">Depende do que está acontecendo: escolha acima. Em teste.</string>
     <string name="mode_measure_sick">Batimentos a cada minuto, oxigênio e estresse o dia todo. Gasta mais bateria. Em teste.</string>
     <string name="mode_measure_travel">Mede menos para a bateria durar mais. Em teste.</string>
     <string name="mode_measure_shift">Mais detalhe durante o sono, em qualquer horário. Em teste.</string>

@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.DailyMeasures
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -357,6 +358,7 @@ internal fun GoalPausesScreen() {
     var days by rememberSaveable { mutableIntStateOf(1) }
     var reason by rememberSaveable { mutableStateOf("") }
     var picking by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     PushedScreen(stringResource(R.string.traxk_pause_title), onBack = { n.back() }) {
         item(key = "new") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -382,7 +384,7 @@ internal fun GoalPausesScreen() {
                                 title = if (p.from == p.to) dayName(noonOf(p.from)) else stringResource(R.string.traxk_plan_week, dayName(noonOf(p.from)), dayName(noonOf(p.to))),
                                 subtitle = p.reason.ifBlank { null },
                                 trailing = {
-                                    RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_pause_delete)) { WellbeingStore.deletePause(context, p.id) }
+                                    RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_pause_delete)) { deleting = p.id }
                                 },
                             )
                         }
@@ -391,6 +393,17 @@ internal fun GoalPausesScreen() {
             }
         }
         item(key = "about") { Footnote(stringResource(R.string.traxk_pause_note)) }
+    }
+    deleting?.let { id ->
+        ConfirmDialog(
+            question = stringResource(R.string.traxk_pause_delete_q),
+            confirm = stringResource(R.string.alarms_delete),
+            onConfirm = {
+                deleting = null
+                WellbeingStore.deletePause(context, id)
+            },
+            onDismiss = { deleting = null },
+        )
     }
     if (picking) PickDateDialog(LocalDate.ofEpochDay(from), { from = it.toEpochDay() }, { picking = false })
 }

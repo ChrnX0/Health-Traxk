@@ -13,11 +13,12 @@
     <string name="wrist_text">For example: did you take the creatine?</string>
     <string name="wrist_every_day">Every day at %1$s</string>
     <string name="wrist_add">Add the question</string>
+    <string name="wrist_already">You already have this question.</string>
     <string name="wrist_yes">Yes</string>
     <string name="wrist_no">No</string>
     <string name="wrist_unanswered">No answer</string>
     <string name="wrist_none_yet">No answers in the last 7 days.</string>
-    <string name="wrist_week">Last 7 days: yes on %1$d of the %2$s you answered.</string>
+    <string name="wrist_week">Last 7 days: %2$s answered, yes on %1$d.</string>
     <string name="wrist_delete">Delete this question and its answers?</string>
     <string name="wrist_no_permission">Notifications are off for this app, so the question can only appear on the band.</string>
     <string name="wrist_how">The question arrives as a notification on the phone and on the band. On the band, tap “Open on phone” to say yes; nothing opens. To say no, use the phone. A day without an answer stays unknown, never a no. The hour can slip some minutes when the phone is asleep. The answer from the band is being tested.</string>
@@ -40,6 +41,7 @@
         <item quantity="other">%1$d alarms are on. Being tested.</item>
     </plurals>
     <string name="mode_measure">Change what is measured</string>
+    <string name="mode_measure_any">Depends on what is going on: choose it above. Being tested.</string>
     <string name="mode_measure_sick">Heart rate every minute, oxygen and stress all day. Uses more battery. Being tested.</string>
     <string name="mode_measure_travel">Measures less so that the battery lasts longer. Being tested.</string>
     <string name="mode_measure_shift">The most detail during sleep, at whatever hour. Being tested.</string>

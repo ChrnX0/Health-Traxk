@@ -117,8 +117,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         },
     )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
-    val vibrations = VibrationPatterns(connection, scope)
-    val widgets = WidgetsFeed(connection, scope)
+    val vibrations = VibrationPatterns(connection, scope) { settingMemory.noted(BandListKeys.VIBRATIONS, ListEdit.SAVE, it) }
+    val widgets = WidgetsFeed(connection, scope) { settingMemory.noted(BandListKeys.WIDGETS, ListEdit.SAVE, it) }
     val screenshots = BandScreenshots(context, connection, scope, state)
 
     internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
@@ -189,10 +189,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
     }
 
-    /** Sends the phone's language if it differs from what we last sent. */
+    /** Sends the phone's language if it differs from what we last sent, or if nothing says how that went. */
     private fun syncLanguage() {
         val code = bandSettings.phoneLanguage()
-        if (code == state.value.bandLanguage) return
+        if (code == state.value.bandLanguage && LANGUAGE in settingMemory.records.value.deliveries) return
         sendLanguage()
     }
 
@@ -348,6 +348,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     init {
+        scope.launch { calls.saves.collect { settingMemory.noted(BandListKeys.REPLIES, ListEdit.SAVE, it) } }
         scope.launch(stateLogs) { listOf(WearLogStore, SleepSignalStore).forEach { runCatching { it.closeOpen(context) } } }
         scope.launch {
             // Straight from the store: the shared state starts with defaults, which nobody chose.

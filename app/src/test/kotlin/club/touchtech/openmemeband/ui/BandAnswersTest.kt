@@ -1,10 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,7 +113,7 @@ class BandAnswersTest : RealApp() {
         openConnected()
         go(Route.Alarms)
         tap("09:00 Todos os dias")
-        tap("Seg–Sex")
+        tap("Seg. a sex.")
         tap("Salvar")
         assertTrue(await { "17/2" in band.commands })
         settle(600)
@@ -148,6 +151,31 @@ class BandAnswersTest : RealApp() {
         assertFalse(sees("Chave recusada"))
         band.disconnect(LinkState.Failed(LinkError.REJECTED))
         assertGone("Pulseira sem conta vinculada")
+    }
+
+    @Test
+    fun `a key the phone can't store is told, and stays typed`() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        open(setup = true)
+        band.connect()
+        settle(1500)
+        type("Cole ou digite a chave", "00112233445566778899aabbccddeeff")
+        SoftwareKeyStore.broken = true
+        try {
+            tap("Salvar e conectar")
+            assertSees("O celular não conseguiu guardar a chave")
+            assertSees("00112233")
+        } finally {
+            SoftwareKeyStore.broken = false
+        }
+    }
+
+    @Test
+    fun `alerts don't look on without the access they need`() {
+        openConnected()
+        go(Route.Alerts)
+        assertSees("Notificações na pulseira")
+        assertTrue(nodes().first { it.config.contains(SemanticsProperties.ToggleableState) }.config[SemanticsProperties.ToggleableState] == ToggleableState.Off)
     }
 
     private companion object {

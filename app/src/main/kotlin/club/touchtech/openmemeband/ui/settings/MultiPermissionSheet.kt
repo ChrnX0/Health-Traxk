@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -133,7 +134,7 @@ fun MultiPermissionSheet(
                         blocked[i] -> PermRow(item, c.roseContainer, c.onRoseContainer, why = stringResource(R.string.settings_perms_blocked)) {
                             SmallPill(stringResource(R.string.settings_perms_app_info), c.roseContainer, c.onRoseContainer) { context.openAppDetails() }
                         }
-                        else -> PermRow(item, c.primaryContainer, c.onPrimaryContainer, why = item.why, onClick = {
+                        else -> PermRow(item, c.primaryContainer, c.onPrimaryContainer, why = item.why, chosen = i in selected, onClick = {
                             selected = if (i in selected) selected - i else selected + i
                         }) { CheckBox(i in selected) }
                     }
@@ -188,12 +189,12 @@ private fun GroupTitle(text: String) {
 }
 
 @Composable
-private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit) {
+private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: String, chosen: Boolean = false, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit) {
     val c = Omb.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Checkbox, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.toggleable(chosen, role = Role.Checkbox) { onClick() } else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

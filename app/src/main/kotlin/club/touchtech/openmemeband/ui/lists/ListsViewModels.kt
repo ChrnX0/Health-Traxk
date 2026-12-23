@@ -6,9 +6,11 @@ import android.provider.ContactsContract
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.CycleBandStatus
 import club.touchtech.openmemeband.features.CycleData
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.SosRead
 import club.touchtech.openmemeband.protocol.cycle.CycleImport
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
@@ -36,6 +38,7 @@ class SosViewModel(application: Application) : BandScreenViewModel(application) 
     val state: StateFlow<SosRead?> = hub.sos.state
 
     override val refusals = hub.sos.answers.refusals
+    override val listKey = BandListKeys.SOS
 
     fun refresh() = hub.sos.refresh()
 
@@ -46,7 +49,7 @@ class SosViewModel(application: Application) : BandScreenViewModel(application) 
 
     fun setOn(on: Boolean) {
         val setup = state.value?.setup ?: return
-        sendAndConfirm(state, if (on) R.string.sos_on_saved else R.string.sos_off_saved, R.string.band_save_no_answer) {
+        sendAndConfirm(state, if (on) R.string.sos_on_saved else R.string.sos_off_saved, ListEdit.SAVE) {
             hub.sos.save(on, setup.contacts)
         }
     }
@@ -59,7 +62,7 @@ class SosViewModel(application: Application) : BandScreenViewModel(application) 
         if (list.any { EmergencySos.cleanNumber(it.number) == number }) return say(R.string.sos_already)
         if (list.size >= EmergencySos.MAX_CONTACTS) return say(BandMessage(R.string.sos_full, listOf(EmergencySos.MAX_CONTACTS)))
         val added = BandContact(contact.name.trim().ifEmpty { number }, number)
-        sendAndConfirm(state, R.string.sos_contact_saved, R.string.band_save_no_answer) { hub.sos.save(setup.sosOn, list + added) }
+        sendAndConfirm(state, R.string.sos_contact_saved, ListEdit.SAVE) { hub.sos.save(setup.sosOn, list + added) }
     }
 
     fun remove(contact: BandContact) {
@@ -67,17 +70,20 @@ class SosViewModel(application: Application) : BandScreenViewModel(application) 
         val list = contacts()
         val index = list.indexOf(contact).takeIf { it >= 0 } ?: return
         val rest = list - contact
-        sendAndConfirm(state, undo(R.string.sos_contact_removed) { putBack(contact, index) }, R.string.band_save_no_answer) {
-            hub.sos.save(setup.sosOn, rest)
+        // With nobody left to call, SOS goes off too, as it can't be switched on that way.
+        val stillOn = setup.sosOn && (rest.isNotEmpty() || setup.callEmergencyServices)
+        val removed = if (stillOn == setup.sosOn) R.string.sos_contact_removed else R.string.sos_last_contact_removed
+        sendAndConfirm(state, undo(removed) { putBack(contact, index, setup.sosOn) }, ListEdit.DELETE) {
+            hub.sos.save(stillOn, rest)
         }
     }
 
-    private fun putBack(contact: BandContact, index: Int) {
+    private fun putBack(contact: BandContact, index: Int, wasOn: Boolean) {
         val setup = state.value?.setup ?: return
         val list = contacts().toMutableList()
         if (list.size >= EmergencySos.MAX_CONTACTS || contact in list) return
         list.add(index.coerceAtMost(list.size), contact)
-        sendAndConfirm(state, R.string.sos_contact_saved, R.string.band_save_no_answer) { hub.sos.save(setup.sosOn, list) }
+        sendAndConfirm(state, R.string.sos_contact_saved, ListEdit.SAVE) { hub.sos.save(setup.sosOn || wasOn, list) }
     }
 
     /** Adds the contact picked in the phone's contacts app ([uri] points at one phone number). */

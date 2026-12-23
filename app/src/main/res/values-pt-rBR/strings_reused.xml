@@ -13,8 +13,8 @@
     <string name="alerts_state_reading">Consultando a pulseira…</string>
     <string name="alerts_state_no_answer">Sem resposta</string>
     <string name="band_off">Desativado</string>
-    <string name="band_err_timeout">A pulseira parou de responder.</string>
-    <string name="band_err_disconnected">A conexão caiu.</string>
+    <string name="band_err_timeout">A pulseira parou de responder</string>
+    <string name="band_err_disconnected">A conexão caiu</string>
     <string name="band_err_bluetooth_off">Bluetooth desligado</string>
     <string name="band_allow">Permitir</string>
     <string name="band_state_loading">Consultando a pulseira…</string>

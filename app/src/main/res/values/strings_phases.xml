@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Phase 1: Health Connect per-type status matrix (idea 064) -->
-    <string name="traxk_hc_type_last">%1$d sent · %2$s</string>
+    <plurals name="traxk_hc_type_last">
+        <item quantity="one">%1$d sent · %2$s</item>
+        <item quantity="other">%1$d sent · %2$s</item>
+    </plurals>
     <string name="traxk_hc_type_steps">Steps</string>
     <string name="traxk_hc_type_distance">Distance</string>
     <string name="traxk_hc_type_active_kcal">Active calories</string>
@@ -185,9 +188,9 @@
     <string name="traxk_delete_cat_workouts">Workouts</string>
     <string name="traxk_delete_cat_diary">Morning diary</string>
     <string name="traxk_delete_cat_conn">Connection log</string>
-    <string name="traxk_delete_range_7d">Last 7d</string>
-    <string name="traxk_delete_range_30d">Last 30d</string>
-    <string name="traxk_delete_range_older90">Older than 90d</string>
+    <string name="traxk_delete_range_7d">Last 7 days</string>
+    <string name="traxk_delete_range_30d">Last 30 days</string>
+    <string name="traxk_delete_range_older90">Older than 90 days</string>
     <string name="traxk_delete_range_all">All</string>
     <string name="traxk_delete_action">Delete selected data</string>
     <string name="traxk_delete_confirm_title">Confirm local deletion</string>
@@ -366,6 +369,7 @@
     <string name="vib_not_saved">The band didn\'t confirm the change. Check the list and try again.</string>
     <string name="vib_default">Band\'s default</string>
     <string name="vib_in_use">In use</string>
+    <string name="vib_made_elsewhere">Not made here, so it can’t be tested</string>
     <string name="vib_test">Test</string>
     <string name="vib_pattern_number">Vibration %1$d</string>
     <string name="vib_preset_short">Short</string>
@@ -381,7 +385,7 @@
     <string name="vib_event_sms">Messages</string>
     <string name="vib_event_goal">Goal reached</string>
     <string name="vib_event_calendar">Calendar event</string>
-    <string name="vib_event_other">Other (%1$d)</string>
+    <string name="vib_event_other">Other alerts (type %1$d)</string>
     <string name="widgets_title">Widgets</string>
     <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
     <string name="widgets_screen">Screen %1$d</string>
@@ -550,6 +554,7 @@
     <string name="traxk_pause_reason">Reason (optional)</string>
     <string name="traxk_pause_add">Add pause</string>
     <string name="traxk_pause_delete">Delete pause</string>
+    <string name="traxk_pause_delete_q">Delete this pause? The goals of its days count again.</string>
     <string name="traxk_pause_note">Paused days don’t count for or against your goals in Trends. Steps, sleep and everything else keep being recorded, and the band keeps its own goals.</string>
     <string name="traxk_pause_today">Goals are paused on this day</string>
     <string name="traxk_pause_trend">Paused days left out: %1$d</string>
@@ -586,7 +591,9 @@
     <string name="traxk_perm_bluetooth">Bluetooth</string>
     <string name="traxk_perm_location">Location</string>
     <string name="traxk_perm_notifications">Notifications</string>
-    <string name="traxk_perm_ai">External AI (saved keys)</string>
+    <string name="traxk_perm_ai">External AI</string>
+    <string name="traxk_perm_ai_none">No key saved</string>
+    <string name="traxk_perm_ai_some">Key saved</string>
     <string name="traxk_perm_ai_remove">Remove saved AI keys</string>
     <string name="traxk_perm_ai_remove_body">The keys saved on this phone are erased. To ask an AI again you will need to type a key. The key stays valid at the provider until you revoke it there.</string>
     <string name="traxk_keep_title">How long to keep things</string>
@@ -602,9 +609,9 @@
     <string name="traxk_keep_exports_sub">The app’s own copies of files you shared. What you already sent stays where you sent it.</string>
     <string name="traxk_keep_raw">Raw minute files from the band</string>
     <string name="traxk_keep_raw_sub">Only files already read and exported. The readings stay, but a future fix to how they are read won’t reach these days. Sleep and workout files are always kept.</string>
-    <string name="traxk_keep_raw_count">Files that would go now: %1$d.</string>
     <string name="traxk_keep_confirm">Delete older items?</string>
     <string name="traxk_keep_confirm_body">Everything of this kind older than %1$d days is deleted now, and then once a day. This can’t be undone.</string>
+    <string name="traxk_keep_count">Items that would go now: %1$d.</string>
     <string name="traxk_keep_confirm_button">Apply this period</string>
     <string name="traxk_keep_backups">Google Drive holds a single backup that each new one replaces, and backups saved to a file are yours to delete, so neither has a period here.</string>
     <string name="traxk_report_title">Diagnostic report</string>
@@ -645,6 +652,10 @@
     <string name="traxk_guide_task_second">Second opinion: %1$s, %2$s</string>
     <string name="traxk_guide_forget">Forget these choices</string>
     <string name="traxk_guide_reset">Reset topics, frequency and tone</string>
+    <string name="traxk_guide_reset_q">Go back to the first topics, frequency and tone?</string>
+    <string name="traxk_guide_reset_yes">Reset</string>
+    <string name="traxk_guide_reset_done">Topics, frequency and tone reset</string>
+    <string name="traxk_guide_one_topic">One topic always stays on. To get no summary at all, turn off the morning notification.</string>
     <string name="traxk_learned_title">What the app learned</string>
     <string name="traxk_learned_none">Not enough nights yet</string>
     <string name="traxk_learned_value">%1$s, from %2$s</string>
@@ -756,7 +767,7 @@
     <string name="traxk_sensor_use">See changes</string>
     <string name="traxk_sensor_in_use">In use</string>
     <string name="traxk_sensor_mine">Your settings</string>
-    <string name="traxk_sensor_mine_body">Saved before “%1$s” was sent, %2$s.</string>
+    <string name="traxk_sensor_mine_body">Your own values from before the “%1$s” profile, saved %2$s.</string>
     <string name="traxk_sensor_restore">Go back to my settings</string>
     <string name="traxk_sensor_nothing">The band already has these values.</string>
     <string name="traxk_sensor_will_change">This is what changes on the band:</string>
@@ -773,9 +784,12 @@
     <string name="traxk_band_state_battery_at">%1$d%% · %2$s</string>
     <string name="traxk_band_state_sync">Last sync</string>
     <string name="traxk_band_state_drops">Disconnections in 7 days</string>
-    <string name="traxk_band_state_drops_sub">%1$d recorded, including the ones you asked for</string>
+    <plurals name="traxk_band_state_drops_sub">
+        <item quantity="one">%1$d recorded, including the ones you asked for</item>
+        <item quantity="other">%1$d recorded, including the ones you asked for</item>
+    </plurals>
     <string name="traxk_band_state_drain">Battery use</string>
-    <string name="traxk_band_state_rate">Average use, last 30 days</string>
+    <string name="traxk_band_state_rate">Average use</string>
     <string name="traxk_band_state_rate_sub">%1$s%% a day, over %2$s days of use</string>
     <string name="traxk_band_state_rate_none">Not enough data yet: it takes a day of use and 5% of battery.</string>
     <string name="traxk_band_state_left">Time left at this pace</string>
@@ -887,7 +901,10 @@
     <string name="traxk_share_revoked">Taken back</string>
     <string name="traxk_share_log">Recent reads</string>
     <string name="traxk_share_nothing_named">Unknown data</string>
-    <string name="traxk_share_rows">%1$d rows read</string>
+    <plurals name="traxk_share_rows">
+        <item quantity="one">%1$d row read</item>
+        <item quantity="other">%1$d rows read</item>
+    </plurals>
     <string name="traxk_share_allowed">Allowed</string>
     <string name="traxk_share_unknown_key">Refused: wrong key</string>
     <string name="traxk_share_out_of_scope">Refused: not included in the key</string>
@@ -898,6 +915,7 @@
     <string name="traxk_share_note">For the other app: address content://%1$s/steps, with the key as the only selection argument. Optional from and to in Unix seconds. Routes, notes and cycle data are never shared.</string>
     <string name="traxk_share_detail">Can read: %1$s. Data since %2$s. Good until %3$s.</string>
     <string name="traxk_share_revoke">Take the key back</string>
+    <string name="traxk_share_revoke_q">Revoke the key of “%1$s”? The app that uses it stops reading at once.</string>
     <string name="traxk_share_forget">Remove from the list</string>
     <string name="traxk_share_who">Which app is it for?</string>
     <string name="traxk_share_valid">The key works for</string>
@@ -906,6 +924,7 @@
     <string name="traxk_share_key">Copy the key now</string>
     <string name="traxk_share_key_body">It isn’t stored, so this is the only time it’s shown. Anyone with it can read what you allowed, from an app on this phone.</string>
     <string name="traxk_share_copy">Copy the key</string>
+    <string name="traxk_share_copied">Key copied</string>
     <string name="traxk_share_key_done">Done</string>
     <string name="traxk_splits_kmh">%1$s km/h</string>
     <string name="traxk_splits_climb">+%1$d m</string>

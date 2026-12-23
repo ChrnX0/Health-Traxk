@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.widget
 
+import android.content.res.Configuration
+import android.content.ComponentCallbacks
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -77,6 +79,19 @@ internal object HomeWidgets {
     /** Redraws the widgets as battery and nights arrive. Called once, from the Application. */
     @OptIn(FlowPreview::class)
     fun start(context: Context) {
+        context.registerComponentCallbacks(object : ComponentCallbacks {
+            private var language = context.resources.configuration.locales
+
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                if (newConfig.locales == language) return
+                language = newConfig.locales
+                refresh(context, BatteryWidget::class.java)
+                refresh(context, SleepWidget::class.java)
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        })
         scope.launch {
             // The reading's time changes with every link event: half an hour is close enough here.
             context.lastSeen.value.map { Triple(it.battery, it.charging, it.batteryAt?.div(30 * 60_000L)) }

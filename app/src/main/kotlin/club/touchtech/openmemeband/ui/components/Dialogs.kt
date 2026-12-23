@@ -145,7 +145,7 @@ fun OmbTimePickerDialog(
         // Its dial and fields have fixed sizes: past this font size the numbers of the clock touch.
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
-            TimePicker(state = state)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = state) }
         }
     }
 }

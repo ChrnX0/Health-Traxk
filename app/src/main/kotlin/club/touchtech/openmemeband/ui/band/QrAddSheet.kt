@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.band
 
+import club.touchtech.openmemeband.ui.components.KeepFirst
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -181,9 +182,10 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             shownName,
             {
                 named = true
-                name = it.take(BandCodes.NAME_MAX)
+                name = it
             },
             capitalization = KeyboardCapitalization.Sentences,
+            max = BandCodes.NAME_MAX,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacer(Modifier.weight(1f))
@@ -260,6 +262,7 @@ internal fun CodeField(
     error: String? = null,
     secret: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    max: Int = Int.MAX_VALUE,
 ) {
     val c = Omb.colors
     var focused by remember { mutableStateOf(false) }
@@ -305,6 +308,7 @@ internal fun CodeField(
                 if (secret) {
                     BasicSecureTextField(
                         state = state,
+                        inputTransformation = KeepFirst(max),
                         textStyle = style,
                         cursorBrush = SolidColor(c.primary),
                         textObfuscationMode = TextObfuscationMode.Hidden,
@@ -315,6 +319,7 @@ internal fun CodeField(
                 } else {
                     BasicTextField(
                         state = state,
+                        inputTransformation = KeepFirst(max),
                         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                         textStyle = style,
                         cursorBrush = SolidColor(c.primary),

@@ -133,6 +133,8 @@ class SettingMemory(
         val settled = when {
             !open -> null
             same(last!!.after, value) -> last.copy(outcome = SettingOutcome.CONFIRMED, endedAt = now)
+            // No answer back then and a third value now: it was changed since, on the band. That says nothing about this change.
+            last.outcome == SettingOutcome.NO_REPLY && last.before?.let { !same(it, value) } == true -> null
             else -> last.copy(outcome = SettingOutcome.KEPT_OTHER, endedAt = now)
         }
         r.copy(
@@ -154,6 +156,17 @@ class SettingMemory(
     /** The user changed a setting the phone keeps. */
     @Synchronized
     fun changedOnPhone(key: String, before: String, after: String) = change { r -> r.copy(changes = r.with(key, before, after, SettingOutcome.ON_PHONE)) }
+
+    /**
+     * An entry of one of the band's lists ([BandListKeys]) was changed, and how that ended. Only what
+     * was done is kept, never what the entry says.
+     */
+    @Synchronized
+    fun noted(key: String, edit: ListEdit, outcome: SettingOutcome) = change { r ->
+        val now = clock()
+        val id = maxOf(now, (r.changes.firstOrNull()?.id ?: 0) + 1)
+        r.copy(changes = (listOf(SettingChange(id, key, null, edit.name, now, outcome, now)) + r.changes).take(MAX_CHANGES))
+    }
 
     private fun SettingRecords.with(key: String, before: String?, after: String, outcome: SettingOutcome): List<SettingChange> {
         val now = clock()
