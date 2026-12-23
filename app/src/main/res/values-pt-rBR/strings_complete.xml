@@ -176,6 +176,7 @@
     <string name="band_alarm_other_note">Este alarme foi definido em outro app. Ao salvar, a repetição é mantida, a menos que você escolha outra.</string>
     <string name="band_alarm_restored">Alarme restaurado</string>
     <string name="band_alarm_saved">Alarme salvo na pulseira</string>
+    <string name="band_alarm_otherwise">A pulseira guardou o alarme de outro jeito. Confira quando ele toca.</string>
     <plurals name="band_alarms_on">
         <item quantity="one">%d alarme ativado</item>
         <item quantity="other">%d alarmes ativados</item>

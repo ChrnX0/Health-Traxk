@@ -115,6 +115,7 @@
     <!-- Alarms -->
     <string name="band_new_alarm">New alarm</string>
     <string name="band_alarm_saved">Alarm saved to the band</string>
+    <string name="band_alarm_otherwise">The band kept the alarm another way. Check when it rings.</string>
     <string name="band_alarm_deleted">Alarm deleted</string>
     <string name="band_alarm_restored">Alarm put back</string>
     <string name="band_once">Once</string>

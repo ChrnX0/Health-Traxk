@@ -182,7 +182,7 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
     var hour by rememberSaveable(alarm) { mutableIntStateOf(alarm.hour.coerceIn(0, 23)) }
     var minute by rememberSaveable(alarm) { mutableIntStateOf(alarm.minute.coerceIn(0, 59)) }
     var repeat by rememberSaveable(alarm) { mutableStateOf(alarm.repeat) }
-    var mask by rememberSaveable(alarm) { mutableIntStateOf(alarm.dayMask()) }
+    var mask by rememberSaveable(alarm) { mutableIntStateOf(alarm.dayMask) }
     var smart by rememberSaveable(alarm) { mutableStateOf(alarm.smart) }
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -226,7 +226,7 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
         minute = alarm.minute.coerceIn(0, 59),
         days = when (alarm.repeat) {
             AlarmRepeat.OTHER -> alarm.days
-            AlarmRepeat.CUSTOM -> alarm.dayMask()
+            AlarmRepeat.CUSTOM -> alarm.dayMask
             else -> 0
         },
     )

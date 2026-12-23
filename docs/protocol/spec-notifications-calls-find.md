@@ -302,19 +302,25 @@ Status: not yet confirmed on hardware.
 
 | Item | Command | Payload | Notes |
 |---|---|---|---|
-| DND state | 2/23 (possibly 2/34) | `System{11: DoNotDisturb{1: status}}`, where status 0 = enabled and 2 = disabled | The subtype and direction are not confirmed. See also [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §4.2. |
-| DND sync toggle, read | 2/14 | `System{34: MiscSettingGet{1: setting = 2}}`, where 2 = dndSync | answer shape not known |
-| DND sync toggle, write | 2/15 | `System{35: MiscSettingSet{2: DndSync{1: enabled 0/1}}}` | |
-| Misc notification settings | 2/15 | `MiscSettingSet{1: MiscNotificationSettings{1: wakeScreen, 2: onlyWhenPhoneLocked, 3: onlyWhenWorn, 4: whenWristDown}}`, each 0 = leave unchanged, 1 = enable, 2 = disable (fields 3 and 4 use only 1 and 2) | Fields 2 and 3 were written and read back on a Band 10. Field 4 is from Mi Fitness, not confirmed: when off, the band doesn't show what an alert says while the wrist is down. A band that sends 0, or leaves it out, doesn't have the option. |
+| DND state | 2/23 (possibly 2/34) | `System{11: DoNotDisturb{1: status}}`, where status 0 = enabled and 2 = disabled | The subtype and direction are not confirmed. Firmware 3.2.7 lets 2/23 in, but no handler for it was found. See also [spec-weather-music-schedule.md](spec-weather-music-schedule.md) §4.2. |
+| DND sync toggle, read | 2/14 | `System{34: MiscSettingGet{1: setting = 2}}`, where 2 = dndSync | Firmware 3.2.7 answers `{2: {1: 0}}`, always 0 |
+| DND sync toggle, write | 2/15 | `System{35: MiscSettingSet{2: DndSync{1: enabled 0/1}}}` | Firmware 3.2.7 says yes and stores 0, whatever was asked |
+| Misc notification settings | 2/15 | `MiscSettingSet{1: MiscNotificationSettings{1: wakeScreen, 2: onlyWhenPhoneLocked, 3: onlyWhenWorn, 4: whenWristDown}}`, each 0 = leave unchanged, 1 = enable, 2 = disable (fields 3 and 4 use only 1 and 2) | Fields 2 and 3 were written and read back on a Band 10. Field 4 is from Mi Fitness: when off, the band doesn't show what an alert says while the wrist is down. Firmware 3.2.7 has no field 4 in this message, so the option doesn't exist there. A band that sends 0, or leaves it out, doesn't have the option. |
 | Misc change made on the band | 2/42 | `System{35: MiscSettingSet{…}}` | The band reports a change it made (seen: wearing mode). Read it and update local preferences. |
 
-**From the Mi Fitness 3.60.0i APK** (static reading, [PR 18](https://github.com/ChrnX0/Health-Traxk/pull/18), §8 of the study, not tried on a band): 2/14 field 1 is 1 for the notification settings, 2 for DND sync and 4 for the wearing mode. The answer's shape isn't confirmed; the app expects System.35, the same message as 2/15 and 2/42.
+**From the Mi Fitness 3.60.0i APK** (static reading, [PR 18](https://github.com/ChrnX0/Health-Traxk/pull/18), §8 of the study, not tried on a band): 2/14 field 1 is 1 for the notification settings, 2 for DND sync and 4 for the wearing mode.
+
+**From the band's own program, firmware 3.2.7** (static reading, not tried on a band):
+
+- The answer to 2/14 is System.35, the same message as 2/15 and 2/42. It always carries the three groups together, whichever one was asked for: `{1: {1: wakeScreen, 2: onlyWhenPhoneLocked, 3: onlyWhenWorn}, 2: {1: 0}, 3: {1: wearing mode}}`.
+- 2/15 changes one group per message. If the message carries group 2, groups 1 and 3 are ignored. If it carries group 3, group 1 is ignored.
+- The wearing mode is refused (status 3) while an app or a workout is open on the band.
 
 Field 4 of the notification settings isn't a gesture, as this app first took it for: its three values are the 0, 1 and 2 above.
 
 In the app: `MiscSettings` and `MiscSettingsFeed` read groups 1, 2 and 4 after login. The notification switches and the wearing mode show only once the band has sent a value. A write carries only the changed group. An answer in another shape is logged as an unhandled command.
 
-DND sync is read but not offered. With it on, the phone probably has to report its own DND state, and the command for that isn't confirmed.
+DND sync is read but not offered: on firmware 3.2.7 it can't be turned on.
 
 Recommendation: don't send any DND command. Accept 2/23 and 2/42 and log them. Do phone-side filtering ("don't forward while the phone is in DND") instead.
 

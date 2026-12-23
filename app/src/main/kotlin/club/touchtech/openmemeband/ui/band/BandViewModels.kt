@@ -107,13 +107,27 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
 
     /** As above, reporting [ok] (which may carry an Undo) once the band has taken the change. */
     protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, edit: ListEdit, send: () -> Boolean) =
-        sendAndConfirm(watch, watch.value, ok, edit, send)
+        sendAndConfirm(watch, watch.value, ok, edit, null, send)
 
-    private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, edit: ListEdit, send: () -> Boolean) {
+    /** As above, but a list that changed is not enough: it has to be [Asked.held], or the message is [Asked.otherwise]. */
+    protected fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, ok: BandMessage, edit: ListEdit, asked: Asked<T>, send: () -> Boolean) =
+        sendAndConfirm(watch, watch.value, ok, edit, asked, send)
+
+    /** What a list must show for a change to be there as it was asked for, and what to say when it changed some other way. */
+    protected class Asked<T>(@StringRes val otherwise: Int, val held: (T) -> Boolean)
+
+    private fun <T : Any> sendAndConfirm(watch: StateFlow<T?>, before: T?, ok: BandMessage, edit: ListEdit, asked: Asked<T>?, send: () -> Boolean) {
         viewModelScope.launch {
             val sent = sendUntilChanged(watch, before, CONFIRM_MS, refusals, send)
-            remember(edit, sent)
-            if (sent == Sent.CHANGED) say(ok) else explain(sent, edit.unanswered) { sendAndConfirm(watch, before, ok, edit, send) }
+            // The first list may have been asked for before the change went out.
+            val other = sent == Sent.CHANGED && asked != null &&
+                withTimeoutOrNull(SETTLE_MS) { watch.first { it != null && asked.held(it) } } == null
+            remember(edit, sent, other)
+            when {
+                sent != Sent.CHANGED -> explain(sent, edit.unanswered) { sendAndConfirm(watch, before, ok, edit, asked, send) }
+                other -> say(asked!!.otherwise)
+                else -> say(ok)
+            }
         }
     }
 
@@ -131,10 +145,10 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
         }
     }
 
-    private fun remember(edit: ListEdit, sent: Sent) {
+    private fun remember(edit: ListEdit, sent: Sent, other: Boolean = false) {
         val key = listKey ?: return
         val outcome = when (sent) {
-            Sent.CHANGED -> SettingOutcome.CONFIRMED
+            Sent.CHANGED -> if (other) SettingOutcome.KEPT_OTHER else SettingOutcome.CONFIRMED
             Sent.REFUSED, Sent.FULL -> SettingOutcome.REFUSED
             Sent.NO_ANSWER -> SettingOutcome.NO_REPLY
             Sent.OFFLINE -> return
@@ -280,14 +294,16 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     fun save(alarm: BandAlarm) {
         // The band sends the same list back, which would look like no answer.
         if (book.value?.alarms?.contains(alarm) == true) return say(R.string.band_alarm_saved)
-        sendAndConfirm(book, R.string.band_alarm_saved, ListEdit.SAVE) { hub.alarms.save(alarm) }
+        write(alarm, BandMessage(R.string.band_alarm_saved), ListEdit.SAVE)
     }
+
+    /** Sends [alarm] and reports [ok] only if the band's list then has it with the same time and days: another repeat is an alarm that doesn't ring. */
+    private fun write(alarm: BandAlarm, ok: BandMessage, edit: ListEdit) =
+        sendAndConfirm(book, ok, edit, Asked(R.string.band_alarm_otherwise) { list -> list.alarms.any(alarm::sameAs) }) { hub.alarms.save(alarm) }
 
     /** Gives [alarm] another time; the snackbar's Undo sends the old one again. */
     fun move(alarm: BandAlarm, hour: Int, minute: Int) =
-        sendAndConfirm(book, undoable(R.string.day_alarm_moved) { save(alarm) }, ListEdit.SAVE) {
-            hub.alarms.save(alarm.copy(hour = hour, minute = minute))
-        }
+        write(alarm.copy(hour = hour, minute = minute), undoable(R.string.day_alarm_moved) { save(alarm) }, ListEdit.SAVE)
 
     fun setEnabled(alarm: BandAlarm, enabled: Boolean) =
         switchAndConfirm(hub.alarms.reads, holds = { book.value?.alarms?.firstOrNull { it.id == alarm.id }?.enabled != !enabled }) {
@@ -298,8 +314,7 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     fun delete(alarm: BandAlarm) =
         sendAndConfirm(book, undoable(R.string.band_alarm_deleted) { restore(alarm) }, ListEdit.DELETE) { hub.alarms.delete(alarm) }
 
-    private fun restore(alarm: BandAlarm) =
-        sendAndConfirm(book, R.string.band_alarm_restored, ListEdit.RESTORE) { hub.alarms.save(alarm.copy(id = null)) }
+    private fun restore(alarm: BandAlarm) = write(alarm.copy(id = null), BandMessage(R.string.band_alarm_restored), ListEdit.RESTORE)
 
     fun full(max: Int) = say(BandMessage(R.string.band_full, listOf(max)))
 }

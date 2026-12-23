@@ -125,6 +125,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
 - Abrir **Histórico → Descobertas** com as noites reais: anotar quantas têm VFC e respiração, quanto a tela demora e se os avisos antigos tiveram motivo. Na origem dos dados, conferir uma troca conhecida entre importação e pulseira.
 - Validar com a **Xiaomi Smart Band 10** real:
   - Opções dos ajustes ainda sem prova: frequência alta foi confirmada só em 100, 110, 120, 130, 140 e 150 bpm (a pulseira diz sim a 105, 115, 125, 135 e 145 e mantém o valor antigo). Testar uma opção de cada vez, anotando e devolvendo o valor anterior: frequência baixa, intervalos, alerta de treino, oxigênio, pausas e os demais. `SimulatedBand` só recusa o que a pulseira real já recusou; cada recusa nova entra lá.
+  - Alarme "Seg. a sex.": salvar um pelo app e ver na pulseira se ele mostra os cinco dias. Até 23/12/2026 o app mandava um valor que, pelo programa da 3.2.7, vira um alarme de uma vez só. Quem criou um alarme assim precisa abrir, escolher **Seg. a sex.** de novo e salvar.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Notificação do treino (nada visto em One UI ainda). Num treino de força, com o app fechado e a tela apagada:
     1. O batimento aparece em até 15 s e acompanha a pulseira; a notificação de conexão some enquanto o treino dura e volta no fim.

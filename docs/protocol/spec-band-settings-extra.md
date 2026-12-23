@@ -96,7 +96,7 @@ Health-Traxk: Control tab → Connection and data → last row "Erase and unpair
 
 ## 7. Goals on the band's screen (Health.38, 8/42 and 8/43)
 
-`{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids 3 (moving time) and 4 (standing time) are known; 1 and 2 are probably steps and calories.
+`{1 repeated Goal current, 2 repeated Goal supported}`, with `Goal {1 id}`. Ids: 1 steps, 2 calories, 3 moving time, 4 standing time. The band's own program (firmware 3.2.7, static reading) names the four that way, always lists all of them as supported, and stores whatever set it receives.
 
 The app only swaps 3 and 4, and only when the band shows exactly one of them and lists both as supported. Order, other goals and the supported list go back byte for byte (`GoalsShown.choose`). The Mi Fitness 3.60.0i APK has the same messages, names id 3 "intensity" and always writes 3 in the third place, so writing 4 is known only from Gadgetbridge. The goal **values** are a separate command (8/0). **Not yet confirmed on hardware.**
 
@@ -104,6 +104,8 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 
 - 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
+
+In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer.
 
 Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). **Not yet confirmed on hardware.**
 

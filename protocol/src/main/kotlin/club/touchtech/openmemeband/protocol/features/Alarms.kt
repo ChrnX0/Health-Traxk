@@ -10,13 +10,23 @@ import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 public enum class AlarmRepeat(internal val wire: Int) {
     ONCE(0),
     DAILY(1),
-    MON_TO_FRI(4),
+
+    /** Goes out as [CUSTOM] with its five days: a Band 10 keeps the value 4, its name in the protocol, as an alarm that rings once. */
+    MON_TO_FRI(5),
     CUSTOM(5),
     OTHER(-1),
     ;
 
     internal companion object {
-        fun of(wire: Int?): AlarmRepeat = entries.firstOrNull { it.wire == wire && it != OTHER } ?: if (wire == null) ONCE else OTHER
+        private const val NAMED_MON_TO_FRI = 4
+
+        fun of(wire: Int?, days: Int): AlarmRepeat = when (wire) {
+            null, ONCE.wire -> ONCE
+            DAILY.wire -> DAILY
+            NAMED_MON_TO_FRI -> MON_TO_FRI
+            CUSTOM.wire -> if (days == Alarms.WEEKDAYS) MON_TO_FRI else CUSTOM
+            else -> OTHER
+        }
     }
 }
 
@@ -34,12 +44,31 @@ public data class BandAlarm(
     val smart: Boolean,
     /** The band's repeat value as read; what we send back for [AlarmRepeat.OTHER]. */
     val rawRepeat: Int = repeat.wire,
-) : java.io.Serializable // so an open editor outlives the phone being turned
+) : java.io.Serializable { // so an open editor outlives the phone being turned
+
+    /** The days it rings on, bit 0 Monday … bit 6 Sunday: none for one that rings once or repeats in a way we don't know. */
+    public val dayMask: Int
+        get() = when (repeat) {
+            AlarmRepeat.DAILY -> Alarms.EVERY_DAY
+            AlarmRepeat.MON_TO_FRI -> Alarms.WEEKDAYS
+            AlarmRepeat.CUSTOM -> days and Alarms.EVERY_DAY
+            AlarmRepeat.ONCE, AlarmRepeat.OTHER -> 0
+        }
+
+    /** Whether [other] rings when this one does. Its id may differ, and so may the way its days are told. */
+    public fun sameAs(other: BandAlarm): Boolean = plain() == other.plain()
+
+    private fun plain() = if (repeat == AlarmRepeat.OTHER) copy(id = null) else BandAlarm(null, hour, minute, AlarmRepeat.CUSTOM, dayMask, enabled, smart)
+}
 
 /** Schedule service alarms, type 17, Command field 19. See the spec §3.3. */
 public object Alarms {
     public const val MONDAY: Int = 1
     public const val SUNDAY: Int = 1 shl 6
+
+    /** The days of [AlarmRepeat.MON_TO_FRI]. */
+    public const val WEEKDAYS: Int = 0b0011111
+    public const val EVERY_DAY: Int = 0b1111111
 
     /** 17/0 */
     public fun listRequest(): ByteArray = command(SUB_LIST) {}
@@ -64,13 +93,15 @@ public object Alarms {
         val alarms = list.messages(1).mapNotNull { info ->
             val d = info.message(2) ?: return@mapNotNull null
             val time = d.message(2)
+            val days = d.int(4) ?: 0
+            val repeat = AlarmRepeat.of(d.int(3), days)
             BandAlarm(
                 id = info.int(1),
                 hour = (time?.int(1) ?: 0).coerceIn(0, 23),
                 minute = (time?.int(2) ?: 0).coerceIn(0, 59),
-                repeat = AlarmRepeat.of(d.int(3)),
-                rawRepeat = d.int(3) ?: 0,
-                days = d.int(4) ?: 0,
+                repeat = repeat,
+                rawRepeat = if (repeat == AlarmRepeat.OTHER) d.int(3) ?: 0 else repeat.wire,
+                days = if (repeat == AlarmRepeat.CUSTOM || repeat == AlarmRepeat.OTHER) days else 0,
                 enabled = d.bool(5) ?: false,
                 smart = d.int(7) == 1,
             )
@@ -84,7 +115,12 @@ public object Alarms {
         val w = ProtoWriter()
             .message(2, ProtoWriter().uint(1, a.hour).uint(2, a.minute))
             .uint(3, if (a.repeat == AlarmRepeat.OTHER) a.rawRepeat else a.repeat.wire)
-        if (a.repeat == AlarmRepeat.CUSTOM || (a.repeat == AlarmRepeat.OTHER && a.days != 0)) w.uint(4, a.days)
+        when (a.repeat) {
+            AlarmRepeat.ONCE, AlarmRepeat.DAILY -> Unit
+            AlarmRepeat.MON_TO_FRI -> w.uint(4, WEEKDAYS)
+            AlarmRepeat.CUSTOM -> w.uint(4, a.days)
+            AlarmRepeat.OTHER -> if (a.days != 0) w.uint(4, a.days)
+        }
         return w.bool(5, a.enabled).uint(7, if (a.smart) 1 else 2)
     }
 

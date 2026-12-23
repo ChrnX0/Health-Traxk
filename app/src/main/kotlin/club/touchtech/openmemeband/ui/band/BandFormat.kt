@@ -108,26 +108,17 @@ private val ACCENTS = Regex("\\p{Mn}+")
 internal fun searchKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(Locale.ROOT)
 
-/** The days an alarm rings on, as a mask; OTHER and ONCE have none we know of. */
-internal fun BandAlarm.dayMask(): Int = when (repeat) {
-    AlarmRepeat.DAILY -> ALL_DAYS
-    AlarmRepeat.MON_TO_FRI -> WEEKDAYS
-    AlarmRepeat.CUSTOM -> days and ALL_DAYS
-    AlarmRepeat.ONCE, AlarmRepeat.OTHER -> 0
-}
-
 /** When an enabled alarm next rings, or null if it is off or we can't tell. */
 internal fun BandAlarm.nextRing(now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
     if (!enabled) return null
     val time = LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
-    val mask = dayMask()
     for (offset in 0..7) {
         val day = now.toLocalDate().plusDays(offset.toLong())
         val at = day.atTime(time)
         if (!at.isAfter(now)) continue
         val rings = when (repeat) {
             AlarmRepeat.ONCE, AlarmRepeat.OTHER -> true
-            else -> mask and day.dayOfWeek.bit() != 0
+            else -> dayMask and day.dayOfWeek.bit() != 0
         }
         if (rings) return at
     }

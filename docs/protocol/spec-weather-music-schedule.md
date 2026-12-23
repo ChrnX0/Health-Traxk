@@ -267,22 +267,27 @@ The answer is **17/6**, `Schedule.7 = {1 year u32, 2 repeated string freeday, 3 
 | # | Field | Type | Values |
 |---|---|---|---|
 | 2 | time | HourMinute/Time | 24-hour local time. Seconds (Time field 3) are usually 0. |
-| 3 | repeatMode | enum u32 (always written) | 0 = once, 1 = daily, 2 = workdays (holiday calendar), 3 = days off (holiday calendar), 4 = Mon–Fri, 5 = custom weekly. Values 6, 7, 8 and 15 also exist (reminder modes or unknown). |
+| 3 | repeatMode | enum u32 (always written) | 0 = once, 1 = daily, 2 = workdays (holiday calendar), 3 = days off (holiday calendar), 5 = custom weekly. **Never send 4** (Mon–Fri): see below. Values 6, 7, 8 and 15 also exist (reminder modes or unknown). |
 | 4 | repeatFlags | u32 | Only for mode 5. Bitmask with **bit0 = Mon … bit6 = Sun** (Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64; Mon–Fri = 31). |
 | 5 | enabled | bool (always written) | |
-| 6 | label | string | Whether the Band 10 shows it is not yet confirmed. |
+| 6 | label | string | A Band 10 doesn't take it: its list never sends field 5, which is what offers names. |
 | 7 | smart | enum u32 | 1 = smart wake, 2 = normal. 0 = unset. |
+
+**The band keeps days, not a mode.** Read in the program of firmware 3.2.7, not tried on a band: an alarm is stored as the set of days it rings on. 1 becomes all seven days, 2 and 3 become a mark for the holiday calendar, 5 takes the days of field 4, and *anything else, 4 included, becomes no day at all: an alarm that rings once*. The list then reports no day as 0, all seven as 1, and any other set as 5 with its days. The official app never sends 4 to a band either: it offers once, daily and custom, plus 2 and 3 when the list says so.
+
+So Mon–Fri goes out as 5 with 31, and 5 with 31 reads back as Mon–Fri. After every write the app compares the alarm in the re-read list with the one it asked for, and says so when they differ.
 
 **Alarms list** (17/0 reply, `Schedule.1`):
 
 | # | Field | Notes |
 |---|---|---|
 | 1 | repeated AlarmInfo | |
-| 2 | maxAlarms u32 | e.g. 10 |
-| 3 | bool | probably a capability flag (smart wake or holiday calendar) |
-| 4 | bool | probably the other of those two flags |
+| 2 | maxAlarms u32 | always 10 on firmware 3.2.7 |
+| 3 | bool | offers the repeats 2 and 3 (holiday calendar) |
+| 4 | bool | offers smart wake |
+| 5 | bool | offers names. Firmware 3.2.7 doesn't send it |
 
-Which of fields 3 and 4 is which is not known.
+What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends 3 and 4 as true.
 
 | Sub | Dir | Body | Notes |
 |---|---|---|---|
