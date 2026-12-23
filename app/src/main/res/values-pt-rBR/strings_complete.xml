@@ -6,6 +6,8 @@
     <string name="alarms_none">Nenhum alarme configurado.</string>
     <string name="alarms_once">Uma vez</string>
     <string name="alarms_other">Definido em outro app</string>
+    <string name="alarms_working_days">Dias de trabalho</string>
+    <string name="alarms_days_off">Dias de folga</string>
     <string name="alarms_save">Salvar</string>
     <string name="alarms_smart">Despertador inteligente</string>
     <string name="alarms_title">Alarmes na pulseira</string>

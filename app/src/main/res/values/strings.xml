@@ -158,6 +158,8 @@
     <string name="alarms_save">Save</string>
     <string name="alarms_delete">Delete</string>
     <string name="alarms_other">Set in another app</string>
+    <string name="alarms_working_days">Working days</string>
+    <string name="alarms_days_off">Days off</string>
     <!-- Health tab and band settings -->
     <string name="set_reading">Reading from the band…</string>
     <string name="set_try_again">Try again</string>

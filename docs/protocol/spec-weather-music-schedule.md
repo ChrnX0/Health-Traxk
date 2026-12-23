@@ -250,24 +250,41 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 | 17 | `{1 repeated u32 id}` [deleteReminder] | 17/18 |
 | 18 | message | unknown; reminder-related |
 
-### 3.2 `17/7` is the statutory holiday/workday calendar request
+### 3.2 `17/7` asks for the calendar of days off, `17/6` gives it
 
-`17/7 {19{7{1: Y}}}` is the band asking for **the official public-holiday calendar for year Y**. A test Band 10 sent 2026 and 2027, i.e. this year and next. The calendar drives two alarm repeat modes: 2 = "Workdays" and 3 = "Days off". These follow the region's legal holidays, including make-up working weekends.
+The alarm repeats 2 ("working days") and 3 ("days off") go by a calendar that the band keeps for each year. It says how that year differs from the plain week, in which Monday to Friday are worked. A year without a calendar is a plain week.
 
-The answer is **17/6**, `Schedule.7 = {1 year u32, 2 repeated string freeday, 3 repeated string workday}`. Year 0 or 1970 may stand for "this year" and 1971 for "next year". The date-string format is not known (probably `yyyyMMdd` or `yyyy-MM-dd`). Not yet confirmed on hardware.
+That a band asks for this year and the next was seen on a test Band 10. The rest was read in the program of firmware 3.2.7 and hasn't been tried on a band.
 
-**Recommendation: do not reply.** OpenMemeBand never answers 17/7, and a test Band 10 works normally without an answer. With empty lists, modes 2/3 would presumably fall back to plain Mon–Fri / Sat–Sun (not confirmed). Either way, don't offer modes 2/3 in an alarm UI.
+**The band asks** with `17/7 {19{7{1: year}}}`, one message for this year and one for the next. It does so when a phone is connected and 86,400 s have gone by since it last took a calendar. A band whose clock was never set counts from 1970: 0 or 1970 stands for this year, 1971 for the next.
+
+**The phone gives it** with `17/6`. A phone can't send 17/7. The official app sends 17/6 only as the answer to a 17/7, but the band takes one at any time. `Schedule.7`:
+
+| # | Field | Type | Notes |
+|---|---|---|---|
+| 1 | year | u32 | This year or the next. Any other gets status 3. |
+| 2 | days off | repeated string | Weekdays that are free. An empty list gets status 3. |
+| 3 | working days | repeated string | Saturdays and Sundays that are worked. An empty list gets status 3. |
+
+- Dates are eight digits, `yyyyMMdd`, all of that year. If one is written otherwise, the band keeps nothing of the message **and still answers 0**.
+- The band looks for a weekday only in field 2, and for a weekend only in field 3. So a list that would be empty gets a date that changes nothing: a weekend in field 2, or a weekday in field 3. Sending both like that puts the band back to its plain week.
+- A calendar replaces the one for the same year. The one of the year before is deleted. It survives a restart.
+- The reply is a 17/6 with `Command.100`: 0 = taken, 3 = turned down.
+- No command that reads the calendar back was found. What the phone knows is what the band said yes to.
+- The band's own calendar app marks the days off, up to 33 dates of each list. In December it asks once for the phone when it has no calendar for the next year, so always send both years.
+
+The app sends nothing until the person turns it on (`DaysOffFeed`). It remembers, for each band, the calendars that got a yes, and puts the plain week back when it is turned off.
 
 ### 3.3 Alarms
 
-**AlarmInfo:** `1 id u32` (assigned by the band, starts at 1), `2 AlarmDetails`.
+**AlarmInfo:** `1 id u32`, `2 AlarmDetails`. The band gives the id: in firmware 3.2.7 it is the first free place of its list, 0 to 9.
 
 **AlarmDetails**:
 
 | # | Field | Type | Values |
 |---|---|---|---|
 | 2 | time | HourMinute/Time | 24-hour local time. Seconds (Time field 3) are usually 0. |
-| 3 | repeatMode | enum u32 (always written) | 0 = once, 1 = daily, 2 = workdays (holiday calendar), 3 = days off (holiday calendar), 5 = custom weekly. **Never send 4** (Mon–Fri): see below. Values 6, 7, 8 and 15 also exist (reminder modes or unknown). |
+| 3 | repeatMode | enum u32 (always written) | 0 = once, 1 = daily, 2 = working days, 3 = days off (both by the calendar of §3.2), 5 = custom weekly. **Never send 4** (Mon–Fri): see below. Values 6, 7, 8 and 15 also exist (reminder modes or unknown). |
 | 4 | repeatFlags | u32 | Only for mode 5. Bitmask with **bit0 = Mon … bit6 = Sun** (Mon=1, Tue=2, Wed=4, Thu=8, Fri=16, Sat=32, Sun=64; Mon–Fri = 31). |
 | 5 | enabled | bool (always written) | |
 | 6 | label | string | A Band 10 doesn't take it: its list never sends field 5, which is what offers names. |
@@ -283,7 +300,7 @@ So Mon–Fri goes out as 5 with 31, and 5 with 31 reads back as Mon–Fri. After
 |---|---|---|
 | 1 | repeated AlarmInfo | |
 | 2 | maxAlarms u32 | always 10 on firmware 3.2.7 |
-| 3 | bool | offers the repeats 2 and 3 (holiday calendar) |
+| 3 | bool | offers the repeats 2 and 3 (§3.2) |
 | 4 | bool | offers smart wake |
 | 5 | bool | offers names. Firmware 3.2.7 doesn't send it |
 
@@ -293,11 +310,13 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 |---|---|---|---|
 | 0 | P→B, reply | none / 1 | List alarms |
 | 1 | P→B | 2 AlarmDetails | Create. The reply carries `Schedule.4 ackId` with the new id. Re-read with 17/0 afterwards. |
-| 2 | P→B | 3 AlarmInfo | Edit by id. |
+| 2 | P→B | 3 AlarmInfo | Edit by id. Firmware 3.2.7 takes the alarm out and puts it back in the first free place, so **its id can change**. The reply carries the new one in `Schedule.4`. |
 | 4 | P→B | 5 `{ids}` | Delete one or more |
-| 5 | P→B | 3 AlarmInfo | **Enable/disable** toggle. Send the full alarm with the new `enabled`. |
-| 3 | ? | ? | Meaning not known; possibly the band reporting a change. |
-| 16 | both | 16 | Ringing linkage with the phone's own alarm app: action 0 = ring, 1 = dismiss, 2 = snooze. Optional. |
+| 5 | P→B | 3 AlarmInfo | **Enable/disable** toggle. Send the full alarm with the new `enabled`. The id stays. |
+| 7 | B→P | 7 `{1: year}` | The band asks for the calendar of days off (§3.2). |
+| 6 | P→B | 7 | The calendar of a year (§3.2). |
+| 3 | ? | ? | Meaning not known. The alarm app of firmware 3.2.7 takes it from the phone. |
+| 16 | both | 16 | Ringing linkage with the phone's own alarm app: action 0 = ring, 2 = snooze, any other = dismissed. Firmware 3.2.7 takes it from the phone; the app doesn't send it yet. |
 
 ### 3.4 Other schedule subtypes
 
@@ -371,7 +390,6 @@ For every set, read back with the matching get. The band answers a set with the 
 3. Which hour does hourly forecast entry 0 cover?
 4. Is pressure in Pa, and does the Band 10 show it?
 5. What do Music field 3 and MediaKey key 2 mean?
-6. What date-string format does the 17/6 holiday reply use?
-7. Does the alarm label (AlarmDetails.6) show on the Band 10?
-8. What does 17/3 mean?
-9. Where are distance units and the band's own DND schedule set?
+6. Does an alarm for working days stay quiet on a holiday that a 17/6 gave the band?
+7. What does 17/3 mean?
+8. Where are distance units and the band's own DND schedule set?

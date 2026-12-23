@@ -322,9 +322,15 @@ internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) {
     }
 }
 
-/** An editor sheet's bottom row: Delete on the left (when editing), Cancel and "Save to band". */
+/** An editor sheet's bottom row: Delete on the left (when editing), Cancel and "Save to band", or [save] for what stays in the app. */
 @Composable
-internal fun SheetActions(onDelete: (() -> Unit)?, onCancel: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean) {
+internal fun SheetActions(
+    onDelete: (() -> Unit)?,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    saveEnabled: Boolean,
+    save: String = stringResource(R.string.band_save_to_band),
+) {
     SheetButtons(
         leading = if (onDelete == null) {
             null
@@ -333,7 +339,7 @@ internal fun SheetActions(onDelete: (() -> Unit)?, onCancel: () -> Unit, onSave:
         },
     ) {
         PillButton(stringResource(R.string.cancel), onCancel, large = true, style = PillStyle.TEXT)
-        PillButton(stringResource(R.string.band_save_to_band), onSave, large = true, enabled = saveEnabled)
+        PillButton(save, onSave, large = true, enabled = saveEnabled)
     }
 }
 

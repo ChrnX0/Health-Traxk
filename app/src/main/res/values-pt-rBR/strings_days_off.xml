@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daysoff_title">Feriados e folgas</string>
+
+    <!-- No editor de alarme e no cartão do alarme. Os nomes entre aspas são os que a pulseira mostra. -->
+    <string name="daysoff_alarm_work">Toca nos dias em que você trabalha e fica quieto nos feriados e nas folgas. A pulseira chama de “Dias da sem.”.</string>
+    <string name="daysoff_alarm_off">Toca nos seus dias livres, nos feriados e nas folgas. A pulseira chama de “Finais de semana”.</string>
+    <string name="daysoff_alarm_work_plain">A pulseira não está recebendo os seus feriados: este alarme toca de segunda a sexta, mesmo em feriado. A pulseira chama de “Dias da sem.”.</string>
+    <string name="daysoff_alarm_off_plain">A pulseira não está recebendo os seus feriados: este alarme toca só no sábado e no domingo. A pulseira chama de “Finais de semana”.</string>
+    <string name="daysoff_next_ring">Próximo toque: %1$s</string>
+    <string name="daysoff_rings_on_holidays">Toca em feriado</string>
+    <string name="daysoff_quiet_on_holidays">Não toca em feriado</string>
+    <string name="daysoff_see">Ver feriados e folgas</string>
+    <string name="daysoff_row_sub">Os dias em que o alarme de trabalho fica quieto</string>
+
+    <!-- Se a pulseira tem a lista. -->
+    <string name="daysoff_on_band">Mandar para a pulseira</string>
+    <string name="daysoff_state_off">Desligado: a pulseira segue de segunda a sexta e toca também em feriado</string>
+    <string name="daysoff_state_unknown">Conecte a pulseira para ela dizer se aceita a lista</string>
+    <string name="daysoff_state_not_offered">Esta pulseira não tem alarme que siga feriados</string>
+    <string name="daysoff_state_sending">Enviando…</string>
+    <string name="daysoff_state_waiting">Vai para a pulseira assim que ela estiver por perto</string>
+    <string name="daysoff_state_leaving">Sai da pulseira assim que ela estiver por perto</string>
+    <string name="daysoff_state_on_band">A pulseira aceitou %1$s e %2$s</string>
+    <string name="daysoff_state_refused">A pulseira recusou a lista</string>
+    <string name="daysoff_state_no_answer">A pulseira não respondeu</string>
+    <string name="daysoff_check">A pulseira diz se aceitou a lista, mas não mostra a lista de volta. No primeiro feriado, confira se o alarme ficou quieto.</string>
+
+    <!-- Datas próprias. -->
+    <string name="daysoff_own">Suas datas</string>
+    <string name="daysoff_own_none">Férias, feriado da sua cidade, um sábado de trabalho: marque aqui.</string>
+    <string name="daysoff_add">Adicionar datas</string>
+    <string name="daysoff_new">Novas datas</string>
+    <string name="daysoff_edit">Editar datas</string>
+    <string name="daysoff_kind_off">Folga</string>
+    <string name="daysoff_kind_work">Dia de trabalho</string>
+    <string name="daysoff_name">Nome (opcional)</string>
+    <string name="daysoff_from">De</string>
+    <string name="daysoff_to">Até</string>
+    <string name="daysoff_repeat">Repetir todo ano</string>
+    <string name="daysoff_every_year">todo ano</string>
+    <string name="daysoff_over">já passou</string>
+    <string name="daysoff_range">%1$s a %2$s</string>
+    <string name="daysoff_delete_q">Excluir estas datas?</string>
+
+    <!-- Os feriados do Brasil. -->
+    <string name="daysoff_national">Feriados nacionais</string>
+    <string name="daysoff_optional">Pontos facultativos</string>
+    <string name="daysoff_optional_none">Nenhum marcado como folga</string>
+    <string name="daysoff_optional_note">Nesses dias cada empresa decide se trabalha. Marque os que são folga para você.</string>
+    <string name="daysoff_new_year">Ano-Novo</string>
+    <string name="daysoff_carnival_monday">Segunda de Carnaval</string>
+    <string name="daysoff_carnival_tuesday">Terça de Carnaval</string>
+    <string name="daysoff_ash_wednesday">Quarta-feira de Cinzas</string>
+    <string name="daysoff_good_friday">Sexta-feira Santa</string>
+    <string name="daysoff_tiradentes">Tiradentes</string>
+    <string name="daysoff_labour_day">Dia do Trabalho</string>
+    <string name="daysoff_corpus_christi">Corpus Christi</string>
+    <string name="daysoff_independence">Independência</string>
+    <string name="daysoff_aparecida">Nossa Senhora Aparecida</string>
+    <string name="daysoff_all_souls">Finados</string>
+    <string name="daysoff_republic">Proclamação da República</string>
+    <string name="daysoff_black_awareness">Consciência Negra</string>
+    <string name="daysoff_christmas_eve">Véspera de Natal</string>
+    <string name="daysoff_christmas">Natal</string>
+    <string name="daysoff_new_years_eve">Véspera de Ano-Novo</string>
+</resources>

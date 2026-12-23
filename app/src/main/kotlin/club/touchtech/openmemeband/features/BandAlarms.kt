@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** The band's alarms as last read, and the edits the user makes to them. */
-data class AlarmBook(val alarms: List<BandAlarm>, val max: Int)
+/** The band's alarms as last read, and the edits the user makes to them. [calendar]: it also has alarms for working days and for days off. */
+data class AlarmBook(val alarms: List<BandAlarm>, val max: Int, val calendar: Boolean = false)
 
 class BandAlarms(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _book = MutableStateFlow<AlarmBook?>(null)
@@ -79,7 +79,7 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
             is Incoming.AlarmList -> {
                 unconfirmed?.cancel()
                 answers.clear()
-                val book = AlarmBook(event.alarms.sortedWith(compareBy({ it.hour }, { it.minute })), event.max)
+                val book = AlarmBook(event.alarms.sortedWith(compareBy({ it.hour }, { it.minute })), event.max, event.calendar)
                 sentByBand = book
                 _book.value = book
                 _reads.value++

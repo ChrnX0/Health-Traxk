@@ -85,6 +85,7 @@ sealed interface Route : Serializable {
 
     // Band
     data object Alarms : Route
+    data object DaysOff : Route
     data object Tasks : Route
     data object WorldClocks : Route
     data object FacesApps : Route

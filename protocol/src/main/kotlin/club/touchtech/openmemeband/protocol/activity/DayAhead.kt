@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.activity
 
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
+import club.touchtech.openmemeband.protocol.features.HolidayYear
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -20,27 +21,22 @@ public object DayAhead {
     )
 
     /**
-     * When [alarm] next rings after [now], or null when it is off or repeats in a way only the app that set it
-     * knows ([AlarmRepeat.OTHER]): a guess here would promise sleep that may not be there.
+     * When [alarm] next rings after [now], on a band that holds [calendar]. Null when it is off, has no day to ring on,
+     * or repeats in a way only the app that set it knows ([AlarmRepeat.OTHER]): a guess here would promise sleep that
+     * may not be there.
      */
-    public fun nextRing(alarm: BandAlarm, now: ZonedDateTime): Long? {
+    public fun nextRing(alarm: BandAlarm, now: ZonedDateTime, calendar: List<HolidayYear>): Long? {
         if (!alarm.enabled) return null
-        val days = when (alarm.repeat) {
-            AlarmRepeat.ONCE, AlarmRepeat.DAILY -> WakeSchedule.ALL_DAYS
-            AlarmRepeat.MON_TO_FRI -> 0b0011111
-            AlarmRepeat.CUSTOM -> alarm.days
-            AlarmRepeat.OTHER -> return null
-        }
         val time = LocalTime.of(alarm.hour, alarm.minute)
-        return (0L..7L).asSequence().map { now.toLocalDate().plusDays(it) }
-            .filter { WakeSchedule.includes(it.dayOfWeek, days) }
+        return (0L..MOST_DAYS_OFF).asSequence().map { now.toLocalDate().plusDays(it) }
+            .filter { alarm.ringsOn(it, calendar) == true }
             .map { it.atTime(time).atZone(now.zone).toEpochSecond() }
             .firstOrNull { it > now.toEpochSecond() }
     }
 
     /** The alarm that rings first, with when. */
-    public fun next(alarms: List<BandAlarm>, now: ZonedDateTime): Pair<BandAlarm, Long>? =
-        alarms.mapNotNull { a -> nextRing(a, now)?.let { a to it } }.minByOrNull { it.second }
+    public fun next(alarms: List<BandAlarm>, now: ZonedDateTime, calendar: List<HolidayYear>): Pair<BandAlarm, Long>? =
+        alarms.mapNotNull { a -> nextRing(a, now, calendar)?.let { a to it } }.minByOrNull { it.second }
 
     /** The next time the clock shows [minuteOfDay], within the coming day. */
     public fun nextAt(minuteOfDay: Int, now: ZonedDateTime): Long {
@@ -56,6 +52,9 @@ public object DayAhead {
     }
 
     private const val TAIL_SECONDS = 1800L
+
+    /** How far ahead an alarm for working days is looked for. */
+    private const val MOST_DAYS_OFF = 366L
 }
 
 /**

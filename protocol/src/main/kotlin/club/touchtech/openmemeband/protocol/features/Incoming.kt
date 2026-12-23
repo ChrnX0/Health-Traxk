@@ -113,11 +113,11 @@ public sealed interface Incoming {
 
     // Schedule and misc
 
-    /** 17/7: the band asks for the public-holiday calendar of [year]. We don't answer (spec §3.2). */
+    /** 17/7: the band asks for the days off of [year], see [HolidayCalendar.yearAsked]. */
     public data class HolidayCalendarRequest(val year: Int) : Incoming
 
-    /** Reply to 17/0. */
-    public data class AlarmList(val alarms: List<BandAlarm>, val max: Int) : Incoming
+    /** Reply to 17/0. [calendar] is whether the band takes the repeats that follow a [HolidayCalendar]. */
+    public data class AlarmList(val alarms: List<BandAlarm>, val max: Int, val calendar: Boolean = false) : Incoming
 
     /** The band answered an alarm change (or reported one); re-read the list. */
     public data class AlarmsChanged(val subtype: Int, val status: Int?) : Incoming
@@ -317,9 +317,9 @@ public sealed interface Incoming {
                     }
                 }
                 TYPE_SCHEDULE -> when (subtype) {
-                    SUB_HOLIDAY -> cmd.message(F_SCHEDULE)?.message(F_HOLIDAY)?.int(1)?.let(::HolidayCalendarRequest)
-                    Alarms.SUB_LIST -> Alarms.parseList(cmd.message(F_SCHEDULE) ?: return@run AlarmList(emptyList(), 0))
-                        .let { (alarms, max) -> AlarmList(alarms, max) }
+                    HolidayCalendar.SUB_ASK -> cmd.message(F_SCHEDULE)?.message(HolidayCalendar.F_CALENDAR)?.int(1)?.let(::HolidayCalendarRequest)
+                    HolidayCalendar.SUB_ANSWER -> Ack(type, subtype, cmd.int(STATUS) ?: 0)
+                    Alarms.SUB_LIST -> Alarms.parseList(cmd.message(F_SCHEDULE))
                     in ALARM_CHANGES -> AlarmsChanged(subtype, cmd.int(STATUS))
                     WorldClocks.SUB_LIST -> WorldClockList(WorldClocks.parseList(cmd.message(F_SCHEDULE)))
                     WorldClocks.SUB_ADD, WorldClocks.SUB_REMOVE ->
@@ -407,10 +407,8 @@ public sealed interface Incoming {
         private const val STATUS = 100
         private const val TYPE_SCHEDULE = 17
         private val ALARM_CHANGES = setOf(Alarms.SUB_CREATE, Alarms.SUB_EDIT, 3, Alarms.SUB_DELETE, Alarms.SUB_TOGGLE)
-        private const val SUB_HOLIDAY = 7
         private const val SUB_TODO_REQUEST = 21
         private const val F_SCHEDULE = 19
-        private const val F_HOLIDAY = 7
 
         private fun ref(m: ProtoMessage) =
             NotificationRef(id = m.int(1) ?: -1, packageName = m.string(2).orEmpty(), key = m.string(4)?.takeIf { it.isNotEmpty() })

@@ -59,6 +59,8 @@ internal class ControlFacts(
     val support: Map<String, Boolean>,
     val connected: Boolean,
     val vibrationPatterns: Boolean,
+    /** False once the band has said that its alarms don't go by days off. */
+    val daysOff: Boolean,
 ) {
     /** What the band has now, or had when it was last read. */
     fun raw(kind: SettingKind): ByteArray? =
@@ -231,6 +233,10 @@ internal object ControlCatalog {
         ControlItem("wrist_questions", R.string.wrist_title, ControlGroup.ALERTS, R.drawable.ic_check_circle, R.string.control_words_wrist, Opens.Screen(Route.WristQuestions), value = { stringResource(R.string.wrist_row_sub) }),
         ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts)),
         ControlItem("alarms", R.string.band_alarms, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_alarms, Opens.Screen(Route.Alarms), listed = false),
+        ControlItem(
+            "days_off", R.string.daysoff_title, ControlGroup.ALERTS, R.drawable.ic_calendar_today, R.string.control_words_days_off, Opens.Screen(Route.DaysOff), listed = false,
+            proof = BandListKeys.DAYS_OFF, visible = { it.daysOff }, value = { stringResource(R.string.daysoff_row_sub) },
+        ),
         ControlItem(
             WAKE, R.string.gaps_screen_on, ControlGroup.ALERTS, R.drawable.ic_brightness_high, R.string.control_words_screen_on, Opens.Screen(Route.Alerts),
             kind = SettingKind.SCREEN_ON_NOTIFICATIONS, proof = BandSupport.setting(SettingKind.SCREEN_ON_NOTIFICATIONS),

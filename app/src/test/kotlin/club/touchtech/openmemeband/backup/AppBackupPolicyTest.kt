@@ -14,6 +14,8 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("files/traxk_band.json"))
         // The band never sends a rhythm back, so this is the only copy.
         assertTrue(AppBackup.covered("files/vibrations.json"))
+        // Nor does it send the days off back.
+        assertTrue(AppBackup.covered("files/days_off.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
         assertTrue(AppBackup.covered("shared_prefs/activity_sync.xml"))
         assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))
@@ -46,6 +48,7 @@ class AppBackupPolicyTest {
     fun `settings on their own are part of a full backup and hold no data`() {
         assertTrue(PreferencesTransfer.PATHS.all(AppBackup::covered))
         assertTrue("files/vibrations.json" in PreferencesTransfer.PATHS)
+        assertTrue("files/days_off.json" in PreferencesTransfer.PATHS)
         assertTrue(PreferencesTransfer.PATHS.none { it.startsWith("databases/") || "health_connect" in it || "activity_sync" in it })
     }
 }

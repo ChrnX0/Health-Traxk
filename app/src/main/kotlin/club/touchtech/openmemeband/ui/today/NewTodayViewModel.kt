@@ -88,7 +88,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     init {
         viewModelScope.launch {
-            merge(store.changes.drop(1), hub.alarms.book.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
+            merge(store.changes.drop(1), hub.alarms.book.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
         }
         viewModelScope.launch {
             merge(store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1))
@@ -167,7 +167,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val whole = RibbonSource.day(store, date, zone, history.normal)
 
         val alarms = hub.alarms.book.value?.alarms?.also { lastAlarms = it } ?: lastAlarms
-        val band = if (isToday) DayAhead.next(alarms, now) else null
+        val band = if (isToday) DayAhead.next(alarms, now, hub.daysOff.held.value) else null
         val phone = if (isToday) context.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime?.div(1000) else null
         val alarmAt = listOfNotNull(band?.second, phone).minOrNull()
         val planned = if (!isToday) {

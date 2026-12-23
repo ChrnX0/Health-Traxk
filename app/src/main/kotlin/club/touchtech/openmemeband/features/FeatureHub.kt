@@ -87,6 +87,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val alarms = BandAlarms(connection, scope)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
+    val daysOff = DaysOffFeed(context, connection, scope, alarms.book, settingMemory)
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
@@ -130,8 +131,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
     /** An unreadable file must not keep notifications from the band. */
     private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
-
-    private var holidayAsks = 0
 
     /** One at a time, in the order the band said it. */
     private val stateLogs = Dispatchers.IO.limitedParallelism(1)
@@ -320,6 +319,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     synchronized(answers) { answers.clear() }
                     notifications.onDisconnected()
                     alarms.onDisconnected()
+                    daysOff.onDisconnected()
                     schedule.onDisconnected()
                     files.onDisconnected()
                     bandApps.onDisconnected()
@@ -458,11 +458,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 misc.onBand(event)
                 calls.onBand(event)
                 widgets.onBand(event)
+                daysOff.onBand(event)
                 if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
                 if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
-            is Incoming.HolidayCalendarRequest -> holidayAsks++ // deliberately unanswered, see the spec
+            is Incoming.HolidayCalendarRequest -> daysOff.onBand(event)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
@@ -473,12 +474,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
-            listOf(
-                "Holiday calendar requests (unanswered on purpose): $holidayAsks",
-                "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",
-            )
+            listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
     companion object {
         /** What the band has no read for, in [SettingRecords.deliveries]. */

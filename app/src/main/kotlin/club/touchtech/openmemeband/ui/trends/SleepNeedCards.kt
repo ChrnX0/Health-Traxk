@@ -211,14 +211,14 @@ private class NightBar(val name: String, val bed: Int, val wake: Int) {
 }
 
 @Composable
-private fun freeNames(free: Set<DayOfWeek>): String {
+internal fun freeNames(free: Set<DayOfWeek>): String {
     val locale = uiLocale()
     if (free.isEmpty()) return stringResource(R.string.jetlag_free_none)
     return free.sorted().joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
 }
 
 @Composable
-private fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
+internal fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val locale = uiLocale()
