@@ -6,14 +6,27 @@ Quick apps (`.rpk`) for the Xiaomi Smart Band 10, written for Xiaomi's Vela JS f
 |---|---|---|
 | `nav/` | Navigate (`club.touchtech.openmemeband.nav`) | Google Maps turn-by-turn directions. The phone opens it when directions start; it keeps the screen on and buzzes at each new turn |
 | `qr/` | QR codes (`club.touchtech.openmemeband.qr`) | QR codes and barcodes synced from the phone and kept on the band, so they work with the phone away. While one shows, the screen stays on at full brightness |
+| `traxk/` | Traxk (`club.touchtech.openmemeband.traxk`) | Last night kept on the band, mood notes in two taps, and strength sets with a rest timer. Works with the phone away; notes wait on the band until the phone has them |
 
 ## Building
 
 CI builds every app on each run. Nightly, dev and stable builds sign them with our release key (secrets `RPK_SIGN_PRIVATE_PEM` and `RPK_SIGN_CERT_PEM` in the `signing` environment) and attach the `.rpk` files to the release next to the APK; other runs, such as pull requests, use the toolkit's debug key and publish nothing. Keep using the same key: the band may refuse to update an app whose certificate changed.
 
-CI builds the band apps before the APK and copies Navigate's and QR codes' `.rpk` into the APK's assets (`bandapps/omb-nav.rpk` and `bandapps/omb-qr.rpk`, from the generated folder `app/build/generated/bandapps`, never committed). The app then suggests them under Faces & apps and installs or updates them from there (QR codes also from its own screen). A local build has no bundled copy, so it doesn't offer that.
+CI builds the band apps before the APK and copies their `.rpk` into the APK's assets (`bandapps/omb-nav.rpk`, `omb-qr.rpk` and `omb-traxk.rpk`, from the generated folder `app/build/generated/bandapps`, never committed). The app then suggests them under Faces & apps and installs or updates them from there (QR codes and Traxk also from their own screens). A local build has no bundled copy, so it doesn't offer that.
 
 To check a change compiles: `npm ci --ignore-scripts && npx aiot build` inside the app's folder.
+
+An app with a `test/` folder is tested by `tools/build-band-apps.sh` right after its build, so a failing test stops CI. Traxk's tests run the compiled page in Node with a fake band and a clock they control (`shared/testing/run-app.mjs`): build first, then `node --test test/*.test.mjs` in `bandapp/traxk`. They prove the logic and the messages, not how the band draws or buzzes.
+
+### Pinned tool dependencies
+
+`aiot-toolkit` 2.0.5 pulls in old packages with known vulnerabilities, so each app's `package.json` replaces them under `overrides`. They only run while building: none of their code ends up in the `.rpk`. When changing an override or the toolkit:
+
+- Keep every app's `overrides` equal and regenerate the lockfiles with npm 11 (`npx npm@11 install --package-lock-only --ignore-scripts`).
+- Build before and after, and compare the entries inside each `.rpk`. Only `META-INF/CERT`, `META-INF/build.txt` and the `timeStamp` in `manifest.json` may differ.
+- `simple-git` 4 dropped the default export that the toolkit's `NetworkUtil.gitClone` calls. Nothing in toolkit 2.0.5 calls `gitClone`, so builds aren't affected; check this again before upgrading the toolkit.
+- `ts-morph` is the one override that takes part in generating code: the toolkit parses the templates' expressions with it. Compare the `.rpk` files with extra care when it changes.
+- Drop an override once the toolkit itself asks for a fixed version.
 
 ## Talking to the phone
 
@@ -67,6 +80,20 @@ Bundled PNGs must be truecolour with an alpha channel (RGBA). The band draws a p
 The band saves the index as `idx`, each code as `c.<id>` (the `code` message's fields as JSON) and `have`, `{id: revision}` of the codes it has saved, in `@system.storage`. Without storage it works from what the phone sends while it's open. Names and contents are only shown, never sent back.
 
 Codes are drawn like Navigate's arrow: black blocks on a white panel, one per run of dark modules, a run identical to the one in the row above merged into it. 2D codes get floor(200 / `w`) px modules; barcodes 180 px bars, floor(308 / `h`) px each. A random-looking QR needs about 100 blocks at version 3 (29 modules with the quiet zone) and about 770 at version 10 (65), so the phone keeps codes small: it refuses a 2D code whose modules would be under 4 px (anything bigger than a version 7 QR code, 45 modules) and a barcode whose bars would be under 2 px (more than 154 modules). It encodes QR codes at the lowest error correction, which gives the biggest modules.
+
+### Traxk's messages
+
+| Direction | `t` | Fields |
+|---|---|---|
+| band → phone | `hello` | App opened (`v` 1); answered with `welcome`, `cfg` and `night` |
+| phone → band | `cfg` | `l` `pt` or `en`, `o` the phone's UTC offset in minutes, `h24`, `x` the exercises done last, newest first, at most 12 `{n name, r reps, w kg}` (`w` is left out for body weight) |
+| phone → band | `night` | `d` the day it ended, `m` minutes asleep, `a` / `b` when it began and ended as text, `s` the stages, one letter for each of 46 columns (`NightStrip.kt`), and when known: `u` usual minutes, `hr` / `hu` resting heart rate and its usual, `v` / `vu` HRV and its usual. Only `t` when there's no night. Sent again if a sync ends within 10 min of the last `hello` |
+| band → phone | `notes` | `e`: at most 8 of the notes waiting, each with an id `i` and a kind `k`: `mood` (`m` which mood, so a correction replaces it, `at`, `v` 1–5), `set` (`st` when the session began, `at`, `x` exercise, `r` reps, `w` kg) or `undo` (`st`, `at` of the set to take back). Sent again every 4 s, 3 times at most, then at the next `hello` |
+| phone → band | `ok` | `i`: the ids the band can forget. Also those the phone couldn't read, or they would be sent for ever |
+
+The band keeps `cfg`, `night`, `out` (notes waiting) and `iron` (the workout under way) in `@system.storage`. The phone remembers the last 500 ids it filed (`files/traxk_band.json`), so a note deleted on the phone doesn't come back when an `ok` gets lost.
+
+The app only buzzes `long` or `short`: Xiaomi's docs list no custom patterns for the Band 10. It never reads the heart rate itself: a developer reports `service.health` restarting the Band 10.
 
 ### Google Maps' notification
 

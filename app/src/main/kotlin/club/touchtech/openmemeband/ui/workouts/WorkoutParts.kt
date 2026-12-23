@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.workouts
 
+import club.touchtech.openmemeband.ui.components.largeText
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
@@ -31,7 +32,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -121,13 +121,6 @@ internal fun whenText(epoch: Long): String = stringResource(R.string.workouts_da
 
 // ---------------------------------------------------------------- Layout
 
-/** Pulls an item up by [by], to close a LazyColumn's 12 dp gap to the designs' 8 dp. */
-internal fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
-    val p = measurable.measure(constraints)
-    val px = by.roundToPx()
-    layout(p.width, (p.height - px).coerceAtLeast(0)) { p.place(0, -px) }
-}
-
 /** A small label above a value, as the stat grids use. */
 @Composable
 internal fun StatCell(label: String, value: String, labelColor: Color, valueColor: Color, modifier: Modifier = Modifier) {
@@ -137,9 +130,10 @@ internal fun StatCell(label: String, value: String, labelColor: Color, valueColo
     }
 }
 
-/** Lays [cells] out in rows of [columns] equal columns. */
+/** Lays [cells] out in rows of [maxColumns] equal columns, two at most with large text. */
 @Composable
-internal fun StatGrid(cells: List<Pair<String, String>>, columns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
+internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
+    val columns = if (largeText) minOf(maxColumns, 2) else maxColumns
     Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
         cells.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(colGap)) {
@@ -159,8 +153,19 @@ internal fun Figure(value: String, unit: String, style: TextStyle, color: Color,
     }
 }
 
-/** The headline figures of the expanded card: Bricolage 22. */
-internal val headlineFigure = TextStyle(fontFamily = Bricolage, fontSize = 22.sp, fontWeight = Omb.text.figureS.fontWeight, lineHeight = 24.sp)
+/** [figures] in [slots] equal columns, or two to a row with large text, so a time is never cut short. */
+@Composable
+internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, slots: Int = figures.size, gap: Dp = 6.dp) {
+    val columns = if (largeText) 2 else slots
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        figures.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                row.forEach { (value, unit) -> Figure(value, unit, style, color, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
 
 /** An outlined pill with the share icon: GPX / TCX / FIT. */
 @Composable

@@ -2,25 +2,22 @@ package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,13 +33,8 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
-import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
-import club.touchtech.openmemeband.protocol.activity.SleepRegularity
-import club.touchtech.openmemeband.protocol.activity.SleepStage
-import club.touchtech.openmemeband.protocol.activity.SleepStageHeartRate
-import club.touchtech.openmemeband.protocol.activity.Spo2Histogram
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -56,45 +48,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-/** Idea 020: Coverage/confidence summary for one sleep night. */
-@Composable
-internal fun SleepConfidenceCard(confidence: SleepConfidence) {
-    val c = Omb.colors
-    val headline = when (confidence.level) {
-        SleepConfidence.Level.HIGH -> stringResource(R.string.traxk_sleep_conf_high, confidence.coveragePercent)
-        SleepConfidence.Level.MEDIUM -> stringResource(R.string.traxk_sleep_conf_medium, confidence.coveragePercent)
-        SleepConfidence.Level.LOW -> stringResource(R.string.traxk_sleep_conf_low, confidence.coveragePercent)
-        SleepConfidence.Level.NONE -> stringResource(R.string.traxk_sleep_conf_none)
-    }
-    val cardA11y = "$headline. " + if (confidence.gapCount > 0) {
-        stringResource(R.string.traxk_sleep_conf_gaps, confidence.gapCount, confidence.missingMinutes)
-    } else ""
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
-            .semantics(mergeDescendants = true) { contentDescription = cardA11y },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.traxk_sleep_conf_title), style = Omb.text.cardTitle, color = c.text)
-        Text(headline, style = Omb.text.body, color = if (confidence.level == SleepConfidence.Level.LOW) c.error else c.text)
-        if (confidence.gapCount > 0) {
-            Text(
-                stringResource(R.string.traxk_sleep_conf_gaps, confidence.gapCount, confidence.missingMinutes),
-                style = Omb.text.rowSub, color = c.textSecondary,
-            )
-        }
-        if (confidence.heartRateSamples > 0 || confidence.spo2Samples > 0) {
-            Text(
-                stringResource(R.string.traxk_sleep_conf_vitals, confidence.heartRateSamples, confidence.spo2Samples),
-                style = Omb.text.meta, color = c.textSecondary,
-            )
-        }
-        Text(stringResource(R.string.traxk_sleep_conf_origin_note), style = Omb.text.meta, color = c.textSecondary)
-    }
-}
 
 /** Ideas 037 & 045: Local deterministic morning summary with expandable numeric evidence. */
 @Composable
@@ -424,84 +379,6 @@ private fun AdjustTimeRow(label: String, value: String, onMinus: () -> Unit, onP
     }
 }
 
-/** Idea 031: Median heart rate per sleep stage with explicit sample counts. */
-@Composable
-internal fun SleepStageHeartRateCard(stats: List<SleepStageHeartRate.StageStat>) {
-    if (stats.isEmpty()) return
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.traxk_stage_hr_title), style = Omb.text.cardTitle, color = c.text)
-        stats.forEach { stat ->
-            val label = stringResource(
-                when (stat.stage) {
-                    SleepStage.DEEP -> R.string.traxk_stage_deep
-                    SleepStage.LIGHT -> R.string.traxk_stage_light
-                    SleepStage.REM -> R.string.traxk_stage_rem
-                    SleepStage.AWAKE -> R.string.traxk_stage_awake
-                    SleepStage.SLEEPING, SleepStage.OUT_OF_BED -> R.string.traxk_stage_sleeping
-                },
-            )
-            Text(
-                stringResource(R.string.traxk_stage_hr_row, label, stat.medianBpm, stat.sampleCount),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        Text(stringResource(R.string.traxk_stage_hr_note), style = Omb.text.meta, color = c.textSecondary)
-    }
-}
-
-/** Idea 024: Weekday vs weekend bedtime, wake time, and midpoint shift. */
-@Composable
-internal fun SleepRegularityCard(regularity: SleepRegularity) {
-    val c = Omb.colors
-    val locale = uiLocale()
-    val clockFmt = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
-    fun fmt(minute: Int) = clockFmt.format(LocalTime.ofSecondOfDay(minute * 60L))
-
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.traxk_reg_title), style = Omb.text.cardTitle, color = c.text)
-        if (regularity.weekdayBedtimeMinute != null && regularity.weekdayWakeMinute != null) {
-            Text(
-                stringResource(
-                    R.string.traxk_reg_row,
-                    stringResource(R.string.traxk_reg_weekdays),
-                    fmt(regularity.weekdayBedtimeMinute!!),
-                    fmt(regularity.weekdayWakeMinute!!),
-                    regularity.weekdayCount,
-                ),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        if (regularity.weekendBedtimeMinute != null && regularity.weekendWakeMinute != null) {
-            Text(
-                stringResource(
-                    R.string.traxk_reg_row,
-                    stringResource(R.string.traxk_reg_weekends),
-                    fmt(regularity.weekendBedtimeMinute!!),
-                    fmt(regularity.weekendWakeMinute!!),
-                    regularity.weekendCount,
-                ),
-                style = Omb.text.body,
-                color = c.text,
-            )
-        }
-        val shift = regularity.midpointShiftMinutes
-        if (shift != null) {
-            Text(stringResource(R.string.traxk_reg_shift, hm(shift)), style = Omb.text.rowSub, color = c.textSecondary)
-        } else {
-            Text(stringResource(R.string.traxk_reg_need_more), style = Omb.text.rowSub, color = c.textSecondary)
-        }
-    }
-}
-
 /** Idea 027: 4-week vs previous 4-week comparison across duration, regularity, and diary quality. */
 @Composable
 internal fun SleepPeriodComparisonCard(
@@ -602,50 +479,6 @@ internal fun SleepInterruptionsCard(interruptions: SleepInterruptions, offWrist:
             )
         }
         Text(stringResource(R.string.traxk_interruptions_note), style = Omb.text.meta, color = c.textSecondary)
-    }
-}
-
-/** Ideas 030 & 077: Overnight SpO₂ histogram with accessible TalkBack summary. */
-@Composable
-internal fun Spo2HistogramCard(histogram: Spo2Histogram) {
-    val c = Omb.colors
-    val summary = stringResource(
-        R.string.traxk_spo2_hist_summary,
-        histogram.min,
-        histogram.median,
-        histogram.coveragePercent,
-        histogram.sampleCount,
-    )
-    val buckets = listOf(
-        Triple(stringResource(R.string.traxk_spo2_hist_lt90), histogram.below90, c.error),
-        Triple(stringResource(R.string.traxk_spo2_hist_90_94), histogram.band90to94, c.onSunContainer),
-        Triple(stringResource(R.string.traxk_spo2_hist_95_97), histogram.band95to97, c.primary),
-        Triple(stringResource(R.string.traxk_spo2_hist_98_100), histogram.band98to100, c.onMintContainer),
-    )
-    val total = histogram.sampleCount.coerceAtLeast(1)
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp)
-            .semantics(mergeDescendants = true) { contentDescription = summary },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.traxk_spo2_hist_title), style = Omb.text.cardTitle, color = c.text)
-        Text(summary, style = Omb.text.rowSub, color = c.textSecondary)
-        buckets.forEach { (label, count, color) ->
-            val pct = (count * 100f / total)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(label, Modifier.fillMaxWidth(0.24f), style = Omb.text.meta, color = c.text)
-                Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.surface)) {
-                    if (count > 0) {
-                        Box(Modifier.fillMaxWidth((count.toFloat() / total).coerceIn(0.03f, 1f)).height(10.dp).clip(CircleShape).background(color))
-                    }
-                }
-                Text(
-                    stringResource(R.string.traxk_spo2_hist_bucket_count, count, pct.toInt()),
-                    style = Omb.text.meta,
-                    color = c.textSecondary,
-                )
-            }
-        }
     }
 }
 

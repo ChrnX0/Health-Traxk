@@ -7,10 +7,12 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,9 +25,11 @@ import kotlinx.coroutines.launch
  */
 class CalendarFeed(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val state: () -> FeatureState,
+    /** The phone's calendar changed. */
+    private val onChanged: () -> Unit = {},
 ) {
     private var lastSent: List<CalendarEntry>? = null
 
@@ -82,6 +86,7 @@ class CalendarFeed(
         pending?.cancel()
         pending = scope.launch {
             delay(SETTLE_MS)
+            onChanged()
             if (connection.isReady) sync()
         }
     }
@@ -107,6 +112,75 @@ class CalendarFeed(
             prefs.edit().putBoolean(SENT, true).apply()
             sends++
         }
+    }
+
+    /**
+     * What a rule about meetings goes by: today's and tomorrow's timed events that the user is busy in and
+     * hasn't declined. Longer than a working day is a trip or a shift, not a meeting. Null without permission.
+     */
+    fun meetings(): List<AutomationEngine.Meeting>? {
+        if (!canRead()) return null
+        registerObserver()
+        val now = System.currentTimeMillis()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            android.content.ContentUris.appendId(it, now - LONGEST_MEETING_MS)
+            android.content.ContentUris.appendId(it, now + 2 * 86_400_000L)
+        }.build()
+        val cols = arrayOf(
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.VISIBLE,
+            CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+            CalendarContract.Instances.AVAILABILITY,
+        )
+        val out = ArrayList<AutomationEngine.Meeting>()
+        context.contentResolver.query(uri, cols, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                val begin = c.getLong(0)
+                val end = c.getLong(1)
+                if (c.getInt(2) == 1 || c.getInt(3) == 0 || end <= begin || end - begin > LONGEST_MEETING_MS) continue
+                if (c.getInt(4) == CalendarContract.Instances.STATUS_CANCELED) continue
+                if (c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                if (c.getInt(6) == CalendarContract.Instances.AVAILABILITY_FREE) continue
+                out += AutomationEngine.Meeting(begin / 1000, end / 1000)
+            }
+        }
+        return out
+    }
+
+    /** A timed event with the name the user gave it. Stays in memory: never logged, stored or sent. */
+    data class TimedEvent(val start: Long, val end: Long, val title: String)
+
+    /** Timed events starting between [from] and [to], for Today. Empty without permission. */
+    fun timed(from: Long, to: Long): List<TimedEvent> {
+        if (!canRead() || to <= from) return emptyList()
+        registerObserver()
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            android.content.ContentUris.appendId(it, from * 1000)
+            android.content.ContentUris.appendId(it, to * 1000)
+        }.build()
+        val cols = arrayOf(
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.VISIBLE,
+            CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
+        )
+        val out = ArrayList<TimedEvent>()
+        context.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+            while (c.moveToNext()) {
+                val begin = c.getLong(0) / 1000
+                if (begin !in from until to || c.getInt(3) == 1 || c.getInt(4) == 0) continue
+                if (c.getInt(5) == CalendarContract.Instances.STATUS_CANCELED) continue
+                if (c.getInt(6) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                out += TimedEvent(begin, c.getLong(1) / 1000, c.getString(2).orEmpty().trim())
+            }
+        }
+        return out.distinct()
     }
 
     /** Visible calendars' event instances from now to [DAYS_AHEAD] days on, recurring ones expanded. */
@@ -138,7 +212,7 @@ class CalendarFeed(
                 val (start, stop) = if (allDay) localMidnight(begin) to localMidnight(end) else begin / 1000 to end / 1000
                 if (stop * 1000 < now) continue
                 out += c.getLong(0) to CalendarEntry(
-                    title = c.getString(1).orEmpty().ifBlank { "(no title)" },
+                    title = c.getString(1).orEmpty().ifBlank { context.getString(R.string.calendar_no_title) },
                     start = start,
                     end = stop,
                     allDay = allDay,
@@ -186,6 +260,7 @@ class CalendarFeed(
     private companion object {
         const val SENT = "sent"
         const val DAYS_AHEAD = 14L
+        const val LONGEST_MEETING_MS = 8 * 3_600_000L
         const val SETTLE_MS = 5_000L
         const val HOURLY_MS = 60 * 60_000L
     }

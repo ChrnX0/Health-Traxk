@@ -6,7 +6,7 @@ project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 asset_dir="$project_root/app/build/generated/bandapps/bandapps"
 mkdir -p "$asset_dir"
 
-for band_app in nav qr; do
+for band_app in nav qr traxk; do
     (
         cd "$project_root/bandapp/$band_app"
         npm ci --ignore-scripts --no-audit --no-fund
@@ -20,6 +20,10 @@ for band_app in nav qr; do
         if (( ${#packages[@]} != 1 )) || [[ ! -s "${packages[0]:-}" ]]; then
             printf 'Expected one non-empty RPK in bandapp/%s/dist\n' "$band_app" >&2
             exit 1
+        fi
+        tests=(test/*.test.mjs)
+        if (( ${#tests[@]} )); then
+            node --test "${tests[@]}" >&2
         fi
         cp -- "${packages[0]}" "$asset_dir/omb-$band_app.rpk"
     )

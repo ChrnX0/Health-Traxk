@@ -39,4 +39,30 @@ class StrengthLogTest {
         assertEquals(old.exercises[0], StrengthLog.previous(listOf(old, newer), "squat", 5000))
         assertNull(StrengthLog.previous(listOf(old, newer), "Row", 10_000))
     }
+
+    @Test
+    fun `a set goes by its time and takes an empty exercise with it`() {
+        val s = Session("s", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10), Entry(5, 50.0, 20))), Exercise("Row", listOf(Entry(8, null, 30)))))
+        assertEquals(listOf(10L), StrengthLog.removeAt(s, 20).exercises[0].sets.map { it.at })
+        assertEquals(listOf("Squat"), StrengthLog.removeAt(s, 30).exercises.map { it.name })
+        assertEquals(s, StrengthLog.removeAt(s, 99))
+    }
+
+    @Test
+    fun `the last exercises come newest first with their latest set`() {
+        val old = Session("a", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10))), Exercise("Row", listOf(Entry(8, null, 30)))))
+        val new = Session("b", 100, listOf(Exercise("squat ", listOf(Entry(5, 55.0, 110), Entry(4, 60.0, 120)))))
+        assertEquals(listOf(Exercise("squat", listOf(Entry(4, 60.0, 120))), Exercise("Row", listOf(Entry(8, null, 30)))), StrengthLog.recent(listOf(old, new), 5))
+        assertEquals(1, StrengthLog.recent(listOf(old, new), 1).size)
+    }
+
+    @Test
+    fun `a pause between an estimated and a measured set isn't known`() {
+        val sets = listOf(StrengthLog.Entry(8, null, 100, true), StrengthLog.Entry(8, null, 160, true), StrengthLog.Entry(8, null, 200))
+        val session = StrengthLog.Session("100", 100, listOf(StrengthLog.Exercise("Row", sets)))
+        assertEquals(mapOf(160L to 60), StrengthLog.rests(session))
+        val moved = StrengthLog.shift(session, 90, -10, all = false)
+        assertEquals("90", moved.id)
+        assertEquals(listOf(90L, 150L, 200L), moved.exercises.single().sets.map { it.at })
+    }
 }

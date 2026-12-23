@@ -151,7 +151,7 @@ private fun HomeClock(now: ZonedDateTime) {
             }
         }
         Box(
-            Modifier.height(28.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
+            Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)

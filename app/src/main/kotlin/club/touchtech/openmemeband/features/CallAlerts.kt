@@ -19,7 +19,7 @@ import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -43,8 +43,10 @@ data class QuickReplies(val replies: List<String>, val min: Int, val max: Int) {
  */
 class CallAlerts(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val settings: () -> FeatureState,
+    /** Whether the user's rules let a call through: the contact's name, and whether the app may know it. */
+    private val lets: (String?, Boolean) -> Boolean = { _, _ -> true },
 ) {
     @Volatile private var ringing = false
     private var shownNumber: String? = null
@@ -157,10 +159,12 @@ class CallAlerts(
                 // The broadcast comes twice when we may read the number: once without, once with it.
                 // The second one re-sends id 0 with the number, which replaces the first on the band.
                 if (ringing && (number == null || number == shownNumber)) return
+                val name = number?.let(::contactName)
+                // Held without its number, a call can still show when the second broadcast brings a name.
+                if (!ringing && !lets(name, granted(Manifest.permission.READ_CALL_LOG) && granted(Manifest.permission.READ_CONTACTS))) return
                 if (!ringing) calls++
                 ringing = true
                 shownNumber = number
-                val name = number?.let(::contactName)
                 connection.send(
                     Alerts.incomingCall(name, number, LocalDateTime.now(), repliesAllowed = (number != null && smsRepliesAllowed()) || answerAllowed()),
                     "incoming call (number ${if (number != null) "known" else "hidden"}, contact ${name != null})",

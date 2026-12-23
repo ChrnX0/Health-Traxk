@@ -6,6 +6,10 @@ import android.database.sqlite.SQLiteTransactionListener
 import club.touchtech.openmemeband.health.HealthStore.PendingHealthExport
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.ActivityKind
+import club.touchtech.openmemeband.protocol.activity.DailyDetailsParser
+import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
+import club.touchtech.openmemeband.protocol.activity.WorkoutSpeed
 import kotlinx.coroutines.flow.update
 
 // The files as the band sent them, the queue of those still to export, and rebuilding the tables from them.
@@ -96,6 +100,32 @@ fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
             "OR (type = 0 AND subtype = 8) ORDER BY ts",
         null,
     ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) to it.getLong(1) / 1000 } }
+
+/**
+ * Fills what earlier versions read from the band's files and dropped: the schema-9 columns of the stored minutes, and
+ * the speed of workouts whose file only has the distance. Nothing else changes. One file at a time, so years of them
+ * don't have to fit in memory. Returns how many minutes and how many workouts were filled.
+ */
+internal fun HealthStore.fillDropped(): Pair<Int, Int> {
+    val keys = readableDatabase.rawQuery(
+        "SELECT key FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 0) OR (type = 1 AND detail = 0) ORDER BY ts", null,
+    ).use { c -> c.map { it.getString(0) } }
+    var minutes = 0
+    var workouts = 0
+    for (key in keys) {
+        val bytes = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
+            .use { if (it.moveToFirst()) it.getBlob(0) else null } ?: continue
+        val file = runCatching { ActivityFile.parse(bytes) }.getOrNull() ?: continue
+        when (file.id.kind) {
+            ActivityKind.DAILY_DETAILS -> runCatching { DailyDetailsParser.parse(file) }.getOrNull()?.let { minutes += backfillMinuteExtras(it.value) }
+            ActivityKind.WORKOUT_DETAILS -> runCatching { WorkoutParsers.details(file) }.getOrNull()?.let {
+                if (backfillSpeed(file.id.timestamp, WorkoutSpeed.fill(it.value)) > 0) workouts++
+            }
+            else -> Unit
+        }
+    }
+    return minutes to workouts
+}
 
 /** When a raw file arrived (Unix s), or null if it isn't stored. */
 fun HealthStore.receivedAt(id: ActivityFileId): Long? =

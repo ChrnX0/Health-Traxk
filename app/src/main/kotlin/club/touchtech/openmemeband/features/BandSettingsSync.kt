@@ -1,26 +1,15 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
-import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
-import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
-import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
-import club.touchtech.openmemeband.protocol.features.GoalsShown
-import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
-import club.touchtech.openmemeband.protocol.features.NightModeSettings
-import club.touchtech.openmemeband.protocol.features.OffWristLock
-import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
-import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
+import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.protocol.features.SleepModeSettings
-import club.touchtech.openmemeband.protocol.features.SpO2Settings
-import club.touchtech.openmemeband.protocol.features.StandingSettings
-import club.touchtech.openmemeband.protocol.features.StressSettings
-import club.touchtech.openmemeband.protocol.features.VitalitySettings
-import club.touchtech.openmemeband.protocol.features.WorkoutList
+import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.features.SpO2Frequency
+import club.touchtech.openmemeband.protocol.features.StandingPause
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -42,9 +31,10 @@ import kotlinx.coroutines.launch
  * hidden from the start of the next session.
  */
 class BandSettingsSync(
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val support: BandSupport,
+    private val memory: SettingMemory? = null,
     private val capabilities: () -> BandCapabilities?,
 ) {
     private val _values = MutableStateFlow<Map<SettingKind, ByteArray>>(emptyMap())
@@ -61,6 +51,15 @@ class BandSettingsSync(
 
     /** Reads still waiting for an answer, each with its give-up timer. */
     private val waiting = ConcurrentHashMap<SettingKind, Job>()
+
+    /** A write the band hasn't settled yet. [before] is what to go back to if it says no. */
+    private class Pending(val before: ByteArray?, val after: ByteArray) {
+        /** The band acknowledged it (or had its time to): what it sends from now on is newer than the write. */
+        @Volatile var answered = false
+        @Volatile var timer: Job? = null
+    }
+
+    private val pending = ConcurrentHashMap<SettingKind, Pending>()
 
     /**
      * Settings to hide: not answered this session, and either refused (now or in an earlier
@@ -154,16 +153,62 @@ class BandSettingsSync(
     fun onDisconnected() {
         waiting.values.forEach { it.cancel() }
         waiting.clear()
+        pending.values.forEach { it.timer?.cancel() }
+        pending.clear()
         _values.value = emptyMap()
         refused.value = emptySet()
         silent.value = emptySet()
     }
 
-    /** Writes [raw] (the band's bytes with changes patched in) and shows it right away. */
+    /**
+     * Writes [raw] (the band's bytes with changes patched in) and shows it right away. The value is
+     * then read back: [SettingMemory] says whether the band kept it, refused it or never answered.
+     */
     fun write(kind: SettingKind, raw: ByteArray): Boolean {
-        val ok = connection.send(DeviceSettings.write(kind, raw), "write ${kind.name.lowercase()}")
-        if (ok) _values.update { it + (kind to raw) }
-        return ok
+        val shown = _values.value[kind]
+        if (!connection.send(DeviceSettings.write(kind, raw), "write ${kind.name.lowercase()}")) return false
+        val earlier = pending[kind]
+        val write = Pending(before = if (earlier != null) earlier.before else shown, after = raw)
+        pending[kind] = write
+        earlier?.timer?.cancel()
+        _values.update { it + (kind to raw) }
+        memory?.sent(BandSupport.setting(kind), shown?.toHexString(), raw.toHexString())
+        write.timer = scope.launch {
+            // Normally the acknowledgement starts the read-back; without one, ask anyway.
+            repeat(MAX_ATTEMPTS) {
+                delay(READ_TIMEOUT_MS)
+                write.answered = true
+                refresh(kind)
+            }
+            delay(READ_TIMEOUT_MS)
+            if (pending.remove(kind, write)) {
+                LogBook.i("Sent ${kind.name.lowercase()}, but the band never confirmed it")
+                memory?.ended(BandSupport.setting(kind), SettingOutcome.NO_REPLY)
+            }
+        }
+        return true
+    }
+
+    /** What the band said about a setting, for the record. Splits the settings that share one message. */
+    private fun remember(kind: SettingKind, raw: ByteArray) {
+        memory?.read(
+            BandSupport.setting(kind),
+            raw.toHexString(),
+            same = { a, b -> SettingValues.same(kind, a.hexToByteArray(), b.hexToByteArray()) },
+            proves = { before, after -> proven(kind, before?.hexToByteArray(), after.hexToByteArray()) },
+        )
+    }
+
+    private fun proven(kind: SettingKind, before: ByteArray?, after: ByteArray): Set<String> {
+        val key = BandSupport.setting(kind)
+        if (before == null) return setOf(key)
+        val part = when (kind) {
+            SettingKind.HEART_RATE -> IRREGULAR_RHYTHM.takeIf { IrregularRhythmSettings.read(before) != IrregularRhythmSettings.read(after) }
+            SettingKind.SPO2 -> SPO2_FREQUENCY.takeIf { SpO2Frequency.read(before) != SpO2Frequency.read(after) }
+            SettingKind.STANDING -> STANDING_PAUSE.takeIf { StandingPause.read(before) != StandingPause.read(after) }
+            else -> null
+        }
+        return setOfNotNull(key, part)
     }
 
     /**
@@ -188,7 +233,12 @@ class BandSettingsSync(
             is Incoming.Setting -> {
                 // Only keep bytes the screens can read; a malformed setting would crash them.
                 waiting.remove(event.kind)?.cancel()
-                if (!readable(event.kind, event.raw)) return LogBook.w("Band sent an unreadable ${event.kind.name.lowercase()} setting")
+                if (!SettingValues.readable(event.kind, event.raw)) return LogBook.w("Band sent an unreadable ${event.kind.name.lowercase()} setting")
+                val write = pending[event.kind]
+                // Asked for before the write went out: it says nothing about the write.
+                if (write != null && !write.answered && !SettingValues.same(event.kind, write.after, event.raw)) return
+                if (write != null && pending.remove(event.kind, write)) write.timer?.cancel()
+                remember(event.kind, event.raw)
                 _values.update { it + (event.kind to event.raw) }
                 refused.update { it - event.kind }
                 silent.update { it - event.kind }
@@ -197,7 +247,16 @@ class BandSettingsSync(
             is Incoming.Ack -> {
                 val get = SettingKind.forSet(event.type, event.subtype)
                 if (get != null) {
-                    if (event.status != null && event.status != 0) LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
+                    val write = pending[get]
+                    write?.answered = true
+                    if (event.status != null && event.status != 0) {
+                        LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
+                        if (write != null && pending.remove(get, write)) {
+                            write.timer?.cancel()
+                            write.before?.let { old -> _values.update { it + (get to old) } }
+                            memory?.ended(BandSupport.setting(get), SettingOutcome.REFUSED)
+                        }
+                    }
                     // Read back what the band actually kept.
                     refresh(get)
                     return
@@ -214,32 +273,17 @@ class BandSettingsSync(
         }
     }
 
-    private companion object {
-        const val READ_TIMEOUT_MS = 5_000L
-        const val READ_SPACING_MS = 400L
-        const val MAX_ATTEMPTS = 2
-        const val PROBE_SPACING_MS = 12_000L
-    }
+    companion object {
+        /** Parts of a shared message that are proven to work on their own. */
+        const val IRREGULAR_RHYTHM = "part_irregular_rhythm"
+        const val SPO2_FREQUENCY = "part_spo2_frequency"
+        const val STANDING_PAUSE = "part_standing_pause"
 
-    private fun readable(kind: SettingKind, raw: ByteArray): Boolean = runCatching {
-        when (kind) {
-            SettingKind.HEART_RATE -> HeartRateSettings.read(raw)
-            SettingKind.SPO2 -> SpO2Settings.read(raw)
-            SettingKind.STRESS -> StressSettings.read(raw)
-            SettingKind.STANDING -> StandingSettings.read(raw)
-            SettingKind.RAISE_TO_WAKE -> RaiseToWakeSettings.read(raw)
-            SettingKind.SLEEP_MODE -> SleepModeSettings.read(raw)
-            SettingKind.GOAL_ALERT -> GoalAlertSettings.read(raw)
-            SettingKind.OFF_WRIST_LOCK -> OffWristLock.read(raw)
-            SettingKind.ALWAYS_ON_DISPLAY -> AodSettings.read(raw)
-            SettingKind.APP_MENU -> BandMenu.read(raw)
-            SettingKind.WORKOUT_LIST -> WorkoutList.read(raw)
-            SettingKind.NIGHT_MODE -> NightModeSettings.read(raw)
-            SettingKind.VITALITY -> VitalitySettings.read(raw)
-            SettingKind.GOALS_SHOWN -> GoalsShown.read(raw)
-            SettingKind.SCREEN_ON_NOTIFICATIONS -> ScreenOnSettings.read(raw)
-        }
-    }.isSuccess
+        private const val READ_TIMEOUT_MS = 5_000L
+        private const val READ_SPACING_MS = 400L
+        private const val MAX_ATTEMPTS = 2
+        private const val PROBE_SPACING_MS = 12_000L
+    }
 
     fun report(): List<String> = listOf(
         "Settings read: ${_values.value.keys.joinToString { it.name.lowercase() }.ifEmpty { "none" }}; " +

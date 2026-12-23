@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -49,9 +50,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,9 +63,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
@@ -71,9 +79,11 @@ import club.touchtech.openmemeband.ui.alerts.FavouriteContactsScreen
 import club.touchtech.openmemeband.ui.alerts.QuickRepliesScreen
 import club.touchtech.openmemeband.ui.alerts.VibrationScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
-import club.touchtech.openmemeband.ui.band.BandTab
+import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
+import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.band.FacesAppsScreen
 import club.touchtech.openmemeband.ui.band.QrCodesScreen
+import club.touchtech.openmemeband.ui.band.TraxkBandScreen
 import club.touchtech.openmemeband.ui.band.TasksScreen
 import club.touchtech.openmemeband.ui.band.WorldClocksScreen
 import club.touchtech.openmemeband.ui.bandsettings.BandLayoutScreen
@@ -88,18 +98,23 @@ import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
+import club.touchtech.openmemeband.ui.discoveries.ExplorerScreen
+import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
 import club.touchtech.openmemeband.ui.lists.CycleScreen
 import club.touchtech.openmemeband.ui.lists.SosContactsScreen
 import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
-import club.touchtech.openmemeband.ui.settings.SettingsScreen
+import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.SettingsSubScreen
 import club.touchtech.openmemeband.ui.settings.SetupFlowScreen
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.BreathingScreen
 import club.touchtech.openmemeband.ui.today.GoalPausesScreen
+import club.touchtech.openmemeband.ui.today.LifeModesScreen
+import club.touchtech.openmemeband.ui.today.WristQuestionsScreen
 import club.touchtech.openmemeband.ui.today.MetricDetailScreen
 import club.touchtech.openmemeband.ui.today.SymptomsScreen
 import club.touchtech.openmemeband.ui.today.TipsScreen
@@ -114,6 +129,7 @@ import club.touchtech.openmemeband.ui.workouts.TrainingCalendarScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 
 /** Shows a short message at the bottom of the app (the designs' snackbar). */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("No snackbar host") }
@@ -123,6 +139,9 @@ val LocalFabCount = staticCompositionLocalOf<androidx.compose.runtime.MutableInt
 
 /** A pushed screen and how deep in the stack it is (1 = right on top of a tab). */
 private data class PushedEntry(val depth: Int, val route: Route)
+
+/** How often the open app looks whether the date changed; a check is one comparison. */
+private const val DATE_CHECK_MS = 15_000L
 
 private const val PUSH_MS = 400
 private const val POP_MS = 350
@@ -227,7 +246,7 @@ private val tabs = listOf(
     Triple(Tab.TODAY, R.string.tab_today, R.drawable.ic_nav_today),
     Triple(Tab.TRENDS, R.string.tab_trends, R.drawable.ic_nav_trends),
     Triple(Tab.WORKOUTS, R.string.tab_workouts, R.drawable.ic_nav_workouts),
-    Triple(Tab.BAND, R.string.tab_band, R.drawable.ic_nav_band),
+    Triple(Tab.BAND, R.string.tab_control, R.drawable.ic_tune),
 )
 
 /**
@@ -251,11 +270,23 @@ fun AppShell(startOnSetup: Boolean) {
             navigator.push(Route.QrCodes)
         }
     }
+    val requested by RouteRequest.pending.collectAsState()
+    LaunchedEffect(requested, navigator.setupRoot) {
+        if (!navigator.setupRoot) requested?.let {
+            RouteRequest.consume()
+            navigator.push(it)
+        }
+    }
     val entry = navigator.top?.let { PushedEntry(navigator.stack.size, it) }
     val slide = remember { ScreenSlide(entry) }
+    // The tab stays composed under a pushed screen, so its search box would keep the keyboard open over it.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(entry) { focus.clearFocus() }
     val chartFocus = remember { ChartFocus() }
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }
+    FollowDate()
+    BackHandler(enabled = navigator.backGoesToToday) { navigator.select(Tab.TODAY) }
     PredictiveBackHandler(enabled = navigator.stack.isNotEmpty()) { swipe ->
         try {
             swipe.collect { backSwipe = it.progress }
@@ -292,7 +323,14 @@ fun AppShell(startOnSetup: Boolean) {
             val dir = if (rtl) -1f else 1f
             // The tab stays composed under a pushed screen, so its scroll position survives Back. It
             // shifts aside a little as a screen comes in over it.
-            Column(Modifier.fillMaxSize().graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered }) {
+            // While a screen covers it, TalkBack must not read or press what is hidden underneath.
+            val hidden = slide.to != null && !slide.moving
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+                    .graphicsLayer { translationX = -dir * size.width * UNDER_SHIFT * slide.covered },
+            ) {
                 Box(Modifier.weight(1f)) {
                     if (navigator.setupRoot) {
                         SetupFlowScreen(asRoot = true)
@@ -304,7 +342,7 @@ fun AppShell(startOnSetup: Boolean) {
                                 Tab.TODAY -> TodayTab()
                                 Tab.TRENDS -> TrendsTab()
                                 Tab.WORKOUTS -> WorkoutsTab()
-                                Tab.BAND -> BandTab()
+                                Tab.BAND -> ControlTab()
                             }
                         }
                     }
@@ -373,26 +411,46 @@ fun AppShell(startOnSetup: Boolean) {
     }
 }
 
+/** Keeps "today" right while the app is open: past midnight, after a clock change and on coming back to it. */
+@Composable
+private fun FollowDate(health: HealthViewModel = viewModel()) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                health.followDate()
+                delay(DATE_CHECK_MS)
+            }
+        }
+    }
+}
+
 @Composable
 private fun RouteScreen(route: Route) {
     when (route) {
-        Route.Sleep -> SleepScreen()
-        is Route.MetricDetail -> MetricDetailScreen(route.metric)
+        is Route.Sleep -> SleepScreen(route.day, route.period)
+        is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.Workout -> WorkoutDetailScreen(route.start)
         Route.SportZones -> SportZonesScreen()
         Route.TrainingCalendar -> TrainingCalendarScreen()
         Route.StrengthLog -> StrengthLogScreen()
         is Route.StrengthSession -> StrengthSessionScreen(route.start)
         Route.Symptoms -> SymptomsScreen()
+        Route.Discoveries -> DiscoveriesScreen()
+        Route.RibbonField -> RibbonFieldScreen()
+        Route.Explorer -> ExplorerScreen()
         Route.Breathing -> BreathingScreen()
         is Route.Tips -> TipsScreen(route.suggested)
         Route.GoalPauses -> GoalPausesScreen()
+        Route.WristQuestions -> WristQuestionsScreen()
+        Route.LifeModes -> LifeModesScreen()
         Route.Alarms -> AlarmsScreen()
         Route.Tasks -> TasksScreen()
         Route.WorldClocks -> WorldClocksScreen()
         Route.FacesApps -> FacesAppsScreen()
         Route.Navigation -> NavigationScreen()
         Route.QrCodes -> QrCodesScreen()
+        Route.TraxkBand -> TraxkBandScreen()
         Route.DisplayLock -> DisplayLockScreen()
         Route.BandLayout -> BandLayoutScreen()
         Route.BandWidgets -> BandWidgetsScreen()
@@ -402,19 +460,24 @@ private fun RouteScreen(route: Route) {
         Route.AppPicker -> AppPickerScreen()
         Route.AppRulesList -> AppRulesListScreen()
         is Route.AppRules -> AppRulesScreen(route.packageName)
+        Route.Automations -> AutomationsScreen()
         Route.QuickReplies -> QuickRepliesScreen()
         Route.Vibrations -> VibrationScreen()
         Route.FavouriteContacts -> FavouriteContactsScreen()
         Route.SosContacts -> SosContactsScreen()
-        Route.Settings -> SettingsScreen()
+        Route.ControlHistory -> ControlHistoryScreen()
         is Route.SettingsSub -> SettingsSubScreen(route.page)
         Route.Setup -> SetupFlowScreen(asRoot = false)
     }
 }
 
+/** The most a tab's name grows with Android's font size: past this it would break or be cut at a quarter of the width. */
+private val TAB_LABEL_MAX = 16.dp
+
 /** Equal-width tab targets that can grow for large text and longer labels. */
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    val label = with(LocalDensity.current) { Omb.text.navLabel.copy(fontSize = minOf(Omb.text.navLabel.fontSize.toPx(), TAB_LABEL_MAX.toPx()).toSp()) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -426,7 +489,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { (tab, @StringRes label, @DrawableRes icon) ->
+        tabs.forEach { (tab, @StringRes name, @DrawableRes icon) ->
             val on = tab == selected
             Column(
                 Modifier
@@ -445,10 +508,12 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                     Icon(painterResource(icon), null, Modifier.size(22.dp), tint = if (on) Omb.colors.onPrimaryContainer else Omb.colors.textSecondary)
                 }
                 Text(
-                    stringResource(label),
-                    style = Omb.text.navLabel.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Bold),
+                    stringResource(name),
+                    style = label.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold),
                     color = if (on) Omb.colors.text else Omb.colors.textSecondary,
                     textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

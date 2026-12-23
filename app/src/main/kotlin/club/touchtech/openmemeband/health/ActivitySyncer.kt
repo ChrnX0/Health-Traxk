@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.BatteryManager
 import android.os.SystemClock
 import androidx.core.content.edit
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import club.touchtech.openmemeband.protocol.session.BandEvent
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -40,9 +41,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class ActivitySyncer(
     context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val store: HealthStore,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     data class Status(
         val running: Boolean = false,
@@ -79,6 +81,8 @@ class ActivitySyncer(
     )
     val status: StateFlow<Status> = _status.asStateFlow()
     private val _completedWithData = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+
+    /** A pass over the band's files ended and brought something new since the last time this was said. */
     internal val completedWithData = _completedWithData.asSharedFlow()
 
     private val inbox = Channel<Any>(Channel.UNLIMITED)
@@ -87,7 +91,7 @@ class ActivitySyncer(
     private var job: Job? = null
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
-    private val recoverSavedFiles = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+    private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
         val pending = store.pendingRawFiles()
         pending.forEach(ingest::ingest)
         if (pending.isNotEmpty()) {
@@ -143,7 +147,7 @@ class ActivitySyncer(
         val now = System.currentTimeMillis()
         if (Elapsed.within(now, lastAuto, minGapMillis) || Elapsed.within(now, status.value.lastSyncMillis ?: 0L, minGapMillis)) return false
         lastAuto = now
-        job = scope.launch(Dispatchers.IO) {
+        job = scope.launch(io) {
             recoverSavedFiles.join()
             if (connection.readyAddress == address) run(background, address)
         }
@@ -160,7 +164,7 @@ class ActivitySyncer(
     }
 
     /** Re-parses every stored raw file, e.g. after a parser fix. Imported history stays. */
-    fun reparseAll() = scope.launch(Dispatchers.IO) {
+    fun reparseAll() = scope.launch(io) {
         runCatching { store.rebuild(ingest::ingest) }
             .onSuccess {
                 store.notifyChanged()
@@ -174,7 +178,7 @@ class ActivitySyncer(
      * by intensity, VO₂ max, training effect levels) from the stored raw files, so history shows them
      * without a sync, and logs each file's census. Other columns are left alone.
      */
-    fun backfillOnce() = scope.launch(Dispatchers.IO) {
+    fun backfillOnce() = scope.launch(io) {
         if (prefs.getInt("training_backfill", 0) >= 1) return@launch
         var days = 0
         var workouts = 0
@@ -209,18 +213,22 @@ class ActivitySyncer(
      * Once after the schema-3 upgrade: computes nightly HRV from the stored all-day sleep files, so
      * past nights show it without a sync. Sleep rows are left alone. New files get theirs on ingest.
      * Version 2 runs it again so overlapping sessions keep the most complete night.
+     * The breathing table of schema 8 is filled the same way, in the same pass over the files.
      */
-    fun hrvBackfillOnce() = scope.launch(Dispatchers.IO) {
+    fun hrvBackfillOnce() = scope.launch(io) {
         val needsHrv = prefs.getInt("hrv_backfill", 0) < HRV_BACKFILL
         val needsSleepReadings = !prefs.getBoolean("sleep_readings_by_session", false)
-        if (!needsHrv && !needsSleepReadings) return@launch
+        val needsBreathing = !prefs.getBoolean("breathing_backfill", false)
+        if (!needsHrv && !needsSleepReadings && !needsBreathing) return@launch
         var files = 0
         var nights = 0
+        var breathing = 0
         val result = runCatching {
             store.allDaySleepRawFiles().forEach { file ->
                 val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: return@forEach
                 files++
                 if (needsHrv) nights += SleepIngest.hrv(store, file, sessions)
+                if (needsBreathing) breathing += SleepIngest.breathing(store, file, sessions)
                 if (needsSleepReadings) store.correctSleepReadings(file, sessions)
             }
         }
@@ -229,10 +237,22 @@ class ActivitySyncer(
             prefs.edit {
                 if (needsHrv) putInt("hrv_backfill", HRV_BACKFILL)
                 if (needsSleepReadings) putBoolean("sleep_readings_by_session", true)
+                if (needsBreathing) putBoolean("breathing_backfill", true)
             }
-            LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights")
+            LogBook.i("Activity: HRV backfill: $files sleep files, $nights nights, $breathing with breathing")
             store.notifyChanged()
         }
+    }
+
+    /** Once after the schema-9 upgrade: see [fillDropped]. */
+    fun fillDroppedOnce() = scope.launch(io) {
+        if (prefs.getBoolean("dropped_fields_backfill", false)) return@launch
+        runCatching { store.fillDropped() }
+            .onSuccess { (minutes, workouts) ->
+                prefs.edit { putBoolean("dropped_fields_backfill", true) }
+                LogBook.i("Activity: filled $minutes minutes and the speed of $workouts workouts")
+            }
+            .onFailure { LogBook.w("Activity: filling the dropped fields failed", it) }
     }
 
     private suspend fun run(background: Boolean, address: String) {
@@ -240,6 +260,8 @@ class ActivitySyncer(
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
         var stored = 0
         var complete = false
+        // Every file was asked for, even if one never came: what did come is whole and can be used.
+        var passed = false
         var batterySavingActive = false
         var deferredCount = 0
         var result = "Interrupted"
@@ -303,6 +325,8 @@ class ActivitySyncer(
                 missingFile = missingFile || !received
                 _status.update { it.copy(done = i + 1) }
             }
+            // A dropped link makes every request after it fail at once, before the cancellation gets here.
+            passed = connection.readyAddress == address
             complete = !missingList && !missingFile
             result = when {
                 !complete -> "Incomplete: $stored of ${queue.size} files"
@@ -321,7 +345,10 @@ class ActivitySyncer(
             }
             saveCheckpoint(checkpoint)
             val now = System.currentTimeMillis()
+            // Kept across a cut sync: the next one may find those files already here and store nothing itself.
+            val news = stored > 0 || prefs.getBoolean(KEY_NEWS, false)
             prefs.edit {
+                putBoolean(KEY_NEWS, news && !passed)
                 if (complete) putLong("last_success", now)
                 putString("result", result)
                 putBoolean("interrupted", !complete)
@@ -337,7 +364,7 @@ class ActivitySyncer(
                     deferredCount = deferredCount,
                 )
             }
-            if (complete && stored > 0) _completedWithData.tryEmit(now)
+            if (passed && news) _completedWithData.tryEmit(now)
         }
     }
 
@@ -413,6 +440,7 @@ class ActivitySyncer(
 
     private companion object {
         const val KEY_BATTERY_ADAPTIVE = "battery_adaptive_sync"
+        const val KEY_NEWS = "unannounced_news"
         const val HRV_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L

@@ -40,6 +40,7 @@ object HealthDataExport {
         Table("route", "workout, ts", "ts", null),
         Table("vo2max", "ts", "ts", null),
         Table("hrv", "start", "start", "tz"),
+        Table("breathing", "start", "start", "tz"),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
@@ -47,7 +48,7 @@ object HealthDataExport {
     suspend fun shareCsv(context: Context, store: HealthStore) {
         val file = withContext(Dispatchers.IO) {
             val localZone = ZoneId.systemDefault()
-            File(RouteExport.sharedDir(context), "openmemeband-health-csv.zip").also { zip ->
+            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { zip ->
                 ZipOutputStream(FileOutputStream(zip)).use { out ->
                     TABLES.forEach { t ->
                         out.putNextEntry(ZipEntry("${t.name}.csv"))

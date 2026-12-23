@@ -37,7 +37,6 @@ internal object SensitiveLock {
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
     @Volatile private var started = false
-    @Volatile private var authenticating = false
     @Volatile private var backgroundedAt: Long? = null
     @Volatile private var lastUnlockAt: Long? = null
 
@@ -77,8 +76,8 @@ internal object SensitiveLock {
     }
 
     fun onStop() {
-        // The PIN screen of the prompt is another activity: it stops ours without leaving the app.
-        if (!authenticating) backgroundedAt = now()
+        // The PIN screen of the prompt also stops us; an unlock there is later than this, so it doesn't lock again.
+        backgroundedAt = now()
     }
 
     fun onStart(context: Context) {
@@ -109,21 +108,15 @@ internal object SensitiveLock {
                 builder.setDeviceCredentialAllowed(true)
             }
             val signal = CancellationSignal()
-            continuation.invokeOnCancellation {
-                authenticating = false
-                signal.cancel()
-            }
-            authenticating = true
+            continuation.invokeOnCancellation { signal.cancel() }
             builder.build().authenticate(signal, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    authenticating = false
                     lastUnlockAt = now()
                     _locked.value = false
                     if (continuation.isActive) continuation.resume(true)
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    authenticating = false
                     if (continuation.isActive) continuation.resume(false)
                 }
             })

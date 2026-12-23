@@ -80,6 +80,12 @@ data class FeatureState(
     val experimentalWristGesture: Boolean = false,
     val hiddenTodayCards: Set<String> = emptySet(),
     val todayCardOrder: List<String> = TodayCardOrder.defaults,
+    /** Today as the cards it had before the ribbon. */
+    val todayClassic: Boolean = false,
+    /** The day as a plain list instead of the ribbon. */
+    val todayList: Boolean = false,
+    /** The colour behind Today's conclusion follows the hour. */
+    val todayTone: Boolean = true,
 ) {
     fun ruleFor(packageName: String): AppRule = appRules[packageName] ?: AppRule()
 
@@ -132,6 +138,9 @@ class FeatureSettings(private val context: Context) {
             p[EXPERIMENTAL_WRIST_GESTURE] = new.experimentalWristGesture
             p[HIDDEN_TODAY_CARDS] = new.hiddenTodayCards
             p[TODAY_CARD_ORDER] = TodayCardOrder.normalize(new.todayCardOrder).joinToString(",")
+            p[TODAY_CLASSIC] = new.todayClassic
+            p[TODAY_LIST] = new.todayList
+            p[TODAY_TONE] = new.todayTone
         }
     }
 
@@ -168,6 +177,9 @@ class FeatureSettings(private val context: Context) {
         experimentalWristGesture = p[EXPERIMENTAL_WRIST_GESTURE] == true,
         hiddenTodayCards = p[HIDDEN_TODAY_CARDS].orEmpty(),
         todayCardOrder = TodayCardOrder.normalize(p[TODAY_CARD_ORDER]?.split(',').orEmpty()),
+        todayClassic = p[TODAY_CLASSIC] == true,
+        todayList = p[TODAY_LIST] == true,
+        todayTone = p[TODAY_TONE] != false,
     )
 
     private fun encodeProfile(u: UserProfile) = listOf(
@@ -233,5 +245,8 @@ class FeatureSettings(private val context: Context) {
         val EXPERIMENTAL_WRIST_GESTURE = booleanPreferencesKey("experimental_wrist_gesture")
         val HIDDEN_TODAY_CARDS = stringSetPreferencesKey("hidden_today_cards")
         val TODAY_CARD_ORDER = stringPreferencesKey("today_card_order")
+        val TODAY_CLASSIC = booleanPreferencesKey("today_classic")
+        val TODAY_LIST = booleanPreferencesKey("today_list")
+        val TODAY_TONE = booleanPreferencesKey("today_tone")
     }
 }

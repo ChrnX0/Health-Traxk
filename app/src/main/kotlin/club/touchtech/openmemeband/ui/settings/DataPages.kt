@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.health.HealthConnectExport
+import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.localizedHealthExport
 import java.time.LocalDate
@@ -284,6 +285,10 @@ private fun healthMetricLabel(key: String): String = stringResource(
         "route" -> R.string.traxk_hc_type_route
         "VO₂ max" -> R.string.traxk_hc_type_vo2
         "HRV" -> R.string.traxk_hc_type_hrv
+        "speed" -> R.string.traxk_hc_type_speed
+        "cadence" -> R.string.traxk_hc_type_cadence
+        "climb" -> R.string.traxk_hc_type_climb
+        "breathing" -> R.string.traxk_hc_type_breathing
         "weight" -> R.string.traxk_hc_type_weight
         "pressure" -> R.string.traxk_pressure
         else -> R.string.traxk_hc_matrix_title
@@ -559,7 +564,7 @@ private fun GranularDeleteCard(health: HealthViewModel) {
                                 feedback = resources.getString(R.string.traxk_delete_requested)
                             }
                             DeleteCategory.DIARY -> {
-                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay)
+                                val count = SleepDiaryStore.deleteRange(context, fromDay, toDay) + DiscoveryStore.deleteReasons(context, fromDay, toDay)
                                 feedback = resources.getString(R.string.traxk_delete_done_count, count)
                             }
                             DeleteCategory.CONNECTION_LOG -> {

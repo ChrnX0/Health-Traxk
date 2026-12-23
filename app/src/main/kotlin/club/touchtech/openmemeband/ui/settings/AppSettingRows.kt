@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.features.DailyGoal
@@ -46,166 +45,39 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
-import club.touchtech.openmemeband.ui.components.PushedScreen
-import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.DailyGoalsSheet
-import club.touchtech.openmemeband.ui.today.TodayViewModel
-import club.touchtech.openmemeband.update.UpdateState
-import club.touchtech.openmemeband.updater
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlinx.coroutines.launch
 
-/** Settings hub: health and tracking, goals and profile, band and data, then the app itself. */
-@Composable
-fun SettingsScreen(
-    features: FeaturesViewModel = viewModel(),
-    health: HealthViewModel = viewModel(),
-    setup: SetupViewModel = viewModel(),
-    settingsVm: SettingsViewModel = viewModel(),
-) {
-    val navigator = nav
-    val updater = LocalContext.current.updater
-    val s by features.settings.collectAsStateWithLifecycle()
-    val setupState by setup.state.collectAsStateWithLifecycle()
-    var editGoals by remember { mutableStateOf(false) }
-
-    PushedScreen(stringResource(R.string.settings_title), onBack = { navigator.back() }) {
-        settingsSection(R.string.settings_section_health) {
-            row { HealthConnectHubRow(health) }
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.settings_band_health_title),
-                    stringResource(R.string.settings_band_health_sub),
-                    icon = R.drawable.ic_monitor_heart,
-                    iconContainer = Omb.colors.roseContainer,
-                    iconContent = Omb.colors.onRoseContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.HEALTH_TRACKING)) }
-            }
-            row { PhoneGpsRow(health) }
-            row { MorningNotificationRow() }
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.traxk_guide_title),
-                    stringResource(R.string.traxk_guide_sub),
-                    icon = R.drawable.ic_tune,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.GUIDANCE)) }
-            }
-            row { SensitiveLockRow() }
-            row { SleepWidgetRow() }
-        }
-
-        settingsSection(R.string.settings_section_goals) {
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.settings_daily_goals),
-                    dailyGoalsSummary(s.dailyGoals),
-                    icon = R.drawable.ic_target,
-                    iconContainer = Omb.colors.sunContainer,
-                    iconContent = Omb.colors.onSunContainer,
-                ) { editGoals = true }
-            }
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.settings_profile),
-                    profileSummary(s.profile),
-                    icon = R.drawable.ic_accessibility,
-                    iconContainer = Omb.colors.primaryContainer,
-                    iconContent = Omb.colors.onPrimaryContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.PROFILE)) }
-            }
-        }
-
-        settingsSection(R.string.settings_section_band_data) {
-            row {
-                SettingsNavRow(
-                    stringResource(R.string.settings_connection_hub_title),
-                    bandConnectionSummary(setupState),
-                    icon = R.drawable.ic_bluetooth,
-                    iconContainer = Omb.colors.primaryContainer,
-                    iconContent = Omb.colors.onPrimaryContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.CONNECTION)) }
-            }
-            row {
-                val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
-                val sub = counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
-                    ?: stringResource(R.string.settings_data_hub_sub_fallback)
-                SettingsNavRow(
-                    stringResource(R.string.settings_data_hub_title),
-                    sub,
-                    icon = R.drawable.ic_history,
-                    iconContainer = Omb.colors.mintContainer,
-                    iconContent = Omb.colors.onMintContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.DATA_BACKUPS)) }
-            }
-        }
-
-        settingsSection(R.string.settings_section_app) {
-            row { ThemeRow(s.themeMode) { mode -> features.update { it.copy(themeMode = mode) } } }
-            row {
-                SettingsSwitchRow(stringResource(R.string.traxk_contrast), stringResource(R.string.traxk_contrast_sub), s.highContrast) { on -> features.update { it.copy(highContrast = on) } }
-            }
-            row {
-                SettingsSwitchRow(stringResource(R.string.traxk_motion), stringResource(R.string.traxk_motion_sub), s.reduceMotion) { on -> features.update { it.copy(reduceMotion = on) } }
-            }
-            if (updater.enabled) {
-                row {
-                    val state by updater.state.collectAsStateWithLifecycle()
-                    val channel by updater.channel.collectAsStateWithLifecycle()
-                    val highlight = state is UpdateState.Available || state is UpdateState.Ready
-                    SettingsNavRow(
-                        stringResource(R.string.upd_section),
-                        updatesHubSummary(state, channel),
-                        icon = R.drawable.ic_download,
-                        iconContainer = if (highlight) Omb.colors.sunContainer else Omb.colors.primaryContainer,
-                        iconContent = if (highlight) Omb.colors.onSunContainer else Omb.colors.onPrimaryContainer,
-                    ) { navigator.push(Route.SettingsSub(SettingsPage.UPDATES)) }
-                }
-            }
-            row {
-                val n = setupState.inbox.size
-                SettingsNavRow(
-                    stringResource(R.string.settings_developer_hub_title),
-                    if (n == 0) stringResource(R.string.settings_developer_hub_sub) else pluralStringResource(R.plurals.settings_developer_hub_sub_count, n, n),
-                    icon = R.drawable.ic_tune,
-                    iconContainer = Omb.colors.primaryContainer,
-                    iconContent = Omb.colors.onPrimaryContainer,
-                ) { navigator.push(Route.SettingsSub(SettingsPage.DEVELOPER)) }
-            }
-        }
-
-        item {
-            Text(
-                stringResource(R.string.settings_footer, settingsVm.appVersion),
-                style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
-                color = Omb.colors.textSecondary,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            )
-        }
-    }
-
-    if (editGoals) DailyGoalsSheet(viewModel<TodayViewModel>()) { editGoals = false }
-}
-
 // ------------------------------------------------------------------ Theme
+
+/*
+ * Settings of the app with a row of their own in the Control tab: they ask Android for something,
+ * or show more than a switch.
+ */
 
 /** The theme choice as a row of the App group: title, then three equal pills. */
 @Composable
-private fun ThemeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+internal fun ThemeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.settings_theme), style = Omb.text.rowTitle, color = Omb.colors.text)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT, Modifier.weight(1f)) { onSelect(ThemeMode.LIGHT) }
-            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK, Modifier.weight(1f)) { onSelect(ThemeMode.DARK) }
-            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM, Modifier.weight(1f)) { onSelect(ThemeMode.SYSTEM) }
+        val options: @Composable (Modifier) -> Unit = { m ->
+            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT, m) { onSelect(ThemeMode.LIGHT) }
+            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK, m) { onSelect(ThemeMode.DARK) }
+            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM, m) { onSelect(ThemeMode.SYSTEM) }
+        }
+        if (largeText) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.fillMaxWidth()) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.weight(1f)) }
         }
     }
 }
@@ -234,7 +106,7 @@ private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, modi
 
 /** "Calories 600 · sleep 8 h · 1 workout". */
 @Composable
-private fun dailyGoalsSummary(goals: List<DailyGoal>): String {
+internal fun dailyGoalsSummary(goals: List<DailyGoal>): String {
     if (goals.isEmpty()) return stringResource(R.string.settings_goals_none)
     val parts = goals.map { g ->
         when (g.kind) {
@@ -253,7 +125,7 @@ private fun dailyGoalsSummary(goals: List<DailyGoal>): String {
 
 /** Health Connect at a glance: whether it's on, exporting, partly allowed, or not set up. Opens its page. */
 @Composable
-private fun HealthConnectHubRow(health: HealthViewModel) {
+internal fun HealthConnectHubRow(health: HealthViewModel) {
     val navigator = nav
     val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val status by health.healthConnect.collectAsStateWithLifecycle()
@@ -286,7 +158,7 @@ private fun HealthConnectHubRow(health: HealthViewModel) {
 }
 
 @Composable
-private fun PhoneGpsRow(health: HealthViewModel) {
+internal fun PhoneGpsRow(health: HealthViewModel) {
     val context = LocalContext.current
     val tick = rememberSettingsResumeTick()
     val enabled by health.phoneGpsEnabledFlow.collectAsStateWithLifecycle()
@@ -311,7 +183,8 @@ private fun PhoneGpsRow(health: HealthViewModel) {
     SettingsSwitchRow(
         stringResource(R.string.h_gps_title),
         sub,
-        checked = enabled,
+        // Without the permission nothing can be recorded, so the switch isn't shown as on.
+        checked = enabled && fine,
         icon = R.drawable.ic_gps_fixed,
         iconContainer = Omb.colors.primaryContainer,
         iconContent = Omb.colors.onPrimaryContainer,
@@ -338,7 +211,7 @@ private fun PhoneGpsRow(health: HealthViewModel) {
 
 /** Optional lock of sensitive data (085). Turning it on or off asks for the lock itself first. */
 @Composable
-private fun SensitiveLockRow() {
+internal fun SensitiveLockRow() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tick = rememberSettingsResumeTick()
@@ -381,7 +254,7 @@ private fun SensitiveLockRow() {
 
 /** Whether the home-screen sleep widget shows its values (080). The app's own lock always hides them. */
 @Composable
-private fun SleepWidgetRow() {
+internal fun SleepWidgetRow() {
     val context = LocalContext.current
     var shown by remember { mutableStateOf(HomeWidgets.showsSleep(context)) }
     SettingsSwitchRow(
@@ -398,7 +271,7 @@ private fun SleepWidgetRow() {
 }
 
 @Composable
-private fun MorningNotificationRow() {
+internal fun MorningNotificationRow() {
     val context = LocalContext.current
     val tick = rememberSettingsResumeTick()
     var enabled by remember { mutableStateOf(MorningNotification.isEnabled(context)) }

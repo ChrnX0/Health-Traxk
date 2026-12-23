@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -66,9 +67,10 @@ fun ReadinessCard(r: ReadinessDay) {
                     Text(title, style = Omb.text.tileLabel, color = c.text)
                 }
                 if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
+                if (score != null && largeText) ReadinessLevelChip(score.level)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (score != null) ReadinessLevelChip(score.level)
+                if (score != null && !largeText) ReadinessLevelChip(score.level)
                 InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onClick = { showInfo = true })
             }
         }
@@ -90,6 +92,8 @@ fun ReadinessCard(r: ReadinessDay) {
                     if (text != null) InfoChip(text, container = if (low) c.sunContainer else c.surface, content = if (low) c.onSunContainer else c.text)
                 }
             }
+            ReadinessParts(score)
+            ReadinessFeedbackRow(r.date, score)
         }
     }
     if (showInfo) MetricInfoDialog(MetricInfo.READINESS) { showInfo = false }
@@ -153,7 +157,7 @@ internal fun ReadinessLevelChip(level: Readiness.Level) {
         Readiness.Level.STEADY -> Triple(R.string.readiness_steady, c.primaryContainer, c.onPrimaryContainer)
         Readiness.Level.TAKE_IT_EASY -> Triple(R.string.readiness_take_it_easy, c.sunContainer, c.onSunContainer)
     }
-    Box(Modifier.height(28.dp).clip(CircleShape).background(container).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 28.dp).clip(CircleShape).background(container).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
         Text(stringResource(label), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content, maxLines = 1)
     }
 }

@@ -1,11 +1,11 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,17 +35,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.today.CardHeader
@@ -97,31 +100,27 @@ internal fun LazyListScope.sleepPeriod(
     val goalMin = goalHours * 60
     item(key = "hero") {
         val c = Omb.colors
-        val on = c.onPrimaryContainer
+        val on = c.onSleepContainer
         val avgMin = data.average { it.asleepMin }
         val avgScore = data.average { it.score?.value }
         val met = counted.count { (it.asleepMin ?: 0) >= goalMin }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.primaryContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.sleepContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.sleep_avg_per_night), style = Omb.text.chip, color = on)
                 Text(
                     avgMin?.let { hm(it) } ?: DASH,
-                    style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-2.4).sp),
+                    style = Omb.text.figureHero.copy(lineHeight = 50.sp, letterSpacing = (-0.05).em),
                     color = on,
                 )
             }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SleepHeroStat(stringResource(R.string.sleep_avg_score), avgScore?.toString(), on, Modifier.weight(1f))
-                SleepHeroStat(
-                    stringResource(R.string.today_goal_met),
-                    stringResource(R.string.today_days_of, met, counted.size),
-                    on,
-                    Modifier.weight(1f),
-                )
-            }
+            HeroStats(
+                on,
+                stringResource(R.string.sleep_avg_score) to avgScore?.toString(),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
+            )
         }
     }
 
@@ -160,59 +159,51 @@ internal fun LazyListScope.sleepPeriod(
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
     val avgHrv = data.average { it.hrv }
+    val avgBreathing = data.past.mapNotNull { it.breathing }.takeIf { it.isNotEmpty() }?.average()
 
     if (avgBed != null && avgWake != null) {
         item(key = "schedule") {
             val locale = uiLocale()
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed, locale), end = false, Modifier.weight(1f).fillMaxHeight())
-                StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake, locale), end = true, Modifier.weight(1f).fillMaxHeight())
-            }
+            AdaptiveCards(
+                { m -> StatCard(R.drawable.ic_bedtime, stringResource(R.string.sleep_avg_bedtime), formatLocalTime(avgBed, locale), m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_alarm, stringResource(R.string.sleep_avg_wake), formatLocalTime(avgWake, locale), m.fillMaxHeight()) },
+            )
         }
     }
 
-    if (avgHr != null || avgSpo2 != null || avgHrv != null || totalNaps > 0) {
+    if (avgHr != null || avgSpo2 != null || avgHrv != null || avgBreathing != null || totalNaps > 0) {
         item(key = "vitals") {
+            val side = !largeText
+            val hrv: @Composable (Modifier) -> Unit = { m ->
+                StatCard(R.drawable.ic_monitor_heart, stringResource(R.string.sleep_hrv), avgHrv?.let { stringResource(R.string.sleep_hrv_value, it) } ?: DASH, m)
+            }
+            val naps: @Composable (Modifier) -> Unit = { m ->
+                StatCard(
+                    R.drawable.ic_bedtime,
+                    stringResource(R.string.sleep_naps),
+                    pluralStringResource(R.plurals.sleep_naps_count, totalNaps, totalNaps, hm(totalNapMin)),
+                    m,
+                )
+            }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (avgHr != null || avgSpo2 != null) {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatCard(
-                            R.drawable.ic_favorite,
-                            stringResource(R.string.sleep_avg_hr),
-                            avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH,
-                            end = false,
-                            Modifier.weight(1f).fillMaxHeight(),
-                        )
-                        StatCard(
-                            R.drawable.ic_water_drop,
-                            stringResource(R.string.sleep_avg_spo2),
-                            avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH,
-                            end = true,
-                            Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
+                    AdaptiveCards(
+                        { m -> StatCard(R.drawable.ic_favorite, stringResource(R.string.sleep_avg_hr), avgHr?.let { stringResource(R.string.sleep_bpm, it) } ?: DASH, m.fillMaxHeight()) },
+                        { m -> StatCard(R.drawable.ic_water_drop, stringResource(R.string.sleep_avg_spo2), avgSpo2?.let { stringResource(R.string.trends_percent, it) } ?: DASH, m.fillMaxHeight()) },
+                    )
                 }
-                if (avgHrv != null || totalNaps > 0) {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (avgHrv != null) {
-                            StatCard(
-                                R.drawable.ic_monitor_heart,
-                                stringResource(R.string.sleep_hrv),
-                                stringResource(R.string.sleep_hrv_value, avgHrv),
-                                end = false,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            )
-                        }
-                        if (totalNaps > 0) {
-                            StatCard(
-                                R.drawable.ic_bedtime,
-                                stringResource(R.string.sleep_naps),
-                                pluralStringResource(R.plurals.sleep_naps_count, totalNaps, totalNaps, hm(totalNapMin)),
-                                end = avgHrv != null,
-                                Modifier.weight(1f).fillMaxHeight(),
-                            )
-                        }
-                    }
+                if (avgBreathing != null) {
+                    StatCard(
+                        R.drawable.ic_self_improvement,
+                        stringResource(R.string.truth_breathing),
+                        stringResource(R.string.truth_breathing_value, avgBreathing),
+                        Modifier.fillMaxWidth(),
+                    )
+                }
+                when {
+                    avgHrv != null && totalNaps > 0 -> AdaptiveCards({ m -> hrv(m.fillMaxHeight()) }, { m -> naps(m.fillMaxHeight()) })
+                    avgHrv != null -> hrv(Modifier.fillMaxWidth())
+                    totalNaps > 0 -> naps(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -254,15 +245,6 @@ internal fun LazyListScope.sleepPeriod(
 }
 
 @Composable
-private fun SleepHeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
-    val c = Omb.colors
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
-        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
-    }
-}
-
-@Composable
 private fun SleepPeriodBars(
     days: List<SleepPeriodDay>,
     maxMin: Float,
@@ -277,7 +259,7 @@ private fun SleepPeriodBars(
     val c = Omb.colors
     val gapDp = if (month) 3.dp else 8.dp
     val stub = c.textSecondary.copy(alpha = 0.2f)
-    val dim = c.primary.copy(alpha = if (c.isDark) 0.45f else 0.35f)
+    val dim = c.sleep.copy(alpha = if (c.isDark) 0.45f else 0.35f)
     val goalColor = c.textSecondary.copy(alpha = 0.7f)
     val locale = uiLocale()
     val shortDay = remember(locale) { DateTimeFormatter.ofPattern("EEE d", locale) }
@@ -309,7 +291,7 @@ private fun SleepPeriodBars(
                         drawRoundRect(stub, Offset(left, size.height - h), Size(w, h), CornerRadius(min(h, w) / 2))
                     } else {
                         val top = min(y(v.toFloat()), size.height - 6.dp.toPx())
-                        val color = if (v >= goalMin) c.primary else dim
+                        val color = if (v >= goalMin) c.sleep else dim
                         drawRoundRect(color.dimmedUnless(i == picked, picked != null), Offset(left, top), Size(w, size.height - top), CornerRadius(radius))
                     }
                 }
@@ -326,7 +308,7 @@ private fun SleepPeriodBars(
                 Text(
                     label,
                     style = Omb.text.meta.copy(fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.Bold),
-                    color = if (strong) c.primary else c.textSecondary,
+                    color = if (strong) c.sleep else c.textSecondary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,

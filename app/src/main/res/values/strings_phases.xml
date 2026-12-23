@@ -19,17 +19,13 @@
     <string name="traxk_hc_type_route">Workout routes</string>
     <string name="traxk_hc_type_vo2">VO₂ max</string>
     <string name="traxk_hc_type_hrv">HRV (RMSSD)</string>
+    <string name="traxk_hc_type_speed">Workout speed</string>
+    <string name="traxk_hc_type_cadence">Workout cadence</string>
+    <string name="traxk_hc_type_climb">Elevation gained</string>
+    <string name="traxk_hc_type_breathing">Breathing during sleep</string>
     <string name="traxk_hc_type_weight">Weight</string>
 
     <!-- Phase 2: Sleep confidence (020), morning diary (023), manual adjustment (022) -->
-    <string name="traxk_sleep_conf_title">Night coverage</string>
-    <string name="traxk_sleep_conf_high">High coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_medium">Partial coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_low">Low coverage · %1$d%% of the night has stage data</string>
-    <string name="traxk_sleep_conf_none">No stage timeline recorded for this night.</string>
-    <string name="traxk_sleep_conf_gaps">Gaps: %1$d · %2$d min without stage data</string>
-    <string name="traxk_sleep_conf_vitals">Overnight samples: %1$d HR · %2$d SpO₂</string>
-    <string name="traxk_sleep_conf_origin_note">Stages are estimated by the band and shown separately from your manual notes or adjustments.</string>
 
     <string name="traxk_diary_title">Morning check-in</string>
     <string name="traxk_diary_open">Quick 10-second log</string>
@@ -53,7 +49,7 @@
     <string name="traxk_adjust_title">Adjust sleep window</string>
     <string name="traxk_adjust_action">Adjust times</string>
     <string name="traxk_adjust_badge">Manually adjusted · original preserved</string>
-    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before.</string>
+    <string name="traxk_adjust_body">Adjust start and end if the band mistook time lying awake for sleep. The original synced record is kept unchanged. If Health Connect export is on, the new times replace the ones sent before. Today, Trends and the widget keep the band’s times.</string>
     <string name="traxk_adjust_start">Sleep start</string>
     <string name="traxk_adjust_end">Wake time</string>
     <string name="traxk_adjust_original">Band original: %1$s → %2$s</string>
@@ -94,28 +90,14 @@
     <string name="traxk_morning_hrv_low">Overnight HRV (%1$d ms) is below your usual range (%2$d–%3$d ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
-    <string name="traxk_stage_hr_title">Heart rate by stage</string>
-    <string name="traxk_stage_hr_row">%1$s · %2$d bpm (%3$d samples)</string>
-    <string name="traxk_stage_hr_note">Median from timestamped heart rate samples overlapping each stage.</string>
-    <string name="traxk_stage_deep">Deep</string>
-    <string name="traxk_stage_light">Light</string>
-    <string name="traxk_stage_rem">REM</string>
-    <string name="traxk_stage_awake">Awake</string>
-    <string name="traxk_stage_sleeping">Sleeping</string>
 
-    <string name="traxk_reg_title">Weekday vs. weekend</string>
-    <string name="traxk_reg_row">%1$s: %2$s → %3$s (%4$d nights)</string>
-    <string name="traxk_reg_weekdays">Weekdays</string>
-    <string name="traxk_reg_weekends">Weekends</string>
-    <string name="traxk_reg_shift">Midpoint shift between weekdays and weekends: %1$s</string>
-    <string name="traxk_reg_need_more">At least 3 weekday and 3 weekend nights are needed to compare schedules.</string>
 
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
     <string name="traxk_route_privacy_toggle">Hide 250 m near start and end</string>
     <string name="traxk_route_privacy_note">Applies only to the exported GPX, TCX or FIT file. Stored route stays unchanged.</string>
     <string name="traxk_hr_recovery_title">Heart rate recovery</string>
-    <string name="traxk_hr_recovery_1m">1 min after peak: −%1$d bpm</string>
-    <string name="traxk_hr_recovery_2m">2 min after peak: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_1m">1 min after the end: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_2m">2 min after the end: −%1$d bpm</string>
     <string name="traxk_sleep_24h_total">24h total (main + naps): %1$s</string>
     <string name="traxk_sleep_cmp_title">4-week comparison</string>
     <string name="traxk_sleep_cmp_duration">Median duration change: %1$s</string>
@@ -127,7 +109,6 @@
     <string name="settings_conn_history_connected">Connected</string>
     <string name="settings_conn_history_disconnected">Disconnected</string>
     <string name="settings_conn_history_empty">No connection events recorded yet.</string>
-    <string name="settings_conn_history_clear_hint">Tap to clear history.</string>
 
     <!-- Phase 6: Morning notification (081), 4-week comparison (027), route privacy zones (061), editable AI payload (049) -->
     <string name="traxk_morning_notif_title">Morning sleep notification</string>
@@ -190,13 +171,6 @@
     <string name="traxk_interruptions_gaps">Missing-sample gaps: %1$d (%2$d min)</string>
     <string name="traxk_interruptions_note">Awakenings are estimated by the band and shown separately from missing data.</string>
 
-    <string name="traxk_spo2_hist_title">Overnight SpO₂ distribution</string>
-    <string name="traxk_spo2_hist_summary">Min %1$d%% · Median %2$d%% · %3$d%% night coverage (%4$d samples)</string>
-    <string name="traxk_spo2_hist_lt90">&lt;90%</string>
-    <string name="traxk_spo2_hist_90_94">90–94%</string>
-    <string name="traxk_spo2_hist_95_97">95–97%</string>
-    <string name="traxk_spo2_hist_98_100">98–100%</string>
-    <string name="traxk_spo2_hist_bucket_count">%1$d (%2$d%%)</string>
 
     <string name="traxk_exp_title">Compare nights by factor</string>
     <string name="traxk_exp_counts">With: %1$d · Without: %2$d · Evidence: %3$s</string>
@@ -415,7 +389,6 @@
     <string name="vib_event_calendar">Calendar event</string>
     <string name="vib_event_other">Other (%1$d)</string>
     <string name="widgets_title">Widgets</string>
-    <string name="widgets_row_sub">Order and contents of the widget screens</string>
     <string name="widgets_intro">Tap a widget to swap it for another of the same size.</string>
     <string name="widgets_screen">Screen %1$d</string>
     <string name="widgets_unnamed">Widget %1$d-%2$d</string>
@@ -525,6 +498,7 @@
     <string name="traxk_strength_add">Add set</string>
     <string name="traxk_strength_rested">rest %1$s</string>
     <string name="traxk_strength_no_heart">no heart reading</string>
+    <string name="traxk_strength_estimated">estimated time: the band’s clock was wrong</string>
     <string name="traxk_strength_remove_set">Remove set</string>
     <string name="traxk_strength_recorded">Recorded at the same time</string>
     <string name="traxk_strength_delete">Delete session</string>
@@ -535,7 +509,7 @@
     <string name="traxk_widget_battery">Band battery</string>
     <string name="traxk_widget_battery_about">The battery level last read from the band</string>
     <string name="traxk_widget_sleep">Last sleep</string>
-    <string name="traxk_widget_sleep_about">Last night’s sleep. Values stay hidden until you turn them on in Settings.</string>
+    <string name="traxk_widget_sleep_about">Last night’s sleep. Values stay hidden until you turn them on in Control.</string>
     <string name="traxk_widget_none">No reading</string>
     <string name="traxk_widget_percent">%1$d%%</string>
     <string name="traxk_widget_charging">Charging</string>
@@ -655,7 +629,7 @@
     <string name="traxk_guide_title">Guidance and references</string>
     <string name="traxk_guide_sub">Topics, frequency, tone, and what the app learned about you</string>
     <string name="traxk_guide_morning">Morning summary</string>
-    <string name="traxk_guide_morning_sub">What the morning notification talks about. Turn it on or off in Settings.</string>
+    <string name="traxk_guide_morning_sub">What the morning notification talks about. Turn it on or off in Control.</string>
     <string name="traxk_guide_topics">Topics</string>
     <string name="traxk_guide_duration">Time asleep</string>
     <string name="traxk_guide_bedtime">Bedtime</string>
@@ -711,7 +685,7 @@
     <string name="traxk_cover_days">%1$d of %2$d days have data. Averages use only those days.</string>
     <string name="traxk_cover_hours">%1$d of %2$d hours have a reading. An hour without one is unknown, not zero.</string>
     <string name="traxk_trend_quarter">Quarter</string>
-    <string name="traxk_trend_last_quarter">Last 13 weeks</string>
+    <string name="traxk_trend_last_quarter">These 13 weeks</string>
     <string name="traxk_trend_week_avg">%1$s a day on average</string>
     <string name="traxk_trend_mixed_quarter">A mixed quarter for your goals.</string>
     <string name="traxk_trend_steady_quarter">Steady all quarter</string>
@@ -888,7 +862,7 @@
     </plurals>
     <string name="traxk_move_title">Move to another phone</string>
     <string name="traxk_move_sub">Over Wi-Fi, straight from one phone to the other</string>
-    <string name="traxk_move_intro">Both phones need Health Traxk open on this page and the same Wi-Fi, or one connected to the other’s hotspot. Nothing goes through the internet.</string>
+    <string name="traxk_move_intro">Both phones need Health-Traxk open on this page and the same Wi-Fi, or one connected to the other’s hotspot. Nothing goes through the internet.</string>
     <string name="traxk_move_send">This phone has the data</string>
     <string name="traxk_move_send_body">Shows a code to type on the other phone. Everything stays on this phone too.</string>
     <string name="traxk_move_send_button">Show the code</string>
@@ -953,6 +927,8 @@
     <string name="traxk_evidence_hide_nights">Hide the nights</string>
     <string name="traxk_evidence_before">Period before</string>
     <string name="traxk_evidence_now">This period</string>
+    <string name="traxk_evidence_weekdays">Weekdays</string>
+    <string name="traxk_evidence_weekends">Weekends</string>
     <string name="traxk_interruptions_worn">The band reported being off the wrist: %1$s. Only known while it was connected to the phone.</string>
     <string name="traxk_exp_spread">Half of the nights fall within a range of %1$s (with) and %2$s (without).</string>
     <string name="traxk_exp_within">The difference is within what your nights already vary by themselves.</string>

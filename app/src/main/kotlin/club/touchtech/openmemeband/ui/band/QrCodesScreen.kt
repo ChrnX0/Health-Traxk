@@ -79,6 +79,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -272,7 +273,14 @@ private fun CodeThumb(code: BandCode?, size: Dp) {
 }
 
 @Composable
-private fun InstallCard(bundled: BundledApp?, busy: Boolean, onInstall: () -> Unit) {
+internal fun InstallCard(
+    bundled: BundledApp?,
+    busy: Boolean,
+    title: String = stringResource(R.string.qrc_install_title),
+    body: String = stringResource(R.string.qrc_install_body),
+    missing: String = stringResource(R.string.qrc_install_missing),
+    onInstall: () -> Unit,
+) {
     val c = Omb.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp),
@@ -280,9 +288,9 @@ private fun InstallCard(bundled: BundledApp?, busy: Boolean, onInstall: () -> Un
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.qrc_install_title), style = Omb.text.cardTitle, color = c.onMintContainer)
+            Text(title, style = Omb.text.cardTitle, color = c.onMintContainer)
             Text(
-                stringResource(if (bundled != null) R.string.qrc_install_body else R.string.qrc_install_missing),
+                if (bundled != null) body else missing,
                 style = Omb.text.rowSub,
                 color = c.onMintContainer,
             )
@@ -317,7 +325,16 @@ private fun ReadingRow() {
 
 /** Version, Update (when this APK has a newer one) and Remove. */
 @Composable
-private fun BandAppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpdate: () -> Unit, onRemove: () -> Unit) {
+internal fun BandAppGroup(
+    app: BandApp,
+    bundled: BundledApp?,
+    enabled: Boolean,
+    onUpdate: () -> Unit,
+    onRemove: () -> Unit,
+    @DrawableRes icon: Int = R.drawable.ic_qr_code,
+    updateSub: String = stringResource(R.string.qrc_update_sub),
+    removeSub: String = stringResource(R.string.qrc_remove_sub),
+) {
     val c = Omb.colors
     val update = navUpdateAvailable(app, bundled)
     RowGroup {
@@ -330,14 +347,14 @@ private fun BandAppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, o
                     bundled != null && bundled.manifest.versionCode == code -> stringResource(R.string.bandsettings_nav_version_value, bundled.manifest.versionName, code)
                     else -> stringResource(R.string.bandsettings_nav_build, code)
                 },
-                leading = { IconTile(R.drawable.ic_qr_code) },
+                leading = { IconTile(icon) },
             )
         }
         if (update && bundled != null) {
             row {
                 ListRow(
                     title = stringResource(R.string.qrc_update, bundled.manifest.versionName),
-                    subtitle = stringResource(R.string.qrc_update_sub),
+                    subtitle = updateSub,
                     enabled = enabled,
                     onClick = onUpdate,
                     leading = { IconTile(R.drawable.ic_sync) },
@@ -349,7 +366,7 @@ private fun BandAppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, o
             row {
                 ListRow(
                     title = stringResource(R.string.qrc_remove),
-                    subtitle = stringResource(R.string.qrc_remove_sub),
+                    subtitle = removeSub,
                     enabled = enabled,
                     onClick = onRemove,
                     leading = { IconTile(R.drawable.ic_delete_outline, container = c.roseContainer, content = c.onRoseContainer) },
@@ -384,9 +401,11 @@ private fun EditSheet(code: SavedCode, canShow: Boolean, onShow: () -> Unit, onS
             icon = R.drawable.ic_watch,
             content = c.primary,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
-            Spacer(Modifier.weight(1f))
+        SheetButtons(
+            leading = {
+                PillButton(stringResource(R.string.alarms_delete), { confirmDelete = true }, large = true, style = PillStyle.TEXT, content = c.onRoseContainer)
+            },
+        ) {
             PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
             PillButton(
                 stringResource(R.string.qrc_save),

@@ -10,10 +10,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.MainActivity
@@ -23,11 +21,9 @@ import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
 import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -67,18 +63,9 @@ internal object SleepBriefing {
         }
     }
 
-    fun schedule(context: Context) {
+    fun schedule(context: Context, change: DailyWork.Change = DailyWork.Change.KEEP) {
         if (!enabled(context)) return
-        val now = ZonedDateTime.now()
-        val morning = now.toLocalDate().atTime(from).atZone(now.zone)
-        val next = if (morning.isAfter(now)) morning else morning.plusDays(1)
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            PERIODIC,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<SleepBriefingWorker>(1, TimeUnit.DAYS)
-                .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
-                .build(),
-        )
+        DailyWork.schedule(context, PERIODIC, SleepBriefingWorker::class.java, from, change)
     }
 
     fun onNewData(context: Context) {
@@ -163,6 +150,8 @@ internal object SleepBriefing {
 class SleepBriefingWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         SleepBriefing.deliver(applicationContext)
+        // Also after the one a sync asks for: it only says again when the next morning is.
+        SleepBriefing.schedule(applicationContext, DailyWork.Change.MOVE)
         Result.success()
     }
 }

@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
@@ -25,13 +25,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Health data: file sync, the local store, Health Connect export, live stats and phone GPS for workouts. */
-class HealthHub(private val context: Context, private val connection: BandConnection, private val scope: CoroutineScope) {
+class HealthHub(private val context: Context, private val connection: BandLink, private val scope: CoroutineScope) {
     val store = HealthStore.get(context)
     val healthConnect = HealthConnectExport(context, store)
     private val syncPreferences = context.getSharedPreferences("health_connect_sync", Context.MODE_PRIVATE)
     private val pendingExportLock = Mutex()
     val syncer = ActivitySyncer(context, connection, scope, store)
-    val gps = PhoneGps(context, connection, scope, store) { syncer.sync(background = true) }
+
+    /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
+    var maxHeartRate: () -> Int? = { null }
+    val gps = PhoneGps(
+        context, connection, scope, store,
+        zones = { sport -> EffortCalc.limits(context, maxHeartRate(), sport, System.currentTimeMillis() / 1000) },
+    ) { syncer.sync(background = true) }
     val importer = MiFitnessImport(context, store, scope)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)
@@ -42,6 +48,9 @@ class HealthHub(private val context: Context, private val connection: BandConnec
     /** Individual received packets, including equal values; these are not independent sensor samples. */
     val liveUpdates = _liveUpdates.asSharedFlow()
 
+    /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
+    @Volatile private var wasReady = false
+
     @Volatile
     private var liveWatchers = 0
     private var liveSync: Job? = null
@@ -50,6 +59,7 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         if (healthConnect.enabled) HealthConnectWorker.schedulePeriodic(context)
         SleepBriefing.schedule(context)
         BandSyncPlan.schedule(context)
+        BedtimeReminder.schedule(context)
         scope.launch {
             val integrations = SyncIntegrations.get(context)
             integrations.schedule()
@@ -73,11 +83,13 @@ class HealthHub(private val context: Context, private val connection: BandConnec
         syncer.start()
         syncer.backfillOnce()
         syncer.hrvBackfillOnce()
+        syncer.fillDroppedOnce()
         gps.start()
         scope.launch {
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
                 if (!connected) return@collectLatest
                 club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
+                wasReady = true
                 delay(SYNC_AFTER_LOGIN_MS)
                 syncer.awaitInterruptedSync()
                 if (connection.isReady) {
@@ -119,7 +131,10 @@ class HealthHub(private val context: Context, private val connection: BandConnec
     }
 
     fun onDisconnected() {
-        club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
+        if (wasReady) {
+            wasReady = false
+            club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = false, note = "disconnected")
+        }
         syncer.onDisconnected()
         gps.onDisconnected()
         _live.value = null

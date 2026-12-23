@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
@@ -88,9 +89,13 @@ fun DetailCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 /** "By hour" on the left, a note ("Peak 1,520 at 14:00") or a legend on the right. */
 @Composable
 fun CardHeader(title: String, note: String? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
+    val below = largeText
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-        if (note != null) Text(note, style = noteStyle(), color = Omb.colors.textSecondary, textAlign = TextAlign.End)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+            if (note != null && below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary)
+        }
+        if (note != null && !below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary, textAlign = TextAlign.End)
         trailing?.invoke(this)
     }
 }
@@ -100,18 +105,17 @@ fun noteStyle() = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
 
 /** A small figure card in a 2-up grid (Distance, Active calories…). */
 @Composable
-fun StatCard(@DrawableRes icon: Int, label: String, value: String, end: Boolean, modifier: Modifier = Modifier) {
+fun StatCard(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier, tint: Color = Omb.colors.primary) {
     val c = Omb.colors
     Column(
         modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(16.dp),
-        horizontalAlignment = if (end) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = c.primary)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 1)
+            Icon(painterResource(icon), null, Modifier.size(16.dp), tint = tint)
+            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.text, maxLines = 3)
         }
-        Text(value, style = OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), color = c.text, maxLines = 1)
+        Text(value, style = OmbType.figureM.copy(fontSize = OmbType.figureL.fontSize * 0.75f), color = c.text, maxLines = 2)
     }
 }
 

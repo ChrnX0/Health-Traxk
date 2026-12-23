@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sleep and workouts: the conclusion first, then the ribbon and the numbers. -->
+    <string name="night_resembles">Parece suas noites com “%1$s”: %2$d das %3$d mais parecidas</string>
+    <string name="night_resembles_note">Elas andam juntas. Isso não mostra que uma causou a outra.</string>
+    <string name="night_ribbon">Sua noite em fita</string>
+    <string name="night_ribbon_about">A cor é o batimento contra o seu normal daquela hora. Quanto mais fundo o sono, mais baixa a fita.</string>
+    <string name="wstory_recovered_faster">Seu coração acalmou mais rápido que o normal</string>
+    <string name="wstory_recovered_slower">Seu coração demorou mais para acalmar</string>
+    <string name="wstory_faster">Mais rápido, com o mesmo batimento</string>
+    <string name="wstory_slower">Mais lento, com o mesmo batimento</string>
+    <string name="wstory_calmer">Mesmo ritmo, batimento mais baixo</string>
+    <string name="wstory_harder">Mesmo ritmo, batimento mais alto</string>
+    <string name="wstory_heart_higher">Batimento acima do seu normal</string>
+    <string name="wstory_heart_lower">Batimento abaixo do seu normal</string>
+    <string name="wstory_usual">Um treino como os seus outros</string>
+    <string name="wstory_too_few">Ainda não há com o que comparar</string>
+    <string name="wstory_too_few_why">São precisos %1$d treinos anteriores deste esporte e deste tamanho. Há %2$d.</string>
+    <string name="wstory_drop">%1$d bpm a menos em 1 min</string>
+    <string name="wstory_usual_is">Seu normal: %1$s (treinos comparados: %2$d)</string>
+    <string name="wstory_next">Próximo: pela conta da pulseira, você estará recuperado %1$s às %2$s.</string>
+    <string name="wstory_ribbon">O treino em fita</string>
+    <string name="wstory_ribbon_usual">A cor é o batimento contra o que este esporte costuma pedir de você; a largura é o movimento.</string>
+    <string name="wstory_ribbon_own">A cor é o batimento contra o meio deste treino; a largura é o movimento.</string>
+    <string name="wstory_knots">Cada nó é uma série que você anotou.</string>
+    <string name="wstory_lifts">Séries</string>
+    <string name="wstory_lift_before">Da vez anterior: %1$s</string>
+    <string name="wstory_set">%1$d × %2$s kg</string>
+</resources>

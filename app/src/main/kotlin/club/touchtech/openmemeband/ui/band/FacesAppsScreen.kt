@@ -56,9 +56,11 @@ import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.MapsNavigation
 import club.touchtech.openmemeband.features.Picture
 import club.touchtech.openmemeband.features.QrCodes
+import club.touchtech.openmemeband.features.TraxkBandApp
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.WatchFace
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -67,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -84,6 +87,7 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     val fileName by vm.fileName.collectAsStateWithLifecycle()
     val bundledNav by vm.bundledNav.collectAsStateWithLifecycle()
     val bundledQr by vm.bundledQr.collectAsStateWithLifecycle()
+    val bundledTraxk by vm.bundledTraxk.collectAsStateWithLifecycle()
     val previews by vm.facePreviews.collectAsStateWithLifecycle()
     val appIcons by vm.appIcons.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
@@ -104,6 +108,10 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
     }
     val installQr: () -> Unit = {
         vm.installBundled(bundledQr, Route.FacesApps)
+        scope.launch { list.animateScrollToItem(0) }
+    }
+    val installTraxk: () -> Unit = {
+        vm.installBundled(bundledTraxk, Route.FacesApps)
         scope.launch { list.animateScrollToItem(0) }
     }
     CollectBandMessages(vm.messages)
@@ -176,6 +184,15 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                                     onOpen = { navigator.push(Route.QrCodes) },
                                     onUpdate = installQr,
                                 )
+                            } else if (app.packageName == TraxkBandApp.APP) {
+                                OurAppRow(
+                                    app, bundledTraxk, appIcons[app.packageName], R.drawable.ic_watch,
+                                    name = stringResource(R.string.traxk_band_title),
+                                    sub = stringResource(R.string.traxk_band_open),
+                                    enabled = !working,
+                                    onOpen = { navigator.push(Route.TraxkBand) },
+                                    onUpdate = installTraxk,
+                                )
                             } else {
                                 AppRow(app, appIcons[app.packageName], enabled = !working) { confirmApp = app }
                             }
@@ -186,10 +203,17 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
         }
         val suggestNav = bundledNav != null && a.none { it.packageName == MapsNavigation.NAV_APP }
         val suggestQr = bundledQr != null && a.none { it.packageName == QrCodes.APP }
-        if (suggestNav || suggestQr) {
+        val suggestTraxk = bundledTraxk != null && a.none { it.packageName == TraxkBandApp.APP }
+        if (suggestNav || suggestQr || suggestTraxk) {
             item(key = "suggested-head") { SectionTitle(stringResource(R.string.band_suggested)) }
             item(key = "suggested") {
                 RowGroup {
+                    if (suggestTraxk) row {
+                        SuggestedAppRow(
+                            stringResource(R.string.traxk_band_title), stringResource(R.string.traxk_band_desc),
+                            appIcons[TraxkBandApp.APP], R.drawable.ic_watch, enabled = !working, onInstall = installTraxk,
+                        )
+                    }
                     if (suggestNav) row {
                         SuggestedAppRow(
                             stringResource(R.string.band_nav_app_name), stringResource(R.string.band_nav_app_desc),
@@ -206,26 +230,30 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             }
         }
         item(key = "install") {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(
-                    stringResource(R.string.band_install_face),
-                    { pickFace.launch(arrayOf("*/*")) },
-                    Modifier.weight(1f),
-                    large = true,
-                    enabled = !working,
-                    icon = R.drawable.ic_upload_file,
-                )
-                PillButton(
-                    stringResource(R.string.band_install_app),
-                    { pickApp.launch(arrayOf("*/*")) },
-                    Modifier.weight(1f),
-                    style = PillStyle.OUTLINED,
-                    large = true,
-                    enabled = !working,
-                    icon = R.drawable.ic_upload_file,
-                    content = Omb.colors.primary,
-                )
-            }
+            AdaptiveCards(
+                { modifier ->
+                    PillButton(
+                        stringResource(R.string.band_install_face),
+                        { pickFace.launch(arrayOf("*/*")) },
+                        modifier,
+                        large = true,
+                        enabled = !working,
+                        icon = R.drawable.ic_upload_file,
+                    )
+                },
+                { modifier ->
+                    PillButton(
+                        stringResource(R.string.band_install_app),
+                        { pickApp.launch(arrayOf("*/*")) },
+                        modifier,
+                        style = PillStyle.OUTLINED,
+                        large = true,
+                        enabled = !working,
+                        icon = R.drawable.ic_upload_file,
+                        content = Omb.colors.primary,
+                    )
+                },
+            )
         }
         // Only when the band is low: big files need it above about 20 %.
         if ((lastBattery ?: 100) < 30) item(key = "battery") {
@@ -405,7 +433,7 @@ private fun FaceRow(
         }
         if (face.current) {
             Row(
-                Modifier.height(32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
+                Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -413,7 +441,7 @@ private fun FaceRow(
                 Text(stringResource(R.string.band_in_use), style = Omb.text.chip, color = c.onPrimary)
             }
         } else {
-            PillButton(stringResource(R.string.fa_use), onUse, Modifier.height(32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
+            PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
             if (face.canRemove) {
                 TrashButton(stringResource(R.string.alarms_delete), enabled, onDelete)
             } else if (reserveDelete) {
@@ -493,10 +521,13 @@ private fun OurAppRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (update && largeText) {
+                PillButton(stringResource(R.string.band_update), onUpdate, Modifier.padding(top = 8.dp), enabled = enabled, icon = R.drawable.ic_sync)
+            }
         }
-        if (update) {
+        if (update && !largeText) {
             PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled, icon = R.drawable.ic_sync)
-        } else {
+        } else if (!update) {
             Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
         }
     }

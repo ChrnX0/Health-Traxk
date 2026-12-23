@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
+import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.latestVo2
@@ -38,8 +40,20 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** [QUARTER] is 13 whole weeks, so its bars can each stand for one week (idea 075). */
-enum class TrendRange(val days: Int) { WEEK(7), MONTH(30), QUARTER(91) }
+/**
+ * Calendar periods, the same ones the metric and sleep screens show. [QUARTER] is 13 whole weeks, this
+ * one included, so its bars can each stand for one week (idea 075).
+ */
+enum class TrendRange {
+    WEEK, MONTH, QUARTER;
+
+    /** The period [back] pages before the one holding [today]. */
+    fun window(today: LocalDate, back: Int, firstDay: DayOfWeek = firstDayOfWeek()): TrendWindow = when (this) {
+        WEEK -> TrendWindow.weeks(today, back, firstDay)
+        MONTH -> TrendWindow.month(today, back)
+        QUARTER -> TrendWindow.weeks(today, back, firstDay, count = 13)
+    }
+}
 
 /** One day in the trends view. Sleep is the night that ended that morning. */
 data class TrendDay(
@@ -55,7 +69,10 @@ data class TrendDay(
     val remMin: Int?,
 )
 
-data class Trends(val range: TrendRange, val end: LocalDate, val days: List<TrendDay>) {
+data class Trends(val range: TrendRange, val end: LocalDate, val days: List<TrendDay>, val today: LocalDate = LocalDate.now()) {
+    /** The days that have come; the current period runs on to its end. */
+    val past: List<TrendDay> get() = days.filter { !it.date.isAfter(today) }
+
     val start: LocalDate get() = days.firstOrNull()?.date ?: end
 
     /** Few enough bars for wide ones: seven days or thirteen weeks. */
@@ -84,6 +101,8 @@ data class TrendPage(
     val training: TrainingPage = TrainingPage(),
     /** Routine changes and coverage (idea 106); null for a week, which is too short. */
     val patterns: MonthlyPatterns.Result? = null,
+    /** Days in the period before, which months don't share. */
+    val previousDays: Int = 0,
 )
 
 /**
@@ -161,34 +180,42 @@ data class Vo2Snapshot(val value: Int, val time: Long, val rating: Training.Vo2R
 
 /**
  * Loads Trends pages. Each swipeable page asks for its own window, so the pages either side of
- * the one on screen are ready while you drag. Windows end on [TrendPage.trends] `end` and run back
- * one whole range (7, 30 or 91 days).
+ * the one on screen are ready while you drag. The current window may end in the future; its days to
+ * come are empty.
  */
 class TrendsViewModel(application: Application) : AndroidViewModel(application) {
     private val hub = application.features
     private val store = hub.health.store
 
+    /** [today] is part of it: past midnight one more day of the current window counts. */
+    private data class PageKey(val range: TrendRange, val back: Int, val today: LocalDate, val firstDay: DayOfWeek)
+
     /** Recent windows, so swiping back and forth doesn't reload; the oldest are dropped. */
-    private val pages = object : LinkedHashMap<Pair<TrendRange, LocalDate>, StateFlow<TrendPage?>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<TrendRange, LocalDate>, StateFlow<TrendPage?>>?) = size > 12
+    private val pages = object : LinkedHashMap<PageKey, StateFlow<TrendPage?>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PageKey, StateFlow<TrendPage?>>?) = size > 12
     }
 
-    fun page(range: TrendRange, end: LocalDate): StateFlow<TrendPage?> = synchronized(pages) {
-        pages.getOrPut(range to end) {
-            store.changes.map { load(range, end) }
+    fun page(range: TrendRange, back: Int, today: LocalDate): StateFlow<TrendPage?> = synchronized(pages) {
+        val key = PageKey(range, back, today, firstDayOfWeek())
+        pages.getOrPut(key) {
+            store.changes.map { load(key) }
                 .flowOn(Dispatchers.IO)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         }
     }
 
-    private fun load(range: TrendRange, end: LocalDate): TrendPage {
+    private fun load(key: PageKey): TrendPage {
+        val (range, back, today, firstDay) = key
         val zone = ZoneId.systemDefault()
-        val first = end.minusDays(range.days - 1L)
+        val window = range.window(today, back, firstDay)
+        val first = window.start
+        val end = window.end
         fun startOf(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
         fun endDay(s: HealthStore.Sleep) = Instant.ofEpochSecond(s.end).atZone(zone).toLocalDate()
         val from = startOf(first)
         val to = startOf(end.plusDays(1))
-        val days = (0 until range.days).map { first.plusDays(it.toLong()) }
+        val days = window.days
+        val past = days.filter { !it.isAfter(today) }
 
         // The band dates its summary at local midnight in its own zone; allow some slack (as the Today page does).
         fun summary(d: LocalDate) = startOf(d).let { s -> store.summary(s - 3 * 3600, s + 3 * 3600) }
@@ -223,21 +250,22 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val scores = days.map { date ->
             nights[date]?.maxByOrNull { it.end - it.start }?.let { SleepScores.of(it, store.stages(it.start), sleeps) }
         }
-        val before = (1..range.days).map { first.minusDays(it.toLong()) }
+        val before = range.window(today, back + 1, firstDay).days.reversed()
         val previousResting = before.associateWith { summary(it)?.restingHr }
         val previous = previousResting.values.filterNotNull()
         val loads = ReadinessCalc.dailyLoads(store, zone)
-        val readiness = ReadinessCalc.days(store, days, zone, loads, sleepScores = days.zip(scores).toMap())
+        val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap())
         val training = training(days, summaries, to, zone)
-            .copy(hrv = hrv(days, to, zone), fitness = fitness(days, loads), readiness = readinessSnapshot(readiness))
+            .copy(hrv = hrv(days, to, zone), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
         return TrendPage(
-            trends = Trends(range, end, trendDays),
+            trends = Trends(range, end, trendDays, today),
             workouts = days.map { perDayWorkouts[it] ?: 0 },
             standingHours = days.map { summaries[it]?.standingHours },
             sleepScores = scores,
             previousRestingHr = previous.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() },
             training = training,
             patterns = if (range == TrendRange.WEEK) null else patterns(trendDays, nights, before, previousResting, zone),
+            previousDays = before.size,
         )
     }
 
@@ -295,13 +323,13 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    private fun readinessSnapshot(days: List<ReadinessDay>): ReadinessSnapshot? {
+    private fun readinessSnapshot(window: List<LocalDate>, days: List<ReadinessDay>): ReadinessSnapshot? {
         val latest = days.lastOrNull { it.score != null } ?: return null
         val week = days.filter { it.date in latest.date.minusDays(6)..latest.date }.mapNotNull { it.score?.value }
         return ReadinessSnapshot(
             latest = latest,
             weekAvg = week.takeIf { it.size >= READINESS_WEEK_MIN }?.average()?.let { Math.round(it).toInt() },
-            days = days.map { it.score?.value },
+            days = days.associate { it.date to it.score?.value }.let { scores -> window.map(scores::get) },
         )
     }
 
@@ -353,10 +381,25 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
 }
 
 /** One goal across the period: [met] per day, or null when the app can't measure that kind. */
-data class GoalDays(val goal: DailyGoal, val met: List<Boolean>?, val hasData: List<Boolean>, val paused: List<Boolean> = hasData.map { false }) {
-    /** Days met and days that count; a paused day is in neither (idea 104). */
-    val count: Int get() = met?.filterIndexed { i, m -> m && !paused[i] }?.size ?: 0
-    val days: Int get() = paused.count { !it }
+data class GoalDays(
+    val goal: DailyGoal,
+    val met: List<Boolean>?,
+    val hasData: List<Boolean>,
+    val paused: List<Boolean> = hasData.map { false },
+    /** Days of the current period still to come. */
+    val future: List<Boolean> = hasData.map { false },
+) {
+    fun counts(i: Int): Boolean = !paused[i] && !future[i]
+
+    /**
+     * Days met and days that count; a paused day is in neither (idea 104), nor is one still to come. A day without
+     * data says nothing about the goal; only a day without a workout is a real "no".
+     */
+    val count: Int get() = met?.filterIndexed { i, m -> m && counts(i) }?.size ?: 0
+    val days: Int get() = hasData.indices.count(::measured)
+
+    /** This day enters the "met of days" figure. */
+    fun measured(i: Int): Boolean = counts(i) && (hasData[i] || goal.kind == GoalKind.WORKOUT)
 }
 
 /** Met / not met per day for each goal, from what the store has. */
@@ -380,7 +423,8 @@ fun goalDays(goals: List<DailyGoal>, page: TrendPage, pauses: List<Wellbeing.Pau
             goal = g,
             met = values.map { (it ?: -1) >= target },
             hasData = values.map { it != null },
-            paused = days.map { Wellbeing.isPaused(pauses, it.date.toEpochDay()) },
+            paused = days.map { !it.date.isAfter(page.trends.today) && Wellbeing.isPaused(pauses, it.date.toEpochDay()) },
+            future = days.map { it.date.isAfter(page.trends.today) },
         )
     }
 }
@@ -393,10 +437,8 @@ enum class GoalVerdict { ON_TRACK, SHORT, MIXED, UNKNOWN }
  * fewer. Workouts count every day of the period (no workout is a real "no").
  */
 fun GoalDays.verdict(): GoalVerdict {
-    val m = met ?: return GoalVerdict.UNKNOWN
-    val counted = if (goal.kind == GoalKind.WORKOUT) days else hasData.filterIndexed { i, has -> has && !paused[i] }.size
-    if (counted == 0) return GoalVerdict.UNKNOWN
-    val ratio = count / counted.toFloat()
+    if (met == null || days == 0) return GoalVerdict.UNKNOWN
+    val ratio = count / days.toFloat()
     return when {
         ratio >= 0.7f -> GoalVerdict.ON_TRACK
         ratio <= 0.3f -> GoalVerdict.SHORT

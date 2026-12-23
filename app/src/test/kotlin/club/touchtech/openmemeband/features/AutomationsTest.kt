@@ -1,0 +1,220 @@
+package club.touchtech.openmemeband.features
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.CalendarContract.Instances
+import android.telephony.TelephonyManager
+import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.protocol.rules.Action
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Meeting
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
+import club.touchtech.openmemeband.protocol.rules.AutomationLog.Event
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Screen
+import club.touchtech.openmemeband.protocol.rules.Trigger
+import club.touchtech.openmemeband.protocol.rules.TriggerTrial
+import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
+
+/** The user's rules at work: kept, timed, and deciding what reaches the band. JUnit 4, for Robolectric. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class AutomationsTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val proven = TriggerTrial.Result(List(3) { TriggerTrial.Case(it.toLong(), TriggerTrial.Outcome.SEEN) }, 0)
+    private val unproven = TriggerTrial.Result(emptyList(), 0)
+    private var trials: TriggerTrials? = TriggerTrials(proven, proven)
+    private var meetings: List<Meeting>? = emptyList()
+    private val asked = mutableListOf<Screen>()
+    private var canAsk = true
+
+    private val workout = AutomationRule("w", Trigger.WorkoutStarted, Action.LetThrough(Audience.CALLS))
+    private val sleep = AutomationRule("s", Trigger.FellAsleep, Action.LetThrough(Audience.NOBODY))
+    private val meeting = AutomationRule("m", Trigger.BeforeMeeting(10), Action.LetThrough(Audience.CALLS))
+    private val heart = AutomationRule("h", Trigger.HeartHigh(110, 1), Action.Open(Screen.BREATHING))
+
+    @Before
+    fun clean() {
+        context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+    }
+
+    private fun TestScope.automations(vararg rules: AutomationRule) = Automations(
+        context, backgroundScope, { trials }, { meetings },
+        { _, screen -> canAsk.also { asked += screen } },
+        StandardTestDispatcher(testScheduler), { START + testScheduler.currentTime / 1000 },
+    ).also {
+        it.start()
+        runCurrent()
+        if (rules.isNotEmpty()) it.edit { rules.toList() }
+        runCurrent()
+    }
+
+    private fun Automations.events() = view.value!!.log.map { it.event }
+
+    @Test
+    fun `rules and what they did are there after a restart`() = runTest {
+        val first = automations(workout, sleep)
+        first.on(Signal.Workout(true))
+        first.on(Signal.Workout(false))
+        runCurrent()
+        val again = automations().view.value!!
+        assertEquals(listOf(workout, sleep), again.rules)
+        assertEquals(listOf(Event.ACTED, Event.ENDED), again.log.map { it.event })
+    }
+
+    @Test
+    fun `what arrives before the rules are read still counts`() = runTest {
+        automations(workout)
+        val again = Automations(context, backgroundScope, { trials }, { meetings }, { _, _ -> true }, StandardTestDispatcher(testScheduler), { START })
+        again.on(Signal.Workout(true))
+        assertTrue("nothing is held while the rules aren't known", again.lets(call = false, name = "Ana"))
+        again.start()
+        runCurrent()
+        assertFalse(again.lets(call = false, name = "Ana"))
+        assertTrue(again.lets(call = true, name = null))
+    }
+
+    @Test
+    fun `asleep only acts once the band has proved it`() = runTest {
+        trials = TriggerTrials(unproven, proven)
+        val rules = automations(sleep)
+        rules.on(Signal.Band(asleep = true, worn = true))
+        assertTrue(rules.lets(call = false, name = null))
+        assertEquals(listOf(Event.WATCHED), rules.events())
+        rules.on(Signal.Band(asleep = false, worn = true))
+        trials = TriggerTrials(proven, proven)
+        rules.checkTrials()
+        runCurrent()
+        rules.on(Signal.Band(asleep = true, worn = true))
+        assertFalse(rules.lets(call = false, name = null))
+    }
+
+    @Test
+    fun `a meeting starts and ends its rule on time, even if no minute tick came`() = runTest {
+        meetings = listOf(Meeting(START + 1_800, START + 3_600))
+        val rules = automations(meeting)
+        assertTrue(rules.lets(call = false, name = null))
+        testScheduler.advanceTimeBy(1_200_000)
+        assertFalse(rules.lets(call = false, name = null))
+        testScheduler.advanceTimeBy(2_400_000)
+        assertTrue(rules.lets(call = false, name = null))
+    }
+
+    @Test
+    fun `the calendar is only read for a rule that needs it`() = runTest {
+        var reads = 0
+        val rules = Automations(context, backgroundScope, { trials }, { reads++; meetings }, { _, _ -> true }, StandardTestDispatcher(testScheduler), { START })
+        rules.start()
+        rules.edit { listOf(workout) }
+        advanceTimeBy(3_600_000)
+        assertEquals(0, reads)
+        rules.edit { it + meeting }
+        runCurrent()
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun `a screen that couldn't be offered is written down as failed`() = runTest {
+        canAsk = false
+        val rules = automations(heart)
+        repeat(4) {
+            rules.on(Signal.Heart(120, 500))
+            testScheduler.advanceTimeBy(30_000)
+        }
+        runCurrent()
+        assertEquals(listOf(Screen.BREATHING), asked)
+        assertEquals(1, rules.events().count { it == Event.FAILED })
+    }
+
+    @Test
+    fun `the report names no one`() = runTest {
+        val rules = automations(sleep.copy(action = Action.LetThrough(Audience.PEOPLE), people = listOf("Ana")))
+        rules.on(Signal.Band(asleep = true, worn = true))
+        rules.lets(call = false, name = "Bruno")
+        val report = rules.report().joinToString()
+        assertTrue(report, "notifications 1" in report)
+        assertFalse(report, "Ana" in report || "Bruno" in report)
+    }
+
+    // --- calls ---
+
+    private fun ring(state: String, number: String? = null) {
+        context.sendBroadcast(Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED).putExtra(TelephonyManager.EXTRA_STATE, state).apply { number?.let { putExtra(TelephonyManager.EXTRA_INCOMING_NUMBER, it) } })
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `a held call never shows, and its end isn't sent either`() {
+        val link = FakeBandLink()
+        var pass = false
+        CallAlerts(context, link, { FeatureState(callsOn = true) }, { _, _ -> pass }).start()
+        ring(TelephonyManager.EXTRA_STATE_RINGING)
+        ring(TelephonyManager.EXTRA_STATE_IDLE)
+        assertEquals(emptyList<String>(), link.commands)
+        pass = true
+        ring(TelephonyManager.EXTRA_STATE_RINGING)
+        ring(TelephonyManager.EXTRA_STATE_IDLE)
+        assertEquals(2, link.sent.size)
+    }
+
+    // --- calendar ---
+
+    private class Calendar(val rows: List<Map<String, Any>>) : ContentProvider() {
+        override fun onCreate() = true
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?) = 0
+        override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, sort: String?): Cursor =
+            MatrixCursor(projection!!).apply { rows.forEach { row -> addRow(projection.map { row[it] ?: 0 }) } }
+    }
+
+    @Test
+    fun `only events you are busy in and will be at count as meetings`() = runTest {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.READ_CALENDAR)
+        fun event(start: Int, end: Int, vararg extra: Pair<String, Any>) =
+            mapOf<String, Any>(Instances.BEGIN to start * 1000L, Instances.END to end * 1000L, Instances.VISIBLE to 1) + extra
+        ShadowContentResolver.registerProviderInternal(
+            "com.android.calendar",
+            Calendar(
+                listOf(
+                    event(100, 200),
+                    event(300, 400, Instances.ALL_DAY to 1),
+                    event(500, 600, Instances.VISIBLE to 0),
+                    event(700, 800, Instances.STATUS to Instances.STATUS_CANCELED),
+                    event(900, 1000, Instances.SELF_ATTENDEE_STATUS to android.provider.CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED),
+                    event(1100, 1200, Instances.AVAILABILITY to Instances.AVAILABILITY_FREE),
+                    event(1300, 1300 + 9 * 3600),
+                ),
+            ),
+        )
+        assertEquals(listOf(Meeting(100, 200)), CalendarFeed(context, FakeBandLink(), backgroundScope, { FeatureState() }).meetings())
+    }
+
+    private companion object {
+        const val START = 1_800_000_000L
+    }
+}

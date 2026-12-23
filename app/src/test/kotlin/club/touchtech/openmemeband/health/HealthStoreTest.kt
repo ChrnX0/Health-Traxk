@@ -6,8 +6,12 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
+import club.touchtech.openmemeband.protocol.activity.WorkoutSample
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import java.io.ByteArrayOutputStream
 import java.util.zip.CRC32
@@ -207,7 +211,7 @@ class HealthStoreTest {
         buildList { while (c.moveToNext()) add((0 until c.columnCount).associate { c.getColumnName(it) to text(it) }) }
     }
 
-    private val derived = listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv")
+    private val derived = listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv", "breathing")
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
 
@@ -419,6 +423,8 @@ class HealthStoreTest {
         assertTrue(rows("hrv").isEmpty())
         store.putHrv(HealthStore.Hrv(nightStart + 120, nightStart + 5_000, 0, 40.0, 5, 5), night.id.key())
         assertTrue("a backfill doesn't bring it back", rows("hrv").isEmpty())
+        store.putBreathing(HealthStore.Breathing(nightStart + 120, nightStart + 5_000, 0, 14.5, 12, 18, 9), night.id.key())
+        assertTrue("nor its breathing", rows("breathing").isEmpty())
     }
 
     @Test
@@ -483,20 +489,146 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Schema 7 only added this table, so without it the file is what version 6 wrote.
+        // Without what schemas 7 and 9 added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DROP TABLE deleted_records")
+            it.execSQL("ALTER TABLE minutes RENAME TO newer")
+            it.execSQL(
+                "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
+                    "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER, " +
+                    "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0)",
+            )
+            it.execSQL(
+                "INSERT INTO minutes SELECT ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy, intensity, abnormal, " +
+                    "hr_origin, spo2_origin, stress_origin FROM newer",
+            )
+            it.execSQL("DROP TABLE newer")
             it.version = 6
         }
 
         store = HealthStore(RuntimeEnvironment.getApplication())
         ingest = HealthIngest(store)
 
+        store.fillDropped()
+
         tables.forEach { assertEquals(it, before[it], rows(it)) }
         assertEquals(HealthStore.SCHEMA_VERSION, store.readableDatabase.version)
         assertFalse(store.isWorkoutDeleted(workoutStart))
         assertEquals(1, store.deleteWorkoutsRange(workoutStart, workoutStart))
         assertTrue(store.isWorkoutDeleted(workoutStart))
+    }
+
+    /** Every column of every table as SQLite sees it; the order may differ between an upgraded and a new database. */
+    private fun schema(): Map<String, Set<String>> = store.readableDatabase.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'", null,
+    ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.associateWith { table ->
+        store.readableDatabase.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            buildSet { while (c.moveToNext()) add((1 until c.columnCount).joinToString { c.getString(it) ?: "null" }) }
+        }
+    }
+
+    @Test
+    fun `a database as version 1 wrote it ends like a new one, whole, and can be read again`() {
+        sync(night, workoutSummary, details)
+        val fresh = schema()
+        val before = derived.associateWith(::rows)
+        val path = store.writableDatabase.path
+        store.close()
+        // The tables of version 1: without what each later version added.
+        val later = mapOf(
+            "minutes" to setOf(
+                "hr_origin", "spo2_origin", "stress_origin", "light", "body_momentum", "activity_type", "sport_type", "energy_state", "energy_change",
+                "hr_before_abnormal",
+            ),
+            "manual" to setOf("origin"),
+            "summaries" to setOf(
+                "recovery_hours", "updated_at", "load_level", "vitality_low", "vitality_medium", "vitality_high", "vitality_suggest_type",
+                "vitality_suggest_min", "fitness_status", "fitness_level", "fatigue_level", "training_stress", "steps_offset", "steps_band", "kcal_offset", "kcal_band",
+            ),
+            "workouts" to setOf(
+                "vo2_max", "vo2_max_level", "recovery_hours", "anaerobic_effect", "aerobic_level", "anaerobic_level", "load_level", "vitality_gain",
+            ),
+        )
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            listOf("vo2max", "hrv", "breathing", "deleted_records", "health_export_pending").forEach { db.execSQL("DROP TABLE $it") }
+            later.forEach { (table, added) ->
+                val columns = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+                    buildList {
+                        while (c.moveToNext()) {
+                            val key = if (c.getInt(5) > 0 && table != "manual") " PRIMARY KEY" else ""
+                            add(c.getString(1) to c.getString(2) + key + (c.getString(4)?.let { " DEFAULT $it" } ?: ""))
+                        }
+                    }
+                }.filter { it.first !in added }
+                db.execSQL("ALTER TABLE $table RENAME TO newer")
+                val key = if (table == "manual") ", PRIMARY KEY (ts, kind)" else ""
+                db.execSQL("CREATE TABLE $table (${columns.joinToString { "${it.first} ${it.second}" }}$key)")
+                db.execSQL("INSERT INTO $table SELECT ${columns.joinToString { it.first }} FROM newer")
+                db.execSQL("DROP TABLE newer")
+            }
+            db.version = 1
+        }
+
+        store = HealthStore(RuntimeEnvironment.getApplication())
+        ingest = HealthIngest(store)
+
+        val upgraded = schema()
+        assertEquals(fresh.keys, upgraded.keys)
+        fresh.forEach { (table, columns) -> assertEquals(table, columns, upgraded[table]) }
+        (derived - listOf("hrv", "breathing")).forEach { table ->
+            fun old(rows: List<Map<String, String?>>) = rows.map { it - later[table].orEmpty() }
+            assertEquals(table, old(before.getValue(table)), old(rows(table)))
+        }
+        reread()
+        derived.forEach { assertEquals(it, before[it], rows(it).map { row -> before.getValue(it).first().keys.associateWith(row::get) }) }
+        assertEquals(1, store.deleteSleepRange(nightStart, nightStart))
+    }
+
+    @Test
+    fun `an upgraded store fills the fields older versions dropped and nothing else`() {
+        val full = MinuteSample(
+            minute, steps = 10, light = 300, bodyMomentum = 5, activityType = 2, sportType = 7, energyState = 1, energyChange = -3, hrBeforeAbnormal = 120,
+        )
+        store.putMinutes(0, listOf(full))
+        fun extras(at: Long) = rows("minutes").single { it["ts"] == at.toString() }.filterKeys { it in EXTRA_COLUMNS }
+        assertEquals(listOf("300", "5", "2", "7", "1", "-3", "120"), EXTRA_COLUMNS.map { extras(minute)[it] })
+
+        sync(details)
+        val whole = rows("minutes")
+        assertTrue("the file has some of them", whole.last().filterKeys { it in EXTRA_COLUMNS }.values.any { it != null })
+        // What version 8 kept of the same file, with a minute the user no longer has and one changed by an import.
+        store.writableDatabase.execSQL("UPDATE minutes SET ${EXTRA_COLUMNS.joinToString { "$it = NULL" }}, steps = 999")
+        store.writableDatabase.execSQL("DELETE FROM minutes WHERE ts = $minute")
+
+        assertEquals(1 to 0, store.fillDropped())
+
+        assertEquals(listOf(whole.last() + ("steps" to "999")), rows("minutes"))
+        assertEquals("again changes nothing", 1 to 0, store.fillDropped())
+        reread()
+        assertEquals(whole.last().filterKeys { it in EXTRA_COLUMNS }, extras(minute + 60))
+    }
+
+    @Test
+    fun `a stored run gets its speed and a deleted one stays gone`() {
+        val run = importedWorkout(workoutStart).copy(imported = false)
+        store.putBandWorkout(run, "f")
+        store.putSamples(workoutStart, List(3) { HealthStore.Sample(workoutStart + it, 140, if (it == 2) 9.0 else null, 170) })
+        val filled = WorkoutDetails(listOf(List(3) { WorkoutSample(workoutStart + it, 140, 3.0, 170, null, it * 3.0) }))
+        assertEquals(2, store.backfillSpeed(workoutStart, filled))
+        assertEquals(listOf(3.0, 3.0, 9.0), store.samples(workoutStart).map { it.speed })
+        store.deleteWorkoutsRange(workoutStart, workoutStart)
+        assertEquals(0, store.backfillSpeed(workoutStart, filled))
+        assertTrue(store.samples(workoutStart).isEmpty())
+    }
+
+    @Test
+    fun `the drop of a night leaves out the workout of the day before`() {
+        val sleepStart = minute + 20 * 3600
+        val from = sleepStart - NightHeart.DAY_S
+        store.putMinutes(0, List(960) { MinuteSample(from + it * 60, heartRate = if (it in 100..159) 170 else 80) })
+        store.putBandWorkout(importedWorkout(from + 100 * 60).copy(end = from + 160 * 60, imported = false), "f")
+        val night = List(480) { SleepReading(sleepStart + it * 60, 60) }
+        assertEquals(25.0, store.nightHeart(sleepStart, night)!!.dropPercent!!, 0.01)
     }
 
     // --- the user's corrections ---
@@ -508,6 +640,8 @@ class HealthStoreTest {
         store.putSleep(nap, emptyList(), "a")
         store.putSleep(night, emptyList(), "b")
         store.putHrv(HealthStore.Hrv(1000, 9000, 0, 40.0, 10, 9), "a")
+        store.putBreathing(HealthStore.Breathing(1000, 9000, 0, 15.0, 13, 18, 6), "a")
+        assertTrue(store.hiddenBreathing(0, 100_000).isEmpty())
         val before = store.sleeps(0, 100_000)
         assertEquals(2, before.size)
 
@@ -517,6 +651,7 @@ class HealthStoreTest {
         assertEquals(listOf(1000L), store.hiddenSleeps().map { it.start })
         assertTrue(store.hrv(0, 100_000).isEmpty())
         assertEquals(1, store.hiddenHrv(0, 100_000).size)
+        assertEquals(1, store.hiddenBreathing(0, 100_000).size)
 
         SleepMarksStore.set(app, 1000, 9000, SleepMarks.Kind.NAP)
         assertTrue(store.sleeps(0, 10_000).single().nap)

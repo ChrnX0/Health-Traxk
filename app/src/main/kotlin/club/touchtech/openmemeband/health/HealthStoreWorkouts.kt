@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.HealthStore.Sample
 import club.touchtech.openmemeband.health.HealthStore.Vo2
 import club.touchtech.openmemeband.health.HealthStore.Workout
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
 import kotlinx.coroutines.flow.update
@@ -200,6 +201,25 @@ fun HealthStore.putSamples(workout: Long, samples: List<Sample>) = tx { db ->
     }
 }
 
+/** Adds the speed to stored readings that have none; a deleted workout has no readings, so it stays gone. */
+internal fun HealthStore.backfillSpeed(workout: Long, details: WorkoutDetails): Int {
+    var filled = 0
+    tx { db ->
+        db.compileStatement("UPDATE workout_samples SET speed = ?3 WHERE workout = ?1 AND ts = ?2 AND speed IS NULL").use { update ->
+            details.segments.forEach { segment ->
+                segment.forEach { s ->
+                    val speed = s.speed ?: return@forEach
+                    update.bindLong(1, workout)
+                    update.bindLong(2, s.time)
+                    update.bindDouble(3, speed)
+                    filled += update.executeUpdateDelete()
+                }
+            }
+        }
+    }
+    return filled
+}
+
 fun HealthStore.samples(workout: Long): List<Sample> = readableDatabase.rawQuery(
     "SELECT ts, hr, speed, cadence FROM workout_samples WHERE workout = ? ORDER BY ts",
     arrayOf(workout.toString()),
@@ -249,3 +269,10 @@ fun HealthStore.attachPhoneRoute(workout: Long, end: Long) {
 fun HealthStore.markPhoneGps(start: Long) {
     writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
 }
+
+/** The heart rates in [from, to) of every workout, denser than the all-day minutes. */
+fun HealthStore.workoutHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, hr FROM workout_samples WHERE workout IN (SELECT start FROM workouts WHERE end_ts > ?1 AND start < ?2) " +
+        "AND ts >= ?1 AND ts < ?2 AND hr > 0 ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to it.getInt(1) } }

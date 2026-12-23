@@ -1,42 +1,24 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import club.touchtech.openmemeband.protocol.activity.LiveSession
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -55,24 +37,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneGps
-import club.touchtech.openmemeband.health.RouteExport
-import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
-import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
-import club.touchtech.openmemeband.ui.components.PillButton
-import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
@@ -82,15 +58,27 @@ import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import club.touchtech.openmemeband.protocol.activity.WorkoutLog
+import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.today.Shortcuts
+import club.touchtech.openmemeband.ui.today.monthName
+import club.touchtech.openmemeband.ui.trends.DayBars
+import club.touchtech.openmemeband.ui.trends.TileTitle
+import club.touchtech.openmemeband.ui.today.dateRange
+import club.touchtech.openmemeband.ui.trends.hm
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.delay
-
-/** No card open (the user closed it). */
-private const val NONE = -1L
 
 /** More than this at once would push the workouts themselves off the screen. */
 private const val MAX_SUGGESTIONS = 3
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The weeks of the summary's chart. */
+private const val WEEKS = 8
+
 @Composable
 fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
     val n = nav
@@ -102,10 +90,8 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
     LaunchedEffect(connected) { if (connected) health.syncIfStale() }
-    val guardExport = rememberSensitiveExport()
 
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    var openKey by rememberSaveable { mutableLongStateOf(NONE) }
     var picking by remember { mutableStateOf(false) }
 
     val all = workouts
@@ -114,60 +100,40 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
     val types = remember(sports) { sports.map { it.name } }
     val active = filter?.takeIf { it in types }
     val shown = remember(all, active) { all?.filter { active == null || Sports.of(it).name == active } }
-    val open = openKey.takeUnless { it == NONE }
+    val log = remember(shown) {
+        shown.orEmpty().map { w ->
+            WorkoutLog.Entry(w.start, Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate(), w.seconds(), w.shownDistance(), w.kcal?.takeIf { it > 0 })
+        }
+    }
+    val months = remember(log) { WorkoutLog.months(log) }
+    val byStart = remember(shown) { shown.orEmpty().associateBy { it.start } }
 
     TabScreen {
         item(key = "header") {
-            TabHeader(
-                title = stringResource(R.string.tab_workouts),
-                subtitle = syncedText(sync),
-            )
-        }
-        if (gps.active) item(key = "live") { LiveCard(gps) }
-        item(key = "tools") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToolPill(R.string.traxk_plan_title, R.drawable.ic_calendar_today) { n.push(Route.TrainingCalendar) }
-                ToolPill(R.string.traxk_strength_title, R.drawable.ic_fitness_center) { n.push(Route.StrengthLog) }
-                ToolPill(R.string.traxk_zones_title, R.drawable.ic_monitor_heart) { n.push(Route.SportZones) }
+            TabHeader(title = stringResource(R.string.tab_workouts), subtitle = syncedText(sync)) {
+                if (types.size > 1) FilterChip(active?.let { name -> stringResource(sports.first { it.name == name }.nameRes) } ?: stringResource(R.string.workouts_filter_all)) { picking = true }
             }
         }
+        if (gps.running || gps.active) item(key = "live") { LiveCard(gps) }
         suggestions.take(MAX_SUGGESTIONS).forEach { s ->
             item(key = "suggest-${s.start}") { SuggestionCard(s, sports.map { it.code }, onAdd = { vm.confirm(s, it) }, onDismiss = { vm.dismiss(s) }) }
         }
-        if (!shown.isNullOrEmpty()) {
-            item(key = "filters") {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        pluralStringResource(R.plurals.traxk_workouts_count, shown.size, shown.size),
-                        modifier = Modifier.weight(1f),
-                        style = Omb.text.rowSub,
-                        color = Omb.colors.textSecondary,
-                    )
-                    if (types.size > 1) FilterChip(active ?: stringResource(R.string.workouts_filter_all)) { picking = true }
-                }
-            }
+        if (log.isNotEmpty()) item(key = "week") { WeekCard(log) }
+        item(key = "tools") {
+            Shortcuts(
+                listOf(
+                    Triple(R.drawable.ic_calendar_today, R.string.ux_workouts_plan) { n.push(Route.TrainingCalendar) },
+                    Triple(R.drawable.ic_fitness_center, R.string.ux_workouts_strength) { n.push(Route.StrengthLog) },
+                    Triple(R.drawable.ic_monitor_heart, R.string.ux_workouts_zones) { n.push(Route.SportZones) },
+                ),
+            )
         }
-        when {
-            all == null || shown == null -> Unit
-            all.isEmpty() -> item(key = "empty") { EmptyCard() }
-            else -> shown.forEachIndexed { i, w ->
-                item(key = w.start) {
-                    val isOpen = w.start == open
-                    val previousIsRow = i > 0 && shown[i - 1].start != open
-                    WorkoutCard(
-                        w = w,
-                        open = isOpen,
-                        tight = !isOpen && previousIsRow,
-                        vm = vm,
-                        onExpand = { openKey = w.start },
-                        onCollapse = { openKey = NONE },
-                        onOpen = { n.push(Route.Workout(w.start)) },
-                        onShare = { start, format, trim, zones -> guardExport { health.shareRoute(start, format, trim, zones) } },
-                    )
+        if (all != null && all.isEmpty()) item(key = "empty") { EmptyCard() }
+        months.forEach { month ->
+            item(key = month.month.toString()) { MonthHead(month) }
+            item(key = "${month.month}-list") {
+                RowGroup {
+                    month.ids.mapNotNull(byStart::get).forEach { w -> row { WorkoutRow(w) { n.push(Route.Workout(w.start)) } } }
                 }
             }
         }
@@ -180,7 +146,6 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                 row {
                     TypeOption(stringResource(R.string.workouts_filter_all), null, selected = active == null) {
                         filter = null
-                        openKey = NONE
                         picking = false
                     }
                 }
@@ -194,7 +159,6 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
                         row {
                             TypeOption(stringResource(sport.nameRes), sportIcon(sport), selected = active == sport.name) {
                                 filter = sport.name
-                                openKey = NONE
                                 picking = false
                             }
                         }
@@ -206,10 +170,6 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
 }
 
 // ---------------------------------------------------------------- Header
-
-@Composable
-private fun ToolPill(title: Int, icon: Int, onClick: () -> Unit) =
-    PillButton(stringResource(title), onClick, icon = icon, style = PillStyle.TONAL, container = Omb.colors.surfaceContainer)
 
 @Composable
 private fun syncedText(sync: ActivitySyncer.Status): String {
@@ -265,9 +225,10 @@ private fun TypeOption(label: String, icon: Int?, selected: Boolean, onClick: ()
 // ---------------------------------------------------------------- Live
 
 @Composable
-private fun LiveCard(gps: PhoneGps.State) {
+internal fun LiveCard(gps: PhoneGps.State) {
     val c = Omb.colors
-    val sport = gps.sport?.let { SportCodes.byCode(it)?.name } ?: stringResource(R.string.workouts_live_workout)
+    val sport = stringResource(gps.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
+    val elapsed = elapsedSeconds(gps)
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.hero).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -276,7 +237,7 @@ private fun LiveCard(gps: PhoneGps.State) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier
-                        .height(24.dp)
+                        .heightIn(min = 24.dp)
                         .clip(CircleShape)
                         .background(if (c.isDark) c.onPrimary else c.sunContainer)
                         .padding(horizontal = 10.dp),
@@ -298,244 +259,171 @@ private fun LiveCard(gps: PhoneGps.State) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_phone_android), null, Modifier.size(16.dp), tint = c.onPrimary)
-                Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
+                if (gps.active) Icon(painterResource(R.drawable.ic_gps_fixed), null, Modifier.size(16.dp), tint = c.onPrimary)
             }
         }
         val none = stringResource(R.string.workouts_none)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure(gps.heartRate?.toString() ?: none, stringResource(R.string.workouts_live_bpm), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            Figure(gps.distanceM?.let { km(it, 2) } ?: none, stringResource(R.string.workouts_unit_km), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
-            Figure(count(gps.fixes), stringResource(R.string.workouts_live_locations), Omb.text.figureL, c.onPrimary, Modifier.weight(1f))
+        Figures(
+            listOf(
+                (gps.heartRate?.toString() ?: none) to stringResource(R.string.workouts_live_bpm),
+                if (gps.active || (gps.distanceM ?: 0) > 0) {
+                    (gps.distanceM?.let { km(it, 2) } ?: none) to stringResource(R.string.workouts_unit_km)
+                } else {
+                    (gps.kcal?.let { count(it) } ?: none) to stringResource(R.string.workouts_unit_kcal)
+                },
+                (elapsed?.let { clock(it) } ?: none) to stringResource(R.string.workouts_unit_time),
+            ),
+            Omb.text.figureL, c.onPrimary, gap = 8.dp,
+        )
+        gps.session?.let { LiveDetails(it, gps) }
+        val note = when {
+            gps.pausedAt != null -> stringResource(R.string.truth_live_paused)
+            !gps.active -> null
+            gps.fixes == 0 -> stringResource(R.string.workouts_live_waiting)
+            else -> "${count(gps.fixes)} ${stringResource(R.string.workouts_live_locations)}"
         }
-        if (gps.fixes == 0) Text(stringResource(R.string.workouts_live_waiting), style = Omb.text.rowSub, color = c.onPrimary)
+        if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimary)
     }
+}
+
+/** What the app adds to the band's numbers: pace, cadence, average and highest pulse, effort, zones and the last kilometres. */
+@Composable
+private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State) {
+    val c = Omb.colors
+    val sport = gps.sport?.let(SportCodes::byCode)
+    val moving = gps.pausedAt == null
+    val cells = listOfNotNull(
+        s.paceSeconds?.takeIf { moving && sport?.pace != false }?.let { stringResource(R.string.live_pace) to pace(it) },
+        s.cadence?.takeIf { moving && it > 0 }?.let { stringResource(R.string.live_cadence) to count(it) },
+        s.averageHeartRate?.let { stringResource(R.string.live_average) to it.toString() },
+        s.maxHeartRate?.let { stringResource(R.string.live_highest) to it.toString() },
+        s.effort?.let { stringResource(R.string.live_effort) to count(it) },
+        // With a distance on screen the calories lost their place above.
+        gps.kcal?.takeIf { gps.active || (gps.distanceM ?: 0) > 0 }?.let { stringResource(R.string.workouts_unit_kcal) to count(it) },
+    )
+    if (cells.isNotEmpty()) StatGrid(cells, 3, c.onPrimary, c.onPrimary, rowGap = 10.dp)
+    val zone = s.zone
+    if (zone != null && s.zoneSeconds.isNotEmpty()) {
+        val spent = s.zoneSeconds.withIndex().filter { it.value >= 60 }.map { (i, seconds) -> stringResource(R.string.effort_zone_time, i + 1, hm(seconds / 60)) }
+        Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(if (zone == 0) R.string.live_zone_below else R.string.live_zone, zone), style = Omb.text.chip, color = c.onPrimary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(s.zoneSeconds.size) { i ->
+                    Box(Modifier.weight(1f).height(10.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = if (i + 1 == zone) 1f else 0.3f)))
+                }
+            }
+            if (spent.isNotEmpty()) Text(spent.joinToString(" · "), style = Omb.text.rowSub, color = c.onPrimary)
+        }
+    }
+    val splits = s.splits.takeLast(SHOWN_SPLITS)
+    if (splits.isNotEmpty() && sport?.pace != false) {
+        val missed = stringResource(R.string.live_split_missed)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.live_splits), style = Omb.text.chip, color = c.onPrimary)
+            splits.reversed().forEach { Text(stringResource(R.string.live_split, it.km, it.seconds?.let(::clock) ?: missed), style = Omb.text.rowSub, color = c.onPrimary) }
+        }
+    }
+}
+
+private const val SHOWN_SPLITS = 3
+
+/** How long the workout has run, counted here every second; it stands still while paused. */
+@Composable
+private fun elapsedSeconds(gps: PhoneGps.State): Int? {
+    val started = gps.startedAt ?: return null
+    val now by produceState(SystemClock.elapsedRealtime(), started, gps.pausedAt) {
+        while (gps.pausedAt == null) {
+            value = SystemClock.elapsedRealtime()
+            delay(1_000)
+        }
+    }
+    return (((gps.pausedAt ?: now) - started) / 1000).toInt().coerceAtLeast(0)
 }
 
 // ---------------------------------------------------------------- List
 
-/** "45:10 · 412 kcal · avg 132": up to three of time, distance, calories and average heart rate. */
+/** This week's training against the weeks before it. */
 @Composable
-private fun summaryLine(w: HealthStore.Workout): String = listOfNotNull(
-    clock(w.seconds()),
-    w.shownDistance()?.let { stringResource(R.string.workouts_value_km, km(it)) },
-    w.kcal?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
-    w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_avg, it) },
-).take(3).joinToString(" · ")
-
-/**
- * One workout in the list: a row that opens into the full card and folds back, both ways animated.
- * [tight] pulls a row up to the row above it (the designs' 8 dp between rows).
- */
-@Composable
-private fun WorkoutCard(
-    w: HealthStore.Workout,
-    open: Boolean,
-    tight: Boolean,
-    vm: WorkoutsViewModel,
-    onExpand: () -> Unit,
-    onCollapse: () -> Unit,
-    onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
-) {
+private fun WeekCard(log: List<WorkoutLog.Entry>) {
     val c = Omb.colors
-    val still = LocalReduceMotion.current
-    val fold = if (still) 0 else FOLD_MS
-    val fade = if (still) 0 else FADE_OUT_MS
-    val transition = updateTransition(open, label = "workout")
-    val corner by transition.animateDp(transitionSpec = { tween(fold) }, label = "corner") { if (it) 32.dp else 20.dp }
-    val container by transition.animateColor(transitionSpec = { tween(fold) }, label = "container") { if (it) c.sunContainer else c.surfaceContainer }
-    val pull by animateDpAsState(if (tight) 4.dp else 0.dp, tween(fold), label = "pull")
-    Box(Modifier.pullUp(pull).fillMaxWidth().clip(RoundedCornerShape(corner)).background(container)) {
-        transition.AnimatedContent(
-            transitionSpec = {
-                // The card grows or shrinks to the new content while the old fades out and the new fades in.
-                (fadeIn(tween(fold - fade, delayMillis = fade)) togetherWith fadeOut(tween(fade)))
-                    .using(SizeTransform(clip = false) { _, _ -> tween(fold, easing = FastOutSlowInEasing) })
-            },
-        ) { isOpen ->
-            if (isOpen) {
-                ExpandedCard(w, vm, onCollapse, onOpen, onShare)
-            } else {
-                WorkoutRow(w, onExpand)
+    val today = LocalDate.now()
+    val weeks = remember(log, today) { WorkoutLog.weeks(log, today, Period.firstDayOfWeek(), WEEKS) }
+    val usual = remember(weeks) { WorkoutLog.usualSeconds(weeks, log.minOfOrNull { it.date }) }
+    val now = weeks.last().totals
+    val most = weeks.maxOf { it.totals.seconds }.coerceAtLeast(1)
+    Column(
+        Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TileTitle(R.drawable.ic_nav_workouts, stringResource(R.string.today_this_week), c.move, c.text)
+        if (now.count == 0) {
+            Text(stringResource(R.string.ux_workouts_week_none), style = Omb.text.figureM, color = c.text)
+        } else {
+            Text(hm(now.seconds / 60), style = Omb.text.figureL.copy(fontSize = 36.sp, lineHeight = 40.sp), color = c.text)
+            Text(totalsLine(now, withTime = false), style = Omb.text.rowSub, color = c.textSecondary)
+        }
+        DayBars(
+            values = weeks.map { w -> w.totals.seconds.takeIf { it > 0 } },
+            height = 56.dp,
+            gap = 6.dp,
+            corner = 6.dp,
+            scale = { it / most.toFloat() },
+            color = { if (it == now.seconds) c.move else c.move.copy(alpha = 0.4f) },
+            stub = c.move.copy(alpha = 0.18f),
+            modifier = Modifier.padding(top = 6.dp),
+        ) { i ->
+            weeks.getOrNull(i)?.takeIf { it.totals.count > 0 }?.let { w ->
+                stringResource(R.string.today_sub, dateRange(w.window.start, w.window.end), totalsLine(w.totals, withTime = true))
             }
         }
+        Text(
+            usual?.let { stringResource(R.string.ux_workouts_usual, hm(it / 60)) } ?: stringResource(R.string.ux_workouts_weeks, WEEKS),
+            style = Omb.text.meta, color = c.textSecondary,
+        )
     }
 }
 
-private const val FOLD_MS = 300
-private const val FADE_OUT_MS = 90
+/** "3 workouts · 2h 49m · 13.7 km": what a week or a month adds up to. */
+@Composable
+private fun totalsLine(t: WorkoutLog.Totals, withTime: Boolean): String = listOfNotNull(
+    pluralStringResource(R.plurals.traxk_workouts_count, t.count, t.count),
+    if (withTime) hm(t.seconds / 60) else null,
+    t.meters?.let { stringResource(R.string.workouts_value_km, km(it)) },
+    if (withTime) null else t.kcal?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
+).joinToString(" · ")
 
+@Composable
+private fun MonthHead(month: WorkoutLog.Month) {
+    Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp)) {
+        Text(
+            monthName(month.month.atDay(1)).replaceFirstChar(Char::titlecase),
+            style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() },
+        )
+        Text(totalsLine(month.totals, withTime = true), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}
+
+/** One workout: its distance (or its time, in sports without one) reads down the right edge; a tap opens it. */
 @Composable
 private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
-    val c = Omb.colors
     val sport = Sports.of(w)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clickable(onClickLabel = stringResource(R.string.workouts_expand), onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(sportIcon(sport))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(sport.nameRes), style = Omb.text.rowTitle, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(whenText(w.start), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
-            Text(summaryLine(w), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = c.text)
-        }
-        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(22.dp), tint = c.textSecondary)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExpandedCard(
-    w: HealthStore.Workout,
-    vm: WorkoutsViewModel,
-    onCollapse: () -> Unit,
-    onOpen: () -> Unit,
-    onShare: (Long, RouteExport.Format, Double, List<RoutePrivacy.Zone>) -> Unit,
-) {
-    val c = Omb.colors
-    val fg = c.onSunContainer
-    val wash = c.surface.copy(alpha = if (c.isDark) 0.4f else 0.6f)
-    val sport = Sports.of(w)
-    val extras by produceState<WorkoutExtras?>(null, w) { value = vm.extras(w) }
-    var previewing by remember(w.start) { mutableStateOf<RouteExport.Format?>(null) }
-    previewing?.let { format ->
-        // The trim and zones chosen before hold here too; the details page is where they change.
-        val context = LocalContext.current
-        val privacy = remember(format) { RoutePrivacyStore.load(context) }
-        val zones = privacy.zones.map { RoutePrivacy.Zone(it.lat, it.lon, it.radiusMeters) }
-        ExportPreviewSheet(
-            w,
-            RouteExport.applyPrivacy(extras?.route.orEmpty(), privacy.defaultTrimMeters, zones),
-            extras?.samples.orEmpty(),
-            format,
-            onShare = { onShare(w.start, format, privacy.defaultTrimMeters, zones) },
-            onDismiss = { previewing = null },
-        )
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .animateContentSize(if (LocalReduceMotion.current) snap() else spring())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        // Head: the titles open the full screen, the chevron folds the card.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(onClickLabel = stringResource(R.string.workouts_details), role = Role.Button, onClick = onOpen),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(fg), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(sportIcon(sport)), null, Modifier.size(24.dp), tint = c.sunContainer)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(sport.nameRes), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(whenText(w.start), style = Omb.text.rowSub, color = fg)
-                }
-            }
-            Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.workouts_collapse), role = Role.Button, onClick = onCollapse),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_expand_less), stringResource(R.string.workouts_collapse), Modifier.size(24.dp), tint = fg)
-            }
-        }
-
-        // Headline figures: time, km, kcal, avg bpm, in four equal columns.
-        val figures = listOfNotNull(
-            clock(w.seconds()) to stringResource(R.string.workouts_unit_time),
-            w.shownDistance()?.let { km(it) to stringResource(R.string.workouts_unit_km) },
-            w.kcal?.takeIf { it > 0 }?.let { count(it) to stringResource(R.string.workouts_unit_kcal) },
-            w.avgHr?.takeIf { it > 0 }?.let { it.toString() to stringResource(R.string.workouts_unit_avg_bpm) },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            figures.forEach { (value, unit) -> Figure(value, unit, headlineFigure, fg, Modifier.weight(1f)) }
-            repeat(4 - figures.size) { Spacer(Modifier.weight(1f)) }
-        }
-
-        val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) {
-            val label = stringResource(R.string.h_heart_rate)
-            Column(
-                // Shaped background rather than a clip, so the chart's bubble can rise past the header.
-                Modifier.fillMaxWidth().chartCard(OmbShapes.inner).background(wash, OmbShapes.inner).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_favorite), null, Modifier.size(14.dp), tint = fg)
-                    Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = fg, modifier = Modifier.padding(start = 4.dp).weight(1f))
-                    val max = w.maxHr ?: hr.maxOf { it.second }
-                    Text(stringResource(R.string.workouts_hr_max, max), style = Omb.text.meta, color = fg)
-                }
-                HeartChart(hr, line = fg, fill = fg.copy(alpha = 0.12f), height = 56.dp, description = label, modifier = Modifier.fillMaxWidth(), workoutStart = w.start)
-            }
-        }
-
-        val stats = workoutStats(w, listOf(Stat.PACE, Stat.CADENCE, Stat.ASCENT, Stat.STEPS, Stat.EFFECT, Stat.LOAD))
-        if (stats.isNotEmpty()) StatGrid(stats, columns = 3, labelColor = fg, valueColor = fg, rowGap = 8.dp)
-
-        val route = extras?.route.orEmpty()
-        if (route.size > 1) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(width = 112.dp, height = 96.dp).clip(OmbShapes.inner).background(wash), contentAlignment = Alignment.Center) {
-                    RouteDrawing(
-                        route,
-                        line = fg,
-                        startDot = c.primary,
-                        endDot = fg,
-                        stroke = 4.dp,
-                        dot = 6.dp,
-                        inset = 8.dp,
-                        description = stringResource(R.string.h_route),
-                        modifier = Modifier.size(width = 92.dp, height = 80.dp),
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(
-                            when {
-                                w.fromFile -> R.string.traxk_tracks_gps
-                                w.phoneGps -> R.string.workouts_route_phone
-                                else -> R.string.workouts_route_band
-                            },
-                        ),
-                        style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight),
-                        color = fg,
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ShareButtons(w.start, hasRoute = true, color = fg, onShare = { _, format -> previewing = format })
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                PillButton(stringResource(R.string.workouts_details), onOpen, style = PillStyle.TEXT, content = fg)
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(Modifier.weight(1f)) {
-                    if (extras != null) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            ShareButtons(w.start, hasRoute = false, color = fg, onShare = { _, format -> previewing = format })
-                        }
-                    }
-                }
-                PillButton(stringResource(R.string.workouts_details), onOpen, style = PillStyle.TEXT, content = fg)
-            }
-        }
-    }
+    val distance = w.shownDistance()
+    ListRow(
+        title = stringResource(sport.nameRes),
+        subtitle = listOfNotNull(
+            dayName(w.start),
+            if (distance != null) clock(w.seconds()) else w.kcal?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
+            w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) },
+        ).joinToString(" · "),
+        onClick = onClick,
+        leading = { IconTile(sportIcon(sport)) },
+        trailing = {
+            Text(
+                distance?.let { stringResource(R.string.workouts_value_km, km(it)) } ?: hm(w.seconds() / 60),
+                style = Omb.text.figureS.copy(fontSize = 18.sp), color = Omb.colors.text, maxLines = 1,
+            )
+        },
+    )
 }
 
 // ---------------------------------------------------------------- Empty

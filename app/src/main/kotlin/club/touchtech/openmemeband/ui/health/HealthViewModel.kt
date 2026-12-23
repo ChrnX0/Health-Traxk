@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
@@ -79,8 +80,13 @@ data class DayData(
     val heartReadings: List<VitalReading>,
     val stressReadings: List<VitalReading>,
     val oxygenReadings: List<VitalReading>,
+    /** The band's body-energy score, 1–100, minute by minute. */
+    val energyReadings: List<VitalReading>,
     val daySeconds: Int,
-)
+) {
+    /** (seconds since local midnight, score) */
+    val energy: List<Pair<Int, Int>> = energyReadings.map { it.second to it.value }
+}
 
 /** [hrv] is the night's overnight RMSSD in ms, when one could be worked out (never for naps). */
 data class SleepNight(val session: HealthStore.Sleep, val stages: List<HealthStore.Stage>, val hrv: Double? = null)
@@ -100,6 +106,20 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _day = MutableStateFlow(LocalDate.now())
     val day: StateFlow<LocalDate> = _day.asStateFlow()
+
+    private val _today = MutableStateFlow(_day.value)
+
+    /** The current date. Screens read it from here, so they move on when midnight passes. */
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    /** Looks at the calendar again; a screen that was on today follows it. */
+    fun followDate() {
+        val now = LocalDate.now()
+        val before = _today.value
+        if (now == before) return
+        _today.value = now
+        _day.value = ShownDay.afterDateChange(_day.value, before, now)
+    }
 
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
@@ -136,9 +156,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun shiftDay(days: Long) {
-        val next = _day.value.plusDays(days)
-        if (!next.isAfter(LocalDate.now())) _day.value = next
+    /** Shows [date], unless it hasn't come yet. */
+    fun showDay(date: LocalDate) {
+        if (!date.isAfter(LocalDate.now())) _day.value = date
     }
 
     fun syncNow() {
@@ -172,6 +192,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     fun healthConnectTypeStatuses() = hub.healthConnect.typeStatuses()
 
     suspend fun latestExternalVitals() = hub.healthConnect.latestVitals()
+
+    suspend fun externalVitalsHistory() = hub.healthConnect.vitalsHistory()
 
     fun exportAllHistory() {
         viewModelScope.launch {
@@ -405,6 +427,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,
+            // Only the band writes this one; no import carries it.
+            energyReadings = minutes.mapNotNull { m -> m.energy?.let { VitalReading(rel(m.time), it, HealthStore.ReadingOrigin.BAND) } },
             daySeconds = (end - start).toInt(),
         )
     }

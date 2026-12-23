@@ -11,7 +11,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
 import club.touchtech.openmemeband.protocol.features.BandNotification
@@ -40,9 +40,11 @@ import kotlinx.coroutines.launch
  */
 class NotificationForwarder(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
+    /** Whether the user's rules let a notification with this title through now. */
+    private val lets: (String) -> Boolean = { true },
 ) {
     private data class Sent(
         val id: Int,
@@ -51,6 +53,8 @@ class NotificationForwarder(
         val hash: Int,
         val open: PendingIntent?,
         val note: BandNotification,
+        /** For one of the app's own questions: what "Open on phone" means instead of opening something. */
+        val answer: (() -> Unit)? = null,
     )
 
     private val byKey = LinkedHashMap<String, Sent>()
@@ -105,6 +109,7 @@ class NotificationForwarder(
             held.merge(verdict, 1, Int::plus)
             return
         }
+        if (!lets(content.title)) return
 
         // Reuse the id for an updated notification so the band replaces it rather than stacking.
         val id = previous?.id ?: nextId.getAndIncrement()
@@ -125,6 +130,27 @@ class NotificationForwarder(
         lastForwardAt = Instant.now()
         lastSentByApp[pkg] = System.currentTimeMillis()
         scheduleRepeats(sbn.key, rule)
+    }
+
+    /** Sends a question of the app's own to the band; [yes] runs when the user taps "Open on phone" there. */
+    @Synchronized
+    fun ask(id: String, title: String, body: String, yes: () -> Unit): Boolean {
+        val key = "$QUESTION$id"
+        val note = BandNotification(
+            id = nextId.getAndIncrement(), packageName = context.packageName, appName = appLabel(context.packageName), title = title, body = body,
+            postedAt = LocalDateTime.now(), key = key, openOnPhone = true,
+        )
+        if (!connection.isReady || !connection.send(Alerts.notify(note), "daily question")) return false
+        remember(Sent(note.id, key, note.packageName, note.hashCode(), null, note, yes))
+        return true
+    }
+
+    /** The question was answered: takes it off the band. */
+    @Synchronized
+    fun unask(id: String) {
+        val sent = byKey.remove("$QUESTION$id") ?: return
+        byId.remove(sent.id)
+        connection.send(Alerts.dismiss(listOf(NotificationRef(sent.id, sent.packageName, sent.sbnKey))), "dismiss daily question")
     }
 
     private fun moment(pkg: String): Moment {
@@ -163,7 +189,7 @@ class NotificationForwarder(
         if (!s.notificationsOn || sent.packageName !in s.allowedApps) return false
         val rule = s.ruleFor(sent.packageName)
         val verdict = NotificationRules.decide(rule, s.globalRules, sent.note.title, sent.note.body, moment(sent.packageName), checkCooldown = false)
-        if (verdict != Verdict.SEND || !connection.isReady) return true // try again next round
+        if (verdict != Verdict.SEND || !connection.isReady || !lets(sent.note.title)) return true // try again next round
         val id = nextId.getAndIncrement()
         val note = sent.note.copy(id = id)
         connection.send(Alerts.dismiss(listOf(NotificationRef(sent.id, sent.packageName, sent.sbnKey))), "dismiss ${sent.id} before repeat", quiet = true)
@@ -188,9 +214,11 @@ class NotificationForwarder(
             is Incoming.DismissedOnBand -> {
                 // Seen on the band: stop buzzing again for these.
                 event.refs.forEach { ref -> byId[ref.id]?.let { repeats.remove(it.sbnKey)?.cancel() } }
-                if (!settings().dismissOnPhone) return
+                // Swiped away on the band, a question still waits on the phone.
+                val refs = event.refs.filter { byId[it.id]?.answer == null }
+                if (!settings().dismissOnPhone || refs.isEmpty()) return
                 val listener = BandNotificationListener.active ?: return LogBook.w("Band dismissed, but no listener access")
-                event.refs.forEach { ref ->
+                refs.forEach { ref ->
                     val sent = byId.remove(ref.id) ?: return@forEach
                     byKey.remove(sent.sbnKey)
                     runCatching { listener.cancelNotification(sent.sbnKey) }
@@ -200,6 +228,7 @@ class NotificationForwarder(
             }
             is Incoming.OpenOnPhone -> {
                 val sent = byId[event.ref.id]
+                sent?.answer?.let { return it() }
                 val intent = sent?.open ?: return LogBook.i("Open on phone: ${event.ref.id} not known any more")
                 runCatching {
                     val options = ActivityOptions.makeBasic()
@@ -276,6 +305,7 @@ class NotificationForwarder(
 
     companion object {
         private const val MAX_TRACKED = 128
+        private const val QUESTION = "question:"
         private const val MAX_RECENT_APPS = 30
 
         fun hasAccess(context: Context): Boolean {

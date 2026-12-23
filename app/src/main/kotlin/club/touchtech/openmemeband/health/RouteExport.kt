@@ -68,7 +68,7 @@ object RouteExport {
     /** All raw activity files as one zip, for debugging parsers. Health data, so only on the user's request. */
     suspend fun shareRawFiles(context: Context, store: HealthStore) {
         val file = withContext(Dispatchers.IO) {
-            File(sharedDir(context), "openmemeband-activity-files.zip").also { zip ->
+            File(sharedDir(context), "health-traxk-activity-files.zip").also { zip ->
                 ZipOutputStream(FileOutputStream(zip)).use { out ->
                     store.rawFiles().forEach { f ->
                         out.putNextEntry(ZipEntry("${f.id.timestamp}-${f.id.kind.name.lowercase()}-v${f.id.version}-${f.id.key()}.bin"))

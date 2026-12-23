@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Days side by side, and two measures together. -->
+    <string name="field_title">Days side by side</string>
+    <string name="field_row_sub">A week, a month or a year of ribbons</string>
+    <string name="field_week">7 days</string>
+    <string name="field_month">30 days</string>
+    <string name="field_year">1 year</string>
+    <string name="field_from_to">%1$s to %2$s</string>
+    <string name="field_empty">Nothing was read in this period.</string>
+    <string name="field_hint">Each column is a day, from midnight at the top to midnight at the bottom. Touch one to read it, and touch it again to open that day.</string>
+    <string name="field_about">One ribbon per day, side by side</string>
+    <string name="field_legend_shape">Paler is asleep. In 7 and 30 days, wider means more movement. Empty means nothing was read. Every day shown is held against the same normal.</string>
+    <string name="field_tip_above">%1$s h well above your normal</string>
+    <string name="field_tip_below">%1$s h well below your normal</string>
+    <string name="field_tip_read">%1$s h read, nothing unusual</string>
+    <string name="explore_title">Explorer</string>
+    <string name="explore_row_sub">Put two of your numbers together</string>
+    <string name="explore_same_day">On the same day</string>
+    <string name="explore_next_day">On the next day</string>
+    <string name="explore_when_note">A night counts on the day you woke up. To hold a day against the night after it, use “On the next day”.</string>
+    <string name="explore_days">%1$d days</string>
+    <string name="explore_stress">Stress</string>
+    <string name="explore_too_few">Not enough days yet</string>
+    <string name="explore_too_few_why">It takes %1$d days with both numbers. In this period there are %2$d.</string>
+    <string name="explore_none">No clear link</string>
+    <string name="explore_together">They rise together</string>
+    <string name="explore_opposite">One rises, the other falls</string>
+    <string name="explore_days_used">%1$d days with both numbers.</string>
+    <string name="explore_caution">Going together doesn’t say which causes which, or if a third thing causes both. About 1 in 100 unrelated pairs would show a link by chance.</string>
+    <string name="explore_chart_about">%1$s above, %2$s below, day by day</string>
+</resources>

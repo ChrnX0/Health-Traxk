@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Widget
@@ -34,7 +34,7 @@ data class WidgetsOnBand(val now: WidgetScreens, val catalogue: List<Widget>, va
  * checked by reading the list again. The list as first read on this connection is kept, so the
  * user can go back to it. See docs/protocol/spec-widgets.md.
  */
-class WidgetsFeed(private val connection: BandConnection, private val scope: CoroutineScope) {
+class WidgetsFeed(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _widgets = MutableStateFlow<WidgetsOnBand?>(null)
     val widgets: StateFlow<WidgetsOnBand?> = _widgets.asStateFlow()
 

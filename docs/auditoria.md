@@ -1,5 +1,17 @@
 # Auditoria do Health-Traxk
 
+## Etapa Verdade: energia do dia e respiração no sono
+
+- **Energia:** a pontuação por minuto (detalhes diários, G5) já era gravada em `minutes.energy`, mas nenhuma tela a mostrava. Hoje ganhou o cartão e a tela de dia, semana e mês. Os dias antigos aparecem sem nova leitura. É rotulada como estimativa da pulseira.
+- **Respiração:** o segundo byte de cada registro dos pacotes `0x0A` do arquivo de sono é a taxa por minuto. O schema 8 cria a tabela `breathing`, uma linha por noite, preenchida uma vez a partir dos arquivos já guardados. Ela segue as regras da VFC em exclusão, releitura e CSV. Noites com menos de 3 leituras ficam sem valor.
+- **Verificação:** testes em `BodyEnergyTest`, `NightlyHrvTest`, `HealthStoreTest` e `HealthStoreQueriesTest`, com dados sintéticos. Pendente no aparelho: confirmar que a Band 10 3.2.7 envia os pacotes `0x0A` e que a energia bate com a tela da pulseira.
+
+## Etapa Verdade: conferência no emulador (22/12/2026)
+
+- **Conferido** no Android 15, em português, com dados fictícios e sem pulseira: atualização do banco do schema 7 para o 8 por cima do app antigo sem perder linhas, as correções dos defeitos da auditoria, energia do dia e respiração no sono. Tema escuro só com letra normal; letras 1.3 e 2.0 só no tema claro.
+- **Largura de rótulos ao lado de gráficos:** use `labelWidth`, que mede o texto. Uma largura em `sp` cresce menos que o texto pequeno quando a letra é ampliada, e corta a última letra.
+- **Pendente:** pulseira real (lista na seção 5 de `docs/handoff-codex.md`) e TalkBack.
+
 ## Correção de dados: releitura e exclusão (088)
 
 - **Releitura:** "Ler arquivos novamente" apagava minutos, resumos, sono e leituras manuais importados do Mi Fitness, que não têm arquivo bruto para refazê-los. Agora a releitura é uma única transação: se falhar ou for interrompida, nada muda. O que nenhum arquivo bruto repõe volta da cópia anterior, com a origem preservada. Limite conhecido: passos, distância e calorias ficam com o maior valor, então uma releitura não reduz um total antigo inflado.
@@ -28,4 +40,4 @@
 | Interface e PT-BR | As rotas principais estão localizadas e os cartões se adaptam à fonte ampliada. Ainda há textos herdados nas telas secundárias. | Paridade EN/PT-BR verificada (`2255/2255`, 0 faltando/sobrando), indicadores não destrutivos de leituras isoladas/esparsas e maior lacuna em `ReadingCoverageCard` (013), e resumos acessíveis (TalkBack) nos novos cartões de sono e cobertura (077). Pendente em hardware: conferir telas no Android com tema claro/escuro, fonte ampliada e estados vazio/desconectado/revogado. |
 | Treinos e privacidade | Exportação de rotas GPX/TCX/FIT pode expor início/fim perto de casa ou trabalho. | Adicionados recuperação de FC após o pico (032), comparação com treino anterior semelhante (058), privacidade de rota configurável (raio + zonas salvas fora do backup, 061) e alternância fuso de origem × local atual no detalhe do treino (015). Pendente em hardware: validar rotas reais, sessões em viagem e instalação `.rpk` (nav/QR). |
 | Firmware | Há demonstração pública de firmware BEST1503 em hardware. A restauração e o método aceito pela variante do usuário ainda não foram demonstrados. | Validar em uma unidade de bancada e documentar identificação inequívoca, recuperação e segurança do processo antes de expor instalação pelo celular. |
-| Distribuição e dependências | A versão de teste era publicada como binário em branch (`>50 MB`). As dependências transitivas do toolkit de apps da pulseira (`aiot-toolkit`) têm alertas no GitHub. | Publicação migrada para GitHub Releases (`latest-debug`, com `Health-Traxk-debug.apk` e `SHA256SUMS.txt` via `.github/workflows/publish-apk.yml`). `npm audit fix` (sem `--force`) reduziu `bandapp/nav` e `bandapp/qr` para 26 alertas cada (2 críticos, 11 altos, 10 moderados, 3 baixos); todos são `devDependencies` usadas apenas em build para gerar `.rpk` e não entram no APK Android. |
+| Distribuição e dependências | A versão de teste era publicada como binário em branch (`>50 MB`). As dependências transitivas do toolkit de apps da pulseira (`aiot-toolkit`) têm alertas no GitHub. | Publicação migrada para GitHub Releases (`latest-debug`, com `Health-Traxk-debug.apk` e `SHA256SUMS.txt` via `.github/workflows/publish-apk.yml`). Em 22/12/2026, `overrides` nos dois miniapps zeraram o `npm audit` (eram 28 alertas do Dependabot, 4 críticos), sem mudar o conteúdo dos `.rpk`. Todos eram de ferramentas de build, fora do APK e dos `.rpk`. O Dependabot não cobre as bibliotecas Gradle do APK: 83 delas foram consultadas à parte na base OSV, sem vulnerabilidade conhecida. |

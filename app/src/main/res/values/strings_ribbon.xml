@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The ribbon-or-list reading test. Goes away with it once the home screen is decided. -->
+    <string name="ribbon_title">Ribbon test</string>
+    <string name="ribbon_row_sub">Which one tells your day faster: the ribbon or a list</string>
+    <string name="ribbon_loading">Drawing your last 14 days…</string>
+    <string name="ribbon_intro_title">14 days, 5 seconds each</string>
+    <string name="ribbon_intro_body">Each day appears for five seconds, as a ribbon or as a list. Then it goes away and up to three questions come up. If you couldn\'t tell, say so. It takes about four minutes.</string>
+    <string name="ribbon_start">Start</string>
+    <string name="ribbon_privacy">Your data is read only on this phone. Nothing is stored or sent.</string>
+    <string name="ribbon_progress">Day %1$d of %2$d</string>
+    <string name="ribbon_to_question">Go to the questions</string>
+    <string name="ribbon_legend_title">How to read the ribbon</string>
+    <string name="ribbon_legend_low">Heart rate below your normal at that hour</string>
+    <string name="ribbon_legend_normal">Heart rate at your normal</string>
+    <string name="ribbon_legend_high">Heart rate above your normal</string>
+    <string name="ribbon_legend_unknown">Movement without heart rate, or too little history</string>
+    <string name="ribbon_legend_shape">Wider means more movement. Asleep, it leans left in deep sleep and right near waking. Where it breaks, nothing was read.</string>
+    <string name="ribbon_asleep_at">asleep %1$s</string>
+    <string name="ribbon_awake_at">awake %1$s</string>
+    <string name="ribbon_minutes">%1$d min</string>
+    <string name="ribbon_hours">%1$d h %2$d min</string>
+    <string name="ribbon_line_sleep">Sleep, %1$s</string>
+    <string name="ribbon_line_nap">Nap, %1$s</string>
+    <string name="ribbon_line_workout">%1$s, %2$s</string>
+    <string name="ribbon_line_walk">Walk, %1$s steps in %2$s</string>
+    <string name="ribbon_line_pulse">Heart rate above your normal, %1$s</string>
+    <string name="ribbon_line_gap">No reading, %1$s</string>
+    <string name="ribbon_list_empty">Nothing stood out on this day.</string>
+    <string name="ribbon_ask_steps">When did you walk the most?</string>
+    <string name="ribbon_ask_pulse">When was your heart rate furthest above your normal?</string>
+    <string name="ribbon_ask_gap">Was there an hour or more without readings?</string>
+    <string name="ribbon_dawn">Before 6 am</string>
+    <string name="ribbon_morning">Morning, 6 am to noon</string>
+    <string name="ribbon_afternoon">Afternoon, noon to 6 pm</string>
+    <string name="ribbon_evening">Evening, after 6 pm</string>
+    <string name="ribbon_yes">Yes</string>
+    <string name="ribbon_no">No</string>
+    <string name="ribbon_unsure">I couldn\'t tell</string>
+    <string name="ribbon_won">The ribbon won</string>
+    <string name="ribbon_lost">The list won</string>
+    <string name="ribbon_tie">A draw</string>
+    <string name="ribbon_too_few">Too few days to decide</string>
+    <string name="ribbon_scores">Right answers: ribbon %1$d of %2$d, list %3$d of %4$d.</string>
+    <string name="ribbon_density">Last 14 days: %1$d%% of the time with something to draw, heart rate in %2$d%% of the minutes, body energy in %3$d%%.</string>
+    <string name="ribbon_ask_preference">Which one would you open every day?</string>
+    <string name="ribbon_prefers_ribbon">The ribbon</string>
+    <string name="ribbon_prefers_list">The list</string>
+    <string name="ribbon_copy">Copy result</string>
+    <string name="ribbon_copied">Copied</string>
+    <string name="ribbon_again">Do it again</string>
+    <string name="ribbon_result_note">One or two answers of difference are luck, so they count as a draw. The copied result has only what is written above. Below, every day in both forms.</string>
+</resources>

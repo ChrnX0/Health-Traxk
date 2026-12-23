@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Vibration
@@ -38,7 +38,7 @@ enum class VibrationStatus { IDLE, READING, SAVING, NO_ANSWER, FULL, NOT_SAVED }
  * the first time, then assigns it, and reads the list back to check. Patterns already on the band
  * are never renamed or deleted. See docs/protocol/spec-vibration.md.
  */
-class VibrationPatterns(private val connection: BandConnection, private val scope: CoroutineScope) {
+class VibrationPatterns(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _settings = MutableStateFlow<VibrationSettings?>(null)
     val settings: StateFlow<VibrationSettings?> = _settings.asStateFlow()
 
@@ -59,6 +59,9 @@ class VibrationPatterns(private val connection: BandConnection, private val scop
 
     /** Plays [preset] on the band once; nothing is stored. */
     fun test(preset: VibrationPreset): Boolean = connection.send(Vibration.play(preset.durationsMs), "test vibration")
+
+    /** Plays [durationsMs] (motor on, off, on…) once, for the breathing guide; nothing is stored. */
+    fun play(durationsMs: List<Int>): Boolean = connection.isReady && connection.send(Vibration.play(durationsMs), "breathing vibration", quiet = true)
 
     /** Uses [preset] for [eventType], storing it on the band first if it isn't there yet. */
     fun choose(eventType: Int, preset: VibrationPreset): Boolean = change(eventType) { now -> storedId(now, preset, eventType) }

@@ -4,8 +4,6 @@
     <!-- Trends: header and period -->
     <string name="trends_prev_period">Previous period</string>
     <string name="trends_next_period">Next period</string>
-    <string name="trends_last_7_days">Last 7 days</string>
-    <string name="trends_last_30_days">Last 30 days</string>
     <plurals name="trends_weeks_back">
         <item quantity="one">%1$d week back</item>
         <item quantity="other">%1$d weeks back</item>
@@ -58,7 +56,6 @@
         <item quantity="one">%1$d night</item>
         <item quantity="other">%1$d nights</item>
     </plurals>
-    <string name="trends_chip_join">%1$s · %2$s</string>
     <string name="trends_score_chip">Avg score %1$d</string>
     <string name="trends_goal_hours">%1$d h</string>
     <string name="trends_steps">Steps</string>
@@ -72,9 +69,9 @@
     <string name="trends_below_last_week">%1$d below last week</string>
     <string name="trends_above_last_week">%1$d above last week</string>
     <string name="trends_same_last_week">Same as last week</string>
-    <string name="trends_below_last_month">%1$d below the 30 days before</string>
-    <string name="trends_above_last_month">%1$d above the 30 days before</string>
-    <string name="trends_same_last_month">Same as the 30 days before</string>
+    <string name="trends_below_last_month">%1$d below the month before</string>
+    <string name="trends_above_last_month">%1$d above the month before</string>
+    <string name="trends_same_last_month">Same as the month before</string>
     <string name="trends_stress">Stress</string>
     <string name="trends_highest_on">Highest on %1$s</string>
     <string name="trends_spo2">SpO₂</string>
@@ -105,7 +102,7 @@
         <item quantity="other">%1$s: +%2$d points</item>
     </plurals>
     <string name="trends_vitality_split">Low %1$d · medium %2$d · high intensity %3$d</string>
-    <string name="trends_recovery">Recovery</string>
+    <string name="trends_recovery">Recovery time</string>
     <string name="trends_hours">%1$d h</string>
     <string name="trends_as_of">As of %1$s</string>
     <!-- "As of Tuesday 21:40" -->
@@ -185,7 +182,7 @@
     <string name="sleep_no_beats_close">Hide</string>
 
     <!-- Durations -->
-    <string name="trends_dur_hm">%1$dh %2$02dm</string>
+    <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$dm</string>
     <string name="trends_span_hmin">%1$d h %2$d min</string>
     <string name="trends_span_min">%1$d min</string>

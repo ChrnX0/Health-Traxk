@@ -11,12 +11,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,33 +42,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
-import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.protocol.features.DeviceState
-import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
-import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.components.ConnectionBanner
-import club.touchtech.openmemeband.ui.components.Indicator
-import club.touchtech.openmemeband.ui.components.NavRow
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
-import club.touchtech.openmemeband.ui.components.AdaptiveCards
-import club.touchtech.openmemeband.ui.components.RowGroup
-import club.touchtech.openmemeband.ui.components.SectionTitle
-import club.touchtech.openmemeband.ui.components.StatusBanner
-import club.touchtech.openmemeband.ui.components.TabScreen
-import club.touchtech.openmemeband.ui.components.Tone
-import club.touchtech.openmemeband.ui.components.corners
-import club.touchtech.openmemeband.ui.lists.CycleBandRow
-import club.touchtech.openmemeband.ui.nav.Route
-import club.touchtech.openmemeband.ui.nav.SettingsPage
-import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupUiState
-import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -124,227 +101,10 @@ internal fun rememberNow(periodMs: Long = 15_000L): ZonedDateTime {
     return now
 }
 
-@Composable
-fun BandTab(vm: BandTabViewModel = viewModel(), setup: SetupViewModel = viewModel()) {
-    val navigator = nav
-    val state by setup.state.collectAsStateWithLifecycle()
-    val s by vm.settings.collectAsStateWithLifecycle()
-    val lastSeen by vm.lastSeen.collectAsStateWithLifecycle()
-    val misc by vm.misc.collectAsStateWithLifecycle()
-    val bandState by vm.bandState.collectAsStateWithLifecycle()
-    val finding by vm.findingBand.collectAsStateWithLifecycle()
-    val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
-    val alarms by vm.alarms.collectAsStateWithLifecycle()
-    val tasks by vm.tasks.collectAsStateWithLifecycle()
-    val clocks by vm.clocks.collectAsStateWithLifecycle()
-    val faces by vm.faces.collectAsStateWithLifecycle()
-    val apps by vm.apps.collectAsStateWithLifecycle()
-    val facePreviews by vm.facePreviews.collectAsStateWithLifecycle()
-    val cities by vm.cities.collectAsStateWithLifecycle()
-    val weather by vm.weather.collectAsStateWithLifecycle()
-    val bandSettings by vm.bandSettings.collectAsStateWithLifecycle()
-    val unsupported by vm.unsupportedSettings.collectAsStateWithLifecycle()
-    val now = rememberNow()
-    var showErrors by rememberSaveable { mutableStateOf(false) }
-    CollectBandMessages(vm.messages)
-
-    val mode = cardMode(state)
-    val connected = mode == CardMode.Connected
-    LaunchedEffect(connected) { if (connected) vm.refreshBandState() }
-    val connect = rememberConnectAction(setup)
-    val fix = rememberFixAction(setup, connect)
-
-    TabScreen {
-        if (ringing) {
-            item {
-                StatusBanner(
-                    tone = Tone.WARN,
-                    indicator = Indicator.DOT,
-                    title = stringResource(R.string.band_ringing_title),
-                    subtitle = stringResource(R.string.band_ringing_sub),
-                    action = stringResource(R.string.find_phone_found),
-                    onAction = vm::stopRinging,
-                )
-            }
-        }
-        // The band itself leads the tab; Settings and Find band live on its card.
-        item {
-            DeviceCard(
-                mode = mode,
-                state = state,
-                lastSeen = lastSeen,
-                wearing = misc.wearingMode,
-                bandState = bandState,
-                now = now,
-                finding = finding,
-                onSettings = { navigator.push(Route.Settings) },
-                onFind = { vm.findBand(!finding) },
-                onRefresh = {
-                    setup.refreshBattery()
-                    vm.refreshBandState()
-                },
-                onDisconnect = setup::disconnect,
-                onConnect = connect,
-                onFix = fix,
-                onWhy = { showErrors = true },
-            )
-        }
-        if (mode == CardMode.NotSetUp || mode == CardMode.Busy) {
-            item { ConnectionBanner(onOpenDetails = { showErrors = true }, vm = setup) }
-        }
-        item {
-            AdaptiveCards(
-                first = { AlarmsTile(alarms, connected, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
-                second = { FacesTile(faces, facePreviews, apps?.size, connected, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
-            )
-        }
-        item { SectionTitle(stringResource(R.string.band_section_daily)) }
-        item {
-            val c = Omb.colors
-            val notReadSub = stringResource(if (connected) R.string.band_reading else R.string.band_connect_to_read)
-            val alertsSub = alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
-            val tasksSub = tasks?.let { tasksSubtitle(it) } ?: notReadSub
-            // Cycle tracking is hidden when the profile says male.
-            val cycleShown = FeatureHub.cycleAllowed(s)
-            val clocksSub = clocks?.let { clocksSubtitle(it, cities, now) } ?: notReadSub
-            val weatherSub = weatherSubtitle(s.weatherOn, weather?.place?.name ?: s.weatherPlace?.name, weather?.current?.temperatureC, s.fahrenheit, s.musicOn)
-            RowGroup {
-                row {
-                    NavRow(stringResource(R.string.band_row_alerts), alertsSub, R.drawable.ic_notifications, c.roseContainer, c.onRoseContainer) {
-                        navigator.push(Route.Alerts)
-                    }
-                }
-                row {
-                    NavRow(stringResource(R.string.band_row_weather), weatherSub, R.drawable.ic_cloud, c.sunContainer, c.onSunContainer) {
-                        navigator.push(Route.WeatherMusic)
-                    }
-                }
-                row {
-                    NavRow(stringResource(R.string.band_tasks_title), tasksSub, R.drawable.ic_check_circle, c.mintContainer, c.onMintContainer) {
-                        navigator.push(Route.Tasks)
-                    }
-                }
-                row {
-                    NavRow(stringResource(R.string.wc_title), clocksSub, R.drawable.ic_public, c.primaryContainer, c.onPrimaryContainer) {
-                        navigator.push(Route.WorldClocks)
-                    }
-                }
-                if (cycleShown) row { CycleBandRow() }
-            }
-        }
-        item { SectionTitle(stringResource(R.string.band_section_customise)) }
-        item {
-            val c = Omb.colors
-            val displaySub = displaySubtitle(bandSettings[SettingKind.RAISE_TO_WAKE], SettingKind.RAISE_TO_WAKE in unsupported)
-            RowGroup {
-                row {
-                    NavRow(stringResource(R.string.band_row_display), displaySub, R.drawable.ic_brightness_high, c.sunContainer, c.onSunContainer) {
-                        navigator.push(Route.DisplayLock)
-                    }
-                }
-                row {
-                    NavRow(
-                        stringResource(R.string.bandsettings_layout_title),
-                        stringResource(R.string.bandsettings_layout_row_sub),
-                        R.drawable.ic_tune,
-                        c.primaryContainer,
-                        c.onPrimaryContainer,
-                    ) { navigator.push(Route.BandLayout) }
-                }
-                row {
-                    NavRow(
-                        stringResource(R.string.widgets_title),
-                        stringResource(R.string.widgets_row_sub),
-                        R.drawable.ic_apps,
-                        c.primaryContainer,
-                        c.onPrimaryContainer,
-                    ) { navigator.push(Route.BandWidgets) }
-                }
-            }
-        }
-        if (mode != CardMode.NotSetUp) {
-            item { SectionTitle(stringResource(R.string.traxk_firmware_title)) }
-            item {
-                val info = (state.link as? LinkState.Connected)?.info
-                val version = info?.firmware ?: lastSeen.firmware
-                val model = info?.model ?: lastSeen.model
-                Column(
-                    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        version?.let { stringResource(R.string.band_firmware, it) }
-                            ?: stringResource(R.string.traxk_firmware_unknown),
-                        style = Omb.text.cardTitle,
-                        color = Omb.colors.text,
-                    )
-                    if (!model.isNullOrBlank()) {
-                        Text(
-                            stringResource(R.string.traxk_firmware_model, model),
-                            style = Omb.text.rowSub, color = Omb.colors.textSecondary,
-                        )
-                    }
-                    if (info == null && version != null) {
-                        Text(stringResource(R.string.traxk_firmware_cached), style = Omb.text.meta, color = Omb.colors.textSecondary)
-                    }
-                    Text(
-                        stringResource(R.string.traxk_firmware_status),
-                        style = Omb.text.rowSub,
-                        color = Omb.colors.textSecondary,
-                    )
-                }
-            }
-            item {
-                val c = Omb.colors
-                RowGroup {
-                    row {
-                        NavRow(
-                            stringResource(R.string.traxk_sensor_title),
-                            stringResource(R.string.traxk_sensor_row_sub),
-                            R.drawable.ic_tune,
-                            c.mintContainer,
-                            c.onMintContainer,
-                        ) { navigator.push(Route.SettingsSub(SettingsPage.SENSOR_PROFILES)) }
-                    }
-                    row {
-                        NavRow(
-                            stringResource(R.string.traxk_band_state_title),
-                            stringResource(R.string.traxk_band_state_row_sub),
-                            R.drawable.ic_battery_charging,
-                            c.sunContainer,
-                            c.onSunContainer,
-                        ) { navigator.push(Route.SettingsSub(SettingsPage.BAND_CONDITION)) }
-                    }
-                    row {
-                        NavRow(
-                            stringResource(R.string.traxk_fwmap_title),
-                            stringResource(R.string.traxk_fwmap_row_sub),
-                            R.drawable.ic_check_circle,
-                            c.primaryContainer,
-                            c.onPrimaryContainer,
-                        ) { navigator.push(Route.SettingsSub(SettingsPage.FIRMWARE_MAP)) }
-                    }
-                }
-            }
-            item { EraseBandGroup(connected, vm::eraseAndUnpair) }
-        }
-    }
-
-    if (showErrors) {
-        val attempts by vm.attempts.collectAsStateWithLifecycle()
-        ConnectionErrorsSheet(
-            link = state.link,
-            attempts = attempts,
-            onFix = fix,
-            onDismiss = { showErrors = false },
-        )
-    }
-}
-
 // ------------------------------------------------------------------ Device card
 
 @Composable
-private fun DeviceCard(
+internal fun DeviceCard(
     mode: CardMode,
     state: SetupUiState,
     lastSeen: LastSeen,
@@ -352,7 +112,6 @@ private fun DeviceCard(
     bandState: DeviceState?,
     now: ZonedDateTime,
     finding: Boolean,
-    onSettings: () -> Unit,
     onFind: () -> Unit,
     onRefresh: () -> Unit,
     onDisconnect: () -> Unit,
@@ -375,8 +134,7 @@ private fun DeviceCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else "– –")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // The chip's line stays clear of the Settings button in the corner.
-                    Box(Modifier.padding(end = 40.dp)) { StatusChip(mode, state) }
+                    StatusChip(mode, state)
                     Text(name, style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onPrimaryContainer)
                     // Connected with no reading yet, the line is still there to ask for one.
                     if (battery != null || link != null) {
@@ -418,19 +176,6 @@ private fun DeviceCard(
                     if (link != null && doing != null) Text(stringResource(doing), style = Omb.text.meta, color = c.onPrimaryContainer)
                 }
             }
-            // App settings, tucked into the card's top corner.
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 8.dp, y = (-8).dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(c.surface.copy(alpha = 0.6f))
-                    .clickable(role = Role.Button, onClick = onSettings),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.band_settings), Modifier.size(22.dp), tint = c.onPrimaryContainer)
-            }
         }
         val note = when (mode) {
             is CardMode.Error -> stringResource(errorNote(mode.error))
@@ -439,25 +184,29 @@ private fun DeviceCard(
         }
         if (note != null) Text(note, style = Omb.text.rowSub, color = c.onPrimaryContainer)
         when (mode) {
-            CardMode.Connected -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardMode.Connected -> DeviceButtonPair(
                 // Find band buzzes it until this is tapped again.
-                DeviceButton(
-                    stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), R.drawable.ic_vibration, onFind, Modifier.weight(1f),
-                    container = c.primary, content = c.onPrimary,
-                )
-                DeviceButton(stringResource(R.string.conn_disconnect), R.drawable.ic_link_off, onDisconnect, Modifier.weight(1f), outlined = true)
-            }
+                { m ->
+                    DeviceButton(
+                        stringResource(if (finding) R.string.band_find_stop else R.string.feat_find_band), R.drawable.ic_vibration, onFind, m,
+                        container = c.primary, content = c.onPrimary,
+                    )
+                },
+                { m -> DeviceButton(stringResource(R.string.conn_disconnect), R.drawable.ic_link_off, onDisconnect, m, outlined = true) },
+            )
             CardMode.Stopped -> DeviceButton(
                 stringResource(R.string.conn_connect), R.drawable.ic_refresh, onConnect, Modifier.fillMaxWidth(),
                 container = c.primary, content = c.onPrimary,
             )
-            is CardMode.Error -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DeviceButton(
-                    stringResource(fixLabel(mode.error)), R.drawable.ic_refresh, { onFix(mode.error) }, Modifier.weight(1f),
-                    container = c.primary, content = c.onPrimary,
-                )
-                DeviceButton(stringResource(R.string.band_why), R.drawable.ic_help_outline, onWhy, Modifier.weight(1f), outlined = true)
-            }
+            is CardMode.Error -> DeviceButtonPair(
+                { m ->
+                    DeviceButton(
+                        stringResource(fixLabel(mode.error)), R.drawable.ic_refresh, { onFix(mode.error) }, m,
+                        container = c.primary, content = c.onPrimary,
+                    )
+                },
+                { m -> DeviceButton(stringResource(R.string.band_why), R.drawable.ic_help_outline, onWhy, m, outlined = true) },
+            )
             CardMode.NotSetUp, CardMode.Busy -> Unit
         }
     }
@@ -502,7 +251,23 @@ private fun StatusChip(mode: CardMode, state: SetupUiState) {
     }
 }
 
-/** The device card's 44 dp buttons: filled, or outlined in the on-primary-container colour. */
+/** Two device buttons side by side, or one under the other when the text is large. */
+@Composable
+private fun DeviceButtonPair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (largeText) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.fillMaxWidth())
+            second(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f).fillMaxHeight())
+            second(Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+/** The device card's buttons, at least 44 dp tall: filled, or outlined in the on-primary-container colour. */
 @Composable
 private fun DeviceButton(
     text: String,
@@ -515,16 +280,16 @@ private fun DeviceButton(
 ) {
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), CircleShape) else Modifier.background(container))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         Icon(painterResource(icon), null, Modifier.size(18.dp), tint = content)
-        Text(text, style = Omb.text.chip, color = content, maxLines = 1)
+        Text(text, style = Omb.text.chip, color = content, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
@@ -544,31 +309,41 @@ internal fun wornAs(mode: Int): Int = when (mode) {
 
 // ------------------------------------------------------------------ Quick actions
 
+/** What stands in for a value the band hasn't sent, matching what the page behind it says. */
 @Composable
-private fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, connected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun unreadText(mode: CardMode): String = stringResource(
+    when (mode) {
+        CardMode.NotSetUp -> R.string.ux_needs_band
+        CardMode.Connected -> R.string.band_reading
+        else -> R.string.band_connect_to_read
+    },
+)
+
+@Composable
+internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val now = LocalDateTime.now()
     val next = book?.alarms?.mapNotNull { a -> a.nextRing(now)?.let { a to it } }?.minByOrNull { it.second }?.first
     val on = book?.alarms?.count { it.enabled } ?: 0
     val nextClock = next?.let { clockText(it.hour, it.minute, is24Hour(), locale()) }
     Column(
-        modifier.clip(corners(28.dp, 56.dp, 28.dp, 28.dp)).background(c.sunContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(18.dp), tint = c.onSunContainer)
-            Text(stringResource(R.string.band_alarms), style = Omb.text.chip, color = c.onSunContainer)
+            Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(18.dp), tint = c.primary)
+            Text(stringResource(R.string.band_alarms), style = Omb.text.chip, color = c.text)
         }
         when {
-            book == null -> Text("– –", style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1)
-            nextClock == null -> Text(stringResource(R.string.band_off), style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1)
+            book == null -> Unit
+            nextClock == null -> Text(stringResource(R.string.band_off), style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1)
             else -> Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.onSunContainer, maxLines = 1, softWrap = false)
+                Text(nextClock.time, style = Omb.text.figureL.copy(letterSpacing = 0.sp), color = c.text, maxLines = 1, softWrap = false)
                 if (nextClock.amPm != null) {
                     Text(
                         nextClock.amPm,
                         style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
-                        color = c.onSunContainer,
+                        color = c.text,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(bottom = 3.dp),
@@ -578,16 +353,16 @@ private fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, co
         }
         Spacer(Modifier.weight(1f))
         when {
-            book == null -> Text(stringResource(if (connected) R.string.band_reading else R.string.band_connect_to_read), style = Omb.text.meta, color = c.onSunContainer)
-            next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.onSunContainer)
+            book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.textSecondary)
+            next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.textSecondary)
             else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 alarmRepeatText(next)?.let {
-                    Text(it, style = Omb.text.meta, color = c.onSunContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
                     pluralStringResource(R.plurals.band_alarms_on, on, on),
                     style = Omb.text.meta,
-                    color = c.onSunContainer.copy(alpha = 0.8f),
+                    color = c.textSecondary,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -597,11 +372,11 @@ private fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, co
 }
 
 @Composable
-private fun FacesTile(
+internal fun FacesTile(
     faces: List<club.touchtech.openmemeband.protocol.features.WatchFace>?,
     previews: Map<String, club.touchtech.openmemeband.features.Picture>,
     appCount: Int?,
-    connected: Boolean,
+    mode: CardMode,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -609,12 +384,12 @@ private fun FacesTile(
     val current = faces?.firstOrNull { it.current }
     val preview = current?.let { previews[it.id] }
     val figure = when {
-        faces == null -> "– –"
+        faces == null -> ""
         current == null -> "–"
         else -> faceName(current)
     }
     val sub = if (faces == null) {
-        stringResource(if (connected) R.string.band_reading else R.string.band_connect_to_read)
+        unreadText(mode)
     } else {
         listOfNotNull(
             pluralStringResource(R.plurals.band_faces, faces.size, faces.size),
@@ -622,19 +397,18 @@ private fun FacesTile(
         ).joinToString(" · ")
     }
     Column(
-        modifier.clip(corners(56.dp, 28.dp, 28.dp, 28.dp)).background(c.roseContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
-        horizontalAlignment = Alignment.End,
+        modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.onRoseContainer)
+            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(18.dp), tint = c.primary)
             Text(
                 stringResource(R.string.band_row_faces), Modifier.weight(1f, fill = false),
-                style = Omb.text.chip, color = c.onRoseContainer, textAlign = TextAlign.End,
+                style = Omb.text.chip, color = c.text,
             )
         }
         Row(
@@ -645,13 +419,12 @@ private fun FacesTile(
             if (current != null && preview != null) {
                 FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp)
             }
-            Text(
+            if (figure.isNotEmpty()) Text(
                 figure,
-                style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.2).sp),
-                color = c.onRoseContainer,
+                style = Omb.text.figureM.copy(fontSize = 19.sp, lineHeight = 23.sp, letterSpacing = (-0.0105).em),
+                color = c.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -659,10 +432,9 @@ private fun FacesTile(
         Text(
             sub,
             style = Omb.text.meta,
-            color = c.onRoseContainer,
+            color = c.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -676,7 +448,7 @@ internal fun faceName(face: club.touchtech.openmemeband.protocol.features.WatchF
 // ------------------------------------------------------------------ Subtitles
 
 @Composable
-private fun alertsSubtitle(on: Boolean, apps: Int, quiet: Boolean, quietStart: Int, quietEnd: Int): String {
+internal fun alertsSubtitle(on: Boolean, apps: Int, quiet: Boolean, quietStart: Int, quietEnd: Int): String {
     if (!on) return stringResource(R.string.band_off)
     val parts = mutableListOf(pluralStringResource(R.plurals.band_apps, apps, apps))
     if (quiet) {
@@ -691,7 +463,7 @@ private fun alertsSubtitle(on: Boolean, apps: Int, quiet: Boolean, quietStart: I
 
 /** "3 open · next Fri 16:00", "All done" or "None set". */
 @Composable
-private fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook): String {
+internal fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook): String {
     if (book.tasks.isEmpty()) return stringResource(R.string.band_none_set)
     val open = book.tasks.filter { !it.done }
     if (open.isEmpty()) return stringResource(R.string.band_tasks_all_done)
@@ -704,7 +476,7 @@ private fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook): 
 }
 
 @Composable
-private fun clocksSubtitle(codes: List<String>, cities: Map<String, club.touchtech.openmemeband.features.City>, now: ZonedDateTime): String {
+internal fun clocksSubtitle(codes: List<String>, cities: Map<String, club.touchtech.openmemeband.features.City>, now: ZonedDateTime): String {
     if (codes.isEmpty()) return stringResource(R.string.band_none_yet)
     val is24 = is24Hour()
     val loc = locale()
@@ -716,26 +488,7 @@ private fun clocksSubtitle(codes: List<String>, cities: Map<String, club.touchte
 }
 
 @Composable
-private fun displaySubtitle(raw: ByteArray?, unsupported: Boolean): String {
-    if (raw == null || unsupported) return stringResource(R.string.band_display_sub)
-    val wake = runCatching { RaiseToWakeSettings.read(raw) }.getOrNull() ?: return stringResource(R.string.band_display_sub)
-    return when (wake.mode) {
-        0 -> stringResource(R.string.band_raise_on)
-        1 -> {
-            val is24 = is24Hour()
-            val loc = locale()
-            stringResource(
-                R.string.band_raise_range,
-                clockText(wake.start.hour, wake.start.minute, is24, loc).toString(),
-                clockText(wake.end.hour, wake.end.minute, is24, loc).toString(),
-            )
-        }
-        else -> stringResource(R.string.band_raise_off)
-    }
-}
-
-@Composable
-private fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenheit: Boolean, music: Boolean): String {
+internal fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenheit: Boolean, music: Boolean): String {
     val weather = when {
         !on -> stringResource(R.string.band_weather_off)
         place != null && tempC != null -> {

@@ -143,6 +143,9 @@ class HealthStoreQueriesTest {
         assertNull(store.sleepRawFile(day + 1))
         assertEquals(night.id, store.hrvRawFile(day + 10, day + 100)!!.id)
         assertNull(store.hrvRawFile(day - 90_000, day - 70_000))
+        store.putBreathing(HealthStore.Breathing(day, day + 20_000, 0, 14.6, 11, 19, 30), night.id.key())
+        assertEquals(night.id, store.breathingRawFile(day + 10, day + 100)!!.id)
+        assertNull(store.breathingRawFile(day - 90_000, day - 70_000))
         assertEquals(run.id, store.workoutSummaryFile(day + 40_000)!!.id)
         assertNull("no file holds an import", store.workoutSummaryFile(day + 80_000))
     }
@@ -262,6 +265,25 @@ class HealthStoreQueriesTest {
     }
 
     @Test
+    fun `only days no band file filled in count as imported`() {
+        store.importBatch { it.day(day, -10_800, List(13) { i -> if (i == 2) 52 else null }) }
+        store.putSummary(DailySummary(day + 86_400, 0, restingHr = 51), day)
+        assertEquals(listOf(day to 52, day + 86_400 to 51), store.restingHrs(0, Long.MAX_VALUE))
+        assertEquals(setOf(day), store.importedSummaries(0, Long.MAX_VALUE))
+        assertEquals(emptySet<Long>(), store.importedSummaries(day + 1, Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `time awake or out of bed comes by session`() {
+        val awake = HealthStore.Stage(day + 600, day + 900, SleepStage.AWAKE)
+        val up = HealthStore.Stage(day + 900, day + 960, SleepStage.OUT_OF_BED)
+        store.putSleep(sleep(day, day + 7_200), listOf(HealthStore.Stage(day, day + 600, SleepStage.DEEP), awake, up), "a")
+        store.putSleep(sleep(day + 90_000, day + 97_200), listOf(HealthStore.Stage(day + 90_000, day + 97_200, SleepStage.LIGHT)), "b")
+        assertEquals(mapOf(day to listOf(awake, up)), store.awakeStages(0, Long.MAX_VALUE))
+        assertEquals(emptyMap<Long, List<HealthStore.Stage>>(), store.awakeStages(day + 7_200, Long.MAX_VALUE))
+    }
+
+    @Test
     fun `a period's totals say nothing where nothing was recorded`() {
         assertEquals(HealthStore.Aggregate(null, null, null, null, null, null, null), store.aggregate(day, day + 600))
         store.putMinutes(
@@ -298,6 +320,21 @@ class HealthStoreQueriesTest {
             store.manual(day, day + 2).toSet(),
         )
         assertEquals("the end is open", 2, store.manual(day, day + 1).size)
+    }
+
+    @Test
+    fun `half hours average the pulse and add the steps`() {
+        val at = day / 1800 * 1800
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(at, steps = 10, distanceM = 5, heartRate = 60),
+                MinuteSample(at + 1_740, steps = 30, distanceM = 5, heartRate = 80),
+                MinuteSample(at + 1_800, steps = 0, distanceM = 0, heartRate = 0),
+                MinuteSample(at + 3_600, steps = 7, distanceM = 5, heartRate = 0),
+            ),
+        )
+        assertEquals(listOf(Triple(at, 70, 40), Triple(at + 3_600, null, 7)), store.halfHours(at, at + 7_200))
     }
 
     // --- importing ---
@@ -504,6 +541,21 @@ class HealthStoreQueriesTest {
         assertEquals("by when the night ended", listOf(43.0), store.hrv(day + 20_100, day + 30_000).map { it.rmssd })
     }
 
+    @Test
+    fun `the breathing with the most readings stays, and goes with its night`() {
+        val good = HealthStore.Breathing(day, day + 20_000, -10_800, 14.6, 11, 19, 30)
+        store.putBreathing(good, "a")
+        store.putBreathing(good.copy(start = day + 5_000, average = 20.0, samples = 8), "a")
+        assertEquals("a fuller one is kept", listOf(good), store.breathing(0, Long.MAX_VALUE))
+        store.putBreathing(good.copy(start = day + 90_000, end = day + 110_000, average = 15.2), "b")
+        assertEquals(15.2, store.breathingFor(day + 91_000, day + 100_000)!!.average, 0.0)
+        assertNull(store.breathingFor(day + 30_000, day + 40_000))
+
+        store.putSleep(sleep(day, day + 20_000), emptyList(), "a")
+        store.deleteSleepRange(day, day)
+        assertEquals(listOf(15.2), store.breathing(0, Long.MAX_VALUE).map { it.average })
+    }
+
     // --- workouts ---
 
     @Test
@@ -576,5 +628,18 @@ class HealthStoreQueriesTest {
         assertEquals(setOf(day..day + 1_800, day + 40_000..day + 50_000), store.recordedSpans(day, day + 90_000).toSet())
         assertTrue("the ends are open", store.recordedSpans(day + 1_800, day + 40_000).isEmpty())
         assertTrue(store.workoutSpans(day, day + 90_000).isEmpty())
+    }
+
+    @Test
+    fun `heart rates alone skip minutes without one, and a workout's come only from its own`() {
+        store.putMinutes(0, listOf(MinuteSample(day, heartRate = 60), MinuteSample(day + 60, steps = 5), MinuteSample(day + 120, heartRate = 0), MinuteSample(day + 180, heartRate = 61)))
+        assertEquals(listOf(day to 60, day + 180 to 61), store.minuteHeartRates(day, day + 181))
+        assertEquals("the end is open", listOf(day to 60), store.minuteHeartRates(day, day + 180))
+
+        store.putWorkout(workout(day + 1_000), "band")
+        store.putSamples(day + 1_000, listOf(HealthStore.Sample(day + 1_000, 120, null, null), HealthStore.Sample(day + 1_001, null, null, null), HealthStore.Sample(day + 1_002, 122, null, null)))
+        store.putSamples(day + 9_000, listOf(HealthStore.Sample(day + 1_003, 99, null, null)))
+        assertEquals("samples without their workout are left out", listOf(day + 1_000 to 120, day + 1_002 to 122), store.workoutHeartRates(day, day + 2_000))
+        assertEquals("a workout begun before still counts", listOf(day + 1_002 to 122), store.workoutHeartRates(day + 1_002, day + 2_000))
     }
 }

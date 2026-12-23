@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.ui.nav
 
+import club.touchtech.openmemeband.ui.today.Period
+import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -25,5 +28,67 @@ class NavigatorTest {
         navigator.start(onSetup = true)
 
         assertFalse(navigator.setupRoot)
+    }
+
+    @Test
+    fun `Back on another tab brings up Today before leaving the app`() {
+        val navigator = Navigator()
+        assertFalse(navigator.backGoesToToday)
+
+        navigator.select(Tab.WORKOUTS)
+        assertTrue(navigator.backGoesToToday)
+
+        navigator.push(Route.SportZones)
+        assertFalse(navigator.backGoesToToday)
+        navigator.back()
+        navigator.select(Tab.TODAY)
+        assertFalse(navigator.backGoesToToday)
+    }
+
+    @Test
+    fun `two nights are two different screens`() {
+        val navigator = Navigator()
+        val day = LocalDate.of(2026, 12, 14)
+        navigator.push(Route.Sleep(day))
+        navigator.push(Route.Sleep(day))
+        navigator.push(Route.Sleep(day.minusDays(1)))
+
+        assertEquals(listOf<Route>(Route.Sleep(day), Route.Sleep(day.minusDays(1))), navigator.stack.toList())
+    }
+
+    @Test
+    fun `the app comes back to the screen Android closed`() {
+        val navigator = Navigator()
+        navigator.start(onSetup = true)
+        navigator.finishSetup()
+        navigator.select(Tab.TRENDS)
+        navigator.push(Route.ControlHistory)
+        navigator.push(Route.Sleep(LocalDate.of(2026, 12, 14), Period.WEEK))
+
+        val restored = Navigator()
+        restored.restore(navigator.snapshot())
+        restored.start(onSetup = true)
+
+        assertEquals(Tab.TRENDS, restored.tab)
+        assertEquals(navigator.stack.toList(), restored.stack.toList())
+        assertFalse(restored.setupRoot)
+    }
+
+    @Test
+    fun `an unfinished setup is still there after a restore`() {
+        val navigator = Navigator()
+        navigator.start(onSetup = true)
+        val restored = Navigator()
+        restored.restore(navigator.snapshot())
+        restored.start(onSetup = true)
+        assertTrue(restored.setupRoot)
+    }
+
+    @Test
+    fun `a saved state that does not fit opens on Today`() {
+        val navigator = Navigator()
+        navigator.restore(byteArrayOf(1, 2, 3))
+        assertEquals(Tab.TODAY, navigator.tab)
+        assertTrue(navigator.stack.isEmpty())
     }
 }

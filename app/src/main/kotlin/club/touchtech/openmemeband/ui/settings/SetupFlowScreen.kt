@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.edit
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.PairedDevice
 import club.touchtech.openmemeband.data.PairedDevices
@@ -99,6 +101,13 @@ import kotlinx.coroutines.launch
 
 /** What happens after the key is saved. */
 private enum class AfterSave { NONE, ASK_NEARBY }
+
+/** Remembers "not now", so opening the app again goes to Today. The connection card there still offers Setup. */
+internal object SetupSkip {
+    private fun prefs(context: Context) = context.getSharedPreferences("setup", Context.MODE_PRIVATE)
+    fun set(context: Context) = prefs(context).edit { putBoolean("skipped", true) }
+    fun skipped(context: Context) = prefs(context).getBoolean("skipped", false)
+}
 
 /**
  * Setup: step 1 chooses the band from the phone's paired devices, step 2 adds its auth key and
@@ -189,7 +198,7 @@ fun SetupFlowScreen(asRoot: Boolean, setup: SetupViewModel = viewModel(), settin
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             when (step) {
-                1 -> StepOne(state, setup, totalSteps, asRoot, onChosen = { choosing = false }, onSkip = { navigator.finishSetup() })
+                1 -> StepOne(state, setup, totalSteps, asRoot, onChosen = { choosing = false }, onSkip = { SetupSkip.set(context); navigator.finishSetup() })
                 2 -> StepTwo(state, setup, totalSteps, onChange = { choosing = true })
                 else -> SetupStepThree(state = state, setup = setup, settingsVm = settingsVm, onEditKey = { onFinishStep = false })
             }
@@ -486,12 +495,14 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.key_card_title), style = Omb.text.meta, color = if (bad) c.error else c.primary)
                     val key = rememberHoistedTextFieldState(state.keyInput, setup::onKeyInputChanged)
+                    // Kept between recompositions: a new one on every key restarts the keyboard session and swaps fast letters.
+                    val groups = remember(visible) { keyGroups(visible) }
                     BasicTextField(
                         state = key,
                         inputTransformation = KeyInput,
                         textStyle = Omb.text.chip.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.4.sp, color = c.text),
                         cursorBrush = SolidColor(c.primary),
-                        outputTransformation = keyGroups(visible),
+                        outputTransformation = groups,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
                             autoCorrectEnabled = false,

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What reaches the wrist or the lock screen, and the days that are not ordinary -->
+    <string name="live_workout_channel">Treino em andamento</string>
+    <string name="live_workout_paused">Pausado</string>
+    <string name="live_workout_no_pulse">Esperando os batimentos</string>
+    <string name="dark_breath_title">No escuro: a pulseira guia</string>
+    <string name="dark_breath_sub">Tela preta. Toques no pulso para inspirar, uma vibração longa para expirar. Em teste: ainda não confirmado nesta pulseira.</string>
+    <string name="dark_breath_reveal">Mostrar a tela da respiração</string>
+    <string name="wrist_title">Perguntas no pulso</string>
+    <string name="wrist_row_sub">Uma pergunta por dia, respondida com um toque</string>
+    <string name="wrist_new">Nova pergunta</string>
+    <string name="wrist_text">Por exemplo: tomou a creatina?</string>
+    <string name="wrist_every_day">Todo dia às %1$s</string>
+    <string name="wrist_add">Adicionar a pergunta</string>
+    <string name="wrist_yes">Sim</string>
+    <string name="wrist_no">Não</string>
+    <string name="wrist_unanswered">Sem resposta</string>
+    <string name="wrist_none_yet">Nenhuma resposta nos últimos 7 dias.</string>
+    <string name="wrist_week">Últimos 7 dias: sim em %1$d dos %2$d dias que você respondeu.</string>
+    <string name="wrist_delete">Excluir esta pergunta e as respostas dela?</string>
+    <string name="wrist_no_permission">As notificações deste app estão desligadas, então a pergunta só pode aparecer na pulseira.</string>
+    <string name="wrist_how">A pergunta chega como notificação no celular e na pulseira. Na pulseira, toque em “Abrir no celular” para dizer sim; nada se abre. Para dizer não, use o celular. Um dia sem resposta fica como desconhecido, nunca como não. A hora pode atrasar alguns minutos com o celular parado. A resposta pela pulseira está em teste.</string>
+    <string name="wrist_ask_body">“Abrir no celular” quer dizer sim.</string>
+    <string name="wrist_ask_phone">Sua pergunta do dia</string>
+    <string name="mode_title">Modos de vida</string>
+    <string name="mode_row_sub">Doente, viagem ou plantão: tudo muda junto, com data para acabar</string>
+    <string name="mode_sick">Doente</string>
+    <string name="mode_travel">Viagem</string>
+    <string name="mode_shift">Plantão</string>
+    <string name="mode_last_day">Último dia</string>
+    <string name="mode_start">Ligar até %1$s</string>
+    <string name="mode_until">Até %1$s</string>
+    <string name="mode_end">Encerrar agora</string>
+    <string name="mode_silence">Segurar avisos de apps</string>
+    <string name="mode_silence_sub">Nada dos apps chega à pulseira. Ligações continuam chegando.</string>
+    <string name="mode_alarms">Desligar os despertadores da pulseira</string>
+    <plurals name="mode_alarms_sub">
+        <item quantity="one">%1$d despertador está ligado. Em teste.</item>
+        <item quantity="other">%1$d despertadores estão ligados. Em teste.</item>
+    </plurals>
+    <string name="mode_measure">Mudar a medição</string>
+    <string name="mode_measure_sick">Batimentos a cada minuto, oxigênio e estresse o dia todo. Gasta mais bateria. Em teste.</string>
+    <string name="mode_measure_travel">Mede menos para a bateria durar mais. Em teste.</string>
+    <string name="mode_measure_shift">Mais detalhe durante o sono, em qualquer horário. Em teste.</string>
+    <string name="mode_goals_only">As metas não contam nestes dias.</string>
+    <string name="mode_goals_and_silence">As metas não contam nestes dias, e os avisos dos apps não chegam à pulseira.</string>
+    <plurals name="mode_alarms_off">
+        <item quantity="one">%1$d despertador da pulseira foi desligado.</item>
+        <item quantity="other">%1$d despertadores da pulseira foram desligados.</item>
+    </plurals>
+    <string name="mode_sensors_changed">A medição da pulseira foi mudada.</string>
+    <string name="mode_owed_title">%1$s acabou: a pulseira continua mudada</string>
+    <string name="mode_put_back">Voltar a pulseira como estava</string>
+    <string name="mode_forget">Deixar como está</string>
+    <string name="mode_working">Falando com a pulseira…</string>
+    <string name="mode_confirmed">A pulseira confirmou.</string>
+    <string name="mode_not_confirmed">A pulseira não confirmou tudo. Confira os despertadores e a medição.</string>
+    <string name="mode_about">Metas e avisos voltam ao normal sozinhos depois do último dia. Despertadores e medição ficam na pulseira, então voltam com um toque seu: o app lembra você às 19h do último dia. As noites ficam marcadas para as descobertas.</string>
+    <string name="mode_ends_title">%1$s: hoje é o último dia</string>
+    <string name="mode_ends_alarms">Os despertadores da pulseira continuam desligados. Toque para ligar de novo.</string>
+    <string name="mode_ends_sensors">A medição da pulseira continua mudada. Toque para voltar como estava.</string>
+    <string name="sentinel_morning_title">Avisar de manhã</string>
+    <string name="sentinel_morning_sub">Só depois de uma noite longe do seu normal, uma vez por sequência. Diz o que mudou, não o motivo.</string>
+    <string name="sentinel_morning_nights">O aviso de manhã precisa de %2$d noites conferidas. Você tem %1$d.</string>
+    <string name="sentinel_morning_unanswered">Para ligar o aviso de manhã, diga antes se cada aviso passado tinha motivo.</string>
+    <string name="sentinel_morning_wrong">Mais da metade dos avisos passados não tinha motivo, então o aviso de manhã fica desligado.</string>
+    <string name="sentinel_morning_heading">Sua última noite ficou longe do seu normal</string>
+    <plurals name="sentinel_morning_body">
+        <item quantity="one">%1$d sinal do corpo mudou. Leve o dia como você se sentir e veja o que mudou.</item>
+        <item quantity="other">%1$d sinais do corpo mudaram juntos. Leve o dia como você se sentir e veja o que mudou.</item>
+    </plurals>
+</resources>

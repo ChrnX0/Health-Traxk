@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CameraRemote
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -40,7 +40,7 @@ sealed interface CameraRemoteStatus {
  * on the phone; no photo data or shutter event passes through this app.
  * See docs/protocol/spec-camera-remote.md.
  */
-class CameraRemoteSwitch(private val connection: BandConnection, private val scope: CoroutineScope, private val support: BandSupport) {
+class CameraRemoteSwitch(private val connection: BandLink, private val scope: CoroutineScope, private val support: BandSupport) {
     private val _status = MutableStateFlow<CameraRemoteStatus>(CameraRemoteStatus.Unknown)
     val status: StateFlow<CameraRemoteStatus> = _status.asStateFlow()
 

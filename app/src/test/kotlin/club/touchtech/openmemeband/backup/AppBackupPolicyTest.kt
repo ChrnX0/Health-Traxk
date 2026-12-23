@@ -10,6 +10,8 @@ class AppBackupPolicyTest {
         assertTrue(AppBackup.covered("databases/health.db"))
         assertTrue(AppBackup.covered("files/sleep_diary.json"))
         assertTrue(AppBackup.covered("files/sleep_adjustments.json"))
+        assertTrue(AppBackup.covered("files/discoveries.json"))
+        assertTrue(AppBackup.covered("files/traxk_band.json"))
         assertTrue(AppBackup.covered("files/face-previews/face1.png"))
         assertTrue(AppBackup.covered("shared_prefs/activity_sync.xml"))
         assertTrue(AppBackup.covered("shared_prefs/health_connect.xml"))

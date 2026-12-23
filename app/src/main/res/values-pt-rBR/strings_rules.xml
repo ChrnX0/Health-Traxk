@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rules: sentences with words to tap. The words must fit in the middle of the sentence. -->
+    <string name="rules_title">Suas regras</string>
+    <string name="rules_sub">Toque nas palavras para trocar.</string>
+    <string name="rules_empty">Uma regra é uma frase: quando algo acontece, o app decide o que chega à pulseira. Comece por uma pronta e troque as palavras.</string>
+    <string name="rules_add">Nova regra</string>
+    <string name="rules_add_sub">Escolha uma. Dá para trocar as palavras depois.</string>
+    <string name="rules_delete">Apagar a regra: %1$s</string>
+    <string name="rules_delete_question">Apagar esta regra?</string>
+    <string name="rules_row_none">Nenhuma ligada</string>
+    <string name="rules_sentence_when">Quando eu %1$s, %2$s.</string>
+    <string name="rules_sentence_meeting">%1$s antes de uma reunião, e até ela acabar, %2$s.</string>
+    <string name="rules_sentence_heart">Se meu coração passar de %1$s por %2$s comigo parado, %3$s.</string>
+    <string name="rules_when_asleep">dormir</string>
+    <string name="rules_when_off">tirar a pulseira</string>
+    <string name="rules_when_workout">começar um treino</string>
+    <string name="rules_minutes">%1$d minutos</string>
+    <string name="rules_bpm">%1$d bpm</string>
+    <string name="rules_do_calls">deixe passar só chamadas</string>
+    <string name="rules_do_nobody">não deixe passar nada</string>
+    <string name="rules_do_people">deixe passar só %1$s</string>
+    <string name="rules_do_breathe">me chame para respirar</string>
+    <string name="rules_do_notice">me avise</string>
+    <string name="rules_names">%1$s e %2$s</string>
+    <string name="rules_pick_when">Quando eu…</string>
+    <string name="rules_pick_lead">Quanto tempo antes</string>
+    <string name="rules_pick_bpm">Acima de</string>
+    <string name="rules_pick_still">Por quanto tempo</string>
+    <string name="rules_pick_do">O que fazer</string>
+    <string name="rules_pick_people">deixe passar só algumas pessoas</string>
+    <string name="rules_people_label">Pessoas</string>
+    <string name="rules_people_add">Escreva um nome</string>
+    <string name="rules_people_note">O nome é procurado no contato da chamada e no título da notificação. Uma parte basta: Ana também acha Ana Souza.</string>
+    <string name="rules_proof_off">Desligada.</string>
+    <string name="rules_proof_waiting">Ainda não disparou.</string>
+    <string name="rules_proof_until">Ativa agora, até %1$s.</string>
+    <string name="rules_proof_since">Ativa agora. Começou: %1$s.</string>
+    <string name="rules_proof_untested">Em teste: a pulseira ainda não mostrou que avisa quando isso acontece. Por enquanto a regra só anota.</string>
+    <string name="rules_proof_testing">Em teste: acertou %1$d de %2$d vezes, alarmes falsos: %3$d. A regra só anota até a pulseira acertar pelo menos %4$d vezes, com poucos erros.</string>
+    <string name="rules_proof_last">Última: %1$s.</string>
+    <string name="rules_proof_last_for">Última: %1$s, por %2$s.</string>
+    <string name="rules_proof_lost">Vezes em que o fim não foi avisado: %1$d.</string>
+    <string name="rules_proof_failed">Vezes em que não deu para mostrar a notificação: %1$d.</string>
+    <string name="rules_hint_calendar">Sem acesso à agenda, esta regra nunca começa.</string>
+    <string name="rules_hint_contacts">Sem os contatos e o registro de chamadas, o app não sabe quem liga, então toda chamada passa.</string>
+    <string name="rules_hint_nothing">Notificações e chamadas na pulseira estão desligadas, então não há o que segurar.</string>
+    <string name="rules_hint_notify">O app não pode mostrar notificações, então esta regra não tem como chamar você.</string>
+    <string name="rules_hint_open">Abrir</string>
+    <string name="rules_note_held">O que uma regra segura continua no celular. As regras não mudam nenhum ajuste da pulseira.</string>
+    <string name="rules_note_trial">Dormir e tirar a pulseira só valem depois que esta pulseira provar que avisa. Durma três noites com o celular conectado, sincronize de manhã e carregue a pulseira três vezes com o celular por perto.</string>
+    <string name="rules_note_meeting">Reunião é um evento da agenda com hora marcada. Não contam os de dia inteiro, cancelados, recusados, marcados como livre ou com mais de 8 horas.</string>
+    <string name="rules_note_heart">A regra do coração precisa de leituras ao vivo, que a pulseira só envia com uma tela de batimentos ao vivo aberta no app. Não é um alerta médico.</string>
+    <string name="rules_heart_title">Seu coração está rápido com você parado</string>
+    <string name="rules_heart_body">Acima de %1$d bpm por %2$d minutos. Toque para ver os batimentos.</string>
+    <string name="rules_heart_breathe_body">Acima de %1$d bpm por %2$d minutos. Toque para respirar um pouco.</string>
+    <plurals name="rules_row_on">
+        <item quantity="one">%1$d ligada</item>
+        <item quantity="many">%1$d de regras ligadas</item>
+        <item quantity="other">%1$d ligadas</item>
+    </plurals>
+    <plurals name="rules_proof_done">
+        <item quantity="one">Agiu %1$d vez.</item>
+        <item quantity="many">Agiu %1$d de vezes.</item>
+        <item quantity="other">Agiu %1$d vezes.</item>
+    </plurals>
+</resources>

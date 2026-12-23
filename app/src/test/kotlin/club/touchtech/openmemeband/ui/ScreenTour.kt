@@ -1,0 +1,222 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.MainActivity
+import club.touchtech.openmemeband.OpenMemeBandApp
+import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.UserProfile
+import club.touchtech.openmemeband.ui.nav.Metric
+import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.Tab
+import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowSystemClock
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+
+/**
+ * Walks the real app, with a database made by tools/tour/seed.py, and keeps a picture of every stop. It only runs
+ * when TOUR names a script: `name|qualifiers|step>step`. See tools/tour/README.md.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@Config(sdk = [35], application = OpenMemeBandApp::class)
+class ScreenTour {
+    private val out = File(System.getenv("TOUR_OUT") ?: "build/tour").apply { mkdirs() }
+    private lateinit var activity: MainActivity
+    private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+
+    @Test
+    fun tour() {
+        val script = System.getenv("TOUR")?.let(::File)?.takeIf { it.isFile }
+        assumeTrue("TOUR is not set", script != null)
+        val app = RuntimeEnvironment.getApplication() as OpenMemeBandApp
+        val dbFile = app.getDatabasePath("health.db")
+        val seed = System.getenv("TOUR_DB")?.let(::File)
+        if (seed?.isFile != true) {
+            app.features.health.store.snapshotTo(out)
+            println("TOUR wrote an empty database to $out")
+            return
+        }
+        val store = app.features.health.store
+        store.writableDatabase.execSQL("ATTACH DATABASE '${seed.absolutePath}' AS seed")
+        val tables = store.writableDatabase.rawQuery("SELECT name FROM seed.sqlite_master WHERE type='table'", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        // By name: a seed made before a new column is still good.
+        tables.filter { !it.startsWith("sqlite") && it != "android_metadata" }.forEach { table ->
+            val columns = store.writableDatabase.rawQuery("SELECT name FROM pragma_table_info('$table', 'seed')", null)
+                .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }.joinToString()
+            store.writableDatabase.execSQL("INSERT OR REPLACE INTO main.$table ($columns) SELECT $columns FROM seed.$table")
+        }
+        store.writableDatabase.execSQL("DETACH DATABASE seed")
+        println("TOUR seeded $dbFile ${tables.size} tables")
+        app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
+        app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
+        // A birthday, which the heart-rate zones are worked out from.
+        app.features.update { it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400)) }
+        script!!.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
+            val (name, qualifiers, steps) = (line.split("|") + listOf("", "")).take(3)
+            runCatching { visit(app, name, qualifiers, steps.split(">").map(String::trim).filter(String::isNotEmpty)) }
+                .onFailure { println("TOUR FAIL $name: $it"); it.stackTrace.take(6).forEach { l -> println("    $l") } }
+        }
+    }
+
+    private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
+        val height = if ("tall" in qualifiers) 3600 else 891
+        val theme = if ("night" in qualifiers) "night" else "notnight"
+        RuntimeEnvironment.setQualifiers("+pt-rBR-w411dp-h${height}dp-$theme-xhdpi")
+        RuntimeEnvironment.setFontScale(if (qualifiers.contains("big")) 1.5f else 1f)
+        runBlocking { FeatureSettings(app).let { s -> s.update { it.copy(themeMode = ThemeMode.SYSTEM, reduceMotion = true) } } }
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        activity = controller.get()
+        settle(3000)
+        for (step in steps) {
+            when {
+                step.startsWith("tab:") -> navigator().select(Tab.valueOf(step.drop(4)))
+                step.startsWith("route:") -> navigator().push(route(step.drop(6)))
+                step.startsWith("scroll:") -> scroll(step.drop(7).toFloat())
+                step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
+                step == "live" -> run(app)
+                step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
+                step.startsWith("wait:") -> settle(step.drop(5).toLong())
+                else -> tap(step)
+            }
+            settle(if (step.startsWith("tab:") || step.startsWith("route:")) 4000 else 900)
+        }
+        shot(name)
+        println("TOUR OK $name")
+        controller.pause().stop().destroy()
+    }
+
+    /** Plays 26 minutes of an outdoor run as the band would send it, so the live card has something to show. */
+    private fun run(app: OpenMemeBandApp) {
+        val gps = app.features.health.gps
+        gps.onBand(Incoming.Workout(WorkoutMessage.Open(1, listOf(1, 2), null)))
+        gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, 1, 0, emptyList())))
+        for (second in 1..1560) {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+            val bpm = (118 + second / 40 + 6 * kotlin.math.sin(second / 90.0)).toInt()
+            gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = bpm, calories = second / 6, steps = second * 27 / 10, distanceM = second * 28 / 10)))
+        }
+    }
+
+    private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]
+
+    private fun route(name: String): Route {
+        val (kind, arg) = (name.split(":") + "").take(2)
+        return when (kind) {
+            "Sleep" -> Route.Sleep()
+            "Metric" -> Route.MetricDetail(Metric.valueOf(arg))
+            "Settings" -> Route.SettingsSub(SettingsPage.valueOf(arg))
+            "Tips" -> Route.Tips()
+            "Workout" -> Route.Workout(arg.toLong())
+            else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
+        }
+    }
+
+    /** Lets the background readers finish (real threads) and then the screen (the paused main looper). */
+    private fun settle(ms: Long) {
+        val looper = shadowOf(Looper.getMainLooper())
+        repeat((ms / 60).toInt().coerceAtLeast(1)) {
+            Thread.sleep(35)
+            looper.idleFor(Duration.ofMillis(60))
+            // Nothing draws a frame here on its own, and Compose lays out what changed only when one is drawn.
+            windows().forEach { (view, _) ->
+                if (view.isLayoutRequested && view.width > 0) {
+                    view.measure(View.MeasureSpec.makeMeasureSpec(view.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(view.height, View.MeasureSpec.EXACTLY))
+                    view.layout(view.left, view.top, view.right, view.bottom)
+                }
+                view.draw(scratch)
+            }
+        }
+    }
+
+    private fun windows(): List<Pair<View, WindowManager.LayoutParams>> {
+        val type = Class.forName("android.view.WindowManagerGlobal")
+        val global = type.getMethod("getInstance").invoke(null)
+        fun list(field: String) = type.getDeclaredField(field).apply { isAccessible = true }.get(global) as List<*>
+        return list("mViews").map { it as View }.zip(list("mParams").map { it as WindowManager.LayoutParams }).filter { it.first.isShown || it.first == activity.window.decorView }
+    }
+
+    private fun roots(): List<RootForTest> = windows().reversed().flatMap { found(it.first) }
+
+    private fun found(view: View): List<RootForTest> = when {
+        view is RootForTest -> listOf(view)
+        view is ViewGroup -> (0 until view.childCount).flatMap { found(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun words(n: SemanticsNode): String =
+        (n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } + " " + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")).trim()
+
+    private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+
+    private fun tap(label: String) {
+        val nodes = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+        val hit = nodes.filter { it.config.getOrNull(SemanticsActions.OnClick) != null }.let { c ->
+            c.firstOrNull { words(it) == label } ?: c.firstOrNull { words(it).startsWith(label) } ?: c.firstOrNull { words(it).contains(label, true) }
+        }
+        if (hit == null) println("TOUR no '$label'") else hit.config[SemanticsActions.OnClick].action?.invoke()
+    }
+
+    private fun scroll(dp: Float) {
+        val px = dp * activity.resources.displayMetrics.density
+        roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }
+            .filter { it.config.getOrNull(SemanticsActions.ScrollBy) != null && it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+            .maxByOrNull { it.size.height }?.config?.get(SemanticsActions.ScrollBy)?.action?.invoke(0f, px)
+    }
+
+    private fun dump(n: SemanticsNode, depth: Int) {
+        val w = words(n)
+        if (w.isNotEmpty()) println("DUMP " + " ".repeat(depth) + (if (n.config.getOrNull(SemanticsActions.OnClick) != null) "* " else "") + w + " " + n.boundsInRoot)
+        n.children.forEach { dump(it, depth + 1) }
+    }
+
+    private fun shot(name: String) {
+        val decor = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        windows().forEach { (view, params) ->
+            if (view.width == 0) return@forEach
+            if (params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND != 0) canvas.drawColor(((params.dimAmount * 255).toInt() shl 24))
+            val at = IntArray(2)
+            view.getLocationOnScreen(at)
+            var x = at[0].toFloat()
+            var y = at[1].toFloat()
+            if (view != decor && view.width < decor.width && x == 0f) x = (decor.width - view.width) / 2f
+            if (view != decor && view.height < decor.height && y == 0f) y = (decor.height - view.height) / 2f
+            canvas.save()
+            canvas.translate(x, y)
+            view.draw(canvas)
+            canvas.restore()
+        }
+        File(out, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

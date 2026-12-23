@@ -1,0 +1,94 @@
+package club.touchtech.openmemeband.health
+
+import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.data.Span
+import club.touchtech.openmemeband.protocol.discovery.ChangeDay
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.Reading
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** What reaches the discoveries from the database, the diary and the firmware log. JUnit 4, for Robolectric. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class DiscoveryHistoryTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val zone = ZoneId.of("America/Sao_Paulo")
+    private val date = LocalDate.of(2026, 12, 10)
+    private val day = date.toEpochDay()
+    private lateinit var store: HealthStore
+
+    @Before
+    fun open() {
+        context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+        SleepMarksStore.forgetCache()
+        context.deleteDatabase("health.db")
+        store = HealthStore(context)
+    }
+
+    @After
+    fun close() = store.close()
+
+    private fun midnight(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
+
+    /** 23:00 to 07:00, woken up on [d]. */
+    private fun sleep(d: LocalDate) = HealthStore.Sleep(midnight(d) - 3_600, midnight(d) + 25_200, -10_800, 60, 300, 90, 30, 80, 55, 96, false)
+
+    private fun read(): NightHistory = DiscoveryHistory.read(context, store, date.minusDays(5), date, zone)
+
+    @Test
+    fun `an empty store gives an empty history`() {
+        val h = read()
+        assertEquals(0, h.readings.values.sumOf { it.size })
+        assertEquals(emptyList<ChangeDay.Marker>(), h.markers)
+    }
+
+    @Test
+    fun `every signal lands on the waking day with its source`() {
+        val night = sleep(date)
+        val before = sleep(date.minusDays(1))
+        store.putSleep(night, listOf(HealthStore.Stage(night.start + 600, night.start + 1_200, SleepStage.AWAKE)), "file")
+        store.importBatch {
+            it.sleep(before, emptyList())
+            it.day(midnight(date.minusDays(1)), -10_800, List(13) { i -> if (i == 2) 52 else null })
+        }
+        store.putHrv(HealthStore.Hrv(night.start, night.end, -10_800, 44.5, 80, 70), "file")
+        store.putBreathing(HealthStore.Breathing(night.start, night.end, -10_800, 14.2, 11, 18, 400), "file")
+        store.putSummary(DailySummary(midnight(date), -12, restingHr = 58), midnight(date) + 40_000)
+        val h = read()
+        assertEquals(listOf(Reading(day - 1, 52.0, "import"), Reading(day, 58.0, "band")), h.readings[NightMetric.RESTING_HR])
+        assertEquals(listOf(Reading(day, 44.5, "band")), h.readings[NightMetric.HRV])
+        assertEquals(listOf(Reading(day, 14.2, "band")), h.readings[NightMetric.BREATHING])
+        assertEquals(listOf(Reading(day - 1, 450.0, "import"), Reading(day, 450.0, "band")), h.readings[NightMetric.SLEEP_MINUTES])
+        assertEquals(listOf(Reading(day - 1, 96.0, "import"), Reading(day, 96.0, "band")), h.readings[NightMetric.SPO2])
+        assertEquals(listOf(Span(night.start + 600, night.start + 1_200)), h.sleeps.first { it.start == night.start }.awake)
+    }
+
+    @Test
+    fun `a diary without tags is known and a missing one is not`() {
+        SleepDiaryStore.save(context, day, SleepDiaryStore.Entry(3, 3, setOf("alcohol")))
+        SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(3, 3))
+        SleepDiaryStore.save(context, day - 40, SleepDiaryStore.Entry(3, 3))
+        assertEquals(mapOf(day to setOf("alcohol"), day - 1 to emptySet()), read().tags)
+    }
+
+    @Test
+    fun `an older firmware marks the day it last answered`() {
+        val noon = (midnight(date) + 43_200) * 1000
+        FirmwareAnswersStore.record(context, "band", "3.2.7", mapOf("a" to true), noon - 3 * 86_400_000L)
+        assertEquals(emptyList<ChangeDay.Marker>(), read().markers)
+        FirmwareAnswersStore.record(context, "band", "3.2.8", mapOf("a" to true), noon)
+        assertEquals(listOf(ChangeDay.Marker(day - 3, ChangeDay.Cause.FIRMWARE)), read().markers)
+    }
+}

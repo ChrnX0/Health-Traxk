@@ -202,7 +202,6 @@
     <string name="band_delete_no_answer">Não foi possível excluir. A pulseira não respondeu.</string>
     <string name="band_delete_task_q">Excluir “%1$s”?</string>
     <string name="band_details">Detalhes</string>
-    <string name="band_display_sub">Levantar para ativar, bloqueio de tela</string>
     <plurals name="band_dupes_confirm">
         <item quantity="one">Remover %d</item>
         <item quantity="other">Remover %d</item>
@@ -283,9 +282,6 @@
     <string name="band_picker_recommended">Mi Band 10</string>
     <string name="band_preview_of">Prévia de %1$s</string>
     <string name="band_quiet_range">silencioso %1$s – %2$s</string>
-    <string name="band_raise_off">Levantar para ativar: desativado</string>
-    <string name="band_raise_on">Levantar para ativar: ativado</string>
-    <string name="band_raise_range">Levantar para ativar: %1$s – %2$s</string>
     <string name="band_repeat">Repetir</string>
     <string name="band_restore_no_answer">Não foi possível restaurar. A pulseira não respondeu.</string>
     <string name="band_retry">Tentar de novo</string>
@@ -516,7 +512,6 @@
     <string name="cycle_predictions">Previsões</string>
     <string name="cycle_predictions_sub">Mostrar a próxima menstruação, a janela fértil e a ovulação</string>
     <string name="cycle_privacy_note">Os registros ficam no armazenamento privado do app e são incluídos nas cópias de backup: o ZIP local não tem senha e o backup opcional no Drive é criptografado. Com o acompanhamento ativado, dados podem ser enviados à pulseira. Desativá-lo interrompe novos envios, mas não apaga os dados já guardados na pulseira.</string>
-    <string name="cycle_row_on">Ativado · enviado ao app Ciclos da pulseira</string>
     <string name="cycle_started">Início da menstruação</string>
     <string name="cycle_switch">Acompanhamento do ciclo</string>
     <string name="cycle_switch_sub">Registre a menstruação aqui e veja na pulseira</string>
@@ -716,7 +711,6 @@
     <string name="settings_hc_status_on_partial">Ativado · %1$d/%2$d tipos · %3$s</string>
     <string name="settings_hc_status_setup">Desativado · toque para configurar</string>
     <string name="settings_hc_unavailable">A Conexão Saúde não está neste celular</string>
-    <string name="settings_health_band_footnote">Os ajustes são enviados à pulseira quando ela está conectada.</string>
     <string name="settings_hide_notification">Ocultar notificação de conexão</string>
     <string name="settings_hide_notification_sub">O app continua conectado</string>
     <string name="settings_hr_every">A cada %1$d min</string>
@@ -872,15 +866,14 @@
     <string name="today_stress_range_meta">%1$s · %2$d – %3$d</string>
     <string name="today_sub">%1$s · %2$s</string>
     <string name="today_time_range">%1$s – %2$s</string>
-    <string name="trends_above_last_month">%1$d acima dos 30 dias anteriores</string>
+    <string name="trends_above_last_month">%1$d acima do mês anterior</string>
     <string name="trends_above_last_week">%1$d acima da semana anterior</string>
     <string name="trends_as_of">Às %1$s</string>
     <string name="trends_as_of_day">%1$s, às %2$s</string>
-    <string name="trends_below_last_month">%1$d abaixo dos 30 dias anteriores</string>
+    <string name="trends_below_last_month">%1$d abaixo do mês anterior</string>
     <string name="trends_below_last_week">%1$d abaixo da semana anterior</string>
     <string name="trends_bpm">bpm</string>
-    <string name="trends_chip_join">%1$s · %2$s</string>
-    <string name="trends_dur_hm">%1$dh %2$02dm</string>
+    <string name="trends_dur_hm">%1$dh\u00A0%2$02dm</string>
     <string name="trends_dur_m">%1$dm</string>
     <string name="trends_form_building">Carga mais elevada</string>
     <string name="trends_form_building_about">A carga recente é maior do que a média de 6 semanas.</string>
@@ -928,7 +921,7 @@
     <string name="trends_readiness_note">Compara o sono, a VFC, a frequência em repouso e a carga recente com sua referência pessoal.</string>
     <string name="trends_readiness_week">Média de 7 dias: %1$d</string>
     <string name="trends_rem_chip">REM %1$s</string>
-    <string name="trends_same_last_month">Igual aos 30 dias anteriores</string>
+    <string name="trends_same_last_month">Igual ao mês anterior</string>
     <string name="trends_same_last_week">Igual à semana passada</string>
     <string name="trends_short_days">%1$s abaixo da meta na maioria dos dias.</string>
     <string name="trends_short_nights">%1$s abaixo da meta na maioria das noites.</string>
@@ -1010,7 +1003,6 @@
     <string name="workouts_fit">FIT</string>
     <string name="workouts_gpx">GPX</string>
     <string name="workouts_hr_avg_max">média %1$d · máx. %2$d</string>
-    <string name="workouts_hr_max">máx. %1$d</string>
     <string name="workouts_live_bpm">bpm</string>
     <string name="workouts_none">–</string>
     <string name="workouts_not_found">Este treino não está mais guardado no celular.</string>
@@ -1027,7 +1019,6 @@
     <string name="workouts_te_overreaching">Excessivo</string>
     <string name="workouts_unit_kcal">kcal</string>
     <string name="workouts_unit_km">km</string>
-    <string name="workouts_value_avg">média %1$d</string>
     <string name="workouts_value_bpm">%1$d bpm</string>
     <string name="workouts_value_hours">%1$d h</string>
     <string name="workouts_value_kcal">%1$s kcal</string>

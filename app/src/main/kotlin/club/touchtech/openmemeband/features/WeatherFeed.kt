@@ -1,7 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.content.Context
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CurrentWeather
 import club.touchtech.openmemeband.protocol.features.DailyWeather
@@ -48,7 +48,7 @@ data class WeatherSnapshot(
  */
 class WeatherFeed(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     private val settings: () -> FeatureState,
     private val update: ((FeatureState) -> FeatureState) -> Unit,

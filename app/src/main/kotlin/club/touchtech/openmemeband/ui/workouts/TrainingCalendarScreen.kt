@@ -27,6 +27,7 @@ import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.TrainingPlanStore
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -226,16 +227,18 @@ private fun SessionSheet(
     OmbSheet(onDismiss) {
         Text(stringResource(if (isNew) R.string.traxk_plan_add else R.string.traxk_plan_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
         PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), R.drawable.ic_nav_workouts, { pickSport = true }, Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickerField(stringResource(R.string.traxk_plan_date), dayName(startOf(s.day)), R.drawable.ic_calendar_today, { pickDate = true }, Modifier.weight(1f))
-            PickerField(
-                stringResource(R.string.traxk_plan_time),
-                at?.let { timeOfDay(startOf(s.day) + it * 60L) } ?: stringResource(R.string.traxk_plan_any_time),
-                R.drawable.ic_schedule,
-                { pickTime = true },
-                Modifier.weight(1f),
-            )
-        }
+        AdaptiveCards(
+            { PickerField(stringResource(R.string.traxk_plan_date), dayName(startOf(s.day)), R.drawable.ic_calendar_today, { pickDate = true }, it) },
+            {
+                PickerField(
+                    stringResource(R.string.traxk_plan_time),
+                    at?.let { timeOfDay(startOf(s.day) + it * 60L) } ?: stringResource(R.string.traxk_plan_any_time),
+                    R.drawable.ic_schedule,
+                    { pickTime = true },
+                    it,
+                )
+            },
+        )
         if (at != null) PillButton(stringResource(R.string.traxk_plan_clear_time), { s = s.copy(minuteOfDay = null) }, style = PillStyle.TEXT)
         RowGroup {
             row {

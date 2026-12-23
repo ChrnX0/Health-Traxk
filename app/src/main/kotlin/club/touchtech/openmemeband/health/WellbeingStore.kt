@@ -9,12 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Symptoms, breathing sessions, tips being tried and goal pauses (`files/wellbeing.json`, in backups). */
+/** Symptoms, moods, breathing sessions, tips being tried and goal pauses (`files/wellbeing.json`, in backups). */
 internal object WellbeingStore {
     private const val SYMPTOMS = "symptoms"
     private const val BREATHING = "breathing"
     private const val TIPS = "tips"
     private const val PAUSES = "pauses"
+    private const val MOODS = "moods"
     private val file = JsonFile("wellbeing.json")
     val changes: StateFlow<Long> = file.changes
 
@@ -60,6 +61,13 @@ internal object WellbeingStore {
 
     fun save(context: Context, p: Wellbeing.Pause) = put(context, PAUSES, p.id, JSONObject().put("from", p.from).put("to", p.to).put("reason", p.reason))
 
+    fun moods(context: Context): List<Wellbeing.Mood> = file.read(context).objects(MOODS) { o ->
+        Wellbeing.Mood(o.getString("id"), o.getLong("at"), o.getInt("level").coerceIn(1, 5))
+    }
+
+    fun save(context: Context, m: Wellbeing.Mood) = put(context, MOODS, m.id, JSONObject().put("at", m.at).put("level", m.level))
+
+    fun deleteMood(context: Context, id: String) = remove(context, MOODS, id)
     fun deleteSymptom(context: Context, id: String) = remove(context, SYMPTOMS, id)
     fun deleteBreathing(context: Context, start: Long) = remove(context, BREATHING, start.toString())
     fun deleteTip(context: Context, id: String) = remove(context, TIPS, id)

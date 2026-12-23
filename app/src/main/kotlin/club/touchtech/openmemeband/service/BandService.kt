@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -92,14 +93,14 @@ class BandService : Service() {
             }
         }
         scope.launch {
-            manager.runUntilStopped()
+            runUntilNoStartIsWaiting({ manager.runUntilStopped() }, { stopSelfResult(lastStartId) })
             notifier.cancel()
             leaveForeground()
-            stopSelf()
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         if (intent?.action == ACTION_STOP) manager.setKeepConnected(false)
         return START_STICKY
     }
@@ -120,6 +121,7 @@ class BandService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private var locationMode = false
+    private var lastStartId = 0
 
     private fun enterForeground(notification: Notification): Boolean = try {
         val types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
@@ -223,13 +225,38 @@ class BandService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "club.touchtech.openmemeband.STOP"
 
-        /** Starts (or pokes) the service. Swallows the OS refusing a background start. */
+        /**
+         * Starts (or pokes) the service. Swallows the OS refusing a background start.
+         *
+         * A plain start comes first: with the app open it is always allowed, and it carries no
+         * deadline. `startForegroundService` closes the app if [enterForeground] doesn't run within
+         * seconds, which a slow cold start can miss because the first screen is still being drawn.
+         */
         fun start(context: Context) {
+            val intent = Intent(context, BandService::class.java)
             try {
-                context.startForegroundService(Intent(context, BandService::class.java))
+                try {
+                    context.startService(intent)
+                } catch (_: IllegalStateException) {
+                    // In the background only the foreground kind may start.
+                    context.startForegroundService(intent)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't start the connection service", e)
             }
         }
+    }
+}
+
+/**
+ * Runs [run] until [stop] is accepted. Turning the connection off and right back on sends a new start while the old run
+ * is ending; the system then refuses to stop ([stop] is false) and the connection has to run again, not be left off.
+ */
+internal suspend fun runUntilNoStartIsWaiting(run: suspend () -> Unit, stop: () -> Boolean) {
+    while (true) {
+        run()
+        if (stop()) return
+        // Lets the start that is on its way arrive.
+        delay(100)
     }
 }

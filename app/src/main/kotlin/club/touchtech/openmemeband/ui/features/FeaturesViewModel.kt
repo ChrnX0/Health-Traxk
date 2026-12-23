@@ -8,8 +8,11 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.features.withDailyGoals
+import club.touchtech.openmemeband.features.withProfile
 import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -17,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -37,6 +42,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val recentApps = hub.notifications.recentApps
     val misc = hub.misc.values
     val vibrations = hub.vibrations
+    val automations = hub.automations
     val sensorProfiles = hub.sensorProfiles
     val widgets = hub.widgets
     val screenshots = hub.screenshots.status
@@ -49,6 +55,12 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val bandSettings = hub.bandSettings.values
     val unsupportedSettings = hub.bandSettings.unsupported
     val noAnswerSettings = hub.bandSettings.noAnswer
+
+    /** The last values read, how each change ended, and the changes themselves. */
+    val settingRecords = hub.settingMemory.records
+
+    /** What the saved band offers (true) and refuses (false), by feature. */
+    val bandSupport = hub.support.known
 
     private val _apps = MutableStateFlow<List<AppEntry>?>(null)
 
@@ -93,14 +105,20 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     fun searchPlaces(query: String) {
         if (query.isBlank()) return
+        searching?.cancel()
         _search.value = PlaceSearch.Searching
-        viewModelScope.launch {
-            _search.value = runCatching { WeatherFeed.search(query) }
-                .fold({ PlaceSearch.Results(it) }, { PlaceSearch.Error(it.message ?: it.javaClass.simpleName) })
+        searching = viewModelScope.launch {
+            val found = runCatching { WeatherFeed.search(query) }
+            // Replaced by a newer search, or closed: a late answer must not show.
+            ensureActive()
+            _search.value = found.fold({ PlaceSearch.Results(it) }, { PlaceSearch.Error(it.message ?: it.javaClass.simpleName) })
         }
     }
 
+    private var searching: Job? = null
+
     fun clearSearch() {
+        searching?.cancel()
         _search.value = PlaceSearch.Idle
     }
 
@@ -156,15 +174,28 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
     fun matchPhoneLanguage() {
-        val code = hub.bandSettings.matchPhoneLanguage()
-        if (code != null) update { it.copy(bandLanguage = code) }
+        val sent = hub.sendLanguage()
         _toast.value = getApplication<Application>().getString(
-            if (code != null) R.string.traxk_language_sent else R.string.band_not_connected,
+            if (sent) R.string.traxk_language_sent else R.string.band_not_connected,
         )
     }
 
+    fun canUndo(change: SettingChange): Boolean = hub.canUndo(change)
+
+    fun undo(change: SettingChange) {
+        if (!hub.undo(change)) _toast.value = getApplication<Application>().getString(R.string.band_not_connected)
+    }
+
+    fun clearChanges() = hub.settingMemory.clearChanges()
+
+    /** Goals the band also has follow the profile, and the other way round when [fromApp]. */
+    fun settleGoals(fromApp: Boolean) = update { s ->
+        val profile = s.profile ?: return@update s
+        if (fromApp) s.withDailyGoals(s.dailyGoals) else s.withProfile(profile)
+    }
+
     fun saveProfile(profile: UserProfile) {
-        update { it.copy(profile = profile) }
+        update { it.withProfile(profile) }
         _toast.value = getApplication<Application>().getString(
             if (connection.isReady) R.string.traxk_profile_sent else R.string.traxk_profile_waiting,
         )

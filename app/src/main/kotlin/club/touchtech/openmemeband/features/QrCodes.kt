@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.features.clip
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,7 +37,7 @@ data class SavedCode(val id: String, val name: String, val text: String, val for
  *
  * Code texts and names are never logged: logs say how many.
  */
-class QrCodes(context: Context, private val link: BandAppLink, private val scope: CoroutineScope) : BandAppLink.Handler {
+class QrCodes(context: Context, private val link: BandAppLink, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) : BandAppLink.Handler {
     private val file = AtomicFile(File(context.filesDir, "qr_codes.json"))
     private val lock = Mutex()
 
@@ -55,9 +56,14 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
     private var asked = 0
     private var shows = 0
 
+    /** What was added before the file was read stays, after what the file has. */
+    private val loading = scope.launch(io) {
+        val saved = load()
+        _codes.update { now -> saved + now.filter { code -> saved.none { it.id == code.id } } }
+    }
+
     init {
         link.register(APP, this)
-        scope.launch(Dispatchers.IO) { _codes.value = load() }
     }
 
     fun installed(): BandApp? = link.installed(APP)
@@ -160,7 +166,11 @@ class QrCodes(context: Context, private val link: BandAppLink, private val scope
     private fun change(edit: (List<SavedCode>) -> List<SavedCode>) {
         _codes.update(edit)
         // The list is read inside the lock, so two quick changes can't save the older one last.
-        scope.launch(Dispatchers.IO) { lock.withLock { save(_codes.value) } }
+        scope.launch(io) {
+            // Saving before the file was read would write over the codes in it.
+            loading.join()
+            lock.withLock { save(_codes.value) }
+        }
         // The band app is probably still open: send it the change now rather than at its next start.
         if (Elapsed.within(System.currentTimeMillis(), lastHello, LIVE_MS)) sendList()
     }

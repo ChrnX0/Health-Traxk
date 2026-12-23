@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Days side by side, and two measures together. -->
+    <string name="field_title">Dias lado a lado</string>
+    <string name="field_row_sub">Uma semana, um mês ou um ano de fitas</string>
+    <string name="field_week">7 dias</string>
+    <string name="field_month">30 dias</string>
+    <string name="field_year">1 ano</string>
+    <string name="field_from_to">%1$s a %2$s</string>
+    <string name="field_empty">Nada foi lido neste período.</string>
+    <string name="field_hint">Cada coluna é um dia, da meia-noite no alto à meia-noite embaixo. Toque em uma para ler e toque de novo para abrir o dia.</string>
+    <string name="field_about">Uma fita por dia, lado a lado</string>
+    <string name="field_legend_shape">Mais claro é sono. Em 7 e 30 dias, mais largo é mais movimento. Vazio é sem leitura. Todos os dias mostrados são comparados com o mesmo normal.</string>
+    <string name="field_tip_above">%1$s h bem acima do seu normal</string>
+    <string name="field_tip_below">%1$s h bem abaixo do seu normal</string>
+    <string name="field_tip_read">%1$s h lidas, nada fora do normal</string>
+    <string name="explore_title">Explorador</string>
+    <string name="explore_row_sub">Junte dois números seus</string>
+    <string name="explore_same_day">No mesmo dia</string>
+    <string name="explore_next_day">No dia seguinte</string>
+    <string name="explore_when_note">A noite conta no dia em que você acordou. Para comparar um dia com a noite que veio depois, use “No dia seguinte”.</string>
+    <string name="explore_days">%1$d dias</string>
+    <string name="explore_stress">Estresse</string>
+    <string name="explore_too_few">Ainda faltam dias</string>
+    <string name="explore_too_few_why">São precisos %1$d dias com os dois números. Neste período há %2$d.</string>
+    <string name="explore_none">Nenhuma ligação clara</string>
+    <string name="explore_together">Sobem juntos</string>
+    <string name="explore_opposite">Um sobe, o outro desce</string>
+    <string name="explore_days_used">%1$d dias com os dois números.</string>
+    <string name="explore_caution">Andar junto não diz qual causa qual, nem se uma terceira coisa causa os dois. Cerca de 1 em cada 100 pares sem relação mostraria ligação por acaso.</string>
+    <string name="explore_chart_about">%1$s em cima, %2$s embaixo, dia a dia</string>
+</resources>

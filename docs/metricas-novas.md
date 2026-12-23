@@ -1,0 +1,40 @@
+# Métricas novas: de onde sai cada número
+
+Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, a função devolve nulo ou marca `NOT_ENOUGH`, e a tela diz que não há dado suficiente. Nada é preenchido por estimativa.
+
+| Métrica | Função | Conta | Mínimo | Base |
+| --- | --- | --- | --- | --- |
+| Marca de qualidade | `MetricQuality` | parte do período com leitura: boa ≥ 80%, média ≥ 50%, fraca ≥ 20% | 3 leituras | limites são escolha do app |
+| Esforço do dia | `DayEffort.of` | minutos por zona de FC × 1 a 5 | dia comparável: 10 h medidas | zonas somadas de Edwards (1993), feitas para treino; somar o dia inteiro é extensão nossa. 10 h: Troiano et al. 2008 |
+| Alvo do esforço | `DayEffort.target` | faixa dos seus próprios últimos 28 dias, mais leve ou mais forte conforme a prontidão | 14 dias válidos | [Kiviniemi et al. 2007](https://doi.org/10.1007/s00421-007-0552-2); as faixas são escolha do app |
+| Necessidade de sono | `SleepNeed.of` | mediana de 90 dias, nunca abaixo de 7 h nem acima de 9 h 30 | 14 dias | piso: [Watson et al. 2015](https://doi.org/10.5665/sleep.4716); teto é escolha do app |
+| Débito de sono | `SleepDebt.of` | soma de 14 dias de necessidade menos sono; noite longa paga noite curta | 10 dos 14 dias | [Van Dongen et al. 2003](https://doi.org/10.1093/sleep/26.2.117) |
+| Jet lag social | `SocialJetLag.of` | diferença entre dias livres e de trabalho, corrigida pelo sono recuperado | 5 noites de trabalho e 4 livres em 28 dias | [Jankowski 2017](https://doi.org/10.1080/07420528.2017.1299162) |
+| Menor frequência da noite | `HealthStore.nightLow` | `NightHeart` sobre as leituras de todo o dia; o normal é o `PersonalRange` dos 60 dias anteriores | leituras em 3 horas diferentes; normal com 14 noites | escolha do app; nenhum limite de saúde é afirmado |
+| Treino ao vivo | `LiveSession` | ritmo, cadência, parciais, zonas e esforço a partir de FC, passos e distância | 15 s de leitura para ritmo | aritmética sobre os campos confirmados de 8/50 |
+
+## Onde aparece
+
+- **Hoje:** cartão do esforço (`EffortCard`, dados em `EffortCalc`) e a marca nos números da noite.
+- **Sono:** sono em atraso, jet lag social (dias livres em `WorkWeekStore`, fim de semana até o usuário mudar) e menor frequência da noite.
+- **Treinos:** o cartão ao vivo ganha ritmo, passos por minuto, média, máxima, esforço, zonas e parciais.
+- **Detalhe de FC, oxigênio e estresse:** a marca na cobertura das leituras. Hoje conta só até agora.
+
+A menor frequência usa sempre as leituras de todo o dia, também para esta noite: o arquivo de sono mede mais vezes e acha um valor mais baixo, e misturar os dois pareceria uma mudança no corpo. Repouso, oxigênio e sono chegam prontos da pulseira e a respiração não diz quantas leituras deveria ter: ficam sem marca.
+
+## O que não dizer
+
+- O hábito não é a necessidade: em laboratório, jovens dormiram cerca de 1 h além do hábito ([Kitamura et al. 2016](https://doi.org/10.1038/srep35812)). A tela chama o número de estimativa e avisa quando o hábito foi elevado para 7 h (`Basis.RAISED`) ou quando o sono dos dias livres é bem maior (`freeDayExtraMinutes`).
+- O alvo de esforço não promete evitar lesão. A razão aguda:crônica ficou de fora porque [não há evidência para guiar treino por ela](https://doi.org/10.1123/ijspp.2019-0864).
+- Débito sem peso por dia: não achei valores de peso validados para uma pessoa.
+- Jet lag social descreve o horário; não é diagnóstico.
+
+## Campos de 8/50 ainda não confirmados
+
+`LiveRaw` guarda os campos 6 a 15 como chegam. `LiveSession.check` compara velocidade, ritmo, cadência e passada com o que a distância e os passos dizem, e só dá a unidade depois de 60 comparações com 70% de acerto. Impacto, contato com o solo e tempo no ar não têm como ser conferidos assim: ficam só no diagnóstico.
+
+## Ainda não verificado
+
+- Nenhuma conta rodou com os dados reais do Paulo.
+- Nenhum treino real mostrou se a Band 10 envia os campos além de 1 a 4.
+- FC medida a cada 30 min cobre um terço do dia: o esforço sai com marca fraca, de propósito.

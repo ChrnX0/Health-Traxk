@@ -88,6 +88,9 @@ data class PeriodDay(
     val avgStress: Int?,
     val avgSpo2: Int?,
     val minSpo2: Int?,
+    /** The most body energy the day got to, and the least it was left with. */
+    val maxEnergy: Int?,
+    val minEnergy: Int?,
     /** Resolved steps & active-calorie context used when overlaying live counters. */
     val activity: DailyTotals.DailyActivity = DailyTotals.DailyActivity(steps, activeKcal),
 )
@@ -113,7 +116,8 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
     private val store = application.features.health.store
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
-    private data class Key(val period: Period, val start: LocalDate)
+    /** [today] is part of it: past midnight, what was the future is not any more. */
+    private data class Key(val period: Period, val start: LocalDate, val today: LocalDate = LocalDate.now())
 
     /** (store version it was loaded at, data); least recently used dropped past [CACHE]. */
     private val cache = object : LinkedHashMap<Key, Pair<Long, PeriodData>>(16, 0.75f, true) {
@@ -152,6 +156,14 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
         var spo2 = 0L
         var spo2N = 0
         var spo2Min = Int.MAX_VALUE
+
+        var energyMin = Int.MAX_VALUE
+        var energyMax = Int.MIN_VALUE
+
+        fun energy(v: Int) {
+            energyMin = minOf(energyMin, v)
+            energyMax = maxOf(energyMax, v)
+        }
 
         fun hr(v: Int) {
             hr += v
@@ -208,6 +220,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 m.hr?.let(a::hr)
                 m.stress?.let(a::stress)
                 m.spo2?.let(a::spo2)
+                m.energy?.let(a::energy)
             }
             store.manual(from, to).forEach { r ->
                 val a = accs[dayOf(r.time)]
@@ -221,7 +234,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
         }
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())
-            if (i >= known) return@map PeriodDay(date, date.isAfter(today), null, null, null, null, null, null, null, null, null, null)
+            if (i >= known) return@map PeriodDay(date, date.isAfter(today), null, null, null, null, null, null, null, null, null, null, null, null)
             val a = accs[i]
             val ds = starts[i]
             // The band dates its summary at local midnight in its own zone; allow some slack.
@@ -243,6 +256,8 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 avgStress = s?.avgStress ?: avg(a.stress, a.stressN),
                 avgSpo2 = s?.avgSpo2 ?: avg(a.spo2, a.spo2N),
                 minSpo2 = a.spo2Min.takeIf { a.spo2N > 0 },
+                maxEnergy = a.energyMax.takeIf { it != Int.MIN_VALUE },
+                minEnergy = a.energyMin.takeIf { it != Int.MAX_VALUE },
                 activity = activity,
             )
         }

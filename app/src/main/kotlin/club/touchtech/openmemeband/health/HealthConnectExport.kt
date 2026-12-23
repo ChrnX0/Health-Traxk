@@ -7,15 +7,20 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseRoute
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
+import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
@@ -91,31 +96,40 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val permissions = granted()
         val now = Instant.now()
         return ExternalVitals(
-            weight = latest(WeightRecord::class, permissions, now)?.let {
-                ExternalWeight(it.weight.inKilograms, it.time, it.metadata.dataOrigin.packageName)
-            },
-            pressure = latest(BloodPressureRecord::class, permissions, now)?.let {
-                ExternalPressure(it.systolic.inMillimetersOfMercury, it.diastolic.inMillimetersOfMercury, it.time,
-                    it.metadata.dataOrigin.packageName)
-            },
+            weight = newest(WeightRecord::class, permissions, now, 30, 1).firstOrNull()?.external(),
+            pressure = newest(BloodPressureRecord::class, permissions, now, 30, 1).firstOrNull()?.external(),
         )
     }
 
-    private suspend fun <T : Record> latest(type: KClass<T>, permissions: Set<String>, now: Instant): T? {
-        if (HealthPermission.getReadPermission(type) !in permissions) return null
+    /** What other apps recorded lately, newest first: weights, then blood pressures. Only read, never stored. */
+    suspend fun vitalsHistory(): Pair<List<ExternalWeight>, List<ExternalPressure>> {
+        if (!enabled) return emptyList<ExternalWeight>() to emptyList()
+        val permissions = granted()
+        val now = Instant.now()
+        return newest(WeightRecord::class, permissions, now, HISTORY_DAYS, HISTORY_ROWS).map { it.external() } to
+            newest(BloodPressureRecord::class, permissions, now, HISTORY_DAYS, HISTORY_ROWS).map { it.external() }
+    }
+
+    private fun WeightRecord.external() = ExternalWeight(weight.inKilograms, time, metadata.dataOrigin.packageName)
+
+    private fun BloodPressureRecord.external() =
+        ExternalPressure(systolic.inMillimetersOfMercury, diastolic.inMillimetersOfMercury, time, metadata.dataOrigin.packageName)
+
+    private suspend fun <T : Record> newest(type: KClass<T>, permissions: Set<String>, now: Instant, days: Long, rows: Int): List<T> {
+        if (HealthPermission.getReadPermission(type) !in permissions) return emptyList()
         return try {
             client().readRecords(
                 ReadRecordsRequest(
                     recordType = type,
-                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(30L * 86_400), now),
+                    timeRangeFilter = TimeRangeFilter.between(now.minusSeconds(days * 86_400), now),
                     ascendingOrder = false,
-                    pageSize = 1,
+                    pageSize = rows,
                 ),
-            ).records.firstOrNull()
+            ).records
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Exception) {
-            null
+            emptyList()
         }
     }
 
@@ -440,6 +454,29 @@ class HealthConnectExport(private val context: Context, private val store: Healt
                 )
             }
         }
+        val seriesTypes = listOf(SpeedRecord::class, StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class)
+        if (seriesTypes.any(::can)) {
+            (workouts - shared.toSet()).forEach { w ->
+                val zone = offset(w.tz)
+                // One bad record must not sink the whole export.
+                runCatching {
+                    val samples = store.samples(w.start)
+                    listOf(
+                        "speed" to HealthConnectSeries.speed(w, zone, samples, ::meta),
+                        "cadence" to HealthConnectSeries.cadence(w, zone, samples, ::meta),
+                        "climb" to HealthConnectSeries.climb(w, zone, ::meta),
+                    )
+                }.onSuccess { made ->
+                    made.forEach { (label, record) -> if (record != null && can(record::class)) add(label, record) }
+                }.onFailure { LogBook.w("Health Connect: skipped a workout's readings", it) }
+            }
+        }
+        if (can(RespiratoryRateRecord::class)) {
+            // The night's average, timed like its HRV.
+            (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()).forEach { b ->
+                if (b.average > 0) add("breathing", RespiratoryRateRecord(Instant.ofEpochSecond(b.end), offset(b.tz), b.average, meta("breathing-${b.start}")))
+            }
+        }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
             // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
             store.hrv(from, to).forEach { h ->
@@ -450,13 +487,22 @@ class HealthConnectExport(private val context: Context, private val store: Healt
         val client = client()
         records.chunked(CHUNK).forEach { client.insertRecords(it) }
         // Sent before the other app's copy showed up.
-        if (shared.isNotEmpty()) withdraw(client, ExerciseSessionRecord::class, shared.map { "health-traxk-workout-${it.start}" })
+        if (shared.isNotEmpty()) {
+            withdraw(client, ExerciseSessionRecord::class, shared.map { "health-traxk-workout-${it.start}" })
+            if (can(SpeedRecord::class)) withdraw(client, SpeedRecord::class, shared.map { "health-traxk-speed-${it.start}" })
+            if (can(StepsCadenceRecord::class)) withdraw(client, StepsCadenceRecord::class, shared.map { "health-traxk-cadence-${it.start}" })
+            withdraw(client, CyclingPedalingCadenceRecord::class, shared.map { "health-traxk-pedals-${it.start}" })
+            if (can(ElevationGainedRecord::class)) withdraw(client, ElevationGainedRecord::class, shared.map { "health-traxk-climb-${it.start}" })
+        }
         // Sleep the user hid is taken back from Health Connect; only this app's own records have these ids.
         if (can(SleepSessionRecord::class)) {
             withdraw(client, SleepSessionRecord::class, store.hiddenSleeps(from, to).map { "health-traxk-sleep-${it.start}" })
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
             withdraw(client, HeartRateVariabilityRmssdRecord::class, store.hiddenHrv(from, to).map { "health-traxk-hrv-${it.start}" })
+        }
+        if (can(RespiratoryRateRecord::class)) {
+            withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
         }
         return counts
     }
@@ -482,6 +528,7 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             setOf(
                 HealthPermission.getWritePermission(SleepSessionRecord::class),
                 HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class),
+                HealthPermission.getWritePermission(RespiratoryRateRecord::class),
             ),
         )
         if (writes.isEmpty()) return@withLock
@@ -510,6 +557,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
     companion object {
         private const val BUCKET = 900L
         private const val CHUNK = 1000
+
+        /** How far back and how many of other apps' readings the history sheet shows. */
+        private const val HISTORY_DAYS = 90L
+        private const val HISTORY_ROWS = 100
         private val DEVICE = Device(Device.TYPE_FITNESS_BAND, "Xiaomi", "Smart Band 10")
 
         internal data class MetricSpec(val key: String, val permission: String, val readOnly: Boolean = false)
@@ -527,6 +578,10 @@ class HealthConnectExport(private val context: Context, private val store: Healt
             MetricSpec("route", HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE),
             MetricSpec("VO₂ max", HealthPermission.getWritePermission(Vo2MaxRecord::class)),
             MetricSpec("HRV", HealthPermission.getWritePermission(HeartRateVariabilityRmssdRecord::class)),
+            MetricSpec("speed", HealthPermission.getWritePermission(SpeedRecord::class)),
+            MetricSpec("cadence", HealthPermission.getWritePermission(StepsCadenceRecord::class)),
+            MetricSpec("climb", HealthPermission.getWritePermission(ElevationGainedRecord::class)),
+            MetricSpec("breathing", HealthPermission.getWritePermission(RespiratoryRateRecord::class)),
             MetricSpec("weight", HealthPermission.getReadPermission(WeightRecord::class), readOnly = true),
             MetricSpec("pressure", HealthPermission.getReadPermission(BloodPressureRecord::class), readOnly = true),
         )

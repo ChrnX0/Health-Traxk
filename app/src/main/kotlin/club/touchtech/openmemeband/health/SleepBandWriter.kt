@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.health
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.features.SleepToBand
@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
  * Sends last night's sleep, as the app worked it out, to the band. Off until the user turns it on.
  * Runs after a sync that brought data; the same night isn't sent twice on one connection.
  */
-class SleepBandWriter(private val connection: BandConnection, private val store: HealthStore) {
+class SleepBandWriter(private val connection: BandLink, private val store: HealthStore) {
     private var lastSent: SleepToBand? = null
 
     suspend fun send() {

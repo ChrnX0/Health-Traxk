@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="traxk_readings_coverage">Reading coverage</string>
-    <string name="traxk_readings_summary">%1$d readings across %2$d of %3$d hours</string>
+    <string name="traxk_readings_summary">%1$s readings across %2$d of %3$d hours</string>
     <string name="traxk_readings_hour">%1$s · %2$d readings</string>
     <string name="traxk_readings_latest">Latest at %1$s · %2$s</string>
-    <string name="traxk_readings_source_count">%1$s (%2$d)</string>
+    <string name="traxk_readings_source_count">%1$s (%2$s)</string>
     <string name="traxk_readings_source_band">Band sync</string>
     <string name="traxk_readings_source_import">Mi Fitness import</string>
     <string name="traxk_readings_source_unknown">Origin unavailable</string>
@@ -122,7 +122,6 @@
     <string name="find_phone_title">Your band is looking for this phone</string>
     <string name="find_phone_text">Tap \"Found it\" to stop ringing.</string>
     <string name="find_phone_found">Found it</string>
-    <string name="tab_band">Band</string>
     <string name="feat_find_band">Find band</string>
     <string name="feat_wearing_wrist">Wristband</string>
     <string name="feat_wearing_clip">Clip</string>
@@ -253,7 +252,7 @@
     <string name="h_last_nap">Last nap</string>
     <string name="h_stages">Sleep stages</string>
     <string name="h_no_workouts_title">No workouts yet</string>
-    <string name="h_no_workouts_body">Start a workout on the band. For outdoor ones the band can use this phone\'s GPS (see Settings), and the route shows up here.</string>
+    <string name="h_no_workouts_body">Start a workout on the band. For outdoor ones the band can use this phone\'s GPS (see Control), and the route shows up here.</string>
     <string name="h_steps">Steps</string>
     <string name="h_pace">Pace</string>
     <string name="h_cadence">Cadence</string>

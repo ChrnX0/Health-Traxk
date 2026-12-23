@@ -1,0 +1,168 @@
+package club.touchtech.openmemeband.ui.control
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.Delivery
+import club.touchtech.openmemeband.features.SettingChange
+import club.touchtech.openmemeband.features.SettingOutcome
+import club.touchtech.openmemeband.features.SettingRecords
+import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.theme.Omb
+
+/** A line about where a value comes from, or how the last change to it ended. [problem] lines stand out. */
+internal data class StatusLine(val text: String, val problem: Boolean = false)
+
+private const val RECENT_MS = 24 * 60 * 60 * 1000L
+
+/** "Confirmed · 14:02", "Sent · 14:02, no reply": how [outcome] reads, [at] being when it was sent or settled. */
+@Composable
+internal fun outcomeLine(outcome: SettingOutcome, at: Long): StatusLine = when (outcome) {
+    SettingOutcome.WAITING -> StatusLine(stringResource(R.string.control_sending))
+    SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_confirmed, momentText(at)))
+    SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.control_refused, momentText(at)), problem = true)
+    SettingOutcome.KEPT_OTHER -> StatusLine(stringResource(R.string.control_kept_other, momentText(at)), problem = true)
+    SettingOutcome.NO_REPLY -> StatusLine(stringResource(R.string.control_no_reply, momentText(at)), problem = true)
+    SettingOutcome.ON_PHONE -> StatusLine(stringResource(R.string.control_on_phone_at, momentText(at)))
+}
+
+@Composable
+internal fun changeLine(change: SettingChange): StatusLine =
+    // "No reply" is told by when it was sent; the rest by when the answer came.
+    outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else change.endedAt ?: change.at)
+
+/** For what the band acknowledges but never sends back. */
+@Composable
+private fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
+    null -> StatusLine(stringResource(R.string.control_never_sent))
+    SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_accepted, momentText(d.sentAt)))
+    SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.control_delivery_refused, momentText(d.sentAt)), problem = true)
+    else -> outcomeLine(d.outcome, d.sentAt)
+}
+
+/** The status line of a setting the band keeps under [key]: the news about [change], else when the value was read. */
+@Composable
+internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String, change: SettingChange?): StatusLine {
+    val fresh = change != null && System.currentTimeMillis() - (change.endedAt ?: change.at) < RECENT_MS
+    val readAt = records.values[key]?.readAt
+    return when {
+        change != null && (change.outcome == SettingOutcome.WAITING || change.outcome == SettingOutcome.NO_REPLY || fresh) -> changeLine(change)
+        readAt == null -> StatusLine(stringResource(if (connected) R.string.control_not_answered else R.string.control_never_read))
+        connected -> StatusLine(stringResource(R.string.control_on_band, momentText(readAt)))
+        else -> StatusLine(stringResource(R.string.control_last_read, momentText(readAt)))
+    }
+}
+
+@Composable
+private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
+    delivery != null -> deliveryLine(f.records.deliveries[delivery])
+    onPhone -> StatusLine(stringResource(R.string.control_on_phone))
+    key != null -> bandStatus(f.records, f.connected, key, lastChange(f))
+    else -> null
+}
+
+/** The colours of a group's icons. */
+@Composable
+internal fun ControlGroup.colors(): Pair<Color, Color> {
+    val c = Omb.colors
+    return when (this) {
+        ControlGroup.SCREEN, ControlGroup.CONNECTION -> c.primaryContainer to c.onPrimaryContainer
+        ControlGroup.ALERTS, ControlGroup.MEASURES -> c.roseContainer to c.onRoseContainer
+        ControlGroup.CARRIES, ControlGroup.APP -> c.mintContainer to c.onMintContainer
+        ControlGroup.YOU -> c.sunContainer to c.onSunContainer
+    }
+}
+
+/** The "being tested" seal: sent the way the band expects, never seen working on this firmware. */
+@Composable
+internal fun TestingSeal() {
+    Box(Modifier.clip(CircleShape).background(Omb.colors.sunContainer).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        Text(stringResource(R.string.control_testing), style = Omb.text.meta, color = Omb.colors.onSunContainer)
+    }
+}
+
+@Composable
+internal fun StatusText(line: StatusLine) {
+    Text(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary)
+}
+
+/**
+ * One setting: its value, where it lives and how the last change went, with the switch when it is
+ * only on or off. [value] is for rows whose value the tab works out. In the search ([found]) the
+ * row also says which group it belongs to, and explains itself when the band doesn't offer it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewModel, value: String?, found: Boolean, onOpen: (Opens) -> Unit) {
+    val offered = item.visible(f)
+    val flip = item.flip?.takeIf { offered }
+    val on = flip?.read?.invoke(f)
+    val opens = item.opens.takeIf { offered }
+    val canTap = when (opens) {
+        null -> false
+        Opens.Nothing -> on != null
+        Opens.SendLanguage -> f.connected
+        else -> true
+    }
+    val (container, content) = item.group.colors()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 68.dp)
+            .then(
+                if (!canTap) Modifier else Modifier.clickable {
+                    if (opens == Opens.Nothing) flip?.write?.invoke(vm, f, on != true) else onOpen(opens!!)
+                },
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconTile(item.icon, container, content)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(item.title), style = Omb.text.rowTitle, color = Omb.colors.text)
+                if (offered && item.testing(f)) TestingSeal()
+            }
+            if (!offered) {
+                Text(stringResource(item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            } else {
+                val text = value ?: item.value?.invoke(f)
+                if (!text.isNullOrEmpty()) Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                item.status(f)?.let { StatusText(it) }
+            }
+            if (found) Text(stringResource(item.group.title), style = Omb.text.meta, color = Omb.colors.primary)
+        }
+        if (flip != null && on != null) {
+            OmbSwitch(on, { flip.write(vm, f, it) })
+        } else if (canTap) {
+            Icon(
+                painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),
+                null, Modifier.size(20.dp), tint = Omb.colors.textSecondary,
+            )
+        }
+    }
+}

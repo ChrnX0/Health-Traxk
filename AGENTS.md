@@ -5,9 +5,9 @@ This file keeps Codex, Antigravity, and human contributors aligned on convention
 
 ## Modules
 
-- `:protocol` — Pure Kotlin/JVM module (`explicitApi()`, JVM toolchain 17). Bluetooth framing, crypto, activity/sleep/workout parsers, pure analytics (`SleepBaseline`, `SleepTiming`, `SleepConfidence`, `MorningSummary`, `SleepStageHeartRate`, `SleepRegularity`, `SleepPeriodComparison`, `SleepInterruptions`, `Spo2Histogram`, `RoutineExperiment`, `HeartRateRecovery`, `WorkoutComparison`, `RoutePrivacy`, `AssistantCostEstimate`, `AssistantAnswerComparison`, `SensitiveLockPolicy`, `HealthExportWindow`, `SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`), and unit tests (JUnit 6).
+- `:protocol` — Pure Kotlin/JVM module (`explicitApi()`, JVM toolchain 17). Bluetooth framing, crypto, activity/sleep/workout parsers, pure analytics (`SleepBaseline`, `SleepTiming`, `SleepConfidence`, `MorningSummary`, `SleepStageHeartRate`, `SleepRegularity`, `SleepPeriodComparison`, `SleepInterruptions`, `Spo2Histogram`, `RoutineExperiment`, `HeartRateRecovery`, `WorkoutComparison`, `RoutePrivacy`, `AssistantCostEstimate`, `AssistantAnswerComparison`, `SensitiveLockPolicy`, `HealthExportWindow`, `SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`, the rule engine `AutomationEngine`/`AutomationRule`/`AutomationLog`/`TriggerTrial`), and unit tests (JUnit 6).
 - `:app` — Android app (Kotlin + Jetpack Compose + Material 3 Expressive, `minSdk = 29`, `compileSdk = 37.1`, `targetSdk = 37`). Local SQLite (`HealthStore`), WorkManager workers (`HealthConnectWorker`, `DriveBackupWorker`), encrypted Google Drive backup (`DriveBackup`), AI sleep assistant (`SleepAssistant`), and UI.
-- `bandapp/` — QuickApp packages for Smart Band 10 (`nav` and `qr`), bundled into the APK by `tools/build-band-apps.sh`.
+- `bandapp/` — QuickApp packages for Smart Band 10 (`nav`, `qr` and `traxk`), bundled into the APK by `tools/build-band-apps.sh`.
 
 ## Build & Test
 
@@ -29,11 +29,18 @@ bash tools/build-band-apps.sh
    - Distinguish measured band values from app estimates and manual adjustments.
    - Manual edits (e.g., sleep start/end adjustments, diary entries) must live separately and preserve the raw synced record untouched.
    - `HealthStore.kt` holds the database, schema and record types; reads and writes live by subject in `HealthStoreRaw`, `HealthStoreDaily`, `HealthStoreSleep`, `HealthStoreWorkouts`, `HealthStoreImport` and `HealthStoreDeletion` as extension functions (import them outside the `health` package). A new query goes in its subject's file with a case in `HealthStoreQueriesTest`.
-4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs.
+4. **Tests with pure logic:** Put calculation, windowing, confidence, and summary logic in `:protocol` (with `explicitApi()` and JUnit tests) whenever it doesn't depend on Android APIs. Read protobuf fields with `wireFields` (`protocol/wire/WireFields.kt`); don't write another reader.
+   - Band features take a `BandLink`, not `BandConnection`, so tests can use `FakeBandLink` and virtual time (`runTest`). Only bulk transfers and capabilities (`AppIcons`, `BandFiles`, `BandScreenshots`) need the real class.
 5. **Collaboration (Codex + Antigravity):**
    - Work on a dedicated branch and open a PR rather than pushing straight to `main`.
    - Keep commits scoped by phase/feature and note which `docs/brainstorm.md` IDs they address.
    - Before editing shared files (`HealthStore*.kt`, `SleepScreen.kt`, `DataPages.kt`, `strings*.xml`), check `git status` and recent commits so parallel Codex work is preserved.
+
+6. **Look and hierarchy:**
+   - The answer comes first, then its chart, then the reason. Method, margins and caveats go in `Explain`; rare tools go in a `FoldGroup`.
+   - One hue per subject everywhere: `sleep` violet, `heart` red (HRV and VO₂ too), `move` green (calories, training, energy), `water` blue (steps, oxygen), `energy` amber (stress and "take care"). `sun` and `rose` containers are for warnings, plus the hero of the stress and heart details.
+   - Cards are `surfaceContainer` on a tinted `surface`; tiles share `OmbShapes.tile` and align to the start. Figures use `text`; only icons and charts take the hue. `ContrastTest` checks the colours.
+   - Draw every changed screen with `tools/tour/` in light, dark and 1.5× text before opening a PR.
 
 ## Current Product Context
 
@@ -52,5 +59,9 @@ bash tools/build-band-apps.sh
   - Phase 8 (PR #10): Pure helpers (`SyncBatteryPolicy`, `SampleQuality`, `TimelineZone`, `MiFitnessImportAudit`), battery-adaptive sync toggle & deferred status (006), non-destructive sample quality indicators in `ReadingCoverageCard` (013), origin-vs-local timezone toggle for sleep/nap/workout timelines (015), dry-run Mi Fitness import audit & preview card (018).
   - Phase 10 (PR #17): optional comparison of two AI providers with the same question and reviewed payload, per-provider authorization and a local word-overlap comparison (`AssistantAnswerComparison`, 053); optional biometric/screen-lock gate on app open and before exports (`SensitiveLock`, `SensitiveLockPolicy`, 085). `shared_prefs/sensitive_lock.xml` stays out of `AppBackup.PATHS`.
   - Data safety (after phase 10): `HealthStore.rebuild` re-reads the raw files in one transaction and keeps imported history (`HealthRebuild`); deletions also remove the raw files and are remembered in `deleted_records` (schema 7, 088). Database tests: `HealthStoreTest` (Robolectric).
+  - Control stage: every app and band setting is one `ControlItem` in `ui/control/ControlCatalog.kt`, listed once in the Control tab and found by its search (`ControlSearch`, words in `strings_control.xml`). `SettingMemory` remembers the last value read, how each change ended and the change history; `GoalSync` keeps the app's and the band's goals together. Settings the band refuses only show up in the search, with the reason.
+  - Rules stage: `protocol/rules/AutomationEngine` decides, `features/Automations` feeds it signals and keeps the rules and their log, and `ui/rules/` shows each rule as a sentence. A trigger the band hasn't been seen sending goes in `AutomationProof.NEEDS_TRIAL`: it is only written down until `TriggerTrial` trusts it. Rules never write to the band, and logs carry kinds of rules, never names. When in doubt an alert goes through.
+  - New screens stage: a screen opens with a conclusion, then the number, then why, each beside the user's own normal. Ribbons are read through `ui/ribbon/RibbonSource` and drawn with `drawRibbon`; a gap in the readings stays a gap. `NewScreensRenderTest` and `NewTodayRenderTest` draw them with made-up data, and CI keeps the pictures as `rendered-screens`.
+  - Wrist stage: `WristClock` (questions), `LifeModeSwitch` (alarms and sensor profile, put back when the mode ends) and dragging the alarm on Today's ribbon write to the band only after the user asks, confirm by reading it back, and stay marked as being tested until section 5 of the handoff is done.
   - Phase 9 (merged via PR #11): opt-in wind-down reminder and local comparison of sleep starts (025); one-minute resting observation with explicit posture and separately saved summary (033); selectable sleep/workout PDF with exact text preview and manual sharing (036, 107). Real-device verification is pending; received updates lack independent sensor timestamps and may repeat the same reading.
 - Releases: `.github/workflows/publish-apk.yml` publishes rolling prerelease `latest-debug` (`Health-Traxk-debug.apk` + `SHA256SUMS.txt`) on pushes to `main`.

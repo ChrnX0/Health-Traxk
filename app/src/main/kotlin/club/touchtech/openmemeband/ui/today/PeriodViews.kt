@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.largeText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.GoalKind
@@ -102,14 +105,15 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
         val goal = x.vm.target(GoalKind.STEPS)
         val met = counted.count { (it.steps ?: 0) >= goal }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            FigureOf(formatInt(x.total { it.steps } ?: 0), stringResource(R.string.today_steps_lower), c.onMintContainer)
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PeriodStat(stringResource(R.string.today_avg_a_day), x.average { it.steps }?.let(::formatInt), c.onMintContainer, Modifier.weight(1f))
-                PeriodStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted.size), c.onMintContainer, Modifier.weight(1f))
-            }
+            FigureOf(formatInt(x.total { it.steps } ?: 0), stringResource(R.string.today_steps_lower), c.onWaterContainer)
+            HeroStats(
+                c.onWaterContainer,
+                stringResource(R.string.today_avg_a_day) to x.average { it.steps }?.let(::formatInt),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted.size),
+            )
         }
     }
     item(key = "chart") {
@@ -118,7 +122,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
         val top = maxOf(counted.maxOf { it.steps ?: 0 }, goal).toFloat()
         val bars = x.days.map { d ->
             val v = d.steps?.takeIf { it > 0 }
-            ChartBar(d.date, null, v?.toFloat(), if ((v ?: 0) >= goal) c.onMintContainer else c.onMintContainer.copy(alpha = 0.4f), tip = d.steps?.let { stepsText(it) })
+            ChartBar(d.date, null, v?.toFloat(), if ((v ?: 0) >= goal) c.water else c.water.copy(alpha = 0.4f), tip = d.steps?.let { stepsText(it) })
         }
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day), stringResource(R.string.today_goal_value, formatInt(goal)))
@@ -127,17 +131,21 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
     }
     item(key = "stats") {
         val best = counted.maxBy { it.steps ?: 0 }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard(
-                R.drawable.ic_straighten, stringResource(R.string.h_distance),
-                x.total { it.distanceM }?.let { stringResource(R.string.today_km, formatKm(it)) } ?: DASH,
-                end = false, Modifier.weight(1f).fillMaxHeight(),
-            )
-            StatCard(
-                R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
-                end = true, Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
+        AdaptiveCards(
+            { m ->
+                StatCard(
+                    R.drawable.ic_straighten, stringResource(R.string.h_distance),
+                    x.total { it.distanceM }?.let { stringResource(R.string.today_km, formatKm(it)) } ?: DASH,
+                    m.fillMaxHeight(),
+                )
+            },
+            { m ->
+                StatCard(
+                    R.drawable.ic_flag, stringResource(R.string.today_best_day, shortDay(best.date)), formatInt(best.steps ?: 0),
+                    m.fillMaxHeight(),
+                )
+            },
+        )
     }
     dayList(x) { d -> DayRowText(d.steps?.let(::formatInt), d.distanceM?.let { stringResource(R.string.today_km, formatKm(it)) }) }
 }
@@ -163,10 +171,11 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
                 c.onRoseContainer,
                 size = 64,
             )
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HeroStat(stringResource(R.string.h_average), avg?.toString(), Modifier.weight(1f))
-                HeroStat(stringResource(R.string.h_range), if (lo != null && hi != null) "$lo–$hi" else null, Modifier.weight(1f))
-            }
+            HeroStats(
+                c.onRoseContainer,
+                stringResource(R.string.h_average) to avg?.toString(),
+                stringResource(R.string.h_range) to if (lo != null && hi != null) "$lo–$hi" else null,
+            )
         }
     }
     item(key = "chart") {
@@ -177,13 +186,13 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         val bars = x.days.map { d ->
             val marks = listOfNotNull(d.avgHr?.let { it.toFloat() to c.onRoseContainer }, d.restingHr?.let { it.toFloat() to c.primary })
             if (d.minHr != null && d.maxHr != null) {
-                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), c.roseContainer, marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
+                ChartBar(d.date, d.minHr.toFloat(), d.maxHr.toFloat(), rangeColor(), marks, tip = stringResource(R.string.today_range, d.minHr, d.maxHr))
             } else {
                 ChartBar(
                     d.date,
                     null,
                     null,
-                    c.roseContainer,
+                    rangeColor(),
                     marks,
                     tip = d.avgHr?.let { stringResource(R.string.today_bpm_value, it) } ?: d.restingHr?.let { stringResource(R.string.today_resting_label, it) },
                 )
@@ -192,8 +201,8 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day))
             PeriodChart(bars, lo, hi, if (x.month) 140.dp else 160.dp, stringResource(R.string.today_hr_per_day), x)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(c.roseContainer, stringResource(R.string.h_range))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LegendItem(rangeColor(), stringResource(R.string.h_range))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_average))
                 LegendItem(c.primary, stringResource(R.string.h_resting))
             }
@@ -215,20 +224,24 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
         val c = Omb.colors
         val avg = x.average { it.avgStress }
         val calmest = counted.minBy { it.avgStress ?: 0 }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HeroTile(
-                c.mintContainer, c.onMintContainer, R.drawable.ic_self_improvement, stringResource(R.string.h_average),
-                avg?.toString() ?: DASH,
-                avg?.let { stressLevel(it) } ?: stringResource(R.string.today_no_readings),
-                end = false, modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-            HeroTile(
-                c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.today_calmest_day),
-                calmest.avgStress?.toString() ?: DASH,
-                dayName(calmest.date),
-                end = true, modifier = Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
+        AdaptiveCards(
+            { m ->
+                HeroTile(
+                    c.mintContainer, c.onMintContainer, R.drawable.ic_self_improvement, stringResource(R.string.h_average),
+                    avg?.toString() ?: DASH,
+                    avg?.let { stressLevel(it) } ?: stringResource(R.string.today_no_readings),
+                    modifier = m.fillMaxHeight(),
+                )
+            },
+            { m ->
+                HeroTile(
+                    c.sunContainer, c.onSunContainer, R.drawable.ic_calendar_today, stringResource(R.string.today_calmest_day),
+                    calmest.avgStress?.toString() ?: DASH,
+                    dayName(calmest.date),
+                    modifier = m.fillMaxHeight(),
+                )
+            },
+        )
     }
     item(key = "chart") {
         val c = Omb.colors
@@ -246,6 +259,50 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
     dayList(x) { d -> DayRowText(d.avgStress?.toString(), d.avgStress?.let { stressLevel(it) }) }
 }
 
+// ------------------------------------------------------------------ Body energy
+
+internal fun LazyListScope.energyPeriod(x: PeriodContext) {
+    val counted = x.past.filter { it.maxEnergy != null }
+    if (counted.isEmpty()) return emptyPeriod(x)
+    item(key = "heroes") {
+        val c = Omb.colors
+        val best = counted.maxBy { it.maxEnergy ?: 0 }
+        AdaptiveCards(
+            { m ->
+                HeroTile(
+                    c.mintContainer, c.onMintContainer, R.drawable.ic_battery_charging, stringResource(R.string.truth_energy_avg_high),
+                    x.average { it.maxEnergy }?.toString() ?: DASH,
+                    stringResource(R.string.truth_energy_avg_low, x.average { it.minEnergy } ?: 0),
+                    modifier = m.fillMaxHeight(),
+                )
+            },
+            { m ->
+                HeroTile(
+                    c.primaryContainer, c.onPrimaryContainer, R.drawable.ic_calendar_today, stringResource(R.string.truth_energy_best_day),
+                    best.maxEnergy?.toString() ?: DASH,
+                    dayName(best.date),
+                    modifier = m.fillMaxHeight(),
+                )
+            },
+        )
+    }
+    item(key = "chart") {
+        val c = Omb.colors
+        val bars = x.days.map { d ->
+            ChartBar(
+                d.date, d.minEnergy?.toFloat(), d.maxEnergy?.toFloat(), c.onMintContainer,
+                tip = d.maxEnergy?.let { stringResource(R.string.truth_energy_range, it, d.minEnergy ?: it) },
+            )
+        }
+        DetailCard {
+            CardHeader(stringResource(R.string.today_each_day))
+            PeriodChart(bars, 0f, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.truth_energy_per_day), x)
+            LegendItem(c.onMintContainer, stringResource(R.string.truth_energy_bar))
+        }
+    }
+    dayList(x) { d -> DayRowText(d.maxEnergy?.toString(), d.minEnergy?.let { stringResource(R.string.truth_energy_lowest, it) }) }
+}
+
 // ------------------------------------------------------------------ Blood oxygen
 
 internal fun LazyListScope.spo2Period(x: PeriodContext) {
@@ -256,19 +313,19 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
         val avg = x.average { it.avgSpo2 }
         val lowest = counted.filter { it.minSpo2 != null }.minByOrNull { it.minSpo2 ?: 100 }
         Row(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.primaryContainer).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onPrimaryContainer)
-                    Text(stringResource(R.string.h_average), style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.onPrimaryContainer)
+                    Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onWaterContainer)
+                    Text(stringResource(R.string.h_average), style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.onWaterContainer)
                 }
                 Text(
                     avg?.let { stringResource(R.string.today_percent, it) } ?: DASH,
-                    style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-2).sp),
-                    color = c.onPrimaryContainer,
+                    style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em),
+                    color = c.onWaterContainer,
                     maxLines = 1,
                 )
             }
@@ -289,7 +346,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
         val floor = minOf(85, (counted.mapNotNull { it.minSpo2 ?: it.avgSpo2 }.minOrNull() ?: 85) - 2).toFloat()
         val bars = x.days.map { d ->
             ChartBar(
-                d.date, null, d.avgSpo2?.toFloat(), c.primary, listOfNotNull(d.minSpo2?.let { it.toFloat() to c.onRoseContainer }),
+                d.date, null, d.avgSpo2?.toFloat(), c.water, listOfNotNull(d.minSpo2?.let { it.toFloat() to c.onRoseContainer }),
                 // A day with only a lowest reading still has its red dot to read.
                 tip = d.avgSpo2?.let { stringResource(R.string.today_percent, it) }
                     ?: d.minSpo2?.let { stringResource(R.string.today_lowest_value, it) },
@@ -298,8 +355,8 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day), stringResource(R.string.today_percent_scale, floor.toInt()))
             PeriodChart(bars, floor, 100f, if (x.month) 120.dp else 140.dp, stringResource(R.string.today_spo2_per_day), x)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(c.primary, stringResource(R.string.h_average))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LegendItem(c.water, stringResource(R.string.h_average))
                 LegendItem(c.onRoseContainer, stringResource(R.string.h_lowest))
             }
         }
@@ -319,22 +376,22 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
         val goal = x.vm.target(GoalKind.CALORIES)
         val met = counted.count { (it.activeKcal ?: 0) >= goal }
         Column(
-            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.primary).padding(20.dp),
+            Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    FigureOf(formatInt(x.total { it.activeKcal } ?: 0), stringResource(R.string.today_kcal_active), c.onPrimary)
+                    FigureOf(formatInt(x.total { it.activeKcal } ?: 0), stringResource(R.string.today_kcal_active), c.onMintContainer)
                 }
-                Disc(R.drawable.ic_local_fire, c.onPrimary.copy(alpha = 0.15f), c.onPrimary, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
+                Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
             }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InverseStat(
                     stringResource(R.string.today_avg_a_day),
                     x.average { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: DASH,
-                    end = false, Modifier.weight(1f),
+                    Modifier.weight(1f),
                 )
-                InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted.size), end = true, Modifier.weight(1f))
+                InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted.size), Modifier.weight(1f))
             }
         }
     }
@@ -387,16 +444,6 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
                 }
             }
         }
-    }
-}
-
-/** A small label-over-figure block on a coloured hero, in the hero's content colour. */
-@Composable
-private fun PeriodStat(label: String, value: String?, color: Color, modifier: Modifier) {
-    val c = Omb.colors
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 1)
-        Text(value ?: DASH, style = OmbType.figureM, color = color, maxLines = 1)
     }
 }
 

@@ -9,9 +9,15 @@ import androidx.core.content.ContextCompat
 import club.touchtech.openmemeband.data.BandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.health.BandStateLog
+import club.touchtech.openmemeband.health.BandSyncPlan
+import club.touchtech.openmemeband.health.DailyWork
+import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.SleepSignalStore
+import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
@@ -19,6 +25,11 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.protocol.features.SettingValues
+import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.SentinelMorning
+import club.touchtech.openmemeband.service.WorkoutNotification
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -38,7 +50,7 @@ import kotlinx.coroutines.launch
  * and lets each push its state after login.
  */
 class FeatureHub(private val context: Context, private val manager: BandManager) {
-    private val scope = CoroutineScope(
+    internal val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> LogBook.w("Feature task failed", e) },
     )
     val store = FeatureSettings(context)
@@ -58,14 +70,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         context.lastSeen.value.map { it.model },
         onAnswer = ::rememberAnswer,
     )
-    val notifications = NotificationForwarder(context, connection, scope, current)
-    val calls = CallAlerts(context, connection, current)
+    val notifications = NotificationForwarder(context, connection, scope, current, ::ruleLets)
+    val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
     val weather = WeatherFeed(context, connection, scope, current, ::update)
     val music = MusicControl(context, connection, current)
     val alarms = BandAlarms(connection)
     val schedule = BandSchedule(context, connection, scope) { connection.capabilities.value?.tasks }
-    val bandSettings = BandSettingsSync(connection, scope, support) { connection.capabilities.value }
+    val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
+    val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope) { icons.busy }
@@ -73,33 +86,63 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
     val health = HealthHub(context, connection, scope)
+    val traxk = TraxkBandApp(context, bandApps, scope, health.store, health.syncer.completedWithData) { health.syncer.sync(background = true, minGapMillis = TRAXK_SYNC_GAP_MS) }
     private val sleepToBand = SleepBandWriter(connection, health.store)
-    val calendar = CalendarFeed(context, connection, scope, current)
+    val calendar: CalendarFeed = CalendarFeed(context, connection, scope, current, ::calendarChanged)
+    val automations: Automations = Automations(
+        context,
+        scope,
+        trials = { context.lastSeen.value.value.bandKey?.let { TriggerTrialData.read(context, health.store, it) } },
+        meetings = calendar::meetings,
+        offer = { rule, screen -> AutomationNotifier.offer(context, rule, screen) },
+    )
     val contacts = BandContacts(context, connection, scope, current)
     val sos = EmergencyContacts(connection, scope, support)
     val cycle = CycleTracker(context, connection, scope) { cycleAllowed(state.value) }
     val camera = CameraRemoteSwitch(connection, scope, support)
-    val bandState = BandStateFeed(connection, scope, ::noteWorn)
-    val misc = MiscSettingsFeed(connection, scope)
+    val bandState = BandStateFeed(
+        connection,
+        scope,
+        onWorn = { worn ->
+            note(WearLogStore, worn)
+            if (worn != null) automations.on(Signal.Band(asleep = null, worn = worn))
+        },
+        onAsleep = { asleep ->
+            note(SleepSignalStore, asleep)
+            if (asleep != null) automations.on(Signal.Band(asleep = asleep, worn = null))
+        },
+    )
+    val misc = MiscSettingsFeed(connection, scope, settingMemory)
     val vibrations = VibrationPatterns(connection, scope)
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
+    internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
+
+    /** An unreadable file must not keep notifications from the band. */
+    private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
+
     private var holidayAsks = 0
 
     /** One at a time, in the order the band said it. */
-    private val wearLog = Dispatchers.IO.limitedParallelism(1)
+    private val stateLogs = Dispatchers.IO.limitedParallelism(1)
 
-    private fun noteWorn(worn: Boolean?) {
+    private fun note(log: BandStateLog, value: Boolean?) {
         val at = System.currentTimeMillis() / 1000
         val band = context.lastSeen.value.value.bandKey ?: return
-        val event = when (worn) {
+        val event = when (value) {
             true -> WearLog.Event.ON
             false -> WearLog.Event.OFF
             null -> WearLog.Event.UNKNOWN
         }
-        scope.launch(wearLog) { runCatching { WearLogStore.record(context, band, event, at) } }
+        scope.launch(stateLogs) { runCatching { log.record(context, band, event, at) } }
     }
+
+    private fun ruleLets(title: String): Boolean = !lifeModeSilences() && automations.lets(call = false, name = title)
+
+    private fun ruleLetsCall(name: String?, nameKnown: Boolean): Boolean = automations.lets(call = true, name = name, nameKnown = nameKnown)
+
+    private fun calendarChanged() = automations.checkMeetings()
 
     private fun rememberAnswer(key: String, offered: Boolean) {
         synchronized(answers) { answers[key] = offered }
@@ -129,17 +172,59 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
+    /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
+    fun onClockChanged() {
+        runCatching {
+            WristClock.check(context)
+            SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
+            BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
+        }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
+    }
+
     /** Sends the phone's language if it differs from what we last sent. */
     private fun syncLanguage() {
         val code = bandSettings.phoneLanguage()
         if (code == state.value.bandLanguage) return
-        if (bandSettings.matchPhoneLanguage() != null) update { it.copy(bandLanguage = code) }
+        sendLanguage()
+    }
+
+    /** Sends the phone's language now; false when not connected. The band has no read for it. */
+    fun sendLanguage(): Boolean {
+        val code = bandSettings.matchPhoneLanguage() ?: return false
+        settingMemory.delivered(LANGUAGE)
+        update { it.copy(bandLanguage = code) }
+        return true
     }
 
     /** Sends the saved profile and goals (never anything before the user has saved one). */
     fun sendProfile(): Boolean {
         val profile = state.value.profile ?: return false
-        return connection.send(DeviceSettings.userInfo(profile), "profile and goals")
+        return connection.send(DeviceSettings.userInfo(profile), "profile and goals").also { if (it) settingMemory.delivered(PROFILE) }
+    }
+
+    /** Whether [change] can be taken back: it replaced a known value, and nothing has changed it since. */
+    fun canUndo(change: SettingChange): Boolean {
+        val before = change.before ?: return false
+        if (before == change.after || change.outcome == SettingOutcome.WAITING || change.outcome == SettingOutcome.REFUSED) return false
+        PhoneSettings.byKey[change.key]?.let { return it.get(state.value) == change.after }
+        SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { kind ->
+            val now = bandSettings.values.value[kind] ?: return false
+            return SettingValues.same(kind, now, change.after.hexToByteArray())
+        }
+        return misc.isNow(change.key, change.after)
+    }
+
+    /** Puts back what [change] replaced. False when it can't: see [canUndo]. */
+    fun undo(change: SettingChange): Boolean {
+        val before = change.before?.takeIf { canUndo(change) } ?: return false
+        PhoneSettings.byKey[change.key]?.let { setting ->
+            update { setting.set(it, before) }
+            // The band's list of replies holds this one's entry.
+            if (change.key == PhoneSettings.ANSWER) calls.syncAnswerEntry(before.toBoolean(), force = true)
+            return true
+        }
+        SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { return bandSettings.write(it, before.hexToByteArray()) }
+        return misc.write(change.key, before)
     }
 
     fun start() {
@@ -158,6 +243,22 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         screenshots.start()
         calendar.start()
         contacts.start()
+        automations.start()
+        scope.launch(Dispatchers.IO) { runCatching { WristClock.check(context) }.onFailure { LogBook.w("Daily questions not scheduled", it) } }
+        scope.launch {
+            connection.ready.collect {
+                automations.on(Signal.Linked)
+                automations.checkTrials()
+            }
+        }
+        health.maxHeartRate = { state.value.profile?.maxHeartRate }
+        WorkoutNotification(context, scope) { state.value.profile?.maxHeartRate }.start(health.gps.state)
+        scope.launch { health.gps.state.map { it.running }.distinctUntilChanged().collect { automations.on(Signal.Workout(it)) } }
+        scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
+        scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        scope.launch(Dispatchers.IO) {
+            health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
+        }
         // 0.0.16 kept a phone copy of the band's to-dos; the band is the only store now.
         scope.launch { listOf("todos.json", "todos.json.tmp").forEach { File(context.filesDir, it).delete() } }
 
@@ -213,10 +314,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     cycle.onDisconnected()
                     camera.onDisconnected()
                     bandState.onDisconnected()
+                    automations.on(Signal.Unlinked)
                     misc.onDisconnected()
                     vibrations.onDisconnected()
                     widgets.onDisconnected()
                     screenshots.onDisconnected()
+                    settingMemory.onDisconnected()
                 }
             }
         }
@@ -237,7 +340,21 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     init {
-        scope.launch(wearLog) { runCatching { WearLogStore.closeOpen(context) } }
+        scope.launch(stateLogs) { listOf(WearLogStore, SleepSignalStore).forEach { runCatching { it.closeOpen(context) } } }
+        scope.launch {
+            // Straight from the store: the shared state starts with defaults, which nobody chose.
+            var last: FeatureState? = null
+            store.state.collect { now ->
+                last?.let { old ->
+                    PhoneSettings.all.forEach { p ->
+                        val before = p.get(old)
+                        val after = p.get(now)
+                        if (before != after) settingMemory.changedOnPhone(p.key, before, after)
+                    }
+                }
+                last = now
+            }
+        }
         scope.launch {
             state.distinctUntilChangedBy { it.calendarOn }.drop(1).collect { calendar.refresh() }
         }
@@ -309,6 +426,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 bandSettings.onBand(event)
                 camera.onBand(event)
                 misc.onBand(event)
+                if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
+                if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
             is Incoming.HolidayCalendarRequest -> holidayAsks++ // deliberately unanswered, see the spec
@@ -322,18 +441,23 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + bandSettings.report() + health.report() +
-            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
+            calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
             listOf(
                 "Holiday calendar requests (unanswered on purpose): $holidayAsks",
                 "Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}",
             )
 
     companion object {
+        /** What the band has no read for, in [SettingRecords.deliveries]. */
+        const val PROFILE = "profile"
+        const val LANGUAGE = "language"
+
         /** Cycle tracking shows and sends unless the saved profile says male (1). */
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE
 
         private const val MALE = 1
+        private const val TRAXK_SYNC_GAP_MS = 5 * 60_000L
         private const val POST_LOGIN_DELAY_MS = 1_500L
         private const val WEATHER_REFRESH_MS = 30 * 60_000L
     }

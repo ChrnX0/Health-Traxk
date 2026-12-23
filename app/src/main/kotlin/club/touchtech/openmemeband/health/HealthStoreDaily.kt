@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteStatement
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.HealthStore.Aggregate
 import club.touchtech.openmemeband.health.HealthStore.Companion.ORIGIN_BAND
@@ -20,11 +21,20 @@ import kotlinx.coroutines.flow.update
 // Minutes, daily summaries and spot readings.
 // One subject of [HealthStore], which holds the database itself.
 
+/** The minute columns no screen reads yet, in the order [extras] gives their values. */
+internal val EXTRA_COLUMNS = listOf("light", "body_momentum", "activity_type", "sport_type", "energy_state", "energy_change", "hr_before_abnormal")
+
+private fun MinuteSample.extras(): List<Int?> = listOf(light, bodyMomentum, activityType, sportType, energyState, energyChange, hrBeforeAbnormal)
+
+private fun setExtras(first: Int) = EXTRA_COLUMNS.withIndex().joinToString { (i, column) -> "$column = COALESCE(?${first + i}, $column)" }
+
+private fun SQLiteStatement.bindOrNull(index: Int, value: Int?) = if (value == null) bindNull(index) else bindLong(index, value.toLong())
+
 /** ?1 time, ?2 zone, ?3.. the band's values. In an UPDATE the right-hand sides see the row as it was. */
-private const val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, steps = COALESCE(?3, steps), distance = COALESCE(?4, distance), " +
+private val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, steps = COALESCE(?3, steps), distance = COALESCE(?4, distance), " +
     "active_kcal = COALESCE(?5, active_kcal), total_kcal = COALESCE(?6, total_kcal), " +
     "hr = COALESCE(?7, hr), spo2 = COALESCE(?8, spo2), stress = COALESCE(?9, stress), " +
-    "energy = COALESCE(?10, energy), intensity = COALESCE(?11, intensity), abnormal = COALESCE(?12, abnormal), " +
+    "energy = COALESCE(?10, energy), intensity = COALESCE(?11, intensity), abnormal = COALESCE(?12, abnormal), ${setExtras(13)}, " +
     "hr_origin = CASE WHEN ?7 IS NULL AND hr IS NOT NULL THEN hr_origin ELSE $ORIGIN_BAND END, " +
     "spo2_origin = CASE WHEN ?8 IS NULL AND spo2 IS NOT NULL THEN spo2_origin ELSE $ORIGIN_BAND END, " +
     "stress_origin = CASE WHEN ?9 IS NULL AND stress IS NOT NULL THEN stress_origin ELSE $ORIGIN_BAND END WHERE ts = ?1"
@@ -49,14 +59,34 @@ fun HealthStore.putMinutes(tz: Int, samples: List<MinuteSample>) = tx { db ->
                 val values = listOf(
                     s.steps, s.distanceM, s.activeKcal, s.totalKcal, s.heartRate, s.spo2, s.stress, s.bodyEnergy, s.intensity,
                     s.abnormalHr?.let { if (it) 1 else 0 },
-                )
+                ) + s.extras()
                 update.bindLong(1, s.time)
                 update.bindLong(2, tz.toLong())
-                values.forEachIndexed { i, v -> if (v == null) update.bindNull(i + 3) else update.bindLong(i + 3, v.toLong()) }
+                values.forEachIndexed { i, v -> update.bindOrNull(i + 3, v) }
                 update.executeUpdateDelete()
             }
         }
     }
+}
+
+/**
+ * Fills the schema-9 columns of minutes already stored. It adds no minute and leaves every other column alone,
+ * so what an import filled in or the user deleted stays as it is. Returns how many minutes were filled.
+ */
+fun HealthStore.backfillMinuteExtras(samples: List<MinuteSample>): Int {
+    var filled = 0
+    tx { db ->
+        db.compileStatement("UPDATE minutes SET ${setExtras(2)} WHERE ts = ?1").use { update ->
+            samples.forEach { s ->
+                val extras = s.extras()
+                if (extras.all { it == null }) return@forEach
+                update.bindLong(1, s.time)
+                extras.forEachIndexed { i, v -> update.bindOrNull(i + 2, v) }
+                filled += update.executeUpdateDelete()
+            }
+        }
+    }
+    return filled
 }
 
 private class ExistingSummary(
@@ -246,6 +276,13 @@ fun HealthStore.minutes(from: Long, to: Long): List<Minute> = readableDatabase.r
     }
 }
 
+/** Every half hour in [from, to) with a heart rate or steps: when it starts, the average rate and the steps. */
+fun HealthStore.halfHours(from: Long, to: Long): List<Triple<Long, Int?, Int?>> = readableDatabase.rawQuery(
+    "SELECT ts / 1800 * 1800 AS slot, ROUND(AVG(CASE WHEN hr > 0 THEN hr END)), SUM(steps) FROM minutes " +
+        "WHERE ts >= ? AND ts < ? AND (hr > 0 OR steps > 0) GROUP BY slot ORDER BY slot",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.int(1), it.int(2)) } }
+
 /** The summary whose day starts in [from, to). */
 fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQuery(
     "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
@@ -272,6 +309,15 @@ fun HealthStore.restingHrs(from: Long, to: Long): List<Pair<Long, Int>> = readab
     "SELECT ts, resting_hr FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY ts",
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+
+/**
+ * The times of the daily summaries in [from, to) that no band file filled in: their resting heart rate is an
+ * import's. A band summary that lacked the number and got it from an import still counts as the band's.
+ */
+fun HealthStore.importedSummaries(from: Long, to: Long): Set<Long> = readableDatabase.rawQuery(
+    "SELECT ts FROM summaries WHERE ts >= ? AND ts < ? AND updated_at IS NULL",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) } }.toSet()
 
 fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.rawQuery(
     "SELECT ts, kind, value, value2, origin FROM manual WHERE ts >= ? AND ts < ? ORDER BY ts",
@@ -301,3 +347,9 @@ fun HealthStore.dailySteps(dayWindows: List<Pair<Long, Long>>): List<Int?> = day
     val fromSummary = summary(start - 3 * 3600, start + 3 * 3600)?.steps
     listOfNotNull(fromMinutes, fromSummary).maxOrNull()
 }
+
+/** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */
+fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+    "SELECT ts, hr FROM minutes WHERE ts >= ? AND ts < ? AND hr > 0 ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to it.getInt(1) } }

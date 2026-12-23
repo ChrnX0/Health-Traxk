@@ -2,7 +2,7 @@ package club.touchtech.openmemeband.features
 
 import android.content.Context
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -112,8 +112,9 @@ object TaskDuplicates {
  */
 class BandSchedule(
     private val context: Context,
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
+    private val clock: () -> Long = System::currentTimeMillis,
     /** The to-do capability bit, or null when the band didn't send its capabilities. */
     private val tasksCapable: () -> Boolean?,
 ) {
@@ -190,7 +191,7 @@ class BandSchedule(
     fun setDone(task: BandTask, done: Boolean): Boolean {
         if (!connection.send(Tasks.mark(task, done, now()), "tick task ${task.id} (${if (done) "done" else "open"})")) return false
         ticksByMark++
-        ticks[task.id] = PendingTick(done, System.currentTimeMillis(), viaEdit = false)
+        ticks[task.id] = PendingTick(done, clock(), viaEdit = false)
         rereadSoon()
         return true
     }
@@ -205,7 +206,7 @@ class BandSchedule(
 
     /** Matches pending ticks against a fresh list: done, retried as an edit, or given up. */
     private fun checkTicks(book: TaskBook) {
-        val now = System.currentTimeMillis()
+        val now = clock()
         for ((id, tick) in ticks.entries.toList()) {
             if (now - tick.sentAt < TICK_SETTLE_MS) continue
             val task = book.tasks.firstOrNull { it.id == id }
@@ -271,7 +272,7 @@ class BandSchedule(
         }
     }
 
-    private fun now() = System.currentTimeMillis() / 1000
+    private fun now() = clock() / 1000
 
     fun report(): List<String> {
         val book = _tasks.value

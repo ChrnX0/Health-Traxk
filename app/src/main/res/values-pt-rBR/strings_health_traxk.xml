@@ -157,10 +157,10 @@
     <string name="traxk_reparse_started">Relendo arquivos salvos…</string>
     <string name="traxk_sync_files_progress">%1$d de %2$d arquivos processados</string>
     <string name="traxk_readings_coverage">Cobertura das leituras</string>
-    <string name="traxk_readings_summary">%1$d leituras em %2$d de %3$d horas</string>
+    <string name="traxk_readings_summary">%1$s leituras em %2$d de %3$d horas</string>
     <string name="traxk_readings_hour">%1$s · %2$d leituras</string>
     <string name="traxk_readings_latest">Última leitura às %1$s · %2$s</string>
-    <string name="traxk_readings_source_count">%1$s (%2$d)</string>
+    <string name="traxk_readings_source_count">%1$s (%2$s)</string>
     <string name="traxk_readings_source_band">Sincronização da Band</string>
     <string name="traxk_readings_source_import">Importação do Mi Fitness</string>
     <string name="traxk_readings_source_unknown">Origem indisponível</string>
@@ -308,4 +308,5 @@
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
     <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
     <string name="traxk_external_weight">Peso de %1$.1f kg em %2$s · %3$s</string>
+    <string name="calendar_no_title">(sem título)</string>
 </resources>

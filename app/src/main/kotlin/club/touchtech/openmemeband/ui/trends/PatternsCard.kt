@@ -54,7 +54,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
         }
         if (p.weekend.isNotEmpty()) {
             Text(stringResource(R.string.traxk_patterns_weekend), style = Omb.text.tileLabel, color = c.text)
-            p.weekend.forEach { ChangeLine(it) }
+            p.weekend.forEach { ChangeLine(it, R.string.traxk_evidence_weekdays, R.string.traxk_evidence_weekends) }
         }
         Text(stringResource(R.string.traxk_patterns_coverage), style = Omb.text.tileLabel, color = c.text)
         val parts = p.coverage.filter { it.kind != MonthlyPatterns.Kind.WAKE && it.kind != MonthlyPatterns.Kind.BEDTIME }
@@ -65,7 +65,7 @@ internal fun PatternsCard(p: MonthlyPatterns.Result, days: Int) {
 }
 
 @Composable
-private fun ChangeLine(change: MonthlyPatterns.Change) {
+private fun ChangeLine(change: MonthlyPatterns.Change, before: Int = R.string.traxk_evidence_before, now: Int = R.string.traxk_evidence_now) {
     val kind = change.kind
     val by = when (kind) {
         MonthlyPatterns.Kind.STEPS -> NumberFormat.getIntegerInstance(uiLocale()).format(abs(change.delta))
@@ -89,8 +89,8 @@ private fun ChangeLine(change: MonthlyPatterns.Change) {
         Text(action, style = Omb.text.meta, color = Omb.colors.primary)
     }
     if (open) {
-        SampleDays(stringResource(R.string.traxk_evidence_before), kind, change.beforeDays)
-        SampleDays(stringResource(R.string.traxk_evidence_now), kind, change.nowDays)
+        SampleDays(stringResource(before), kind, change.beforeDays)
+        SampleDays(stringResource(now), kind, change.nowDays)
     }
 }
 
@@ -127,7 +127,7 @@ internal fun trendRows(page: TrendPage): List<TableRow> {
     val numbers = NumberFormat.getIntegerInstance(locale)
     val date = DateTimeFormatter.ofPattern("EEE d MMM", locale)
     val resources = LocalResources.current
-    return page.trends.days.mapIndexed { i, d ->
+    return page.trends.past.mapIndexed { i, d ->
         val parts = listOfNotNull(
             d.sleepMin?.let { R.string.traxk_patterns_sleep to hm(it) },
             page.sleepScores.getOrNull(i)?.let { R.string.traxk_table_sleep_score to it.value.toString() },

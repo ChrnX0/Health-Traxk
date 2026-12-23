@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.WorkoutSuggestionStore
 import club.touchtech.openmemeband.health.addConfirmedWorkout
 import club.touchtech.openmemeband.health.minutes
@@ -22,10 +23,14 @@ import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutSummaryFile
 import club.touchtech.openmemeband.health.workouts
+import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RouteMatch
 import club.touchtech.openmemeband.protocol.activity.SplitReadings
 import club.touchtech.openmemeband.protocol.activity.SportZones
+import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
+import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.Instant
 import java.time.ZoneId
@@ -70,6 +75,8 @@ data class WorkoutExtras(
     val savedToHealthConnect: Boolean,
     /** The workout's own readings, which are what a shared file holds. */
     val samples: List<HealthStore.Sample> = emptyList(),
+    /** How the heart rate fell once the workout ended, from the readings around and after its end. */
+    val recovery: HeartRateRecovery? = null,
 )
 
 /**
@@ -108,7 +115,47 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             splits = if (Sports.of(w).distance) splits(route, hr, samples, if (fromMinutes) MINUTE_HOLD_S else SAMPLE_HOLD_S) else emptyList(),
             savedToHealthConnect = inHealthConnect(w),
             samples = samples,
+            recovery = HeartRateRecovery.compute(
+                (hr + health.store.minutes(w.end, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { m.time to it } })
+                    .map { HeartRateRecovery.Sample(it.first, it.second) },
+                w.end,
+            ),
         )
+    }
+
+    /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
+    internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
+        fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.distanceM, x.avgPaceS, x.avgHr, drop)
+        val mine = effort(w, extras.recovery?.drop1MinBpm)
+        val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
+        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(x, drop(x)) }
+        val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
+        val moves = extras.samples.associate { it.time to it.cadence }
+        val sessions = StrengthLogStore.sessions(getApplication())
+        val lifts = sessions.filter { s -> !s.estimated && s.end >= w.start && s.start <= w.end }.flatMap { s ->
+            s.exercises.mapNotNull { e ->
+                e.sets.filter { it.at in w.start - SET_SLACK_S..w.end + SET_SLACK_S }.takeIf { it.isNotEmpty() }
+                    ?.let { LiftedExercise(e.name, it, StrengthLog.previous(sessions, e.name, s.start)?.sets) }
+            }
+        }
+        WorkoutStoryPage(
+            story = WorkoutStory.of(mine, others),
+            ribbon = extras.heartRate.takeIf { it.size > MIN_RIBBON }?.let { hr ->
+                DayRibbon.workout(
+                    Instant.ofEpochSecond(w.start).atZone(ZoneId.systemDefault()).toLocalDate(), w.start, w.end,
+                    hr.map { (time, bpm) -> DayRibbon.Effort(time, bpm, moves[time]) }, usual,
+                )
+            },
+            againstUsual = usual != null,
+            lifts = lifts,
+            recoveredAt = w.recoveryHours?.takeIf { it > 0 }?.let { w.end + it * 3600L }?.takeIf { it > System.currentTimeMillis() / 1000 },
+        )
+    }
+
+    private fun drop(w: HealthStore.Workout): Int? {
+        val own = health.store.samples(w.start).mapNotNull { s -> s.hr?.takeIf { it > 0 }?.let { HeartRateRecovery.Sample(s.time, it) } }
+        val minutes = health.store.minutes(w.end - 60, w.end + RECOVERY_S).mapNotNull { m -> m.hr?.let { HeartRateRecovery.Sample(m.time, it) } }
+        return HeartRateRecovery.compute(own + minutes, w.end)?.drop1MinBpm
     }
 
     /** Other workouts of the same sport that went the same way, newest first (idea 058). */
@@ -207,9 +254,18 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val SUGGEST_DAYS = 14L
+
+        /** Two minutes and the slack around them. */
+        private const val RECOVERY_S = 180L
         private const val SETTLED_S = 15 * 60L
 
         private const val MAX_ROUTES = 40
+
+        /** Heart readings a ribbon needs to say anything. */
+        private const val MIN_RIBBON = 5
+
+        /** The last set is often noted just after the workout was ended on the band. */
+        private const val SET_SLACK_S = 120L
 
         /** How long one reading stands for: the band's workout samples, or the all-day ones a minute apart. */
         private const val SAMPLE_HOLD_S = 30

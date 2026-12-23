@@ -2,12 +2,12 @@ package club.touchtech.openmemeband.ui.settings
 
 import androidx.compose.runtime.Composable
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.ribbon.RibbonTestPage
 
 /** One Settings sub-page, pushed over Settings. */
 @Composable
 fun SettingsSubScreen(page: SettingsPage) {
     when (page) {
-        SettingsPage.HEALTH_TRACKING -> HealthTrackingPage()
         SettingsPage.CONNECTION -> ConnectionPage()
         SettingsPage.DATA_BACKUPS -> DataBackupsPage()
         SettingsPage.DRIVE_BACKUP -> DriveBackupPage()
@@ -34,5 +34,6 @@ fun SettingsSubScreen(page: SettingsPage) {
         SettingsPage.COMPARE_SOURCES -> CompareSourcesPage()
         SettingsPage.MOVE_PHONE -> MovePhonePage()
         SettingsPage.SHARED_ACCESS -> SharedAccessPage()
+        SettingsPage.RIBBON_TEST -> RibbonTestPage()
     }
 }

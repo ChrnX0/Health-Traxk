@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Traxk band app's phone side (bandapp/traxk). -->
+    <string name="traxk_band_title">Traxk on the band</string>
+    <string name="traxk_band_desc">Last night, your mood and your strength sets, from your wrist</string>
+    <string name="traxk_band_open">Mood notes · Manage</string>
+    <string name="traxk_band_install_title">Put Traxk on your band</string>
+    <string name="traxk_band_install_body">See last night without your phone, note your mood in two taps and let the band count your rest between sets.</string>
+    <string name="traxk_band_install_missing">This build doesn’t carry the band app. Install it from Faces &amp; apps.</string>
+    <string name="traxk_band_show">Open on the band</string>
+    <string name="traxk_band_opening">Opening it on the band</string>
+    <string name="traxk_band_how">The band gets last night when you open Traxk there with your phone near, and keeps it. What you note away from the phone waits on the band and comes here the next time you open it nearby.</string>
+    <string name="traxk_band_strength">Sets closed on the band land here</string>
+    <string name="traxk_band_update_sub">This app comes with a newer Traxk</string>
+    <string name="traxk_band_remove_sub">What already reached the phone stays here</string>
+    <string name="traxk_band_remove_q">Remove Traxk from the band? Notes that haven’t reached the phone yet are lost.</string>
+    <string name="traxk_mood_title">Mood</string>
+    <string name="traxk_mood_none">No mood notes yet. Make one in Traxk on the band.</string>
+    <string name="traxk_mood_delete">Delete this note</string>
+    <string name="traxk_mood_1">Awful</string>
+    <string name="traxk_mood_2">Low</string>
+    <string name="traxk_mood_3">Okay</string>
+    <string name="traxk_mood_4">Good</string>
+    <string name="traxk_mood_5">Great</string>
+</resources>

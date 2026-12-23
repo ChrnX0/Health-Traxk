@@ -69,7 +69,6 @@
 
     <!-- Band layout -->
     <string name="bandsettings_layout_title">Band layout</string>
-    <string name="bandsettings_layout_row_sub">App list order, workout list</string>
     <string name="bandsettings_layout_tab_apps">Apps</string>
     <string name="bandsettings_layout_tab_workouts">Workouts</string>
     <string name="bandsettings_layout_save">Save</string>

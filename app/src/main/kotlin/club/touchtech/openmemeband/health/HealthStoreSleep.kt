@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.health.HealthStore.Breathing
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.health.HealthStore.Companion.IMPORT_FILE
@@ -7,7 +8,9 @@ import club.touchtech.openmemeband.health.HealthStore.Hrv
 import club.touchtech.openmemeband.health.HealthStore.Sleep
 import club.touchtech.openmemeband.health.HealthStore.Stage
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepReading
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
@@ -131,6 +134,13 @@ fun HealthStore.stages(session: Long): List<Stage> = readableDatabase.rawQuery(
     arrayOf(session.toString()),
 ).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
 
+/** The stretches awake or out of bed inside the sleeps overlapping [from, to), by the start of the session they belong to. */
+fun HealthStore.awakeStages(from: Long, to: Long): Map<Long, List<Stage>> = readableDatabase.rawQuery(
+    "SELECT session, start, end_ts, stage FROM sleep_stages WHERE stage IN (${SleepStage.AWAKE.ordinal}, ${SleepStage.OUT_OF_BED.ordinal}) " +
+        "AND session IN (SELECT start FROM sleep WHERE end_ts > ? AND start < ?) ORDER BY session, start",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { it.getLong(0) to Stage(it.getLong(1), it.getLong(2), SleepStage.entries[it.getInt(3)]) } }.groupBy({ it.first }, { it.second })
+
 /** Stores a night's HRV, replacing any computed for an overlapping sleep (a re-synced, longer file). */
 fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
     if (deletedSleeps(db).any { it.overlaps(h.start, h.end) }) return@tx
@@ -161,10 +171,12 @@ fun HealthStore.putHrv(h: Hrv, file: String) = tx { db ->
 fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
     val rows = recordedHrv(from, to)
     val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
-    if (hidden.isEmpty()) return rows
-    // A value belongs to the hidden sleep unless one that still counts covers it too.
-    return rows.filter { h -> hidden.none { it.start < h.end && it.end > h.start } || sleeps(h.start, h.end).isNotEmpty() }
+    return rows.filterNot { onlyHidden(hidden, it.start, it.end) }
 }
+
+/** A night's value belongs to a [hidden] sleep unless one that still counts covers it too. */
+private fun HealthStore.onlyHidden(hidden: List<Sleep>, start: Long, end: Long) =
+    hidden.any { it.start < end && it.end > start } && sleeps(start, end).isEmpty()
 
 /** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
 fun HealthStore.hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()
@@ -181,6 +193,56 @@ fun HealthStore.hrvFor(start: Long, end: Long): Double? = readableDatabase.rawQu
 ).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getDouble(2)) } }
     .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
 
+/** Stores a night's breathing, keeping the fullest of overlapping sleeps as [putHrv] does. */
+fun HealthStore.putBreathing(b: Breathing, file: String) = tx { db ->
+    if (deletedSleeps(db).any { it.overlaps(b.start, b.end) }) return@tx
+    val overlap = arrayOf(b.end.toString(), b.start.toString())
+    val best = db.rawQuery("SELECT MAX(samples) FROM breathing WHERE start < ? AND end_ts > ?", overlap).use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getInt(0) else null
+    }
+    if (best != null && best > b.samples) return@tx
+    db.delete("breathing", "start < ? AND end_ts > ?", overlap)
+    db.insert(
+        "breathing",
+        null,
+        ContentValues().apply {
+            put("start", b.start)
+            put("end_ts", b.end)
+            put("tz", b.tz)
+            put("average", b.average)
+            put("low", b.low)
+            put("high", b.high)
+            put("samples", b.samples)
+            put("file", file)
+        },
+    )
+}
+
+/** Nights whose sleep overlaps [from, to), oldest first, as recorded. */
+fun HealthStore.breathing(from: Long, to: Long): List<Breathing> = readableDatabase.rawQuery(
+    "SELECT start, end_ts, tz, average, low, high, samples FROM breathing WHERE start < ? AND end_ts > ? ORDER BY end_ts",
+    arrayOf(to.toString(), from.toString()),
+).use { c -> c.map { Breathing(it.getLong(0), it.getLong(1), it.getInt(2), it.getDouble(3), it.getInt(4), it.getInt(5), it.getInt(6)) } }
+
+/** Of [breathing], the rows whose sleep is hidden. */
+fun HealthStore.hiddenBreathing(from: Long, to: Long): List<Breathing> {
+    val rows = breathing(from, to)
+    val hidden = if (rows.isEmpty()) emptyList() else hiddenSleeps(rows.minOf { it.start }, rows.maxOf { it.end })
+    return rows.filter { onlyHidden(hidden, it.start, it.end) }
+}
+
+/** The breathing of the night overlapping [start, end) the most, if any. */
+fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
+    breathing(start, end).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
+
+/** The sleep file the breathing chosen by [breathingFor] was read from, while it is kept. */
+fun HealthStore.breathingRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
+    "SELECT b.start, b.end_ts, r.bytes FROM breathing b JOIN raw_files r ON r.key = b.file WHERE b.start < ? AND b.end_ts > ?",
+    arrayOf(end.toString(), start.toString()),
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
+    ?.third?.let { bytes -> runCatching { ActivityFile.parse(bytes) }.getOrNull() }
+
 /** The source of the same overlapping HRV record selected by [hrvFor]. */
 fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
     "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
@@ -194,4 +256,12 @@ internal fun rank(source: Int) = when (source) {
     2 -> 2
     MiFitnessExport.SLEEP_SOURCE -> 0
     else -> 1
+}
+
+/** [NightHeart] for the sleep from [start], whose heart rates are [night], against the waking minutes before it without workouts and naps. */
+internal fun HealthStore.nightHeart(start: Long, night: List<SleepReading>): NightHeart? {
+    val dayStart = start - NightHeart.DAY_S
+    val apart = workoutsIn(dayStart, start).map { it.start..it.end } + sleeps(dayStart, start).filter { it.start < start }.map { it.start..it.end }
+    val day = minutes(dayStart, start).filter { m -> m.hr != null && apart.none { m.time in it } }.map { SleepReading(it.time, it.hr!!) }
+    return NightHeart.compute(night, day)
 }

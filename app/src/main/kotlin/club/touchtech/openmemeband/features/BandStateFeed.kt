@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.features
 
-import club.touchtech.openmemeband.data.BandConnection
+import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.CoroutineScope
@@ -16,10 +16,12 @@ import kotlinx.coroutines.launch
  * doesn't answer leaves [state] null, and nothing is shown.
  */
 class BandStateFeed(
-    private val connection: BandConnection,
+    private val connection: BandLink,
     private val scope: CoroutineScope,
     /** Called with every reading of whether the band is worn, and with null when the connection ends. */
     private val onWorn: (Boolean?) -> Unit = {},
+    /** The same for whether the wearer is asleep. */
+    private val onAsleep: (Boolean?) -> Unit = {},
 ) {
     private val _state = MutableStateFlow<DeviceState?>(null)
     val state: StateFlow<DeviceState?> = _state.asStateFlow()
@@ -51,13 +53,17 @@ class BandStateFeed(
         val now = before?.with(event.state) ?: event.state
         _state.value = now
         now.worn?.let(onWorn)
+        now.asleep?.let(onAsleep)
         if (before != null && before != now) changes++
         // The battery reading owns the charging icon; ask for a new one when the charger comes or goes.
         if (before?.charging != null && before.charging != now.charging) connection.refreshBattery()
     }
 
     fun onDisconnected() {
-        if (_state.value != null) onWorn(null)
+        if (_state.value != null) {
+            onWorn(null)
+            onAsleep(null)
+        }
         _state.value = null
     }
 
