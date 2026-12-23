@@ -118,6 +118,7 @@ internal fun NewTodayTab(
     val today by health.today.collectAsStateWithLifecycle()
     val isToday = day == today
     val live by health.live.collectAsStateWithLifecycle()
+    val counted by health.counted.collectAsStateWithLifecycle()
     LaunchedEffect(day) { vm.setDay(day) }
     LiveWatch(health, connected && isToday)
 
@@ -159,7 +160,7 @@ internal fun NewTodayTab(
             item(key = "loading") { Text(stringResource(R.string.day_loading), Modifier.padding(16.dp), style = Omb.text.body, color = Omb.colors.textSecondary) }
         } else {
             item(key = "story") {
-                StoryCard(p, extras, steps, dayLive?.steps != null, now.takeIf { isToday }, settings.todayTone)
+                StoryCard(p, extras, steps, counted?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday }, settings.todayTone)
             }
             item(key = "day") {
                 val shown = if (isToday) p.ribbon.until(now) else p.ribbon
@@ -404,16 +405,16 @@ private fun toneOf(phase: TodayStory.Phase?): Pair<Color, Color> {
     }
 }
 
-/** The minute of the day the step count reaches: the last reading unless it is [live], the whole day with no [now]. */
-private fun stepsMinute(page: TodayPage, now: Long?, live: Boolean): Int? =
-    if (now == null) 1440 else (if (live) now else page.ribbon.until(now).readUntil)?.let { minuteOf(it) }
+/** The minute of the day the step count reaches: the last reading or, when later, when the band [counted]; the whole day with no [now]. */
+private fun stepsMinute(page: TodayPage, now: Long?, counted: Long?): Int? =
+    if (now == null) 1440 else listOfNotNull(page.ribbon.until(now).readUntil, counted).maxOrNull()?.let { minuteOf(it) }
 
 /** The conclusion, the number behind it, and why. */
 @Composable
-internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsLive: Boolean, now: Long?, followHour: Boolean) {
+internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCounted: Long?, now: Long?, followHour: Boolean) {
     val zone = ZoneId.systemDefault()
     // Steps are only as recent as the last reading, so they are held against the same time on other days.
-    val minute = stepsMinute(page, now, stepsLive)
+    val minute = stepsMinute(page, now, stepsCounted)
     val facts = page.facts.copy(steps = steps?.takeIf { minute != null }, stepsNormal = minute?.let { page.pace.usual(it) })
     val headline = if (now != null) TodayStory.now(facts, now, zone) else TodayStory.past(facts)
     val phase = now?.takeIf { followHour }?.let { TodayStory.phase(Instant.ofEpochSecond(it).atZone(zone).hour) }

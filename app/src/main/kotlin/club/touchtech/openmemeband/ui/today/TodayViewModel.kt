@@ -72,8 +72,11 @@ data class DayExtras(
     internal val patterns: DailyPatterns? = null,
 )
 
-/** One day of a detail screen's week chart; values are null for days still to come. */
-data class WeekDay(val date: LocalDate, val steps: Int?, val activeKcal: Int?)
+/** One day of a detail screen's week chart; without values for days still to come. */
+data class WeekDay(val date: LocalDate, val activity: DailyTotals.DailyActivity = DailyTotals.DailyActivity.EMPTY) {
+    val steps: Int? get() = activity.steps
+    val activeKcal: Int? get() = activity.activeKcal
+}
 
 /**
  * The Today tab's own data: goal progress for the week strip and the selected day, the extras the
@@ -258,14 +261,14 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val week = (0L..6L).map { i ->
             val d = weekStart.plusDays(i)
             if (d.isAfter(today)) {
-                WeekDay(d, null, null)
+                WeekDay(d)
             } else {
                 val ds = start(d)
                 val a = store.aggregate(ds, start(d.plusDays(1)))
                 val summary = store.summary(d)
                 val totals = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary?.toSummaryCounters())
                 // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
-                WeekDay(d, totals.steps, totals.activeKcal)
+                WeekDay(d, totals)
             }
         }
         return DayExtras(

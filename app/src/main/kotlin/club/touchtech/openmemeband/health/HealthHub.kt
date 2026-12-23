@@ -55,6 +55,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Individual received packets, including equal values; these are not independent sensor samples. */
     val liveUpdates = _liveUpdates.asSharedFlow()
 
+    /** Today's count as the band last gave it, for the screens that don't watch and for when it is out of reach. */
+    val counters = TodayCounters(liveUpdates, scope)
+
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 

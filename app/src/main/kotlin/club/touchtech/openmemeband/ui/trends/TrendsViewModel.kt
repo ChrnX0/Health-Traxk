@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.sleptMinutes
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import java.time.Instant
@@ -47,6 +49,7 @@ import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -80,9 +83,15 @@ data class TrendDay(
     val remMin: Int?,
     /** A night was read, also when it came without stages and so without a sleep time. */
     val nightRead: Boolean = false,
-    /** Some of the day's steps have no distance, so [distanceM] is a minimum. */
-    val distancePartial: Boolean = false,
+    /** What [steps] and [activeKcal] come from, for topping today up with the band's own count. */
+    val activity: DailyTotals.DailyActivity = DailyTotals.DailyActivity(steps, activeKcal),
 ) {
+    /** Some of the day's steps have no distance, so [distanceM] is a minimum. */
+    val distancePartial: Boolean get() = steps != null && (distanceM == null || activity.distanceIsPartial)
+
+    /** The day with what the band counted since the last sync. */
+    fun withLive(live: RealtimeStats): TrendDay = activity.withLive(live).let { copy(steps = it.steps, activeKcal = it.activeKcal, activity = it) }
+
     /** Anything at all was read that day. */
     val recorded: Boolean get() = nightRead || listOf(steps, activeKcal, distanceM, restingHr, avgStress, avgSpo2, sleepMin).any { it != null }
 }
@@ -130,6 +139,17 @@ data class TrendPage(
 ) {
     /** Nothing was read in the whole period. */
     val isEmpty: Boolean get() = trends.days.none { it.recorded } && workouts.all { it == 0 }
+
+    /** The page with today's count as the band last gave it, the same one Hoje has. */
+    fun with(counted: Counted?): TrendPage {
+        val live = counted?.takeIf { it.date == trends.today }?.stats ?: return this
+        val at = trends.days.indexOfFirst { it.date == counted.date }
+        if (at < 0) return this
+        return copy(
+            trends = trends.copy(days = trends.days.mapIndexed { i, day -> if (i == at) day.withLive(live) else day }),
+            standingHours = standingHours.mapIndexed { i, hours -> if (i == at) listOfNotNull(hours, live.standingHours).maxOrNull() else hours },
+        )
+    }
 }
 
 /**
@@ -234,7 +254,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
     fun page(range: TrendRange, back: Int, today: LocalDate): StateFlow<TrendPage?> = synchronized(pages) {
         val key = PageKey(range, back, today, firstDayOfWeek())
         pages.getOrPut(key) {
-            store.changes.map { load(key) }
+            combine(store.changes.map { load(key) }, hub.health.counters.state) { page, counted -> page.with(counted) }
                 .flowOn(Dispatchers.IO)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         }
@@ -281,7 +301,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
                 deepMin = stretches.mapNotNull { it.deepMin }.takeIf { it.isNotEmpty() }?.sum(),
                 remMin = stretches.mapNotNull { it.remMin }.takeIf { it.isNotEmpty() }?.sum(),
                 nightRead = night != null,
-                distancePartial = activity.steps != null && (a.distance == null || activity.distanceIsPartial),
+                activity = activity,
             )
         }
         val scores = days.map { date ->

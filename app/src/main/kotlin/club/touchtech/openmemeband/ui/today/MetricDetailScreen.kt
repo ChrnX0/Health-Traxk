@@ -118,10 +118,12 @@ private class DetailContext(
     val isToday: Boolean,
     val d: DayData,
     val extras: DayExtras?,
-    val live: RealtimeStats?,
+    /** Today's live numbers, also on the page of another day, whose week can hold today. */
+    val liveToday: RealtimeStats?,
     val vm: TodayViewModel,
     val bandSettings: Map<SettingKind, ByteArray>,
 ) {
+    val live: RealtimeStats? get() = liveToday.takeIf { isToday }
     val dayStart: Long get() = day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
     val nowHour: Int? get() = if (isToday) LocalTime.now().hour else null
 }
@@ -223,7 +225,7 @@ fun MetricDetailScreen(
                     DetailList {
                         if (d == null) return@DetailList
                         val isToday = start == today
-                        val ctx = DetailContext(start, isToday, d, ex, live.takeIf { isToday }, vm, bandSettings)
+                        val ctx = DetailContext(start, isToday, d, ex, live, vm, bandSettings)
                         when (metric) {
                             Metric.STEPS -> stepsDetail(ctx)
                             Metric.HEART_RATE -> heartDetail(ctx)
@@ -262,16 +264,16 @@ fun MetricDetailScreen(
                             Metric.CALORIES -> caloriesPeriod(x)
                             Metric.ENERGY -> energyPeriod(x)
                         }
-                        val known = p.past.count { it.of(metric) != null }
+                        val known = x.past.count { it.of(metric) != null }
                         if (known > 0) {
                             item(key = "day-coverage") {
                                 DetailCard {
                                     Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
-                                    Text(stringResource(R.string.traxk_cover_days, known, p.past.size), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                                    Text(stringResource(R.string.traxk_cover_days, known, x.past.size), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
                             item(key = "table") {
-                                val rows = dayRows(metric, p)
+                                val rows = dayRows(metric, x.past)
                                 TableButton({ table = rows })
                             }
                         }
@@ -335,7 +337,7 @@ private fun hourRows(metric: Metric, d: DayData, readings: List<VitalReading>): 
 
 /** The week's or month's chart, one line per day up to today. */
 @Composable
-private fun dayRows(metric: Metric, p: PeriodData): List<TableRow> = p.past.map { day ->
+private fun dayRows(metric: Metric, past: List<PeriodDay>): List<TableRow> = past.map { day ->
     val value = day.of(metric)
     val low = when (metric) {
         Metric.HEART_RATE -> day.minHr
@@ -593,11 +595,12 @@ internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) 
 
 /** "This week" with the goal tally, for steps and calories. */
 private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (WeekDay) -> Int?) {
-    val week = x.extras?.week ?: return
+    val stored = x.extras?.week ?: return
     item(key = "week") {
         val c = Omb.colors
         val goal = x.vm.target(kind)
         val today = currentDate()
+        val week = stored.map { if (it.date == today) it.copy(activity = it.activity.withLive(x.liveToday)) else it }
         val counted = week.filter { !it.date.isAfter(today) && value(it) != null }
         val met = counted.count { (value(it) ?: 0) >= goal }
         val steps = kind == GoalKind.STEPS
