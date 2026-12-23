@@ -19,7 +19,6 @@ import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.SleepReportExport
-import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.deleteSleepRange
 import club.touchtech.openmemeband.health.deleteWorkoutsRange
 import club.touchtech.openmemeband.health.external
@@ -91,8 +90,6 @@ data class DayData(
     val stress: List<Pair<Int, Int>>,
     val spo2: List<Pair<Int, Int>>,
     val manual: List<HealthStore.Manual>,
-    /** Steps for the 7 days ending on [date], oldest first. */
-    val week: List<Int?>,
     val heartReadings: List<VitalReading>,
     val stressReadings: List<VitalReading>,
     val oxygenReadings: List<VitalReading>,
@@ -488,7 +485,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
             stress = stress,
             spo2 = spo2,
             manual = manual,
-            week = store.dailySteps((6L downTo 0L).map(date::minusDays), zone),
             heartReadings = heartReadings,
             stressReadings = stressReadings,
             oxygenReadings = oxygenReadings,

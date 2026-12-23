@@ -83,11 +83,11 @@ class WordingTest : RealApp() {
         assertEquals(R.string.aqi_hazardous, aqiName(301))
     }
 
-    /** Hoje compares with 60 days, HRV with 30 and sleep length with 14: "usual" alone hid that they differ. */
+    /** A night's normal comes from 60 days, the readiness score's from 30 and the usual sleep length from 14: "usual" alone hid that they differ. */
     @Test
     fun `a comparison says how many days it looks back`() {
-        val sixty = listOf(R.string.low_within, R.string.low_above, R.string.low_below, R.string.ux_vital_reference)
-        val thirty = listOf(R.string.trends_hrv_range, R.string.traxk_morning_hrv_low, R.string.readiness_chip_hrv, R.string.readiness_chip_resting_hr)
+        val sixty = listOf(R.string.low_within, R.string.low_above, R.string.low_below, R.string.ux_vital_reference, R.string.trends_hrv_range)
+        val thirty = listOf(R.string.traxk_morning_hrv_low, R.string.traxk_pattern_hrv_reference, R.string.readiness_chip_hrv, R.string.readiness_chip_resting_hr)
         val fourteen = listOf(
             R.string.traxk_sleep_pattern_short, R.string.traxk_sleep_pattern_long, R.string.traxk_sleep_pattern_similar, R.string.traxk_pattern_sleep_short,
             R.string.traxk_morning_sleep_short, R.string.traxk_morning_sleep_long, R.string.traxk_morning_sleep_on_target,

@@ -88,9 +88,9 @@ class OneNumberTest : RealApp() {
     @Test
     fun `the pulse heard last stays, with its time`() {
         synced(bpm = 74)
+        val from = minute()
         live()
         assertSees("Ao vivo 88 bpm")
-        val from = minute()
         band.disconnect()
         assertGone("Ao vivo")
         assertTrue("${texts()}", listOf(from, minute()).any { sees("88 bpm Última leitura às $it") })
@@ -101,8 +101,8 @@ class OneNumberTest : RealApp() {
     @Test
     fun `a day with no pulse stored has the one heard`() {
         synced()
-        live()
         val from = minute()
+        live()
         band.disconnect()
         assertGone("Ao vivo")
         assertTrue("${texts()}", listOf(from, minute()).any { sees("88 bpm Última leitura às $it") })
@@ -113,15 +113,16 @@ class OneNumberTest : RealApp() {
     @Test
     fun `a band off the wrist isn't live`() {
         synced(bpm = 74)
+        val from = minute()
         live()
         go(Route.MetricDetail(Metric.HEART_RATE))
         assertSees("ao vivo da pulseira")
-        val from = minute()
         band.counters = band.counters.copy(heartRate = 0)
         assertTrue("${texts()}", await { listOf(from, minute()).any { sees("bpm às $it") } })
         assertFalse("${texts()}", sees("ao vivo da pulseira"))
     }
 
+    /** Taken before the band says its first pulse: the minute may turn between the last one it says and the look at the screen. */
     private fun minute() = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
 
     @Test

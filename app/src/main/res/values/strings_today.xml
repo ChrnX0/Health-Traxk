@@ -224,8 +224,8 @@
     <string name="readiness_ready">High</string>
     <string name="readiness_steady">Typical</string>
     <string name="readiness_take_it_easy">Lower</string>
-    <string name="readiness_reason_hrv">Overnight HRV was below your usual</string>
-    <string name="readiness_reason_sleep">Sleep score was lower than usual</string>
+    <string name="readiness_reason_hrv">Overnight HRV was below your recent average</string>
+    <string name="readiness_reason_sleep">Sleep score was low</string>
     <string name="readiness_reason_resting_hr">Resting heart rate was slightly higher</string>
     <string name="readiness_reason_load">Recent training load has been higher</string>
     <string name="readiness_reason_none">Inputs are near your recent baseline</string>

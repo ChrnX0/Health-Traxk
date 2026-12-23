@@ -2,12 +2,15 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import club.touchtech.openmemeband.health.WellbeingStore
+import club.touchtech.openmemeband.health.putWorkoutFields
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -49,6 +52,19 @@ class DetailPagesTest : RealApp() {
         go(Route.MetricDetail(Metric.STEPS, today.minusDays(1)))
         assertSees("18 h")
         assertFalse(sees("18 de 12"))
+    }
+
+    /** The day counts active calories. A workout is told with what the body burns anyway on top of them. */
+    @Test
+    fun `a workout takes from the day only its active calories`() {
+        val start = midnight(today.minusDays(1)) + 36_000
+        day(today.minusDays(1), "active_kcal" to 600)
+        put("workouts", "start" to start, "end_ts" to start + 3600, "tz" to offset(start), "sport" to 308, "file_subtype" to 8, "duration_s" to 3600, "kcal" to 610)
+        app.features.health.store.putWorkoutFields(start, mapOf(WorkoutField.ACTIVE_KCAL.id to 520, WorkoutField.TOTAL_KCAL.id to 610))
+        open()
+        go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
+        assertTrue("${texts()}", texts().any { it.startsWith("Treino de força") && it.endsWith(" 520") })
+        assertTrue("${texts()}", "80" in texts())
     }
 
     @Test
@@ -131,6 +147,27 @@ class DetailPagesTest : RealApp() {
         open()
         tap("Histórico")
         assertSees("1 noite até agora")
+    }
+
+    /** Every page holds a night against the 60 before it. The history used 30 and a narrower range, and read one night in five otherwise. */
+    @Test
+    fun `a night's variability is as usual in the history as everywhere else`() {
+        for (i in 1L..40L) {
+            val end = midnight(today.minusDays(i)) + 6 * 3600
+            put("sleep", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "light_min" to 420, "is_nap" to 0)
+            val ms = if (i == 1L) 34.0 else 34.0 + i % 5 * 3
+            put("hrv", "start" to end - 25_200, "end_ts" to end, "tz" to offset(end), "rmssd" to ms, "windows" to 60, "used" to 60)
+        }
+        open()
+        go(Route.Discoveries)
+        val said = Regex("VFC: 34 ms\\. No seu normal: (\\d+) ms a (\\d+) ms")
+        assertTrue("${texts()}", await { texts().any { said in it } })
+        val (low, high) = texts().firstNotNullOf(said::find).destructured
+        back()
+        tap("Histórico")
+        assertSees("VFC noturna")
+        assertSees("Dentro do habitual")
+        assertSees("$low–$high ms")
     }
 
     @Test

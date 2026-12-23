@@ -805,8 +805,8 @@
     <string name="traxk_alert_channel">Personal alerts</string>
     <string name="traxk_alert_title">Personal alerts</string>
     <string name="traxk_alert_sub">The app compares each day with your own usual and tells you only when a pattern repeats, once per run of days. Everything is worked out on the phone. It isn’t a diagnosis.</string>
-    <string name="traxk_alert_resting">Resting heart rate above your usual</string>
-    <string name="traxk_alert_hrv">HRV below your usual range</string>
+    <string name="traxk_alert_resting">Resting heart rate above your recent average</string>
+    <string name="traxk_alert_hrv">HRV below your recent average</string>
     <string name="traxk_alert_sleep">Nights at least 1 h shorter than usual</string>
     <string name="traxk_alert_days">Tell me after</string>
     <string name="traxk_alert_days_n">%1$d days</string>
@@ -815,9 +815,9 @@
     <string name="traxk_alert_quiet_until">Until</string>
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
     <string name="traxk_alert_notification">A pattern different from your usual</string>
-    <string name="traxk_alert_resting_body">Resting heart rate above your usual for %1$d days.</string>
-    <string name="traxk_alert_hrv_body">Night HRV below your usual range for %1$d days.</string>
-    <string name="traxk_alert_sleep_body">Sleep well below your usual for %1$d nights.</string>
+    <string name="traxk_alert_resting_body">Resting heart rate above your recent average for %1$d days.</string>
+    <string name="traxk_alert_hrv_body">Night HRV below your recent average for %1$d days.</string>
+    <string name="traxk_alert_sleep_body">Sleep at least 1 h below your recent median for %1$d nights.</string>
     <string name="traxk_alert_note">Compared only with your own records. Late nights, alcohol, heat, training and illness can all do this.</string>
     <string name="traxk_sensor_title">Sensor profiles</string>
     <string name="traxk_sensor_row_sub">Sleep, training or long battery</string>

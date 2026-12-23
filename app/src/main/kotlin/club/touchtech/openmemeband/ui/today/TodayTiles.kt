@@ -245,8 +245,8 @@ private fun StressTile(d: DayData, modifier: Modifier) {
         Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
         Sparkline(d.stress, c.energy, stringResource(R.string.h_stress))
         Spacer(Modifier.weight(1f))
-        val min = d.stress.minOfOrNull { it.second }
-        val max = d.stress.maxOfOrNull { it.second }
+        val min = d.extremes.lowestStress?.value
+        val max = d.extremes.highestStress?.value
         val meta = when {
             value != null && min != null && max != null && min != max ->
                 stringResource(R.string.today_stress_range_meta, stressLevel(value).replaceFirstChar { it.titlecase() }, min, max)
@@ -376,11 +376,14 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
             }
         }
         Spacer(Modifier.weight(1f))
-        val lowest = d.spo2.minByOrNull { it.second }
-        Text(
-            lowest?.let { stringResource(R.string.today_spo2_meta, it.second, clock.ofDay(d.date, it.first)) } ?: stringResource(R.string.today_no_readings),
-            style = Omb.text.meta,
-            color = c.textSecondary,
-        )
+        val lowest = d.extremes.lowestSpo2
+        val at = lowest?.second
+        val meta = when {
+            lowest != null && at != null -> stringResource(R.string.today_spo2_meta, lowest.value, clock.ofDay(d.date, at))
+            lowest != null -> stringResource(R.string.today_lowest_value, lowest.value)
+            value == null -> stringResource(R.string.today_no_readings)
+            else -> null
+        }
+        meta?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
     }
 }

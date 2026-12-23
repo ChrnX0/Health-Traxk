@@ -436,11 +436,16 @@ fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.ra
     arrayOf(from.toString(), to.toString()),
 ).use { c -> c.map { Manual(it.getLong(0), ManualKind.entries[it.getInt(1)], it.getInt(2), it.int(3), readingOrigin(it.getInt(4))) } }
 
+/**
+ * The averages also count what was measured by hand, as the day's and the week's pages do: it can be all the oxygen a day has.
+ */
 fun HealthStore.aggregate(from: Long, to: Long): Aggregate = readableDatabase.rawQuery(
     "SELECT SUM(steps), COUNT(steps), SUM(active_kcal), COUNT(active_kcal), " +
         "SUM(CASE WHEN active_kcal > 1 THEN active_kcal - 1 ELSE 0 END), " +
         "SUM(distance), COUNT(distance), AVG(hr), AVG(stress), AVG(spo2) " +
-        "FROM minutes WHERE ts >= ? AND ts < ?",
+        "FROM (SELECT steps, active_kcal, distance, hr, stress, spo2 FROM minutes WHERE ts >= ?1 AND ts < ?2 UNION ALL " +
+        "SELECT NULL, NULL, NULL, ${byHand(ManualKind.HEART_RATE)}, ${byHand(ManualKind.STRESS)}, ${byHand(ManualKind.SPO2)} " +
+        "FROM manual WHERE ts >= ?1 AND ts < ?2)",
     arrayOf(from.toString(), to.toString()),
 ).use { c ->
     c.moveToFirst()
@@ -450,15 +455,13 @@ fun HealthStore.aggregate(from: Long, to: Long): Aggregate = readableDatabase.ra
     Aggregate(sum(0), sum(2), kcalFloor, sum(5), avg(7), avg(8), avg(9))
 }
 
-/** Daily step totals for the last days, from per-minute data (falls back to summaries). */
+private fun byHand(kind: ManualKind) = "CASE kind WHEN ${kind.ordinal} THEN value END"
+
+/** Each day's steps, settled as on its own page; null for a day with none recorded. */
 fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = days.map { day ->
     val (start, end) = LocalDayWindow.bounds(day, zone)
-    val fromMinutes = readableDatabase.rawQuery(
-        "SELECT SUM(steps), COUNT(steps) FROM minutes WHERE ts >= ? AND ts < ?",
-        arrayOf(start.toString(), end.toString()),
-    ).use { c -> c.moveToFirst(); if (c.getInt(1) > 0) c.getInt(0) else null }
-    val fromSummary = summary(day)?.steps
-    listOfNotNull(fromMinutes, fromSummary).maxOrNull()
+    val m = aggregate(start, end)
+    DailyTotals.resolve(m.steps, m.activeKcal, m.activeKcalFloor, summary(day)?.toSummaryCounters()).steps
 }
 
 /** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */

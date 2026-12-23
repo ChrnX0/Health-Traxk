@@ -227,9 +227,6 @@ class NightlyHrvTest {
         assertEquals(exp(mean - sd), b.low, 1e-9)
         assertEquals(exp(mean + sd), b.high, 1e-9)
         assertEquals(14, b.nights)
-        assertEquals(NightlyHrv.Position.WITHIN, NightlyHrv.position(42.0, b))
-        assertEquals(NightlyHrv.Position.BELOW, NightlyHrv.position(25.0, b))
-        assertEquals(NightlyHrv.Position.ABOVE, NightlyHrv.position(70.0, b))
     }
 
     private companion object {

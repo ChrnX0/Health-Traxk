@@ -72,9 +72,7 @@ internal fun PersonalPatternsCard(day: DayExtras) {
             PatternEvidence(
                 label = stringResource(R.string.sleep_hrv),
                 observed = hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
-                reference = hrvRef?.let {
-                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.nights))
-                },
+                reference = hrvRef?.let { stringResource(R.string.traxk_pattern_hrv_reference, it.typical.roundToInt(), counted(R.plurals.count_nights, it.nights)) },
             )
             Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }

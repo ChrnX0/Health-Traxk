@@ -10,7 +10,7 @@ public data class SleepStageAverages(val deep: Int, val light: Int, val rem: Int
             }
             if (complete.isEmpty()) return null
             fun average(value: (SleepStageMinutes) -> Int?): Int =
-                kotlin.math.round(complete.sumOf { value(it)!!.toLong() }.toDouble() / complete.size).toInt()
+                Math.round(complete.sumOf { value(it)!!.toLong() }.toDouble() / complete.size).toInt()
             return SleepStageAverages(average { it.deep }, average { it.light }, average { it.rem }, average { it.awake }, complete.size)
         }
     }
