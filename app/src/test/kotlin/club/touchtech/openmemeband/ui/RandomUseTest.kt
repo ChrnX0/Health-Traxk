@@ -348,7 +348,8 @@ class RandomUseTest : RealUse() {
             finished++
         }
         val before = health.syncer.status.value.lastSyncMillis
-        assertTrue(await { health.syncer.sync(background = false) })
+        // Asked once: with a pass under way, as when the band has just come back, one more follows it. Asking until it says yes would ask for one more each time, without end.
+        health.syncer.sync(background = false)
         assertTrue("no sync came", await { health.syncer.status.value.lastSyncMillis != before })
         assertTrue("$finished workouts, stored ${health.store.workoutsIn(0, Long.MAX_VALUE)}", await { health.store.workoutsIn(0, Long.MAX_VALUE).size == finished })
     }
