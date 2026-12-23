@@ -172,7 +172,11 @@ internal fun SocialJetLagCard(lag: SocialJetLag?, usual: SleepRegularity, free: 
             )
             if (abs(lag.correctedMinutes) >= 60) Text(stringResource(R.string.jetlag_far), style = Omb.text.rowSub, color = c.textSecondary)
         }
-        val rows = listOfNotNull(
+        // With a figure above, the times are the ones it was worked out from.
+        val rows = if (lag != null) listOf(
+            NightBar(stringResource(R.string.jetlag_work_nights), lag.workBedtime, lag.workWake),
+            NightBar(stringResource(R.string.jetlag_free_nights), lag.freeBedtime, lag.freeWake),
+        ) else listOfNotNull(
             usual.weekdayBedtimeMinute?.let { bed -> usual.weekdayWakeMinute?.let { NightBar(stringResource(R.string.jetlag_work_nights), bed, it) } },
             usual.weekendBedtimeMinute?.let { bed -> usual.weekendWakeMinute?.let { NightBar(stringResource(R.string.jetlag_free_nights), bed, it) } },
         )

@@ -173,9 +173,9 @@
     <string name="traxk_exp_quality">Perceived quality change: %1$s</string>
     <string name="traxk_exp_need_more">Log at least 3 nights with and 3 nights without this factor to compare.</string>
 
-    <string name="traxk_workout_cmp_title">vs. previous similar</string>
+    <string name="traxk_workout_cmp_title">Against the last one like it</string>
     <string name="traxk_workout_cmp_distance">Distance</string>
-    <string name="traxk_workout_cmp_note">Matched by same sport and similar distance (or duration for indoor sessions).</string>
+    <string name="traxk_workout_cmp_note">Only against that one workout: same sport and a similar distance (or time, indoors). Your usual comes from several.</string>
 
     <string name="traxk_delete_title">Manage &amp; delete data</string>
     <string name="traxk_delete_body">Remove a local category and date range from this phone.</string>
@@ -270,7 +270,7 @@
     <string name="phase9_report_days">%1$d days</string>
     <string name="phase9_report_sleep">Sleep</string>
     <string name="phase9_report_workouts">Workouts</string>
-    <string name="phase9_report_context">Optional context to share</string>
+    <string name="phase9_report_context">Context (optional)</string>
     <string name="phase9_report_privacy">The PDF is created in the app cache on this phone and opens the Android share chooser. Recipients may keep copies.</string>
     <string name="phase9_report_review">Review report</string>
     <string name="phase9_report_range">Period: %1$s to %2$s</string>
@@ -1021,4 +1021,18 @@
     <string name="sleep_same_day">Sleep of %1$s</string>
     <string name="sleep_no_stages_period">The nights here came without sleep stages, so how long you slept isn’t known.</string>
     <string name="traxk_report_no_grade">no grade given</string>
+    <string name="traxk_symptom_ahead">This time hasn’t come yet. Pick when it started.</string>
+    <string name="traxk_pause_already">These days are already paused.</string>
+    <string name="trends_spo2_same">%1$d%% every day</string>
+    <string name="trends_load_bars">Bars: the load of each day</string>
+    <string name="trends_vitality_bars">Bars: the 7-day total on each day</string>
+    <string name="cycle_past_added">Added, until %1$s</string>
+    <plurals name="sleep_compare_weeks_before">
+        <item quantity="one">%1$d week before</item>
+        <item quantity="other">%1$d weeks before</item>
+    </plurals>
+    <plurals name="sleep_compare_months_before">
+        <item quantity="one">%1$d month before</item>
+        <item quantity="other">%1$d months before</item>
+    </plurals>
 </resources>

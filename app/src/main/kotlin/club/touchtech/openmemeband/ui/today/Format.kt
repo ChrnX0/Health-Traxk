@@ -2,11 +2,14 @@ package club.touchtech.openmemeband.ui.today
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.PhoneZone
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -41,8 +44,9 @@ fun rememberClock(): Clock {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val h24 = DateFormat.is24HourFormat(context)
-    return remember(h24, locale) {
-        Clock(DateTimeFormatter.ofPattern(if (h24) "HH:mm" else "h:mm a", locale), ZoneId.systemDefault())
+    val zone by PhoneZone.current.collectAsStateWithLifecycle()
+    return remember(h24, locale, zone) {
+        Clock(DateTimeFormatter.ofPattern(if (h24) "HH:mm" else "h:mm a", locale), zone)
     }
 }
 

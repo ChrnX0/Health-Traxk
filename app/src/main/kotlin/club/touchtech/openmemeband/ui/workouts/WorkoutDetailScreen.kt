@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.workouts
 
 import androidx.compose.foundation.layout.IntrinsicSize
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.today.HeroStats
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
@@ -123,13 +124,13 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
                 start = item.start,
                 sport = item.sport,
                 durationSeconds = item.seconds(),
-                distanceMeters = item.distanceM,
+                distanceMeters = item.shownDistance(),
                 avgPaceSecondsPerKm = item.avgPaceS,
                 avgHr = item.avgHr,
             )
         }
         WorkoutComparison.compareWithPrevious(
-            WorkoutComparison.Entry(w.start, w.sport, w.seconds(), w.distanceM, w.avgPaceS, w.avgHr),
+            WorkoutComparison.Entry(w.start, w.sport, w.seconds(), w.shownDistance(), w.avgPaceS, w.avgHr),
             history,
         )
     }
@@ -187,7 +188,10 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         }
         if (extras != null) item(key = "export") {
             val guardExport = rememberSensitiveExport()
-            FoldGroup(stringResource(R.string.ux_workout_export), stringResource(R.string.ux_workout_export_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
+            val hasRoute = route.size > 1
+            FoldGroup(
+                stringResource(if (hasRoute) R.string.ux_workout_export else R.string.ux_workout_export_plain),
+                stringResource(if (hasRoute) R.string.ux_workout_export_sub else R.string.ux_workout_export_plain_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
                 ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
                     guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
                 }
@@ -359,7 +363,8 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
             style = Omb.text.meta,
             color = c.textSecondary,
         )
-        zones.zones.forEach { zone ->
+        val percents = Shares.percents(zones.zones.map { it.seconds }, whole)
+        zones.zones.forEachIndexed { i, zone ->
             val color = colors[zone.index]
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.width(108.dp)) {
@@ -381,7 +386,7 @@ private fun ZoneRows(zones: HeartZones, colors: List<Color>, workoutSeconds: Int
                 Column(Modifier.widthIn(min = 44.dp), horizontalAlignment = Alignment.End) {
                     Text(clock(zone.seconds), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.text, textAlign = TextAlign.End)
                     Text(
-                        stringResource(R.string.workouts_zone_percent, (zone.seconds * 100f / whole).roundToInt()),
+                        stringResource(R.string.workouts_zone_percent, percents[i]),
                         style = Omb.text.meta,
                         color = c.textSecondary,
                         textAlign = TextAlign.End,
@@ -432,17 +437,18 @@ private fun SplitsCard(splits: List<Split>, asPace: Boolean) {
                         Text(split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) }.orEmpty(), Modifier.widthIn(min = 56.dp), style = Omb.text.meta, color = c.textSecondary, textAlign = TextAlign.End)
                     }
                 }
+                // With large text there is no room for the heart rate beside the bar: it comes below, without asking.
                 val readings = listOfNotNull(
-                    split.avgHr?.let { stringResource(R.string.workouts_value_bpm, it) },
-                    split.cadence?.let { stringResource(R.string.workouts_value_spm, it) },
-                    split.ascentM?.takeIf { it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
+                    split.avgHr?.takeIf { largeText }?.let { stringResource(R.string.workouts_value_bpm, it) },
+                    split.cadence?.takeIf { more }?.let { stringResource(R.string.workouts_value_spm, it) },
+                    split.ascentM?.takeIf { more && it > 0 }?.let { stringResource(R.string.traxk_splits_climb, it) },
                 )
-                if (more && readings.isNotEmpty()) {
+                if (readings.isNotEmpty()) {
                     Text(readings.joinToString(" · "), Modifier.padding(start = nameWidth + 12.dp), style = Omb.text.meta, color = c.textSecondary)
                 }
             }
         }
-        if (splits.any { it.avgHr != null || it.cadence != null }) {
+        if (splits.any { it.cadence != null || (it.ascentM ?: 0) > 0 }) {
             PillButton(stringResource(if (more) R.string.ux_day_close else R.string.ux_workout_splits_more), { more = !more }, style = PillStyle.TEXT)
             if (more) Text(stringResource(R.string.traxk_splits_note), style = Omb.text.meta, color = c.textSecondary)
         }

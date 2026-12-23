@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.trends
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.lazy.LazyListScope
+import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.today.monthName
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.ui.components.labelWidth
@@ -181,9 +183,9 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
         item(key = "period") { PeriodRow(range, window, today, back, syncLine, onShift) }
         val page = data ?: return@LazyColumn
         val t = page.trends
-        val empty = t.days.all { it.steps == null && it.sleepMin == null && it.restingHr == null && it.avgStress == null && it.avgSpo2 == null && it.activeKcal == null }
-        if (empty) {
+        if (page.isEmpty) {
             item(key = "empty") { EmptyCard() }
+            explore(navigator)
             return@LazyColumn
         }
         // The cards open on the period this page shows, not on the current one.
@@ -221,20 +223,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
             val pauses = remember(changed) { WellbeingStore.pauses(context) }
             GoalsCard(goalDays(goals, page, pauses), t.range)
         }
-        item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
-        item(key = "discoveries") {
-            RowGroup {
-                row {
-                    NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) }
-                }
-                row {
-                    NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) }
-                }
-                row {
-                    NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) }
-                }
-            }
-        }
+        explore(navigator)
         trainingSection(t, page.training) { info = it }
         page.patterns?.let { p -> item(key = "patterns") { PatternsCard(p, page.previousDays) } }
         item(key = "table") { TableButton({ table = true }) }
@@ -242,6 +231,18 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
     val shown = data
     if (table && shown != null) DataTableSheet(stringResource(R.string.traxk_table_title), trendRows(shown)) { table = false }
     info?.let { MetricInfoDialog(it) { info = null } }
+}
+
+/** The screens that look at the whole history, so they are here whatever this period has. */
+private fun LazyListScope.explore(navigator: Navigator) {
+    item(key = "discoveries-title") { SectionTitle(stringResource(R.string.ux_explore)) }
+    item(key = "discoveries") {
+        RowGroup {
+            row { NavRow(stringResource(R.string.disc_title), stringResource(R.string.disc_row_sub), R.drawable.ic_search) { navigator.push(Route.Discoveries) } }
+            row { NavRow(stringResource(R.string.field_title), stringResource(R.string.field_row_sub), R.drawable.ic_calendar_today) { navigator.push(Route.RibbonField) } }
+            row { NavRow(stringResource(R.string.explore_title), stringResource(R.string.explore_row_sub), R.drawable.ic_nav_trends) { navigator.push(Route.Explorer) } }
+        }
+    }
 }
 
 // ------------------------------------------------------------------ Period
@@ -267,7 +268,8 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(periodLabel(window.start, window.end, today, locale), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = Omb.colors.text)
             Text(
-                stringResource(R.string.trends_period_sub, periodWhen, syncLine),
+                // When the band was last read matters for the days still coming in; beside an old period it reads as its age.
+                if (back <= 0) stringResource(R.string.trends_period_sub, periodWhen, syncLine) else periodWhen,
                 style = Omb.text.meta,
                 color = Omb.colors.textSecondary,
                 textAlign = TextAlign.Center,
@@ -460,7 +462,8 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
 @Composable
 private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int, onClick: () -> Unit) {
     val c = Omb.colors
-    val nights = t.days.count { it.sleepMin != null }
+    // The nights in the average, or those read without a sleep time when there is no average.
+    val nights = t.days.count { it.sleepMin != null }.takeIf { it > 0 } ?: t.days.count { it.nightRead }
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.tile).clip(OmbShapes.tile).background(c.surfaceContainer).clickable(onClick = onClick).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -744,6 +747,7 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
                     TrendRange.QUARTER -> R.string.traxk_trend_steady_quarter
                 },
             )
+            present.min() == present.max() -> stringResource(R.string.trends_spo2_same, present.min())
             else -> stringResource(R.string.trends_spo2_range, present.min(), present.max())
         }
         TileMeta(text)

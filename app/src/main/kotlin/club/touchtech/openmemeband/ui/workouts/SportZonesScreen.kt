@@ -227,7 +227,8 @@ private fun ZonesSheet(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(stringResource(R.string.traxk_save), { onSave(version(limits)) }, Modifier.fillMaxWidth(), large = true, enabled = SportZones.valid(limits))
-            if (hasOwn) PillButton(stringResource(R.string.traxk_zones_remove), { onSave(version(null)) }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
+            // Taken back altogether: "as the band counts" would be untrue of the workouts already counted.
+            if (hasOwn) PillButton(stringResource(R.string.traxk_zones_remove), { onSave(version(null).copy(from = 0L)) }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
         }
     }
 }

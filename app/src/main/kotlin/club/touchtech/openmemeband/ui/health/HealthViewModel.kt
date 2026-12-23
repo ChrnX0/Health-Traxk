@@ -412,7 +412,8 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val hourly = MutableList<Int?>(24) { null }
         minutes.forEach { m ->
             m.steps?.let {
-                val h = (rel(m.time) / 3600).coerceIn(0, 23)
+                // By the clock: on a day the clocks change, hours since midnight are not the hour it was.
+                val h = Instant.ofEpochSecond(m.time).atZone(zone).hour
                 hourly[h] = (hourly[h] ?: 0) + it
             }
         }

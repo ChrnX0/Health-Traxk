@@ -24,6 +24,11 @@ public data class SocialJetLag(
     public val workNights: Int,
     public val freeNights: Int,
     public val quality: MetricQuality,
+    /** Usual bedtime and waking of each kind of night, in local minutes after midnight: what the figures above come from. */
+    public val workBedtime: Int,
+    public val workWake: Int,
+    public val freeBedtime: Int,
+    public val freeWake: Int,
 ) {
     /** A main sleep in Unix seconds. [free] is whether it ended on a day without work or school. */
     public data class Night(public val start: Long, public val end: Long, public val tzOffsetSeconds: Int, public val free: Boolean)
@@ -74,6 +79,10 @@ public data class SocialJetLag(
                 work.size,
                 free.size,
                 MetricQuality.ofDays(work.size + free.size, LOOK_BACK_DAYS, MIN_WORK_NIGHTS + MIN_FREE_NIGHTS),
+                workStart.typicalMinute,
+                workEnd.typicalMinute,
+                freeStart.typicalMinute,
+                freeEnd.typicalMinute,
             )
         }
     }

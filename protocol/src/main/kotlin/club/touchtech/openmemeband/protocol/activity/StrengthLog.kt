@@ -55,6 +55,9 @@ public object StrengthLog {
     /** Adds [set] to [exercise], creating it when the session doesn't have it yet. */
     public fun add(session: Session, exercise: String, set: Entry): Session {
         val name = exercise.trim()
+        // The time is what tells one set from another, so two written down in the same second can't share it.
+        val taken = session.exercises.flatMap { it.sets }.map { it.at }.toSet()
+        val set = set.copy(at = generateSequence(set.at) { it + 1 }.first { it !in taken })
         val i = session.exercises.indexOfFirst { same(it.name, name) }
         val exercises = if (i < 0) {
             session.exercises + Exercise(name, listOf(set))

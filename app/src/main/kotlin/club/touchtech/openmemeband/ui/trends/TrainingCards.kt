@@ -230,6 +230,7 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
                 color = { c.primary },
                 stub = c.primary.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
+            Meta(stringResource(R.string.trends_load_bars), c.textSecondary)
         }
         load.day?.let { Meta(stringResource(R.string.trends_load_day, dayWord(load.date, locale), it), c.textSecondary) }
     }
@@ -372,6 +373,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
                 color = { if (it >= 100) on else on.copy(alpha = 0.55f) },
                 stub = on.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
+            Meta(stringResource(R.string.trends_vitality_bars), c.textSecondary)
         }
         v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, it, dayWord(v.date, locale), it), c.textSecondary) }
         if (v.low != null || v.medium != null || v.high != null) {
@@ -437,8 +439,9 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         if (b != null) {
             Meta(stringResource(R.string.trends_hrv_range, Math.round(b.low).toInt(), Math.round(b.high).toInt()), c.textSecondary)
         } else {
+            // The range comes from the nights before, but the one shown is a night the user has too.
             Meta(
-                pluralStringResource(R.plurals.trends_hrv_range_pending, h.baselineNights, h.baselineNights, NightlyHrv.MIN_BASELINE_NIGHTS),
+                pluralStringResource(R.plurals.trends_hrv_range_pending, h.baselineNights + 1, h.baselineNights + 1, NightlyHrv.MIN_BASELINE_NIGHTS + 1),
                 c.textSecondary,
             )
         }

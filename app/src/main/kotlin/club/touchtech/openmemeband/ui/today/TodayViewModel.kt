@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.health.DayCache
 import club.touchtech.openmemeband.ui.health.SleepNight
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -244,7 +245,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val hourly = MutableList<Int?>(24) { null }
         minutes.forEach { m ->
             m.activeKcal?.let {
-                val h = ((m.time - s) / 3600).toInt().coerceIn(0, 23)
+                val h = Instant.ofEpochSecond(m.time).atZone(zone).hour
                 hourly[h] = (hourly[h] ?: 0) + it
             }
         }

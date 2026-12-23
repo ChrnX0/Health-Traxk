@@ -102,7 +102,11 @@ private fun EffortBars(day: EffortDay) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val top = maxOf(day.recent.maxOf { it?.points ?: 0 }, day.target?.high ?: 0, 1)
     val known = day.recent.dropLast(1).mapNotNull { it?.points }
-    val spoken = if (known.isEmpty()) "" else stringResource(R.string.effort_bars_spoken, known.min(), known.max())
+    val spoken = when {
+        known.isEmpty() -> ""
+        known.min() == known.max() -> pluralStringResource(R.plurals.effort_bars_spoken_same, known.max(), known.max())
+        else -> stringResource(R.string.effort_bars_spoken, known.min(), known.max())
+    }
     Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(64.dp)) {
             val gap = 5.dp.toPx()

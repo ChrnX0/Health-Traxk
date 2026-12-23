@@ -131,6 +131,9 @@ internal fun DayBars(
     modifier: Modifier = Modifier,
     barWidth: Dp? = null,
     tapToPick: Boolean = true,
+    /** The place of the one bar to tell from the others, drawn in [strong]. */
+    chosen: Int? = null,
+    strong: Color = Color.Unspecified,
     tip: (@Composable (Int) -> String?)? = null,
 ) {
     val width = if (barWidth == null) Modifier.fillMaxWidth() else Modifier
@@ -140,7 +143,7 @@ internal fun DayBars(
                 val h = if (v == null) 4.dp else (height * scale(v).coerceIn(0.08f, 1f))
                 val shape = RoundedCornerShape(corner)
                 val w = if (barWidth != null) Modifier.width(barWidth) else Modifier.weight(1f)
-                Box(w.height(h).clip(shape).background(if (v == null) stub else color(v).dimmedUnless(i == picked, picked != null)))
+                Box(w.height(h).clip(shape).background(if (v == null) stub else (if (i == chosen) strong else color(v)).dimmedUnless(i == picked, picked != null)))
             }
         }
     }

@@ -53,7 +53,7 @@ class RibbonTestViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private val store = application.features.health.store
-    private val zone = ZoneId.systemDefault()
+    private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
     private var timer: Job? = null

@@ -39,7 +39,7 @@ class DiscoveriesViewModel(application: Application) : AndroidViewModel(applicat
     internal data class State(val findings: Findings, val saved: DiscoveryStore.Saved, val tonight: Long)
 
     private val store = application.features.health.store
-    private val zone = ZoneId.systemDefault()
+    private val zone: ZoneId get() = ZoneId.systemDefault()
 
     private val saved: Flow<DiscoveryStore.Saved> = DiscoveryStore.changes.map { DiscoveryStore.read(getApplication()) }.flowOn(Dispatchers.IO)
 
