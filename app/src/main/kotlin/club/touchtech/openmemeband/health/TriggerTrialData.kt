@@ -17,8 +17,10 @@ internal object TriggerTrialData {
         val heartAt = WearLog.offSpans(worn, from, now).flatMap { off ->
             store.minutes(off.start, off.end).filter { it.hr != null && it.hrOrigin == HealthStore.ReadingOrigin.BAND }.map { it.time }
         }
+        // As the band recorded them: the user's own times would say nothing about when it noticed.
+        val recorded = store.sleeps(from, now).filter { !it.imported }.map { WearLog.Span(it.recordedStart, it.recordedEnd) }
         return TriggerTrials(
-            asleep = TriggerTrial.asleep(SleepSignalStore.list(context, band), worn, store.sleeps(from, now).filter { !it.imported }.map { WearLog.Span(it.start, it.end) }),
+            asleep = TriggerTrial.asleep(SleepSignalStore.list(context, band), worn, recorded),
             takenOff = TriggerTrial.takenOff(worn, charging, heartAt),
         )
     }

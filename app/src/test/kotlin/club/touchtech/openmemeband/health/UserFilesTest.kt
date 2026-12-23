@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.BatteryDrain
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.protocol.features.SensorField
@@ -138,25 +139,42 @@ class UserFilesTest {
         File(context.filesDir, "sleep_adjustments.json").writeText("""{"1000":{"start":2000,"end":9000,"updatedAt":7}}""")
         File(context.filesDir, "route_privacy.json").writeText("""{"defaultTrimMeters":150,"zones":[{"id":"z","label":"Home","lat":1.5,"lon":2.5,"radiusMeters":300}]}""")
         assertEquals(mapOf(20_000L to SleepDiaryStore.Entry(4, 2, setOf("stress"), "late", 7)), SleepDiaryStore.all(context))
-        assertEquals(SleepAdjustmentsStore.Adjustment(2_000, 9_000, 7), SleepAdjustmentsStore.find(context, 1_000, 9_500))
+        assertEquals(Span(2_000, 9_000), times(1_000, 9_500))
         assertEquals(RoutePrivacyStore.Config(150.0, listOf(RoutePrivacyStore.SavedZone("z", "Home", 1.5, 2.5, 300.0))), RoutePrivacyStore.load(context))
         SleepDiaryStore.save(context, 20_001, SleepDiaryStore.Entry(5, 5))
         SleepAdjustmentsStore.save(context, 90_000, 99_000, 91_000, 98_000)
         assertEquals(setOf(20_000L, 20_001L), SleepDiaryStore.all(context).keys)
         assertEquals(1, SleepDiaryStore.deleteRange(context, 20_000, 20_000))
-        SleepAdjustmentsStore.remove(context, 1_000, 9_500)
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 9_500, 1_000, 9_500))
         assertEquals(1, SleepAdjustmentsStore.count(context))
     }
+
+    /** The new times of the sleep recorded at [start]–[end], if it was corrected. */
+    private fun times(start: Long, end: Long): Span? =
+        SleepAdjustmentsStore.timesOf(listOf(HealthStore.Sleep(start, end, 0, null, null, null, null, null, null, null, false)), SleepAdjustmentsStore.all(context))[start]
 
     @Test
     fun `a corrected night keeps its times when the band sends it again with another start`() {
         assertTrue(SleepAdjustmentsStore.save(context, 1_000, 30_000, 2_000, 29_000))
-        assertEquals(2_000L, SleepAdjustmentsStore.find(context, 1_300, 30_000)?.start)
-        assertNull("a nap after it", SleepAdjustmentsStore.find(context, 28_000, 33_000))
+        assertEquals(Span(2_000, 29_000), times(1_300, 30_000))
+        assertNull("a nap after it", times(28_000, 33_000))
         assertTrue(SleepAdjustmentsStore.save(context, 1_300, 30_000, 3_000, 29_000))
         assertEquals("the older correction is replaced", 1, SleepAdjustmentsStore.count(context))
-        SleepAdjustmentsStore.remove(context, 1_600, 30_000)
+        assertTrue("its own times take the correction away", SleepAdjustmentsStore.save(context, 1_600, 30_000, 1_600, 30_000))
         assertEquals(0, SleepAdjustmentsStore.count(context))
+    }
+
+    @Test
+    fun `only what the user changed in a night stops following the band`() {
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 15_000, 2_000, 15_000))
+        assertEquals("it went on after the start was corrected", Span(2_000, 30_000), times(1_000, 30_000))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 15_000, 2_000, 14_000))
+        assertEquals("a few minutes apart in another file", Span(2_000, 14_000), times(1_000, 15_300))
+        assertEquals("the end was given to a night that wasn't over", Span(2_000, 30_000), times(1_000, 30_000))
+        assertEquals("nor past what is left of the record", Span(2_000, 9_000), times(1_000, 9_000))
+        assertTrue(SleepAdjustmentsStore.save(context, 1_000, 15_000, 1_000, 14_000))
+        assertEquals(Span(1_120, 14_000), times(1_120, 15_000))
+        assertNull("nothing left to correct", times(1_000, 1_800))
     }
 
     @Test

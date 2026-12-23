@@ -94,7 +94,7 @@ internal object SleepBriefing {
             .filter { it.end <= now.toEpochSecond() }.byDay(now.zone)
         val night = nights.lastOrNull { it.date == day && !it.main.imported } ?: return
         val minutes = night.sleptMinutes ?: return
-        val (whole, stages) = night.whole { store.stages(it.start) }
+        val (whole, stages) = night.whole { store.stages(it) }
         val diary = SleepDiaryStore.all(context)
         val past = nights.filter { it.date < day && it.sleptMinutes != null }
             .map { SleepMorningNight(it.date, it.sleptMinutes, diary[it.date.toEpochDay()]?.isAtypicalContext() == true) }

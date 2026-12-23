@@ -1,0 +1,88 @@
+package club.touchtech.openmemeband.ui
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.widget.TextView
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.FakeBandLink
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.SleepBandWriter
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.wire.ProtoDump
+import club.touchtech.openmemeband.widget.HomeWidgets
+import club.touchtech.openmemeband.widget.SleepWidget
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.robolectric.Shadows.shadowOf
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.TimeZone
+
+/** The app at nine in the morning, wherever and whenever the tests run: what is told in the morning keeps its hours. */
+abstract class InTheMorning : RealApp() {
+    private val usual = TimeZone.getDefault()
+    private val zone get() = ZoneId.systemDefault()
+    protected val store: HealthStore get() = app.features.health.store
+    private val notices get() = app.getSystemService(NotificationManager::class.java)
+
+    @Before
+    fun morning() {
+        val ahead = 9 - Instant.now().atOffset(ZoneOffset.UTC).hour
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(if (ahead < -12) ahead + 24 else ahead)))
+        app.features.onClockChanged()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notices.cancelAll()
+        for (name in listOf("morning_notification", "sleep_briefing")) app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @After
+    fun home() {
+        TimeZone.setDefault(usual)
+        app.features.onClockChanged()
+    }
+
+    /** [hour] of the night that ended [back] days ago; from noon on it is the evening before. */
+    protected fun at(hour: String, back: Long = 0): Long {
+        val time = LocalTime.parse(hour)
+        return LocalDate.now().minusDays(if (time.hour >= 12) back + 1 else back).atTime(time).atZone(zone).toEpochSecond()
+    }
+
+    /** The night that ended [back] days ago, as the band has it. */
+    protected fun night(back: Long, vararg stretches: Pair<String, String>) = stretches.forEach { (from, to) ->
+        val start = at(from, back)
+        val end = at(to, back)
+        store.putSleep(
+            HealthStore.Sleep(start, end, zone.rules.getOffset(Instant.now()).totalSeconds, 0, ((end - start) / 60).toInt(), 0, 0, null, 55, 96, false),
+            listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "night$start",
+        )
+    }
+
+    /** The whole text of the notice [id], or nothing when it isn't there. */
+    protected fun told(id: Int): String = notices.activeNotifications.firstOrNull { it.id == id }?.notification?.extras
+        ?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty().replace('\u00a0', ' ')
+
+    /** What the widget on the home screen says of the last night: how long it was and when it was over. */
+    protected fun widget(): String {
+        HomeWidgets.setShowsSleep(app, true)
+        val widgets = AppWidgetManager.getInstance(app)
+        val id = shadowOf(widgets).createWidget(SleepWidget::class.java, R.layout.home_widget)
+        HomeWidgets.draw(app, SleepWidget::class.java, intArrayOf(id))
+        val view = shadowOf(widgets).getViewFor(id)
+        return listOf(R.id.widget_value, R.id.widget_detail).joinToString(" ") { view.findViewById<TextView>(it).text }.replace('\u00a0', ' ')
+    }
+
+    /** What the band is sent of the last night, field by field. */
+    protected fun sentToBand(): String {
+        val band = FakeBandLink()
+        runBlocking { SleepBandWriter(band, store).send() }
+        return ProtoDump.describe(band.sent.single())
+    }
+}

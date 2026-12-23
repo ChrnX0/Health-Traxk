@@ -4,6 +4,7 @@ import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepMarks.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepMarks.Mark
+import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,6 +15,7 @@ import org.json.JSONObject
  */
 internal object SleepMarksStore {
     private val file = JsonFile("sleep_marks.json")
+    val changes: StateFlow<Long> = file.changes
 
     /** The parsed marks and the version of the file they came from: every sleep query asks for them. */
     @Volatile private var cached: Pair<Long, List<Mark>>? = null

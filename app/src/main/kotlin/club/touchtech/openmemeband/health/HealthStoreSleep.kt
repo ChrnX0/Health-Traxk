@@ -132,10 +132,25 @@ internal fun HealthStore.dropNightFigures(start: Long, file: String) = tx { db -
     for (table in listOf("hrv", "breathing")) db.delete(table, "start = ? AND file = ?", arrayOf(start.toString(), file))
 }
 
-/** Sleep sessions touching [from]–[to], newest first, with the user's corrections ([SleepMarksStore]) applied. */
+/** Further than a correction can move a sleep. */
+private const val MOVED_S = 86_400L
+
+/**
+ * Sleep sessions touching [from]–[to], newest first, with the user's corrections applied: what each one is
+ * ([SleepMarksStore]) and when it was ([SleepAdjustmentsStore]).
+ */
 fun HealthStore.sleeps(from: Long, to: Long): List<Sleep> {
+    val times = SleepAdjustmentsStore.all(context)
+    if (times.isEmpty()) return marked(recordedSleeps(from, to))
+    // The new times can take a sleep into these hours, or out of them.
+    val rows = recordedSleeps(maxOf(from, MOVED_S) - MOVED_S, minOf(to, Long.MAX_VALUE - MOVED_S) + MOVED_S)
+    val corrected = SleepAdjustmentsStore.timesOf(rows, times)
+    return marked(rows).map { s -> corrected[s.start]?.let { s.corrected(it, stages(s)) } ?: s }
+        .filter { it.end > from && it.start < to }.sortedByDescending { it.start }
+}
+
+private fun HealthStore.marked(rows: List<Sleep>): List<Sleep> {
     val marks = SleepMarksStore.all(context)
-    val rows = recordedSleeps(from, to)
     if (marks.isEmpty()) return rows
     return rows.mapNotNull { s ->
         when (val kind = SleepMarks.find(marks, s.start, s.end)?.kind) {
@@ -167,10 +182,12 @@ private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = read
     }
 }
 
-fun HealthStore.stages(session: Long): List<Stage> = readableDatabase.rawQuery(
+/** The stages recorded for [sleep], without what is outside the times the user gave it. */
+fun HealthStore.stages(sleep: Sleep): List<Stage> = readableDatabase.rawQuery(
     "SELECT start, end_ts, stage FROM sleep_stages WHERE session = ? ORDER BY start",
-    arrayOf(session.toString()),
+    arrayOf(sleep.recordedStart.toString()),
 ).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
+    .let { if (sleep.recorded == null) it else it.within(sleep.start, sleep.end) }
 
 /** The stretches awake or out of bed inside the sleeps overlapping [from, to), by the start of the session they belong to. */
 fun HealthStore.awakeStages(from: Long, to: Long): Map<Long, List<Stage>> = readableDatabase.rawQuery(
@@ -212,9 +229,9 @@ fun HealthStore.hrv(from: Long, to: Long): List<Hrv> {
     return rows.filterNot { onlyHidden(hidden, it.start, it.end) }
 }
 
-/** A night's value belongs to a [hidden] sleep unless one that still counts covers it too. */
+/** A night's value belongs to a [hidden] sleep unless one that still counts was recorded over it too. */
 private fun HealthStore.onlyHidden(hidden: List<Sleep>, start: Long, end: Long) =
-    hidden.any { it.start < end && it.end > start } && sleeps(start, end).isEmpty()
+    hidden.count { it.start < end && it.end > start }.let { it > 0 && it == recordedSleeps(start, end).size }
 
 /** The HRV rows left out of [hrv] because the sleep they belong to is hidden. */
 fun HealthStore.hiddenHrv(from: Long, to: Long): List<Hrv> = recordedHrv(from, to) - hrv(from, to).toSet()

@@ -3,7 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.SleepStage
-import club.touchtech.openmemeband.ui.health.SleepNight
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.trends.averageSleepClock
 import club.touchtech.openmemeband.ui.trends.nightDate
 import club.touchtech.openmemeband.ui.trends.sessionText
@@ -144,12 +144,35 @@ class NightsTest {
     @Test
     fun `corrected times leave out the stages outside them`() {
         val s = sleep("2026-12-21T23:00", "2026-12-22T01:00", 120)
-        val night = SleepNight(s, listOf(HealthStore.Stage(s.start, s.end, SleepStage.LIGHT)))
-        val shown = night.adjusted(SleepAdjustmentsStore.Adjustment(s.start + 1800, s.end + 600))
-        assertEquals(90, shown.session.recordedSleepMinutes)
-        assertEquals(s.start + 1800, shown.session.start)
-        assertEquals(s.end + 600, shown.session.end)
-        assertEquals(s.start + 1800, shown.stages.single().start)
+        val stages = listOf(HealthStore.Stage(s.start, s.end, SleepStage.LIGHT))
+        val shown = s.corrected(Span(s.start + 1800, s.end + 600), stages)
+        assertEquals(90, shown.recordedSleepMinutes)
+        assertEquals(s.start + 1800, shown.start)
+        assertEquals(s.end + 600, shown.end)
+        assertEquals("it still says what was recorded", s.start to s.end, shown.recordedStart to shown.recordedEnd)
+        assertEquals(s.start + 1800, stages.within(shown.start, shown.end).single().start)
+    }
+
+    /** The band takes no night with more sleep than hours, and nobody can sleep more than they were in bed. */
+    @Test
+    fun `corrected times without stages leave no more sleep than there is room for`() {
+        val s = sleep("2026-12-21T23:00", "2026-12-22T06:30", null).copy(deepMin = 90, lightMin = 241, remMin = 88, awakeMin = 31)
+        val shown = s.corrected(Span(s.start + 5_400, s.end - 1_800), emptyList())
+        assertEquals(330, listOf(shown.deepMin, shown.lightMin, shown.remMin, shown.awakeMin).sumOf { it!! })
+        assertEquals("each kind keeps its share", listOf(66, 176, 65, 23), listOf(shown.deepMin, shown.lightMin, shown.remMin, shown.awakeMin))
+        val longer = s.corrected(Span(s.start - 1_800, s.end + 1_800), emptyList())
+        assertEquals("nothing is made up for time that was added", 419, longer.recordedSleepMinutes)
+        assertNull(sleep("2026-12-21T23:00", "2026-12-22T06:30", null).corrected(Span(s.start + 5_400, s.end), emptyList()).recordedSleepMinutes)
+    }
+
+    @Test
+    fun `a score that came with the night isn't the corrected one's`() {
+        val s = sleep("2026-12-21T23:00", "2026-12-22T06:30", 420).copy(score = 81, inBed = at("2026-12-21T22:40"))
+        val later = s.corrected(Span(s.start + 3_600, s.end), emptyList())
+        assertNull(later.score)
+        assertEquals(s.inBed, later.inBed)
+        assertNull("in bed after falling asleep", s.corrected(Span(s.start - 3_600, s.end), emptyList()).inBed)
+        assertEquals("all there is", 81, s.copy(deepMin = null, lightMin = null, remMin = null).corrected(Span(s.start + 3_600, s.end), emptyList()).score)
     }
 
     @Test

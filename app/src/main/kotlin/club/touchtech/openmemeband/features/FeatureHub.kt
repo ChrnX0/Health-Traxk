@@ -19,8 +19,10 @@ import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
 import club.touchtech.openmemeband.health.SentinelMorning
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepBandWriter
 import club.touchtech.openmemeband.health.SleepBriefing
+import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
@@ -46,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -373,6 +376,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
         scope.launch {
             health.syncer.completedWithData.collect { if (state.value.sendSleepToBand) sleepToBand.send() }
+        }
+        scope.launch {
+            // Last night may be the one the user just corrected.
+            merge(SleepAdjustmentsStore.changes.drop(1), SleepMarksStore.changes.drop(1)).collect { if (state.value.sendSleepToBand) sleepToBand.send() }
         }
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch {

@@ -125,7 +125,7 @@ class TraxkBandApp(
     internal fun night(now: Long, zone: ZoneId = ZoneId.systemDefault()): Pair<LocalDate?, JSONObject> {
         val message = JSONObject().put("t", "night")
         val latest = SleepReferences.latest(store, now) ?: return null to message
-        val (sleep, stages) = latest.night.whole { store.stages(it.start) }
+        val (sleep, stages) = latest.night.whole { store.stages(it) }
         val minutes = latest.sleptMinutes?.takeIf { it > 0 } ?: return null to message
         val time = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm")
         fun clock(at: Long) = time.format(Instant.ofEpochSecond(at).atZone(zone))

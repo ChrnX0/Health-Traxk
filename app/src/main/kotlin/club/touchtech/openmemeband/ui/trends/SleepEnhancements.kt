@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.nearest
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
@@ -54,7 +53,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -212,27 +210,12 @@ internal fun diaryFactorLabel(factor: SleepDiaryStore.Factor): Int = when (facto
     SleepDiaryStore.Factor.NAP -> R.string.traxk_diary_factor_nap
 }
 
-/** Idea 022: Reversible manual adjustment sheet for a sleep session's start/end times. */
+/** Idea 022: gives a sleep the start and the end the user remembers. The band's record is kept, so it can be taken back. */
 @Composable
-internal fun SleepAdjustSheet(
-    session: HealthStore.Sleep,
-    existing: SleepAdjustmentsStore.Adjustment?,
-    displayZone: java.time.ZoneId? = null,
-    onChanged: () -> Unit = {},
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val locale = uiLocale()
-    val zone = displayZone ?: run {
-        val currentOffset = java.time.ZoneId.systemDefault().rules.getOffset(Instant.ofEpochSecond(session.start)).totalSeconds
-        ZoneOffset.ofTotalSeconds(
-            club.touchtech.openmemeband.protocol.activity.TimelineZone.resolve(session.tz, currentOffset)
-                .effectiveOffsetSeconds(club.touchtech.openmemeband.protocol.activity.TimelineZone.Mode.ORIGIN),
-        )
-    }
+internal fun SleepAdjustSheet(session: HealthStore.Sleep, zone: ZoneId, onSave: (start: Long, end: Long) -> Unit, onDismiss: () -> Unit) {
     val clockFmt = timeFormat()
-    var startTs by rememberSaveable(session.start) { mutableStateOf(existing?.start ?: session.start) }
-    var endTs by rememberSaveable(session.start) { mutableStateOf(existing?.end ?: session.end) }
+    var startTs by rememberSaveable(session.recordedStart) { mutableStateOf(session.start) }
+    var endTs by rememberSaveable(session.recordedStart) { mutableStateOf(session.end) }
     val valid = endTs - startTs >= 15 * 60L
 
     fun fmt(epochSec: Long) = clockFmt.format(Instant.ofEpochSecond(epochSec).atZone(zone).toLocalTime())
@@ -242,7 +225,7 @@ internal fun SleepAdjustSheet(
             Text(stringResource(R.string.traxk_adjust_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(stringResource(R.string.traxk_adjust_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             Text(
-                stringResource(R.string.traxk_adjust_original, fmt(session.start), fmt(session.end)),
+                stringResource(R.string.traxk_adjust_original, fmt(session.recordedStart), fmt(session.recordedEnd)),
                 style = Omb.text.meta, color = Omb.colors.textSecondary,
             )
             AdjustTimeRow(
@@ -267,21 +250,18 @@ internal fun SleepAdjustSheet(
             PillButton(
                 text = stringResource(R.string.traxk_adjust_save),
                 onClick = {
-                    if (SleepAdjustmentsStore.save(context, session.start, session.end, startTs, endTs)) {
-                        onChanged()
-                        onDismiss()
-                    }
+                    onSave(startTs, endTs)
+                    onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = valid,
                 large = true,
             )
-            if (existing != null) {
+            if (session.recorded != null) {
                 PillButton(
                     text = stringResource(R.string.traxk_adjust_restore),
                     onClick = {
-                        SleepAdjustmentsStore.remove(context, session.start, session.end)
-                        onChanged()
+                        onSave(session.recordedStart, session.recordedEnd)
                         onDismiss()
                     },
                     modifier = Modifier.fillMaxWidth(),

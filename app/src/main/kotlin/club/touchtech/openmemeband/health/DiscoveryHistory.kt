@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.Reading
@@ -24,7 +25,8 @@ internal object DiscoveryHistory {
             sleeps = store.sleeps(from, to).map { s ->
                 NightHistory.RecordedSleep(
                     s.start, s.end, s.tz, s.nap, s.recordedSleepMinutes, s.avgSpo2, source(s.imported),
-                    awake[s.start].orEmpty().map { Span(it.start, it.end) },
+                    (if (s.recorded == null) awake[s.start].orEmpty() else store.stages(s).filter { it.stage == SleepStage.AWAKE || it.stage == SleepStage.OUT_OF_BED })
+                        .map { Span(it.start, it.end) },
                 )
             },
             // Both are only ever worked out from the band's own sleep files.

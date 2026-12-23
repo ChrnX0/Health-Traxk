@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.ui.health.SleepNight
 import java.time.Instant
 import java.time.LocalDate
@@ -57,6 +58,7 @@ internal val SleepDays.Day<HealthStore.Sleep>.asOne: HealthStore.Sleep
         fun sum(of: (HealthStore.Sleep) -> Int?): Int? = of(main)?.let { own -> own + parts.filter { it !== main }.sumOf { of(it) ?: 0 } }
         return main.copy(
             start = parts.first().start, end = parts.maxOf { it.end },
+            recorded = if (parts.all { it.recorded == null }) null else Span(parts.minOf { it.recordedStart }, parts.maxOf { it.recordedEnd }),
             deepMin = sum { it.deepMin }, lightMin = sum { it.lightMin }, remMin = sum { it.remMin },
             awakeMin = sum { it.awakeMin }?.plus(parts.breaks().sumOf { (from, to) -> to - from }.div(60).toInt()),
         )
@@ -98,23 +100,30 @@ internal fun nearest(from: Long, time: LocalTime, zone: ZoneId): Long {
 internal fun List<HealthStore.Hrv>.byMorning(zone: ZoneId): Map<LocalDate, Double> =
     groupBy { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() }.mapValues { (_, all) -> all.maxBy { it.end - it.start }.rmssd }
 
-/** The night with the times the user corrected: stages outside them are left out, and so are their minutes. */
-internal fun SleepNight.adjusted(to: SleepAdjustmentsStore.Adjustment?): SleepNight {
-    if (to == null) return this
-    val inside = boundedSleepStages(to.start, to.end, stages.map { SleepSegment(it.start, it.end, it.stage) })
-        .map { HealthStore.Stage(it.start, it.end, it.stage) }
-    fun minutes(stage: SleepStage, recorded: Int?): Int? {
-        if (recorded == null || stages.isEmpty()) return recorded
-        fun List<HealthStore.Stage>.of() = filter { it.stage == stage }.sumOf { it.end - it.start }
-        return recorded - ((stages.of() - inside.of()) / 60).toInt()
-    }
-    val s = session
+/** The stages between [start] and [end], cut where they cross. */
+internal fun List<HealthStore.Stage>.within(start: Long, end: Long): List<HealthStore.Stage> =
+    boundedSleepStages(start, end, map { SleepSegment(it.start, it.end, it.stage) }).map { HealthStore.Stage(it.start, it.end, it.stage) }
+
+/**
+ * This sleep with the times the user gave it. What the band recorded outside them is left out of the minutes, going by
+ * the recorded [stages], and nothing is made up for time that was added. The averages can't be split, so they stay.
+ */
+internal fun HealthStore.Sleep.corrected(to: Span, stages: List<HealthStore.Stage>): HealthStore.Sleep {
+    val inside = stages.within(to.start, to.end)
+    fun List<HealthStore.Stage>.minutes(stage: SleepStage) = (filter { it.stage == stage }.sumOf { it.end - it.start } / 60).toInt()
+    fun left(stage: SleepStage, recorded: Int?) = recorded?.let { (it - (stages.minutes(stage) - inside.minutes(stage))).coerceAtLeast(0) }
+    val minutes = listOf(left(SleepStage.DEEP, deepMin), left(SleepStage.LIGHT, lightMin), left(SleepStage.REM, remMin), left(SleepStage.AWAKE, awakeMin))
+    // Without stages nobody knows which minutes were outside: each kind gives up its share, so what is left fits.
+    val room = ((to.end - to.start) / 60).toInt()
+    val total = minutes.sumOf { it ?: 0 }
+    var before = 0
+    fun share(kind: Int) = if (total <= room) kind else ((before + kind) * room / total - before * room / total).also { before += kind }
+    val (deep, light, rem, awake) = minutes.map { kind -> kind?.let { share(it) } }
     return copy(
-        session = s.copy(
-            start = to.start, end = to.end,
-            deepMin = minutes(SleepStage.DEEP, s.deepMin), lightMin = minutes(SleepStage.LIGHT, s.lightMin),
-            remMin = minutes(SleepStage.REM, s.remMin), awakeMin = minutes(SleepStage.AWAKE, s.awakeMin),
-        ),
-        stages = inside,
+        start = to.start, end = to.end, recorded = Span(start, end),
+        deepMin = deep, lightMin = light, remMin = rem, awakeMin = awake,
+        // A score given with the record was for the recorded times; with the minutes known, the app works out one for these.
+        score = score.takeIf { deep == null || light == null },
+        inBed = inBed?.takeIf { it <= to.start },
     )
 }
