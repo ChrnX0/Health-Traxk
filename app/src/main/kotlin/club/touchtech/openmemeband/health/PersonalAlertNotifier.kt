@@ -70,8 +70,7 @@ internal object PersonalAlertNotifier {
             PersonalAlerts.due(days, choices.days, told?.longOrNull(kind.name), today.toEpochDay())
         }.mapValues { PersonalAlerts.run(it.value) }
         if (due.isEmpty()) return
-        val now = LocalTime.now(zone).let { it.hour * 60 + it.minute }
-        PersonalAlerts.quietFor(now, choices.quietFrom, choices.quietUntil)?.let { minutes ->
+        quietFor(context, LocalTime.now(zone))?.let { minutes ->
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK,
                 ExistingWorkPolicy.REPLACE,
@@ -86,15 +85,19 @@ internal object PersonalAlertNotifier {
         }
     }
 
-    /** For each kind, whether each of the last [count] days was unusual, oldest first. */
+    /** Minutes from [now] until the quiet hours the user chose end, or null outside them. */
+    fun quietFor(context: Context, now: LocalTime): Int? = choices(context).let { PersonalAlerts.quietFor(now.hour * 60 + now.minute, it.quietFrom, it.quietUntil) }
+
+    /** For each kind, whether each of the last [count] days was unusual, oldest first. Today's night isn't known until it is over. */
     private fun history(store: HealthStore, today: LocalDate, zone: ZoneId, kinds: Set<Kind>, count: Int): Map<Kind, List<Boolean?>> {
         val days = (count - 1 downTo 0).map { today.minusDays(it.toLong()) }
         val result = LinkedHashMap<Kind, List<Boolean?>>()
+        val over by lazy { store.nightIsOver(today, zone) }
         if (Kind.RESTING_HR_UP in kinds || Kind.HRV_DOWN in kinds) {
             // The scores aren't needed here, only the values and their baselines.
             val readiness = ReadinessCalc.days(store, days, zone, sleepScores = emptyMap())
             if (Kind.RESTING_HR_UP in kinds) result[Kind.RESTING_HR_UP] = readiness.map { PersonalAlerts.restingUp(it.restingHr, it.restingBaseline) }
-            if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { PersonalAlerts.hrvDown(it.hrvMs, it.hrvBaseline) }
+            if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { if (it.date == today && !over) null else PersonalAlerts.hrvDown(it.hrvMs, it.hrvBaseline) }
         }
         if (Kind.SHORT_SLEEP in kinds) {
             val from = days.first().minusDays(16).atStartOfDay(zone).toEpochSecond()
@@ -102,7 +105,7 @@ internal object PersonalAlertNotifier {
             val nights = store.sleeps(from, to).byDay(zone).filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
             result[Kind.SHORT_SLEEP] = days.map { day ->
                 val usual = SleepBaseline.from(nights.filterKeys { it >= day.minusDays(14) && it < day }.values.toList())
-                PersonalAlerts.shortSleep(nights[day], usual?.medianMinutes)
+                if (day == today && !over) null else PersonalAlerts.shortSleep(nights[day], usual?.medianMinutes)
             }
         }
         return result
