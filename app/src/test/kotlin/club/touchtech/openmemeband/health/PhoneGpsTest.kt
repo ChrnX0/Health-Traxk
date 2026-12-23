@@ -192,6 +192,43 @@ class PhoneGpsTest {
     }
 
     @Test
+    fun `a start said again once the link is back is the same outdoor workout asking for the GPS`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(5, gps)
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        beats(60, gps, 145)
+        gps.onDisconnected()
+        pass(120, gps)
+        link.sent.clear()
+        gps.onBand(status(0))
+        runCurrent()
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals("its time goes on", start, startedAt)
+            assertEquals("and what it had counted is still there", 145, session?.averageHeartRate)
+            assertEquals(null, lostAt)
+        }
+        fix(1_700_000_100)
+        assertEquals("the band gets the phone's location again", listOf("8/48"), link.commands)
+    }
+
+    @Test
+    fun `a workout begun on the wrist after the link came back is another one`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        gps.onDisconnected()
+        pass(120, gps)
+        // Any workout asks for the GPS before it begins.
+        gps.onBand(open())
+        gps.onBand(status(0))
+        assertEquals(start!! + 120_000, gps.state.value.startedAt)
+    }
+
+    @Test
     fun `a dropped link doesn't look like the end, not even for a moment`() = runTest {
         val gps = gps()
         gps.onBand(open(sport = INDOOR))
