@@ -23,6 +23,7 @@ public object SettingValues {
         SettingKind.ALWAYS_ON_DISPLAY -> listOf(AodSettings.read(raw))
         SettingKind.APP_MENU -> BandMenu.read(raw).items
         SettingKind.WORKOUT_LIST -> WorkoutList.read(raw).items
+        SettingKind.WIDGETS -> WidgetList.read(raw).widgets.map { it.id }
         SettingKind.NIGHT_MODE -> listOf(NightModeSettings.read(raw))
         SettingKind.VITALITY -> listOf(VitalitySettings.read(raw))
         SettingKind.GOALS_SHOWN -> listOf(GoalsShown.read(raw))

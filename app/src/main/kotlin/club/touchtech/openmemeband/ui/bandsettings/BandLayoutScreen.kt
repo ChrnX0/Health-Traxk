@@ -160,7 +160,7 @@ fun BandLayoutScreen() {
  * isn't lost. A list that comes back different starts the draft again.
  */
 @Composable
-private fun lastSent(now: ByteArray?): ByteArray? {
+internal fun lastSent(now: ByteArray?): ByteArray? {
     val kept = retain { arrayOfNulls<ByteArray>(1) }
     if (now != null) kept[0] = now
     return kept[0]

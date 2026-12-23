@@ -30,6 +30,9 @@ public enum class SettingKind(
     APP_MENU(2, 29, 30, 4, 10),
     WORKOUT_LIST(2, 39, 40, 4, 14),
 
+    // The screens beside the watch face: docs/protocol/spec-widgets.md.
+    WIDGETS(2, 83, 84, 4, 53),
+
     // Night mode (screen dimming): docs/protocol/spec-band-settings-extra.md §2.
     NIGHT_MODE(2, 10, 11, 4, 23),
 
@@ -65,10 +68,10 @@ public object DeviceSettings {
         .uint(2, kind.setSubtype)
         .message(
             kind.commandField,
-            if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) {
-                ProtoWriter().bool(kind.bodyField, ScreenOnSettings.read(raw).enabled)
-            } else {
-                ProtoWriter().bytes(kind.bodyField, raw)
+            when (kind) {
+                SettingKind.SCREEN_ON_NOTIFICATIONS -> ProtoWriter().bool(kind.bodyField, ScreenOnSettings.read(raw).enabled)
+                SettingKind.WIDGETS -> ProtoWriter().message(kind.bodyField, WidgetList.numbers(raw))
+                else -> ProtoWriter().bytes(kind.bodyField, raw)
             },
         )
         .toByteArray()

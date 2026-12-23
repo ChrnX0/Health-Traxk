@@ -284,7 +284,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         /** Settings whose screen doesn't show the band's confirmation. */
         val TOLD_WHEN_DONE = setOf(
             FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WEARING,
-            BandSupport.setting(SettingKind.APP_MENU), BandSupport.setting(SettingKind.WORKOUT_LIST),
+            BandSupport.setting(SettingKind.APP_MENU), BandSupport.setting(SettingKind.WORKOUT_LIST), BandSupport.setting(SettingKind.WIDGETS),
         )
     }
 }

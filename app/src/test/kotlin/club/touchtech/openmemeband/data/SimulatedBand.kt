@@ -201,6 +201,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     val apps = mutableListOf<QuickApp>()
     var replies = listOf("Não posso falar agora", "Já te ligo")
     val vibrations = BandVibrations()
+    val widgets = BandWidgets()
     /** 1 shows alerts with the wrist down, 2 doesn't, and a band without the option says 0. */
     var wristDown = 1
     var wornAs = 0
@@ -560,6 +561,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 write(type, subtype, ok = { it.int(STATUS, 0).message(4, Fields().message(43, Fields().int(1, ack))) }) { ack = vibrations.change(subtype, r.message(4)!!) }
             }
             "2/59", "2/103" -> vibrations.play(r.message(4))
+            "2/83" -> read(type, subtype) { it.message(4, Fields().message(53, widgets.list())) }
+            "2/84" -> write(type, subtype) { widgets.take(r.message(4)) }
+            "2/85" -> read(type, subtype) { it.message(4, Fields().message(54, widgets.all())) }
             "4/0" -> read(type, subtype) { out ->
                 out.message(6, Fields().message(1, Fields().apply { faces.forEach { message(1, Fields().text(1, it.id).text(2, it.name).bool(3, it.current).bool(4, it.removable)) } }))
             }
