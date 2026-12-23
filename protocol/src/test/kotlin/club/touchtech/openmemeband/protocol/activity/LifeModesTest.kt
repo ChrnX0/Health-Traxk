@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import club.touchtech.openmemeband.protocol.activity.LifeModes.Period
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.protocol.features.BandAlarm
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.Test
@@ -38,5 +40,18 @@ class LifeModesTest {
         val days = LifeModes.days(listOf(trip, Period("s", LifeMode.SICK, 101, 101)), 102)
         assertEquals(setOf(100L, 101L, 102L), days.keys)
         assertEquals(setOf(LifeMode.TRAVEL, LifeMode.SICK), days[101])
+    }
+
+    @Test fun `an alarm for once whose time went by during the mode stays off`() {
+        fun once(id: Int, hour: Int) = BandAlarm(id, hour, 30, AlarmRepeat.ONCE, days = 0, enabled = false, smart = false)
+        val held = listOf(once(1, 6), once(2, 22), once(3, 6).copy(repeat = AlarmRepeat.DAILY))
+        val first = LocalDate.ofEpochDay(100)
+        val mode = trip.copy(alarms = listOf(1, 2, 3, 4), since = first.atTime(6, 0))
+        assertEquals(listOf(1, 2, 3, 4), mode.toSwitchOn(held, first.atTime(6, 10)))
+        assertEquals(listOf(2, 3, 4), mode.toSwitchOn(held, first.atTime(8, 0)), "4 is no longer on the band, which settles it")
+        assertEquals(listOf(3, 4), mode.toSwitchOn(held, first.plusDays(2).atTime(8, 0)))
+        // One from before the hour was noted: on its first day nothing is sure to have gone by.
+        assertEquals(listOf(1, 2, 3, 4), mode.copy(since = null).toSwitchOn(held, first.atTime(23, 0)))
+        assertEquals(listOf(2, 3, 4), mode.copy(since = null).toSwitchOn(held, first.plusDays(1).atTime(8, 0)))
     }
 }

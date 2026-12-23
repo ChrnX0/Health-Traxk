@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.features.City
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.nav.nav
@@ -74,6 +75,7 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
     val now = rememberNow(15_000L)
     val byCode = remember(cities) { cities.associateBy { it.code } }
     CollectBandMessages(vm.messages)
+    ReadWhileOpen(phase == ListPhase.READY) { vm.readAgain() }
 
     val current = codes
     val full = current != null && current.size >= vm.max

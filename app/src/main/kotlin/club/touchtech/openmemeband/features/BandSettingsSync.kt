@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
@@ -66,6 +67,18 @@ class BandSettingsSync(
 
     private val pending = ConcurrentHashMap<SettingKind, Pending>()
 
+    /** A change made here, kept while the band is asked what it has by now. [shown] is what it was made on, as last read. */
+    private class Held(val shown: ByteArray, val asked: ByteArray) {
+        var timer: Job? = null
+    }
+
+    /** Also the lock for it: the answer, the end of the wait and one more change can come at the same time. */
+    private val held = ConcurrentHashMap<SettingKind, Held>()
+
+    /** When each setting was last asked for, and when the band last said what it is, by the clock that counts the phone's sleep too. */
+    private val askedAt = ConcurrentHashMap<SettingKind, Long>()
+    private val saidAt = ConcurrentHashMap<SettingKind, Long>()
+
     /**
      * Settings to hide: not answered this session, and either refused (now or in an earlier
      * session) or silent now without ever having answered. A setting the band answered before
@@ -104,6 +117,29 @@ class BandSettingsSync(
     fun refresh(kind: SettingKind) = read(kind, attempt = if (support.known.value[BandSupport.setting(kind)] == false) MAX_ATTEMPTS else 1)
 
     /**
+     * Reads once more those of [kinds] that the band has answered on this connection, one at a time. It has menus of its
+     * own for them and says nothing when one is changed there.
+     */
+    fun readAgain(kinds: Collection<SettingKind> = SettingKind.entries) {
+        scope.launch {
+            kinds.forEach { kind ->
+                // What was written is read back by itself, and several cards of a page can be about the same message.
+                if (kind !in _values.value || pending.containsKey(kind) || held.containsKey(kind) || !claim(kind)) return@forEach
+                connection.send(DeviceSettings.request(kind), "read ${kind.name.lowercase()}", quiet = true)
+                delay(READ_SPACING_MS)
+            }
+        }
+    }
+
+    /** False when [kind] was asked for a moment ago. */
+    private fun claim(kind: SettingKind): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        var free = false
+        askedAt.compute(kind) { _, last -> if (last == null || now - last >= ASK_GAP_MS) now.also { free = true } else last }
+        return free
+    }
+
+    /**
      * Developer probe: reads [kinds] again one at a time, even ones the capability word rules out,
      * so the log shows each answer (a value, a status code, or silence). Reads only.
      */
@@ -136,6 +172,7 @@ class BandSettingsSync(
             return
         }
         if (!connection.send(DeviceSettings.request(kind), "read ${kind.name.lowercase()}" + if (attempt > 1) " (retry)" else "")) return
+        askedAt[kind] = SystemClock.elapsedRealtime()
         if (kind in _values.value) return // a re-read after a write; the old value stays on screen meanwhile
         waiting.put(
             kind,
@@ -161,6 +198,12 @@ class BandSettingsSync(
         waiting.clear()
         pending.values.forEach { it.timer?.cancel() }
         pending.clear()
+        synchronized(held) {
+            held.values.forEach { it.timer?.cancel() }
+            held.clear()
+        }
+        askedAt.clear()
+        saidAt.clear()
         _values.value = emptyMap()
         refused.value = emptySet()
         silent.value = emptySet()
@@ -169,16 +212,57 @@ class BandSettingsSync(
     /**
      * Writes [raw] (the band's bytes with changes patched in) and shows it right away. The value is
      * then read back: [SettingMemory] says whether the band kept it, refused it or never answered.
+     *
+     * The whole message goes out, and the band doesn't tell when another part of it was changed on the wrist: from an old
+     * reading, that would be undone. So the band is asked first, unless it has just said what it has, and only what was
+     * changed here goes into its answer.
      */
     fun write(kind: SettingKind, raw: ByteArray): Boolean {
-        val shown = _values.value[kind]
+        synchronized(held) {
+            val shown = _values.value[kind]
+            // What the change was made on, when the band has to be asked first.
+            val old = held[kind]?.shown ?: shown?.takeUnless { pending.containsKey(kind) || justSaid(kind) }
+            val out = if (old != null) hold(kind, old, raw) else send(kind, shown, raw)
+            if (out) memory?.sent(BandSupport.setting(kind), shown?.toHexString(), raw.toHexString())
+            return out
+        }
+    }
+
+    private fun justSaid(kind: SettingKind): Boolean = saidAt[kind]?.let { SystemClock.elapsedRealtime() - it < FRESH_MS } == true
+
+    /** Keeps [asked], made on [shown], until the band says what it has. One more change before that takes the place of the first, and includes it. */
+    private fun hold(kind: SettingKind, shown: ByteArray, asked: ByteArray): Boolean {
+        val early = held[kind]
+        if (early == null && !connection.send(DeviceSettings.request(kind), "read ${kind.name.lowercase()} before a change")) return false
+        early?.timer?.cancel()
+        val change = Held(shown, asked)
+        held[kind] = change
+        _values.update { it + (kind to asked) }
+        change.timer = scope.launch {
+            delay(ASK_FIRST_MS)
+            release(kind, change, now = null)
+        }
+        return true
+    }
+
+    /** Sends [change] on top of what the band has [now], or as it is when it didn't say. */
+    private fun release(kind: SettingKind, change: Held, now: ByteArray?) {
+        synchronized(held) {
+            if (!held.remove(kind, change)) return
+            change.timer?.cancel()
+            val base = now ?: change.shown
+            val raw = SettingValues.rebase(change.shown, change.asked, base)
+            if (send(kind, base, raw) && !base.contentEquals(change.shown)) memory?.moved(BandSupport.setting(kind), base.toHexString(), raw.toHexString())
+        }
+    }
+
+    private fun send(kind: SettingKind, shown: ByteArray?, raw: ByteArray): Boolean {
         if (!connection.send(DeviceSettings.write(kind, raw), "write ${kind.name.lowercase()}")) return false
         val earlier = pending[kind]
         val write = Pending(before = if (earlier != null) earlier.before else shown, after = raw)
         pending[kind] = write
         earlier?.timer?.cancel()
         _values.update { it + (kind to raw) }
-        memory?.sent(BandSupport.setting(kind), shown?.toHexString(), raw.toHexString())
         write.timer = scope.launch {
             // Normally the acknowledgement starts the read-back; without one, ask anyway.
             repeat(MAX_ATTEMPTS) {
@@ -197,11 +281,12 @@ class BandSettingsSync(
         return true
     }
 
-    /** What the band said about a setting, for the record. Splits the settings that share one message. */
+    /** What the band said about a setting, for the record. Splits the settings that share one message. A change that hasn't gone out yet stays open: this is no answer to it. */
     private fun remember(kind: SettingKind, raw: ByteArray) {
         memory?.read(
             BandSupport.setting(kind),
             raw.toHexString(),
+            settles = !held.containsKey(kind),
             same = { a, b -> SettingValues.same(kind, a.hexToByteArray(), b.hexToByteArray()) },
             proves = { before, after -> proven(kind, before?.hexToByteArray(), after.hexToByteArray()) },
         )
@@ -238,16 +323,23 @@ class BandSettingsSync(
 
     fun onBand(event: Incoming) {
         when (event) {
-            is Incoming.Setting -> {
+            is Incoming.Setting -> synchronized(held) {
                 // Only keep bytes the screens can read; a malformed setting would crash them.
                 waiting.remove(event.kind)?.cancel()
                 if (!SettingValues.readable(event.kind, event.raw)) return LogBook.w("Band sent an unreadable ${event.kind.name.lowercase()} setting")
+                saidAt[event.kind] = SystemClock.elapsedRealtime()
                 val write = pending[event.kind]
                 // Asked for before the write went out: it says nothing about the write.
                 if (write != null && !write.answered && !SettingValues.same(event.kind, write.after, event.raw)) return
                 if (write != null && pending.remove(event.kind, write)) write.timer?.cancel()
                 remember(event.kind, event.raw)
-                _values.update { it + (event.kind to event.raw) }
+                val change = held[event.kind]
+                if (change != null) {
+                    release(event.kind, change, now = event.raw)
+                } else {
+                    // The same array while nothing changed, so that what is being edited on an open page stays as it is.
+                    _values.update { if (it[event.kind].contentEquals(event.raw)) it else it + (event.kind to event.raw) }
+                }
                 refused.update { it - event.kind }
                 silent.update { it - event.kind }
                 support.record(BandSupport.setting(event.kind), offered = true)
@@ -289,6 +381,13 @@ class BandSettingsSync(
 
         private const val READ_TIMEOUT_MS = 5_000L
         private const val READ_SPACING_MS = 400L
+        private const val ASK_GAP_MS = 2_000L
+
+        /** The band answers in about half a second. Less than the time between the writes of a sensor profile. */
+        private const val ASK_FIRST_MS = 1_000L
+
+        /** Nobody changes something on the wrist and then something here in less than this. */
+        private const val FRESH_MS = 1_000L
         private const val MAX_ATTEMPTS = 2
         private const val PROBE_SPACING_MS = 12_000L
     }

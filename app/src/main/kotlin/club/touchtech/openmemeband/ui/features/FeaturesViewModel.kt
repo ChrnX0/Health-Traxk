@@ -254,6 +254,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
+    /** Asks again for settings on the screen: the band doesn't tell when one is changed on the wrist. */
+    fun readAgain(vararg kinds: SettingKind) = hub.bandSettings.readAgain(kinds.toList())
+
     fun matchPhoneLanguage() = ask(FeatureHub.LANGUAGE) { hub.sendLanguage() }
 
     fun canUndo(change: SettingChange): Boolean = hub.canUndo(change)

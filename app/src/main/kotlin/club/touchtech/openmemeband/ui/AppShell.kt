@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -71,6 +72,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.SharedToApp
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
 import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
 import club.touchtech.openmemeband.ui.alerts.AppRulesListScreen
@@ -96,6 +100,7 @@ import club.touchtech.openmemeband.ui.components.ChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartFocus
 import club.touchtech.openmemeband.ui.components.LocalChartLayer
 import club.touchtech.openmemeband.ui.components.OmbSnackbar
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.control.ControlHistoryScreen
 import club.touchtech.openmemeband.ui.control.ControlTab
 import club.touchtech.openmemeband.ui.discoveries.DiscoveriesScreen
@@ -148,6 +153,7 @@ private data class PushedEntry(val depth: Int, val route: Route)
 
 /** How often the open app looks whether the date changed; a check is one comparison. */
 private const val DATE_CHECK_MS = 15_000L
+private const val BAND_CHECK_MS = 60_000L
 
 private const val PUSH_MS = 400
 private const val POP_MS = 350
@@ -299,6 +305,7 @@ fun AppShell(startOnSetup: Boolean) {
     // How far a back swipe has got, 0..1; below zero while there is none.
     var backSwipe by remember { mutableFloatStateOf(-1f) }
     FollowDate()
+    FollowBand()
     BackHandler(enabled = navigator.backGoesToToday) { navigator.select(Tab.TODAY) }
     PredictiveBackHandler(enabled = navigator.stack.isNotEmpty()) { swipe ->
         try {
@@ -436,6 +443,14 @@ private fun FollowDate(health: HealthViewModel = viewModel()) {
             }
         }
     }
+}
+
+/** What was changed in the band's own menus shows as soon as the app is opened, and within a minute while it stays open. */
+@Composable
+private fun FollowBand() {
+    val context = LocalContext.current
+    val link by context.bandManager.link.collectAsStateWithLifecycle()
+    ReadWhileOpen(link is LinkState.Connected, everyMillis = BAND_CHECK_MS) { context.features.readAgain() }
 }
 
 @Composable

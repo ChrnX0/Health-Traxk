@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.control.TestingSeal
@@ -77,6 +78,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
     var editing by rememberSaveable { mutableStateOf<BandAlarm?>(null) }
     var pickingNewTime by rememberSaveable { mutableStateOf(false) }
     CollectBandMessages(vm.messages)
+    ReadWhileOpen(phase == ListPhase.READY) { vm.readAgain() }
 
     val current = book
     val max = current?.max ?: 0

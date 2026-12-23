@@ -57,6 +57,14 @@ abstract class RealUse : RealApp() {
         app.features.onClockChanged()
     }
 
+    /** A tile of Hoje or a row of Controle: its name and what it says are one text. */
+    protected fun row(name: String) = texts().firstOrNull { it.startsWith("$name ") }.orEmpty()
+
+    protected fun assertRow(name: String, says: String) {
+        val there = await { says in row(name) }
+        assertTrue("$name should say $says: ${row(name)}", there)
+    }
+
     /** The clock on the wall goes on by [minutes], and with it the date. Nobody tells the app, as at any midnight. */
     protected fun later(minutes: Int) {
         val ahead = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
