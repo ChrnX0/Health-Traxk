@@ -9,19 +9,33 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class SleepAssistantProvider(val label: String, val defaultModel: String, val usesSleepReport: Boolean = true) {
-    CLAUDE("Claude", "claude-sonnet-4-6"),
-    GEMINI("Gemini", "gemini-2.5-flash"),
-    GROK("Grok", "grok-4"),
-    OPENAI("OpenAI", "gpt-4.1-mini"),
-    PERPLEXITY("Perplexity", "sonar", usesSleepReport = false),
+/** [retired] were offered first once; whoever kept one of them gets today's instead. Checked on 2026-12-23. */
+internal enum class SleepAssistantProvider(
+    val label: String,
+    val defaultModel: String,
+    val retired: Set<String>,
+    val usesSleepReport: Boolean = true,
+) {
+    CLAUDE("Claude", "claude-sonnet-5-6", setOf("claude-sonnet-4-6")),
+    GEMINI("Gemini", "gemini-3.8-flash", setOf("gemini-2.5-flash")),
+    GROK("Grok", "grok-4.7", setOf("grok-4")),
+    OPENAI("OpenAI", "gpt-6-luna", setOf("gpt-4.1-mini")),
+    PERPLEXITY("Perplexity", "perplexity/sonar", setOf("sonar"), usesSleepReport = false);
+
+    /** The model to ask when [model] is what was kept from last time. */
+    fun current(model: String): String = if (model.isBlank() || model in retired) defaultModel else model
 }
 
 internal class SleepAssistantHttpError(val status: Int) : IOException("Assistant HTTP $status")
 
 internal object SleepAssistant {
-    private val modelId = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}")
+    private val modelId = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{0,49}(/[a-zA-Z0-9][a-zA-Z0-9._-]{0,49})?")
     private val keyFormat = Regex("[!-~]{8,512}")
+    /** Today's models think before they answer, and that counts here too: with less, the answer comes cut or empty. */
+    private const val MAX_TOKENS = 6_000
+    private const val MAX_SOURCES = 12
+    private const val SEARCH_INSTRUCTIONS =
+        "Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos."
     private const val INSTRUCTIONS =
         "Responda em português do Brasil. Analise somente os dados fornecidos. Diferencie medições " +
             "e estimativas, interprete null como ausência de dado e não trate a duração da sessão " +
@@ -43,44 +57,13 @@ internal object SleepAssistant {
             val prompt = if (provider.usesSleepReport) {
                 "Pergunta: $question\n\nSessão de sono (JSON):\n${requireNotNull(report)}"
             } else question
-            val instructions = INSTRUCTIONS + style(tone)
-            val endpoint = when (provider) {
-                SleepAssistantProvider.CLAUDE -> "https://api.anthropic.com/v1/messages"
-                SleepAssistantProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
-                SleepAssistantProvider.GROK -> "https://api.x.ai/v1/chat/completions"
-                SleepAssistantProvider.OPENAI -> "https://api.openai.com/v1/responses"
-                SleepAssistantProvider.PERPLEXITY -> "https://api.perplexity.ai/chat/completions"
-            }
-            val request = when (provider) {
-                SleepAssistantProvider.CLAUDE -> JSONObject()
-                    .put("model", model)
-                    .put("max_tokens", 1000)
-                    .put("system", instructions)
-                    .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-                SleepAssistantProvider.GEMINI -> JSONObject()
-                    .put("systemInstruction", JSONObject().put("parts", textParts(instructions)))
-                    .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", textParts(prompt))))
-                    .put("generationConfig", JSONObject().put("maxOutputTokens", 2000))
-                SleepAssistantProvider.OPENAI -> JSONObject()
-                    .put("model", model)
-                    .put("store", false)
-                    .put("max_output_tokens", 1800)
-                    .put("instructions", instructions)
-                    .put("input", prompt)
-                SleepAssistantProvider.GROK, SleepAssistantProvider.PERPLEXITY -> JSONObject()
-                    .put("model", model)
-                    .put("max_tokens", 1000)
-                    .put("messages", JSONArray()
-                        .put(JSONObject().put("role", "system").put("content", if (provider.usesSleepReport) instructions
-                            else "Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos.${style(tone)}"))
-                        .put(JSONObject().put("role", "user").put("content", prompt)))
-            }
-            val connection = URL(endpoint).openConnection() as HttpsURLConnection
+            val request = request(provider, model, prompt, tone)
+            val connection = URL(endpoint(provider, model)).openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
                 connection.requestMethod = "POST"
                 connection.connectTimeout = 15_000
-                connection.readTimeout = 45_000
+                connection.readTimeout = 120_000
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 when (provider) {
@@ -96,53 +79,81 @@ internal object SleepAssistant {
                 val status = connection.responseCode
                 if (status !in 200..299) throw SleepAssistantHttpError(status)
                 val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                if (provider == SleepAssistantProvider.GROK || provider == SleepAssistantProvider.PERPLEXITY) {
-                    val answer = response.optJSONArray("choices")?.optJSONObject(0)
-                        ?.optJSONObject("message")?.optString("content")?.takeIf(String::isNotBlank)
-                        ?: throw IOException("Empty assistant response")
-                    if (provider != SleepAssistantProvider.PERPLEXITY) return@withContext answer
-                    val citations = response.optJSONArray("citations")
-                    val results = response.optJSONArray("search_results")
-                    val sources = buildList {
-                        for (index in 0 until minOf(citations?.length() ?: results?.length() ?: 0, 12)) {
-                            val url = citations?.optString(index) ?: results?.optJSONObject(index)?.optString("url")
-                            if (url != null && url.startsWith("https://")) add("[${index + 1}] $url")
-                        }
-                    }
-                    return@withContext if (sources.isEmpty()) answer else "$answer\n\nFontes:\n${sources.joinToString("\n")}"
-                }
-                if (provider == SleepAssistantProvider.OPENAI) {
-                    val output = response.optJSONArray("output") ?: throw IOException("Empty assistant response")
-                    val text = buildList {
-                        for (i in 0 until output.length()) {
-                            val message = output.optJSONObject(i) ?: continue
-                            if (message.optString("type") != "message") continue
-                            val parts = message.optJSONArray("content") ?: continue
-                            for (j in 0 until parts.length()) {
-                                val part = parts.optJSONObject(j) ?: continue
-                                if (part.optString("type") == "output_text") add(part.getString("text"))
-                            }
-                        }
-                    }.joinToString("\n\n")
-                    return@withContext text.takeIf(String::isNotBlank) ?: throw IOException("Empty assistant response")
-                }
-                val parts = when (provider) {
-                    SleepAssistantProvider.CLAUDE -> response.optJSONArray("content")
-                    SleepAssistantProvider.GEMINI -> response.optJSONArray("candidates")?.optJSONObject(0)
-                        ?.optJSONObject("content")?.optJSONArray("parts")
-                    SleepAssistantProvider.GROK, SleepAssistantProvider.OPENAI, SleepAssistantProvider.PERPLEXITY -> null
-                }
-                val answer = parts?.let {
-                    (0 until it.length()).mapNotNull { i ->
-                        it.optJSONObject(i)?.takeUnless { part -> part.optBoolean("thought") }
-                            ?.optString("text")?.takeIf(String::isNotBlank)
-                    }.joinToString("\n\n")
-                }
-                answer?.takeIf(String::isNotBlank) ?: throw IOException("Empty assistant response")
+                answer(provider, response)
             } finally {
                 connection.disconnect()
             }
         }
+
+    internal fun endpoint(provider: SleepAssistantProvider, model: String): String = when (provider) {
+        SleepAssistantProvider.CLAUDE -> "https://api.anthropic.com/v1/messages"
+        SleepAssistantProvider.GEMINI -> "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        SleepAssistantProvider.GROK -> "https://api.x.ai/v1/chat/completions"
+        SleepAssistantProvider.OPENAI -> "https://api.openai.com/v1/responses"
+        SleepAssistantProvider.PERPLEXITY -> "https://api.perplexity.ai/v1/agent"
+    }
+
+    internal fun request(provider: SleepAssistantProvider, model: String, prompt: String, tone: Guidance.Tone): JSONObject {
+        val instructions = INSTRUCTIONS + style(tone)
+        return when (provider) {
+            SleepAssistantProvider.CLAUDE -> JSONObject()
+                .put("model", model)
+                .put("max_tokens", MAX_TOKENS)
+                .put("system", instructions)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+            SleepAssistantProvider.GEMINI -> JSONObject()
+                .put("systemInstruction", JSONObject().put("parts", textParts(instructions)))
+                .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", textParts(prompt))))
+                .put("generationConfig", JSONObject().put("maxOutputTokens", MAX_TOKENS))
+            SleepAssistantProvider.OPENAI -> JSONObject()
+                .put("model", model)
+                .put("store", false)
+                .put("max_output_tokens", MAX_TOKENS)
+                .put("instructions", instructions)
+                .put("input", prompt)
+            SleepAssistantProvider.GROK -> JSONObject()
+                .put("model", model)
+                .put("max_completion_tokens", MAX_TOKENS)
+                .put("messages", JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", instructions))
+                    .put(JSONObject().put("role", "user").put("content", prompt)))
+            SleepAssistantProvider.PERPLEXITY -> JSONObject()
+                .put("model", model)
+                .put("max_output_tokens", MAX_TOKENS)
+                .put("instructions", SEARCH_INSTRUCTIONS + style(tone))
+                .put("input", prompt)
+                .put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
+        }
+    }
+
+    /** The text of a provider's [response]; an answer without any is an error. */
+    internal fun answer(provider: SleepAssistantProvider, response: JSONObject): String {
+        val text = when (provider) {
+            SleepAssistantProvider.CLAUDE -> partsText(response.optJSONArray("content"))
+            SleepAssistantProvider.GEMINI ->
+                partsText(response.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts"))
+            SleepAssistantProvider.GROK ->
+                response.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+            SleepAssistantProvider.OPENAI, SleepAssistantProvider.PERPLEXITY ->
+                response.optJSONArray("output").objects().filter { it.optString("type") == "message" }
+                    .joinToString("\n\n") { message -> partsText(message.optJSONArray("content")) }
+        }
+        if (text.isBlank()) throw IOException("Empty assistant response")
+        val sources = if (provider == SleepAssistantProvider.PERPLEXITY) sources(response) else emptyList()
+        return if (sources.isEmpty()) text else "$text\n\nFontes:\n${sources.joinToString("\n")}"
+    }
+
+    /** Numbered as the answer cites them, so one that can't be shown leaves its number out. */
+    private fun sources(response: JSONObject): List<String> =
+        response.optJSONArray("output").objects().filter { it.optString("type") == "search_results" }
+            .flatMap { it.optJSONArray("results").objects() }.take(MAX_SOURCES)
+            .mapIndexedNotNull { i, result -> result.optString("url").takeIf { it.startsWith("https://") }?.let { "[${i + 1}] $it" } }
+
+    /** What a list of parts says, without the model's thinking. */
+    private fun partsText(parts: JSONArray?): String =
+        parts.objects().filterNot { it.optBoolean("thought") }.mapNotNull { it.optString("text").takeIf(String::isNotBlank) }.joinToString("\n\n")
+
+    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull(::optJSONObject)
 
     private fun textParts(text: String): JSONArray = JSONArray().put(JSONObject().put("text", text))
 }

@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.health
 
+import club.touchtech.openmemeband.protocol.activity.Guidance
+import org.json.JSONObject
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,5 +31,62 @@ class SleepAssistantTest {
         assertTrue(SleepAssistantProvider.GEMINI.usesSleepReport)
         assertTrue(SleepAssistantProvider.GROK.usesSleepReport)
         assertTrue(SleepAssistantProvider.OPENAI.usesSleepReport)
+    }
+
+    private fun request(provider: SleepAssistantProvider) = SleepAssistant.request(provider, provider.defaultModel, "Pergunta", Guidance.Tone.NEUTRAL)
+
+    @Test
+    fun `every model offered first is a valid one`() {
+        SleepAssistantProvider.entries.forEach { assertTrue(SleepAssistant.valid("sk-proj-1234567890", it.defaultModel), it.defaultModel) }
+    }
+
+    @Test
+    fun `no model that was or is about to be switched off is offered first`() {
+        val gone = SleepAssistantProvider.entries.flatMap { it.retired }
+        assertTrue(gone.containsAll(listOf("claude-sonnet-4-6", "gemini-2.5-flash", "grok-4", "gpt-4.1-mini", "sonar")), "$gone")
+        SleepAssistantProvider.entries.forEach { assertFalse(it.defaultModel in gone, it.defaultModel) }
+    }
+
+    @Test
+    fun `an old choice moves on and one typed by hand stays`() {
+        assertEquals(SleepAssistantProvider.GEMINI.defaultModel, SleepAssistantProvider.GEMINI.current("gemini-2.5-flash"))
+        assertEquals(SleepAssistantProvider.GEMINI.defaultModel, SleepAssistantProvider.GEMINI.current(""))
+        assertEquals("gemini-3.8-pro", SleepAssistantProvider.GEMINI.current("gemini-3.8-pro"))
+    }
+
+    @Test
+    fun `models that think first have room left for the answer`() {
+        assertTrue(request(SleepAssistantProvider.CLAUDE).getInt("max_tokens") >= 4_000)
+        assertTrue(request(SleepAssistantProvider.GEMINI).getJSONObject("generationConfig").getInt("maxOutputTokens") >= 4_000)
+        assertTrue(request(SleepAssistantProvider.OPENAI).getInt("max_output_tokens") >= 4_000)
+        assertTrue(request(SleepAssistantProvider.GROK).getInt("max_completion_tokens") >= 4_000)
+        assertFalse(request(SleepAssistantProvider.GROK).has("max_tokens"))
+    }
+
+    @Test
+    fun `perplexity is asked through its agent address, with a web search`() {
+        assertEquals("https://api.perplexity.ai/v1/agent", SleepAssistant.endpoint(SleepAssistantProvider.PERPLEXITY, "perplexity/sonar"))
+        val request = request(SleepAssistantProvider.PERPLEXITY)
+        assertEquals("Pergunta", request.getString("input"))
+        assertTrue("cite fontes" in request.getString("instructions"))
+        assertEquals("web_search", request.getJSONArray("tools").getJSONObject(0).getString("type"))
+    }
+
+    @Test
+    fun `perplexity's answer comes with its sources`() {
+        val response = JSONObject(
+            """{"output":[
+              {"type":"search_results","results":[{"url":"https://a.example/1"},{"url":"http://not-safe.example"},{"url":"https://b.example/2"}]},
+              {"type":"message","content":[{"type":"output_text","text":"Resposta."}]}]}""",
+        )
+        assertEquals("Resposta.\n\nFontes:\n[1] https://a.example/1\n[3] https://b.example/2", SleepAssistant.answer(SleepAssistantProvider.PERPLEXITY, response))
+    }
+
+    @Test
+    fun `thinking is not part of the answer`() {
+        val claude = JSONObject("""{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"Oi"}]}""")
+        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.CLAUDE, claude))
+        val gemini = JSONObject("""{"candidates":[{"content":{"parts":[{"thought":true,"text":"hmm"},{"text":"Oi"}]}}]}""")
+        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.GEMINI, gemini))
     }
 }
