@@ -144,7 +144,7 @@ class ActivitySyncerTest {
         syncer.recoverNightsOnce()
         runCurrent()
         assertEquals(listOf(night + 5_340, night), store.sleeps(0, Long.MAX_VALUE).map { it.start })
-        assertTrue(store.stages(night).isNotEmpty())
+        assertTrue(store.stages(store.sleeps(0, Long.MAX_VALUE).last()).isNotEmpty())
         val again = syncer.recoverNightsOnce()
         runCurrent()
         assertTrue(again.isCompleted)

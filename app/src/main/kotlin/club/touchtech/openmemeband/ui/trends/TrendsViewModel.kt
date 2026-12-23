@@ -305,7 +305,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
         val scores = days.map { date ->
-            nights[date]?.takeIf { !it.main.nap }?.whole { store.stages(it.start) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
+            nights[date]?.takeIf { !it.main.nap }?.whole { store.stages(it) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
         }
         val before = range.window(today, back + 1, firstDay).days.reversed()
         val previousResting = before.associateWith { summary(it)?.restingHr }

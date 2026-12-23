@@ -78,7 +78,7 @@ object ReadinessCalc {
             val sleeps = store.sleeps(startOf(first) - 2 * 86_400L, to)
             val nights = sleeps.byDay(zone).associateBy { it.date }
             days.filter { it in hrv }.associateWith { d ->
-                nights[d]?.whole { store.stages(it.start) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
+                nights[d]?.whole { store.stages(it) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
             }
         }
 

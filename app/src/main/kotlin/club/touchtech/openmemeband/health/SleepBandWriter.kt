@@ -33,7 +33,7 @@ class SleepBandWriter(private val connection: BandLink, private val store: Healt
         val zone = ZoneId.systemDefault()
         val today = Instant.ofEpochSecond(now).atZone(zone).toLocalDate()
         val (sleep, stages) = store.sleeps(now - 36 * 3600, now).filter { !it.imported && it.end <= now }.byDay(zone)
-            .firstOrNull { it.date == today && !it.main.nap }?.whole { store.stages(it.start) } ?: return null
+            .firstOrNull { it.date == today && !it.main.nap }?.whole { store.stages(it) } ?: return null
         return nightOf(sleep, stages, SleepScores.of(store, sleep, stages)?.value)
     }
 

@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.Reading
+import club.touchtech.openmemeband.protocol.discovery.SleepConstancy
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.After
@@ -46,6 +47,18 @@ class DiscoveryHistoryTest {
     private fun sleep(d: LocalDate) = HealthStore.Sleep(midnight(d) - 3_600, midnight(d) + 25_200, -10_800, 60, 300, 90, 30, 80, 55, 96, false)
 
     private fun read(): NightHistory = DiscoveryHistory.read(context, store, date.minusDays(5), date, zone)
+
+    @Test
+    fun `a corrected night counts with its own times and the waking inside them`() {
+        val night = sleep(date)
+        fun awake(from: Long, to: Long) = HealthStore.Stage(night.start + from, night.start + to, SleepStage.AWAKE)
+        store.putSleep(night, listOf(awake(0, 1_200), HealthStore.Stage(night.start + 1_200, night.start + 9_000, SleepStage.LIGHT), awake(9_000, 9_600)), "f")
+        SleepAdjustmentsStore.save(context, night.start, night.end, night.start + 1_800, night.end)
+        val h = read()
+        val waking = Span(night.start + 9_000, night.start + 9_600)
+        assertEquals(listOf(SleepConstancy.Sleep(night.start + 1_800, night.end, -10_800, awake = listOf(waking))), h.sleeps)
+        assertEquals("ten light minutes fell outside", 440.0, h.readings.getValue(NightMetric.SLEEP_MINUTES).single().value, 0.0)
+    }
 
     @Test
     fun `an empty store gives an empty history`() {

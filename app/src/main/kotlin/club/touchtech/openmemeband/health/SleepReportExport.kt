@@ -14,7 +14,7 @@ import org.json.JSONObject
 internal object SleepReportExport {
     suspend fun report(store: HealthStore, night: SleepDays.Day<HealthStore.Sleep>): String =
         withContext(Dispatchers.IO) {
-            val (sleep, stages) = night.whole { store.stages(it.start) }
+            val (sleep, stages) = night.whole { store.stages(it) }
             val zone = ZoneOffset.ofTotalSeconds(sleep.tz)
             val score = SleepScores.of(store, sleep, stages)
             val minutes = listOfNotNull(sleep.deepMin, sleep.lightMin, sleep.remMin)

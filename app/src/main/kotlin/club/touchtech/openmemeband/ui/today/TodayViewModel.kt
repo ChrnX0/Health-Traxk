@@ -254,7 +254,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         val slept = night(date, sleeps)
-        val night = slept?.whole { store.stages(it.start) }
+        val night = slept?.whole { store.stages(it) }
         val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val weekStart = date.with(TemporalAdjusters.previousOrSame(firstDay))
         val today = LocalDate.now()

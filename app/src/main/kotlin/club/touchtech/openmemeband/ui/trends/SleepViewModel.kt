@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.health.hrvRawFile
 import club.touchtech.openmemeband.health.sleepRawFile
 import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.first
@@ -173,17 +174,24 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** Says what [session] really is, or takes that back with null. The recorded session stays as it is. */
     fun mark(session: HealthStore.Sleep, kind: SleepMarks.Kind?) {
         viewModelScope.launch(Dispatchers.IO) {
-            SleepMarksStore.set(store.context, session.start, session.end, kind)
-            store.notifyChanged()
-            getApplication<Application>().features.health.healthConnect.correctSleep(session.start, session.end)
+            SleepMarksStore.set(store.context, session.recordedStart, session.recordedEnd, kind)
+            corrected(session, session.start, session.end)
         }
     }
 
-    /** After the user changed or restored the times of [session]: what Health Connect holds follows. */
-    fun timesCorrected(session: HealthStore.Sleep) {
+    /** Gives [session] the times the user remembers; the recorded ones take that back. */
+    fun setTimes(session: HealthStore.Sleep, start: Long, end: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            getApplication<Application>().features.health.healthConnect.correctSleep(session.start, session.end)
+            SleepAdjustmentsStore.save(store.context, session.recordedStart, session.recordedEnd, start, end)
+            corrected(session, start, end)
         }
+    }
+
+    /** Every screen reads the night again, and what Health Connect holds follows: the hours it had and the ones it has now. */
+    private suspend fun corrected(session: HealthStore.Sleep, start: Long, end: Long) {
+        store.notifyChanged()
+        getApplication<Application>().features.health.healthConnect
+            .correctSleep(minOf(start, session.start, session.recordedStart), maxOf(end, session.end, session.recordedEnd))
     }
 
     /** Loaded days by the day as it was grouped, so a day already seen (or read ahead) shows at once. */
@@ -217,10 +225,10 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** Loads stages, HRV and score for one sleep day off the main thread. */
     suspend fun loadDay(day: SleepDays.Day<HealthStore.Sleep>): LoadedSleepDay = cachedDay(day) ?: withContext(Dispatchers.IO) {
         val version = store.changes.value
-        val mainStages = store.stages(day.main.start)
+        val mainStages = store.stages(day.main)
         val mainHrv = if (day.main.nap) null else store.hrvFor(day.main.start, day.main.end)
         val mainNight = SleepNight(day.main, mainStages, mainHrv)
-        val extras = day.extras.map { s -> SleepNight(s, store.stages(s.start), null) }
+        val extras = day.extras.map { s -> SleepNight(s, store.stages(s), null) }
         val (night, stages) = day.whole { s -> if (s === day.main) mainStages else extras.first { it.session === s }.stages }
         val score = SleepScores.of(store, night, stages)
         val readingFiles = if (day.main.imported) emptyList() else sleepFiles(version)
@@ -228,7 +236,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
         val source = store.hrvRawFile(day.main.start, day.main.end)
             ?: readingFiles.firstOrNull { it.id == readingFileId }
-            ?: store.sleepRawFile(day.main.start)
+            ?: store.sleepRawFile(day.main.recordedStart)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
             (day.main.recordedSleepMinutes ?: day.main.inBedMinutes) >= MIN_HRV_MINUTES &&
@@ -401,7 +409,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             val day = grouped[date]
             val main = day?.main
-            val night = day?.whole { store.stages(it.start) }
+            val night = day?.whole { store.stages(it) }
             // The stages of the whole night, so they add up to its length. A second stretch without any adds none.
             fun minutes(stage: SleepStage): Int? = night?.takeIf { !it.session.nap }?.let { stageMin(it.session, it.stages, stage) }
             SleepPeriodDay(

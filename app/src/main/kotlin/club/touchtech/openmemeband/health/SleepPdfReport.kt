@@ -35,7 +35,7 @@ internal object SleepPdfReport {
             val locale = context.resources.configuration.locales[0]
             val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
             val clocks = timeFormat(context, locale)
-            val rows = nights.sortedBy { it.first }.map { (date, night) -> date to night?.whole { store.stages(it.start) } }
+            val rows = nights.sortedBy { it.first }.map { (date, night) -> date to night?.whole { store.stages(it) } }
             val sleeps = rows.mapNotNull { it.second?.session }
             val readingSources = sleeps.zip(store.sleepReadingSources(sleeps)).associate { it.first.start to it.second }
             val range = if (rows.size == 1) dates.format(rows.single().first)

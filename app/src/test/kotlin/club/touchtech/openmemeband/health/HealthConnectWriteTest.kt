@@ -22,6 +22,7 @@ import androidx.health.connect.client.testing.stubs.Stub
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -317,6 +318,26 @@ class HealthConnectWriteTest {
         assertEquals(setOf("sleep-${start + 300}"), ids(connect.there<SleepSessionRecord>()))
         assertEquals(setOf("hrv-${start + 300}"), ids(connect.there<HeartRateVariabilityRmssdRecord>()))
         assertEquals(setOf("breathing-${start + 300}"), ids(connect.there<RespiratoryRateRecord>()))
+    }
+
+    @Test
+    fun `a night the user corrects keeps its place there, with the new times and stages`() = runBlocking {
+        val start = hour - 12 * 3600
+        val end = start + 8 * 3600
+        store.putSleep(night(start, end), listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "f")
+        export.export()
+        suspend fun there() = connect.there<SleepSessionRecord>().single().let { r ->
+            listOf(r.metadata.clientRecordId, r.startTime.epochSecond, r.endTime.epochSecond, r.stages.single().startTime.epochSecond, r.stages.single().endTime.epochSecond)
+        }
+        assertEquals(listOf("health-traxk-sleep-$start", start, end, start, end), there())
+        SleepAdjustmentsStore.save(app, start, end, start + 1_800, end + 600)
+        export.correctSleep(start, end + 600)
+        assertEquals(listOf("health-traxk-sleep-$start", start + 1_800, end + 600, start + 1_800, end), there())
+        export.export()
+        assertEquals("the next export keeps it", listOf("health-traxk-sleep-$start", start + 1_800, end + 600, start + 1_800, end), there())
+        SleepAdjustmentsStore.save(app, start, end, start, end)
+        export.correctSleep(start, end + 600)
+        assertEquals(listOf("health-traxk-sleep-$start", start, end, start, end), there())
     }
 
     @Test

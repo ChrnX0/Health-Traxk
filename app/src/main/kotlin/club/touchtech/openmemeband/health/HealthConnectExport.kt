@@ -43,9 +43,7 @@ import kotlinx.coroutines.sync.withLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
-import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
-import club.touchtech.openmemeband.protocol.activity.boundedSleepStages
 import kotlin.reflect.KClass
 import java.time.Instant
 import java.time.LocalDate
@@ -154,12 +152,13 @@ class HealthConnectExport internal constructor(
     private suspend fun othersNights(nights: List<HealthStore.Sleep>): Set<Long> {
         if (nights.isEmpty() || !skipShared || HealthPermission.getReadPermission(SleepSessionRecord::class) !in granted()) return emptySet()
         return try {
-            val there = HealthConnectSources.readAll(client(), SleepSessionRecord::class, nights.minOf { it.start } - 86_400, nights.maxOf { it.end } + 86_400)
+            val there = HealthConnectSources.readAll(client(), SleepSessionRecord::class, nights.minOf { it.recordedStart } - 86_400, nights.maxOf { it.recordedEnd } + 86_400)
             val (ours, others) = there.partition { it.metadata.dataOrigin.packageName == context.packageName }
             // The band can send a night again with another start: it is still the night this app sent first.
             val sent = ours.mapNotNull { r -> HealthConnectReplaced.start(r, "sleep")?.let { Span(it, r.endTime.epochSecond) } }
             val spans = others.map { Span(it.startTime.epochSecond, it.endTime.epochSecond) }
-            nights.filter { n -> sent.none { it.start == n.start || HealthConnectReplaced.sameSleep(it, Span(n.start, n.end)) } && spans.any { SessionOverlap.same(Span(n.start, n.end), it) } }
+            fun isSent(n: Span) = sent.any { it.start == n.start || HealthConnectReplaced.sameSleep(it, n) }
+            nights.map { Span(it.recordedStart, it.recordedEnd) }.filter { n -> !isSent(n) && spans.any { SessionOverlap.same(n, it) } }
                 .mapTo(HashSet()) { it.start }
         } catch (failure: CancellationException) {
             throw failure
@@ -532,21 +531,16 @@ class HealthConnectExport internal constructor(
         if (can(SleepSessionRecord::class)) {
             val nights = store.sleeps(from, to)
             val theirs = othersNights(nights)
-            nights.filter { it.start !in theirs }.forEach { sl ->
+            nights.filter { it.recordedStart !in theirs }.forEach { sl ->
                 val zone = offset(sl.tz)
-                // The user's corrected times, under the id of the recorded session, so they replace what was sent before.
-                val adjusted = SleepAdjustmentsStore.find(context, sl.start, sl.end)
-                val start = adjusted?.start ?: sl.start
-                val end = adjusted?.end ?: sl.end
-                val stages = boundedSleepStages(start, end, store.stages(sl.start).map {
-                    SleepSegment(it.start, it.end, it.stage)
-                }).map {
+                val stages = store.stages(sl).within(sl.start, sl.end).map {
                     SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
                 }
                 add("sleep") {
                     SleepSessionRecord(
-                        Instant.ofEpochSecond(start), zone, Instant.ofEpochSecond(end), zone,
-                        meta("sleep-${sl.start}"), if (sl.nap) "Nap" else null, null, stages,
+                        Instant.ofEpochSecond(sl.start), zone, Instant.ofEpochSecond(sl.end), zone,
+                        // Under the id of the record, so the times the user corrects replace what was sent before.
+                        meta("sleep-${sl.recordedStart}"), if (sl.nap) "Nap" else null, null, stages,
                     )
                 }
             }
@@ -722,7 +716,7 @@ class HealthConnectExport internal constructor(
         val around = from - 86_400 to to + 86_400
         return try {
             if (can(writes, SleepSessionRecord::class)) {
-                val stored = (store.sleeps(around.first, around.second) + store.hiddenSleeps(around.first, around.second)).map { Span(it.start, it.end) }
+                val stored = (store.sleeps(around.first, around.second) + store.hiddenSleeps(around.first, around.second)).map { Span(it.recordedStart, it.recordedEnd) }
                 take(SleepSessionRecord::class, "sleep", replaced.starts(SleepSessionRecord::class, "sleep", from, to, stored, HealthConnectReplaced::sameSleep) { it.endTime.epochSecond })
             }
             if (can(writes, HeartRateVariabilityRmssdRecord::class)) {

@@ -172,7 +172,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         // Include all supported saved offsets around the 30 local dates shown in reports.
         val (from, to) = HealthReportPeriod.sleepQueryBounds(LocalDate.now(zone), 30)
         store.sleeps(from, to).map {
-            SleepNight(it, store.stages(it.start), if (it.nap) null else store.hrvFor(it.start, it.end))
+            SleepNight(it, store.stages(it), if (it.nap) null else store.hrvFor(it.start, it.end))
         }
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

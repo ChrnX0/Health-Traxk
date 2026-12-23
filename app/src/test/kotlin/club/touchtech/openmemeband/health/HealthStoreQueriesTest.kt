@@ -10,9 +10,11 @@ import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
 import java.io.File
@@ -677,7 +679,7 @@ class HealthStoreQueriesTest {
         val stages = listOf(HealthStore.Stage(day, day + 600, SleepStage.LIGHT), HealthStore.Stage(day + 600, day + 1_200, SleepStage.REM))
         store.putSleep(night, stages.reversed(), "a")
         assertEquals(night, store.sleeps(day, day + 1).single())
-        assertEquals(stages, store.stages(day))
+        assertEquals(stages, store.stages(night))
         assertTrue("one that only touches it", store.sleeps(day + 20_000, day + 30_000).isEmpty())
         assertTrue(store.sleeps(day - 100, day).isEmpty())
     }
@@ -691,7 +693,7 @@ class HealthStoreQueriesTest {
             store.putSleep(sleep(day + 60, day + 9_000, better), emptyList(), "a")
             assertEquals(listOf(better), sources())
         }
-        assertTrue("the replaced night's stages go too", store.stages(day).isEmpty())
+        assertTrue("the replaced night's stages go too", store.stages(sleep(day, day + 9_000)).isEmpty())
         for (weaker in listOf(2, 8, MiFitnessExport.SLEEP_SOURCE)) {
             store.putSleep(sleep(day, day + 9_000, weaker), stage, "b")
             assertEquals(listOf(3), sources())
@@ -731,7 +733,67 @@ class HealthStoreQueriesTest {
         store.putSleep(sleep(day, day + 28_800, MiFitnessExport.SLEEP_SOURCE), listOf(HealthStore.Stage(day, day + 600, SleepStage.DEEP)), HealthStore.IMPORT_FILE)
         store.rebuild { store.putSleep(sleep(day + 25_200, day + 28_800, 8), emptyList(), "none") }
         assertEquals(listOf(day), store.sleeps(0, Long.MAX_VALUE).map { it.start })
-        assertEquals(1, store.stages(day).size)
+        assertEquals(1, store.stages(sleep(day, day + 28_800)).size)
+    }
+
+    private fun correct(recorded: HealthStore.Sleep, start: Long, end: Long) =
+        assertTrue(SleepAdjustmentsStore.save(RuntimeEnvironment.getApplication(), recorded.start, recorded.end, start, end))
+
+    @Test
+    fun `a corrected night has its new times, minutes and stages, and the record is there to go back to`() {
+        val night = sleep(day, day + 27_000).copy(deepMin = 90, lightMin = 330, remMin = 0, awakeMin = 30, inBed = day - 480)
+        val stages = listOf(
+            HealthStore.Stage(day, day + 1_800, SleepStage.AWAKE), HealthStore.Stage(day + 1_800, day + 21_600, SleepStage.LIGHT),
+            HealthStore.Stage(day + 21_600, day + 27_000, SleepStage.DEEP),
+        )
+        store.putSleep(night, stages, "a")
+        correct(night, day + 3_600, day + 25_200)
+        val corrected = night.copy(
+            start = day + 3_600, end = day + 25_200, deepMin = 60, lightMin = 300, awakeMin = 0, score = null, recorded = Span(day, day + 27_000),
+        )
+        assertEquals(corrected, store.sleeps(day, day + 86_400).single())
+        assertEquals(listOf(stages[1].copy(start = day + 3_600), stages[2].copy(end = day + 25_200)), store.stages(corrected))
+        assertTrue("before it began", store.sleeps(day, day + 3_600).isEmpty())
+        assertTrue("after it was over", store.sleeps(day + 25_200, day + 86_400).isEmpty())
+        assertEquals("everything", corrected, store.sleeps(0, Long.MAX_VALUE).single())
+        correct(night, night.start, night.end)
+        assertEquals(night, store.sleeps(day, day + 86_400).single())
+        assertEquals(stages, store.stages(night))
+    }
+
+    @Test
+    fun `a night whose corrected end is on another day is found on that day`() {
+        val night = sleep(day - 18_000, day + 1_800)
+        store.putSleep(night, emptyList(), "a")
+        correct(night, night.start, day - 600)
+        assertTrue(store.sleeps(day, day + 86_400).isEmpty())
+        assertEquals(1, store.sleeps(day - 86_400, day).size)
+        correct(night, day + 90_000 - 18_000, day + 90_000)
+        assertTrue(store.sleeps(day - 86_400, day).isEmpty())
+        assertEquals(1, store.sleeps(day + 86_400, day + 2 * 86_400).size)
+    }
+
+    @Test
+    fun `the times given to a whole night aren't those of a piece of it`() {
+        val night = sleep(day, day + 27_000)
+        correct(night, day + 1_800, day + 25_200)
+        store.putSleep(sleep(day, day + 10_000), emptyList(), "a")
+        store.putSleep(sleep(day + 12_000, day + 27_000), emptyList(), "a")
+        assertEquals(listOf(day + 12_000 to day + 27_000, day + 1_800 to day + 10_000), store.sleeps(0, Long.MAX_VALUE).map { it.start to it.end })
+    }
+
+    @Test
+    fun `a corrected session can be a nap, and its figures stay when another sleep is hidden`() {
+        val nap = sleep(day, day + 9_000)
+        val hidden = sleep(day + 8_000, day + 9_600, 2)
+        for (s in listOf(nap, hidden)) store.putSleep(s, emptyList(), "a")
+        store.putHrv(HealthStore.Hrv(day, day + 9_000, -10_800, 41.5, 12, 9), "a")
+        val app = RuntimeEnvironment.getApplication()
+        SleepMarksStore.set(app, nap.start, nap.end, SleepMarks.Kind.NAP)
+        SleepMarksStore.set(app, hidden.start, hidden.end, SleepMarks.Kind.HIDDEN)
+        correct(nap, day + 9_600, day + 18_000)
+        assertEquals(listOf(true to day + 9_600), store.sleeps(0, Long.MAX_VALUE).map { it.nap to it.start })
+        assertEquals(1, store.hrv(0, Long.MAX_VALUE).size)
     }
 
     @Test

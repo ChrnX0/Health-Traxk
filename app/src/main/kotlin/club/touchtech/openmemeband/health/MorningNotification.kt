@@ -64,7 +64,7 @@ internal object MorningNotification {
         val now = System.currentTimeMillis() / 1000L
         val latest = SleepReferences.latest(store, now) ?: return
         if (now - latest.night.last.end > 86_400L) return
-        val (night, stages) = latest.night.whole { store.stages(it.start) }
+        val (night, stages) = latest.night.whole { store.stages(it) }
         val confidence = SleepConfidence.evaluate(night.start, night.end, stages.map { SleepConfidence.Span(it.start, it.end) })
         val observations = MorningSummary.build(
             recordedSleepMinutes = latest.sleptMinutes,

@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.UserProfile
@@ -102,6 +103,7 @@ abstract class RealApp {
         tables.forEach { db.delete(it, null, null) }
         for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
+        SleepAdjustmentsStore.forgetCache()
         // Kept for the process too: another test's band would leave its alarms on this one's Hoje.
         NewTodayViewModel::class.java.getDeclaredField("lastAlarms").apply { isAccessible = true }.set(null, emptyList<BandAlarm>())
         // The view models are made by one factory per process, which would keep handing them the app of the first test.

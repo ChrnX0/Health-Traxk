@@ -321,7 +321,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val mark: SleepMarks.Kind? = null,
         /** When the band noticed the person lying down, at or before [start]; null when it didn't say. */
         val inBed: Long? = null,
-    )
+        /** The times it was recorded with, when the user corrected them; everything else here is already for the new ones. */
+        val recorded: club.touchtech.openmemeband.protocol.data.Span? = null,
+    ) {
+        /** Tells the record apart: its stages, and a mark or a correction on it, are kept under these times. */
+        val recordedStart: Long get() = recorded?.start ?: start
+        val recordedEnd: Long get() = recorded?.end ?: end
+    }
 
     data class Stage(val start: Long, val end: Long, val stage: SleepStage)
 

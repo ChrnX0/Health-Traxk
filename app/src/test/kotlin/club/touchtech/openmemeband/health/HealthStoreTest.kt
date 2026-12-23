@@ -314,7 +314,7 @@ class HealthStoreTest {
 
         derived.forEach { assertEquals(it, before[it], rows(it)) }
         assertTrue(sleeps().any { it.imported && it.start == old + 40_000 })
-        assertEquals(1, store.stages(old + 40_000).size)
+        assertEquals(1, store.stages(sleeps().single { it.start == old + 40_000 }).size)
     }
 
     @Test
