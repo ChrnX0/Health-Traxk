@@ -15,6 +15,7 @@ OpenMemeBand decides by the workout's **file subtype** (the layout family), not 
 
 - GPS: file subtypes 1, 2, 4, 5, 6, 10, 15, 17, 21, 22, 23, 24 and 25, plus sport code 1001 (outdoor rock climbing) whatever its subtype. These are the outdoor layout families ([spec-activity-sync.md](spec-activity-sync.md) §2.4). Only these get the phone's location, and only these show a route afterwards.
 - In 8/30 the band sends the sport code in field 1; the same rule is applied to that number.
+- A workout begun on the phone ([spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §7.5) has no file and no subtype. There the phone's GPS is used for a sport that is done outdoors and has a distance in `SportCodes.kt` (`Sports.measuredByGps`): 25 of the 160 that the band takes. By the program of 3.2.7 the band itself counts only 1, 2, 4, 5, 6, 10, 15 and 17 as GPS sports, which matters when the link comes back.
 
 ## 3. Sport codes
 
