@@ -95,7 +95,7 @@ fun HealthStore.putBandWorkout(w: Workout, file: String) = tx { db ->
     twins.forEach { takeOver(db, it, w.start) }
 }
 
-private val Workout.fromBand get() = !confirmed && !imported && !fromFile
+internal val Workout.fromBand get() = !confirmed && !imported && !fromFile
 
 /** The stored records of the session [w] that didn't come from the band. */
 private fun HealthStore.twinsOf(w: Workout): List<Workout> = workoutsIn(w.start, w.end)

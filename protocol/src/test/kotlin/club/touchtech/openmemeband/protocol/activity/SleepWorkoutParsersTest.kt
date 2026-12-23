@@ -39,6 +39,32 @@ class SleepWorkoutParsersTest {
         """,
     )
 
+    /** [file] with four bytes at [at] holding [value], and its checksum right again. */
+    private fun damaged(file: ByteArray, at: Int, value: Long): ActivityFile {
+        val body = file.copyOf(file.size - 4)
+        repeat(4) { body[at + it] = (value shr (8 * it)).toByte() }
+        val crc = java.util.zip.CRC32().apply { update(body) }.value
+        return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
+    @Test
+    fun `a night of days, or days away from its own file, is left out`() {
+        val start = 1795212600L
+        fun nights(at: Int, value: Long) = SleepParsers.parse(damaged(night, at, value))!!
+        assertEquals(1, nights(17, start).value.size)
+        nights(21, start + 86_401).let { assertEquals(emptyList(), it.value); assertEquals("1 sleeps with impossible times left out", it.notes.last()) }
+        assertEquals(emptyList(), nights(17, start - 4 * 86_400).value)
+    }
+
+    @Test
+    fun `a workout keeps its file's time when the ones inside are impossible`() {
+        val good = WorkoutParsers.summary(ActivityFile.parse(cycling))!!.value
+        val at = 17
+        assertEquals(good.start, WorkoutParsers.summary(damaged(cycling, at, good.start + 9_000_000))!!.value.start)
+        val long = WorkoutParsers.summary(damaged(cycling, at + 4, good.start + 9_000_000))!!.value
+        assertEquals(good.start + good.durationS!!, long.end)
+    }
+
     @Test
     fun `night sleep worked example`() {
         val file = ActivityFile.parse(night)

@@ -107,6 +107,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     val live = hub.live
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
+    /** Bumps when the stored data changes. */
+    val changes get() = store.changes
+
     internal val pendingHealthFiles = combine(store.changes, healthConnect) { _, _ -> store.pendingHealthFileCount() }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

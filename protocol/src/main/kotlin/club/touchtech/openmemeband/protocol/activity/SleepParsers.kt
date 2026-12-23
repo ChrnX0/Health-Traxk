@@ -62,7 +62,16 @@ public object SleepParsers {
         SUB_NAP -> nap(file)
         SUB_ALL_DAY, 7 -> allDay(file)
         else -> null
+    }?.let { parsed ->
+        val sane = parsed.value.filter { it.end - it.start in 1..MAX_SLEEP_S && kotlin.math.abs(it.start - file.id.timestamp) <= NEAR_FILE_S }
+        val dropped = parsed.value.size - sane.size
+        if (dropped == 0) parsed else Parsed(sane, parsed.notes + "$dropped sleeps with impossible times left out", parsed.census)
     }
+
+    private const val MAX_SLEEP_S = 86_400L
+
+    /** A file is named after the time of what it holds; a sleep days away from that is a damaged file. */
+    private const val NEAR_FILE_S = 3 * 86_400L
 
     /** Valid samples physically present in the Band file, within this session's time range. */
     public fun readings(file: ActivityFile, start: Long, end: Long): SleepReadings? =

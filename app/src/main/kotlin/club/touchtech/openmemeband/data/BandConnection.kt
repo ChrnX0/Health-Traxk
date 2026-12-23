@@ -440,6 +440,8 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         if (isCurrent(s)) _ready.tryEmit(Unit)
     }
 
+    private var batteryNoted: String? = null
+
     private fun onEvent(event: BandEvent) {
         when (event) {
             is BandEvent.Info -> {
@@ -447,7 +449,10 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 updateConnected { it.copy(info = event.info) }
             }
             is BandEvent.Battery -> {
-                note("Battery: ${event.status.levelPercent}%${if (event.status.charging == true) ", charging" else ""}")
+                // Asked for every minute or so: only a change is worth a line in the log.
+                val line = "Battery: ${event.status.levelPercent}%${if (event.status.charging == true) ", charging" else ""}"
+                if (line != batteryNoted) note(line)
+                batteryNoted = line
                 updateConnected { it.copy(battery = event.status) }
             }
             is BandEvent.Unhandled -> {

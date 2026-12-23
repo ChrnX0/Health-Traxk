@@ -174,7 +174,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     /** What the band can measure, for the firmware map. */
     enum class Measured { STEPS, HEART_RATE, SPO2, STRESS, SLEEP, HRV, VO2, WORKOUT, VITALITY }
 
-    /** When each thing was last recorded, leaving out readings that came from an import where that is known. */
+    /** When each thing was last recorded, leaving out what came from an import or another app's file where that is known. */
     fun lastMeasured(): Map<Measured, Long> {
         fun newest(query: String) = readableDatabase.rawQuery(query, null).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
         return mapOf(
@@ -182,10 +182,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             Measured.HEART_RATE to newest("SELECT MAX(ts) FROM minutes WHERE hr > 0 AND hr_origin != $ORIGIN_IMPORT"),
             Measured.SPO2 to newest("SELECT MAX(ts) FROM minutes WHERE spo2 > 0 AND spo2_origin != $ORIGIN_IMPORT"),
             Measured.STRESS to newest("SELECT MAX(ts) FROM minutes WHERE stress > 0 AND stress_origin != $ORIGIN_IMPORT"),
-            Measured.SLEEP to newest("SELECT MAX(end_ts) FROM sleep"),
+            Measured.SLEEP to newest("SELECT MAX(end_ts) FROM sleep WHERE file IS NOT '$IMPORT_FILE'"),
             Measured.HRV to newest("SELECT MAX(end_ts) FROM hrv WHERE rmssd IS NOT NULL"),
             Measured.VO2 to newest("SELECT MAX(ts) FROM vo2max WHERE value > 0"),
-            Measured.WORKOUT to newest("SELECT MAX(end_ts) FROM workouts"),
+            Measured.WORKOUT to workouts().filter { it.fromBand }.maxOfOrNull { it.end },
             Measured.VITALITY to newest("SELECT MAX(ts) FROM summaries WHERE vitality_total IS NOT NULL"),
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
