@@ -44,6 +44,8 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -157,18 +159,42 @@ abstract class RealApp {
 
     @After
     fun close() {
-        if (::controller.isInitialized) {
-            controller.pause().stop().destroy()
+        val opened = ::controller.isInitialized
+        if (opened) controller.pause().stop().destroy()
+        repeat(2) {
+            finishWork()
             // Compose asks for frames through one object per process: a request left open here would stop the next test.
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            if (opened) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         }
+        // These the app catches, but what was collecting is gone: whatever it kept up to date stands still from then on.
+        val stopped = LogBook.fileContents().lines().filter { STOPPED in it }
+        // This part doesn't end with the screen, and would go on into the next test.
+        app.features.scope.cancel()
+        await { app.features.scope.coroutineContext.job.isCompleted }
         // The next test's app starts before its startEmpty: it would read the band's files left here, and write its rows after it.
         emptyDatabase()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
-        // These the app catches, but what was collecting is gone: whatever it kept up to date stands still from then on.
-        val stopped = LogBook.fileContents().lines().filter { STOPPED in it }
         assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
+    }
+
+    /**
+     * Lets the app finish what it is working on. Closing a screen doesn't stop its reader halfway, and between two tests Robolectric
+     * has no Android at all for a moment: a reader caught there fails, and the next test hears that the app would have closed.
+     * A thread that only waits, as the one that listens to the band, is left alone.
+     */
+    private fun finishWork() {
+        val limit = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        val code = OpenMemeBandApp::class.java.packageName
+        var quiet = 0
+        // One piece of work can hand over to another just as nobody looks: it takes three looks with nothing going on.
+        while (quiet < 3 && System.nanoTime() < limit) {
+            val busy = Thread.getAllStackTraces().any { (thread, at) ->
+                thread.name.startsWith("DefaultDispatcher") && thread.state == Thread.State.RUNNABLE && at.any { it.className.startsWith(code) }
+            }
+            quiet = if (busy) 0 else quiet + 1
+            Thread.sleep(3)
+        }
     }
 
     /** What Android does when the phone is turned: a new activity from the saved state of the old one. */
