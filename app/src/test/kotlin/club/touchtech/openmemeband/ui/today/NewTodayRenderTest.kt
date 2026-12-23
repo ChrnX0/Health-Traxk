@@ -68,7 +68,7 @@ class NewTodayRenderTest {
         val p = page()
         val shown = if (now != null) p.ribbon.until(now) else p.ribbon
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            StoryCard(p, null, 4_812, false, now, true)
+            StoryCard(p, null, 4_812, null, now, true)
             if (list) {
                 LivingList(shown, p.sports, p.ahead, now, "agora, 72 bpm") {}
             } else {

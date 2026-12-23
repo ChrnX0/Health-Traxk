@@ -180,6 +180,22 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     var sos: ByteArray? = Fields().bool(1, false).int(5, 0).bool(6, false).int(7, 0).encode()
     private var nextId = 10
 
+    /** What the band has counted today, as its own face shows it. */
+    data class Counters(val steps: Int = 0, val kcal: Int = 0, val heartRate: Int = 0, val standingHours: Int = 0)
+
+    @Volatile var counters = Counters()
+
+    /** Whether the app asked for [counters] on this connection. A new connection has to ask again. */
+    @Volatile private var counting = false
+
+    /** Says [counters] about once a second for as long as it was asked to. */
+    private fun count() {
+        if (!counting) return
+        val now = counters
+        send(8, 47) { it.message(10, Fields().message(39, Fields().int(1, now.steps).int(2, now.kcal).int(4, now.heartRate).int(6, now.standingHours))) }
+        radio.schedule(::count, 1, TimeUnit.SECONDS)
+    }
+
     fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
 
     private val connection = app.bandManager.connection
@@ -194,6 +210,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     fun connect(capabilities: Long = 0xF7EEFF3FL, model: String = BAND_10, name: String = "Xiaomi Smart Band 10") {
         SoftwareKeyStore.install()
         this.model = model
+        counting = false
         runBlocking {
             app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", name))
             app.bandManager.settings.saveAuthKey(key)
@@ -224,6 +241,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     private fun state() = field(connection, "_state").get(connection) as MutableStateFlow<LinkState>
 
     fun disconnect(state: LinkState = LinkState.Waiting(LinkError.DISCONNECTED, System.currentTimeMillis() + 60_000)) {
+        counting = false
         field(connection, "session").set(connection, null)
         this.state().value = state
     }
@@ -276,6 +294,12 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         }
         when ("$type/$subtype") {
             "2/6", "8/0" -> write(type, subtype) {}
+            // Neither gets an answer: the counters themselves are the answer to the first.
+            "8/45" -> if (!counting) {
+                counting = true
+                count()
+            }
+            "8/46" -> counting = false
             "2/14" -> read(type, subtype) { out ->
                 val group = when (r.message(4)?.message(34)?.int(1)) {
                     1 -> Fields().message(1, Fields().int(1, 1).int(2, 2).int(3, 1).int(4, wristGesture))

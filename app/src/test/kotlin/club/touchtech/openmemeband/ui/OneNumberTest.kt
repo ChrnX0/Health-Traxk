@@ -1,0 +1,100 @@
+package club.touchtech.openmemeband.ui
+
+import android.content.ContentValues
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Metric
+import club.touchtech.openmemeband.ui.nav.Route
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TimeZone
+
+/** The band counts on between one sync and the next. Whatever it said last is today's number on every screen. */
+class OneNumberTest : RealApp() {
+    private val usual = TimeZone.getDefault()
+    private val band by lazy { SimulatedBand(app) }
+
+    /** The band stops talking first: a count that comes between two tests leaves the next one's screen blank. */
+    @After
+    fun home() {
+        band.disconnect()
+        TimeZone.setDefault(usual)
+        app.features.onClockChanged()
+    }
+
+    /** What the last sync brought: 7,900 of the 8,000 steps of the goal. */
+    private fun synced(steps: Int = 7_900) {
+        val zone = ZoneId.systemDefault()
+        val at = LocalDate.now().atStartOfDay(zone).toEpochSecond()
+        val row = ContentValues().apply {
+            put("ts", at)
+            put("tz", zone.rules.getOffset(Instant.now()).totalSeconds)
+            put("steps", steps)
+        }
+        app.features.health.store.writableDatabase.insertOrThrow("minutes", null, row)
+    }
+
+    private fun live(counters: Counters = Counters(steps = 8_100, kcal = 300, heartRate = 88, standingHours = 5)) {
+        open()
+        band.counters = counters
+        band.connect()
+        assertSees("8.100")
+    }
+
+    @Test
+    fun `history has the steps that Hoje has`() {
+        synced()
+        live()
+        tap("Histórico")
+        assertSees("8.100")
+        assertFalse("${texts().filter { "7.900" in it }}", sees("7.900"))
+        assertSees("Meta atingida em 1 de 1 dia")
+    }
+
+    @Test
+    fun `the week below today's steps counts the same day`() {
+        synced()
+        live()
+        go(Route.MetricDetail(Metric.STEPS))
+        assertSees("8.100")
+        assertSees("Meta atingida em 1 de 1 dia")
+        tap("Semana")
+        tap("Ver em texto")
+        assertSees("Hoje 8.100")
+        assertFalse("${texts().filter { "7.900" in it }}", sees("7.900"))
+    }
+
+    @Test
+    fun `a lost connection doesn't take steps back`() {
+        synced()
+        live()
+        band.disconnect()
+        settle(1500)
+        assertSees("8.100")
+        // The minutes on the ribbon stay those of the last sync: "7.900 passos 00:00 · 10 min".
+        assertFalse("${texts().filter { "7.900" in it }}", "7.900" in texts())
+        assertFalse("a heart rate is only the moment's", sees("88 bpm"))
+    }
+
+    @Test
+    fun `a day that ended leaves its count behind`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+11"))
+        app.features.onClockChanged()
+        synced()
+        live()
+        band.disconnect()
+        settle(1500)
+        assertTrue(sees("8.100"))
+        TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT-13"))
+        app.features.onClockChanged()
+        ViewModelProvider(activity)[HealthViewModel::class.java].followDate()
+        assertGone("8.100")
+    }
+}

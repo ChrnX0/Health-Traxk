@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.ExternalKind
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
@@ -36,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.ManualKind
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.ShownDay
 import club.touchtech.openmemeband.protocol.activity.SleepDays
@@ -106,7 +108,6 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     private val hub = application.features.health
     val store = hub.store
     val sync = hub.syncer.status
-    val live = hub.live
     val liveUpdates = hub.liveUpdates
     val healthConnect = hub.healthConnect.status
     /** Bumps when the stored data changes. */
@@ -125,6 +126,14 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     /** The current date. Screens read it from here, so they move on when midnight passes. */
     val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    /** What the band had counted today when it last said so; null until it does. */
+    val counted: StateFlow<Counted?> = combine(hub.counters.state, _today) { counted, today -> counted?.takeIf { it.date == today } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, hub.counters.state.value?.takeIf { it.date == _today.value })
+
+    /** The band's latest packet while a screen watches, and [counted], without a heart rate, once it stops. */
+    val live: StateFlow<RealtimeStats?> = combine(hub.live, counted) { live, counted -> live ?: counted?.stats }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, hub.live.value ?: counted.value?.stats)
 
     /** Looks at the calendar again; a screen that was on today follows it. */
     fun followDate() {
