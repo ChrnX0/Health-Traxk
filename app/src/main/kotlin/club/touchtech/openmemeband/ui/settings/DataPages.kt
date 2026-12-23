@@ -101,7 +101,8 @@ internal fun lastExportLine(lastMillis: Long?): String =
 internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
-    val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
+    val changes by health.changes.collectAsStateWithLifecycle()
+    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts() }
     val importState by health.importState.collectAsStateWithLifecycle()
     val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.settings_data_hub_title), onBack = { navigator.back() }) {
@@ -226,7 +227,8 @@ internal fun DataBackupsPage(health: HealthViewModel = viewModel()) {
 @Composable
 internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
     val navigator = nav
-    val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
+    val changes by health.changes.collectAsStateWithLifecycle()
+    val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts() }
     val guardExport = rememberSensitiveExport()
     PushedScreen(stringResource(R.string.h_data_title), onBack = { navigator.back() }) {
         item {

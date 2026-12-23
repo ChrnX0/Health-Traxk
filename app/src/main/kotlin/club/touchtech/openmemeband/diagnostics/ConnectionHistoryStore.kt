@@ -39,8 +39,15 @@ internal object ConnectionHistoryStore {
                     note = obj.optString("note", ""),
                 )
             }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).let(::withoutRepeats)
     }
+
+    /**
+     * Older versions wrote one drop several times. Newest first, so of drops in a row the last here is the real one;
+     * the next [record] writes the list back without the others.
+     */
+    private fun withoutRepeats(newestFirst: List<Event>) =
+        newestFirst.filterIndexed { i, ev -> ev.connected || newestFirst.getOrNull(i + 1)?.connected != false }
 
     @Synchronized
     fun record(context: Context, connected: Boolean, note: String = "") {

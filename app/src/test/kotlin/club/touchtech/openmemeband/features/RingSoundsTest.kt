@@ -1,0 +1,27 @@
+package club.touchtech.openmemeband.features
+
+import android.content.Context
+import android.media.RingtoneManager
+import android.provider.Settings
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** What rings to find the phone. JUnit 4, for Robolectric. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class RingSoundsTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `a ringtone set to none is skipped for the alarm`() {
+        Settings.System.putString(context.contentResolver, Settings.System.RINGTONE, null)
+        Settings.System.putString(context.contentResolver, Settings.System.ALARM_ALERT, "content://media/internal/audio/media/7")
+        assertEquals(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), ringSounds(context).first())
+        Settings.System.putString(context.contentResolver, Settings.System.RINGTONE, "content://media/internal/audio/media/3")
+        assertEquals(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE), ringSounds(context).first())
+    }
+}

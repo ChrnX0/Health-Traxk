@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -132,10 +133,20 @@ class FindAndSilent(
             savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
             audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         }
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        player = runCatching {
-            MediaPlayer().apply {
+        player = ringSounds(context).firstNotNullOfOrNull(::play)
+        runCatching { vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
+        _phoneRinging.value = true
+        showNotification()
+        ringTimeout = scope.launch {
+            delay(FIND_PHONE_TIMEOUT_MS)
+            stopRinging(tellBand = true)
+        }
+    }
+
+    private fun play(uri: Uri): MediaPlayer? {
+        val player = MediaPlayer()
+        return runCatching {
+            player.apply {
                 setAudioAttributes(
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
@@ -145,14 +156,10 @@ class FindAndSilent(
                 prepare()
                 start()
             }
-        }.onFailure { LogBook.w("Couldn't play the ringtone", it) }.getOrNull()
-        runCatching { vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
-        _phoneRinging.value = true
-        showNotification()
-        ringTimeout = scope.launch {
-            delay(FIND_PHONE_TIMEOUT_MS)
-            stopRinging(tellBand = true)
-        }
+        }.onFailure {
+            LogBook.w("Couldn't play a ringtone (${it.javaClass.simpleName})")
+            player.release()
+        }.getOrNull()
     }
 
     @Synchronized
@@ -237,4 +244,18 @@ class FindAndSilent(
         const val FIND_BAND_UI_TIMEOUT_MS = 30_000L
         const val SILENT_DEDUPE_MS = 3_000L
     }
+}
+
+/** What can ring to find the phone, best first: a kind of sound the user set to "None" is skipped, for it plays as silence. */
+internal fun ringSounds(context: Context): Sequence<Uri> = sequence {
+    for (type in listOf(RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_NOTIFICATION)) {
+        if (RingtoneManager.getActualDefaultRingtoneUri(context, type) != null) yield(RingtoneManager.getDefaultUri(type))
+    }
+    // All three on "None": the first alarm sound the phone came with.
+    runCatching {
+        RingtoneManager(context).run {
+            setType(RingtoneManager.TYPE_ALARM)
+            if (cursor.moveToFirst()) getRingtoneUri(0) else null
+        }
+    }.getOrNull()?.let { yield(it) }
 }

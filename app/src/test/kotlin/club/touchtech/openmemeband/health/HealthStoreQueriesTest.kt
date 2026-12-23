@@ -480,6 +480,8 @@ class HealthStoreQueriesTest {
         store.importBatch {
             it.minute(day + 60, 0, 5, null, null, 70, 98, 10)
             it.vo2(day + 5, 44, null)
+            it.workout(workout(day + 40_000))
+            it.sleep(sleep(day + 50_000, day + 60_000), emptyList())
         }
         store.putWorkout(workout(day), null)
         store.putSummary(DailySummary(day - 86_400, 0, vitalityTotal = 0), day)

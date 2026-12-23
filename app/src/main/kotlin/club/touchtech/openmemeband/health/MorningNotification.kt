@@ -30,6 +30,7 @@ internal object MorningNotification {
     private const val PREFS = "morning_notification"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LAST_NIGHT = "last_night_start"
+    private const val KEY_LAST_NIGHT_END = "last_night_end"
     private const val CHANNEL_ID = "morning_sleep_summary"
     private const val NOTIFICATION_ID = 41081
 
@@ -47,7 +48,7 @@ internal object MorningNotification {
         val latest = SleepReferences.latest(store, now) ?: return
         val night = latest.night
         if (now - night.end > 86_400L) return
-        if (prefs(context).getLong(KEY_LAST_NIGHT, 0L) == night.start) return
+        if (alreadyTold(context, night.start, night.end)) return
         val stages = store.stages(night.start).map { SleepConfidence.Span(it.start, it.end) }
         val confidence = SleepConfidence.evaluate(night.start, night.end, stages)
         val observations = MorningSummary.build(
@@ -64,7 +65,7 @@ internal object MorningNotification {
             val minutes = latest.sleptMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
         }
-        postIfNew(context, night.start, body)
+        postIfNew(context, night.start, night.end, body)
     }
 
     private fun formatHm(context: Context, minutes: Int): String =
@@ -95,10 +96,16 @@ internal object MorningNotification {
             context.getString(R.string.traxk_morning_coverage_good, obs.coveragePercent, obs.gapCount)
     }
 
-    fun postIfNew(context: Context, nightStartSeconds: Long, body: String) {
+    /** The band can send a night again with its times moved: one that shares time with the last told is the same. */
+    private fun alreadyTold(context: Context, start: Long, end: Long): Boolean {
+        val lastStart = prefs(context).getLong(KEY_LAST_NIGHT, 0L)
+        val lastEnd = prefs(context).getLong(KEY_LAST_NIGHT_END, lastStart)
+        return start == lastStart || (start < lastEnd && end > lastStart)
+    }
+
+    fun postIfNew(context: Context, nightStartSeconds: Long, nightEndSeconds: Long, body: String) {
         if (!isEnabled(context)) return
-        val p = prefs(context)
-        if (p.getLong(KEY_LAST_NIGHT, 0L) == nightStartSeconds) return
+        if (alreadyTold(context, nightStartSeconds, nightEndSeconds)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -116,7 +123,7 @@ internal object MorningNotification {
             .setAutoCancel(true)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
-        p.edit().putLong(KEY_LAST_NIGHT, nightStartSeconds).apply()
+        prefs(context).edit().putLong(KEY_LAST_NIGHT, nightStartSeconds).putLong(KEY_LAST_NIGHT_END, nightEndSeconds).apply()
     }
 
     private fun ensureChannel(context: Context) {
