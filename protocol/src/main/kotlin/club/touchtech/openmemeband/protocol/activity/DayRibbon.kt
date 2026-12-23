@@ -35,6 +35,8 @@ public object DayRibbon {
         val depth: Double?,
         val steps: Int,
         val read: Boolean,
+        /** The heart rate is far above what this hour usually has, not just on its high side. */
+        val high: Boolean = false,
     )
 
     public enum class MomentKind { SLEEP, NAP, WORKOUT, WALK, PULSE_HIGH, NO_READING }
@@ -121,19 +123,26 @@ public object DayRibbon {
             val (median, spread) = (if (sleeping) asleep else awake)[hour] ?: return null
             return ((hr - median) / (2 * spread)).coerceIn(-1.0, 1.0)
         }
+
+        /** Whether [hr] is worth telling. One in ten ordinary readings is 1.2 spreads up; at this distance it is one in two hundred. */
+        internal fun isHigh(hr: Double, hour: Int, sleeping: Boolean): Boolean {
+            val (median, spread) = (if (sleeping) asleep else awake)[hour] ?: return false
+            return hr - median >= max(MIN_RISE, HIGH_SPREADS * spread)
+        }
     }
 
     /**
      * Builds the normal from [history]. An hour borrows from the hours next to it; one with readings
      * from fewer than [MIN_DAYS] days falls back to the whole state, and to nothing without that.
-     * Workouts are left out, and ten minutes count once however often the band measured in them:
+     * Workouts and naps are left out (a nap is neither a night nor an afternoon), and ten minutes count once however often the band measured in them:
      * otherwise someone who trains every evening would have a training heart rate as their normal.
      */
     public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
-        val spans = nights.map { Span(it.start, it.end) }.sortedBy { it.start }
+        val spans = nights.filter { !it.nap }.map { Span(it.start, it.end) }.sortedBy { it.start }
+        val left = workouts + nights.filter { it.nap }.map { Span(it.start, it.end) }
         class Sample(val hour: Int, val day: Long, val hr: Double, val asleep: Boolean)
         var next = 0
-        val slots = history.filter { r -> (r.hr ?: 0) > 0 && workouts.none { r.time in it.start..it.end } }
+        val slots = history.filter { r -> (r.hr ?: 0) > 0 && left.none { r.time in it.start..it.end } }
             .groupBy { it.time / SLOT_SECONDS }.toSortedMap()
         val samples = slots.map { (slot, rows) ->
             val time = slot * SLOT_SECONDS + SLOT_SECONDS / 2
@@ -189,14 +198,17 @@ public object DayRibbon {
             val hr = inside.mapNotNull { r -> r.hr?.takeIf { it > 0 }?.toDouble() }.takeIf { it.isNotEmpty() }?.let(::median)
                 ?: between(pulses, from + SLOT_SECONDS / 2, bridge)
             val hour = Instant.ofEpochSecond(from + SLOT_SECONDS / 2).atZone(zone).hour
+            // Shallower than a night's sleep, a nap is told against the waking hours it interrupts.
+            val asleep = night != null && !night.nap
             Slot(
                 start = from,
-                pulse = hr?.let { normal.compare(it, hour, night != null) },
+                pulse = hr?.let { normal.compare(it, hour, asleep) },
                 movement = if (night != null) 0.0 else max(steps / FULL_STEPS, kcal / FULL_KCAL).pow(0.7).coerceAtMost(1.0),
                 depth = night?.let { depth(it, from, to) },
                 steps = steps,
                 // A zero step count is also what a band on the table reports, so it proves nothing by itself.
                 read = hr != null || steps > 0,
+                high = hr != null && normal.isHigh(hr, hour, asleep),
             )
         }
         // A single step or two would make the edge look like a saw.
@@ -269,7 +281,7 @@ public object DayRibbon {
         }
         fun List<Slot>.to(kind: MomentKind, steps: Int = 0) = Moment(kind, first().start, minOf(end, last().start + SLOT_SECONDS), steps)
         runs(1) { it.steps >= WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.WALK, it.sumOf(Slot::steps)) }
-        runs(2) { (it.pulse ?: 0.0) >= HIGH_PULSE && it.steps < WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.PULSE_HIGH) }
+        runs(2) { it.high && it.steps < WALK_STEPS && !training(it) }.forEach { result += it.to(MomentKind.PULSE_HIGH) }
         runs(GAP_SLOTS) { !it.read }.forEach { result += it.to(MomentKind.NO_READING) }
         return result.sortedWith(compareBy({ it.start }, { it.kind }))
     }
@@ -302,6 +314,9 @@ public object DayRibbon {
     private const val FULL_STEPS = 1200.0
     private const val FULL_KCAL = 90.0
     private const val WALK_STEPS = 500
-    private const val HIGH_PULSE = 0.6
+
+    /** What makes a heart rate worth a line of its own: this many usual spreads above the hour's median, and at least this many bpm. */
+    private const val HIGH_SPREADS = 2.5
+    private const val MIN_RISE = 12.0
     private const val GAP_SLOTS = 6
 }
