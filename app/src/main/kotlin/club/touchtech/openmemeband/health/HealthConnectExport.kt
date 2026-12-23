@@ -28,6 +28,7 @@ import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
+import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
@@ -155,9 +156,10 @@ class HealthConnectExport internal constructor(
         return try {
             val there = HealthConnectSources.readAll(client(), SleepSessionRecord::class, nights.minOf { it.start } - 86_400, nights.maxOf { it.end } + 86_400)
             val (ours, others) = there.partition { it.metadata.dataOrigin.packageName == context.packageName }
-            val sent = ours.mapNotNullTo(HashSet()) { it.metadata.clientRecordId }
+            // The band can send a night again with another start: it is still the night this app sent first.
+            val sent = ours.mapNotNull { r -> HealthConnectReplaced.start(r, "sleep")?.let { Span(it, r.endTime.epochSecond) } }
             val spans = others.map { Span(it.startTime.epochSecond, it.endTime.epochSecond) }
-            nights.filter { n -> "health-traxk-sleep-${n.start}" !in sent && spans.any { SessionOverlap.same(Span(n.start, n.end), it) } }
+            nights.filter { n -> sent.none { it.start == n.start || HealthConnectReplaced.sameSleep(it, Span(n.start, n.end)) } && spans.any { SessionOverlap.same(Span(n.start, n.end), it) } }
                 .mapTo(HashSet()) { it.start }
         } catch (failure: CancellationException) {
             throw failure
@@ -225,7 +227,8 @@ class HealthConnectExport internal constructor(
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
-        val last = prefs.getLong("last", 0L) / 1000
+        // A backup carries this to another phone, whose Health Connect has nothing yet.
+        val last = if (prefs.getString("last_install", null) == access.installation) prefs.getLong("last", 0L) / 1000 else 0L
         val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
         val from = HealthExportWindow.from(now, last, writes, previous, includeRecentHistory = full)
         val ranges = HealthExportWindow.ranges(from, now, pending.fileTimes)
@@ -288,6 +291,7 @@ class HealthConnectExport internal constructor(
         count(writeUserNotes(writes, force))
         val notes = if (can(writes, ExerciseSessionRecord::class)) workoutNotes() else WorkoutNotes()
         for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
+        withdrawReplacedOnce(writes)
         // A set or a plan added later to a workout the export no longer goes back to.
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
             count(write(writes.intersect(EXERCISE_WRITES), start, start + 1, notes, force = false))
@@ -307,6 +311,7 @@ class HealthConnectExport internal constructor(
         try {
             val (result, counts) = write()
             val editor = prefs.edit().putLong("last", watermark).putString("result", result).putStringSet("last_writes", writes)
+                .putString("last_install", access.installation)
             METRIC_SPECS.forEach { spec ->
                 if (spec.permission in writes) {
                     val sent = counts[spec.key] ?: 0
@@ -450,6 +455,7 @@ class HealthConnectExport internal constructor(
 
         val alignedFrom = from - Math.floorMod(from, 3600L)
         val minutes = store.minutes(alignedFrom, to)
+        val kcalShares = HashMap<Long, Double>()
         // 15-minute buckets for the additive types.
         minutes.groupBy { it.time / BUCKET * BUCKET }.forEach { (start, mins) ->
             val zone = offset(mins.first().tz)
@@ -461,8 +467,10 @@ class HealthConnectExport internal constructor(
             val totalKcal = mins.sumOf { it.totalKcal ?: 0 }
             if (steps > 0 && can(StepsRecord::class)) add("steps", StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")))
             if (dist > 0 && can(DistanceRecord::class)) add("distance", DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")))
+            val zoneSeconds = mins.first().tz
+            val dayStart = Math.floorDiv(start + zoneSeconds, 86_400L) * 86_400L - zoneSeconds
             if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
-                add("active kcal", ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal.toDouble()), meta("kcal-$start")))
+                add("active kcal", ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(dayStart) }), meta("kcal-$start")))
             }
             if (totalKcal > 0 && can(TotalCaloriesBurnedRecord::class)) {
                 add("total kcal", TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")))
@@ -647,7 +655,67 @@ class HealthConnectExport internal constructor(
         if (can(RespiratoryRateRecord::class)) {
             withdraw(client, RespiratoryRateRecord::class, store.hiddenBreathing(from, to).map { "health-traxk-breathing-${it.start}" })
         }
+        withdrawReplaced(granted, from, to)
         return counts
+    }
+
+    /**
+     * The band rounds every minute's calories up, so a day of minutes adds up to more than the day's own total, which
+     * is what the app shows. This is the part of each minute to send for the two to agree.
+     */
+    private fun kcalShare(dayStart: Long): Double {
+        val day = store.aggregate(dayStart, dayStart + 86_400)
+        val minutes = day.activeKcal?.takeIf { it > 0 } ?: return 1.0
+        val summary = store.summary(dayStart - 3 * 3600, dayStart + 3 * 3600)
+        val shown = DailyTotals.resolve(day.steps, minutes, day.activeKcalFloor, summary?.toSummaryCounters()).activeKcal ?: return 1.0
+        return (shown.toDouble() / minutes).coerceAtMost(1.0)
+    }
+
+    /** Versions before this one left the first copy of a night or workout that was recorded again; once, over everything. */
+    private suspend fun withdrawReplacedOnce(writes: Set<String>) {
+        if (prefs.getString("replaced_checked", null) == access.installation) return
+        val now = System.currentTimeMillis() / 1000
+        if (withdrawReplaced(writes, store.earliest() ?: return, now)) prefs.edit().putString("replaced_checked", access.installation).apply()
+    }
+
+    /** Takes back the copies [HealthConnectReplaced] finds. Returns false if Health Connect couldn't be read. */
+    private suspend fun withdrawReplaced(writes: Set<String>, from: Long, to: Long): Boolean {
+        val client = client()
+        val replaced = HealthConnectReplaced(client, context.packageName)
+        suspend fun take(type: KClass<out Record>, kind: String, starts: List<Long>) {
+            if (starts.isNotEmpty() && can(writes, type)) withdraw(client, type, starts.map { "health-traxk-$kind-$it" })
+        }
+        val around = from - 86_400 to to + 86_400
+        return try {
+            if (can(writes, SleepSessionRecord::class)) {
+                val stored = (store.sleeps(around.first, around.second) + store.hiddenSleeps(around.first, around.second)).map { Span(it.start, it.end) }
+                take(SleepSessionRecord::class, "sleep", replaced.starts(SleepSessionRecord::class, "sleep", from, to, stored, HealthConnectReplaced::sameSleep) { it.endTime.epochSecond })
+            }
+            if (can(writes, HeartRateVariabilityRmssdRecord::class)) {
+                val stored = (store.hrv(around.first, around.second) + store.hiddenHrv(around.first, around.second)).map { Span(it.start, it.end) }
+                take(HeartRateVariabilityRmssdRecord::class, "hrv", replaced.starts(HeartRateVariabilityRmssdRecord::class, "hrv", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
+            }
+            if (can(writes, RespiratoryRateRecord::class)) {
+                val stored = store.breathing(around.first, around.second).map { Span(it.start, it.end) }
+                take(RespiratoryRateRecord::class, "breathing", replaced.starts(RespiratoryRateRecord::class, "breathing", from, to, stored, HealthConnectReplaced::sameSleep) { it.time.epochSecond })
+            }
+            if (can(writes, ExerciseSessionRecord::class)) {
+                val stored = store.workoutsIn(around.first, around.second).filter { !it.fromFile }.map { Span(it.start, it.end) }
+                val gone = replaced.starts(ExerciseSessionRecord::class, "workout", from, to, stored, SessionOverlap::same) { it.endTime.epochSecond }
+                take(ExerciseSessionRecord::class, "workout", gone)
+                take(SpeedRecord::class, "speed", gone)
+                take(StepsCadenceRecord::class, "cadence", gone)
+                take(CyclingPedalingCadenceRecord::class, "pedals", gone)
+                take(ElevationGainedRecord::class, "climb", gone)
+                take(Vo2MaxRecord::class, "vo2", gone)
+            }
+            true
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: this app's own records couldn't be checked (${failure.javaClass.simpleName})")
+            false
+        }
     }
 
     /** One by one: a record that was never sent must not keep the others. Returns the ones that went without an error. */

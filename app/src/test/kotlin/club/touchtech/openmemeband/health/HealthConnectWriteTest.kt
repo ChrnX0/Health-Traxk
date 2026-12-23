@@ -2,17 +2,21 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ActivityIntensityRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.MindfulnessSessionRecord
 import androidx.health.connect.client.records.PlannedExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RespiratoryRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
+import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.StrengthLog
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
@@ -186,6 +190,60 @@ class HealthConnectWriteTest {
         export.skipShared = true
         export.export()
         assertEquals(1, connect.there<SleepSessionRecord>().size)
+    }
+
+    private fun night(start: Long, end: Long, source: Int = 8) = HealthStore.Sleep(start, end, -10_800, 61, 302, 93, 14, 77, 55, 96, false, source)
+
+    @Test
+    fun `a night the band sends again with another start is there once, with its figures`() = runBlocking {
+        val start = hour - 12 * 3600
+        val end = start + 8 * 3600
+        fun record(from: Long) {
+            store.putSleep(night(from, end), emptyList(), "f")
+            store.putHrv(HealthStore.Hrv(from, end, -10_800, 40.0, 5, 5), "f")
+            store.putBreathing(HealthStore.Breathing(from, end, -10_800, 14.5, 12, 18, 9), "f")
+        }
+        record(start)
+        export.export()
+        record(start + 300)
+        export.export()
+        assertEquals(setOf("sleep-${start + 300}"), ids(connect.there<SleepSessionRecord>()))
+        assertEquals(setOf("hrv-${start + 300}"), ids(connect.there<HeartRateVariabilityRmssdRecord>()))
+        assertEquals(setOf("breathing-${start + 300}"), ids(connect.there<RespiratoryRateRecord>()))
+    }
+
+    @Test
+    fun `copies an earlier version left are taken back once, and what only Health Connect has stays`() = runBlocking {
+        val month = 30 * 86_400L
+        val old = hour - 3 * month
+        val zone = ZoneOffset.ofHours(-3)
+        fun sent(start: Long, end: Long) = SleepSessionRecord(
+            Instant.ofEpochSecond(start), zone, Instant.ofEpochSecond(end), zone, Metadata.manualEntry("health-traxk-sleep-$start", 1),
+        )
+        connect.fake.insertRecords(listOf(sent(old, old + 28_800), sent(old + 300, old + 28_800), sent(old - month, old - month + 28_800)))
+        store.putSleep(night(old + 300, old + 28_800), emptyList(), "f")
+        store.putSleep(night(old - 2 * month, old - 2 * month + 28_800), emptyList(), "f")
+        export.export()
+        assertEquals(setOf("sleep-${old + 300}", "sleep-${old - month}"), ids(connect.there<SleepSessionRecord>()))
+    }
+
+    @Test
+    fun `a backup restored on another phone fills its Health Connect`() = runBlocking {
+        val days = hour - 10 * 86_400
+        store.putMinutes(-10_800, List(10) { MinuteSample(days + it * 60L, steps = 100) })
+        export.export()
+        val other = FakeHealthConnect(installation = "other")
+        HealthConnectExport(app, store, other) { 180 }.export()
+        assertTrue(other.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `a day's active calories add up to what the app shows`() = runBlocking {
+        val day = java.time.LocalDate.now().minusDays(2).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        store.putMinutes(0, List(200) { MinuteSample(day + 36_000 + it * 60L, steps = 60, activeKcal = 3) })
+        store.putSummary(DailySummary(day, 0, steps = 12_000, activeKcal = 480), day + 86_000)
+        export.export()
+        assertEquals(480.0, connect.there<ActiveCaloriesBurnedRecord>().sumOf { it.energy.inKilocalories }, 0.5)
     }
 
     @Test
