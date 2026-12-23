@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +61,7 @@ internal fun NightLowCard(low: NightLow, zone: ZoneId) {
             },
             style = Omb.text.body, color = c.text,
         )
-        if (low.recent.count { it != null } > 1) LowDots(low)
+        NightDots(low.recent, usual?.let { it.low..it.high }, c.heart, R.string.low_bars_spoken)
         val drop = low.heart.dropPercent?.roundToInt()
         Text(
             when {
@@ -73,33 +75,36 @@ internal fun NightLowCard(low: NightLow, zone: ZoneId) {
     }
 }
 
-/** One dot a night, this one last and larger, over the usual range. The scale is the data's own: from zero every night would look alike. */
+/**
+ * One dot a night, the last of [nights] larger, over the [usual] range; nothing when that one stands alone. [spoken] says how far the ones
+ * before it went. The scale is the data's own: from zero every night would look alike.
+ */
 @Composable
-private fun LowDots(low: NightLow) {
-    val c = Omb.colors
+internal fun NightDots(nights: List<Int?>, usual: ClosedFloatingPointRange<Double>?, color: Color, @StringRes spoken: Int) {
+    val before = nights.dropLast(1).filterNotNull()
+    if (before.isEmpty()) return
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val before = low.recent.dropLast(1).filterNotNull()
-    val values = low.recent.filterNotNull().map { it.toDouble() } + listOfNotNull(low.usual?.low, low.usual?.high)
+    val values = nights.filterNotNull().map { it.toDouble() } + listOfNotNull(usual?.start, usual?.endInclusive)
     val bottom = values.min() - 1
     val top = values.max() + 1
-    val spoken = stringResource(R.string.low_bars_spoken, before.min(), before.max())
+    val description = stringResource(spoken, before.min(), before.max())
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(64.dp).semantics { contentDescription = spoken }) {
-            fun y(bpm: Double) = (size.height * (top - bpm) / (top - bottom)).toFloat()
-            low.usual?.let {
-                drawRoundRect(c.heart.copy(alpha = 0.14f), Offset(0f, y(it.high)), Size(size.width, y(it.low) - y(it.high)), CornerRadius(6.dp.toPx()))
+        Canvas(Modifier.fillMaxWidth().height(64.dp).semantics { contentDescription = description }) {
+            fun y(value: Double) = (size.height * (top - value) / (top - bottom)).toFloat()
+            usual?.let {
+                drawRoundRect(color.copy(alpha = 0.14f), Offset(0f, y(it.endInclusive)), Size(size.width, y(it.start) - y(it.endInclusive)), CornerRadius(6.dp.toPx()))
             }
-            val step = size.width / low.recent.size
-            low.recent.forEachIndexed { i, bpm ->
-                val x = step * ((if (rtl) low.recent.lastIndex - i else i) + 0.5f)
-                if (bpm == null) return@forEachIndexed
-                val tonight = i == low.recent.lastIndex
-                drawCircle(if (tonight) c.heart else c.heart.copy(alpha = 0.5f), (if (tonight) 6.dp else 4.dp).toPx(), Offset(x, y(bpm.toDouble())))
+            val step = size.width / nights.size
+            nights.forEachIndexed { i, value ->
+                val x = step * ((if (rtl) nights.lastIndex - i else i) + 0.5f)
+                if (value == null) return@forEachIndexed
+                val tonight = i == nights.lastIndex
+                drawCircle(if (tonight) color else color.copy(alpha = 0.5f), (if (tonight) 6.dp else 4.dp).toPx(), Offset(x, y(value.toDouble())))
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            LegendItem(c.heart.copy(alpha = 0.5f), stringResource(R.string.low_legend_nights))
-            if (low.usual != null) LegendItem(c.heart.copy(alpha = 0.14f), stringResource(R.string.low_legend_usual))
+            LegendItem(color.copy(alpha = 0.5f), stringResource(R.string.low_legend_nights))
+            if (usual != null) LegendItem(color.copy(alpha = 0.14f), stringResource(R.string.low_legend_usual))
         }
     }
 }

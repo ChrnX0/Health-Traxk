@@ -4,10 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.health.NightInBed
 import club.touchtech.openmemeband.health.NightLow
+import club.touchtech.openmemeband.health.NightMoves
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.nightInBed
 import club.touchtech.openmemeband.health.nightLow
+import club.touchtech.openmemeband.health.nightMoves
 import club.touchtech.openmemeband.health.nightQuality
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
@@ -18,6 +20,7 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
+import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -41,6 +44,8 @@ internal data class NightStory(
     val low: NightLow? = null,
     /** Null when nobody knows when they lay down. */
     val inBed: NightInBed? = null,
+    /** Null when the band kept too little of the night's movement. */
+    val moves: NightMoves? = null,
 ) {
     data class Resemblance(val factor: SleepDiaryStore.Factor, val hits: Int, val nights: Int)
 
@@ -57,12 +62,14 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<LocalDate, Long>, NightStory>?) = size > 12
     }
 
-    suspend fun load(date: LocalDate, sleep: HealthStore.Sleep, version: Long): NightStory = withContext(Dispatchers.IO) {
-        val key = date to version * 31 + sleep.start
-        synchronized(cache) { cache[key] } ?: read(date, sleep).also { synchronized(cache) { cache[key] = it } }
+    suspend fun load(night: SleepDays.Day<HealthStore.Sleep>, version: Long): NightStory = withContext(Dispatchers.IO) {
+        val key = night.date to version * 31 + night.asOne.start
+        synchronized(cache) { cache[key] } ?: read(night).also { synchronized(cache) { cache[key] = it } }
     }
 
-    private fun read(date: LocalDate, sleep: HealthStore.Sleep): NightStory {
+    private fun read(night: SleepDays.Day<HealthStore.Sleep>): NightStory {
+        val date = night.date
+        val sleep = night.asOne
         val zone = ZoneId.systemDefault()
         val day = date.toEpochDay()
         val history = DiscoveryHistory.read(getApplication(), store, date.minusDays(HISTORY_DAYS), date, zone)
@@ -77,10 +84,11 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
             ),
         )
         val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
-        val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start).byDay(zone).map { it.date to it.asOne }
+        val nights = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start).byDay(zone)
+        val earlier = nights.map { it.date to it.asOne }
         return NightStory(
             length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end),
-            store.nightLow(date, sleep, earlier), store.nightInBed(date, sleep, earlier),
+            store.nightLow(date, sleep, earlier), store.nightInBed(date, sleep, earlier), store.nightMoves(night, nights),
         )
     }
 

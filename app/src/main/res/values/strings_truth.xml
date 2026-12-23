@@ -43,7 +43,7 @@
     <string name="truth_breathing_key">Still stretch</string>
     <string name="truth_breathing_key_average">The night’s average</string>
     <string name="truth_breathing_how">The band counts breaths while your arm is still, and gives one number for each still stretch. Stretches of 1 minute or more count here, each for as long as it lasted: a few seconds hold only one or two breaths, too few to rely on.</string>
-    <string name="truth_breathing_how_seal">The seal says how much of your sleep those stretches cover.</string>
+    <string name="truth_breathing_how_seal">The mark tells how much of your sleep those stretches cover.</string>
     <string name="truth_breathing_how_usual">Your usual is where about nine in ten of your nights of the last 60 days fall.</string>
     <string name="truth_breathing_how_limits">This number hasn’t been checked against another device. Compare it with your other nights; it can’t diagnose anything.</string>
     <string name="truth_daily_average_full">average of full days</string>

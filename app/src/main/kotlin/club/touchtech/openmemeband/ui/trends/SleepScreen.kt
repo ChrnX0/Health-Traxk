@@ -122,6 +122,7 @@ import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
+import club.touchtech.openmemeband.protocol.activity.MotionStretch
 import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
@@ -290,7 +291,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
                 val story by produceState<NightStory?>(null, day, version, diaryVersion) {
-                    value = if (day.main.nap) null else stories.load(day.date, day.asOne, version * 31 + diaryVersion)
+                    value = if (day.main.nap) null else stories.load(day, version * 31 + diaryVersion)
                 }
                 val mainNight = remember(loaded, day) { loaded?.main ?: SleepNight(day.main, emptyList(), null) }
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
@@ -469,13 +470,14 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     }
                     item(key = "stages") {
-                        StageTimeline(night, loaded?.readings, loaded?.minuteReadings == true, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
+                        StageTimeline(night, loaded?.motion.orEmpty(), loaded?.readings, loaded?.minuteReadings == true, loaded?.hrvReadings, displayZone, tzContext, timelineZoneMode)
                     }
                     item(key = "stageTiles") { StageTiles(night) }
                     if (extras.isNotEmpty()) item(key = "naps") {
                         NapCards(extras, timelineZoneMode) { markStart = it.recordedStart }
                     }
                     story?.inBed?.let { inBed -> item(key = "inBed") { NightInBedCard(inBed, night, displayZone) } }
+                    story?.moves?.let { moves -> item(key = "motion") { NightMotionCard(moves, loaded?.motion.orEmpty().isNotEmpty(), displayZone) } }
                     if (!mainNight.session.nap) {
                         item(key = "need") { SleepNeedCard(need, debt, sleptDays.size) }
                         if (regularity.weekdayCount > 0 || regularity.weekendCount > 0) item(key = "jetlag") { SocialJetLagCard(jetLag, regularity, freeDays) }
@@ -1180,6 +1182,7 @@ private fun lane(stage: SleepStage): Int = when (stage) {
 @Composable
 private fun StageTimeline(
     n: SleepNight,
+    motion: List<MotionStretch>,
     readings: SleepReadings?,
     minuteReadings: Boolean,
     hrvReadings: SleepReadingSeries?,
@@ -1221,6 +1224,7 @@ private fun StageTimeline(
         } else {
             SleepStagesPlot(n, clockFormat, ::at, ::colorOf)
         }
+        MotionLane(motion, s, clockFormat)
         if (readings != null && (readings.heartRate != null || readings.oxygen != null)) {
             readings.heartRate?.let {
                 SleepReadingPlot(R.string.traxk_sleep_hr_series, it, s, clockFormat, c.heart)
@@ -1241,9 +1245,13 @@ private fun StageTimeline(
     }
 }
 
-/** Room for the stage names beside the chart; everything under it starts where the chart does. */
+/** Room for the names of the lanes beside the chart; everything under it starts where the chart does. */
 @Composable
-private fun stageLaneWidth() = labelWidth(stageLaneLabels(), Omb.text.meta).coerceIn(64.dp, 140.dp)
+internal fun stageLaneWidth() = labelWidth(stageLaneLabels() + stringResource(R.string.move_lane), Omb.text.meta).coerceIn(64.dp, 140.dp)
+
+/** A lane is as tall as its name, however large the text. */
+@Composable
+internal fun stageLaneHeight() = (with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 1.4f).coerceAtLeast(26.dp)
 
 /** From the top lane down, in the order of [lane]. */
 @Composable
@@ -1349,8 +1357,7 @@ private fun SleepStagesPlot(
         Text(stringResource(R.string.traxk_sleep_stage_gaps), style = Omb.text.rowSub, color = c.textSecondary)
     }
     val laneLabels = stageLaneLabels()
-    // A lane is as tall as its name, however large the text.
-    val lane = (with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 1.4f).coerceAtLeast(26.dp)
+    val lane = stageLaneHeight()
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.width(stageLaneWidth())) {
             laneLabels.forEach {

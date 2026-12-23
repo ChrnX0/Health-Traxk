@@ -11,6 +11,10 @@ import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.BreathingStretch
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
+import club.touchtech.openmemeband.protocol.activity.MotionStretch
+import club.touchtech.openmemeband.health.anHour
+import club.touchtech.openmemeband.health.motionStretches
+import club.touchtech.openmemeband.health.nightMotion
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.nightHeart
 import android.app.Application
@@ -92,6 +96,8 @@ data class LoadedSleepDay(
     val breathingStretches: List<BreathingStretch> = emptyList(),
     /** The night's lowest heart rate and its drop from the day before. */
     val heart: NightHeart? = null,
+    /** When the wrist moved from the first stretch to the last, the time up between them too; empty when no sleep file tells. */
+    val motion: List<MotionStretch> = emptyList(),
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
@@ -128,6 +134,8 @@ data class SleepPeriodDay(
     val avgSpo2: Int?,
     val hrv: Int?,
     val breathing: Double?,
+    /** Movements an hour. */
+    val moves: Int? = null,
 ) {
     /** The night in all its stretches, with the naps of the day; null on a day without sleep. */
     internal val night: SleepDays.Day<HealthStore.Sleep>? get() = main?.let { SleepDays.Day(date, it, extras) }
@@ -274,6 +282,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         LoadedSleepDay(
             day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
             if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
+            if (day.main.nap || day.main.imported) emptyList() else store.motionStretches(night.start, night.end),
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
@@ -426,6 +435,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 avgSpo2 = main?.avgSpo2,
                 hrv = hrvByDay[date],
                 breathing = main?.takeUnless { it.nap || it.imported }?.let { store.breathingFor(it.start, it.end) }?.average,
+                moves = day?.let { store.nightMotion(it) }?.first?.anHour,
             )
         }
         return SleepPeriodData(period, first, days)

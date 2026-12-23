@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- How long sleep took to come and how much of the time in bed was sleep. Portuguese (Brazil). -->
+<!-- How long sleep took to come, how much of the time in bed was sleep, and how much the arm moved. Portuguese (Brazil). -->
 <resources>
     <string name="bed_title">Tempo para adormecer</string>
     <string name="bed_under_a_minute">menos de 1\u00A0min</string>
@@ -22,4 +22,31 @@
     <string name="bed_how_good">Para a National Sleep Foundation, dos Estados Unidos, adormecer em até 30 minutos e dormir pelo menos 85% do tempo na cama são sinais de um sono de boa qualidade.</string>
     <string name="bed_how_usual">Seu normal é o valor do meio das noites dos 28 dias anteriores, quando há pelo menos 7.</string>
     <string name="bed_how_limits">Em 24 estudos que compararam pulseiras e relógios com o exame de sono em laboratório, a diferença média foi de 3 minutos no tempo para adormecer e de 5 pontos na parcela de sono. Numa noite só, ela pode ser maior.</string>
+    <string name="move_title">Movimento no sono</string>
+    <string name="move_lane">Movimento</string>
+    <plurals name="move_an_hour">
+        <item quantity="one">%1$d vez por hora</item>
+        <item quantity="many">%1$d vezes por hora</item>
+        <item quantity="other">%1$d vezes por hora</item>
+    </plurals>
+    <string name="move_under_one">menos de 1\u00A0vez por hora</string>
+    <string name="move_within">No seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
+    <string name="move_above">Acima do seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
+    <string name="move_below">Abaixo do seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
+    <string name="move_dots">As noites anteriores foram de %1$d a %2$d vezes por hora</string>
+    <string name="move_total">Seu braço se mexeu por %1$s ao todo.</string>
+    <string name="move_still">O maior tempo parado foi de %1$s, das %2$s às %3$s.</string>
+    <string name="move_still_length">O maior tempo parado foi de %1$s.</string>
+    <string name="move_chart">Movimento ao longo da noite</string>
+    <string name="move_bar">%1$s · %2$s – %3$s</string>
+    <string name="move_moved">%1$s de movimento</string>
+    <string name="move_seconds">%1$d\u00A0s</string>
+    <string name="move_none">Sem movimento</string>
+    <string name="move_unrecorded">Sem registro</string>
+    <string name="move_nights">Movimentos por hora, noite a noite</string>
+    <string name="move_average">Média de %1$s</string>
+    <string name="move_how">A pulseira anota, segundo a segundo, se o seu braço se mexe enquanto você dorme. Movimentos com menos de 30 segundos entre um e outro contam como um só.</string>
+    <string name="move_how_lane">Na faixa Movimento, junto das fases do sono, cada barra são 5 minutos: quanto mais alta, mais segundos de movimento. De 30 segundos em diante ela fica cheia.</string>
+    <string name="move_how_seal">O selo diz quanto do sono tem esse registro.</string>
+    <string name="move_how_limits">Mexer-se dormindo é normal, e não há um número certo. Só conta o braço com a pulseira. Compare com as suas outras noites; não serve para diagnóstico.</string>
 </resources>

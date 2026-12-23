@@ -82,15 +82,15 @@ internal fun NightInBedCard(found: NightInBed, night: SleepNight, zone: ZoneId) 
 
 private val SleepPeriodDay.inBed: TimeInBed? get() = night?.asOne?.timeInBed
 
-/** Fewer nights than this say nothing of a week. This app's choice. */
-private const val MIN_NIGHTS = 3
+/** Fewer nights than this say nothing of a week or a month. This app's choice. */
+internal const val MIN_PERIOD_NIGHTS = 3
 
 /** Falling asleep within this many minutes is a sign of good sleep: National Sleep Foundation (Ohayon et al. 2017). */
 private const val GOOD_MINUTES = 30
 
 /** How long sleep took to come on each night of a week or a month, and how much of the time in bed was sleep. Nothing with too few nights. */
 internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, selected: LocalDate?, onOpenDay: (LocalDate) -> Unit) {
-    val quality = MetricQuality.ofDays(data.past.count { it.inBed != null }, data.past.size, MIN_NIGHTS)
+    val quality = MetricQuality.ofDays(data.past.count { it.inBed != null }, data.past.size, MIN_PERIOD_NIGHTS)
     val average = data.average { it.inBed?.untilAsleep }
     if (!quality.usable || average == null) return
     item(key = "inBed") {
@@ -107,7 +107,7 @@ internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, 
             )
             LegendItem(c.textSecondary.copy(alpha = 0.7f), stringResource(R.string.bed_key_good, hm(GOOD_MINUTES)), line = true)
             val shares = data.past.count { it.inBed?.efficiency != null }
-            if (shares >= MIN_NIGHTS) {
+            if (shares >= MIN_PERIOD_NIGHTS) {
                 Text(stringResource(R.string.bed_slept_average, data.average { it.inBed?.efficiency } ?: 0, counted(R.plurals.count_nights, shares)), style = Omb.text.body, color = c.text)
             }
             Explain(
@@ -115,7 +115,7 @@ internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, 
                     stringResource(R.string.bed_how_average),
                     stringResource(R.string.bed_how_times),
                     if (data.past.any { it.inBed != null && it.night?.asOne?.recorded != null }) stringResource(R.string.bed_how_times_some) else null,
-                    if (shares >= MIN_NIGHTS) stringResource(R.string.bed_how_slept) else null,
+                    if (shares >= MIN_PERIOD_NIGHTS) stringResource(R.string.bed_how_slept) else null,
                     stringResource(R.string.bed_how_good),
                     stringResource(R.string.bed_how_limits),
                 ).toTypedArray(),

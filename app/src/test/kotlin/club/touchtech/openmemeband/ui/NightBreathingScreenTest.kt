@@ -1,11 +1,5 @@
 package club.touchtech.openmemeband.ui
 
-import android.os.SystemClock
-import android.view.MotionEvent
-import android.view.View
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.health.HealthIngest
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
@@ -61,32 +55,8 @@ class NightBreathingScreenTest : RealApp() {
         tap(if (language == "pt-rBR") "Leituras da noite" else "The night's readings")
     }
 
-    /** Most cards of the page have one of these: this opens the one of the breathing. */
-    private fun explain(title: String = "Respiração no sono", label: String = "Como é calculado") {
-        assertSees(title)
-        nodes().dropWhile { words(it) != title }.first { label in words(it) && it.config.getOrNull(SemanticsActions.OnClick) != null }
-            .config[SemanticsActions.OnClick].action?.invoke()
-        settle(600)
-    }
-
+    private val title = "Respiração no sono"
     private val chart = "Respirações por minuto em cada trecho parado"
-
-    /** What the chart says when it is touched [part] of the way across. */
-    private fun touched(part: Float): String? {
-        assertSees(chart)
-        fun plot() = nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && it.children.any { inside -> words(inside) == chart } }
-        val at = plot().boundsInRoot
-        val view = plot().root as View
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val now = SystemClock.uptimeMillis()
-            MotionEvent.obtain(now, now, action, at.left + at.width * part, at.center.y, 0).let {
-                view.dispatchTouchEvent(it)
-                it.recycle()
-            }
-        }
-        settle(240)
-        return plot().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
-    }
 
     @Test
     fun `every long stretch still has its breaths, and a short one doesn't count`() {
@@ -101,7 +71,7 @@ class NightBreathingScreenTest : RealApp() {
             tips(chart),
         )
         assertSees("Seu normal aparece depois de 14 noites medidas.")
-        explain()
+        explain(title)
         assertSees("A pulseira conta a respiração enquanto o braço está parado")
         assertSees("O selo diz quanto do sono esses trechos cobrem.")
         assertSees("Este número ainda não foi conferido com outro aparelho.")
@@ -113,8 +83,8 @@ class NightBreathingScreenTest : RealApp() {
         night()
         show()
         // At 2:10, with the stretch from 0:00 to 2:00 the shorter of the two. Then at 6:58, after the last one.
-        assertEquals("16 por minuto · 02:00 – 05:00 · 3h 00m", touched(11_400f / 28_800))
-        assertEquals("14 por minuto · 05:00 – 06:50 · 1h 50m", touched(28_680f / 28_800))
+        assertEquals("16 por minuto · 02:00 – 05:00 · 3h 00m", touched(chart, 11_400f / 28_800))
+        assertEquals("14 por minuto · 05:00 – 06:50 · 1h 50m", touched(chart, 28_680f / 28_800))
     }
 
     @Test
@@ -137,7 +107,7 @@ class NightBreathingScreenTest : RealApp() {
         show()
         assertSees("No seu normal dos últimos 60 dias, de 13,8 a 15,0.")
         assertFalse(sees("Seu normal aparece depois"))
-        explain()
+        explain(title)
         assertSees("Seu normal é onde caem cerca de nove em cada dez noites suas dos últimos 60 dias.")
     }
 
@@ -147,10 +117,10 @@ class NightBreathingScreenTest : RealApp() {
         bed(day.minusDays(1)).let { sleep(it); store.putBreaths(it, it + 8 * 3_600, offset(it), 9.6) }
         night()
         show()
-        assertSees("Acima do seu normal dos últimos 60 dias")
+        assertSees("Acima do seu normal dos últimos 60 dias, de 11,8 a 13,0.")
         go(Route.Sleep(day.minusDays(1)))
         tap("Leituras da noite")
-        assertSees("Abaixo do seu normal dos últimos 60 dias")
+        assertSees("Abaixo do seu normal dos últimos 60 dias, de 11,8 a 13,0.")
     }
 
     @Test
@@ -198,7 +168,7 @@ class NightBreathingScreenTest : RealApp() {
         assertFalse("its extremes were of a few seconds each", sees("no trecho mais lento"))
         assertFalse("no night will be measured that way again", sees("Seu normal aparece depois"))
         assertFalse(sees(chart))
-        explain()
+        explain(title)
         assertSees("não serve para diagnóstico")
         assertFalse(sees("Aqui valem os de 1 minuto ou mais"))
         assertFalse(sees("O selo diz"))
@@ -208,7 +178,7 @@ class NightBreathingScreenTest : RealApp() {
         for (i in 1..15) bed(day.minusDays(i.toLong())).let { sleep(it); store.putBreaths(it, it + 8 * 3_600, offset(it), 14 + i % 5 * 0.2) }
         night()
         show(fontScale, language)
-        if (language == "pt-rBR") explain() else explain("Breathing during sleep", "How this is worked out")
+        if (language == "pt-rBR") explain(title) else explain("Breathing during sleep", "How this is worked out")
         assertSees(if (language == "pt-rBR") "ainda não foi conferido com outro aparelho" else "hasn’t been checked against another device")
         assertEquals(emptyList<String>(), cutTexts())
         assertEquals(emptyList<String>(), brokenWords())
