@@ -245,6 +245,45 @@ class ActivitySyncerTest {
         assertTrue(syncer.sync(background = false))
     }
 
+    @Test
+    fun `a workout that ends during a sync is fetched right after it`() = runTest {
+        earlier = listOf(file(1_000))
+        start()
+        val workout = file(9_000)
+        link.onSend = { sent ->
+            // The lists were read before the workout ended, so this pass can't know its file.
+            if (sent.contentEquals(ActivitySync.request(listOf(earlier[0].id))) && today.isEmpty()) {
+                today = listOf(workout)
+                assertFalse("one is running", syncer.sync(background = true))
+            }
+            answer(sent)
+        }
+        syncer.sync(background = false)
+        runCurrent()
+        assertNotNull("the workout waits for the next automatic sync", store.receivedAt(workout.id))
+        assertEquals("one more pass, not a loop", 2, link.count("8/1"))
+    }
+
+    @Test
+    fun `a night that grew since a cut sync is fetched again`() = runTest {
+        val night = 1_795_212_600L
+        // The band lists the night under the earlier files, with the same ID all along.
+        earlier = listOf(allDaySleep(night, night), file(night + 90_000))
+        mute += earlier[1].id
+        start()
+        syncer.sync(background = false)
+        runCurrent()
+        syncer.onDisconnected()
+        runCurrent()
+        assertEquals(1, store.sleeps(0, Long.MAX_VALUE).size)
+
+        mute.clear()
+        earlier = listOf(allDaySleep(night, night, night + 7_200), earlier[1])
+        syncer.sync(background = false)
+        runCurrent()
+        assertEquals("the second stretch of the night", 2, store.sleeps(0, Long.MAX_VALUE).size)
+    }
+
     private fun TestScope.announcements(): List<Long> {
         val said = mutableListOf<Long>()
         backgroundScope.launch { syncer.completedWithData.collect { said += it } }
