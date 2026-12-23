@@ -252,7 +252,12 @@ public data class HeartRateSettings(
 
     public companion object {
         public val INTERVALS: List<Int> = listOf(0, 1, 10, 30)
-        public val HIGH_THRESHOLDS: List<Int> = (100..150 step 5).toList()
+
+        /**
+         * Steps of 10 only. A Band 10 (firmware 3.2.7) says yes to 105, 115, 125, 135 and 145 and keeps its old limit;
+         * Mi Fitness offers these same six.
+         */
+        public val HIGH_THRESHOLDS: List<Int> = (100..150 step 10).toList()
         public val LOW_THRESHOLDS: List<Int> = listOf(40, 45, 50)
 
         public fun read(raw: ByteArray): HeartRateSettings {

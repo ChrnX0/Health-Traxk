@@ -113,11 +113,13 @@ internal class ControlItem(
     fun testing(f: ControlFacts): Boolean = proof != null && proof !in f.records.proven
 
     /** The last change that touched this row. */
-    fun lastChange(f: ControlFacts): SettingChange? = f.records.changes.firstOrNull { c ->
-        c.key == key && (part == null || c.before == null || pieceOf(c.before) != pieceOf(c.after))
-    }
+    fun lastChange(f: ControlFacts): SettingChange? = f.records.changes.firstOrNull { it.key == key && (part == null || it.touches(part)) }
+}
 
-    private fun pieceOf(hex: String): Any? = hexBytes(hex)?.let { raw -> runCatching { part?.invoke(raw) }.getOrNull() }
+/** Whether this change was to what [part] reads. Several settings share one message, and a change to one isn't news about the others. */
+internal fun SettingChange.touches(part: (ByteArray) -> Any?): Boolean {
+    fun pieceOf(hex: String): Any? = hexBytes(hex)?.let { raw -> runCatching { part(raw) }.getOrNull() }
+    return before == null || pieceOf(before) != pieceOf(after)
 }
 
 private fun page(p: SettingsPage) = Opens.Screen(Route.SettingsSub(p))

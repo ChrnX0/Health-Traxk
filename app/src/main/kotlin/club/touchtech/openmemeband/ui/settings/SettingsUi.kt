@@ -67,10 +67,14 @@ import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandDetails
 import club.touchtech.openmemeband.ui.control.bandStatus
+import club.touchtech.openmemeband.ui.control.changeLine
 import club.touchtech.openmemeband.ui.control.hexBytes
+import club.touchtech.openmemeband.ui.control.isNews
+import club.touchtech.openmemeband.ui.control.touches
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -325,6 +329,10 @@ internal fun BandSettingCard(
     features: FeaturesViewModel,
     /** What this card is about, for when the band is away and only the last values can be told. */
     details: @Composable (raw: ByteArray) -> List<Pair<String, String>> = { bandDetails(kind, it) },
+    /** False when [content] says with [AnswerLine] how each change ended: then the card's last line is only when it was read. */
+    tellsAnswer: Boolean = true,
+    /** What of the message this card is about, when it shares it with other cards. */
+    part: ((raw: ByteArray) -> Any?)? = null,
     content: @Composable ColumnScope.(raw: ByteArray) -> Unit,
 ) {
     val (state, raw) = rememberBandSetting(kind, features)
@@ -344,11 +352,21 @@ internal fun BandSettingCard(
                 content(raw!!)
                 val records by features.settingRecords.collectAsStateWithLifecycle()
                 val key = BandSupport.setting(kind)
-                StatusText(bandStatus(records, connected = true, key, records.changes.firstOrNull { it.key == key }))
+                val change = records.lastChange(key)?.takeIf { tellsAnswer && (part == null || it.touches(part)) }
+                AnswerText(bandStatus(records, connected = true, key, change), key.takeIf { change != null }, features)
             }
         }
         if (state == BandValueState.NOT_CONNECTED || state == BandValueState.CONNECTING) LastRead(kind, features, details)
     }
+}
+
+/** How the last change to [kind] ended, right under the options it was made with: shown when it touched what [part] reads. */
+@Composable
+internal fun AnswerLine(kind: SettingKind, features: FeaturesViewModel, part: (raw: ByteArray) -> Any?) {
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val key = BandSupport.setting(kind)
+    val change = records.lastChange(key)?.takeIf { it.isNews() && it.touches(part) } ?: return
+    AnswerText(changeLine(change), key, features)
 }
 
 /** The band said no when asked for a setting: this firmware may not have it. */

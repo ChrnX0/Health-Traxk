@@ -99,6 +99,14 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** What the user changed from here and the band hasn't settled. Changes made on their own (rules, sync) don't interrupt. */
     private val asked: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** How many lines on screen are telling how a change to each key ended. Only touched from the main thread. */
+    private val inSight = mutableMapOf<String, Int>()
+
+    /** A line that tells the end of a change to [key] came into sight, or left it. */
+    fun answerInSight(key: String, on: Boolean) {
+        inSight[key] = (inSight[key] ?: 0) + if (on) 1 else -1
+    }
+
     /** Sends a change to [key], and says how it ended once the band answers or gives up. */
     private fun ask(key: String, send: () -> Boolean) {
         asked += key
@@ -109,6 +117,8 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     private fun answered(answer: SettingAnswer) {
         if (!asked.remove(answer.key)) return
+        // Already told beside what was tapped.
+        if (answer.outcome != SettingOutcome.CONFIRMED && (inSight[answer.key] ?: 0) > 0) return
         val name = getApplication<Application>().getString(hub.settingMemory.records.value.lastChange(answer.key)?.let(::changeTitle) ?: changeTitle(answer.key))
         when (answer.outcome) {
             // The screen already shows the new value, and when the band confirmed it, except for these.

@@ -16,10 +16,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -63,13 +70,16 @@ internal fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
     else -> outcomeLine(d.outcome, d.sentAt)
 }
 
+/** Still worth telling: not settled, or settled in the last day. */
+internal fun SettingChange.isNews(): Boolean =
+    outcome == SettingOutcome.WAITING || outcome == SettingOutcome.NO_REPLY || System.currentTimeMillis() - (endedAt ?: at) < RECENT_MS
+
 /** The status line of a setting the band keeps under [key]: the news about [change], else when the value was read. */
 @Composable
 internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String, change: SettingChange?): StatusLine {
-    val fresh = change != null && System.currentTimeMillis() - (change.endedAt ?: change.at) < RECENT_MS
     val readAt = records.values[key]?.readAt
     return when {
-        change != null && (change.outcome == SettingOutcome.WAITING || change.outcome == SettingOutcome.NO_REPLY || fresh) -> changeLine(change)
+        change != null && change.isNews() -> changeLine(change)
         readAt == null -> StatusLine(stringResource(if (connected) R.string.control_not_answered else R.string.control_never_read))
         connected -> StatusLine(stringResource(R.string.control_on_band, momentText(readAt)))
         else -> StatusLine(stringResource(R.string.control_last_read, momentText(readAt)))
@@ -105,8 +115,25 @@ internal fun TestingSeal() {
 }
 
 @Composable
-internal fun StatusText(line: StatusLine) {
-    Text(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary)
+internal fun StatusText(line: StatusLine, modifier: Modifier = Modifier) {
+    Text(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary, modifier = modifier)
+}
+
+/**
+ * [line] as the place where the end of a change to [key] is told (null: it isn't about a change). While it is in sight the message at the bottom of the
+ * screen stays away: it would say the same again, over the options being tried.
+ */
+@Composable
+internal fun AnswerText(line: StatusLine, key: String?, vm: FeaturesViewModel) {
+    var inSight by remember { mutableStateOf(false) }
+    if (inSight && key != null) {
+        DisposableEffect(vm, key) {
+            vm.answerInSight(key, true)
+            onDispose { vm.answerInSight(key, false) }
+        }
+    }
+    // boundsInWindow leaves out what is scrolled away, so a line half out of the screen doesn't count.
+    StatusText(line, Modifier.onGloballyPositioned { inSight = it.boundsInWindow().height >= it.size.height - 1 })
 }
 
 /**

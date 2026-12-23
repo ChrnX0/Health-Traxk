@@ -348,10 +348,12 @@ System settings use type 2 with the body in `Command.4`. Monitoring settings use
 | Display items (app list) | 2/29 | 2/30 | System.10 | `{1 repeated {1 code, 2 name, 3 disabled, 4 isSettings u32, 5 u32 = 1, 6 inMoreSection}}`. Send all items, enabled ones first in order. See [spec-display-layout.md](spec-display-layout.md). |
 | Password (screen lock) | 2/9 | 2/21 | System.19 | `{1 state, 2 password string, 3 u32}`. State: 1 = off, 2 = on. Field 3 is 0 when the band returns it. |
 | Wearing mode | 2/42 (push) | 2/15 | System.35.3 | §4.1 |
-| Heart-rate monitoring | 8/10 | 8/11 | Health.8 | `{1 disabled bool, 2 interval u32 (0 = smart, 1/10/30 min), 3 highAlarm bool, 4 highThreshold bpm (100–150), 5 {1 advanced bool}, 7 u32 = 1, 8 {1 lowAlarm bool, 2 lowThreshold 40/45/50}, 9 breathingScore, 10 irregularRhythm, 11 sleepRespRate}`. Fields 9–11: 0 = unsupported, 1 = on, 2 = off. |
+| Heart-rate monitoring | 8/10 | 8/11 | Health.8 | `{1 disabled bool, 2 interval u32 (0 = smart, 1/10/30 min), 3 highAlarm bool, 4 highThreshold bpm (100–150 in steps of 10), 5 {1 advanced bool}, 7 u32 = 1, 8 {1 lowAlarm bool, 2 lowThreshold 40/45/50}, 9 breathingScore, 10 irregularRhythm, 11 sleepRespRate}`. Fields 9–11: 0 = unsupported, 1 = on, 2 = off. |
 | SpO2 monitoring | 8/8 | 8/9 | Health.7 | `{1 allDayCapable u32, 2 mode (0 = off, 1 = sleep only, 2 = all day), 3 interval min (10/30; 0 on plain-switch models), 4 {1 lowAlarm bool, 2 threshold 90/85/80}}` |
 | Stress | 8/14 | 8/15 | Health.10 | `{1 allDay bool, 2 {1 relaxReminder bool, …}}` |
 | Standing reminder | 8/12 | 8/13 | Health.9 | `{1 enabled, 2 start HM, 3 end HM, 4 dnd, 6 dndStart, 7 dndEnd}` |
+
+An "ok" doesn't mean the band took the value. A Band 10 (fw 3.2.7) acknowledges a high heart-rate limit of 105, 115, 125, 135 or 145 and keeps the old one; 100, 110, 120, 130, 140 and 150 are kept. Mi Fitness offers only these six.
 
 For every set, read back with the matching get. The band answers a set with the same type/subtype and `Command.100` status (0 = ok, 1 = unsupported). Other status values are not known. When writing, keep the raw bytes the band sent and change only the fields the user touched, so fields that aren't modelled survive.
 
