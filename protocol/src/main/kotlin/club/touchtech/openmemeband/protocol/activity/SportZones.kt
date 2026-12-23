@@ -32,11 +32,14 @@ public object SportZones {
     public fun valid(limits: List<Int>): Boolean =
         limits.size == COUNT && limits.all { it in 30..240 } && limits.zipWithNext().all { (a, b) -> a < b }
 
-    /** 50, 60, 70, 80 and 90 % of [maxHr]. */
-    public fun fromMax(maxHr: Int): List<Int> = SHARES.map { ceil(maxHr * it, 100) }
+    /**
+     * From 50 % and above 60, 70, 80 and 90 % of [maxHr], the edges the band's own zones have
+     * (docs/protocol/sport-types-and-hr-zones.md). The one place they're worked out, so every screen agrees.
+     */
+    public fun fromMax(maxHr: Int): List<Int> = SHARES.map { edge(maxHr, it) }
 
-    /** 50, 60, 70, 80 and 90 % of the reserve between [restingHr] and [maxHr], above [restingHr]. */
-    public fun fromReserve(maxHr: Int, restingHr: Int): List<Int> = SHARES.map { restingHr + ceil((maxHr - restingHr) * it, 100) }
+    /** The same shares of the reserve between [restingHr] and [maxHr], above [restingHr]. */
+    public fun fromReserve(maxHr: Int, restingHr: Int): List<Int> = SHARES.map { restingHr + edge(maxHr - restingHr, it) }
 
     /**
      * The zones for a workout of [sport] started at [start]: the last saved version that covers it, the
@@ -49,5 +52,6 @@ public object SportZones {
 
     private val SHARES = listOf(50, 60, 70, 80, 90)
 
-    private fun ceil(value: Int, by: Int): Int = (value + by - 1) / by
+    /** The first whole bpm in the zone: at 50 % the edge is in it, higher up it is still in the zone below. */
+    private fun edge(of: Int, share: Int): Int = if (share == SHARES.first()) (of * share + 99) / 100 else of * share / 100 + 1
 }

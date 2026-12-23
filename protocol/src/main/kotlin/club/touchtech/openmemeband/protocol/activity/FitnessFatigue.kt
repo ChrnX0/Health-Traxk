@@ -21,18 +21,31 @@ public object FitnessFatigue {
     }
 
     /**
-     * One [Day] per load, in order: [loads] are whole days from the first day there's data for,
-     * with 0 for rest days. Both averages start at 0.
+     * One [Day] per load, in order: [loads] are whole days from the first day there's data for, with 0 for
+     * rest days and null for days nothing was read. Each average is over the days known so far: what came
+     * before them isn't known, and starting from 0 would make steady training look like a sudden jump for
+     * months. A day without readings changes neither average; it isn't rest.
      */
-    public fun series(loads: List<Int>): List<Day> {
-        val kFit = 1 - exp(-1.0 / FITNESS_DAYS)
-        val kFat = 1 - exp(-1.0 / FATIGUE_DAYS)
-        var fitness = 0.0
-        var fatigue = 0.0
-        return loads.map { load ->
-            fitness += (load - fitness) * kFit
-            fatigue += (load - fatigue) * kFat
-            Day(fitness, fatigue)
+    public fun series(loads: List<Int?>): List<Day> {
+        val fitness = KnownAverage(FITNESS_DAYS)
+        val fatigue = KnownAverage(FATIGUE_DAYS)
+        return loads.map { Day(fitness.add(it), fatigue.add(it)) }
+    }
+
+    /** An exponentially weighted average divided by the weight of the days that were known. */
+    private class KnownAverage(days: Int) {
+        private val keep = exp(-1.0 / days)
+        private var sum = 0.0
+        private var weight = 0.0
+
+        fun add(load: Int?): Double {
+            sum *= keep
+            weight *= keep
+            if (load != null) {
+                sum += load * (1 - keep)
+                weight += 1 - keep
+            }
+            return if (weight > 0) sum / weight else 0.0
         }
     }
 

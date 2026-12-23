@@ -49,6 +49,9 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.theme.Omb
+import androidx.compose.ui.res.pluralStringResource
+import club.touchtech.openmemeband.ui.today.Period
+import club.touchtech.openmemeband.ui.trends.hm
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -62,10 +65,10 @@ private fun recorded(w: HealthStore.Workout): TrainingPlan.Recorded {
     return TrainingPlan.Recorded(w.start, at.toLocalDate().toEpochDay(), at.hour * 60 + at.minute, Sports.of(w).code, w.seconds(), w.shownDistance())
 }
 
-/** "45 min · 5.0 km", leaving out what isn't there. */
+/** "45m · 5.0 km", leaving out what isn't there. */
 @Composable
 private fun amount(minutes: Int?, metres: Int?): String? = listOfNotNull(
-    minutes?.let { stringResource(R.string.traxk_plan_min, it) },
+    minutes?.let { hm(it) },
     metres?.let { stringResource(R.string.workouts_value_km, km(it)) },
 ).joinToString(" · ").ifEmpty { null }
 
@@ -81,8 +84,8 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
     val done = remember(workouts) { workouts.orEmpty().map(::recorded) }
     val matched = remember(sessions, done) { TrainingPlan.match(sessions, done) }
     val today = LocalDate.now().toEpochDay()
-    var monday by rememberSaveable { mutableLongStateOf(TrainingPlan.mondayOf(today)) }
-    val week = remember(monday, today, sessions, done) { TrainingPlan.week(monday, today, sessions, done) }
+    var weekStart by rememberSaveable { mutableLongStateOf(TrainingPlan.weekStart(today, Period.firstDayOfWeek())) }
+    val week = remember(weekStart, today, sessions, done) { TrainingPlan.week(weekStart, today, sessions, done) }
     var editing by remember { mutableStateOf<TrainingPlan.Session?>(null) }
     var editingGoals by remember { mutableStateOf(false) }
 
@@ -91,14 +94,14 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
     PushedScreen(stringResource(R.string.traxk_plan_title), onBack = { n.back() }) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RowIconButton(R.drawable.ic_chevron_left, stringResource(R.string.traxk_plan_prev)) { monday -= 7 }
+                RowIconButton(R.drawable.ic_chevron_left, stringResource(R.string.traxk_plan_prev)) { weekStart -= 7 }
                 Text(
-                    stringResource(R.string.traxk_plan_week, dayName(startOf(monday)), dayName(startOf(monday + 6))),
+                    stringResource(R.string.traxk_plan_week, dayName(startOf(weekStart)), dayName(startOf(weekStart + 6))),
                     Modifier.weight(1f),
                     style = Omb.text.rowTitle,
                     color = Omb.colors.text,
                 )
-                RowIconButton(R.drawable.ic_chevron_right, stringResource(R.string.traxk_plan_next)) { monday += 7 }
+                RowIconButton(R.drawable.ic_chevron_right, stringResource(R.string.traxk_plan_next)) { weekStart += 7 }
             }
         }
         item {
@@ -106,14 +109,16 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
                 row {
                     val usual = week.usualMinutes
                     ListRow(
-                        title = stringResource(R.string.traxk_plan_volume, week.recordedMinutes, week.plannedMinutes),
+                        title = stringResource(R.string.traxk_plan_volume, hm(week.recordedMinutes)),
                         subtitle = listOfNotNull(
-                            goals.weeklyMinutes?.let { stringResource(R.string.traxk_plan_goal_min, it) },
-                            usual?.let { stringResource(R.string.traxk_plan_usual, it) },
+                            // Apart from the time above: a workout outside the plan isn't the plan done.
+                            if (week.planned > 0) pluralStringResource(R.plurals.traxk_plan_done_of, week.planned, week.plannedDone, week.planned, hm(week.plannedMinutes)) else null,
+                            goals.weeklyMinutes?.let { stringResource(R.string.traxk_plan_goal_min, hm(it)) },
+                            usual?.let { stringResource(R.string.traxk_plan_usual, hm(it)) },
                         ).joinToString("\n").ifEmpty { null },
                     )
                 }
-                if (monday <= today) {
+                if (weekStart <= today) {
                     row {
                         ListRow(
                             title = stringResource(R.string.traxk_plan_rest, week.restDays),
@@ -127,11 +132,11 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
         item {
             PillButton(
                 stringResource(R.string.traxk_plan_add),
-                { editing = blank(if (today in monday..monday + 6) today else monday) },
+                { editing = blank(if (today in weekStart..weekStart + 6) today else weekStart) },
                 icon = R.drawable.ic_add,
             )
         }
-        for (day in monday..monday + 6) {
+        for (day in weekStart..weekStart + 6) {
             val planned = sessions.filter { it.day == day }.sortedBy { it.minuteOfDay ?: -1 }
             val used = matched.values.map { it.start }.toSet()
             val extra = done.filter { it.day == day && it.start !in used }.sortedBy { it.start }
@@ -243,7 +248,7 @@ private fun SessionSheet(
         RowGroup {
             row {
                 ListRow(stringResource(R.string.traxk_plan_target_time), trailing = {
-                    val label = if (minutes == 0) stringResource(R.string.traxk_plan_none) else stringResource(R.string.traxk_plan_min, minutes)
+                    val label = if (minutes == 0) stringResource(R.string.traxk_plan_none) else hm(minutes)
                     Stepper(minutes / 5, 0..72, label) { v -> s = s.copy(minutes = (v * 5).takeIf { it > 0 }) }
                 })
             }
@@ -330,7 +335,7 @@ private fun GoalsSheet(goals: TrainingPlan.Goals, onSave: (TrainingPlan.Goals) -
         RowGroup {
             row {
                 ListRow(stringResource(R.string.traxk_plan_goal_week), trailing = {
-                    Stepper(minutes / 10, 0..200, if (minutes == 0) none else stringResource(R.string.traxk_plan_min, minutes)) { minutes = it * 10 }
+                    Stepper(minutes / 10, 0..200, if (minutes == 0) none else hm(minutes)) { minutes = it * 10 }
                 })
             }
             row {

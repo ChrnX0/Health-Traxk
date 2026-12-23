@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class VitalReading(val second: Int, val value: Int, val origin: HealthStore.ReadingOrigin)
 
@@ -430,7 +431,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val stress = stressReadings.map { it.second to it.value }
         val spo2 = oxygenReadings.map { it.second to it.value }
         val dayWindows = (6 downTo 0).map { LocalDayWindow.bounds(date.minusDays(it.toLong()), zone) }
-        fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.toInt()
+        fun avg(list: List<Pair<Int, Int>>) = list.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt()
         val minuteKcal = minutes.mapNotNull { it.activeKcal }.takeIf { it.isNotEmpty() }?.sum()
         val minuteKcalFloor = DailyTotals.kcalFloor(minutes.map { it.activeKcal })
         val activity = DailyTotals.resolve(minuteSteps, minuteKcal, minuteKcalFloor, summary?.toSummaryCounters())

@@ -21,11 +21,11 @@ class TrainingPlanTest {
     @Test
     fun `a week starts on Monday`() {
         for (d in 0L..20L) {
-            val date = LocalDate.ofEpochDay(TrainingPlan.mondayOf(monday + d))
+            val date = LocalDate.ofEpochDay(TrainingPlan.weekStart(monday + d, DayOfWeek.MONDAY))
             assertEquals(DayOfWeek.MONDAY, date.dayOfWeek)
         }
-        assertEquals(monday, TrainingPlan.mondayOf(monday + 6))
-        assertEquals(DayOfWeek.MONDAY, LocalDate.ofEpochDay(TrainingPlan.mondayOf(-5)).dayOfWeek)
+        assertEquals(monday, TrainingPlan.weekStart(monday + 6, DayOfWeek.MONDAY))
+        assertEquals(DayOfWeek.MONDAY, LocalDate.ofEpochDay(TrainingPlan.weekStart(-5, DayOfWeek.MONDAY)).dayOfWeek)
     }
 
     @Test
@@ -52,10 +52,37 @@ class TrainingPlanTest {
         assertEquals(75, week.plannedMinutes)
         assertEquals(80, week.recordedMinutes)
         assertEquals(2, week.workouts)
-        assertEquals(2, week.restDays)
+        // Tuesday; today is still open, so it can't be a day without training yet.
+        assertEquals(1, week.restDays)
         assertEquals(50, week.usualMinutes)
         // Two weeks of history can't say what is usual over four.
         assertNull(TrainingPlan.week(monday, monday, sessions, listOf(done(monday), done(monday - 14))).usualMinutes)
+    }
+
+    @Test
+    fun `today counts as a rest day only once it is over`() {
+        assertEquals(0, TrainingPlan.week(monday, monday, emptyList(), emptyList()).restDays)
+        assertEquals(1, TrainingPlan.week(monday, monday + 1, emptyList(), emptyList()).restDays)
+        assertEquals(7, TrainingPlan.week(monday, monday + 7, emptyList(), emptyList()).restDays)
+    }
+
+    @Test
+    fun `the week can start on Sunday, as the workouts screen's does`() {
+        val sunday = monday - 1
+        assertEquals(sunday, TrainingPlan.weekStart(monday + 5, DayOfWeek.SUNDAY))
+        assertEquals(monday + 6, TrainingPlan.weekStart(monday + 6, DayOfWeek.SUNDAY))
+        assertEquals(monday, TrainingPlan.weekStart(monday + 6, DayOfWeek.MONDAY))
+        assertEquals(40, TrainingPlan.week(sunday, monday, emptyList(), listOf(done(sunday))).recordedMinutes)
+    }
+
+    @Test
+    fun `a workout outside the plan is not part of what was planned`() {
+        val sessions = listOf(plan("run", monday, minutes = 30), plan("bike", monday + 1, sport = 6, minutes = 30))
+        val week = TrainingPlan.week(monday, monday + 2, sessions, listOf(done(monday, minutes = 25), done(monday + 1, sport = 9, minutes = 42)))
+        assertEquals(67, week.recordedMinutes)
+        assertEquals(60, week.plannedMinutes)
+        assertEquals(1, week.plannedDone)
+        assertEquals(2, week.planned)
     }
 
     @Test

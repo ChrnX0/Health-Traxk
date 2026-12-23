@@ -445,9 +445,9 @@
     <string name="traxk_plan_next">Próxima semana</string>
     <string name="traxk_plan_week">%1$s a %2$s</string>
     <string name="traxk_plan_min">%1$d min</string>
-    <string name="traxk_plan_volume">%1$d min registrados de %2$d planejados</string>
-    <string name="traxk_plan_goal_min">Sua meta: %1$d min por semana</string>
-    <string name="traxk_plan_usual">Média das 4 semanas anteriores: %1$d min</string>
+    <string name="traxk_plan_volume">%1$s registrados</string>
+    <string name="traxk_plan_goal_min">Sua meta: %1$s por semana</string>
+    <string name="traxk_plan_usual">Média das 4 semanas anteriores: %1$s</string>
     <string name="traxk_plan_rest">Dias sem treino: %1$d</string>
     <string name="traxk_plan_goal_rest">Dias de descanso que você quer: %1$d</string>
     <string name="traxk_plan_goals">Metas da semana</string>
@@ -1014,4 +1014,9 @@
     <string name="traxk_schedule_refused">A pulseira não aceitou essa mudança.</string>
     <string name="traxk_schedule_clocks_full">A pulseira não aceita mais relógios mundiais.</string>
     <string name="traxk_schedule_task_refused">A pulseira não aceitou a tarefa.</string>
+    <plurals name="traxk_plan_done_of">
+        <item quantity="one">Plano: %1$d de %2$d treino feito · %3$s planejados</item>
+        <item quantity="many">Plano: %1$d de %2$d treinos feitos · %3$s planejados</item>
+        <item quantity="other">Plano: %1$d de %2$d treinos feitos · %3$s planejados</item>
+    </plurals>
 </resources>
