@@ -442,14 +442,34 @@ class HealthConnectExport internal constructor(
         return now
     }
 
+    /** Sends [records]; when Health Connect refuses the lot for what one says, finds that one and sends the others. */
+    private suspend fun insert(client: HealthConnectClient, records: List<Record>) {
+        try {
+            client.insertRecords(records)
+        } catch (e: IllegalArgumentException) {
+            if (records.size == 1) {
+                LogBook.w("Health Connect: refused a ${records.single()::class.simpleName}")
+            } else {
+                records.chunked((records.size + 1) / 2).forEach { insert(client, it) }
+            }
+        }
+    }
+
     private suspend fun write(granted: Set<String>, from: Long, to: Long, notes: WorkoutNotes = WorkoutNotes(), force: Boolean = false): Map<String, Int> {
         val version = System.currentTimeMillis()
         fun meta(id: String) = Metadata.autoRecorded(DEVICE, "health-traxk-$id", version)
         fun can(kind: KClass<out Record>) = can(granted, kind)
         val records = ArrayList<Record>()
         val counts = linkedMapOf<String, Int>()
-        fun add(label: String, r: Record) {
-            records += r
+        // Health Connect's records refuse impossible values as they are made. One bad reading must not sink the whole export.
+        fun add(label: String, make: () -> Record) {
+            val made = try {
+                make()
+            } catch (e: IllegalArgumentException) {
+                LogBook.w("Health Connect: left out an impossible $label")
+                return
+            }
+            records += made
             counts[label] = (counts[label] ?: 0) + 1
         }
 
@@ -465,27 +485,27 @@ class HealthConnectExport internal constructor(
             val dist = mins.sumOf { it.distance ?: 0 }
             val kcal = mins.sumOf { it.activeKcal ?: 0 }
             val totalKcal = mins.sumOf { it.totalKcal ?: 0 }
-            if (steps > 0 && can(StepsRecord::class)) add("steps", StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")))
-            if (dist > 0 && can(DistanceRecord::class)) add("distance", DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")))
+            if (steps > 0 && can(StepsRecord::class)) add("steps") { StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")) }
+            if (dist > 0 && can(DistanceRecord::class)) add("distance") { DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")) }
             val zoneSeconds = mins.first().tz
             val dayStart = Math.floorDiv(start + zoneSeconds, 86_400L) * 86_400L - zoneSeconds
             if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
-                add("active kcal", ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(dayStart) }), meta("kcal-$start")))
+                add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(dayStart) }), meta("kcal-$start")) }
             }
             if (totalKcal > 0 && can(TotalCaloriesBurnedRecord::class)) {
-                add("total kcal", TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")))
+                add("total kcal") { TotalCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(totalKcal.toDouble()), meta("total-kcal-$start")) }
             }
         }
         if (can(HeartRateRecord::class)) {
-            minutes.filter { it.hr != null }.groupBy { it.time / 3600 * 3600 }.forEach { (hour, mins) ->
+            minutes.filter { it.hr in 1..300 }.groupBy { it.time / 3600 * 3600 }.forEach { (hour, mins) ->
                 val zone = offset(mins.first().tz)
                 val samples = mins.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.time), it.hr!!.toLong()) }
-                add("heart rate", HeartRateRecord(Instant.ofEpochSecond(hour), zone, Instant.ofEpochSecond(mins.last().time + 1), zone, samples, meta("hr-$hour")))
+                add("heart rate") { HeartRateRecord(Instant.ofEpochSecond(hour), zone, Instant.ofEpochSecond(mins.last().time + 1), zone, samples, meta("hr-$hour")) }
             }
         }
         if (can(OxygenSaturationRecord::class)) {
             minutes.filter { it.spo2 != null }.forEach {
-                add("SpO2", OxygenSaturationRecord(Instant.ofEpochSecond(it.time), offset(it.tz), Percentage(it.spo2!!.toDouble()), meta("spo2-${it.time}")))
+                add("SpO2") { OxygenSaturationRecord(Instant.ofEpochSecond(it.time), offset(it.tz), Percentage(it.spo2!!.toDouble()), meta("spo2-${it.time}")) }
             }
         }
         val manualZone = minutes.lastOrNull()?.tz
@@ -494,10 +514,10 @@ class HealthConnectExport internal constructor(
             val zone = offset(manualZone ?: currentOffset())
             when (m.kind) {
                 ManualKind.HEART_RATE -> if (can(HeartRateRecord::class)) {
-                    add("heart rate", HeartRateRecord(at, zone, at.plusSeconds(1), zone, listOf(HeartRateRecord.Sample(at, m.value.toLong())), meta("hrm-${m.time}")))
+                    add("heart rate") { HeartRateRecord(at, zone, at.plusSeconds(1), zone, listOf(HeartRateRecord.Sample(at, m.value.toLong())), meta("hrm-${m.time}")) }
                 }
                 ManualKind.SPO2 -> if (can(OxygenSaturationRecord::class)) {
-                    add("SpO2", OxygenSaturationRecord(at, zone, Percentage(m.value.toDouble()), meta("spo2m-${m.time}")))
+                    add("SpO2") { OxygenSaturationRecord(at, zone, Percentage(m.value.toDouble()), meta("spo2m-${m.time}")) }
                 }
                 else -> Unit
             }
@@ -506,7 +526,7 @@ class HealthConnectExport internal constructor(
             var day = from / 86_400 * 86_400 - 86_400
             while (day < to) {
                 store.summary(day, day + 86_400)?.let { s ->
-                    s.restingHr?.let { add("resting HR", RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}"))) }
+                    s.restingHr?.let { add("resting HR") { RestingHeartRateRecord(Instant.ofEpochSecond(s.time), offset(s.tz), it.toLong(), meta("rhr-${s.time}")) } }
                 }
                 day += 86_400
             }
@@ -525,13 +545,12 @@ class HealthConnectExport internal constructor(
                 }).map {
                     SleepSessionRecord.Stage(Instant.ofEpochSecond(it.start), Instant.ofEpochSecond(it.end), it.stage.hc())
                 }
-                add(
-                    "sleep",
+                add("sleep") {
                     SleepSessionRecord(
                         Instant.ofEpochSecond(start), zone, Instant.ofEpochSecond(end), zone,
                         meta("sleep-${sl.start}"), if (sl.nap) "Nap" else null, null, stages,
-                    ),
-                )
+                    )
+                }
             }
         }
         // What came from another app's file isn't the band's to report.
@@ -571,7 +590,7 @@ class HealthConnectExport internal constructor(
                         route, plan,
                     )
                     val plan = notes.plans[w.start]
-                    if (plan == null) add("workout", session(null)) else {
+                    if (plan == null) add("workout") { session(null) } else {
                         planned += session(plan) to session(null)
                         counts["workout"] = (counts["workout"] ?: 0) + 1
                     }
@@ -583,10 +602,9 @@ class HealthConnectExport internal constructor(
         if (can(Vo2MaxRecord::class)) {
             workouts.forEach { w ->
                 val vo2 = w.vo2max ?: return@forEach
-                add(
-                    "VO₂ max",
-                    Vo2MaxRecord(Instant.ofEpochSecond(w.end), offset(w.tz), meta("vo2-${w.start}"), vo2.toDouble(), Vo2MaxRecord.MEASUREMENT_METHOD_OTHER),
-                )
+                add("VO₂ max") {
+                    Vo2MaxRecord(Instant.ofEpochSecond(w.end), offset(w.tz), meta("vo2-${w.start}"), vo2.toDouble(), Vo2MaxRecord.MEASUREMENT_METHOD_OTHER)
+                }
             }
         }
         val seriesTypes = listOf(SpeedRecord::class, StepsCadenceRecord::class, CyclingPedalingCadenceRecord::class, ElevationGainedRecord::class)
@@ -602,25 +620,25 @@ class HealthConnectExport internal constructor(
                         "climb" to HealthConnectSeries.climb(w, zone, ::meta),
                     )
                 }.onSuccess { made ->
-                    made.forEach { (label, record) -> if (record != null && can(record::class)) add(label, record) }
+                    made.forEach { (label, record) -> if (record != null && can(record::class)) add(label) { record } }
                 }.onFailure { LogBook.w("Health Connect: skipped a workout's readings (${it.javaClass.simpleName})") }
             }
         }
         if (can(RespiratoryRateRecord::class)) {
             // The night's average, timed like its HRV.
             (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()).forEach { b ->
-                if (b.average > 0) add("breathing", RespiratoryRateRecord(Instant.ofEpochSecond(b.end), offset(b.tz), b.average, meta("breathing-${b.start}")))
+                if (b.average > 0) add("breathing") { RespiratoryRateRecord(Instant.ofEpochSecond(b.end), offset(b.tz), b.average, meta("breathing-${b.start}")) }
             }
         }
         if (can(HeartRateVariabilityRmssdRecord::class)) {
             // One RMSSD per night, timed at the end of the sleep. Health Connect takes 1–200 ms.
             store.hrv(from, to).forEach { h ->
                 if (h.rmssd !in 1.0..200.0) return@forEach
-                add("HRV", HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")))
+                add("HRV") { HeartRateVariabilityRmssdRecord(Instant.ofEpochSecond(h.end), offset(h.tz), h.rmssd, meta("hrv-${h.start}")) }
             }
         }
         val client = client()
-        records.chunked(CHUNK).forEach { client.insertRecords(it) }
+        records.chunked(CHUNK).forEach { insert(client, it) }
         planned.forEach { (linked, plain) ->
             try {
                 client.insertRecords(listOf(linked))
@@ -629,7 +647,7 @@ class HealthConnectExport internal constructor(
             } catch (_: Exception) {
                 // The plan was deleted in Health Connect itself. The workout matters more than the link.
                 LogBook.w("Health Connect: a workout was sent without its plan")
-                client.insertRecords(listOf(plain))
+                insert(client, listOf(plain))
             }
         }
         if (can(ActivityIntensityRecord::class)) {

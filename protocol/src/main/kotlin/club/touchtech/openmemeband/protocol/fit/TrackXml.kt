@@ -12,6 +12,8 @@ import org.xml.sax.helpers.DefaultHandler
 
 /** Reads the activities in a GPX or TCX file. Files that declare a document type are refused: neither kind needs one. */
 internal object TrackXml {
+    private val ON_FOOT = setOf(TrackSport.RUN, TrackSport.TREADMILL, TrackSport.TRAIL_RUN, TrackSport.WALK, TrackSport.HIKE)
+
     fun read(bytes: ByteArray): List<TrackActivity> {
         val text = decode(bytes)
         val opening = text.take(4096)
@@ -196,9 +198,12 @@ internal object TrackXml {
         private fun finish() {
             val times = points.map { it.time } + listOfNotNull(firstLap, lapsEnd)
             if (times.isEmpty()) return
+            val sport = sport(sport)
+            // The band counts steps a minute; these formats count one foot, though some apps write steps there all the same.
+            val strides = sport in ON_FOOT && points.all { (it.cadence ?: 0) <= FitReader.MAX_STRIDES }
             found += TrackFiles.finish(
                 TrackActivity(
-                    sport = sport(sport),
+                    sport = sport,
                     start = times.min(),
                     end = times.max(),
                     movingSeconds = Math.round(seconds).toInt().takeIf { it > 0 },
@@ -206,7 +211,7 @@ internal object TrackXml {
                     kcal = kcal.takeIf { it > 0 },
                     avgHr = if (beatSeconds > 0) Math.round(beats / beatSeconds).toInt() else null,
                     maxHr = maxHr,
-                    points = points,
+                    points = if (strides) points.map { p -> p.copy(cadence = p.cadence?.times(2)) } else points,
                 ),
                 breaks,
             )

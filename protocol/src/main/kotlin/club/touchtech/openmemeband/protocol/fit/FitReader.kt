@@ -9,7 +9,7 @@ internal object FitReader {
 
     private const val ACTIVITY_FILE = 4L
     private const val TIMESTAMP = 253
-    private const val MAX_STRIDES = 125
+    internal const val MAX_STRIDES = 125
 
     fun isFit(b: ByteArray): Boolean =
         b.size >= 14 && b[8] == '.'.code.toByte() && b[9] == 'F'.code.toByte() && b[10] == 'I'.code.toByte() && b[11] == 'T'.code.toByte()

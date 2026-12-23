@@ -84,7 +84,11 @@ internal object HealthRebuild {
         columns += counter("active_kcal", "kcal_offset", "kcal_band")
         listOf("max_hr", "max_stress", "max_spo2").forEach { columns[it] = larger(it) }
         listOf("min_hr", "min_stress", "min_spo2").forEach { columns[it] = lowest(it) }
-        columns["standing_mask"] = "COALESCE(n.standing_mask | o.standing_mask, n.standing_mask, o.standing_mask)"
+        // Hours in a row from midnight are an import's count, not hours to add to the band's. SQLite can't count bits itself.
+        fun hours(row: String) = (0..23).joinToString("+", "(", ")") { "($row.standing_mask >> $it & 1)" }
+        columns["standing_mask"] = "CASE WHEN n.standing_mask IS NULL THEN o.standing_mask WHEN o.standing_mask IS NULL THEN n.standing_mask " +
+            "WHEN o.standing_mask & (o.standing_mask + 1) != 0 THEN n.standing_mask | o.standing_mask " +
+            "WHEN ${hours("n")} >= ${hours("o")} THEN n.standing_mask ELSE o.standing_mask END"
         DAY_FILL.forEach { columns[it] = "COALESCE(n.$it, o.$it)" }
         db.execSQL(
             "INSERT OR REPLACE INTO summaries (${columns.keys.joinToString()}) SELECT ${columns.values.joinToString()} " +

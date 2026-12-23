@@ -102,9 +102,9 @@ internal class ExplorerViewModel(application: Application) : AndroidViewModel(ap
         val from = maxOf(first, store.earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: last)
         val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= last }.toList()
         val windows = days.map { LocalDayWindow.bounds(it, zone) }
-        val steps = days.zip(store.dailySteps(windows)).mapNotNull { (d, n) -> n?.takeIf { it > 0 }?.let { d.toEpochDay() to it.toDouble() } }.toMap()
+        val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (d, n) -> n?.takeIf { it > 0 }?.let { d.toEpochDay() to it.toDouble() } }.toMap()
         val stress = days.zip(windows).mapNotNull { (d, w) ->
-            val value = store.summary(w.first - SLACK_S, w.first + SLACK_S)?.avgStress ?: store.aggregate(w.first, w.second).avgStress
+            val value = store.summary(d)?.avgStress ?: store.aggregate(w.first, w.second).avgStress
             value?.takeIf { it > 0 }?.let { d.toEpochDay() to it.toDouble() }
         }.toMap()
         return ExplorerData(
@@ -117,10 +117,6 @@ internal class ExplorerViewModel(application: Application) : AndroidViewModel(ap
                 }
             },
         )
-    }
-
-    private companion object {
-        const val SLACK_S = 3 * 3600L
     }
 }
 

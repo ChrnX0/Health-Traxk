@@ -68,6 +68,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         var workouts = 0
         var workoutsSkipped = 0
         var scores = 0
+        val pendingScores = ArrayList<ExportRecord.SleepScore>()
         var vo2 = 0
         var tables = 0
     }
@@ -184,6 +185,8 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                         context.contentResolver.openInputStream(uri)?.use { readZip(it, password, zone, counts, stats) }
                     }
                 }
+                // The scores can come in a table ahead of the nights they belong to.
+                store.importBatch { w -> counts.scores += counts.pendingScores.count { w.sleepScore(it.bedtime, it.score) } }
                 store.notifyChanged()
                 LogBook.i("Import: $stats")
                 val summary = buildList {
@@ -352,7 +355,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                 }
             }
             is ExportRecord.Manual -> if (w.manual(r.time, r.kind, r.value)) counts.manual++
-            is ExportRecord.SleepScore -> if (w.sleepScore(r.bedtime, r.score)) counts.scores++
+            is ExportRecord.SleepScore -> counts.pendingScores += r
             is ExportRecord.Vo2Max -> if (w.vo2(r.time, r.value, r.level)) counts.vo2++
             is ExportRecord.Daily -> {
                 val start = dayStart(r.dayAnchor, zone)
