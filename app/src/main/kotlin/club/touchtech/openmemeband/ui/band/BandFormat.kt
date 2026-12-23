@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandTask
+import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.ui.today.currentDate
 import java.text.Normalizer
@@ -108,22 +109,16 @@ private val ACCENTS = Regex("\\p{Mn}+")
 internal fun searchKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(Locale.ROOT)
 
-/** When an enabled alarm next rings, or null if it is off or we can't tell. */
-internal fun BandAlarm.nextRing(now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
+/** When an enabled alarm next rings on a band that holds [calendar]; null if it is off. One that repeats in a way we don't know counts for any day. */
+internal fun BandAlarm.nextRing(calendar: List<HolidayYear>, now: LocalDateTime = LocalDateTime.now()): LocalDateTime? {
     if (!enabled) return null
     val time = LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
-    for (offset in 0..7) {
-        val day = now.toLocalDate().plusDays(offset.toLong())
-        val at = day.atTime(time)
-        if (!at.isAfter(now)) continue
-        val rings = when (repeat) {
-            AlarmRepeat.ONCE, AlarmRepeat.OTHER -> true
-            else -> dayMask and day.dayOfWeek.bit() != 0
-        }
-        if (rings) return at
-    }
-    return null
+    return (0L..A_YEAR).asSequence().map { now.toLocalDate().plusDays(it) }
+        .filter { ringsOn(it, calendar) ?: true }.map { it.atTime(time) }.firstOrNull { it.isAfter(now) }
 }
+
+/** As far as an alarm for working days is looked for. */
+private const val A_YEAR = 366L
 
 /** "Mon – Fri", "Every day", "Sat, Sun", "Once · tomorrow". OTHER gives null (a chip says it). */
 @Composable
@@ -132,6 +127,8 @@ internal fun alarmRepeatText(alarm: BandAlarm): String? {
     return when (alarm.repeat) {
         AlarmRepeat.DAILY -> stringResource(R.string.band_every_day)
         AlarmRepeat.MON_TO_FRI -> stringResource(R.string.band_mon_fri)
+        AlarmRepeat.WORKDAYS -> stringResource(R.string.alarms_working_days)
+        AlarmRepeat.DAYS_OFF -> stringResource(R.string.alarms_days_off)
         AlarmRepeat.CUSTOM -> when (alarm.days and ALL_DAYS) {
             ALL_DAYS -> stringResource(R.string.band_every_day)
             WEEKDAYS -> stringResource(R.string.band_mon_fri)
@@ -139,7 +136,7 @@ internal fun alarmRepeatText(alarm: BandAlarm): String? {
         }
         AlarmRepeat.OTHER -> null
         AlarmRepeat.ONCE -> {
-            val next = alarm.copy(enabled = true).nextRing()?.toLocalDate()
+            val next = alarm.copy(enabled = true).nextRing(emptyList())?.toLocalDate()
             val today = currentDate()
             val day = when (next) {
                 today -> stringResource(R.string.band_today)

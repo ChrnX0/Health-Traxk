@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.features
 
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -42,6 +43,14 @@ class AlarmsTest {
     }
 
     @Test
+    fun `working days and days off go out under their own names, without days`() {
+        assertEquals(2, sent(AlarmRepeat.WORKDAYS).int(3))
+        assertNull(sent(AlarmRepeat.WORKDAYS).int(4))
+        assertEquals(3, sent(AlarmRepeat.DAYS_OFF).int(3))
+        assertNull(sent(AlarmRepeat.DAYS_OFF).int(4))
+    }
+
+    @Test
     fun `custom days and the enable toggle`() {
         val custom = weekdays.copy(repeat = AlarmRepeat.CUSTOM, days = Alarms.MONDAY or Alarms.SUNDAY)
         val toggle = ProtoMessage.parse(Alarms.setEnabled(custom, enabled = false))
@@ -69,6 +78,35 @@ class AlarmsTest {
     }
 
     @Test
+    fun `working days are not Monday to Friday, which rings on a holiday too`() {
+        val workdays = weekdays.copy(repeat = AlarmRepeat.WORKDAYS)
+        assertTrue(workdays.sameAs(workdays.copy(id = 9)))
+        assertTrue(workdays.sameAs(workdays.copy(rawRepeat = 0, days = 31)), "an alarm that was another before")
+        assertFalse(workdays.sameAs(weekdays))
+        assertFalse(weekdays.sameAs(workdays))
+        assertFalse(workdays.sameAs(workdays.copy(repeat = AlarmRepeat.DAYS_OFF)))
+        assertFalse(workdays.sameAs(workdays.copy(minute = 46)))
+    }
+
+    @Test
+    fun `an alarm rings on the days of its repeat, and only two of them know the calendar`() {
+        val thursday = LocalDate.parse("2026-12-24")
+        val christmas = LocalDate.parse("2026-12-25")
+        val saturday = LocalDate.parse("2026-12-26")
+        val workedSaturday = LocalDate.parse("2026-12-19")
+        val calendar = listOf(HolidayYear(2026, off = listOf(christmas), worked = listOf(workedSaturday)))
+        fun rings(repeat: AlarmRepeat, days: Int = 0) = listOf(thursday, christmas, saturday, workedSaturday)
+            .map { weekdays.copy(repeat = repeat, days = days, rawRepeat = 6).ringsOn(it, calendar) }
+        assertEquals(listOf(true, false, false, true), rings(AlarmRepeat.WORKDAYS))
+        assertEquals(listOf(false, true, true, false), rings(AlarmRepeat.DAYS_OFF))
+        assertEquals(listOf(true, true, false, false), rings(AlarmRepeat.MON_TO_FRI))
+        assertEquals(listOf(false, false, true, true), rings(AlarmRepeat.CUSTOM, Alarms.SATURDAY))
+        assertEquals(listOf(true, true, true, true), rings(AlarmRepeat.DAILY))
+        assertEquals(listOf(true, true, true, true), rings(AlarmRepeat.ONCE), "whichever comes first")
+        assertEquals(listOf<Boolean?>(null, null, null, null), rings(AlarmRepeat.OTHER), "only the app that set it knows")
+    }
+
+    @Test
     fun `delete lists ids`() {
         val del = ProtoMessage.parse(Alarms.delete(listOf(1, 4)))
         assertEquals(4, del.int(2))
@@ -92,6 +130,15 @@ class AlarmsTest {
         val created = ProtoWriter().uint(1, 17).uint(2, 1).message(19, ProtoWriter().uint(4, 5)).toByteArray()
         assertEquals(Incoming.AlarmsChanged(1, null), Incoming.parse(17, 1, created))
     }
+
+    @Test
+    fun `the list says whether the band takes working days and days off`() {
+        fun reply(calendar: Boolean?) = ProtoWriter().uint(1, 17).uint(2, 0)
+            .message(19, ProtoWriter().message(1, ProtoWriter().uint(2, 10).apply { if (calendar != null) bool(3, calendar) })).toByteArray()
+        assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = true), Incoming.parse(17, 0, reply(true)))
+        assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = false), Incoming.parse(17, 0, reply(false)))
+        assertEquals(Incoming.AlarmList(emptyList(), 10, calendar = false), Incoming.parse(17, 0, reply(null)))
+    }
 }
 
 class AlarmsRoundTripTest {
@@ -112,8 +159,15 @@ class AlarmsRoundTripTest {
     }
 
     @Test
+    fun `working days and days off read back as what was asked for`() {
+        assertEquals(BandAlarm(3, 6, 45, AlarmRepeat.WORKDAYS, days = 0, enabled = true, smart = false), read(repeat = 2))
+        assertEquals(BandAlarm(3, 6, 45, AlarmRepeat.DAYS_OFF, days = 0, enabled = true, smart = false), read(repeat = 3))
+    }
+
+    @Test
     fun `days beside a repeat that has none of its own are left out`() {
         assertEquals(0, read(repeat = 1, days = 127).days)
+        assertEquals(0, read(repeat = 2, days = 31).days)
         assertEquals(0, read(repeat = 0, days = 64).days)
         assertEquals(64, read(repeat = 6, days = 64).days)
     }
@@ -135,7 +189,7 @@ class AlarmsRoundTripTest {
                 1,
                 ProtoWriter().message(
                     1,
-                    ProtoWriter().uint(1, 4).message(2, ProtoWriter().message(2, ProtoWriter().uint(1, 99).uint(2, 5)).uint(3, 2).bool(5, true)),
+                    ProtoWriter().uint(1, 4).message(2, ProtoWriter().message(2, ProtoWriter().uint(1, 99).uint(2, 5)).uint(3, 6).bool(5, true)),
                 ),
             ),
         ).toByteArray()
@@ -143,7 +197,7 @@ class AlarmsRoundTripTest {
         assertEquals(AlarmRepeat.OTHER, alarm.repeat)
         assertEquals(23, alarm.hour, "out-of-range hours are clamped")
         val d = ProtoMessage.parse(Alarms.setEnabled(alarm, false)).message(19)!!.message(3)!!.message(2)!!
-        assertEquals(2, d.int(3))
+        assertEquals(6, d.int(3))
         assertEquals(false, d.bool(5))
     }
 }

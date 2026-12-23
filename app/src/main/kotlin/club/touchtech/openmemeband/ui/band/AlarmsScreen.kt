@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,14 +40,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.DaysOffStore
+import club.touchtech.openmemeband.health.WorkWeekStore
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
+import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.control.TestingSeal
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -58,6 +63,8 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
     val link by vm.link.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
     val refused by vm.readRefused.collectAsStateWithLifecycle()
+    val daysOff by vm.daysOff.collectAsStateWithLifecycle()
+    val daysOffProven by vm.daysOffProven.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by rememberSaveable { mutableStateOf<BandAlarm?>(null) }
@@ -84,7 +91,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
             } else {
                 if (current.alarms.isEmpty()) item { Footnote(stringResource(R.string.alarms_none)) }
                 items(current.alarms) { alarm ->
-                    AlarmCard(alarm, onEdit = { editing = alarm }, onToggle = { vm.setEnabled(alarm, it) })
+                    AlarmCard(alarm, daysOff, onEdit = { editing = alarm }, onToggle = { vm.setEnabled(alarm, it) })
                 }
                 if (full) item { Footnote(stringResource(R.string.band_full, max)) }
                 item { Spacer(Modifier.height(72.dp)) }
@@ -119,8 +126,10 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
         key(alarm) {
             AlarmEditorSheet(
                 alarm = alarm,
+                byDaysOff = current?.calendar == true,
+                proven = daysOffProven,
                 onSave = {
-                    vm.save(it)
+                    vm.saveOwn(it)
                     editing = null
                 },
                 onDelete = {
@@ -138,7 +147,7 @@ private const val NEW_ALARM_HOUR = 7
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AlarmCard(alarm: BandAlarm, onEdit: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmCard(alarm: BandAlarm, daysOff: List<HolidayYear>, onEdit: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = Omb.colors
     val on = alarm.enabled
     val fg = if (on) c.onPrimaryContainer else c.textSecondary
@@ -162,13 +171,41 @@ private fun AlarmCard(alarm: BandAlarm, onEdit: () -> Unit, onToggle: (Boolean) 
                 alarmRepeatText(alarm)?.let { Text(it, style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = fg) }
                 if (alarm.smart) IconChip(stringResource(R.string.alarms_smart), R.drawable.ic_bedtime, c.surface, c.onPrimaryContainer)
                 if (alarm.repeat == AlarmRepeat.OTHER) IconChip(stringResource(R.string.alarms_other), null, c.sunContainer, c.onSunContainer)
+                // Such an alarm goes by a list of days, and the band has none.
+                if (on && alarm.goesByDaysOff && daysOff.all { it.off.isEmpty() }) {
+                    val told = if (alarm.repeat == AlarmRepeat.WORKDAYS) R.string.daysoff_rings_on_holidays else R.string.daysoff_quiet_on_holidays
+                    IconChip(stringResource(told), null, c.sunContainer, c.onSunContainer)
+                }
+            }
+            if (alarm.goesByDaysOff) {
+                alarm.nextRing(daysOff, rememberNow().toLocalDateTime())?.let {
+                    Text(stringResource(R.string.daysoff_next_ring, shortDate(it.toLocalDate())), style = Omb.text.rowSub, color = fg)
+                }
             }
         }
         OmbSwitch(clock.time + clock.amPm?.let { " $it" }.orEmpty(), on, onToggle)
     }
 }
 
+private val BandAlarm.goesByDaysOff: Boolean get() = repeat == AlarmRepeat.WORKDAYS || repeat == AlarmRepeat.DAYS_OFF
+
 // ------------------------------------------------------------------ Editor
+
+/** The days of the week the user has off, as a day mask. */
+@Composable
+private fun freeDays(): Int {
+    val context = LocalContext.current
+    val changed by WorkWeekStore.changes.collectAsStateWithLifecycle()
+    return remember(changed) { WorkWeekStore.free(context).sumOf { it.bit() } }
+}
+
+/** Whether the user keeps their days off from the band, which then goes by its plain week. */
+@Composable
+private fun daysOffDeclined(): Boolean {
+    val context = LocalContext.current
+    val changed by DaysOffStore.changes.collectAsStateWithLifecycle()
+    return remember(changed) { DaysOffStore.declined(context) }
+}
 
 /**
  * The alarm editor. Its fields start from [alarm] as the band has it; the time is changed with the
@@ -176,7 +213,16 @@ private fun AlarmCard(alarm: BandAlarm, onEdit: () -> Unit, onToggle: (Boolean) 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun AlarmEditorSheet(
+    alarm: BandAlarm,
+    /** Whether the band has alarms that go by a list of days off. */
+    byDaysOff: Boolean,
+    /** Whether it has ever taken such a list. */
+    proven: Boolean,
+    onSave: (BandAlarm) -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val is24 = is24Hour()
     val loc = locale()
     var hour by rememberSaveable(alarm) { mutableIntStateOf(alarm.hour.coerceIn(0, 23)) }
@@ -187,18 +233,26 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
     var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
+    val declined = daysOffDeclined()
+    val free = if (declined) ALL_DAYS xor WEEKDAYS else freeDays()
+    val days = when (repeat) {
+        AlarmRepeat.WORKDAYS -> ALL_DAYS xor free
+        AlarmRepeat.DAYS_OFF -> free
+        else -> mask
+    }
+
     fun pick(mode: AlarmRepeat) {
-        repeat = mode
         mask = when (mode) {
             AlarmRepeat.DAILY -> ALL_DAYS
             AlarmRepeat.MON_TO_FRI -> WEEKDAYS
             AlarmRepeat.ONCE -> 0
-            else -> mask
+            else -> days
         }
+        repeat = mode
     }
 
     fun toggle(bit: Int) {
-        mask = mask xor bit
+        mask = days xor bit
         repeat = when (mask) {
             0 -> AlarmRepeat.ONCE
             ALL_DAYS -> AlarmRepeat.DAILY
@@ -259,10 +313,26 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
                 ChoiceChip(stringResource(R.string.alarms_once), repeat == AlarmRepeat.ONCE) { pick(AlarmRepeat.ONCE) }
                 ChoiceChip(stringResource(R.string.band_every_day), repeat == AlarmRepeat.DAILY) { pick(AlarmRepeat.DAILY) }
                 ChoiceChip(stringResource(R.string.band_mon_fri), repeat == AlarmRepeat.MON_TO_FRI) { pick(AlarmRepeat.MON_TO_FRI) }
+                if (byDaysOff) {
+                    ChoiceChip(stringResource(R.string.alarms_working_days), repeat == AlarmRepeat.WORKDAYS) { pick(AlarmRepeat.WORKDAYS) }
+                    ChoiceChip(stringResource(R.string.alarms_days_off), repeat == AlarmRepeat.DAYS_OFF) { pick(AlarmRepeat.DAYS_OFF) }
+                }
                 ChoiceChip(stringResource(R.string.band_custom), repeat == AlarmRepeat.CUSTOM) { pick(AlarmRepeat.CUSTOM) }
             }
-            DayCircles(mask, loc, ::toggle)
+            DayCircles(days, loc, ::toggle)
             if (repeat == AlarmRepeat.OTHER) Footnote(stringResource(R.string.band_alarm_other_note))
+            if (repeat == AlarmRepeat.WORKDAYS || repeat == AlarmRepeat.DAYS_OFF) {
+                val work = repeat == AlarmRepeat.WORKDAYS
+                if (!proven) TestingSeal()
+                Footnote(
+                    stringResource(
+                        when {
+                            declined -> if (work) R.string.daysoff_alarm_work_plain else R.string.daysoff_alarm_off_plain
+                            else -> if (work) R.string.daysoff_alarm_work else R.string.daysoff_alarm_off
+                        },
+                    ),
+                )
+            }
         }
         Row(
             Modifier

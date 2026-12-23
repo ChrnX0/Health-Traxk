@@ -28,7 +28,9 @@ import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.TaskBook
 import club.touchtech.openmemeband.features.TaskDuplicates
 import club.touchtech.openmemeband.features.WorldCities
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandTask
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -223,6 +226,9 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
 
     /** The lists as last read on any connection, so the tiles keep their values while disconnected. */
     val alarms: StateFlow<AlarmBook?> = remembered(hub.alarms.book)
+
+    /** The calendars of days off that the band's alarms go by. */
+    val daysOff = hub.daysOff.held
     val tasks: StateFlow<TaskBook?> = remembered(hub.schedule.tasks)
     val clocks: StateFlow<List<String>?> = remembered(hub.schedule.clocks)
     val faces: StateFlow<List<WatchFace>?> = remembered(hub.files.faces)
@@ -291,10 +297,23 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
 
     fun refresh() = hub.alarms.refresh()
 
+    /** The days off the band has said yes to: its alarms for working days and for days off go by them. */
+    val daysOff = hub.daysOff.held
+
+    /** Whether the band has ever taken such a list. */
+    val daysOffProven: StateFlow<Boolean> = hub.settingMemory.records.map { BandListKeys.DAYS_OFF in it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, BandListKeys.DAYS_OFF in hub.settingMemory.records.value.proven)
+
     fun save(alarm: BandAlarm) {
         // The band sends the same list back, which would look like no answer.
         if (book.value?.alarms?.contains(alarm) == true) return say(R.string.band_alarm_saved)
         write(alarm, BandMessage(R.string.band_alarm_saved), ListEdit.SAVE)
+    }
+
+    /** Saves [alarm] as the user made it in the editor. One that goes by the days off is of little use without them, so the band gets them too. */
+    fun saveOwn(alarm: BandAlarm) {
+        if (alarm.repeat == AlarmRepeat.WORKDAYS || alarm.repeat == AlarmRepeat.DAYS_OFF) DaysOffStore.wanted(getApplication())
+        save(alarm)
     }
 
     /** Sends [alarm] and reports [ok] only if the band's list then has it with the same time and days: another repeat is an alarm that doesn't ring. */

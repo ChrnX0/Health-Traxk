@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daysoff_title">Feriados e folgas</string>
+
+    <!-- No editor de alarme e no cartão do alarme. Os nomes entre aspas são os que a pulseira mostra. -->
+    <string name="daysoff_alarm_work">Toca nos dias em que você trabalha e fica quieto nos feriados e nas folgas. A pulseira chama de “Dias da sem.”.</string>
+    <string name="daysoff_alarm_off">Toca nos seus dias livres, nos feriados e nas folgas. A pulseira chama de “Finais de semana”.</string>
+    <string name="daysoff_alarm_work_plain">A pulseira não está recebendo os seus feriados: este alarme toca de segunda a sexta, mesmo em feriado. A pulseira chama de “Dias da sem.”.</string>
+    <string name="daysoff_alarm_off_plain">A pulseira não está recebendo os seus feriados: este alarme toca só no sábado e no domingo. A pulseira chama de “Finais de semana”.</string>
+    <string name="daysoff_next_ring">Próximo toque: %1$s</string>
+    <string name="daysoff_rings_on_holidays">Toca em feriado</string>
+    <string name="daysoff_quiet_on_holidays">Não toca em feriado</string>
+</resources>

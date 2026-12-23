@@ -179,6 +179,14 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     @Volatile
     var keepsDays = true
 
+    /** Whether its alarms can go by [daysOff]. The program of firmware 3.2.7 says yes. */
+    @Volatile
+    var alarmsByDaysOff = true
+    val daysOff = BandDaysOff()
+
+    /** It wants the days off of this year and of the next, as it does when a day has gone by since it was last told. */
+    fun askForDaysOff() = LocalDate.now().year.let { year -> listOf(year, year + 1) }.forEach { year -> send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, year))) } }
+
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
@@ -573,7 +581,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
             "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
-            "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10))) }
+            "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10).bool(3, alarmsByDaysOff).bool(4, true))) }
+            "17/6" -> {
+                var status = 0
+                write(type, subtype, ok = { it.int(STATUS, status) }) { status = daysOff.take(r.message(19)) }
+            }
             "17/1" -> write(type, subtype) { alarms += nextId++ to kept(r.message(19)!!.message(2)!!) }
             "17/2", "17/5" -> write(type, subtype) {
                 val info = r.message(19)!!.message(3)!!

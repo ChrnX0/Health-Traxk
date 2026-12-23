@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daysoff_title">Holidays and days off</string>
+
+    <!-- In the alarm editor and on an alarm's card. The names in quotes are the ones the band shows. -->
+    <string name="daysoff_alarm_work">Rings on the days you work and stays quiet on holidays and days off. The band calls it “Weekdays”.</string>
+    <string name="daysoff_alarm_off">Rings on your free days, on holidays and on days off. The band calls it “Weekends”.</string>
+    <string name="daysoff_alarm_work_plain">The band isn\'t getting your holidays: this alarm rings Monday to Friday, holidays included. The band calls it “Weekdays”.</string>
+    <string name="daysoff_alarm_off_plain">The band isn\'t getting your holidays: this alarm rings only on Saturday and Sunday. The band calls it “Weekends”.</string>
+    <string name="daysoff_next_ring">Next ring: %1$s</string>
+    <string name="daysoff_rings_on_holidays">Rings on holidays</string>
+    <string name="daysoff_quiet_on_holidays">Quiet on holidays</string>
+</resources>

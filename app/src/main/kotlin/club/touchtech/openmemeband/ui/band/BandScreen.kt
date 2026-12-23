@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
+import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -326,10 +327,10 @@ internal fun unreadText(mode: CardMode): String = stringResource(
 )
 
 @Composable
-internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
+internal fun AlarmsTile(book: club.touchtech.openmemeband.features.AlarmBook?, daysOff: List<HolidayYear>, mode: CardMode, modifier: Modifier, onClick: () -> Unit) {
     val c = Omb.colors
     val now = LocalDateTime.now()
-    val next = book?.alarms?.mapNotNull { a -> a.nextRing(now)?.let { a to it } }?.minByOrNull { it.second }?.first
+    val next = book?.alarms?.mapNotNull { a -> a.nextRing(daysOff, now)?.let { a to it } }?.minByOrNull { it.second }?.first
     val on = book?.alarms?.count { it.enabled } ?: 0
     val nextClock = next?.let { clockText(it.hour, it.minute, is24Hour(), locale()) }
     Column(

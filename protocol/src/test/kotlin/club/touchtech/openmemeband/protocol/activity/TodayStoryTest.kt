@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.protocol.activity.TodayStory.Kind
 import club.touchtech.openmemeband.protocol.activity.TodayStory.Normal
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
 import club.touchtech.openmemeband.protocol.features.BandAlarm
+import club.touchtech.openmemeband.protocol.features.HolidayYear
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -61,17 +62,35 @@ class TodayStoryTest {
         assertNull(DayPace.of(readings.take(10), zone).usual(1440))
     }
 
+    private fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
+
     @Test
     fun `an alarm rings on its next day`() {
-        fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
         val friday = at("2026-12-25T07:00")
-        assertEquals(sec("2026-12-26T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.ONCE), friday))
-        assertEquals(sec("2026-12-28T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.MON_TO_FRI), friday))
-        assertEquals(sec("2027-01-01T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.CUSTOM, 1 shl 4), friday))
-        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.CUSTOM), friday))
-        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.OTHER), friday))
-        assertNull(DayAhead.nextRing(alarm(AlarmRepeat.DAILY, on = false), friday))
-        assertEquals(sec("2026-12-26T06:00"), DayAhead.next(listOf(alarm(AlarmRepeat.MON_TO_FRI), alarm(AlarmRepeat.DAILY)), friday)?.second)
+        fun next(alarm: BandAlarm) = DayAhead.nextRing(alarm, friday, emptyList())
+        assertEquals(sec("2026-12-26T06:00"), next(alarm(AlarmRepeat.ONCE)))
+        assertEquals(sec("2026-12-28T06:00"), next(alarm(AlarmRepeat.MON_TO_FRI)))
+        assertEquals(sec("2027-01-01T06:00"), next(alarm(AlarmRepeat.CUSTOM, 1 shl 4)))
+        assertNull(next(alarm(AlarmRepeat.CUSTOM)))
+        assertNull(next(alarm(AlarmRepeat.OTHER)))
+        assertNull(next(alarm(AlarmRepeat.DAILY, on = false)))
+        val both = listOf(alarm(AlarmRepeat.MON_TO_FRI), alarm(AlarmRepeat.DAILY))
+        assertEquals(sec("2026-12-26T06:00"), DayAhead.next(both, friday, emptyList())?.second)
+    }
+
+    @Test
+    fun `an alarm for working days waits for the first of them, however long the days off`() {
+        val thursday = at("2026-12-24T07:00")
+        // Away from Christmas to the end of January.
+        val calendar = listOf(2026, 2027).map { year ->
+            HolidayYear.of(year) { it.dayOfWeek.value <= 5 && it !in LocalDate.parse("2026-12-25")..LocalDate.parse("2027-01-31") }
+        }
+        val work = alarm(AlarmRepeat.WORKDAYS)
+        assertEquals(sec("2027-02-01T06:00"), DayAhead.nextRing(work, thursday, calendar))
+        assertEquals(sec("2026-12-25T06:00"), DayAhead.nextRing(work, thursday, emptyList()), "a band that was never told")
+        assertEquals(sec("2026-12-25T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.DAYS_OFF), thursday, calendar))
+        assertEquals(sec("2026-12-26T06:00"), DayAhead.nextRing(alarm(AlarmRepeat.DAYS_OFF), thursday, emptyList()))
+        assertEquals(sec("2026-12-25T06:00"), DayAhead.next(listOf(work, alarm(AlarmRepeat.MON_TO_FRI)), thursday, calendar)?.second)
     }
 
     @Test

@@ -119,6 +119,7 @@ fun ControlTab(
     val finding by vm.findingBand.collectAsStateWithLifecycle()
     val ringing by vm.phoneRinging.collectAsStateWithLifecycle()
     val alarms by vm.alarms.collectAsStateWithLifecycle()
+    val daysOff by vm.daysOff.collectAsStateWithLifecycle()
     val faces by vm.faces.collectAsStateWithLifecycle()
     val apps by vm.apps.collectAsStateWithLifecycle()
     val facePreviews by vm.facePreviews.collectAsStateWithLifecycle()
@@ -223,7 +224,7 @@ fun ControlTab(
         }
         item(key = "tiles") {
             AdaptiveCards(
-                first = { AlarmsTile(alarms, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
+                first = { AlarmsTile(alarms, daysOff, mode, it.fillMaxHeight()) { navigator.push(Route.Alarms) } },
                 second = { FacesTile(faces, facePreviews, apps?.size, mode, it.fillMaxHeight()) { navigator.push(Route.FacesApps) } },
             )
         }
