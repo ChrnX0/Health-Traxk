@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -212,6 +213,16 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** [raw] is the band's setting with the user's change patched in. */
     fun writeSetting(kind: SettingKind, raw: ByteArray) = ask(BandSupport.setting(kind)) { hub.bandSettings.write(kind, raw) }
 
+    /** Writes [changes] one at a time: the band drops the second of two requests sent together to the same service. */
+    fun writeSettings(changes: List<Pair<SettingKind, ByteArray>>) {
+        viewModelScope.launch {
+            changes.forEachIndexed { i, (kind, raw) ->
+                if (i > 0) delay(WRITE_SPACING_MS)
+                writeSetting(kind, raw)
+            }
+        }
+    }
+
     /** Sends the screen options set in [change]; the band leaves the others alone. */
     fun writeScreenOptions(change: MiscSettings) {
         val key = when {
@@ -251,6 +262,8 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     private companion object {
+        const val WRITE_SPACING_MS = 400L
+
         /** Settings whose screen doesn't show the band's confirmation. */
         val TOLD_WHEN_DONE = setOf(
             FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WRIST_GESTURE, MiscSettingsFeed.WEARING,

@@ -441,6 +441,43 @@ class HealthStoreQueriesTest {
         }
     }
 
+    /** The start of [day]'s date in UTC-3, where the band was. */
+    private val midnight = day + 10_800
+
+    @Test
+    fun `an import read in another zone fills the band's day instead of hiding it`() {
+        // The band's day began at midnight in UTC-3; the file is read on a phone in UTC-4, and later in UTC+9.
+        store.putSummary(DailySummary(midnight, -10_800, steps = 8_000, trainingLoadDay = 90, restingHr = 53), day + 86_400)
+        listOf(midnight + 3_600 to -14_400, midnight - 43_200 to 32_400).forEach { (start, tz) ->
+            store.importBatch {
+                it.day(start, tz, List(13) { i -> when (i) { 0 -> 7_000; 2 -> 60; 9 -> 96; else -> null } })
+                it.dayTraining(start, tz, listOf(10, 70) + List(7) { null })
+            }
+            val shown = store.summary(LocalDate.ofEpochDay(day / 86_400))!!
+            assertEquals(listOf(8_000, 53, 90, 70, 96), listOf(shown.steps, shown.restingHr, shown.loadDay, shown.loadWeek, shown.avgSpo2))
+            assertEquals(1, store.counts()["summaries"])
+        }
+    }
+
+    @Test
+    fun `the band's day takes over one imported in another zone`() {
+        store.importBatch { it.day(midnight + 3_600, -14_400, List(13) { i -> when (i) { 0 -> 7_000; 9 -> 96; else -> null } }) }
+        store.putSummary(DailySummary(midnight, -10_800, steps = 8_000, trainingLoadDay = 90), day + 86_400)
+        assertEquals(1, store.counts()["summaries"])
+        val shown = store.summary(midnight, midnight + 1)!!
+        assertEquals(listOf(8_000, 90, 96), listOf(shown.steps, shown.loadDay, shown.avgSpo2))
+    }
+
+    @Test
+    fun `a day stored twice by an earlier version shows the band's copy, once`() {
+        store.putSummary(DailySummary(midnight, -10_800, steps = 8_000, trainingLoadDay = 90, restingHr = 53), day + 86_400)
+        store.writableDatabase.execSQL("INSERT INTO summaries (ts, tz, steps, resting_hr) VALUES (${midnight + 3_600}, -14400, 10, 60)")
+        val date = LocalDate.ofEpochDay(day / 86_400)
+        assertEquals(8_000, store.summary(date)!!.steps)
+        assertEquals(listOf(date to 90), store.dayLoads())
+        assertEquals(listOf(RestingDay(date, 53, imported = false)), store.restingHrs(date, date))
+    }
+
     @Test
     fun `the import audit sees which fields are taken`() {
         store.putMinutes(0, listOf(MinuteSample(day, steps = 1, activeKcal = 1, spo2 = 97), MinuteSample(day + 60, distanceM = 4, heartRate = 60, stress = 9)))

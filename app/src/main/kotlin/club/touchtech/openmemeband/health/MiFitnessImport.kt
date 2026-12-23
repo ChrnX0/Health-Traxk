@@ -88,7 +88,9 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                 val snapshot = store.readImportAuditSnapshot()
                 val minuteCache = HashMap<Long, StoredFields>()
                 val accumulator = MiFitnessImportAudit.Accumulator(
-                    existing = snapshot.toLookup { minuteCache[it] ?: StoredFields.NONE },
+                    existing = snapshot.toLookup(
+                        dayRow = { summaryRow(store.readableDatabase, Instant.ofEpochSecond(it).atZone(zone).toLocalDate())?.ts },
+                    ) { minuteCache[it] ?: StoredFields.NONE },
                     dayStartResolver = { anchor -> dayStart(anchor, zone) },
                 )
                 for (uri in uris) {

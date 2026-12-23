@@ -5,13 +5,18 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.os.BaseBundle
+import android.os.Bundle
 import android.os.Looper
+import android.os.Parcelable
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.SparseArray
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.runtime.State
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsActions
@@ -126,6 +131,21 @@ abstract class RealApp {
         controller.recreate()
         activity = controller.get()
         settle(1200)
+    }
+
+    /** Every value Android would keep on disk for this screen if it closed the app now. */
+    protected fun savedState(): String = kept(Bundle().also(controller::saveInstanceState)).joinToString("\n")
+
+    private fun kept(value: Any?): List<String> = when (value) {
+        null -> emptyList()
+        is BaseBundle -> value.keySet().flatMap { @Suppress("DEPRECATION") kept(value.get(it)) }
+        is SparseArray<*> -> (0 until value.size()).flatMap { kept(value.valueAt(it)) }
+        is Map<*, *> -> value.values.flatMap(::kept)
+        is Iterable<*> -> value.flatMap(::kept)
+        is Array<*> -> value.flatMap(::kept)
+        is State<*> -> kept(value.value)
+        is Parcelable -> value.javaClass.declaredFields.filter { Map::class.java.isAssignableFrom(it.type) }.flatMap { kept(it.apply { isAccessible = true }.get(value)) }
+        else -> listOf(value.toString())
     }
 
     protected fun back() {

@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.data.LastSeen
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.protocol.features.DeviceState
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.setup.SetupUiState
@@ -405,8 +406,8 @@ internal fun FacesTile(
         unreadText(mode)
     } else {
         listOfNotNull(
-            pluralStringResource(R.plurals.band_faces, faces.size, faces.size),
-            appCount?.let { pluralStringResource(R.plurals.band_apps, it, it) },
+            counted(R.plurals.band_faces, faces.size),
+            appCount?.let { counted(R.plurals.band_apps, it) },
         ).joinToString(" · ")
     }
     Column(
@@ -463,7 +464,7 @@ internal fun faceName(face: club.touchtech.openmemeband.protocol.features.WatchF
 @Composable
 internal fun alertsSubtitle(on: Boolean, apps: Int, quiet: Boolean, quietStart: Int, quietEnd: Int): String {
     if (!on) return stringResource(R.string.band_off)
-    val parts = mutableListOf(pluralStringResource(R.plurals.band_apps, apps, apps))
+    val parts = mutableListOf(counted(R.plurals.band_apps, apps))
     if (quiet) {
         val is24 = is24Hour()
         val loc = locale()

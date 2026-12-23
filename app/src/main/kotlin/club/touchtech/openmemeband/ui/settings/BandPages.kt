@@ -1,6 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
-import androidx.compose.ui.res.pluralStringResource
+import club.touchtech.openmemeband.ui.components.counted
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.annotation.StringRes
@@ -234,7 +234,7 @@ internal fun BandConditionPage() {
             }
             row { ListRow(stringResource(R.string.traxk_band_state_sync), sync.lastSyncMillis?.let { dateTime(context, it) } ?: stringResource(R.string.h_never_synced)) }
             row {
-                SettingsNavRow(stringResource(R.string.traxk_band_state_drops), pluralStringResource(R.plurals.traxk_band_state_drops_sub, drops, drops)) {
+                SettingsNavRow(stringResource(R.string.traxk_band_state_drops), counted(R.plurals.traxk_band_state_drops_sub, drops)) {
                     navigator.push(Route.SettingsSub(SettingsPage.CONNECTION))
                 }
             }

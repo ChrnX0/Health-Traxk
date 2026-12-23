@@ -13,6 +13,7 @@ import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.PlannedExerciseSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RespiratoryRateRecord
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -93,6 +94,16 @@ class HealthConnectWriteTest {
         export.export()
         assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
         assertTrue("steps stay", connect.there<StepsRecord>().isNotEmpty())
+    }
+
+    @Test
+    fun `both days' resting rate is sent when a trip makes two days begin on one UTC date`() = runBlocking {
+        val utcDay = hour - hour % 86_400 - 86_400
+        store.putMinutes(-10_800, listOf(MinuteSample(utcDay, heartRate = 60)))
+        store.putSummary(DailySummary(utcDay + 3 * 3_600, -10_800, restingHr = 53), utcDay + 80_000) // midnight in São Paulo
+        store.putSummary(DailySummary(utcDay + 15 * 3_600, 32_400, restingHr = 57), utcDay + 90_000) // the next midnight, in Tokyo
+        export.export()
+        assertEquals(listOf(53L, 57L), connect.there<RestingHeartRateRecord>().map { it.beatsPerMinute }.sorted())
     }
 
     @Test

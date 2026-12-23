@@ -154,6 +154,10 @@ private fun existingSummary(db: SQLiteDatabase, ts: Long): ExistingSummary? = db
 
 /** [receivedAt] is when this copy came off the band (Unix s): the time its recovery hours are "as of". */
 fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
+    // An import made in another zone dated this same day at another midnight: the band's row takes it over.
+    summaryRow(db, dayOf(s.time, s.zoneOffsetSeconds))?.takeIf { it.imported && it.ts != s.time }?.let {
+        db.execSQL("UPDATE OR IGNORE summaries SET ts = ?, tz = ? WHERE ts = ?", arrayOf<Any>(s.time, s.zoneOffsetSeconds, it.ts))
+    }
     val old = existingSummary(db, s.time)
     val newSteps = s.steps?.toInt()
     val newKcal = s.activeKcal
@@ -318,24 +322,41 @@ private const val DAY_SLACK_S = 3 * 3600L
  * The date of a summary where it was recorded. A day is dated at midnight in the zone the phone had then, so looking it up
  * by this phone's midnight loses it after a trip.
  */
-private fun dayOf(ts: Long, tz: Int): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(ts + tz + DAY_SLACK_S, 86_400L))
+internal fun dayOf(ts: Long, tz: Int): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(ts + tz + DAY_SLACK_S, 86_400L))
 
 /** The summaries' ts that can belong to days from [first] to [last], in whatever zone: UTC-12 to UTC+14, and the slack. */
 private fun reach(first: LocalDate, last: LocalDate) =
     (first.toEpochDay() * 86_400 - 17 * 3600L).toString() to (last.toEpochDay() * 86_400 + 16 * 3600L).toString()
 
-/** The summary of [day], whatever zone it was recorded in. */
-fun HealthStore.summary(day: LocalDate): Summary? {
+/** Where a day's summary is stored; [imported] when no band file filled it in. */
+internal class SummaryRow(val ts: Long, val imported: Boolean)
+
+/**
+ * The row of [day], whatever zone it was recorded in. A trip can leave two for one date: the band's comes first,
+ * then the one it last wrote.
+ */
+internal fun summaryRow(db: SQLiteDatabase, day: LocalDate): SummaryRow? {
     val (from, to) = reach(day, day)
-    val ts = readableDatabase.rawQuery("SELECT ts, tz FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC", arrayOf(from, to))
-        .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
-        .firstOrNull { (ts, tz) -> dayOf(ts, tz) == day }?.first ?: return null
-    return summary(ts, ts + 1)
+    return db.rawQuery("SELECT ts, tz, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? ORDER BY $BEST_FIRST", arrayOf(from, to)).use { c ->
+        c.map { dayOf(it.getLong(0), it.getInt(1)) to SummaryRow(it.getLong(0), it.getInt(2) == 1) }
+    }.firstOrNull { it.first == day }?.second
 }
 
+private const val BEST_FIRST = "updated_at IS NULL, updated_at DESC, ts DESC"
+
+/** The summary of [day], whatever zone it was recorded in. */
+fun HealthStore.summary(day: LocalDate): Summary? = summaryRow(readableDatabase, day)?.let { summary(it.ts, it.ts + 1) }
+
+/** The summaries of the days that start in [from, to), one for each date, oldest first. */
+fun HealthStore.summaries(from: Long, to: Long): List<Summary> =
+    readableDatabase.rawQuery("SELECT ts, tz FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts", arrayOf(from.toString(), to.toString()))
+        .use { c -> c.map { dayOf(it.getLong(0), it.getInt(1)) } }
+        .distinct().mapNotNull(::summary)
+
 /** Every daily summary's date and training load (null when the band didn't give one), oldest first. */
-fun HealthStore.dayLoads(): List<Pair<LocalDate, Int?>> = readableDatabase.rawQuery("SELECT ts, tz, load_day FROM summaries ORDER BY ts", null)
+fun HealthStore.dayLoads(): List<Pair<LocalDate, Int?>> = readableDatabase.rawQuery("SELECT ts, tz, load_day FROM summaries ORDER BY $BEST_FIRST", null)
     .use { c -> c.map { dayOf(it.getLong(0), it.getInt(1)) to it.int(2) } }
+    .distinctBy { it.first }.sortedBy { it.first }
 
 /** A day's resting heart rate; [imported] when no band file filled that day in. */
 data class RestingDay(val day: LocalDate, val bpm: Int, val imported: Boolean)
@@ -344,10 +365,11 @@ data class RestingDay(val day: LocalDate, val bpm: Int, val imported: Boolean)
 fun HealthStore.restingHrs(first: LocalDate, last: LocalDate): List<RestingDay> {
     val (from, to) = reach(first, last)
     return readableDatabase.rawQuery(
-        "SELECT ts, tz, resting_hr, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY ts",
+        "SELECT ts, tz, resting_hr, updated_at IS NULL FROM summaries WHERE ts >= ? AND ts < ? AND resting_hr > 0 ORDER BY $BEST_FIRST",
         arrayOf(from, to),
     ).use { c -> c.map { RestingDay(dayOf(it.getLong(0), it.getInt(1)), it.getInt(2), it.getInt(3) == 1) } }
         .filter { it.day in first..last }
+        .distinctBy { it.day }.sortedBy { it.day }
 }
 
 fun HealthStore.manual(from: Long, to: Long): List<Manual> = readableDatabase.rawQuery(

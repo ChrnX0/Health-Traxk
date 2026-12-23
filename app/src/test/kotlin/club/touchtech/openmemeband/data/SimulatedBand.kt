@@ -112,6 +112,13 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     @Volatile var reads = Answers.YES
 
+    /**
+     * How soon after a write another one to the same service is lost without a word, as the Band 10 did with
+     * settings asked for in one burst. 0 takes everything.
+     */
+    @Volatile var busyMs = 0L
+    private val lastWrite = mutableMapOf<Int, Long>()
+
     /** "type/subtype", oldest first. */
     val commands = CopyOnWriteArrayList<String>()
 
@@ -124,10 +131,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         2, 29, 30, 4, 10,
         Fields().apply { listOf("Treino", "Sono", "Clima").forEachIndexed { i, name -> message(1, Fields().text(1, "app$i").text(2, name).bool(3, false).bool(4, false).bool(5, false).bool(6, false)) } }.encode(),
     )
+    val workoutList = Setting(2, 39, 40, 4, 14, Fields().apply { listOf(1, 3, 6).forEach { message(1, Fields().int(1, it).bool(2, true)) } }.encode())
     val alwaysOn = Setting(2, 65, 66, 4, 11, Fields().int(1, 1).message(2, time(8, 0)).message(3, time(20, 0)).encode())
     val raiseToWake = Setting(2, 24, 25, 4, 7, Fields().int(1, 0).message(2, time(7, 0)).message(3, time(23, 0)).encode())
     val heartRate = Setting(8, 10, 11, 10, 8, Fields().bool(1, false).int(2, 10).bool(3, false).int(4, 120).message(8, Fields().bool(1, false).int(2, 40)).encode())
-    private val settings = listOf(nightMode, stress, appMenu, alwaysOn, raiseToWake, heartRate)
+    private val settings = listOf(nightMode, stress, appMenu, workoutList, alwaysOn, raiseToWake, heartRate)
 
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
@@ -229,6 +237,8 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             return read(type, subtype) { it.message(s.outer, Fields().bytes(s.inner, s.value)) }
         }
         settings.firstOrNull { it.type == type && it.set == subtype }?.let { s ->
+            val now = System.nanoTime() / 1_000_000
+            if (now - (lastWrite.put(type, now) ?: -busyMs) < busyMs) return
             return write(type, subtype) { r.message(s.outer)?.bytes(s.inner)?.let { s.value = it } }
         }
         when ("$type/$subtype") {
@@ -294,13 +304,13 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         items.removeAll { it.first in ids }
     }
 
-    private companion object {
+    companion object {
         const val STATUS = 100
 
         fun time(hour: Int, minute: Int) = Fields().int(1, hour).int(2, minute)
 
         fun alarm(hour: Int, minute: Int, on: Boolean) = Fields().message(2, time(hour, minute)).int(3, 1).bool(5, on).int(7, 2).encode()
 
-        fun task(text: String) = Fields().message(1, Fields().int(1, 2030).int(2, 12).int(3, 28)).message(2, time(15, 0)).int(3, 0).int(4, 1).text(5, text).int(7, 2).int(8, 1).encode()
+        fun task(text: String, year: Int = 2030) = Fields().message(1, Fields().int(1, year).int(2, 12).int(3, 28)).message(2, time(15, 0)).int(3, 0).int(4, 1).text(5, text).int(7, 2).int(8, 1).encode()
     }
 }

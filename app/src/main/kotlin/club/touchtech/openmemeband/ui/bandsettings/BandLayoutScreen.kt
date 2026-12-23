@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,33 +72,35 @@ fun BandLayoutScreen() {
         }
     }
 
-    val menuRaw = values[SettingKind.APP_MENU].takeIf { connected }
+    val menuRaw = lastSent(values[SettingKind.APP_MENU].takeIf { connected })
     val menuKey = menuRaw?.contentHashCode()
     val menu = remember(menuKey) { menuRaw?.let { runCatching { BandMenu.read(it) }.getOrNull() } }
     val menuStart = remember(menuKey) { menu?.let(::grouped) }
-    var menuDraft by remember(menuKey) { mutableStateOf(menuStart) }
+    var menuDraft by retain(menuKey) { mutableStateOf(menuStart) }
 
-    val sportsRaw = values[SettingKind.WORKOUT_LIST].takeIf { connected }
+    val sportsRaw = lastSent(values[SettingKind.WORKOUT_LIST].takeIf { connected })
     val sportsKey = sportsRaw?.contentHashCode()
     val sports = remember(sportsKey) { sportsRaw?.let { runCatching { WorkoutList.read(it) }.getOrNull() } }
     val sportsStart = remember(sportsKey) { sports?.items?.filter { it.shown }?.map { it.index } }
-    var sportsDraft by remember(sportsKey) { mutableStateOf(sportsStart) }
+    var sportsDraft by retain(sportsKey) { mutableStateOf(sportsStart) }
 
     val menuDirty = menuDraft != menuStart
     val sportsDirty = sportsDraft != sportsStart
 
     // How it went is said by [FeaturesViewModel] once the band answers.
     fun save() {
+        val changed = mutableListOf<Pair<SettingKind, ByteArray>>()
         val m = menu
         val md = menuDraft
         if (menuDirty && m != null && menuRaw != null && md != null) {
-            runCatching { m.applyTo(menuRaw, md) }.onSuccess { features.writeSetting(SettingKind.APP_MENU, it) }
+            runCatching { m.applyTo(menuRaw, md) }.onSuccess { changed += SettingKind.APP_MENU to it }
         }
         val s = sports
         val sd = sportsDraft
         if (sportsDirty && s != null && sportsRaw != null && sd != null) {
-            runCatching { s.applyTo(sportsRaw, sd) }.onSuccess { features.writeSetting(SettingKind.WORKOUT_LIST, it) }
+            runCatching { s.applyTo(sportsRaw, sd) }.onSuccess { changed += SettingKind.WORKOUT_LIST to it }
         }
+        features.writeSettings(changed)
     }
 
     PushedScreen(
@@ -150,6 +153,17 @@ fun BandLayoutScreen() {
             }
         }
     }
+}
+
+/**
+ * What the band last sent, kept while the connection drops and while the phone is turned, so what was being changed
+ * isn't lost. A list that comes back different starts the draft again.
+ */
+@Composable
+private fun lastSent(now: ByteArray?): ByteArray? {
+    val kept = retain { arrayOfNulls<ByteArray>(1) }
+    if (now != null) kept[0] = now
+    return kept[0]
 }
 
 private const val READ_SPACING_MS = 400L

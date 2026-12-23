@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.BandSupport
@@ -382,7 +383,7 @@ private fun repliesSummary(replies: QuickReplies?): String = when {
     !replies.supported -> stringResource(R.string.alerts_replies_unsupported)
     else -> {
         val n = CallAlerts.smsReplies(replies.replies).size
-        val count = pluralStringResource(R.plurals.alerts_replies_count, n, n)
+        val count = counted(R.plurals.alerts_replies_count, n)
         if (replies.replies.any(CallAlerts::isAnswer)) stringResource(R.string.alerts_replies_answer_first, count) else count
     }
 }

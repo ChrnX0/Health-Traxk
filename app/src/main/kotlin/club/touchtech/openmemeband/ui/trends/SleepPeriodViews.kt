@@ -178,7 +178,7 @@ internal fun LazyListScope.sleepPeriod(
                 StatCard(
                     R.drawable.ic_bedtime,
                     stringResource(R.string.sleep_naps),
-                    pluralStringResource(R.plurals.sleep_naps_count, totalNaps, totalNaps, hm(totalNapMin)),
+                    counted(R.plurals.sleep_naps_count, totalNaps, hm(totalNapMin)),
                     m,
                 )
             }

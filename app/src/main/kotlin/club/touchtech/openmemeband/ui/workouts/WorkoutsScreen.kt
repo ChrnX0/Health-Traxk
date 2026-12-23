@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -57,6 +56,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.chartCard
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -399,7 +399,7 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
 /** "3 workouts · 2h 49m · 13.7 km": what a week or a month adds up to. */
 @Composable
 private fun totalsLine(t: WorkoutLog.Totals, withTime: Boolean): String = listOfNotNull(
-    pluralStringResource(R.plurals.traxk_workouts_count, t.count, t.count),
+    counted(R.plurals.traxk_workouts_count, t.count),
     if (withTime) hm(t.seconds / 60) else null,
     t.meters?.let { stringResource(R.string.workouts_value_km, km(it)) },
     if (withTime) null else t.kcal?.let { stringResource(R.string.workouts_value_kcal, count(it)) },

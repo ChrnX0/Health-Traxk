@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.control
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandSettingsSync
@@ -29,6 +28,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
+import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -183,7 +183,7 @@ internal object ControlCatalog {
             kind = SettingKind.APP_MENU,
             value = bandValue(SettingKind.APP_MENU) { raw ->
                 val shown = BandMenu.read(raw).items.count { !it.hidden }
-                pluralStringResource(R.plurals.control_apps_shown, shown, shown)
+                counted(R.plurals.control_apps_shown, shown)
             },
         ),
         ControlItem(

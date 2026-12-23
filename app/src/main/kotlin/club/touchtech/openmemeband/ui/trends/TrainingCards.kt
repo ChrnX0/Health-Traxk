@@ -46,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -377,7 +378,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
             ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
             Meta(stringResource(R.string.trends_vitality_bars), c.textSecondary)
         }
-        v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, it, dayWord(v.date, locale), it), c.textSecondary) }
+        v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, countForm(it), dayWord(v.date, locale), it), c.textSecondary) }
         if (v.low != null || v.medium != null || v.high != null) {
             Meta(stringResource(R.string.trends_vitality_split, v.low ?: 0, v.medium ?: 0, v.high ?: 0), c.textSecondary)
         }

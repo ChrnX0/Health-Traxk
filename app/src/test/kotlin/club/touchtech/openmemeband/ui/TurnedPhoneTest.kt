@@ -171,4 +171,58 @@ class TurnedPhoneTest : RealApp() {
         rotate()
         assertSees("181")
     }
+
+    @Test
+    fun `an access key and a Wi-Fi password survive turning, but are never written to disk`() {
+        open()
+        go(Route.SettingsSub(SettingsPage.SHARED_ACCESS))
+        tap("Nova chave")
+        type("Para qual app", "Planilha da casa")
+        tap("Sono")
+        assertTrue("typed text is in the saved state", "Planilha da casa" in savedState())
+        tap("Criar a chave")
+        val secret = Regex("[A-Za-z0-9_-]{24,}")
+        assertTrue(texts().toString(), await { texts().any(secret::matches) })
+        val key = texts().first(secret::matches)
+        assertFalse(key in savedState())
+        rotate()
+        assertSees(key)
+        tap("Pronto")
+
+        go(Route.QrCodes)
+        tap("Adicionar código")
+        tap("Wi-Fi")
+        type("Nome da rede", "Rede da casa")
+        type("Senha", "segredo-do-wifi")
+        assertTrue("Rede da casa" in savedState())
+        assertFalse("segredo-do-wifi" in savedState())
+        rotate()
+        assertSees("Rede da casa")
+        assertTrue(nodes().any { it.config.getOrNull(SemanticsProperties.EditableText)?.text == "segredo-do-wifi" })
+    }
+
+    @Test
+    fun `the band's apps being put in order survive a dropped connection and turning`() {
+        open()
+        val band = SimulatedBand(app)
+        band.connect()
+        settle(1500)
+        go(Route.BandLayout)
+        assertSees("Treino")
+        flip(0)
+        assertSees(UNSAVED)
+        band.disconnect()
+        settle(600)
+        band.connect()
+        assertSees("Treino")
+        assertSees(UNSAVED)
+        rotate()
+        assertSees(UNSAVED)
+        tap("Salvar")
+        assertGone(UNSAVED)
+    }
+
+    private companion object {
+        const val UNSAVED = "As alterações só vão para a pulseira quando você salvar"
+    }
 }
