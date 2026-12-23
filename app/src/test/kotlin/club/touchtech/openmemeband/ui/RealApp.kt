@@ -12,6 +12,7 @@ import android.os.Parcelable
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.SparseArray
+import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -96,12 +97,8 @@ abstract class RealApp {
     @Before
     fun startEmpty() {
         runBlocking { FeatureSettings(app).update { FeatureState() } }
-        val store = app.features.health.store
-        val db = store.writableDatabase
-        val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
-            .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        tables.forEach { db.delete(it, null, null) }
-        for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
+        emptyDatabase()
+        for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
         // Kept for the process too: another test's band would leave its alarms on this one's Hoje.
@@ -111,24 +108,36 @@ abstract class RealApp {
         wakeCompose()
     }
 
+    private fun emptyDatabase() {
+        val db = app.features.health.store.writableDatabase
+        val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        tables.forEach { db.delete(it, null, null) }
+    }
+
     /**
      * Compose has one dispatcher per process, and it notes "already asked" when it queues work on the main looper. A reader
      * that finishes just after a test ends leaves that note behind while Robolectric empties the looper, and from then
-     * on no screen changes. The note is wiped here, so the next piece of work asks again.
+     * on no screen changes. The main thread's Choreographer notes the same for a frame, and Robolectric clears it before
+     * the looper, not after. The notes are wiped here, so the next piece of work asks again.
      */
     private fun wakeCompose() {
         val dispatcher = AndroidUiDispatcher.Main[ContinuationInterceptor]!!
         for (name in listOf("scheduledTrampolineDispatch", "scheduledFrameDispatch")) {
             AndroidUiDispatcher::class.java.getDeclaredField(name).apply { isAccessible = true }.setBoolean(dispatcher, false)
         }
+        Choreographer::class.java.getDeclaredField("mFrameScheduled").apply { isAccessible = true }.setBoolean(Choreographer.getInstance(), false)
     }
 
     @After
     fun close() {
-        if (!::controller.isInitialized) return
-        controller.pause().stop().destroy()
-        // Compose asks for frames through one object per process: a request left open here would stop the next test.
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        if (::controller.isInitialized) {
+            controller.pause().stop().destroy()
+            // Compose asks for frames through one object per process: a request left open here would stop the next test.
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        }
+        // The next test's app starts before its startEmpty: it would read the band's files left here, and write its rows after it.
+        emptyDatabase()
     }
 
     /** What Android does when the phone is turned: a new activity from the saved state of the old one. */
@@ -267,9 +276,15 @@ abstract class RealApp {
         return done()
     }
 
-    protected fun assertGone(text: String) = assertTrue("'$text' is still on screen: ${texts().distinct().take(80)}", await { !sees(text) })
+    protected fun assertGone(text: String) {
+        val gone = await { !sees(text) }
+        assertTrue("'$text' is still on screen: ${texts().distinct().take(80)}", gone)
+    }
 
-    protected fun assertSees(text: String) = assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", await { sees(text) })
+    protected fun assertSees(text: String) {
+        val there = await { sees(text) }
+        assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", there)
+    }
 
     protected fun find(label: String, has: (SemanticsNode) -> Boolean): SemanticsNode {
         await { nodes().any { has(it) && label in words(it) } }
