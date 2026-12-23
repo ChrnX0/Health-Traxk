@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.protocol.discovery.NightSentinel
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -32,12 +33,16 @@ internal object SentinelMorning {
 
     fun setEnabled(context: Context, on: Boolean) = prefs(context).edit { putBoolean(KEY_ENABLED, on) }
 
-    /** After each sync with data; reads a year of nights, so at most until the day's warning was given. */
+    /**
+     * After each sync with data, which goes on all night: it waits for the quiet hours and for the night to be over.
+     * Reads a year of nights, so at most until the day's warning was given.
+     */
     fun check(context: Context, store: HealthStore) {
         if (!enabled(context) || !WristClock.allowed(context)) return
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         if (prefs(context).getLong(KEY_LAST, Long.MIN_VALUE) == today.toEpochDay()) return
+        if (PersonalAlertNotifier.quietFor(context, LocalTime.now(zone)) != null || !store.nightIsOver(today, zone)) return
         val history = DiscoveryHistory.read(context, store, today.minusDays(HISTORY_DAYS), today, zone)
         val result = NightSentinel.replay(history.readings)
         val alert = NightSentinel.morning(result, DiscoveryStore.read(context).reasons, today.toEpochDay()) ?: return
