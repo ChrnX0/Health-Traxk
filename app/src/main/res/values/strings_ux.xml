@@ -88,4 +88,5 @@
     <string name="ux_mode_changes">During this time</string>
     <string name="ux_mode_goals">Goals don’t count</string>
     <string name="ux_mode_nights">Nights are marked in Discoveries</string>
+    <string name="ux_dial_in_bed">%1$s in bed</string>
 </resources>

@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui.trends
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import club.touchtech.openmemeband.health.NightLow
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.inBedMinutes
 import club.touchtech.openmemeband.health.nightLow
 import club.touchtech.openmemeband.health.nightQuality
 import club.touchtech.openmemeband.features
@@ -65,13 +67,14 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         val length = TodayStory.past(
             TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt() ?: sleep.recordedSleepMinutes,
+                inBedMinutes = sleep.inBedMinutes,
                 sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
             ),
         )
         val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
         val earlier = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start)
-        val low = store.nightLow(date, sleep, SleepViewModel.groupSleeps(earlier, zone).map { it.date to it.main })
-        return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start - EDGE_S, sleep.end + EDGE_S), low)
+        val low = store.nightLow(date, sleep, earlier.byDay(zone).map { it.date to it.main })
+        return NightStory(length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end), low)
     }
 
     /** Late workouts are recorded, so they count even on nights without a diary; the other factors need one. */
@@ -98,7 +101,6 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
     private companion object {
         /** Enough nights to look alike, few enough that the body is still the same one. */
         const val HISTORY_DAYS = 180L
-        const val EDGE_S = 30 * 60L
 
         /** A workout ending this close to bedtime is a late one. */
         const val LATE_S = 4 * 3600L

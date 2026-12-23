@@ -1,7 +1,14 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.health.breathingRawFile
 import club.touchtech.openmemeband.health.breathingFor
+import club.touchtech.openmemeband.health.byDay
+import club.touchtech.openmemeband.health.byMorning
+import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.sleptMinutes
+import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.nightHeart
@@ -39,7 +46,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.today.Period
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -84,15 +90,13 @@ data class LoadedSleepDay(
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
-internal enum class SleepQuality { POOR, FAIR, GOOD }
 
 internal data class SleepDiaryEntry(
     val rating: SleepRating?,
     val tired: SleepBaseline?,
     val rested: SleepBaseline?,
+    /** The user's own words; what the diary has a name for is in [SleepDiaryStore]. */
     val tags: Set<String>,
-    val atypical: Boolean,
-    val quality: SleepQuality?,
 )
 
 internal data class SleepComparison(
@@ -108,6 +112,7 @@ data class SleepPeriodDay(
     val future: Boolean,
     val main: HealthStore.Sleep?,
     val extras: List<HealthStore.Sleep>,
+    /** The night in all its stretches; null for a night without stages and for a day with only naps. */
     val asleepMin: Int?,
     val deepMin: Int?,
     val lightMin: Int?,
@@ -152,7 +157,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     val days: StateFlow<List<SleepDays.Day<HealthStore.Sleep>>?> = store.changes.map {
         val now = System.currentTimeMillis() / 1000
         val all = store.sleeps(0L, now + 86_400L)
-        groupSleeps(all, zone)
+        all.byDay(zone)
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Sessions the user hid, newest first, to be brought back. */
@@ -211,7 +216,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             ?: store.sleepRawFile(day.main.start)
         val rr = source?.takeUnless { day.main.nap }?.let { runCatching { SleepParsers.rrIntervals(it) }.getOrNull() }
         val noBeats = rr != null && mainHrv == null && mainStages.isNotEmpty() &&
-            asleepMinutes(day.main) >= MIN_HRV_MINUTES &&
+            (day.main.recordedSleepMinutes ?: day.main.inBedMinutes) >= MIN_HRV_MINUTES &&
             rr.timesMs.none { it in day.main.start * 1000 until day.main.end * 1000 }
         val fromFile = readingSources.readings
         // A night brought in from another app has no sleep file, and a file can hold only a few readings;
@@ -257,7 +262,10 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     private val notes by lazy { application.getSharedPreferences("sleep_notes", Context.MODE_PRIVATE) }
     private val _diaryRevision = MutableStateFlow(0L)
     private val diaryWrites = Mutex()
-    val diaryRevision: StateFlow<Long> = _diaryRevision
+
+    /** Moves with any answer about a morning, in the quick card or in the diary. */
+    val diaryRevision: StateFlow<Long> = combine(_diaryRevision, SleepDiaryStore.changes) { quick, diary -> quick + diary }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     internal suspend fun diary(
         date: LocalDate,
@@ -266,21 +274,22 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         fun rating(day: LocalDate) = notes.getString("rating_${day.toEpochDay()}", null)?.let { saved ->
             SleepRating.entries.firstOrNull { it.name == saved }
         }
-        val groups = previous.filterNot { isAtypical(it.date) }.groupBy { rating(it.date) }
+        val unusual = unusualDays()
+        val groups = previous.filterNot { it.date.toEpochDay() in unusual }.groupBy { rating(it.date) }
         fun reference(key: SleepRating) = SleepBaseline.from(
-            groups[key].orEmpty().map { it.main.recordedSleepMinutes },
+            groups[key].orEmpty().map { it.sleptMinutes },
         )
         SleepDiaryEntry(
             rating(date), reference(SleepRating.TIRED), reference(SleepRating.RESTED),
-            notes.getStringSet("tags_${date.toEpochDay()}", emptySet()).orEmpty().toSet(), isAtypical(date),
-            notes.getString("quality_${date.toEpochDay()}", null)?.let { saved -> SleepQuality.entries.firstOrNull { it.name == saved } },
+            notes.getStringSet("tags_${date.toEpochDay()}", emptySet()).orEmpty().toSet(),
         )
     }
 
-    private fun isAtypical(date: LocalDate): Boolean = notes.getBoolean("atypical_${date.toEpochDay()}", false)
+    private fun unusualDays(): Set<Long> = SleepDiaryStore.all(getApplication()).filterValues { it.isAtypicalContext() }.keys
 
     internal suspend fun comparison(days: List<SleepPeriodDay>): SleepComparison = withContext(Dispatchers.IO) {
-        val regular = days.filterNot { isAtypical(it.date) }
+        val unusual = unusualDays()
+        val regular = days.filterNot { it.date.toEpochDay() in unusual }
         val ratings = regular.mapNotNull { notes.getString("rating_${it.date.toEpochDay()}", null) }
         SleepComparison(
             SleepBaseline.from(regular.map { it.asleepMin }),
@@ -290,16 +299,20 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    internal suspend fun habitualDays(previous: List<SleepDays.Day<HealthStore.Sleep>>): List<HealthStore.Sleep> =
-        withContext(Dispatchers.IO) { previous.filterNot { isAtypical(it.date) }.map { it.main } }
+    internal suspend fun habitualDays(previous: List<SleepDays.Day<HealthStore.Sleep>>): List<SleepDays.Day<HealthStore.Sleep>> =
+        withContext(Dispatchers.IO) { unusualDays().let { unusual -> previous.filterNot { it.date.toEpochDay() in unusual } } }
 
     internal fun rateNight(date: LocalDate, rating: SleepRating?) {
         updateDiary { notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply() }
     }
 
-    internal fun rateQuality(date: LocalDate, quality: SleepQuality?) {
-        updateDiary { notes.edit().putString("quality_${date.toEpochDay()}", quality?.name).apply() }
-    }
+    internal fun rateQuality(date: LocalDate, quality: Int?) = answer(date) { it.copy(quality = quality) }
+
+    internal fun setFactor(date: LocalDate, factor: SleepDiaryStore.Factor, on: Boolean) =
+        answer(date) { it.copy(factors = if (on) it.factors + factor.key else it.factors - factor.key) }
+
+    private fun answer(date: LocalDate, change: (SleepDiaryStore.Entry) -> SleepDiaryStore.Entry) =
+        updateDiary { SleepDiaryStore.update(getApplication(), date.toEpochDay(), change) }
 
     internal fun toggleNightTag(date: LocalDate, label: String) {
         val tag = label.trim().take(32)
@@ -315,10 +328,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             }
             notes.edit().putStringSet(key, updated.ifEmpty { null }).apply()
         }
-    }
-
-    internal fun markAtypical(date: LocalDate, marked: Boolean) {
-        updateDiary { notes.edit().putBoolean("atypical_${date.toEpochDay()}", marked).apply() }
     }
 
     private fun updateDiary(write: () -> Unit) {
@@ -367,10 +376,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val fromSec = first.minusDays(2).atStartOfDay(zone).toEpochSecond()
         val toSec = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val rawSleeps = store.sleeps(fromSec, toSec)
-        val grouped = groupSleeps(rawSleeps, zone).associateBy { it.date }
-        val hrvByDay = store.hrv(fromSec, toSec).associate {
-            Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() to Math.round(it.rmssd).toInt()
-        }
+        val grouped = rawSleeps.byDay(zone).associateBy { it.date }
+        val hrvByDay = store.hrv(fromSec, toSec).byMorning(zone).mapValues { Math.round(it.value).toInt() }
 
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())
@@ -381,20 +388,20 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             val main = day?.main
             val stages = main?.let { store.stages(it.start) }.orEmpty()
             val score = main?.let { SleepScores.of(it, stages, rawSleeps) }
-            val deep = main?.let { stageMin(it, stages, SleepStage.DEEP) }
-            val light = main?.let { stageMin(it, stages, SleepStage.LIGHT) }
-            val rem = main?.let { stageMin(it, stages, SleepStage.REM) }
-            val awake = main?.let { stageMin(it, stages, SleepStage.AWAKE) }
+            val stretches = day?.stretches.orEmpty().map { it to if (it === main) stages else store.stages(it.start) }
+            // The stages of the whole night, so they add up to its length. A second stretch without any adds none.
+            fun minutes(stage: SleepStage): Int? = main?.takeIf { !it.nap }?.let { stageMin(it, stages, stage) }
+                ?.let { own -> own + stretches.filter { it.first !== main }.sumOf { (s, st) -> stageMin(s, st, stage) ?: 0 } }
             SleepPeriodDay(
                 date = date,
                 future = false,
                 main = main,
                 extras = day?.extras.orEmpty(),
-                asleepMin = main?.let(::asleepMinutes),
-                deepMin = deep,
-                lightMin = light,
-                remMin = rem,
-                awakeMin = awake,
+                asleepMin = day?.sleptMinutes,
+                deepMin = minutes(SleepStage.DEEP),
+                lightMin = minutes(SleepStage.LIGHT),
+                remMin = minutes(SleepStage.REM),
+                awakeMin = minutes(SleepStage.AWAKE),
                 score = score,
                 avgHr = main?.avgHr,
                 avgSpo2 = main?.avgSpo2,
@@ -424,14 +431,5 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         /** An hour asleep: the least that can give a nightly HRV (NightlyHrv.MIN_WINDOWS 5-minute windows). */
         private const val MIN_HRV_MINUTES = (NightlyHrv.MIN_WINDOWS * NightlyHrv.WINDOW_S / 60).toInt()
         private const val K_NO_BEATS_DISMISSED = "no_beats_dismissed_at"
-
-        fun asleepMinutes(s: HealthStore.Sleep): Int =
-            listOfNotNull(s.deepMin, s.lightMin, s.remMin).takeIf { it.isNotEmpty() }?.sum() ?: ((s.end - s.start) / 60).toInt()
-
-        fun groupSleeps(sleeps: List<HealthStore.Sleep>, zone: ZoneId): List<SleepDays.Day<HealthStore.Sleep>> =
-            SleepDays.group(
-                sleeps.map { SleepDays.Entry(it, it.start, it.end, asleepMinutes(it), it.nap) },
-                zone,
-            )
     }
 }

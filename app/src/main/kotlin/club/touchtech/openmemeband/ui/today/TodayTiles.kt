@@ -73,7 +73,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
         healthSection = healthCard
         key(card) {
             when (card) {
-                "sleep" -> SleepSummary(d.date, extras?.night, extras?.nightScore)
+                "sleep" -> SleepSummary(d.date, extras?.night, extras?.inputs?.sleepMin, extras?.nightScore)
                 "activity" -> {
                     if (titles) SectionTitle(stringResource(R.string.traxk_activity_overview))
                     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
@@ -278,7 +278,7 @@ private fun EnergyTile(d: DayData, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepSummary(day: LocalDate, night: SleepNight?, score: NightScore?) {
+private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
@@ -296,7 +296,8 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, score: NightScore?)
         if (night == null) {
             Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onSleepContainer)
         } else {
-            val measured = night.session.recordedSleepMinutes
+            // The whole night, in all its stretches, as the other cards have it; a nap only has its own.
+            val measured = slept ?: night.session.recordedSleepMinutes
             if (measured == null) {
                 Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onSleepContainer)
             }

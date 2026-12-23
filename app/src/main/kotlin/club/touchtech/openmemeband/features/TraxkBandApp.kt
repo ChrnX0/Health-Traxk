@@ -8,7 +8,6 @@ import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.StrengthLogStore
 import club.touchtech.openmemeband.health.TraxkNotes
-import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.protocol.activity.NightStrip
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
@@ -125,7 +124,7 @@ class TraxkBandApp(
         val message = JSONObject().put("t", "night")
         val latest = SleepReferences.latest(store, now) ?: return null to message
         val sleep = latest.night
-        val minutes = sleep.recordedSleepMinutes?.takeIf { it > 0 } ?: return null to message
+        val minutes = latest.sleptMinutes?.takeIf { it > 0 } ?: return null to message
         val time = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm")
         fun clock(at: Long) = time.format(Instant.ofEpochSecond(at).atZone(zone))
         val body = ReadinessCalc.days(store, listOf(latest.date), zone, loads = emptyMap(), sleepScores = emptyMap()).single()

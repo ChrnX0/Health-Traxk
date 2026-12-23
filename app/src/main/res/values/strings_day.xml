@@ -80,4 +80,6 @@
     <string name="day_alarm_short_usual">about your usual sleep</string>
     <string name="day_alarm_short_less">%1$s less than usual</string>
     <string name="day_alarm_short_more">%1$s more than usual</string>
+    <string name="day_in_bed">Time in bed</string>
+    <string name="day_in_bed_why">The band sent this night without its sleep stages, so how long you slept isn’t known.</string>
 </resources>

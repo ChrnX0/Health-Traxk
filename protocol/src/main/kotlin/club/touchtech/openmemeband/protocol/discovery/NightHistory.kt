@@ -51,7 +51,7 @@ public data class NightHistory(
         private const val DAY_S = 86_400L
 
         /**
-         * Naps and second stretches are left out of the nightly values and kept for constancy. HRV and breathing
+         * Naps are left out of the nightly values, and second stretches count only for the length; both are kept for constancy. HRV and breathing
          * go to the main sleep they overlap the most. [versionsLastSeen] has, for each band and firmware version,
          * the last day it answered: every one but the newest was replaced around then.
          */
@@ -64,9 +64,9 @@ public data class NightHistory(
             versionsLastSeen: List<Long>,
             zone: ZoneId,
         ): NightHistory {
-            val nights = SleepDays.group(sleeps.map { SleepDays.Entry(it, it.start, it.end, it.asleepMinutes ?: 0, it.nap) }, zone)
+            val days = SleepDays.group(sleeps.map { SleepDays.Entry(it, it.start, it.end, it.asleepMinutes ?: ((it.end - it.start) / 60).toInt(), it.nap) }, zone)
                 .filter { !it.main.nap }
-                .map { it.date.toEpochDay() to it.main }
+            val nights = days.map { it.date.toEpochDay() to it.main }
             fun during(values: List<Measured>) = nights.mapNotNull { (day, sleep) ->
                 values.filter { it.start < sleep.end && it.end > sleep.start }
                     .maxByOrNull { minOf(it.end, sleep.end) - maxOf(it.start, sleep.start) }
@@ -78,7 +78,11 @@ public data class NightHistory(
                     NightMetric.HRV to during(hrv),
                     NightMetric.SPO2 to nights.mapNotNull { (day, s) -> s.spo2?.takeIf { it > 0 }?.let { Reading(day, it.toDouble(), s.source) } },
                     NightMetric.BREATHING to during(breathing),
-                    NightMetric.SLEEP_MINUTES to nights.mapNotNull { (day, s) -> s.asleepMinutes?.takeIf { it > 0 }?.let { Reading(day, it.toDouble(), s.source) } },
+                    NightMetric.SLEEP_MINUTES to days.mapNotNull { d ->
+                        // A night slept in two stretches is as long as both.
+                        d.main.asleepMinutes?.takeIf { it > 0 }
+                            ?.let { Reading(d.date.toEpochDay(), (it + d.extras.filter { s -> !s.nap }.sumOf { s -> s.asleepMinutes ?: 0 }).toDouble(), d.main.source) }
+                    },
                 ),
                 sleeps.map { SleepConstancy.Sleep(it.start, it.end, it.tzOffsetSeconds, it.nap, it.awake) },
                 tags,

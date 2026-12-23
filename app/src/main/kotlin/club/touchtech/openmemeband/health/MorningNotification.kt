@@ -51,7 +51,7 @@ internal object MorningNotification {
         val stages = store.stages(night.start).map { SleepConfidence.Span(it.start, it.end) }
         val confidence = SleepConfidence.evaluate(night.start, night.end, stages)
         val observations = MorningSummary.build(
-            recordedSleepMinutes = night.recordedSleepMinutes,
+            recordedSleepMinutes = latest.sleptMinutes,
             sleepBaseline = latest.baseline,
             sleepStartEpochSeconds = night.start,
             tzOffsetSeconds = night.tz,
@@ -61,7 +61,7 @@ internal object MorningNotification {
         val body = if (observations.isNotEmpty()) {
             observations.joinToString(" · ") { formatObservation(context, it) }
         } else {
-            val minutes = night.recordedSleepMinutes ?: return
+            val minutes = latest.sleptMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
         }
         postIfNew(context, night.start, body)

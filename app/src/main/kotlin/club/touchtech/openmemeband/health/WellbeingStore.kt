@@ -94,9 +94,8 @@ internal data class DailyMeasures(val sleepMin: Map<Long, Double>, val restingHr
             val end = to.plusDays(1).atStartOfDay(zone).toEpochSecond()
             fun day(ts: Long) = Instant.ofEpochSecond(ts).atZone(zone).toLocalDate().toEpochDay()
             val days = from.toEpochDay()..to.toEpochDay()
-            val sleep = store.sleeps(start - 86_400, end).filter { !it.nap }
-                .mapNotNull { s -> s.recordedSleepMinutes?.let { day(s.end) to it.toDouble() } }
-                .groupBy({ it.first }, { it.second }).mapValues { it.value.max() }.filterKeys { it in days }
+            val sleep = store.sleeps(start - 86_400, end).byDay(zone)
+                .mapNotNull { night -> night.sleptMinutes?.let { night.date.toEpochDay() to it.toDouble() } }.toMap().filterKeys { it in days }
             // A summary recorded in another time zone starts a few hours off this midnight, on either side.
             val rest = store.restingHrs(start - SUMMARY_SLACK_S, end - SUMMARY_SLACK_S)
                 .associate { (ts, bpm) -> day(ts + SUMMARY_SLACK_S) to bpm.toDouble() }

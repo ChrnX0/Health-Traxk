@@ -76,8 +76,8 @@ object ReadinessCalc {
         val since = startOf(first.minusDays(BASELINE_DAYS + 1))
         val to = startOf(last.plusDays(1))
 
-        // One HRV value per morning: the last night that ended that day.
-        val hrv = store.hrv(since, to).associate { dateOf(it.end) to it.rmssd }
+        // One HRV value per morning, the main night's.
+        val hrv = store.hrv(since, to).byMorning(zone)
         val resting = store.restingHrs(since - SUMMARY_SLACK_S, to + SUMMARY_SLACK_S)
             .associate { (ts, v) -> dateOf(ts + SUMMARY_SLACK_S) to v }
 

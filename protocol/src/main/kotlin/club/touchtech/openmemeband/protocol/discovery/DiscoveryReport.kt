@@ -48,7 +48,8 @@ public data class DiscoveryReport(
                 constancy = constancy(0),
                 constancyBefore = constancy(1),
                 usual = readings.mapNotNull { (metric, all) ->
-                    val newest = all.lastOrNull() ?: return@mapNotNull null
+                    // Resting heart rate also comes on days without a night. Beside last night's signals goes that morning's.
+                    val newest = all.lastOrNull { last == null || it.day <= last } ?: return@mapNotNull null
                     val before = all.count { it.day < newest.day && it.day >= newest.day - PersonalRange.WINDOW_DAYS && it.source == newest.source }
                     Usual(metric, newest, PersonalRange.before(metric, all, newest.day, newest.source), before)
                 },
