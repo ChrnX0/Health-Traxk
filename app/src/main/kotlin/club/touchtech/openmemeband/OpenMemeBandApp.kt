@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
 class OpenMemeBandApp : Application() {
     val manager: BandManager by lazy { BandManager(this) }
     val features: FeatureHub by lazy { FeatureHub(this, manager) }
-    val lastSeen: LastSeenStore by lazy { LastSeenStore(this, manager.link) }
+    val lastSeen: LastSeenStore by lazy { LastSeenStore(this, manager.link, manager.connection.batteryReadAt) }
     val starNudge: StarNudge by lazy { StarNudge(this, manager.link) }
     val updater: AppUpdater by lazy { AppUpdater(this) }
 

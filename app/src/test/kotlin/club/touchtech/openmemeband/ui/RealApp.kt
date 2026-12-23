@@ -133,6 +133,18 @@ abstract class RealApp {
         settle(1200)
     }
 
+    /** Turns the screen off, or goes to another app. */
+    protected fun leave() {
+        controller.pause().stop()
+        settle(300)
+    }
+
+    /** Opens the app again after [leave]. */
+    protected fun comeBack() {
+        controller.restart().start().resume()
+        settle(600)
+    }
+
     /** Every value Android would keep on disk for this screen if it closed the app now. */
     protected fun savedState(): String = kept(Bundle().also(controller::saveInstanceState)).joinToString("\n")
 

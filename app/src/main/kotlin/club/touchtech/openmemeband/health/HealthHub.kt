@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivitySync
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -61,6 +62,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Set while a connection is in the history, so an attempt that never got through isn't logged as a drop. */
     @Volatile private var wasReady = false
 
+    /** Whether the sync that follows a login, a few seconds later, has had its turn on this connection. */
+    @Volatile private var loginSynced = false
+
     @Volatile
     private var liveWatchers = 0
     private var liveSync: Job? = null
@@ -107,6 +111,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         gps.start()
         scope.launch {
             connection.state.map { it is LinkState.Connected }.distinctUntilChanged().collectLatest { connected ->
+                loginSynced = false
                 if (!connected) return@collectLatest
                 club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore.record(context, connected = true, note = "ready")
                 wasReady = true
@@ -116,11 +121,12 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                     syncAutomatically()
                     if (liveWatchers > 0) connection.send(ActivitySync.realtime(true), "live stats on")
                 }
+                loginSynced = true
             }
         }
         scope.launch {
             while (true) {
-                delay(BACKGROUND_SYNC_MS)
+                delayWithSleep(BACKGROUND_SYNC_MS)
                 syncAutomatically(minGapMillis = BACKGROUND_SYNC_MS / 2)
             }
         }
@@ -204,6 +210,11 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** Opening the health screens syncs, at most every 5 minutes. */
     fun syncIfStale() = syncer.sync(background = false, minGapMillis = SCREEN_SYNC_GAP_MS)
+
+    /** Someone opened the app and wants to see what the band has measured since. Right after a login its own sync is about to do that. */
+    fun onAppOpened() {
+        if (loginSynced) syncIfStale()
+    }
 
     internal fun syncNearWake() = syncAutomatically(minGapMillis = 10 * 60_000L)
 

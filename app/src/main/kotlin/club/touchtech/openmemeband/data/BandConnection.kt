@@ -129,6 +129,11 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
     /** Fires each time a login completes, after the clock sync, so features can push their state. */
     val ready: SharedFlow<Unit> = _ready.asSharedFlow()
 
+    private val _batteryReadAt = MutableStateFlow<Long?>(null)
+
+    /** When the band last told its battery, also when it told the same level again, which leaves [state] as it was. */
+    val batteryReadAt: StateFlow<Long?> = _batteryReadAt.asStateFlow()
+
     override val isReady: Boolean get() = session?.stage == Stage.READY
     override val readyAddress: String? get() = addressInUse?.takeIf { isReady }
 
@@ -252,10 +257,12 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                     // The socket can stay open after the peer stops responding. Probe idle links
                     // without blocking this watchdog on the same socket we're checking.
                     val liveness = LinkLiveness(IDLE_PROBE_MS, PROBE_TIMEOUT_MS)
-                    var batteryAt = SystemClock.uptimeMillis()
+                    // The level ages while the phone sleeps, so its age is counted on the clock that doesn't stop then.
+                    // The link's silence is not: a phone that was asleep heard nothing because it wasn't listening.
+                    var batteryAt = SystemClock.elapsedRealtime()
                     while (true) {
                         delay(LINK_CHECK_MS)
-                        if (_state.value !is LinkState.Connected) continue
+                        val battery = (_state.value as? LinkState.Connected ?: continue).battery
                         val now = SystemClock.uptimeMillis()
                         val action = liveness.check(now, lastRead.get())
                         if (action == LinkLiveness.Action.RECONNECT) {
@@ -264,8 +271,9 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                             runCatching { sock.close() }
                             break
                         }
-                        if (action == LinkLiveness.Action.PROBE || now - batteryAt >= BATTERY_REFRESH_MS) {
-                            batteryAt = now
+                        val age = SystemClock.elapsedRealtime() - batteryAt
+                        if (action == LinkLiveness.Action.PROBE || age >= if (battery?.charging == true) BATTERY_CHARGING_MS else BATTERY_REFRESH_MS) {
+                            batteryAt = SystemClock.elapsedRealtime()
                             writer.execute {
                                 if (session === newSession) runCatching { newSession.requestBattery() }
                             }
@@ -454,6 +462,7 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
                 if (line != batteryNoted) note(line)
                 batteryNoted = line
                 updateConnected { it.copy(battery = event.status) }
+                _batteryReadAt.value = System.currentTimeMillis()
             }
             is BandEvent.Unhandled -> {
                 val decoded = Incoming.parse(event.type, event.subtype, event.command)
@@ -516,6 +525,9 @@ class BandConnection(private val context: Context, private val is24Hour: () -> B
         const val UPLOAD_WINDOW = 16
         const val UPLOAD_STALL_MS = 40_000L
         const val BATTERY_REFRESH_MS = 15 * 60_000L
+
+        /** On the charger the level goes up by a percent or two a minute. */
+        const val BATTERY_CHARGING_MS = 60_000L
         const val LINK_CHECK_MS = 5_000L
         const val IDLE_PROBE_MS = 60_000L
         const val PROBE_TIMEOUT_MS = 30_000L

@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,6 +74,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TabScreen
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -90,7 +90,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /**
  * Today: what matters at this hour, said first; the number behind it with the user's own normal beside it;
@@ -129,7 +128,7 @@ internal fun NewTodayTab(
     val extras = dayExtrasOf(vm, day)
     val dayLive = live.takeIf { isToday }
     val steps = extras?.inputs?.let { if (isToday) it.withLive(dayLive) else it }?.steps
-    val now = rememberNow()
+    val now = rememberMillis(60_000L) / 1000
 
     val ring = page?.takeIf { it.bandAlarm != null }?.ahead?.firstOrNull { it.kind == DayAhead.Kind.ALARM }?.start
     var alarmSteps by remember(ring) { mutableIntStateOf(0) }
@@ -312,19 +311,6 @@ private const val SAME_MINUTES = 10
 private const val STALE_SECONDS = 45 * 60L
 
 private fun minuteOf(epoch: Long): Int = Instant.ofEpochSecond(epoch).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
-
-/** The clock, a minute at a time. */
-@Composable
-private fun rememberNow(): Long {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L - System.currentTimeMillis() % 60_000L)
-            now = System.currentTimeMillis() / 1000
-        }
-    }
-    return now
-}
 
 private fun openItem(item: DayItem, day: LocalDate, navigator: Navigator, start: (Intent) -> Unit) {
     when (item) {

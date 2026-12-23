@@ -57,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.TabHeader
 import club.touchtech.openmemeband.ui.components.TabScreen
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -178,12 +179,7 @@ fun WorkoutsTab(health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = v
 
 @Composable
 private fun syncedText(sync: ActivitySyncer.Status): String {
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
-            delay(30_000)
-            value = System.currentTimeMillis()
-        }
-    }
+    val now = rememberMillis(30_000L)
     if (sync.running) return stringResource(R.string.workouts_syncing)
     if (sync.interrupted) return stringResource(R.string.traxk_sync_interrupted)
     val last = sync.lastSyncMillis ?: return stringResource(R.string.h_never_synced)

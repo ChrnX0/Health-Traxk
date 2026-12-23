@@ -1,0 +1,113 @@
+package club.touchtech.openmemeband.ui
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.bluetooth.BluetoothManager
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.ShadowBandSocket
+import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.service.BandService
+import club.touchtech.openmemeband.widget.BatteryWidget
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.TimeZone
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowSystemClock
+
+/** The app in use: the real screens, the real connection service, and a band that the phone has to find over Bluetooth. */
+abstract class RealUse : RealApp() {
+    protected val band by lazy { SimulatedBand(app) }
+    private var service: ServiceController<BandService>? = null
+    private var starts = 0
+    private var widget = 0
+    private val home = TimeZone.getDefault()
+
+    /** Makes it [hour] o'clock and something where the phone is: the real clock can't be moved, the place can. */
+    protected fun atHour(hour: Int) {
+        val ahead = Math.floorMod(hour - Instant.now().atZone(ZoneOffset.UTC).hour + 11, 24) - 11
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(ahead)))
+        app.features.onClockChanged()
+    }
+
+    /**
+     * The phone lies untouched for [hours]. Its clocks go on, but whatever waits with delay() stands still. The real clock can't be
+     * moved, so the marks the app made with it go back by as much.
+     */
+    protected fun asleep(hours: Long) {
+        ShadowSystemClock.simulateDeepSleep(Duration.ofHours(hours))
+        val syncer = app.features.health.syncer
+        val back = Duration.ofHours(hours).toMillis()
+        ActivitySyncer::class.java.getDeclaredField("lastAuto").apply { isAccessible = true }.let { it.setLong(syncer, it.getLong(syncer) - back) }
+        @Suppress("UNCHECKED_CAST")
+        val status = ActivitySyncer::class.java.getDeclaredField("_status").apply { isAccessible = true }.get(syncer) as MutableStateFlow<ActivitySyncer.Status>
+        status.update { it.copy(lastSyncMillis = it.lastSyncMillis?.minus(back)) }
+    }
+
+    /** Opens the app of someone who paired the band long ago and keeps it connected. */
+    protected fun use() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(app.getSystemService(BluetoothManager::class.java).adapter).setEnabled(true)
+        band.turnOn()
+        runBlocking { app.bandManager.settings.setKeepConnected(true) }
+        widget = shadowOf(AppWidgetManager.getInstance(app)).createWidget(BatteryWidget::class.java, R.layout.home_widget)
+        open()
+        connected()
+    }
+
+    /** Android's part: starts the service when the app asks for it. */
+    protected fun runServices() {
+        while (true) {
+            val asked = shadowOf(app).nextStartedService ?: return
+            if (asked.component?.className != BandService::class.java.name) continue
+            val running = service ?: Robolectric.buildService(BandService::class.java).create().also { service = it }
+            running.withIntent(asked).startCommand(0, ++starts)
+        }
+    }
+
+    protected fun connected() = assertTrue(
+        "not connected: ${app.bandManager.link.value}, ${app.bandManager.log.value.takeLast(12)}, band ${band.failure?.stackTraceToString()}",
+        await { runServices(); app.bandManager.link.value is LinkState.Connected },
+    )
+
+    /** Title and text of every notification in the shade. */
+    protected fun shade(): List<String> = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { n ->
+        listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT).mapNotNull { n.extras.getCharSequence(it) }.joinToString(" | ")
+    }
+
+    /** What the battery widget on the home screen says. */
+    protected fun widget(): String = said(shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widget)).joinToString(" | ")
+
+    private fun said(view: View): List<String> = when (view) {
+        is TextView -> listOf(view.text.toString())
+        is ViewGroup -> (0 until view.childCount).flatMap { said(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /** Ends the connection as the switch does: a band still talking would leave the next test's screen blank. */
+    @After
+    fun turnOff() {
+        runBlocking { app.bandManager.settings.setKeepConnected(false) }
+        await { app.bandManager.link.value is LinkState.Idle || service == null }
+        ShadowBandSocket.inReach = null
+        service?.destroy()
+        TimeZone.setDefault(home)
+        band.failure?.let { throw AssertionError("the simulated band broke", it) }
+    }
+}

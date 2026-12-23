@@ -27,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,12 +52,14 @@ import club.touchtech.openmemeband.protocol.features.DeviceState
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.currentZone
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** What the device card shows, from the link and setup state. */
 internal sealed interface CardMode {
@@ -96,15 +96,7 @@ internal fun currentError(link: LinkState): LinkError? = when (link) {
 
 /** Ticks once every [periodMs], for clocks on screen. */
 @Composable
-internal fun rememberNow(periodMs: Long = 15_000L): ZonedDateTime {
-    val now by produceState(ZonedDateTime.now()) {
-        while (true) {
-            delay(periodMs)
-            value = ZonedDateTime.now()
-        }
-    }
-    return now
-}
+internal fun rememberNow(periodMs: Long = 15_000L): ZonedDateTime = Instant.ofEpochMilli(rememberMillis(periodMs)).atZone(currentZone())
 
 // ------------------------------------------------------------------ Device card
 

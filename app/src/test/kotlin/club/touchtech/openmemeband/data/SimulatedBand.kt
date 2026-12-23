@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.data
 
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.protocol.auth.SessionKeys
 import club.touchtech.openmemeband.protocol.features.BandCapabilities
@@ -106,6 +107,9 @@ class Message(data: ByteArray) {
 /**
  * A made-up Band 10 at the other end of the app's real session. It keeps what the app writes, sends
  * what the app reads, and can say no, stay silent or keep its own value. [commands] has everything it was sent.
+ *
+ * [connect] puts it straight into a logged-in session. [turnOn] only puts it in reach: the app's own service then has to find
+ * it and log in, as on a phone.
  */
 class SimulatedBand(private val app: OpenMemeBandApp) {
     @Volatile var writes = Answers.YES
@@ -188,6 +192,32 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** Whether the app asked for [counters] on this connection. A new connection has to ask again. */
     @Volatile private var counting = false
 
+    /** What the band's own face shows. The app hears of a change only when it asks. */
+    @Volatile var battery = BatteryStatus(72, false)
+
+    @Volatile var worn = true
+        private set
+
+    @Volatile var asleep = false
+        private set
+
+    /** Put on the charger or taken off it. The band says so by itself, but not how full it is. */
+    fun charge(on: Boolean) {
+        battery = battery.copy(charging = on)
+        worn = !on
+        send(2, 79) { it.message(4, Fields().message(49, Fields().int(1, yesNo(on)).int(2, yesNo(worn)))) }
+    }
+
+    /** Falls asleep or wakes up, as the band sees it. */
+    fun sleep(on: Boolean) {
+        asleep = on
+        send(2, 79) { it.message(4, Fields().message(49, Fields().int(3, yesNo(on)))) }
+    }
+
+    private fun yesNo(on: Boolean) = if (on) 1 else 2
+
+    val memory = BandMemory()
+
     /** Says [counters] about once a second for as long as it was asked to. */
     private fun count() {
         if (!counting) return
@@ -205,16 +235,21 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     private fun field(owner: Any, name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
 
-    /** Connects as if the band had just logged in. [capabilities] are the bits of a Band 10. */
-    @Suppress("UNCHECKED_CAST")
-    fun connect(capabilities: Long = 0xF7EEFF3FL, model: String = BAND_10, name: String = "Xiaomi Smart Band 10") {
+    /** What the app needs to know before it can connect: which band, and its key. */
+    private fun pair(name: String) {
         SoftwareKeyStore.install()
-        this.model = model
-        counting = false
         runBlocking {
-            app.bandManager.settings.saveBand(SavedBand("AA:BB:CC:DD:EE:FF", name))
+            app.bandManager.settings.saveBand(SavedBand(ADDRESS, name))
             app.bandManager.settings.saveAuthKey(key)
         }
+    }
+
+    /** Connects as if the band had just logged in. [capabilities] are the bits of a Band 10. */
+    @Suppress("UNCHECKED_CAST")
+    fun connect(capabilities: Long = CAPABILITIES, model: String = BAND_10, name: String = "Xiaomi Smart Band 10") {
+        pair(name)
+        this.model = model
+        counting = false
         val reader = SppV2Reader()
         lateinit var session: BandSession
         session = BandSession(
@@ -231,8 +266,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         field(session, "keys").set(session, keys)
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
-        field(connection, "addressInUse").set(connection, "AA:BB:CC:DD:EE:FF")
-        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), BatteryStatus(72, false))
+        field(connection, "addressInUse").set(connection, ADDRESS)
+        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), battery)
+        (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis()
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
     }
@@ -246,13 +282,57 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         this.state().value = state
     }
 
-    fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {
-        val event = BandEvent.Unhandled(type, subtype, Fields().int(1, type).int(2, subtype).also(body).encode())
-        val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
-        radio.schedule({ deliver.invoke(connection, event) }, 40, TimeUnit.MILLISECONDS)
+    /** The connection that the phone's own Bluetooth opened; null after [connect]. */
+    @Volatile private var line: BandLine? = null
+
+    /** Pairs it with the phone and puts it in reach. The app finds it once its service looks for it. */
+    fun turnOn() {
+        pair("Xiaomi Smart Band 10")
+        ShadowBandSocket.inReach = this
     }
 
-    private fun receive(command: ByteArray) {
+    /** Called by the phone's socket, which has just found the band. */
+    internal fun pickUp(): BandLine = BandLine(this, key, CAPABILITIES).also {
+        counting = false
+        line = it
+    }
+
+    /** Takes it too far away: both sides go silent, and the phone notices [noticedAfterMs] later. */
+    fun carryAway(noticedAfterMs: Long = 300) {
+        ShadowBandSocket.inReach = null
+        val lost = line ?: return
+        line = null
+        counting = false
+        lost.silent = true
+        radio.schedule(lost::hangUp, noticedAfterMs, TimeUnit.MILLISECONDS)
+    }
+
+    internal fun onItsThread(work: () -> Unit) = radio.execute { runCatching(work).onFailure { failure = failure ?: it } }
+
+    /** What went wrong inside the simulated band itself, which its own thread would otherwise swallow. */
+    @Volatile var failure: Throwable? = null
+
+    fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {
+        val command = Fields().int(1, type).int(2, subtype).also(body).encode()
+        val open = line
+        if (open != null) {
+            radio.schedule({ open.say(command) }, 40, TimeUnit.MILLISECONDS)
+            return
+        }
+        val deliver = connection.javaClass.getDeclaredMethod("onEvent", BandEvent::class.java).apply { isAccessible = true }
+        radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, 40, TimeUnit.MILLISECONDS)
+    }
+
+    /** Sends a file in pieces, as the band does on channel 5. */
+    private fun sendFile(file: ActivityFile) {
+        val open = line ?: return
+        val pieces = file.raw.toList().chunked(PIECE)
+        pieces.forEachIndexed { i, piece ->
+            open.say(byteArrayOf(pieces.size.toByte(), (pieces.size shr 8).toByte(), (i + 1).toByte(), ((i + 1) shr 8).toByte()) + piece, DataPayload.CHANNEL_ACTIVITY)
+        }
+    }
+
+    internal fun receive(command: ByteArray) {
         val request = Message(command)
         val type = request.int(1) ?: 0
         val subtype = request.int(2) ?: 0
@@ -293,6 +373,16 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             }
         }
         when ("$type/$subtype") {
+            "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
+            "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, "SIMULATED/0001").text(2, "3.2.7").text(3, "").text(4, model))) }
+            "2/78" -> read(type, subtype) { it.message(4, Fields().message(48, Fields().bool(1, battery.charging == true).int(2, battery.levelPercent).bool(3, worn).bool(4, asleep))) }
+            "8/1", "8/2" -> send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
+            // The answer is the file itself. The band says nothing about one it no longer has.
+            "8/3" -> r.message(10)?.bytes(2)?.let(memory::file)?.let(::sendFile)
+            "8/5" -> r.message(10)?.bytes(3)?.let { id ->
+                memory.acknowledged(id)
+                memory.unasked(id)?.let(::sendFile)
+            }
             "2/6", "8/0" -> write(type, subtype) {}
             // Neither gets an answer: the counters themselves are the answer to the first.
             "8/45" -> if (!counting) {
@@ -364,6 +454,11 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     companion object {
         const val STATUS = 100
         const val BAND_10 = "M2459B1"
+        const val ADDRESS = "AA:BB:CC:DD:EE:FF"
+        const val CAPABILITIES = 0xF7EEFF3FL
+
+        /** Bytes of a file in one frame. What a Band 10 picks isn't known; it only has to fit a frame. */
+        private const val PIECE = 4_000
 
         /** The high heart rate limits a real Band 10 keeps. */
         val HIGH_LIMITS = listOf(100, 110, 120, 130, 140, 150)

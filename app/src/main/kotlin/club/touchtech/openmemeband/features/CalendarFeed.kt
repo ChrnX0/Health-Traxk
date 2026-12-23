@@ -9,6 +9,7 @@ import android.os.Looper
 import android.provider.CalendarContract
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandLink
+import club.touchtech.openmemeband.data.delayWithSleep
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
@@ -47,7 +48,7 @@ class CalendarFeed(
         if (canRead()) registerObserver()
         scope.launch {
             while (true) {
-                delay(HOURLY_MS)
+                delayWithSleep(HOURLY_MS)
                 if (connection.isReady) sync()
             }
         }
