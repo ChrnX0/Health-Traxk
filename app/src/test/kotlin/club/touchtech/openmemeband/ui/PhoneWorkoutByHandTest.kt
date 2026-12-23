@@ -1,7 +1,10 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
@@ -20,10 +23,13 @@ import club.touchtech.openmemeband.service.WorkoutNotification
 import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /** A workout begun, paused and ended by what the person touches: in Treinos, and on the notification. */
 class PhoneWorkoutByHandTest : RealUse() {
@@ -178,10 +184,58 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("Avisando a pulseira")
         ShadowSystemClock.advanceBy(Duration.ofSeconds(16))
         assertSees("A pulseira não respondeu")
+        pick("Treino de força")
+        assertGone("A pulseira não respondeu")
         band.deafTo -= "8/26"
         tap(GO)
-        assertTrue(await { going != null })
+        assertTrue(await { going?.sport == 308 })
         assertSees("AO VIVO")
+    }
+
+    @Test
+    fun `with the sheet closed, a start that came to nothing is told of all the same`() {
+        treinos()
+        band.deafTo += "8/26"
+        tap(BEGIN)
+        pick("Ioga")
+        tap(GO)
+        assertSees("Avisando a pulseira")
+        tap("Fechar painel")
+        assertGone("Avisando a pulseira")
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(16))
+        assertSees("A pulseira não respondeu")
+        assertSees(BEGIN)
+    }
+
+    @Test
+    fun `ended on the wrist, it joins the list and no page opens`() {
+        treinos()
+        begin("Ioga")
+        aMinuteLater()
+        band.finishWorkout()
+        assertGone("AO VIVO")
+        assertTrue("nobody heard of the end", await { stored().size == 1 && app.features.health.phone.state.value.told == null })
+        settle(600)
+        assertFalse(sees("Começado pelo celular"))
+        assertSees("Ioga")
+    }
+
+    @Test
+    fun `one that the band let go of without a word is told of until someone closes it`() {
+        treinos()
+        begin("Ioga")
+        aMinuteLater()
+        band.training.lost()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(61))
+        assertSees("Treino encerrado sem aviso")
+        assertGone("AO VIVO")
+        tap(BEGIN)
+        tap("Fechar painel")
+        assertGone("Trocar de esporte")
+        assertSees("Treino encerrado sem aviso")
+        tap("Fechar")
+        assertGone("Treino encerrado sem aviso")
+        assertSees("Ioga")
     }
 
     @Test
@@ -272,6 +326,49 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("AO VIVO")
         settle(1_000)
         assertTrue("it was left out", PhoneLocation.users.value.isEmpty())
+    }
+
+    private fun turnGpsOn() = nodes().first { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }.config[SemanticsActions.OnClick].action!!()
+
+    /** Answers no to Android's question, [after] this many milliseconds. */
+    private fun refuse(after: Long) {
+        val asked = shadowOf(activity).lastRequestedPermission
+        assertEquals("the question", "android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(activity).nextStartedActivity.action)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(after))
+        val no = Intent().putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_NAMES", asked.requestedPermissions)
+            .putExtra("android.content.pm.extra.REQUEST_PERMISSIONS_RESULTS", IntArray(asked.requestedPermissions.size) { PackageManager.PERMISSION_DENIED })
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            Activity::class.java, activity, "dispatchRequestPermissionsResult",
+            ClassParameter.from(Int::class.javaPrimitiveType!!, asked.requestCode), ClassParameter.from(Intent::class.java, no),
+        )
+        settle(600)
+    }
+
+    @Test
+    fun `refused for good, the location is allowed in Android's settings`() {
+        treinos()
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        assertSees("Falta permitir a localização")
+        turnGpsOn()
+        refuse(after = 2_000)
+        assertNull("someone read the question and said no", shadowOf(activity).nextStartedActivity)
+        turnGpsOn()
+        refuse(after = 20)
+        assertEquals("Android didn't even ask", Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(activity).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `touched twice, the switch asks once and opens nothing else`() {
+        treinos()
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        assertSees("Falta permitir a localização")
+        turnGpsOn()
+        turnGpsOn()
+        settle(600)
+        refuse(after = 2_000)
+        assertNull(shadowOf(activity).nextStartedActivity)
     }
 
     @Test

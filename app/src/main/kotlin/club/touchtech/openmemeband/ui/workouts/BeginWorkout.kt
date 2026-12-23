@@ -162,8 +162,9 @@ private fun GpsRow(health: HealthViewModel, sport: Int, place: Place?) {
     var askedAt by rememberSaveable { mutableLongStateOf(0) }
     val asking = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { given ->
         answers++
-        // Refused for good before, Android asks nothing and says no at once: only its settings can change that.
-        if (given[Manifest.permission.ACCESS_FINE_LOCATION] != true && SystemClock.elapsedRealtime() - askedAt < NOBODY_ANSWERS_MS) context.openAppDetails()
+        // Refused for good before, Android asks nothing and says no at once: only its settings can change that. Touched twice, the
+        // second question comes back at once too, but empty.
+        if (given[Manifest.permission.ACCESS_FINE_LOCATION] == false && SystemClock.elapsedRealtime() - askedAt < NOBODY_ANSWERS_MS) context.openAppDetails()
     }
     val exact = remember(tick, answers) { context.hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) }
     val rough = remember(tick, answers) { context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION) }
