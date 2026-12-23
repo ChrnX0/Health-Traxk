@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.BreathPattern
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.features.Vibration
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -139,7 +140,7 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
         if (stage != Stage.RUNNING || !hidden) return@LaunchedEffect
         snapshotFlow { pattern.at(elapsedMs).phase to elapsedMs / (pattern.cycleS * 1000L) }.distinctUntilChanged().collect { (phase, _) ->
             // Without the band nobody would be leading, so the screen comes back.
-            if (elapsedMs < total * 1000L) pattern.wrist(phase)?.let { if (!hub.vibrations.play(it)) hidden = false }
+            if (elapsedMs < total * 1000L) pattern.wrist(phase)?.let { if (!hub.vibrations.play(Vibration.alternating(it), quiet = true)) hidden = false }
         }
     }
     DisposableEffect(stage) {

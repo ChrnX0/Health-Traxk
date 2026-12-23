@@ -182,7 +182,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     val apps = mutableListOf<QuickApp>()
     var replies = listOf("Não posso falar agora", "Já te ligo")
-    var wristGesture = 1
+    val vibrations = BandVibrations()
+    /** 1 shows alerts with the wrist down, 2 doesn't, and a band without the option says 0. */
+    var wristDown = 1
     var wornAs = 0
     var sos: ByteArray? = Fields().bool(1, false).int(5, 0).bool(6, false).int(7, 0).encode()
     private var nextId = 10
@@ -472,7 +474,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             "8/46" -> counting = false
             "2/14" -> read(type, subtype) { out ->
                 val group = when (r.message(4)?.message(34)?.int(1)) {
-                    1 -> Fields().message(1, Fields().int(1, 1).int(2, 2).int(3, 1).int(4, wristGesture))
+                    1 -> Fields().message(1, Fields().int(1, 1).int(2, 2).int(3, 1).int(4, wristDown))
                     2 -> Fields().message(2, Fields().bool(1, false))
                     else -> Fields().message(3, Fields().int(1, wornAs))
                 }
@@ -480,12 +482,15 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
             }
             "2/15" -> write(type, subtype) {
                 val group = r.message(4)?.message(35)
-                group?.message(1)?.int(4)?.let { wristGesture = it }
+                group?.message(1)?.int(4)?.let { wristDown = it }
                 group?.message(3)?.let { wornAs = it.int(1) ?: 0 }
             }
-            "2/46" -> read(type, subtype) { out ->
-                out.message(4, Fields().message(38, Fields().apply { (0..8).forEach { event -> message(1, Fields().int(1, event).int(2, 0)) } }.int(2, 50)))
+            "2/46" -> read(type, subtype) { it.message(4, vibrations.list()) }
+            "2/47", "2/58", "2/60", "2/61" -> {
+                var ack = 0
+                write(type, subtype, ok = { it.int(STATUS, 0).message(4, Fields().message(43, Fields().int(1, ack))) }) { ack = vibrations.change(subtype, r.message(4)!!) }
             }
+            "2/59", "2/103" -> vibrations.play(r.message(4))
             "4/0" -> read(type, subtype) { out ->
                 out.message(6, Fields().message(1, Fields().apply { faces.forEach { message(1, Fields().text(1, it.id).text(2, it.name).bool(3, it.current).bool(4, it.removable)) } }))
             }

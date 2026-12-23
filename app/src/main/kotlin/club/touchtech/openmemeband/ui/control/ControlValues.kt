@@ -193,7 +193,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     MiscSettingsFeed.ONLY_LOCKED -> R.string.gaps_only_locked
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn
     MiscSettingsFeed.WEARING -> R.string.bandsettings_worn_as
-    MiscSettingsFeed.WRIST_GESTURE -> R.string.bandsettings_wrist_gesture
+    MiscSettingsFeed.WRIST_DOWN -> R.string.gaps_wrist_down
     FeatureHub.LANGUAGE -> R.string.set_language
     FeatureHub.PROFILE -> R.string.settings_profile
     BandListKeys.ALARMS -> R.string.band_alarms
@@ -253,7 +253,6 @@ internal fun plainValue(key: String, value: String): String = when (key) {
         },
     )
     MiscSettingsFeed.WEARING -> value.toIntOrNull()?.let { stringResource(wornAs(it)) } ?: value
-    MiscSettingsFeed.WRIST_GESTURE -> value
     else -> onOff(value.toBoolean())
 }
 

@@ -105,6 +105,9 @@ sealed interface Route : Serializable {
     data object Automations : Route
     data object QuickReplies : Route
     data object Vibrations : Route
+
+    /** Makes a rhythm, for the kind of alert [event] when there is one. */
+    data class VibrationEditor(val event: Int? = null) : Route
     data object FavouriteContacts : Route
     data object SosContacts : Route
 

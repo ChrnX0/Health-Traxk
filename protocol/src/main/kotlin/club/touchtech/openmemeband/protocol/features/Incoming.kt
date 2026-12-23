@@ -197,7 +197,7 @@ public sealed interface Incoming {
     /** Reply to 2/59 (play now): the command [status] and the System.43 [ack], whichever the band sent. */
     public data class VibrationPlayed(val status: Int?, val ack: Int?) : Incoming
 
-    /** Reply to 2/47 (assign) or 2/58 (create). [ack] 1 means the band is full, 2 that the id doesn't exist. */
+    /** Reply to 2/47 (assign), 2/58 (create), 2/60 (rename) or 2/61 (delete). [ack] 1 means the band is full, 2 that the id doesn't exist. */
     public data class VibrationChanged(val subtype: Int, val status: Int?, val ack: Int?) : Incoming
 
     /** Reply to 2/51; null [screens] when the band answered without a list. */
@@ -271,7 +271,7 @@ public sealed interface Incoming {
                     WidgetScreens.SUB_GET -> return@run WidgetList(WidgetScreens.parse(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                     WidgetScreens.SUB_CATALOGUE -> return@run WidgetCatalogue(WidgetScreens.parseCatalogue(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                     WidgetScreens.SUB_SET -> return@run Ack(type, subtype, cmd.int(STATUS) ?: 0)
-                    Vibration.SUB_ASSIGN, Vibration.SUB_CREATE ->
+                    Vibration.SUB_ASSIGN, Vibration.SUB_CREATE, Vibration.SUB_RENAME, Vibration.SUB_DELETE ->
                         return@run VibrationChanged(subtype, cmd.int(STATUS), Vibration.ack(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                     Vibration.SUB_PLAY -> return@run VibrationPlayed(cmd.int(STATUS), Vibration.ack(cmd.message(Alerts.F_COMMAND_SYSTEM)))
                 }

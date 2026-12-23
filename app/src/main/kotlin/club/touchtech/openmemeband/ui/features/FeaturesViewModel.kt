@@ -56,7 +56,6 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val settings: StateFlow<FeatureState> = hub.state
     val recentApps = hub.notifications.recentApps
     val misc = hub.misc.values
-    val vibrations = hub.vibrations
     val automations = hub.automations
     val sensorProfiles = hub.sensorProfiles
     val widgets = hub.widgets
@@ -240,20 +239,18 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Sends the screen options set in [change]; the band leaves the others alone. */
+    /** Sends the options for alerts set in [change]; the band leaves the others alone. */
     fun writeScreenOptions(change: MiscSettings) {
         val key = when {
             change.wakeScreen != null -> MiscSettingsFeed.WAKE_SCREEN
             change.onlyWhenLocked != null -> MiscSettingsFeed.ONLY_LOCKED
-            else -> MiscSettingsFeed.ONLY_WORN
+            change.onlyWhenWorn != null -> MiscSettingsFeed.ONLY_WORN
+            else -> MiscSettingsFeed.WRIST_DOWN
         }
         ask(key) { hub.misc.writeNotifications(change) }
     }
 
     fun writeWearingMode(mode: Int) = ask(MiscSettingsFeed.WEARING) { hub.misc.writeWearingMode(mode) }
-
-    /** EM TESTE / INFERRED: the wrist-raise gesture (`system.35.1.4`), behind the experimental flag. */
-    fun writeWristGesture(mode: Int) = ask(MiscSettingsFeed.WRIST_GESTURE) { hub.misc.writeWristGesture(mode) }
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
@@ -286,7 +283,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
         /** Settings whose screen doesn't show the band's confirmation. */
         val TOLD_WHEN_DONE = setOf(
-            FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WRIST_GESTURE, MiscSettingsFeed.WEARING,
+            FeatureHub.LANGUAGE, FeatureHub.PROFILE, MiscSettingsFeed.WEARING,
             BandSupport.setting(SettingKind.APP_MENU), BandSupport.setting(SettingKind.WORKOUT_LIST),
         )
     }

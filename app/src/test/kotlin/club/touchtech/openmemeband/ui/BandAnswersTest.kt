@@ -126,6 +126,30 @@ class BandAnswersTest : RealApp() {
     }
 
     @Test
+    fun `alerts can stay hidden while the wrist is down`() {
+        openConnected()
+        go(Route.Alerts)
+        tap("Avisos com o pulso abaixado")
+        assertTrue(await { band.wristDown == 2 })
+        tap("Avisos com o pulso abaixado")
+        assertTrue(await { band.wristDown == 1 })
+        back()
+        tap("Controle")
+        type("Buscar qualquer ajuste", "pulso abaixado")
+        assertGone("Só com o celular bloqueado")
+        assertSees("Avisos com o pulso abaixado")
+    }
+
+    @Test
+    fun `a band that can't tell the wrist is down gets no switch for it`() {
+        band.wristDown = 0
+        openConnected()
+        go(Route.Alerts)
+        assertSees("Só com o celular bloqueado")
+        assertFalse(sees("Avisos com o pulso abaixado"))
+    }
+
+    @Test
     fun `a face that won't switch isn't called an install`() {
         openConnected()
         go(Route.FacesApps)
