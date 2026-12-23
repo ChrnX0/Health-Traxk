@@ -80,7 +80,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
                 scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
-                if (SleepBriefing.enabled(context)) {
+                if (SleepBriefing.coversToday(context)) {
                     SleepBriefing.onNewData(context)
                 } else {
                     scope.launch(Dispatchers.IO) { runCatching { MorningNotification.maybeNotifyLatestNight(context, store) } }

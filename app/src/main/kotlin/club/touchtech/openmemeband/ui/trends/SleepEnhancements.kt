@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.trends
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,12 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
+import club.touchtech.openmemeband.health.nearest
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
@@ -37,10 +40,12 @@ import club.touchtech.openmemeband.protocol.activity.RoutineExperiment
 import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.WearLog
+import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.time.Instant
 import java.time.LocalDate
@@ -104,34 +109,12 @@ private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when
     MorningSummary.Kind.SLEEP_MISSING -> null
 }
 
-/** Idea 023: Quick 10-second morning diary card. */
+/** "Quality 4/5 · Energy 3/5", with only what was answered; null when neither was. */
 @Composable
-internal fun SleepDiaryCard(epochDay: Long, entry: SleepDiaryStore.Entry?, onEdit: () -> Unit) {
-    val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.traxk_diary_title), style = Omb.text.cardTitle, color = c.text)
-        if (entry != null) {
-            Text(stringResource(R.string.traxk_diary_summary, entry.quality, entry.energy), style = Omb.text.body, color = c.text)
-            if (entry.factors.isNotEmpty()) {
-                val labels = entry.factors.mapNotNull { key ->
-                    SleepDiaryStore.Factor.entries.firstOrNull { it.key == key }
-                }.map { stringResource(diaryFactorLabel(it)) }
-                if (labels.isNotEmpty()) {
-                    Text(labels.joinToString(" · "), style = Omb.text.rowSub, color = c.textSecondary)
-                }
-            }
-            if (entry.note.isNotBlank()) {
-                Text(entry.note, style = Omb.text.rowSub, color = c.textSecondary)
-            }
-        }
-        TextButton(onClick = onEdit) {
-            Text(stringResource(if (entry == null) R.string.traxk_diary_open else R.string.traxk_diary_edit))
-        }
-    }
-}
+internal fun diaryGrades(entry: SleepDiaryStore.Entry): String? = listOfNotNull(
+    entry.quality?.let { stringResource(R.string.traxk_diary_quality_grade, it) },
+    entry.energy?.let { stringResource(R.string.traxk_diary_energy_grade, it) },
+).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -141,8 +124,8 @@ internal fun SleepDiarySheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    var quality by rememberSaveable(epochDay) { mutableIntStateOf(existing?.quality ?: 3) }
-    var energy by rememberSaveable(epochDay) { mutableIntStateOf(existing?.energy ?: 3) }
+    var quality by rememberSaveable(epochDay) { mutableStateOf(existing?.quality) }
+    var energy by rememberSaveable(epochDay) { mutableStateOf(existing?.energy) }
     var factors by rememberSaveable(epochDay) { mutableStateOf(existing?.factors ?: emptySet()) }
     var note by rememberSaveable(epochDay) { mutableStateOf(existing?.note ?: "") }
 
@@ -154,7 +137,7 @@ internal fun SleepDiarySheet(
                 (1..5).forEach { value ->
                     FilterChip(
                         selected = quality == value,
-                        onClick = { quality = value },
+                        onClick = { quality = value.takeIf { quality != value } },
                         label = { Text("$value/5") },
                     )
                 }
@@ -164,7 +147,7 @@ internal fun SleepDiarySheet(
                 (1..5).forEach { value ->
                     FilterChip(
                         selected = energy == value,
-                        onClick = { energy = value },
+                        onClick = { energy = value.takeIf { energy != value } },
                         label = { Text("$value/5") },
                     )
                 }
@@ -196,6 +179,7 @@ internal fun SleepDiarySheet(
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth(),
+                enabled = existing != null || !SleepDiaryStore.Entry(quality, energy, factors, note).isEmpty,
                 large = true,
             )
             if (existing != null) {
@@ -263,12 +247,16 @@ internal fun SleepAdjustSheet(
             AdjustTimeRow(
                 label = stringResource(R.string.traxk_adjust_start),
                 value = fmt(startTs),
+                time = Instant.ofEpochSecond(startTs).atZone(zone).toLocalTime(),
+                onPick = { startTs = nearest(startTs, it, zone) },
                 onMinus = { startTs -= 5 * 60L },
                 onPlus = { startTs += 5 * 60L },
             )
             AdjustTimeRow(
                 label = stringResource(R.string.traxk_adjust_end),
                 value = fmt(endTs),
+                time = Instant.ofEpochSecond(endTs).atZone(zone).toLocalTime(),
+                onPick = { endTs = nearest(endTs, it, zone) },
                 onMinus = { endTs -= 5 * 60L },
                 onPlus = { endTs += 5 * 60L },
             )
@@ -363,21 +351,26 @@ internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (Healt
 }
 
 @Composable
-private fun AdjustTimeRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun AdjustTimeRow(label: String, value: String, time: LocalTime, onPick: (LocalTime) -> Unit, onMinus: () -> Unit, onPlus: () -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
+        Column(
+            Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.traxk_adjust_pick)) { picking = true }
+                .padding(vertical = 4.dp),
+        ) {
             Text(label, style = Omb.text.rowTitle, color = Omb.colors.text)
-            Text(value, style = Omb.text.figureM, color = Omb.colors.text)
+            Text(value, style = Omb.text.figureM, color = Omb.colors.primary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("-5m", onMinus, style = PillStyle.TONAL)
             PillButton("+5m", onPlus, style = PillStyle.TONAL)
         }
     }
+    if (picking) PickTimeDialog(time, is24Hour(), onPick) { picking = false }
 }
 
 /** Idea 027: 4-week vs previous 4-week comparison across duration, regularity, and diary quality. */

@@ -86,8 +86,13 @@ internal enum class Measure(val night: NightMetric? = null) {
     BREATHING(NightMetric.BREATHING), SPO2(NightMetric.SPO2),
 }
 
-/** A year of each measure by day, up to yesterday: today is still being counted. */
-internal class ExplorerData(val last: LocalDate, val values: Map<Measure, Map<Long, Double>>)
+/**
+ * A year of each measure by day. Steps and stress go up to [last], yesterday: today is still being counted. The
+ * night that ended today is over, so what it measured is here too.
+ */
+internal class ExplorerData(val last: LocalDate, val values: Map<Measure, Map<Long, Double>>) {
+    fun lastOf(m: Measure): LocalDate = if (m.night == null) last else last.plusDays(1)
+}
 
 internal class ExplorerViewModel(application: Application) : AndroidViewModel(application) {
     private val store = application.features.health.store
@@ -98,7 +103,7 @@ internal class ExplorerViewModel(application: Application) : AndroidViewModel(ap
         val zone = ZoneId.systemDefault()
         val last = LocalDate.now(zone).minusDays(1)
         val first = last.minusDays(YEAR - 1L)
-        val nights = DiscoveryHistory.read(getApplication(), store, first, last, zone).readings
+        val nights = DiscoveryHistory.read(getApplication(), store, first, last.plusDays(1), zone).readings
         val from = maxOf(first, store.earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: last)
         val days = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= last }.toList()
         val windows = days.map { LocalDayWindow.bounds(it, zone) }
@@ -237,8 +242,8 @@ internal class MeasurePair(val first: Measure, val second: Measure, val start: L
 
     companion object {
         fun of(data: ExplorerData, first: Measure, second: Measure, span: Int, lag: Int): MeasurePair {
-            // With the next day asked for, the last first number is the day before the last one read.
-            val end = data.last.minusDays(lag.toLong())
+            // The last day both numbers can have: with the next day asked for, the second one's last is a day later.
+            val end = minOf(data.lastOf(first), data.lastOf(second).minusDays(lag.toLong()))
             val start = end.minusDays(span - 1L)
             val days = start.toEpochDay()..end.toEpochDay()
             val a = data.values.getValue(first).filterKeys { it in days }
@@ -308,7 +313,8 @@ private fun ThirdBar(label: String, value: String, part: Double, ink: Color) = C
 internal fun PairChart(pair: MeasurePair) {
     val c = Omb.colors
     val language = uiLocale()
-    val format = remember(language) { DateTimeFormatter.ofPattern("d MMM", language) }
+    // Over a year the same day and month come twice.
+    val format = remember(language, pair.a.size) { DateTimeFormatter.ofPattern(if (pair.a.size > 300) "d MMM yy" else "d MMM", language) }
     val name1 = measureName(pair.first)
     val name2 = measureName(pair.second)
     val about = stringResource(R.string.explore_chart_about, name1, name2)

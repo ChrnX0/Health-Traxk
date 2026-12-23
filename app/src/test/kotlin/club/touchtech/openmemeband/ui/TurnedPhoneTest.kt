@@ -53,7 +53,7 @@ class TurnedPhoneTest : RealApp() {
         await { texts().count { it == "Mais" } > 4 }
         val buttons = texts().count { it == "Mais" }
         rotate()
-        await { sees("Mais") }
+        await { texts().count { it == "Mais" } == buttons }
         assertEquals(buttons, texts().count { it == "Mais" })
     }
 

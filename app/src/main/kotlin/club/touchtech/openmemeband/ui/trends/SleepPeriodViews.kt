@@ -1,10 +1,13 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.inBedMinutes
+import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.today.HeroStats
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -81,24 +83,18 @@ internal fun LazyListScope.sleepPeriod(
 ) {
     val month = data.period == Period.MONTH
     val counted = data.past.filter { it.asleepMin != null }
-    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
-    if (missing.isNotEmpty()) {
-        item(key = "missing-nights") {
-            val locale = uiLocale()
-            val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
-            DetailCard {
-                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
-                Text(missing.joinToString(" · ") { formatter.format(it) }, style = Omb.text.rowSub, color = Omb.colors.text)
-                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            }
-        }
-    }
+    // Every night, with or without stages; the ones without have times but no length.
+    val nights = data.past.filter { it.main?.nap == false }
     if (counted.isEmpty()) {
-        item(key = "empty") { NoDataCard(stringResource(if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week)) }
-        return
+        item(key = "empty") {
+            NoDataCard(
+                stringResource(if (nights.isNotEmpty()) R.string.sleep_no_stages_period else if (month) R.string.sleep_no_data_month else R.string.sleep_no_data_week),
+            )
+        }
+        if (data.past.all { it.main == null }) return
     }
     val goalMin = goalHours * 60
-    item(key = "hero") {
+    if (counted.isNotEmpty()) item(key = "hero") {
         val c = Omb.colors
         val on = c.onSleepContainer
         val avgMin = data.average { it.asleepMin }
@@ -124,7 +120,7 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    item(key = "chart") {
+    if (counted.isNotEmpty()) item(key = "chart") {
         val c = Omb.colors
         val maxMin = maxOf(goalMin / 0.85f, counted.maxOf { it.asleepMin ?: 0 }.toFloat())
         DetailCard {
@@ -151,11 +147,10 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
-    val nights = counted.mapNotNull { it.main?.takeIf { s -> !s.nap } }
-    val avgBed = averageSleepClock(nights.map { it.start }, shiftHour = 18)
-    val avgWake = averageSleepClock(nights.map { it.end }, shiftHour = 18)
-    val totalNaps = data.past.sumOf { it.extras.size }
-    val totalNapMin = data.past.sumOf { d -> d.extras.sumOf { SleepViewModel.asleepMinutes(it) } }
+    val avgBed = averageSleepClock(nights.mapNotNull { it.first?.let { s -> s.start to s.zone } }, shiftHour = 18)
+    val avgWake = averageSleepClock(nights.mapNotNull { it.last?.let { s -> s.end to s.zone } }, shiftHour = 18)
+    val totalNaps = data.past.sumOf { it.naps.size }
+    val totalNapMin = data.past.sumOf { d -> d.naps.sumOf { it.recordedSleepMinutes ?: it.inBedMinutes } }
     val avgHr = data.average { it.avgHr }
     val avgSpo2 = data.average { it.avgSpo2 }
     val avgHrv = data.average { it.hrv }
@@ -209,6 +204,19 @@ internal fun LazyListScope.sleepPeriod(
         }
     }
 
+    val missing = data.past.filter { it.date.isBefore(today) && it.main == null }.map { it.date }
+    if (missing.isNotEmpty()) {
+        item(key = "missing-nights") {
+            val locale = uiLocale()
+            val formatter = remember(locale) { DateTimeFormatter.ofPattern("d MMM", locale) }
+            DetailCard {
+                Text(stringResource(R.string.traxk_sleep_missing_dates), style = Omb.text.cardTitle, color = Omb.colors.text)
+                Text(missing.joinToString(" · ") { formatter.format(it) }, style = Omb.text.rowSub, color = Omb.colors.text)
+                Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            }
+        }
+    }
+
     if (!month) {
         val past = data.past
         if (past.isNotEmpty()) {
@@ -220,9 +228,15 @@ internal fun LazyListScope.sleepPeriod(
                     past.forEach { d ->
                         row {
                             val sub = buildList {
-                                d.main?.let { add("${clock(it.start, locale)} → ${clock(it.end, locale)}") }
+                                val main = d.main
+                                if (main?.nap == true) add(stringResource(R.string.sleep_nap))
+                                if (main != null && !main.nap && d.asleepMin == null) add(stringResource(R.string.day_in_bed))
+                                val from = d.first
+                                val to = d.last
+                                if (from != null && to != null) add("${clock(from.start, locale, from.zone)} → ${clock(to.end, locale, to.zone)}")
                                 d.score?.let { add(stringResource(R.string.sleep_row_score, it.value)) }
-                                if (d.extras.isNotEmpty()) add(pluralStringResource(R.plurals.sleep_row_naps, d.extras.size, d.extras.size))
+                                val naps = d.naps.count { it !== main }
+                                if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
                             }.joinToString(" · ").ifEmpty { null }
                             ListRow(
                                 title = dayName(d.date),
@@ -230,7 +244,7 @@ internal fun LazyListScope.sleepPeriod(
                                 onClick = if (d.main != null) ({ onOpenDay(d.date) }) else null,
                                 trailing = {
                                     Text(
-                                        d.asleepMin?.let { hm(it) } ?: DASH,
+                                        (d.asleepMin ?: d.main?.let { it.recordedSleepMinutes ?: it.inBedMinutes })?.let { hm(it) } ?: DASH,
                                         style = OmbType.figureM.copy(fontSize = 18.sp),
                                         color = if (d.asleepMin != null) c.text else c.textSecondary,
                                     )
@@ -329,7 +343,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
         SleepStage.REM to averages.rem,
         SleepStage.AWAKE to averages.awake,
     )
-    val total = entries.sumOf { it.second }.coerceAtLeast(1)
+    val percents = entries.map { it.first }.zip(Shares.percents(entries.map { it.second })).toMap()
     DetailCard {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_complete_stages, averages.nights), style = Omb.text.rowSub, color = c.textSecondary)
@@ -338,7 +352,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { (stage, min) ->
                     val look = looks.getValue(stage)
-                    val pct = Math.round(min * 100f / total)
+                    val pct = percents.getValue(stage)
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Swatch(look.color, size = 14.dp)
                         Column(Modifier.weight(1f)) {
@@ -352,12 +366,21 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
     }
 }
 
+/** The first and the last stretch of the night: when it began and when it was over. On a day with only naps, the longest. */
+private val SleepPeriodDay.first: HealthStore.Sleep? get() = stretches.minByOrNull { it.start } ?: main
+private val SleepPeriodDay.last: HealthStore.Sleep? get() = stretches.maxByOrNull { it.end } ?: main
+private val SleepPeriodDay.stretches: List<HealthStore.Sleep> get() = (listOfNotNull(main) + extras).filter { !it.nap }
+
+private val SleepPeriodDay.naps: List<HealthStore.Sleep> get() = (listOfNotNull(main) + extras).filter { it.nap }
+
+/** The place the night was slept in, so a night away keeps the hours it had there. */
+private val HealthStore.Sleep.zone: ZoneId get() = if (tz in -64_800..64_800) ZoneOffset.ofTotalSeconds(tz) else ZoneId.systemDefault()
+
 /** Averages wall-clock times wrapping cleanly across midnight by anchoring the day at [shiftHour]. */
-private fun averageSleepClock(epochs: List<Long>, shiftHour: Int): LocalTime? {
-    if (epochs.isEmpty()) return null
-    val zone = ZoneId.systemDefault()
+internal fun averageSleepClock(times: List<Pair<Long, ZoneId>>, shiftHour: Int): LocalTime? {
+    if (times.isEmpty()) return null
     val shiftMin = shiftHour * 60
-    val avgOffset = epochs.map { sec ->
+    val avgOffset = times.map { (sec, zone) ->
         val t = Instant.ofEpochSecond(sec).atZone(zone).toLocalTime()
         val m = t.hour * 60 + t.minute
         if (m >= shiftMin) m - shiftMin else m + (24 * 60 - shiftMin)

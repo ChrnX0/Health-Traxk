@@ -65,4 +65,10 @@ class StrengthLogTest {
         assertEquals("90", moved.id)
         assertEquals(listOf(90L, 150L, 200L), moved.exercises.single().sets.map { it.at })
     }
+
+    @Test
+    fun `two sets in the same second are two sets`() {
+        val s = StrengthLog.add(StrengthLog.add(empty, "Squat", Entry(8, 60.0, 1100)), "Row", Entry(10, 40.0, 1100))
+        assertEquals(1, StrengthLog.removeAt(s, 1100).setCount)
+    }
 }

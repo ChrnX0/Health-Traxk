@@ -8,7 +8,6 @@
     <string name="traxk_route_gpx_requires_geography">O GPX precisa de uma rota com pelo menos dois pontos. FIT e TCX permitem exportar sem coordenadas.</string>
     <string name="traxk_route_share_action">Compartilhar arquivo</string>
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
-    <string name="traxk_sleep_compare_offset">−%1$d</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
     <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d min (%2$d noites)</string>
@@ -25,10 +24,6 @@
         <item quantity="other">%1$d arquivos antigos aguardando envio para poupar bateria da pulseira</item>
     </plurals>
     <string name="traxk_diary_tags">Contexto da noite</string>
-    <string name="traxk_diary_caffeine">Cafeína tarde</string>
-    <string name="traxk_diary_training">Treino à noite</string>
-    <string name="traxk_diary_travel">Viagem</string>
-    <string name="traxk_diary_shift">Mudança de turno</string>
     <string name="traxk_diary_add_tag">Adicionar etiqueta no diário</string>
     <string name="traxk_diary_tag_label">Nome da etiqueta</string>
     <string name="traxk_diary_unusual">Marcar esta noite como atípica</string>
@@ -174,9 +169,6 @@
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
     <string name="traxk_sleep_briefing_days">Dias do resumo matinal</string>
     <string name="traxk_sleep_briefing_days_hint">Escolha os dias em que deseja receber o resumo quando houver sono sincronizado.</string>
-    <string name="traxk_diary_quality_poor">Ruim</string>
-    <string name="traxk_diary_quality_fair">Regular</string>
-    <string name="traxk_diary_quality_good">Boa</string>
     <string name="traxk_sleep_briefing_reference">Mediana anterior: %1$d h %2$02d min em %3$d noites.</string>
     <string name="traxk_sleep_complete_stages">Médias calculadas em %1$d noites com todos os estágios registrados.</string>
     <string name="traxk_sleep_missing_dates">Dias sem registro local de sono</string>

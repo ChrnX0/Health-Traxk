@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.protocol.cycle
 
-/** Brings in periods another app logged without touching the ones already here. */
+import java.time.LocalDate
+
+/** Brings in periods logged late, by the user or by another app, without touching the ones already here. */
 public object CycleImport {
     private const val LONGEST_DAYS = 15L
 
@@ -14,5 +16,17 @@ public object CycleImport {
             if (all.none { !p.start.isAfter((it.end ?: it.start).plusDays(1)) && !end.isBefore(it.start.minusDays(1)) }) all += p
         }
         return all.sortedBy { it.start }
+    }
+
+    /**
+     * A period that began on [start], before the newest of [logged], and was never written down. It lasts the usual
+     * [days], or less when the next one came sooner. Null when [start] is part of one that is already here.
+     */
+    public fun forgotten(logged: List<Period>, start: LocalDate, days: Int): Period? {
+        val next = logged.map { it.start }.filter { it > start }.minOrNull()
+        val usual = start.plusDays(days - 1L)
+        val end = next?.minusDays(2)?.let { minOf(it, usual) } ?: usual
+        val period = Period(start, maxOf(end, start))
+        return period.takeIf { merge(logged, listOf(it)).size > logged.size }
     }
 }

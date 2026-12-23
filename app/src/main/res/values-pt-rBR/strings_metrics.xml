@@ -101,4 +101,9 @@
         <item quantity="many">Sua necessidade aparece com mais %1$d noites.</item>
         <item quantity="other">Sua necessidade aparece com mais %1$d noites.</item>
     </plurals>
+    <plurals name="effort_bars_spoken_same">
+        <item quantity="one">Os dias anteriores tiveram %1$d ponto</item>
+        <item quantity="many">Os dias anteriores tiveram %1$d pontos</item>
+        <item quantity="other">Os dias anteriores tiveram %1$d pontos</item>
+    </plurals>
 </resources>

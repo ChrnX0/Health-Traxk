@@ -231,7 +231,7 @@ private fun SessionSheet(
     val metres = s.distanceM ?: 0
     OmbSheet(onDismiss) {
         Text(stringResource(if (isNew) R.string.traxk_plan_add else R.string.traxk_plan_edit), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), R.drawable.ic_nav_workouts, { pickSport = true }, Modifier.fillMaxWidth())
+        PickerField(stringResource(R.string.traxk_plan_sport), sportName(s.sport), SportCodes.byCode(s.sport)?.let { sportIcon(it) } ?: R.drawable.ic_nav_workouts, { pickSport = true }, Modifier.fillMaxWidth())
         AdaptiveCards(
             { PickerField(stringResource(R.string.traxk_plan_date), dayName(startOf(s.day)), R.drawable.ic_calendar_today, { pickDate = true }, it) },
             {

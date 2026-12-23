@@ -234,7 +234,12 @@ private fun SymptomSheet(
             }
         }
         FilledField(stringResource(R.string.traxk_plan_field_note), s.note, { s = s.copy(note = it) }, max = 280)
-        PillButton(stringResource(R.string.traxk_save), { onSave(s.copy(name = s.name.trim(), note = s.note.trim())) }, Modifier.fillMaxWidth(), large = true, enabled = s.name.isNotBlank())
+        val ahead = s.start > System.currentTimeMillis() / 1000
+        if (ahead) Text(stringResource(R.string.traxk_symptom_ahead), style = Omb.text.rowSub, color = Omb.colors.error)
+        PillButton(
+            stringResource(R.string.traxk_save), { onSave(s.copy(name = s.name.trim(), note = s.note.trim())) },
+            Modifier.fillMaxWidth(), large = true, enabled = s.name.isNotBlank() && !ahead,
+        )
         if (!isNew) PillButton(stringResource(R.string.traxk_symptom_delete), onDelete, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
     }
     if (pickDate) {
@@ -360,10 +365,12 @@ internal fun GoalPausesScreen() {
                     row { ListRow(stringResource(R.string.traxk_pause_days), trailing = { Stepper(days, 1..90, days.toString()) { days = it } }) }
                 }
                 FilledField(stringResource(R.string.traxk_pause_reason), reason, { reason = it }, max = 80)
+                val paused = pauses.any { from >= it.from && from + days - 1 <= it.to }
+                if (paused) Text(stringResource(R.string.traxk_pause_already), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 PillButton(stringResource(R.string.traxk_pause_add), {
                     WellbeingStore.save(context, Wellbeing.Pause(newId(), from, from + days - 1, reason.trim()))
                     reason = ""
-                }, Modifier.fillMaxWidth(), large = true)
+                }, Modifier.fillMaxWidth(), large = true, enabled = !paused)
             }
         }
         if (pauses.isNotEmpty()) {

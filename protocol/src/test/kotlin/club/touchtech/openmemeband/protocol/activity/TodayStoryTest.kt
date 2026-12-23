@@ -111,4 +111,12 @@ class TodayStoryTest {
         assertEquals(listOf(0f, 20f, 40f), RibbonLabels.place(listOf(0f, 0f, 0f), 20f, 30f))
         assertEquals(listOf(0, 2), RibbonLabels.keep(listOf(1, 3, 0), 2))
     }
+
+    @Test
+    fun `a night without stages is time in bed, not nothing`() {
+        val facts = Facts(inBedMinutes = 452)
+        assertEquals(TodayStory.Headline(Kind.IN_BED, 452), TodayStory.past(facts))
+        assertEquals(Kind.IN_BED, TodayStory.now(facts, sec("2026-12-22T08:00"), zone).kind)
+        assertEquals(Kind.SLEPT, TodayStory.past(facts.copy(sleptMinutes = 400)).kind)
+    }
 }

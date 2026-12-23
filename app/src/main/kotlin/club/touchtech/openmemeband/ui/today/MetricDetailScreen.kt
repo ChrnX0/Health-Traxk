@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
+import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.largeText
@@ -204,7 +206,11 @@ fun MetricDetailScreen(
                         Period.MONTH to stringResource(R.string.today_period_month),
                     ),
                     selected = period,
-                    onSelect = { period = it },
+                    onSelect = { next ->
+                        // From a period stepped to, its own days: not the day looked at before.
+                        if (period != Period.DAY && day !in shown..period.endOf(shown)) showDay(minOf(period.endOf(shown), today))
+                        period = next
+                    },
                 )
             }
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), key = { it }, verticalAlignment = Alignment.Top) { page ->
@@ -276,10 +282,13 @@ fun MetricDetailScreen(
     table?.let { DataTableSheet(title, it) { table = null } }
 }
 
+/** The hours of a day that can have a reading: today, those that have begun. */
+private fun hoursSoFar(hours: Int, isToday: Boolean): Int = if (isToday) minOf(LocalTime.now().hour + 1, hours) else hours
+
 /** How much of the day the counters cover: an hour with no reading isn't an hour of zero steps. */
 @Composable
 private fun HourCoverageCard(d: DayData, isToday: Boolean) {
-    val hours = if (isToday) minOf(LocalTime.now().hour + 1, d.hourlySteps.size) else d.hourlySteps.size
+    val hours = hoursSoFar(d.hourlySteps.size, isToday)
     val known = d.hourlySteps.take(hours).count { it != null }
     DetailCard {
         Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -366,7 +375,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
             QualityMark(mark)
         }
         Text(
-            stringResource(R.string.traxk_readings_summary, formatInt(readings.size), counts.size, hours),
+            stringResource(R.string.traxk_readings_summary, formatInt(readings.size), counts.size, hoursSoFar(hours, isToday)),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
@@ -527,17 +536,11 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
         val c = Omb.colors
         val clock = rememberClock()
         val now = x.nowHour
-        val max = d.hourlySteps.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
         val peak = d.hourlySteps.withIndex().maxByOrNull { it.value ?: 0 }?.takeIf { (it.value ?: 0) > 0 }
         DetailCard {
             CardHeader(stringResource(R.string.today_by_hour), peak?.let { stringResource(R.string.today_peak_at, formatInt(it.value ?: 0), clock.hour(it.index)) })
-            val bars = d.hourlySteps.mapIndexed { i, v ->
-                when {
-                    now != null && i > now -> Bar(null, c.textSecondary.copy(alpha = 0.2f))
-                    now != null && i == now -> Bar((v ?: 0) / max.toFloat(), c.water)
-                    v == null || v == 0 -> Bar(null, c.water.copy(alpha = 0.3f))
-                    else -> Bar(v / max.toFloat(), c.water.copy(alpha = 0.6f))
-                }
+            val bars = hourBars(d.hourlySteps, now, ahead = c.textSecondary.copy(alpha = 0.2f), none = c.water.copy(alpha = 0.3f)) { i ->
+                if (i == now) c.water else c.water.copy(alpha = 0.6f)
             }
             ChartWithAxis(c.textSecondary) {
                 Bars(bars, 120.dp, stringResource(R.string.h_steps_by_hour)) { h ->
@@ -557,7 +560,11 @@ private fun LazyListScope.stepsDetail(x: DetailContext) {
                 { m -> StatCard(R.drawable.ic_local_fire, stringResource(R.string.today_active_calories), active?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: dash, m.fillMaxHeight()) },
             )
             AdaptiveCards(
-                { m -> StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let { stringResource(R.string.today_of_h, it, x.vm.target(GoalKind.STANDING)) } ?: dash, m.fillMaxHeight()) },
+                { m -> StatCard(R.drawable.ic_accessibility, stringResource(R.string.h_standing), standing?.let {
+                    // The goal isn't a total: past it, "18 of 12 h" reads as a mistake.
+                    val goal = x.vm.target(GoalKind.STANDING)
+                    if (it > goal) stringResource(R.string.trends_hours, it) else stringResource(R.string.today_of_h, it, goal)
+                } ?: dash, m.fillMaxHeight()) },
                 { m -> StatCard(R.drawable.ic_bolt, stringResource(R.string.today_vitality_score), d.vitality?.toString() ?: dash, m.fillMaxHeight()) },
             )
         }
@@ -603,11 +610,13 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
             WeekBar(w.date, v, color)
         }
         DetailCard {
-            CardHeader(stringResource(R.string.today_this_week), if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted.size) else null)
+            // The week of an older day has its dates, not "this week".
+            val title = if (week.any { it.date == today }) stringResource(R.string.today_this_week) else dateRange(week.first().date, week.last().date)
+            CardHeader(title, if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted.size) else null)
             WeekBars(
                 bars, x.day,
                 height = if (steps) 76.dp else 120.dp,
-                description = stringResource(R.string.today_this_week),
+                description = title,
                 goal = goal,
                 goalColor = if (steps) null else c.textSecondary.copy(alpha = 0.7f),
             ) { bar ->
@@ -739,7 +748,7 @@ private fun HeartDayCard(d: DayData) {
         ChartWithAxis(c.textSecondary, Modifier.weight(1f)) {
             Box {
                 DayLine(
-                    listOf(LineSeries(d.heartRate, c.heart, fill = c.roseContainer.copy(alpha = 0.7f))),
+                    listOf(LineSeries(d.heartRate, c.heart, fill = c.roseContainer.copy(alpha = 0.7f), gap = readingGap(d.heartRate), range = c.heart.copy(alpha = 0.3f))),
                     lo, hi, 140.dp, stringResource(R.string.h_heart_rate),
                     reference = d.restingHr?.toFloat(),
                     referenceColor = c.onRoseContainer.copy(alpha = 0.25f),
@@ -937,7 +946,7 @@ private fun StressChartCard(d: DayData) {
             Column(Modifier.weight(1f)) {
                 ChartWithAxis(c.textSecondary) {
                     DayLine(
-                        listOf(LineSeries(d.stress, c.energy, width = 3.dp, fill = c.sunContainer.copy(alpha = 0.7f))),
+                        listOf(LineSeries(d.stress, c.energy, width = 3.dp, fill = c.sunContainer.copy(alpha = 0.7f), gap = readingGap(d.stress), range = c.energy.copy(alpha = 0.3f))),
                         0f, 100f, 140.dp, stringResource(R.string.h_stress),
                         grid = c.textSecondary.copy(alpha = 0.2f),
                     ) { second, value -> stringResource(R.string.today_sub, clock.ofDay(d.date, second), "$value · " + stressLevel(value)) }
@@ -951,12 +960,11 @@ private fun StressChartCard(d: DayData) {
 private fun ZonesCard(values: List<Int>) {
     val c = Omb.colors
     val counts = StressBand.entries.associateWith { b -> values.count { StressBand.of(it) == b } }
-    val total = values.size.coerceAtLeast(1)
-    val percents = counts.mapValues { (it.value * 100f / total).roundToInt() }
+    val percents = StressBand.entries.zip(Shares.percents(StressBand.entries.map { counts.getValue(it) })).toMap()
     DetailCard {
         Text(stringResource(R.string.today_stress_levels), style = Omb.text.cardTitle, color = c.text)
         ShareBar(StressBand.entries.map { counts.getValue(it).toFloat() to it.color() }, 16.dp, 3.dp, roundEach = false)
-        StressBand.entries.chunked(2).forEach { pair ->
+        StressBand.entries.chunked(if (largeText) 1 else 2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 pair.forEach { b ->
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1094,7 +1102,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
                     }
                 }
             }
-            item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan) }
+            item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan, night?.session) }
         }
         if (night != null && sleepSpan != null) {
             val during = d.spo2.filter { it.first in sleepSpan.first until sleepSpan.second }
@@ -1151,7 +1159,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
 }
 
 @Composable
-private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?) {
+private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?, sleep: HealthStore.Sleep?) {
     val c = Omb.colors
     val clock = rememberClock()
     val hourly = (0 until 24).map { h -> d.spo2.filter { it.first / 3600 == h }.map { it.second }.takeIf { it.isNotEmpty() }?.average()?.roundToInt() }
@@ -1172,8 +1180,9 @@ private fun Spo2HoursCard(d: DayData, nowHour: Int?, sleepSpan: Pair<Int, Int>?)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (sleepSpan != null) {
-                LegendItem(c.waterContainer, stringResource(R.string.today_asleep_range, clock.ofDay(d.date, sleepSpan.first), clock.ofDay(d.date, sleepSpan.second)))
+            // The night's own times: the shaded part is cut at midnight, but the sleep began before it.
+            if (sleepSpan != null && sleep != null) {
+                LegendItem(c.waterContainer, stringResource(R.string.today_asleep_range, clock.at(sleep.start), clock.at(sleep.end)))
             }
             if (hourly.any { it != null && it < SPO2_LOW }) LegendItem(c.onRoseContainer, stringResource(R.string.today_below_percent, SPO2_LOW))
         }
@@ -1261,14 +1270,8 @@ private fun CaloriesHoursCard(ex: DayExtras, x: DetailContext) {
         val hs = x.dayStart + h * 3600
         ex.workouts.firstOrNull { it.start < hs + 3600 && it.end > hs }
     }
-    val max = ex.hourlyKcal.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
-    val bars = ex.hourlyKcal.mapIndexed { h, v ->
-        when {
-            now != null && h > now -> Bar(null, c.textSecondary.copy(alpha = 0.2f))
-            v == null || v <= 0 -> Bar(null, c.primary)
-            workoutHours[h] != null -> Bar(v / max.toFloat(), c.sunContainer)
-            else -> Bar(v / max.toFloat(), c.primary)
-        }
+    val bars = hourBars(ex.hourlyKcal, now, ahead = c.textSecondary.copy(alpha = 0.2f), none = c.primary.copy(alpha = 0.4f)) { h ->
+        if (workoutHours[h] != null) c.sunContainer else c.primary
     }
     val peak = ex.hourlyKcal.withIndex().maxByOrNull { it.value ?: 0 }?.takeIf { (it.value ?: 0) > 0 }
     val note = peak?.let { p ->
@@ -1329,8 +1332,8 @@ private fun SourceRow(icon: Int, bg: Color, fg: Color, title: String, subtitle: 
     ) {
         Disc(icon, bg, fg, size = 40.dp)
         Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.rowTitle, color = c.text, maxLines = 1)
-            Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1)
+            Text(title, style = Omb.text.rowTitle, color = c.text)
+            Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
         }
         Text(formatInt(kcal), style = OmbType.figureM.copy(fontSize = 18.sp), color = c.text)
     }

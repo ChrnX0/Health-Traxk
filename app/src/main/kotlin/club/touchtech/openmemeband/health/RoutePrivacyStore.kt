@@ -61,7 +61,10 @@ internal object RoutePrivacyStore {
             radiusMeters = radiusMeters.coerceIn(50.0, 5_000.0),
         )
         val current = load(context)
-        save(context, current.copy(zones = current.zones + zone))
+        // Asked twice for the same place: one area is enough.
+        current.zones.firstOrNull { it.lat == lat && it.lon == lon && it.radiusMeters >= zone.radiusMeters }?.let { return it }
+        val others = current.zones.filterNot { it.lat == lat && it.lon == lon }
+        save(context, current.copy(zones = others + zone))
         return zone
     }
 

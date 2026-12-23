@@ -41,6 +41,49 @@ class DayRibbonTest {
         assertNull(normal.compare(60.0, 10, true), "no sleep in the history")
     }
 
+    /** Sixty days of an ordinary pulse, 55 asleep and 72 awake, that wanders by 6 bpm and holds for a while. */
+    private fun ordinary(seed: Int): Pair<List<DayRibbon.Reading>, List<DayRibbon.Night>> {
+        val r = java.util.Random(seed.toLong())
+        var x = 0.0
+        val days = (0L..58L).map { date.minusDays(58 - it) }
+        val rows = days.flatMap { day ->
+            readings(day, 5, hr = { m ->
+                x = 0.7 * x + kotlin.math.sqrt(1 - 0.49) * r.nextGaussian()
+                Math.round((if (m < 420) 55 else 72) + 6 * x).toInt()
+            })
+        }
+        return rows to days.map { d -> d.atStartOfDay(zone).toEpochSecond().let { DayRibbon.Night(it, it + 7 * 3600, false, emptyList()) } }
+    }
+
+    @Test
+    fun `an ordinary day has no high heart rate`() {
+        val (rows, nights) = ordinary(7)
+        val days = (0L..29L).map { date.minusDays(it) }
+        val told = days.sumOf { d ->
+            val from = d.minusDays(28).atStartOfDay(zone).toEpochSecond()
+            val usual = DayRibbon.normal(rows.filter { it.time in from until d.atStartOfDay(zone).toEpochSecond() }, nights, emptyList(), zone)
+            DayRibbon.build(d, zone, rows, nights, emptyList(), usual).moments.count { it.kind == DayRibbon.MomentKind.PULSE_HIGH }
+        }
+        assertTrue(told <= 3, "$told in 30 ordinary days")
+    }
+
+    @Test
+    fun `a pulse well above the usual is still told`() {
+        val rows = readings(date, 10, hr = { m -> if (m in 600..640) 85 else 60 })
+        assertEquals(1, build(rows).moments.count { it.kind == DayRibbon.MomentKind.PULSE_HIGH })
+    }
+
+    @Test
+    fun `a nap is not a high heart rate`() {
+        val (rows, nights) = ordinary(7)
+        val nap = DayRibbon.Night(at(15), at(16), true, emptyList())
+        val usual = DayRibbon.normal(rows.filter { it.time < midnight }, nights, emptyList(), zone)
+        val today = rows.filter { it.time !in at(15)..at(16) } + (0..11).map { DayRibbon.Reading(at(15, it * 5), 66, 0, null) }
+        val day = DayRibbon.build(date, zone, today, nights + nap, emptyList(), usual)
+        assertFalse(day.moments.any { it.kind == DayRibbon.MomentKind.PULSE_HIGH && it.start < at(16) && it.end > at(15) })
+        assertTrue(day.slots.filter { it.start in at(15) until at(16) }.all { it.pulse!! < 0.0 }, "calmer than awake")
+    }
+
     @Test
     fun `too few days give no normal and no colour`() {
         val short = DayRibbon.normal(readings(date.minusDays(1), 1), emptyList(), emptyList(), zone)

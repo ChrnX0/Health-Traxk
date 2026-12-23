@@ -88,4 +88,7 @@
     <string name="ux_mode_changes">Neste período</string>
     <string name="ux_mode_goals">As metas não contam</string>
     <string name="ux_mode_nights">As noites ficam marcadas nas Descobertas</string>
+    <string name="ux_dial_in_bed">%1$s na cama</string>
+    <string name="ux_workout_export_plain">Exportar</string>
+    <string name="ux_workout_export_plain_sub">GPX, TCX ou FIT, para outro app</string>
 </resources>

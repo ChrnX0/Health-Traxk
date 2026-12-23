@@ -73,7 +73,7 @@ fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, isToday: B
         healthSection = healthCard
         key(card) {
             when (card) {
-                "sleep" -> SleepSummary(d.date, extras?.night, extras?.nightScore)
+                "sleep" -> SleepSummary(d.date, extras?.night, extras?.inputs?.sleepMin, extras?.nightScore)
                 "activity" -> {
                     if (titles) SectionTitle(stringResource(R.string.traxk_activity_overview))
                     StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
@@ -150,25 +150,20 @@ private fun StepsTile(d: DayData, live: RealtimeStats?, isToday: Boolean, standi
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text)
-                    TileChevron(c.textSecondary)
-                }
-                Text(steps?.let(::formatInt) ?: "—", style = OmbType.figureXL, color = c.text)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.h_steps), c.water, c.text)
             }
+            TileChevron(c.textSecondary)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(steps?.let(::formatInt) ?: "—", Modifier.weight(1f), style = OmbType.figureXL, color = c.text)
             if (!largeText) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
         }
         if (largeText) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { chips() }
         val now = if (isToday) LocalTime.now().hour else null
-        val max = d.hourlySteps.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
-        val bars = d.hourlySteps.mapIndexed { i, v ->
-            when {
-                now != null && i > now -> Bar(null, c.water.copy(alpha = 0.15f))
-                now != null && i == now -> Bar((v ?: 0) / max.toFloat(), c.water)
-                else -> Bar((v ?: 0) / max.toFloat(), c.water.copy(alpha = 0.65f))
-            }
+        val bars = hourBars(d.hourlySteps, now, ahead = c.water.copy(alpha = 0.15f), none = c.water.copy(alpha = 0.3f)) { i ->
+            if (i == now) c.water else c.water.copy(alpha = 0.65f)
         }
         val clock = rememberClock()
         // Hold and slide to read an hour; a plain tap still opens the steps screen.
@@ -195,8 +190,9 @@ private fun HeartTile(d: DayData, liveHr: Int?, modifier: Modifier) {
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.HEART_RATE)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_favorite, stringResource(R.string.today_heart), c.heart, c.text)
-            TileChevron(c.textSecondary)
+            Spacer(Modifier.weight(1f))
             if (liveHr != null) Text(stringResource(R.string.today_live), style = Omb.text.meta, color = c.primary)
+            TileChevron(c.textSecondary)
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
@@ -236,6 +232,7 @@ private fun StressTile(d: DayData, modifier: Modifier) {
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.STRESS)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_bolt, stringResource(R.string.h_stress), c.energy, c.text)
+            Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
         Text(value?.toString() ?: "—", style = OmbType.figureL, color = c.text)
@@ -278,7 +275,7 @@ private fun EnergyTile(d: DayData, modifier: Modifier) {
 }
 
 @Composable
-private fun SleepSummary(day: LocalDate, night: SleepNight?, score: NightScore?) {
+private fun SleepSummary(day: LocalDate, night: SleepNight?, slept: Int?, score: NightScore?) {
     val c = Omb.colors
     val navigator = nav
     val clock = rememberClock()
@@ -296,7 +293,8 @@ private fun SleepSummary(day: LocalDate, night: SleepNight?, score: NightScore?)
         if (night == null) {
             Text(stringResource(R.string.today_no_sleep), style = Omb.text.rowSub, color = c.onSleepContainer)
         } else {
-            val measured = night.session.recordedSleepMinutes
+            // The whole night, in all its stretches, as the other cards have it; a nap only has its own.
+            val measured = slept ?: night.session.recordedSleepMinutes
             if (measured == null) {
                 Text(stringResource(R.string.traxk_sleep_window), style = Omb.text.rowSub, color = c.onSleepContainer)
             }
@@ -333,6 +331,7 @@ private fun Spo2Tile(d: DayData, modifier: Modifier) {
     Tile(c.surfaceContainer, OmbShapes.tile, modifier, onClick = { navigator.push(Route.MetricDetail(Metric.SPO2)) }) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TileTitle(R.drawable.ic_water_drop, stringResource(R.string.today_spo2), c.water, c.text)
+            Spacer(Modifier.weight(1f))
             TileChevron(c.textSecondary)
         }
         Text(value?.let { stringResource(R.string.today_percent, it) } ?: "—", style = OmbType.figureL, color = c.text)

@@ -78,7 +78,7 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
             stringResource(R.string.h_sleep),
             // The app's own estimate never passes for the band's score.
             night?.let { if (it.estimated) "~${it.value}" else it.value.toString() } ?: "—",
-            slept?.let { formatMinutes(it) } ?: none, night?.let { it.value / 100f }, c.sleep,
+            slept?.let { formatMinutes(it) } ?: extras?.inBedMin?.let { stringResource(R.string.ux_dial_in_bed, formatMinutes(it)) } ?: none, night?.let { it.value / 100f }, c.sleep,
             spoken = night?.let { if (it.estimated) stringResource(R.string.ux_dial_estimate, it.value) else it.value.toString() } ?: none,
             onClick = onSleep,
         ),

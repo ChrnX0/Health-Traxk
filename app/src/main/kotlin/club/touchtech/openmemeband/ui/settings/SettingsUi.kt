@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -229,6 +230,8 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
                     .heightIn(min = 36.dp)
                     .clip(CircleShape)
                     .background(if (on) Omb.colors.primary else Omb.colors.surface)
+                    // On the page itself the surface colour can't be seen.
+                    .then(if (on) Modifier else Modifier.border(1.dp, Omb.colors.textSecondary.copy(alpha = 0.4f), CircleShape))
                     .clickable(enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(value) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,

@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -449,7 +450,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
                 }, modifier = Modifier.semantics { contentDescription = labelText })
             }
         }
-        TextButton(onClick = { onSave(draft, draftOrder) }) { Text(stringResource(R.string.alarms_save)) }
+        PillButton(stringResource(R.string.alarms_save), { onSave(draft, draftOrder) }, Modifier.fillMaxWidth(), large = true)
     }
 }
 
@@ -607,7 +608,11 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
             when {
                 minutes < 1 -> stringResource(R.string.today_synced_now)
                 minutes < 60 -> pluralStringResource(R.plurals.today_synced_min_ago, minutes, minutes)
-                else -> stringResource(R.string.today_synced_at, clock.at(last / 1000))
+                else -> {
+                    val date = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate()
+                    val time = clock.at(last / 1000)
+                    if (date == LocalDate.now()) stringResource(R.string.today_synced_at, time) else stringResource(R.string.today_last_synced_on, dayName(date), time)
+                }
             }
         }
     }

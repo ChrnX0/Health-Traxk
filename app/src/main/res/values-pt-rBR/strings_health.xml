@@ -93,7 +93,7 @@
     <string name="today_all_day">Dia todo</string>
     <string name="today_on_demand">Sob demanda</string>
     <string name="today_average_today">Média de hoje</string>
-    <string name="today_time_asleep">Tempo de sono: %1$s</string>
+    <string name="today_time_asleep">%1$s, dormindo</string>
     <string name="today_during_sleep">Durante o sono</string>
     <string name="today_goal_met">Meta concluída</string>
     <string name="today_goal_reached">Meta atingida</string>
@@ -104,7 +104,7 @@
     <string name="readiness_take_it_easy">Pegue leve</string>
     <string name="trends_prev_period">Período anterior</string>
     <string name="trends_next_period">Próximo período</string>
-    <string name="trends_days_back">Há %1$d dias</string>
+    <string name="trends_days_back">Terminou há %1$d dias</string>
     <string name="trends_synced_lower">sincronizado em %1$s</string>
     <string name="trends_synced">Sincronizado em %1$s</string>
     <string name="trends_syncing_lower">sincronizando…</string>

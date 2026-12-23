@@ -417,7 +417,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsLi
     val (container, ink) = toneOf(phase)
     val clock = rememberClock()
     val figure = when (headline.kind) {
-        TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT,
+        TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE, TodayStory.Kind.SLEPT, TodayStory.Kind.IN_BED,
         TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.WORKOUT_NEXT,
         -> formatMinutes(headline.value)
         TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE, TodayStory.Kind.MOVED ->
@@ -443,6 +443,7 @@ internal fun headlineText(h: TodayStory.Headline, today: Boolean): String = stri
         TodayStory.Kind.SLEPT_USUAL -> R.string.day_slept_usual
         TodayStory.Kind.SLEPT_MORE -> R.string.day_slept_more
         TodayStory.Kind.SLEPT -> R.string.day_slept
+        TodayStory.Kind.IN_BED -> R.string.day_in_bed
         TodayStory.Kind.NO_NIGHT -> R.string.day_no_night
         TodayStory.Kind.MOVED_LESS -> if (today) R.string.day_moved_less else R.string.day_moved_less_past
         TodayStory.Kind.MOVED_USUAL -> if (today) R.string.day_moved_usual else R.string.day_moved_usual_past
@@ -475,6 +476,7 @@ private fun whyText(h: TodayStory.Headline, page: TodayPage, extras: DayExtras?,
     return when {
         h.kind == TodayStory.Kind.WORKOUT_NEXT -> extras?.readiness?.score?.let { stringResource(R.string.day_why_readiness, it.value) + " " + readinessReason(it.reason) }
         h.kind == TodayStory.Kind.NO_NIGHT -> stringResource(R.string.day_no_night_why)
+        h.kind == TodayStory.Kind.IN_BED -> stringResource(R.string.day_in_bed_why)
         !night -> null
         page.odd != null -> page.odd?.let { odd ->
             val above = odd.position == PersonalRange.Position.ABOVE

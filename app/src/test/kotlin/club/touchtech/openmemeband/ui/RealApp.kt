@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,12 +22,14 @@ import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -40,6 +43,7 @@ import org.robolectric.annotation.SQLiteMode
 import java.io.File
 import java.time.Duration
 import java.time.LocalDate
+import kotlin.coroutines.ContinuationInterceptor
 
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
 @RunWith(RobolectricTestRunner::class)
@@ -77,6 +81,31 @@ abstract class RealApp {
         file.outputStream().use { Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
         checkNotNull(BitmapFactory.decodeFile(file.path))
         file.delete()
+    }
+
+    /** The database and the marks are kept once per process: without this, a test reads the nights of the one before it. */
+    @Before
+    fun startEmpty() {
+        val store = app.features.health.store
+        val db = store.writableDatabase
+        val tables = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'android_metadata'", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        tables.forEach { db.delete(it, null, null) }
+        for (dir in setOf(store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
+        SleepMarksStore.forgetCache()
+        wakeCompose()
+    }
+
+    /**
+     * Compose has one dispatcher per process, and it notes "already asked" when it queues work on the main looper. A reader
+     * that finishes just after a test ends leaves that note behind while Robolectric empties the looper, and from then
+     * on no screen changes. The note is wiped here, so the next piece of work asks again.
+     */
+    private fun wakeCompose() {
+        val dispatcher = AndroidUiDispatcher.Main[ContinuationInterceptor]!!
+        for (name in listOf("scheduledTrampolineDispatch", "scheduledFrameDispatch")) {
+            AndroidUiDispatcher::class.java.getDeclaredField(name).apply { isAccessible = true }.setBoolean(dispatcher, false)
+        }
     }
 
     @After
@@ -142,7 +171,7 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter { it.isNotEmpty() }.joinToString(" ")
+    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ')
 
     protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
 
@@ -150,12 +179,15 @@ abstract class RealApp {
 
     /** Waits for [done], since readers run on their own threads and a busy machine is slow. */
     protected fun await(done: () -> Boolean): Boolean {
-        repeat(80) {
+        val limit = System.nanoTime() + Duration.ofSeconds(40).toNanos()
+        while (System.nanoTime() < limit) {
             if (done()) return true
             settle(180)
         }
         return done()
     }
+
+    protected fun assertGone(text: String) = assertTrue("'$text' is still on screen: ${texts().distinct().take(80)}", await { !sees(text) })
 
     protected fun assertSees(text: String) = assertTrue("'$text' is not on screen: ${texts().distinct().take(80)}", await { sees(text) })
 

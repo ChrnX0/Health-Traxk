@@ -29,7 +29,7 @@ internal object DiscoveryHistory {
             },
             // Both are only ever worked out from the band's own sleep files.
             hrv = store.hrv(from, to).map { NightHistory.Measured(it.start, it.end, it.rmssd, BAND) },
-            breathing = store.breathing(from, to).map { NightHistory.Measured(it.start, it.end, it.average, BAND) },
+            breathing = (store.breathing(from, to) - store.hiddenBreathing(from, to).toSet()).map { NightHistory.Measured(it.start, it.end, it.average, BAND) },
             resting = store.restingHrs(first, last)
                 .map { Reading(it.day.toEpochDay(), it.bpm.toDouble(), source(it.imported)) }
                 .distinctBy { it.day },

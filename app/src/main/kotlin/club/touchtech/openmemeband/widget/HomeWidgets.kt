@@ -15,11 +15,14 @@ import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Formatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -128,26 +131,29 @@ internal object HomeWidgets {
             return views(context, R.drawable.ic_bedtime, R.string.traxk_widget_sleep, context.getString(R.string.traxk_widget_hidden), context.getString(R.string.traxk_widget_hidden_sub))
         }
         val night = lastNight(context.features.health.store)
-        val minutes = night?.recordedSleepMinutes
+        val minutes = night?.sleptMinutes
         return views(
             context,
             icon = R.drawable.ic_bedtime,
             title = R.string.traxk_widget_sleep,
             value = if (minutes == null) context.getString(R.string.traxk_widget_none) else context.getString(R.string.trends_dur_hm, minutes / 60, minutes % 60),
             // The date is always there, so an old night can't pass for the last one.
-            detail = night?.let { context.getString(R.string.traxk_widget_woke, whenText(context, it.end * 1000)) }.orEmpty(),
+            detail = night?.let { context.getString(R.string.traxk_widget_woke, whenText(context, it.main.end * 1000, it.main.tz)) }.orEmpty(),
         )
     }
 
     /** The newest main night of the last two weeks; naps don't count. */
-    private fun lastNight(store: HealthStore): HealthStore.Sleep? {
+    private fun lastNight(store: HealthStore): SleepDays.Day<HealthStore.Sleep>? {
         val now = System.currentTimeMillis() / 1000
-        val entries = store.sleeps(now - 14 * 86_400L, now + 86_400L).map { SleepDays.Entry(it, it.start, it.end, it.recordedSleepMinutes ?: 0, it.nap) }
-        return SleepDays.group(entries, ZoneId.systemDefault()).filter { !it.main.nap }.maxByOrNull { it.main.start }?.main
+        return store.sleeps(now - 14 * 86_400L, now + 86_400L).byDay(ZoneId.systemDefault()).filter { !it.main.nap }.maxByOrNull { it.main.start }
     }
 
-    private fun whenText(context: Context, millis: Long): String =
-        DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR)
+    /** In the time of the place it happened when [offsetSeconds] is known, as the Sleep screen has it, else in the phone's. */
+    private fun whenText(context: Context, millis: Long, offsetSeconds: Int? = null): String {
+        val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_NO_YEAR
+        val zone = offsetSeconds?.takeIf { it in -64_800..64_800 }?.let { ZoneOffset.ofTotalSeconds(it).id } ?: ZoneId.systemDefault().id
+        return DateUtils.formatDateRange(context, Formatter(StringBuilder(), context.resources.configuration.locales[0]), millis, millis, flags, zone).toString()
+    }
 
     private fun views(context: Context, icon: Int, title: Int, value: String, detail: String) =
         RemoteViews(context.packageName, R.layout.home_widget).apply {

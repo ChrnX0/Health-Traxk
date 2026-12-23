@@ -8,7 +8,7 @@
         <item quantity="one">%1$d week back</item>
         <item quantity="other">%1$d weeks back</item>
     </plurals>
-    <string name="trends_days_back">%1$d days back</string>
+    <string name="trends_days_back">Ended %1$d days ago</string>
     <string name="trends_period_sub">%1$s · %2$s</string>
     <string name="trends_synced_lower">synced %1$s</string>
     <string name="trends_synced">Synced %1$s</string>
