@@ -129,8 +129,8 @@ internal fun SetupStepThree(
         val hcEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
         val hcStatus by health.healthConnect.collectAsStateWithLifecycle()
         val hcWanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
-        val hcGranted by produceState(emptySet<String>(), tick, hcStatus, available) {
-            value = if (available) runCatching { health.healthConnectGranted() }.getOrDefault(emptySet()) else emptySet()
+        val hcGranted by produceState(emptySet<String>(), tick, hcStatus, available, hcWanted) {
+            value = if (available) runCatching { health.healthConnectGranted().intersect(hcWanted) }.getOrDefault(emptySet()) else emptySet()
         }
         val grantedPerms = remember(tick, permRefresh, permItems) { permItems.count { it.granted(context) } }
         val allPerms = grantedPerms == permItems.size && permItems.isNotEmpty()

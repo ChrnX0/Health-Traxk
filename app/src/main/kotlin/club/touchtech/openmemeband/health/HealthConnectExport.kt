@@ -176,6 +176,15 @@ class HealthConnectExport internal constructor(
     /** What the user allowed, or null when Health Connect can't say right now, which isn't the same as nothing. */
     suspend fun grantedOrNull(): Set<String>? = access.grantedOrNull()
 
+    /**
+     * What may be written now. Android can grant a type its Health Connect doesn't take yet, and one record of it
+     * would fail the whole export.
+     */
+    private suspend fun writable(): Set<String> {
+        val granted = granted()
+        return METRIC_SPECS.filter { it.permission in granted && access.has(it.feature) }.mapTo(linkedSetOf()) { it.permission }
+    }
+
     /** What to ask for on this phone: older versions of Health Connect don't know every type. */
     fun wanted(): Set<String> = buildSet {
         METRIC_SPECS.filter { access.has(it.feature) }.mapTo(this) { it.permission }
@@ -187,7 +196,7 @@ class HealthConnectExport internal constructor(
     internal suspend fun exportAutomatically(hasPending: Boolean): AutomaticResult = exportLock.withLock {
         if (!enabled) return@withLock AutomaticResult.SKIPPED
         val previous = prefs.getStringSet("last_writes", emptySet()).orEmpty()
-        val writes = granted().intersect(WRITE_PERMISSIONS)
+        val writes = writable()
         val pending = store.pendingHealthExport()
         if (!hasPending && pending.sequence == 0L && _status.value.issue == null &&
             writes.isNotEmpty() && previous.containsAll(writes)
@@ -204,7 +213,7 @@ class HealthConnectExport internal constructor(
 
     /** Exports everything since the last export (with a day of overlap), or the last 30 days the first time. */
     suspend fun export(full: Boolean = false): String = exportLock.withLock {
-        exportRecent(full, granted().intersect(WRITE_PERMISSIONS), store.pendingHealthExport())
+        exportRecent(full, writable(), store.pendingHealthExport())
     }
 
     private suspend fun exportRecent(
@@ -232,7 +241,7 @@ class HealthConnectExport internal constructor(
 
     private suspend fun exportHistory(): String {
         if (availability() != Availability.AVAILABLE) return reportIssue(Issue.PROVIDER_UNAVAILABLE, "Health Connect isn't available")
-        val writes = granted().intersect(WRITE_PERMISSIONS)
+        val writes = writable()
         if (writes.isEmpty()) return reportIssue(Issue.NO_WRITE_PERMISSION, "No Health Connect write permissions")
         _status.value = _status.value.copy(running = true, issue = null)
         val now = System.currentTimeMillis() / 1000
@@ -244,8 +253,8 @@ class HealthConnectExport internal constructor(
 
     internal suspend fun exportCategory(permission: String): String = exportLock.withLock {
         if (!enabled || availability() != Availability.AVAILABLE) return@withLock "Health Connect isn't available"
-        val allowed = granted()
-        if (permission !in allowed || permission !in WRITE_PERMISSIONS || permission == HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) {
+        val allowed = writable()
+        if (permission !in allowed || permission == HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE) {
             return@withLock "No Health Connect write permissions"
         }
         val writes = if (permission == HealthPermission.getWritePermission(ExerciseSessionRecord::class) &&
@@ -313,7 +322,8 @@ class HealthConnectExport internal constructor(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            LogBook.w("Health Connect export failed", error)
+            // Only the kind of error: the message can carry the record.
+            LogBook.w("Health Connect export failed (${error.javaClass.simpleName})")
             val result = "Failed: ${error.javaClass.simpleName}"
             prefs.edit().putString("result", result).apply()
             _status.value = _status.value.copy(lastResult = result)
@@ -559,7 +569,7 @@ class HealthConnectExport internal constructor(
                     }
                 }.onSuccess {
                     if (route != null) counts["route"] = (counts["route"] ?: 0) + 1
-                }.onFailure { LogBook.w("Health Connect: skipped a workout", it) }
+                }.onFailure { LogBook.w("Health Connect: skipped a workout (${it.javaClass.simpleName})") }
             }
         }
         if (can(Vo2MaxRecord::class)) {
@@ -585,7 +595,7 @@ class HealthConnectExport internal constructor(
                     )
                 }.onSuccess { made ->
                     made.forEach { (label, record) -> if (record != null && can(record::class)) add(label, record) }
-                }.onFailure { LogBook.w("Health Connect: skipped a workout's readings", it) }
+                }.onFailure { LogBook.w("Health Connect: skipped a workout's readings (${it.javaClass.simpleName})") }
             }
         }
         if (can(RespiratoryRateRecord::class)) {

@@ -167,7 +167,7 @@
     <string name="settings_setup_conn_idle_sub">Toque em Conectar para verificar a chave.</string>
     <string name="settings_setup_essentials_section">Recursos opcionais</string>
     <string name="settings_setup_hc_sub">Compartilhe passos, sono, frequência cardíaca e treinos.</string>
-    <string name="settings_setup_hc_done">Envio ativo · %1$d de %2$d tipos permitidos</string>
+    <string name="settings_setup_hc_done">Envio ativo · %1$d de %2$d permissões concedidas</string>
     <string name="settings_setup_alerts_title">Chamadas e mensagens</string>
     <string name="settings_setup_alerts_sub">Receba notificações e chamadas no pulso.</string>
     <string name="settings_setup_alerts_done">%1$d de %2$d permissões concedidas</string>

@@ -42,7 +42,6 @@ import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.health.HealthConnectSources
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
@@ -133,10 +132,11 @@ internal fun HealthConnectHubRow(health: HealthViewModel) {
     val tick = rememberSettingsResumeTick()
     val availability = remember(tick) { health.healthConnectAvailability() }
     val available = availability == HealthConnectExport.Availability.AVAILABLE
-    val granted by produceState(emptySet<String>(), tick, status, available) {
-        value = if (available) runCatching { health.healthConnectGranted() - HealthConnectSources.CYCLE_PERMISSION }.getOrDefault(emptySet()) else emptySet()
-    }
     val wanted by produceState(emptySet<String>(), available) { value = if (available) health.healthConnectWanted() else emptySet() }
+    val granted by produceState(emptySet<String>(), tick, status, available, wanted) {
+        // Android can keep a permission for a kind this Health Connect doesn't have yet.
+        value = if (available) runCatching { health.healthConnectGranted().intersect(wanted) }.getOrDefault(emptySet()) else emptySet()
+    }
     val all = wanted.size
     val sub = when {
         !available -> stringResource(R.string.settings_hc_unavailable)

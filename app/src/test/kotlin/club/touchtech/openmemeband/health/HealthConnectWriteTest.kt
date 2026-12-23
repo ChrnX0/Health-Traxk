@@ -203,6 +203,16 @@ class HealthConnectWriteTest {
     }
 
     @Test
+    fun `a type granted before Health Connect takes it doesn't hold back the rest`() = runBlocking {
+        connect.missing = setOf(androidx.health.connect.client.HealthConnectFeatures.FEATURE_MINDFULNESS_SESSION)
+        WellbeingStore.save(app, Wellbeing.Breathing(hour, 180, "box", null, null, null, null))
+        walk(50)
+        export.export()
+        assertTrue(connect.there<StepsRecord>().isNotEmpty())
+        assertTrue(connect.there<MindfulnessSessionRecord>().isEmpty())
+    }
+
+    @Test
     fun `Today's weight and pressure come from the copy`() = runBlocking {
         assertNull(export.latestVitals().weight)
         store.putExternal(listOf(ExternalRow("u", "weight", hour, hour, null, 80.4, app = "com.scale")), 1)
