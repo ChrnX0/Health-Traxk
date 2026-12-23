@@ -40,6 +40,16 @@ internal fun HealthStore.correctSleepReadings(
     }
 }
 
+/** Says when a stored night began in bed, if it still comes from [file]. Returns whether that was missing. */
+internal fun HealthStore.fillInBed(file: ActivityFile, sessions: List<SleepSession>): Boolean = sessions.count { s ->
+    s.inBed != null && writableDatabase.update(
+        "sleep",
+        ContentValues().apply { put("in_bed", s.inBed) },
+        "file = ? AND start = ? AND end_ts = ? AND in_bed IS NULL",
+        arrayOf(file.id.key(), s.start.toString(), s.end.toString()),
+    ) > 0
+} > 0
+
 /** The raw file a stored sleep came from, if the band sent it (not a Mi Fitness import). */
 fun HealthStore.sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
     "SELECT r.bytes FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
@@ -78,8 +88,9 @@ internal fun Sleep.forOverlap() =
 fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db ->
     if (file != IMPORT_FILE && deletedSleeps(db).any { it.overlaps(s.start, s.end) }) return@tx
     // The band doesn't score every night; an import may have, and the band sending the night again keeps that.
-    val score = s.score ?: db.rawQuery("SELECT score FROM sleep WHERE start = ?", arrayOf(s.start.toString()))
-        .use { c -> if (c.moveToFirst()) c.int(0) else null }
+    // Nor does every file of a night say when it began in bed.
+    val (oldScore, oldInBed) = db.rawQuery("SELECT score, in_bed FROM sleep WHERE start = ?", arrayOf(s.start.toString()))
+        .use { c -> if (c.moveToFirst()) c.int(0) to c.long(1) else null to null }
     if (!settleSleep(db, s.forOverlap())) return@tx
     db.insert(
         "sleep",
@@ -92,12 +103,13 @@ fun HealthStore.putSleep(s: Sleep, stages: List<Stage>, file: String) = tx { db 
             putOrNull("light_min", s.lightMin)
             putOrNull("rem_min", s.remMin)
             putOrNull("awake_min", s.awakeMin)
-            putOrNull("score", score)
+            putOrNull("score", s.score ?: oldScore)
             putOrNull("avg_hr", s.avgHr)
             putOrNull("avg_spo2", s.avgSpo2)
             put("is_nap", if (s.nap) 1 else 0)
             put("file", file)
             put("source", s.source)
+            putOrNull("in_bed", s.inBed ?: oldInBed)
         },
     )
     stages.forEach { st ->
@@ -145,13 +157,13 @@ fun HealthStore.hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<S
 
 /** The sessions exactly as the band or an import recorded them. */
 private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
-    "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file FROM sleep " +
+    "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file, in_bed FROM sleep " +
         "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
     arrayOf(from.toString(), to.toString()),
 ).use { c ->
     c.map {
         Sleep(it.getLong(0), it.getLong(1), it.getInt(2), it.int(3), it.int(4), it.int(5), it.int(6), it.int(7),
-            it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11), imported = it.getString(12) == IMPORT_FILE)
+            it.int(8), it.int(9), it.getInt(10) == 1, it.getInt(11), imported = it.getString(12) == IMPORT_FILE, inBed = it.long(13))
     }
 }
 

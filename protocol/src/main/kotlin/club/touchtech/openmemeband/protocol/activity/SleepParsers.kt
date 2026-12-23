@@ -27,6 +27,8 @@ public data class SleepSession(
     val awakeMin: Int? = null,
     val avgHr: Int? = null,
     val avgSpo2: Int? = null,
+    /** When the band noticed the person lying down to sleep, at or before [start]; null when it didn't say. */
+    val inBed: Long? = null,
 ) {
     /** Minutes in each stage, from the segments when the report didn't say. */
     public fun minutes(stage: SleepStage): Int = segments.filter { it.stage == stage }.sumOf { (it.end - it.start).toInt() } / 60
@@ -72,6 +74,9 @@ public object SleepParsers {
 
     /** A file is named after the time of what it holds; a sleep days away from that is a damaged file. */
     private const val NEAR_FILE_S = 3 * 86_400L
+
+    /** Longer than this between lying down and falling asleep is not one attempt to sleep. */
+    private const val MAX_LYING_AWAKE_S = 3 * 3600L
 
     /** Valid samples physically present in the Band file, within this session's time range. */
     public fun readings(file: ActivityFile, start: Long, end: Long): SleepReadings? =
@@ -188,9 +193,12 @@ public object SleepParsers {
 
     /** The parts of an all-day sleep file the parsers use; [packets] are the sleep-algorithm packets (§2.5). */
     private class AllDay(
+        /** The header's validity bits that are set: 0 bed, 1 wake, then what each version added. */
+        val valid: List<Int>,
         val finished: Int,
         val bed: Long,
         val wake: Long,
+        val inBed: Long?,
         val series: List<Series>?,
         val packets: List<Packet>,
         val notes: List<String>,
@@ -207,7 +215,7 @@ public object SleepParsers {
         val bed = r.u32()
         val wake = r.u32()
         if (v >= 4) r.u8()
-        if (v >= 5) r.skip(17)
+        val inBed = if (v >= 5) inBed(r, validity, bed, wake) else null
         val seriesStart = r.pos
         val notes = ArrayList<String>()
 
@@ -229,7 +237,23 @@ public object SleepParsers {
             packetsAt = indexOf(p, MAGIC, seriesStart)
         }
         val packets = if (packetsAt >= 0) packets(p, packetsAt) else emptyList()
-        return AllDay(finished, bed, wake, series, packets, notes)
+        val valid = (0 until validitySize * 8).filter { bit(validity, it) }
+        return AllDay(valid, finished, bed, wake, inBed, series, packets, notes)
+    }
+
+    /**
+     * When the person lay down, from the five fields version 5 adds to the header: an f32 and a u8 nobody has
+     * explained, the time in bed (u32, seconds), its start (u32) and the wake time again (u32). Known from a
+     * Band 10's real nights, where the three always agree; when they don't, the layout is another and nothing
+     * is read into it.
+     */
+    private fun inBed(r: Reader, validity: ByteArray, bed: Long, wake: Long): Long? {
+        r.skip(5)
+        val duration = r.u32()
+        val start = r.u32()
+        val wakeAgain = r.u32()
+        val said = bit(validity, 6) && start > 0
+        return start.takeIf { said && wakeAgain == wake && duration == wake - start && bed - start in 0..MAX_LYING_AWAKE_S }
     }
 
     private fun allDay(file: ActivityFile): Parsed<List<SleepSession>>? {
@@ -285,7 +309,9 @@ public object SleepParsers {
                 avgHr = hr?.average(bed, wake, 25..230), avgSpo2 = spo2?.average(bed, wake, 50..100),
             )
         }
-        return Parsed(sessions, notes, census(v, all))
+        // The header speaks of one sleep only, the one that starts at its own bed time.
+        val withBed = sessions.map { if (it.start == bed) it.copy(inBed = d.inBed) else it }
+        return Parsed(withBed, notes, census(v, d.valid, all))
     }
 
     /** The all-day file doesn't tell naps apart: a short sleep begun in the day is one. */
@@ -293,16 +319,17 @@ public object SleepParsers {
         end - start < 3 * 3600 && (start + zoneOffsetSeconds) % 86_400 / 3600 in 8..19
 
     /**
-     * Packet counts per type and, for RR packets (0x01: one u8 per beat, 10 ms units), the number of
-     * beats and their summed length in minutes. No intervals or other values (spec-hrv-vo2-load.md §8.2).
+     * Which header fields the band filled in, packet counts per type and, for RR packets (0x01: one u8 per beat,
+     * 10 ms units), the number of beats and their summed length in minutes. No intervals or other values
+     * (spec-hrv-vo2-load.md §8.2).
      */
-    private fun census(v: Int, packets: List<Packet>): String {
+    private fun census(v: Int, header: List<Int>, packets: List<Packet>): String {
         val counts = packets.groupingBy { it.first }.eachCount().toSortedMap()
         val rr = packets.filter { it.first == 0x01 }.map { it.third }
         val beats = rr.sumOf { it.size }
         val minutes = rr.sumOf { b -> b.sumOf { it.toLong() and 0xFF } } * 10 / 60_000
         val types = if (counts.isEmpty()) "none" else counts.entries.joinToString(" ") { "0x%02x:%d".format(it.key, it.value) }
-        return "all-day sleep v$v census: packets $types; rr ${if (rr.isEmpty()) "none" else "$beats beats, $minutes min"}"
+        return "all-day sleep v$v census: header ${header.ids()}; packets $types; rr ${if (rr.isEmpty()) "none" else "$beats beats, $minutes min"}"
     }
 
     /**

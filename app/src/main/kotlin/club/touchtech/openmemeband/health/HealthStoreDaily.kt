@@ -127,6 +127,10 @@ private class ExistingSummary(
     val stepsBand: Int?,
     val kcalOffset: Int,
     val kcalBand: Int?,
+    val maxHrTime: Long?,
+    val minHrTime: Long?,
+    val maxSpo2Time: Long?,
+    val minSpo2Time: Long?,
 )
 
 private fun existingSummary(db: SQLiteDatabase, ts: Long): ExistingSummary? = db.rawQuery(
@@ -134,7 +138,7 @@ private fun existingSummary(db: SQLiteDatabase, ts: Long): ExistingSummary? = db
         "standing_mask, max_spo2, min_spo2, avg_spo2, vitality_total, vitality_today, load_day, load_week, " +
         "recovery_hours, updated_at, load_level, vitality_low, vitality_medium, vitality_high, vitality_suggest_type, " +
         "vitality_suggest_min, fitness_status, fitness_level, fatigue_level, training_stress, " +
-        "steps_offset, steps_band, kcal_offset, kcal_band FROM summaries WHERE ts = ?",
+        "steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, max_spo2_ts, min_spo2_ts FROM summaries WHERE ts = ?",
     arrayOf(ts.toString()),
 ).use { c ->
     if (!c.moveToFirst()) return@use null
@@ -144,12 +148,21 @@ private fun existingSummary(db: SQLiteDatabase, ts: Long): ExistingSummary? = db
         maxStress = c.int(8), minStress = c.int(9), standingMask = c.int(10), maxSpo2 = c.int(11),
         minSpo2 = c.int(12), avgSpo2 = c.int(13), vitalityTotal = c.int(14), vitalityToday = c.int(15),
         loadDay = c.int(16), loadWeek = c.int(17), recoveryHours = c.int(18),
-        updatedAt = if (c.isNull(19)) null else c.getLong(19), loadLevel = c.int(20),
+        updatedAt = c.long(19), loadLevel = c.int(20),
         vitalityLow = c.int(21), vitalityMedium = c.int(22), vitalityHigh = c.int(23),
         vitalitySuggestType = c.int(24), vitalitySuggestMin = c.int(25), fitnessStatus = c.int(26),
         fitnessLevel = c.int(27), fatigueLevel = c.int(28), trainingStress = c.int(29),
         stepsOffset = c.int(30) ?: 0, stepsBand = c.int(31), kcalOffset = c.int(32) ?: 0, kcalBand = c.int(33),
+        maxHrTime = c.long(34), minHrTime = c.long(35), maxSpo2Time = c.long(36), minSpo2Time = c.long(37),
     )
+}
+
+/** When the extreme [kept] happened: as the copy of the day it came from says, the new one first when both have it. */
+private fun timeOf(kept: Int?, new: Int?, newTime: Long?, old: Int?, oldTime: Long?): Long? = when {
+    kept == null -> null
+    kept == new && newTime != null -> newTime
+    kept == old -> oldTime
+    else -> null
 }
 
 /** [receivedAt] is when this copy came off the band (Unix s): the time its recovery hours are "as of". */
@@ -190,6 +203,10 @@ fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
     }
     fun keepMax(a: Int?, b: Int?) = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).maxOrNull() ?: b ?: a
     fun keepMin(a: Int?, b: Int?) = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).minOrNull() ?: b ?: a
+    val maxHr = keepMax(old?.maxHr, s.maxHr)
+    val minHr = keepMin(old?.minHr, s.minHr)
+    val maxSpo2 = keepMax(old?.maxSpo2, s.maxSpo2)
+    val minSpo2 = keepMin(old?.minSpo2, s.minSpo2)
     val totalKcal = if (merged.reset) listOfNotNull(old?.totalKcal, s.totalKcal).maxOrNull() else s.totalKcal ?: old?.totalKcal
     val today = listOfNotNull(s.vitalityLow, s.vitalityMedium, s.vitalityHigh).takeIf { it.isNotEmpty() }?.sum()
     db.insertWithOnConflict(
@@ -202,15 +219,19 @@ fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
             putOrNull("active_kcal", merged.activeKcal)
             putOrNull("total_kcal", totalKcal)
             putOrNull("resting_hr", s.restingHr?.takeIf { it > 0 } ?: old?.restingHr)
-            putOrNull("max_hr", keepMax(old?.maxHr, s.maxHr))
-            putOrNull("min_hr", keepMin(old?.minHr, s.minHr))
+            putOrNull("max_hr", maxHr)
+            putOrNull("max_hr_ts", timeOf(maxHr, s.maxHr, s.maxHrTime, old?.maxHr, old?.maxHrTime))
+            putOrNull("min_hr", minHr)
+            putOrNull("min_hr_ts", timeOf(minHr, s.minHr, s.minHrTime, old?.minHr, old?.minHrTime))
             putOrNull("avg_hr", s.avgHr ?: old?.avgHr)
             putOrNull("avg_stress", s.avgStress ?: old?.avgStress)
             putOrNull("max_stress", keepMax(old?.maxStress, s.maxStress))
             putOrNull("min_stress", keepMin(old?.minStress, s.minStress))
             putOrNull("standing_mask", standingMask)
-            putOrNull("max_spo2", keepMax(old?.maxSpo2, s.maxSpo2))
-            putOrNull("min_spo2", keepMin(old?.minSpo2, s.minSpo2))
+            putOrNull("max_spo2", maxSpo2)
+            putOrNull("max_spo2_ts", timeOf(maxSpo2, s.maxSpo2, s.maxSpo2Time, old?.maxSpo2, old?.maxSpo2Time))
+            putOrNull("min_spo2", minSpo2)
+            putOrNull("min_spo2_ts", timeOf(minSpo2, s.minSpo2, s.minSpo2Time, old?.minSpo2, old?.minSpo2Time))
             putOrNull("avg_spo2", s.avgSpo2 ?: old?.avgSpo2)
             putOrNull("vitality_total", s.vitalityTotal ?: old?.vitalityTotal)
             putOrNull("vitality_today", today ?: old?.vitalityToday)
@@ -259,6 +280,21 @@ private fun trainingValues(s: DailySummary, receivedAt: Long) = ContentValues().
 fun HealthStore.backfillSummary(s: DailySummary, receivedAt: Long) {
     writableDatabase.update("summaries", trainingValues(s, receivedAt), "ts = ?", arrayOf(s.time.toString()))
 }
+
+/** Says when the extremes of a stored day happened, those that are the same as in this copy of it. Returns whether any was missing. */
+internal fun HealthStore.fillExtremeTimes(s: DailySummary): Boolean = listOf(
+    Triple("max_hr", s.maxHr, s.maxHrTime),
+    Triple("min_hr", s.minHr, s.minHrTime),
+    Triple("max_spo2", s.maxSpo2, s.maxSpo2Time),
+    Triple("min_spo2", s.minSpo2, s.minSpo2Time),
+).count { (column, value, time) ->
+    value != null && time != null && writableDatabase.update(
+        "summaries",
+        ContentValues().apply { put("${column}_ts", time) },
+        "ts = ? AND $column = ? AND ${column}_ts IS NULL",
+        arrayOf(s.time.toString(), value.toString()),
+    ) > 0
+} > 0
 
 fun HealthStore.putManual(samples: List<ManualSample>) = tx { db ->
     samples.forEach { s ->

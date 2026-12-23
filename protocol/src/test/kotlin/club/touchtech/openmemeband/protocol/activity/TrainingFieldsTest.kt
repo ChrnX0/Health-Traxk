@@ -58,6 +58,18 @@ class TrainingFieldsTest {
     }
 
     @Test
+    fun `when an extreme of the day happened is only kept inside that day`() {
+        val start = 0x6B00D0F0L
+        fun times(maxHr: Long, minHr: Long, maxSpo2: Long, minSpo2: Long): List<Long?> {
+            val values = mapOf(5 to maxHr, 7 to minHr, 17 to maxSpo2, 19 to minSpo2)
+            val s = DailySummaryParser.parse(summary(5, 4, 30, values, values.keys))!!.value
+            return listOf(s.maxHrTime, s.minHrTime, s.maxSpo2Time, s.minSpo2Time)
+        }
+        assertEquals(listOf(start, start + 86_399, start + 30 * 3600, start + 60), times(start, start + 86_399, start + 30 * 3600, start + 60), "a day grows on a flight west")
+        assertEquals(listOf<Long?>(null, null, null, null), times(0, start - 1, start + 2 * 86_400, 0xFFFFFFFFL))
+    }
+
+    @Test
     fun `daily summary load level 0 is unknown`() {
         val s = DailySummaryParser.parse(summary(5, 4, 30, mapOf(23 to 0L), setOf(23)))!!.value
         assertNull(s.trainingLoadLevel)
@@ -145,6 +157,33 @@ class TrainingFieldsTest {
         assertEquals("workout summary 23 v6 census: valid 27 29 109; invalid 25 26 107 108 110 111 117 152; absent -", parsed.census)
     }
 
+    @Test
+    fun `every field a workout fills in is kept as sent, by its number`() {
+        val filled = mapOf<Int, Number>(
+            65 to 6, 3 to 3725, 5 to 30_000, 7 to 700, 6 to 610, 8 to 95, 12 to 41.5f, 21 to 812.25f, 28 to 9, 30 to 0, 31 to 120, 153 to 1500, 198 to 2,
+        )
+        val times = mapOf<Int, Number>(1 to 1795246200L, 2 to 1795249925L)
+        // 4 holds a number the band marked as invalid, 11 one that isn't a number.
+        val values = filled + times + mapOf<Int, Number>(4 to 3500, 11 to Float.NaN)
+        val parsed = WorkoutParsers.summary(file("78 48 01 6B 04 08 DD 00", workoutBody(outdoorNoStep, 8, 8, values, values.keys - 4)))!!
+        assertEquals(emptyList(), parsed.notes)
+        assertEquals(
+            mapOf<Int, Number>(
+                3 to 3725L, 5 to 30_000L, 6 to 610L, 7 to 700L, 8 to 95L, 12 to 41.5f, 21 to 812.25f, 28 to 9L, 30 to 0L, 31 to 120L, 65 to 6L,
+                153 to 1500L, 198 to 2L,
+            ),
+            parsed.value.fields,
+        )
+    }
+
+    @Test
+    fun `a field with a name has only one, and one with a disputed meaning has none`() {
+        assertEquals(WorkoutField.entries.size, WorkoutField.entries.map { it.id }.toSet().size)
+        assertEquals(WorkoutField.entries.size, WorkoutField.entries.map { it.key }.toSet().size)
+        assertEquals("avg_swolf", WorkoutField.of(40)?.key)
+        listOf(28, 57, 125, 152, 163, 199, 206).forEach { assertNull(WorkoutField.of(it), "$it") }
+    }
+
     // --- all-day sleep packets (spec-activity-sleep-workouts.md §2.5) ---
 
     @Test
@@ -165,7 +204,7 @@ class TrainingFieldsTest {
         }.toByteArray()
         val parsed = SleepParsers.parse(file("38 C5 00 6B 04 04 20 00", body))!!
         assertEquals(1, parsed.value.size)
-        assertEquals("all-day sleep v4 census: packets 0x01:2 0x0a:1 0x11:1; rr 500 beats, 8 min", parsed.census)
+        assertEquals("all-day sleep v4 census: header 0 1 2 3; packets 0x01:2 0x0a:1 0x11:1; rr 500 beats, 8 min", parsed.census)
     }
 
     // --- labels ---

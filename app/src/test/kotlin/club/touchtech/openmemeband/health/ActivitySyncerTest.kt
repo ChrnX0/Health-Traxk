@@ -81,6 +81,21 @@ class ActivitySyncerTest {
 
     private fun acked(file: ActivityFile) = link.sent.count { it.contentEquals(ActivitySync.ack(file.id)) }
 
+    /** An all-day sleep file of version 5: in bed at [inBed], two hours asleep from [start]. */
+    private fun nightWithBed(start: Long, inBed: Long): ActivityFile {
+        val wake = start + 7_200
+        val body = ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            write(ActivityFileId(start, 0, version = 5, type = 0, subtype = 8, detailType = 0).toBytes()); write(0)
+            write(0xDF); write(0); write(1)
+            le(start, 4); le(wake, 4); write(0)
+            le(0, 5); le(wake - inBed, 4); le(inBed, 4); le(wake, 4)
+            write(byteArrayOf(-5, -6, -4, -1, 0x11)); le(start, 8); write(byteArrayOf(0, 0x11, 0, 2, 0x10, 0x78))
+        }.toByteArray()
+        val crc = CRC32().apply { update(body) }.value
+        return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
     /** An all-day sleep file with one stretch of 90 minutes (30 light, 60 deep) from each of [starts], in UTC. */
     private fun allDaySleep(timestamp: Long, vararg starts: Long): ActivityFile {
         val body = ByteArrayOutputStream().apply {
@@ -95,6 +110,28 @@ class ActivitySyncerTest {
         }.toByteArray()
         val crc = CRC32().apply { update(body) }.value
         return ActivityFile.parse(body + ByteArray(4) { (crc shr (8 * it)).toByte() })
+    }
+
+    @Test
+    fun `the fields schema 11 added are looked for in the stored files once, and the screens hear of it`() = runTest {
+        val night = 1_795_212_600L
+        val file = nightWithBed(night, inBed = night - 600)
+        store.putRaw(file)
+        // Read long ago, by a version that didn't look for the time in bed.
+        store.markParsed(file.id, ok = true, note = null)
+        store.putSleep(HealthStore.Sleep(night, night + 7_200, 0, 0, 120, 0, 0, null, null, null, nap = false, source = 8), emptyList(), file.id.key())
+        start()
+        assertNull(store.sleeps(0, Long.MAX_VALUE).single().inBed)
+        val before = store.changes.value
+        syncer.fillSummaryFieldsOnce()
+        runCurrent()
+        assertEquals(night - 600, store.sleeps(0, Long.MAX_VALUE).single().inBed)
+        assertEquals(before + 1, store.changes.value)
+
+        store.writableDatabase.execSQL("UPDATE sleep SET in_bed = NULL")
+        syncer.fillSummaryFieldsOnce()
+        runCurrent()
+        assertNull("once is enough", store.sleeps(0, Long.MAX_VALUE).single().inBed)
     }
 
     @Test

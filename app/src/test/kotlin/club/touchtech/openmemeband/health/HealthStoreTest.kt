@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
+import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -241,6 +242,31 @@ class HealthStoreTest {
         return ActivityFile.parse(withCrc(hex("38 C5 00 6B 04 04 20 00") + body))
     }
 
+    /** The band's summary of the day that starts at [at], with only [slots] filled in (spec-activity-daily.md §3.2). */
+    private fun daySummary(at: Long, vararg slots: Pair<Int, Long>): ActivityFile {
+        val sizes = intArrayOf(4, 2, 1, 1, 1, 4, 1, 4, 1, 1, 1, 1, 3, 2, 2, 1, 1, 4, 1, 4, 1, 2, 2, 1, 1, 1, 1, 2, 1, 1)
+        val filled = slots.toMap()
+        val body = ByteArrayOutputStream().apply {
+            repeat(4) { byte -> write((0..7).sumOf { if (byte * 8 + it in filled) 0x80 shr it else 0 }) }
+            sizes.forEachIndexed { slot, size -> repeat(size) { write(((filled[slot] ?: 0) shr (8 * it)).toInt() and 0xFF) } }
+        }.toByteArray()
+        return ActivityFile.parse(withCrc(ActivityFileId(at, 0, 5, 0, 0, 1).toBytes() + byteArrayOf(0) + body))
+    }
+
+    /** An all-day sleep file of version 5: in bed at [inBed], two hours asleep from [start]. */
+    private fun nightWithBed(start: Long, inBed: Long): ActivityFile {
+        val wake = start + 7_200
+        val body = ByteArrayOutputStream().apply {
+            fun le(v: Long, n: Int) = repeat(n) { write((v shr (8 * it)).toInt() and 0xFF) }
+            write(0xDF); write(0)
+            write(1); le(start, 4); le(wake, 4); write(0)
+            le(0, 5); le(wake - inBed, 4); le(inBed, 4); le(wake, 4)
+            write(hex("FB FA FC FF 11")); le(start, 8); write(0); write(0x11); write(0); write(2)
+            write(hex("10 78"))
+        }.toByteArray()
+        return ActivityFile.parse(withCrc(ActivityFileId(start, 0, 5, 0, 8, 0).toBytes() + byteArrayOf(0) + body))
+    }
+
     /** What a sync does with a file. */
     private fun sync(vararg files: ActivityFile) = files.forEach { store.putRaw(it); ingest.ingest(it) }
 
@@ -261,7 +287,9 @@ class HealthStoreTest {
         buildList { while (c.moveToNext()) add((0 until c.columnCount).associate { c.getColumnName(it) to text(it) }) }
     }
 
-    private val derived = listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv", "breathing")
+    private val derived = listOf(
+        "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
+    )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
 
@@ -380,6 +408,22 @@ class HealthStoreTest {
 
         // updated_at says when the band's copy came, so the rebuilt one is right.
         assertEquals(before.map { it - "updated_at" }, rows("summaries").map { it - "updated_at" })
+    }
+
+    @Test
+    fun `reading again keeps when an extreme happened with the value that stays`() {
+        store.putRaw(details)
+        store.putSummary(DailySummary(minute, 0, maxHr = 164, maxHrTime = minute + 100, minHr = 44, minHrTime = minute + 200, maxSpo2 = 99, maxSpo2Time = minute + 300), minute + 400)
+        // The only copy of the day left is a later one, from after the band started over.
+        val last = DailySummary(minute, 0, maxHr = 150, maxHrTime = minute + 500, minHr = 40, minHrTime = minute + 600, maxSpo2 = 99, minSpo2 = 91, minSpo2Time = minute + 700)
+
+        store.rebuild { store.putSummary(last, minute + 800) }
+
+        val day = rows("summaries").single()
+        assertEquals(
+            listOf("164", 100L, "40", 600L, "99", 300L, "91", 700L),
+            listOf("max_hr", "min_hr", "max_spo2", "min_spo2").flatMap { listOf(day[it], day["${it}_ts"]!!.toLong() - minute) },
+        )
     }
 
     @Test
@@ -524,6 +568,7 @@ class HealthStoreTest {
         assertNotNull("other files stay", store.receivedAt(night.id))
         assertTrue(store.samples(workoutStart).isEmpty())
         assertTrue(store.route(workoutStart).isEmpty())
+        assertTrue(rows("workout_fields").isEmpty())
         assertEquals("points still waiting for a workout stay", 1, store.route(0).size)
     }
 
@@ -551,21 +596,12 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Without what schemas 7, 9 and 10 added the file is what version 6 wrote.
+        // Without what schemas 7, 9, 10 and 11 added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("DROP TABLE deleted_records")
-            listOf("external_records", "external_reads", "health_sent").forEach { t -> it.execSQL("DROP TABLE $t") }
-            it.execSQL("ALTER TABLE minutes RENAME TO newer")
-            it.execSQL(
-                "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
-                    "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER, " +
-                    "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0)",
-            )
-            it.execSQL(
-                "INSERT INTO minutes SELECT ts, tz, steps, distance, active_kcal, total_kcal, hr, spo2, stress, energy, intensity, abnormal, " +
-                    "hr_origin, spo2_origin, stress_origin FROM newer",
-            )
-            it.execSQL("DROP TABLE newer")
+            listOf("deleted_records", "external_records", "external_reads", "health_sent", "workout_fields").forEach { t -> it.execSQL("DROP TABLE $t") }
+            it.without("minutes", EXTRA_COLUMNS.toSet())
+            it.without("summaries", ADDED_IN_11.getValue("summaries"))
+            it.without("sleep", ADDED_IN_11.getValue("sleep"))
             it.version = 6
         }
 
@@ -573,12 +609,37 @@ class HealthStoreTest {
         ingest = HealthIngest(store)
 
         store.fillDropped()
+        store.fillSummaryFields()
 
         tables.forEach { assertEquals(it, before[it], rows(it)) }
         assertEquals(HealthStore.SCHEMA_VERSION, store.readableDatabase.version)
         assertFalse(store.isWorkoutDeleted(workoutStart))
         assertEquals(1, store.deleteWorkoutsRange(workoutStart, workoutStart))
         assertTrue(store.isWorkoutDeleted(workoutStart))
+    }
+
+    /** The columns schema 11 added, by table. */
+    private val ADDED_IN_11 = mapOf(
+        "summaries" to setOf("max_hr_ts", "min_hr_ts", "max_spo2_ts", "min_spo2_ts"),
+        "sleep" to setOf("in_bed"),
+    )
+
+    /** Leaves [table] as it was before a later version added [columns], rows and all. */
+    private fun SQLiteDatabase.without(table: String, columns: Set<String>) {
+        val kept = rawQuery("PRAGMA table_info($table)", null).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val key = if (c.getInt(5) > 0 && table != "manual") " PRIMARY KEY" else ""
+                    val required = if (c.getInt(3) > 0) " NOT NULL" else ""
+                    add(c.getString(1) to c.getString(2) + key + required + (c.getString(4)?.let { " DEFAULT $it" } ?: ""))
+                }
+            }
+        }.filter { it.first !in columns }
+        execSQL("ALTER TABLE $table RENAME TO newer")
+        val key = if (table == "manual") ", PRIMARY KEY (ts, kind)" else ""
+        execSQL("CREATE TABLE $table (${kept.joinToString { "${it.first} ${it.second}" }}$key)")
+        execSQL("INSERT INTO $table SELECT ${kept.joinToString { it.first }} FROM newer")
+        execSQL("DROP TABLE newer")
     }
 
     /** Every column of every table as SQLite sees it; the order may differ between an upgraded and a new database. */
@@ -607,28 +668,17 @@ class HealthStoreTest {
             "summaries" to setOf(
                 "recovery_hours", "updated_at", "load_level", "vitality_low", "vitality_medium", "vitality_high", "vitality_suggest_type",
                 "vitality_suggest_min", "fitness_status", "fitness_level", "fatigue_level", "training_stress", "steps_offset", "steps_band", "kcal_offset", "kcal_band",
-            ),
+            ) + ADDED_IN_11.getValue("summaries"),
+            "sleep" to ADDED_IN_11.getValue("sleep"),
             "workouts" to setOf(
                 "vo2_max", "vo2_max_level", "recovery_hours", "anaerobic_effect", "aerobic_level", "anaerobic_level", "load_level", "vitality_gain",
             ),
         )
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            listOf("vo2max", "hrv", "breathing", "deleted_records", "health_export_pending", "external_records", "external_reads", "health_sent").forEach { db.execSQL("DROP TABLE $it") }
-            later.forEach { (table, added) ->
-                val columns = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
-                    buildList {
-                        while (c.moveToNext()) {
-                            val key = if (c.getInt(5) > 0 && table != "manual") " PRIMARY KEY" else ""
-                            add(c.getString(1) to c.getString(2) + key + (c.getString(4)?.let { " DEFAULT $it" } ?: ""))
-                        }
-                    }
-                }.filter { it.first !in added }
-                db.execSQL("ALTER TABLE $table RENAME TO newer")
-                val key = if (table == "manual") ", PRIMARY KEY (ts, kind)" else ""
-                db.execSQL("CREATE TABLE $table (${columns.joinToString { "${it.first} ${it.second}" }}$key)")
-                db.execSQL("INSERT INTO $table SELECT ${columns.joinToString { it.first }} FROM newer")
-                db.execSQL("DROP TABLE newer")
-            }
+            listOf(
+                "vo2max", "hrv", "breathing", "deleted_records", "health_export_pending", "external_records", "external_reads", "health_sent", "workout_fields",
+            ).forEach { db.execSQL("DROP TABLE $it") }
+            later.forEach { (table, added) -> db.without(table, added) }
             db.version = 1
         }
 
@@ -638,7 +688,7 @@ class HealthStoreTest {
         val upgraded = schema()
         assertEquals(fresh.keys, upgraded.keys)
         fresh.forEach { (table, columns) -> assertEquals(table, columns, upgraded[table]) }
-        (derived - listOf("hrv", "breathing")).forEach { table ->
+        (derived - listOf("hrv", "breathing", "workout_fields")).forEach { table ->
             fun old(rows: List<Map<String, String?>>) = rows.map { it - later[table].orEmpty() }
             assertEquals(table, old(before.getValue(table)), old(rows(table)))
         }
@@ -669,6 +719,54 @@ class HealthStoreTest {
         assertEquals("again changes nothing", 1 to 0, store.fillDropped())
         reread()
         assertEquals(whole.last().filterKeys { it in EXTRA_COLUMNS }, extras(minute + 60))
+    }
+
+    @Test
+    fun `an update to schema 11 loses nothing and finds what was dropped in the band's files`() {
+        val midnight = 1_795_132_800L
+        fun bandDay(at: Long) = daySummary(at, 0 to 9_000L, 4 to 164L, 5 to at + 100, 6 to 44L, 7 to at + 200, 16 to 99L, 17 to at + 300, 18 to 92L, 19 to at + 400)
+        store.importBatch { w ->
+            w.day(midnight - 5 * 86_400, 0, day(100))
+            w.workout(importedWorkout(midnight - 5 * 86_400))
+            w.sleep(importedSleep(midnight - 5 * 86_400), emptyList())
+        }
+        sync(bandDay(midnight), bandDay(midnight + 86_400), nightWithBed(nightStart, nightStart - 600), workoutSummary)
+        // The second day's maximum came from an earlier copy, which the band has replaced since.
+        store.writableDatabase.execSQL("UPDATE summaries SET max_hr = 171, max_hr_ts = NULL WHERE ts = ${midnight + 86_400}")
+        val whole = derived.associateWith(::rows)
+        assertEquals(listOf("$nightStart" to "${nightStart - 600}"), whole.getValue("sleep").filter { it["in_bed"] != null }.map { it["start"] to it["in_bed"] })
+        val path = store.writableDatabase.path
+        store.close()
+        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("DROP TABLE workout_fields")
+            ADDED_IN_11.forEach { (table, columns) -> db.without(table, columns) }
+            db.version = 10
+        }
+
+        store = HealthStore(RuntimeEnvironment.getApplication())
+        ingest = HealthIngest(store)
+
+        val emptied = whole.mapValues { (table, rows) -> rows.map { row -> row.mapValues { (column, v) -> v.takeIf { column !in ADDED_IN_11[table].orEmpty() } } } }
+        (derived - "workout_fields").forEach { assertEquals(it, emptied[it], rows(it)) }
+        assertTrue(rows("workout_fields").isEmpty())
+
+        assertEquals(FilledFields(days = 2, nights = 1, workouts = 1), store.fillSummaryFields())
+        derived.forEach { assertEquals(it, whole[it], rows(it)) }
+        assertEquals("again finds nothing left to fill", FilledFields(0, 0, 0), store.fillSummaryFields())
+        derived.forEach { assertEquals(it, whole[it], rows(it)) }
+    }
+
+    @Test
+    fun `filling in leaves alone a night and a workout that came from elsewhere`() {
+        store.putRaw(workoutSummary)
+        store.putRaw(nightWithBed(nightStart, nightStart - 600))
+        store.importBatch { w ->
+            w.workout(importedWorkout(workoutStart))
+            w.sleep(importedSleep(nightStart, nightStart + 7_200), emptyList())
+        }
+        val before = derived.associateWith(::rows)
+        assertEquals(FilledFields(0, 0, 0), store.fillSummaryFields())
+        derived.forEach { assertEquals(it, before[it], rows(it)) }
     }
 
     @Test

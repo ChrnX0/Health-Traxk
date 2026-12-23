@@ -297,6 +297,18 @@ class ActivitySyncer(
             .onFailure { LogBook.w("Activity: filling the dropped fields failed", it) }
     }
 
+    /** Once after the schema-11 upgrade: see [fillSummaryFields]. */
+    fun fillSummaryFieldsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("summary_fields_backfill", false)) return@launch
+        runCatching { store.fillSummaryFields() }
+            .onSuccess { (days, nights, workouts) ->
+                prefs.edit { putBoolean("summary_fields_backfill", true) }
+                LogBook.i("Activity: filled the times of $days days, the time in bed of $nights nights and the fields of $workouts workouts")
+                if (days + nights + workouts > 0) store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: filling the summary fields failed", it) }
+    }
+
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
@@ -494,7 +506,7 @@ class ActivitySyncer(
             if (status.value.deferredCount > 0) " (${status.value.deferredCount} deferred)" else "",
         "Activity files seen: ${versionsSeen.joinToString().ifEmpty { "none" }}",
         "Health store: ${store.counts().entries.joinToString { "${it.key} ${it.value}" }}",
-    )
+    ) + store.filledIn().map { "Filled in by the band, $it" }
 
     private companion object {
         const val KEY_BATTERY_ADAPTIVE = "battery_adaptive_sync"
