@@ -108,6 +108,11 @@ public object LiveWorkout {
     public const val ORDER_NONE_RUNNING: Int = 2
     public const val ORDER_NO_SUCH_SPORT: Int = 4
 
+    /** The sports it begins when told to; read in the program of 3.2.7. For any other it says [ORDER_NO_SUCH_SPORT]. */
+    public val SPORTS: Set<Int> = listOf(
+        1..9, 11..16, 100..115, 200..207, 300..333, 399..399, 400..412, 499..499, 500..511, 600..627, 700..710, 800..812, 900..904, 10_000..10_002,
+    ).flatten().toSet()
+
     public const val CODE_OK: Int = 0
     public const val CODE_BUSY: Int = 1
     public const val CODE_NO_PERMISSION: Int = 3

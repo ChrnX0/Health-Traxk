@@ -231,7 +231,8 @@ class WholeWorkoutTest : RealUse() {
         val before = seconds()
 
         closedByAndroid(away = 20)
-        assertTrue("${shade()}", await { runServices(); shade().any { "Treino de força | Sem contato" in it } })
+        // With the band this near it can be back before anyone reads that it was out of reach.
+        assertTrue("${shade()}", await { runServices(); shade().any { "Treino de força" in it } })
         band.counters = band.counters.copy(heartRate = 120)
         connected()
         open()

@@ -308,6 +308,8 @@ fun ListRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     // 0 inside a card that already has its own margin, so the row lines up with the card's title.
     margin: Dp = 16.dp,
+    // Beside the title, or under it when there is no room.
+    mark: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
@@ -321,7 +323,11 @@ fun ListRow(
         leading?.invoke()
         Column(Modifier.weight(1f)) {
             val alpha = if (enabled) 1f else 0.5f
-            Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))
+            val name = @Composable { Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
+            if (mark == null) name() else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                name()
+                mark()
+            }
             if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
         }
         trailing?.invoke(this)

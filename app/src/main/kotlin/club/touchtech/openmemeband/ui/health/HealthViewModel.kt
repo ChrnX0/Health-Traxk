@@ -142,6 +142,9 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val workout = hub.workout
 
+    /** The workouts begun from here. */
+    val phone = hub.phone
+
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private val _day = MutableStateFlow(LocalDate.now())
     val day: StateFlow<LocalDate> = _day.asStateFlow()
@@ -225,6 +228,11 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toastShown() {
         _toast.value = null
+    }
+
+    /** Tells [message] at the bottom of the screen, whichever is open. */
+    fun tell(message: String) {
+        _toast.value = message
     }
 
     private val _healthConnectEnabled = MutableStateFlow(hub.healthConnect.enabled)

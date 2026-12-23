@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A workout begun on the phone: its row in Workouts and the sheet it opens. -->
+    <string name="begin_title">Começar um treino</string>
+    <string name="begin_sub">Pelo celular, com os batimentos da pulseira</string>
+    <string name="begin_change_sport">Trocar de esporte</string>
+    <string name="begin_go">Começar</string>
+    <string name="begin_waiting">Avisando a pulseira…</string>
+    <string name="begin_keep_near">Fique com o celular por perto: é ele que grava este treino.</string>
+    <string name="begin_no_band">Conecte a pulseira para começar.</string>
+
+    <string name="begin_gps">GPS do celular</string>
+    <string name="begin_gps_off">Desligado: o trajeto não é gravado</string>
+    <string name="begin_gps_permission">Falta permitir a localização</string>
+    <string name="begin_gps_precise">Falta permitir a localização exata</string>
+    <string name="begin_gps_phone_off">A localização do celular está desligada. Toque para ligar</string>
+    <string name="begin_gps_looking">Procurando o sinal…</string>
+    <string name="begin_gps_ready">Pronto, com precisão de %1$d m</string>
+    <string name="begin_gps_failed">O celular não deu a localização</string>
+
+    <!-- Why it didn't start. -->
+    <string name="begin_failed_link">A pulseira desconectou e o treino não começou.</string>
+    <string name="begin_failed_silent">A pulseira não respondeu. Tente de novo.</string>
+    <string name="begin_failed_unsupported">Esta versão da pulseira não aceita treino começado pelo celular.</string>
+    <string name="begin_failed_sport">A pulseira não tem este esporte. Escolha outro.</string>
+    <string name="begin_failed_busy">Já existe um treino em andamento na pulseira. Encerre por ela primeiro.</string>
+    <string name="begin_failed_refused">A pulseira recusou o começo do treino.</string>
+
+    <!-- After it is over. -->
+    <string name="begin_too_short">Com menos de 1 minuto, o treino não foi guardado.</string>
+    <string name="begin_cut_title">Treino encerrado sem aviso</string>
+    <string name="begin_cut_sub">Guardado até %1$s, quando veio o último sinal dele.</string>
+    <string name="begin_cut_open">Ver treino</string>
+
+    <!-- On the card of the running workout. -->
+    <string name="begin_live_lost">Sem contato com a pulseira desde %1$s. O treino segue no celular.</string>
+    <string name="begin_live_wrist">Começou na pulseira: pause e encerre por ela.</string>
+
+    <!-- On the workout's own page. -->
+    <string name="begin_origin">Começado pelo celular. Os batimentos, os passos e as calorias são da pulseira.</string>
+
+    <!-- The list of sports. -->
+    <string name="sport_search">Buscar esporte</string>
+    <string name="sport_none">Nenhum esporte com esse nome.</string>
+    <string name="sport_all">Todos os esportes</string>
+    <string name="sport_water">Na água a pulseira perde o contato com o celular. Natação e mergulho começam na pulseira.</string>
+    <plurals name="sport_count">
+        <item quantity="one">%d esporte</item>
+        <item quantity="other">%d esportes</item>
+    </plurals>
+
+    <!-- Other words people search these sports by. -->
+    <string name="sport_words_run">correr cooper</string>
+    <string name="sport_words_treadmill">correr academia</string>
+    <string name="sport_words_walk">caminhar andar passeio</string>
+    <string name="sport_words_hike">caminhada caminhar montanha</string>
+    <string name="sport_words_ride">bicicleta bike pedalar pedal</string>
+    <string name="sport_words_ride_indoor">bicicleta ergométrica bike pedalar academia</string>
+    <string name="sport_words_free">outro qualquer geral</string>
+    <string name="sport_words_strength">musculação academia pesos malhar</string>
+    <string name="sport_words_hiit">intervalado tabata</string>
+    <string name="sport_words_football">pelada society bola</string>
+</resources>

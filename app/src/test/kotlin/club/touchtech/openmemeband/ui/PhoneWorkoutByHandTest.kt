@@ -1,0 +1,363 @@
+package club.touchtech.openmemeband.ui
+
+import android.Manifest
+import android.app.NotificationManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.BandTraining
+import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.data.SimulatedBand.Telling
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.PhoneLocation
+import club.touchtech.openmemeband.health.workoutsIn
+import club.touchtech.openmemeband.service.WorkoutNotification
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
+
+/** A workout begun, paused and ended by what the person touches: in Treinos, and on the notification. */
+class PhoneWorkoutByHandTest : RealUse() {
+    private val going get() = band.exercise?.takeIf { it.byPhone }
+
+    /** Opens Treinos with a band whose wearer has a pulse of 112. */
+    private fun treinos() {
+        use()
+        band.counters = Counters(4_000, 210, 112, 5)
+        tap("Treinos")
+    }
+
+    private fun pick(name: String) {
+        tap("Trocar de esporte")
+        // Not the whole name, or the field itself would be called by it.
+        type("Buscar esporte", name.lowercase().dropLast(1))
+        tap(name)
+    }
+
+    private fun begin(name: String) {
+        tap(BEGIN)
+        pick(name)
+        tap(GO)
+        assertTrue("the band never began it", await { going != null })
+        assertSees("AO VIVO")
+    }
+
+    private fun stored() = app.features.health.store.workoutsIn(0, Long.MAX_VALUE)
+
+    private fun aMinuteLater() {
+        val before = going!!.shown[BandTraining.SECONDS] ?: 0
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(61))
+        assertTrue(await { (going!!.shown[BandTraining.SECONDS] ?: 0) > before + 60 })
+    }
+
+    private fun enabled(label: String) = SemanticsProperties.Disabled !in find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config
+
+    /** Presses a button of the notification. */
+    private fun press(label: String) {
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).getNotification(WorkoutNotification.ID)
+        shown.actions.single { it.title == label }.actionIntent.send()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `chosen, begun, paused and ended in Treinos, and its page opens`() {
+        treinos()
+        begin("Treino de força")
+        assertEquals(308, going!!.sport)
+        assertGone(BEGIN)
+        assertSees("112")
+
+        tap("Pausar")
+        assertSees("Em pausa")
+        assertTrue("the band goes on", await { going!!.paused })
+        tap("Retomar")
+        assertGone("Em pausa")
+        assertTrue("the band stands still", await { !going!!.paused })
+        aMinuteLater()
+        assertFalse("it takes a pause first, so that no touch by mistake ends it", sees("Encerrar"))
+        tap("Pausar")
+        tap("Encerrar")
+        assertTrue("it goes on over there", await { band.exercise == null })
+        assertSees("Começado pelo celular")
+        back()
+        assertSees(BEGIN)
+        assertGone("AO VIVO")
+        assertEquals(308, stored().single().sport)
+
+        tap(BEGIN)
+        assertSees("Treino de força")
+        tap(GO)
+        assertTrue("the last sport is offered first", await { going?.sport == 308 })
+    }
+
+    @Test
+    fun `the notification's buttons do the same`() {
+        treinos()
+        begin("Ioga")
+        press("Pausar")
+        assertSees("Em pausa")
+        assertTrue(await { going!!.paused })
+        press("Retomar")
+        assertGone("Em pausa")
+        assertTrue(await { !going!!.paused })
+        aMinuteLater()
+        press("Pausar")
+        assertSees("Em pausa")
+        press("Encerrar")
+        assertGone("AO VIVO")
+        assertTrue(await { band.exercise == null && stored().size == 1 })
+        assertGone("Começado pelo celular")
+    }
+
+    @Test
+    fun `too short to keep, and it says so`() {
+        treinos()
+        begin("Ioga")
+        tap("Pausar")
+        tap("Encerrar")
+        assertSees("menos de 1 minuto")
+        assertSees(BEGIN)
+        assertEquals(emptyList<Any>(), stored())
+    }
+
+    @Test
+    fun `out of reach the card says that it goes on here, and its buttons still work`() {
+        treinos()
+        begin("Ioga")
+        band.carryAway()
+        assertSees("SEM CONTATO")
+        assertSees("O treino segue no celular")
+        tap("Pausar")
+        assertSees("Retomar")
+        assertSees("Encerrar")
+    }
+
+    @Test
+    fun `one begun on the wrist has no buttons, and says where they are`() {
+        treinos()
+        band.startWorkout(308, Telling.NUMBERS)
+        assertSees("AO VIVO")
+        assertSees("Começou na pulseira")
+        assertFalse(sees("Pausar"))
+        assertGone(BEGIN)
+        assertTrue("it counts nothing", await { app.features.health.gps.state.value.kcal != null })
+        band.finishWorkout()
+        assertSees(BEGIN)
+    }
+
+    @Test
+    fun `without the band nothing begins, and it says why`() {
+        treinos()
+        tap(BEGIN)
+        assertTrue(enabled(GO))
+        band.carryAway()
+        assertSees("Conecte a pulseira para começar")
+        assertFalse(enabled(GO))
+        band.turnOn()
+        connected()
+        assertGone("Conecte a pulseira para começar")
+        assertTrue(await { enabled(GO) })
+    }
+
+    @Test
+    fun `a band that doesn't answer is told of in the same place, and it can be tried again`() {
+        treinos()
+        band.deafTo += "8/26"
+        tap(BEGIN)
+        pick("Ioga")
+        tap(GO)
+        assertSees("Avisando a pulseira")
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(16))
+        assertSees("A pulseira não respondeu")
+        band.deafTo -= "8/26"
+        tap(GO)
+        assertTrue(await { going != null })
+        assertSees("AO VIVO")
+    }
+
+    @Test
+    fun `one that ended while the app was closed is told of, with the way to it`() {
+        treinos()
+        assertTrue("no sync came", await { app.features.health.syncer.status.value.lastSyncMillis != null })
+        begin("Ioga")
+        aMinuteLater()
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
+        assertTrue("never written down", await { app.getSharedPreferences("phone_workout", 0).all.isNotEmpty() })
+        settle(2_000)
+        closedByAndroid(away = 15 * 60)
+        open()
+        tap("Treinos")
+        assertSees("Treino encerrado sem aviso")
+        assertSees(BEGIN)
+        tap("Ver treino")
+        assertSees("Começado pelo celular")
+        back()
+        assertGone("Treino encerrado sem aviso")
+        assertEquals(1, stored().size)
+    }
+
+    private fun fix(metres: Int, accuracy: Float) {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1_100))
+        val place = Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = -23.5 + metres / 111_195.0
+            longitude = -46.6
+            this.accuracy = accuracy
+            time = System.currentTimeMillis()
+            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        }
+        shadowOf(app.getSystemService(LocationManager::class.java)).simulateLocation(place)
+        settle(1)
+    }
+
+    @Test
+    fun `outdoors the phone's place is looked for before the start`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        treinos()
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        assertSees("Procurando o sinal")
+        fix(0, accuracy = 6f)
+        assertSees("precisão de 6 m")
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(12))
+        assertSees("Procurando o sinal")
+        fix(10, accuracy = 6f)
+        assertSees("precisão de 6 m")
+        pick("Ioga")
+        assertGone("precisão de 6 m")
+        assertTrue("nobody needs it now", await { PhoneLocation.users.value.isEmpty() })
+        pick("Corrida ao ar livre")
+        fix(0, accuracy = 6f)
+        tap("Fechar painel")
+        assertGone("Trocar de esporte")
+        assertTrue("nor with the sheet closed", await { PhoneLocation.users.value.isEmpty() })
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        leave()
+        assertTrue("nor with the app out of sight", await { PhoneLocation.users.value.isEmpty() })
+        comeBack()
+        assertTrue(await { PhoneLocation.users.value.isNotEmpty() })
+        tap(GO)
+        assertSees("AO VIVO")
+        assertTrue("the run needs it", await { PhoneLocation.users.value.isNotEmpty() })
+    }
+
+    @Test
+    fun `the phone's GPS can be allowed, or left out, right there`() {
+        treinos()
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        assertSees("Falta permitir a localização")
+        flip(0)
+        assertEquals(
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            shadowOf(activity).lastRequestedPermission.requestedPermissions.toList(),
+        )
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        leave()
+        comeBack()
+        assertSees("Procurando o sinal")
+        flip(0)
+        assertSees("o trajeto não é gravado")
+        assertTrue(await { PhoneLocation.users.value.isEmpty() })
+        tap(GO)
+        assertSees("AO VIVO")
+        settle(1_000)
+        assertTrue("it was left out", PhoneLocation.users.value.isEmpty())
+    }
+
+    @Test
+    fun `with the phone's own location off it says so, and leads to where it is turned on`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        treinos()
+        val locations = app.getSystemService(LocationManager::class.java)
+        shadowOf(locations).setLocationEnabled(false)
+        tap(BEGIN)
+        pick("Corrida ao ar livre")
+        assertSees("A localização do celular está desligada")
+        tap("A localização do celular está desligada")
+        assertEquals(Settings.ACTION_LOCATION_SOURCE_SETTINGS, shadowOf(activity).nextStartedActivity.action)
+        shadowOf(locations).setLocationEnabled(true)
+        assertSees("Procurando o sinal")
+    }
+
+    @Test
+    fun `a swim is left to the wrist`() {
+        treinos()
+        tap(BEGIN)
+        tap("Trocar de esporte")
+        assertSees("Natação e mergulho começam na pulseira")
+        type("Buscar esporte", "natação")
+        assertSees("Nenhum esporte com esse nome")
+        assertSees("Natação e mergulho começam na pulseira")
+        assertFalse(sees("Natação em piscina"))
+    }
+
+    @Test
+    fun `turned on its side, the sheet keeps what was chosen`() {
+        treinos()
+        tap(BEGIN)
+        pick("Ioga")
+        rotate()
+        assertSees("Ioga")
+        tap(GO)
+        assertTrue("${going?.sport}", await { going?.sport == 12 })
+        assertSees("AO VIVO")
+    }
+
+    @Test
+    fun `it stays being tested until a band has done it`() {
+        treinos()
+        assertSees("em teste")
+        begin("Ioga")
+        assertTrue("the band counts nothing", await { (app.features.health.phone.state.value.live?.kcal ?: 0) > 0 })
+        aMinuteLater()
+        tap("Pausar")
+        tap("Encerrar")
+        assertSees("Começado pelo celular")
+        back()
+        assertSees(BEGIN)
+        assertGone("em teste")
+    }
+
+    @Test
+    fun `nothing is cut on a narrow phone with large text`() {
+        use()
+        band.counters = Counters(4_000, 210, 112, 5)
+        dropScreen()
+        open(width = 384, fontScale = 1.5f)
+        tap("Treinos")
+        fun whole(where: String) {
+            assertEquals(where, emptyList<String>(), cutTexts())
+            assertEquals(where, emptyList<String>(), brokenWords())
+            assertEquals(where, emptyList<String>(), unnamed())
+        }
+        assertSees(BEGIN)
+        whole("the tab")
+        tap(BEGIN)
+        whole("the sheet")
+        tap("Trocar de esporte")
+        whole("the sports")
+        type("Buscar esporte", "corrida ao")
+        tap("Corrida ao ar livre")
+        tap(GO)
+        assertSees("AO VIVO")
+        whole("the card")
+        tap("Pausar")
+        assertSees("Encerrar")
+        whole("the card, paused")
+    }
+
+    private companion object {
+        const val BEGIN = "Começar um treino"
+        const val GO = "Começar"
+    }
+}

@@ -274,6 +274,9 @@ internal object SportCodes {
         return all.firstOrNull { it.code in GENERAL } ?: all.singleOrNull()
     }
 
+    /** Every sport with a line of its own, in the table's order. */
+    val all: Collection<Sports.Sport> get() = TABLE.values
+
     fun byCode(code: Int): Sports.Sport? =
         TABLE[code] ?: RANGES.firstOrNull { code in it.first }?.let { (_, s) -> s.copy(code = code) }
 }

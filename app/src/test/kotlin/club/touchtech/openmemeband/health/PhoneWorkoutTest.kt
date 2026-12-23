@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.Manifest
 import android.content.Context
+import android.content.ContextWrapper
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
@@ -153,7 +154,7 @@ class PhoneWorkoutTest {
         }
     }
 
-    private fun TestScope.phone(): PhoneWorkout {
+    private fun TestScope.phone(context: Context = this@PhoneWorkoutTest.context): PhoneWorkout {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val life = Job(backgroundScope.coroutineContext[Job]).also { process = it }
@@ -557,13 +558,28 @@ class PhoneWorkoutTest {
         phone().look(OUTDOOR_RUN)
         runCurrent()
         assertTrue(sharing)
-        assertEquals(PhoneWorkout.Place(null), phone.state.value.place)
+        assertEquals(PhoneWorkout.Place(), phone.state.value.place)
         fix(0, accuracy = 7.6f)
-        assertEquals(PhoneWorkout.Place(8), phone.state.value.place)
+        assertEquals(PhoneWorkout.Place(8, at = SystemClock.elapsedRealtime()), phone.state.value.place)
         phone.look(null)
         assertFalse(sharing)
         assertNull(phone.state.value.place)
         phone.look(TREADMILL)
+        assertNull(phone.state.value.place)
+    }
+
+    @Test
+    fun `a phone that gives no place says so before the start`() = runTest {
+        val placeless = object : ContextWrapper(context) {
+            override fun getSystemService(name: String): Any? = if (name == LOCATION_SERVICE) null else super.getSystemService(name)
+        }
+        phone(placeless).look(OUTDOOR_RUN)
+        runCurrent()
+        assertEquals(PhoneWorkout.Place(failed = true), phone.state.value.place)
+        assertFalse(sharing)
+        phone.look(OUTDOOR_RUN)
+        assertEquals("asked again", PhoneWorkout.Place(), phone.state.value.place)
+        phone.look(null)
         assertNull(phone.state.value.place)
     }
 

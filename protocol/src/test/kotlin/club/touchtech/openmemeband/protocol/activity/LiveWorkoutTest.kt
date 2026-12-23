@@ -101,4 +101,10 @@ class LiveWorkoutTest {
         // 255 bpm and 65535 kcal are the most those fields hold.
         assertBytes("08 08 10 31 52 0C CA 02 09 08 03 10 FF 01 18 FF FF 03", LiveWorkout.numbers(PhoneNumbers(seconds = 3, heartRate = 300, calories = 70_000)))
     }
+
+    @Test
+    fun `the band has a list of its own of what it can be told to begin`() {
+        assertEquals(160, LiveWorkout.SPORTS.size)
+        assertEquals(setOf(1, 9, 16, 308, 627, 10_002), setOf(0, 1, 9, 10, 16, 17, 25, 116, 308, 627, 628, 1_000, 10_002, 10_003) intersect LiveWorkout.SPORTS)
+    }
 }

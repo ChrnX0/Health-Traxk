@@ -46,6 +46,9 @@ object Sports {
 
     fun of(w: HealthStore.Workout): Sport = SportCodes.byCode(w.sport) ?: SportCodes.byCode(w.fileSubtype) ?: OTHER
 
+    /** Whether the distance of a workout begun on the phone is measured by its GPS. */
+    fun measuredByGps(sport: Int): Boolean = SportCodes.byCode(sport)?.let { it.outdoor && it.distance } == true
+
     /** Whether the band's 8/30 for [sport] (a file subtype or sport code) needs the phone's location. */
     fun wantsGps(sport: Int): Boolean = sport in GPS_SUBTYPES || sport == OUTDOOR_ROCK_CLIMBING
 

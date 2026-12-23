@@ -54,8 +54,8 @@ class PhoneWorkout(
     /** With [start] when it is in the history. */
     data class Told(val news: News, val sport: Int, val start: Long? = null)
 
-    /** The phone's place, looked for before a start outdoors. [accuracyM] is null until it is found. */
-    data class Place(val accuracyM: Int?)
+    /** The phone's place, looked for before a start outdoors. [accuracyM] is null until it is found, [at] is when it last came. */
+    data class Place(val accuracyM: Int? = null, val at: Long = 0, val failed: Boolean = false)
 
     data class State(
         val live: PhoneGps.State? = null,
@@ -141,7 +141,7 @@ class PhoneWorkout(
     fun look(sport: Int?) {
         looking = sport != null && startLocation(sport)
         if (!looking) letLocationGo()
-        _state.update { it.copy(place = if (looking) it.place ?: Place(null) else null) }
+        _state.update { it.copy(place = if (looking) it.place?.takeUnless(Place::failed) ?: Place() else null) }
     }
 
     /** The person turned the use of the phone's location on or off, or allowed it. */
@@ -463,7 +463,7 @@ class PhoneWorkout(
     private fun onFix(place: Location) = synchronized(this) {
         val r = record
         if (r == null) {
-            if (looking) _state.update { it.copy(place = Place(if (place.hasAccuracy()) place.accuracy.roundToInt() else null)) }
+            if (looking) _state.update { it.copy(place = Place(if (place.hasAccuracy()) place.accuracy.roundToInt() else null, clock())) }
             return@synchronized
         }
         val fix = place.toFix()
@@ -480,8 +480,8 @@ class PhoneWorkout(
         if (!measures(sport).byGps || !gpsEnabled()) return false
         location.start {
             synchronized(this) {
+                _state.update { it.copy(place = if (looking) Place(failed = true) else null) }
                 looking = false
-                _state.update { it.copy(place = null) }
                 show()
             }
         }
@@ -699,10 +699,7 @@ class PhoneWorkout(
         return kept().map { "Workout begun on the phone, $it" }.ifEmpty { listOf("Workouts begun on the phone: none") }
     }
 
-    private fun measures(sport: Int): PhoneRecord.Measures {
-        val s = SportCodes.byCode(sport)
-        return PhoneRecord.Measures(onFoot = s?.pace == true, byGps = s != null && s.outdoor && s.distance)
-    }
+    private fun measures(sport: Int) = PhoneRecord.Measures(onFoot = SportCodes.byCode(sport)?.pace == true, byGps = Sports.measuredByGps(sport))
 
     private fun clock() = SystemClock.elapsedRealtime()
 
