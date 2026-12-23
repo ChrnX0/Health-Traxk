@@ -162,8 +162,9 @@ fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
         ).also { if (it.reset) LogBook.i("Summary: band counters dropped, read as a mid-day reset") }
     } else {
         DailyTotals.MergedCounters(
-            steps = newSteps ?: old?.steps,
-            activeKcal = newKcal ?: old?.activeKcal,
+            // Only an import filled this day so far. The band's copy of it can be partial, so the larger count stays.
+            steps = listOfNotNull(newSteps, old?.steps).maxOrNull(),
+            activeKcal = listOfNotNull(newKcal, old?.activeKcal).maxOrNull(),
             stepsOffset = 0,
             stepsBand = newSteps,
             kcalOffset = 0,

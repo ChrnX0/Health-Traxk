@@ -16,9 +16,13 @@ class MiFitnessImportAuditTest {
         private val workouts: List<Pair<Long, Long>> = emptyList(),
         private val coveredSleeps: List<Pair<Long, Long>> = emptyList(),
         private val sleepScores: Map<Long, Boolean> = emptyMap(),
+        private val minuteCounts: Map<Long, MiFitnessImportAudit.Counts> = emptyMap(),
+        private val summaryCounts: Map<Long, MiFitnessImportAudit.Counts> = emptyMap(),
     ) : MiFitnessImportAudit.ExistingLookup {
         override fun minuteFieldMask(time: Long): Int = minutes[time] ?: 0
         override fun summaryFieldMask(dayStart: Long): Int = summaries[dayStart] ?: 0
+        override fun minuteCounts(time: Long) = minuteCounts[time] ?: MiFitnessImportAudit.Counts()
+        override fun summaryCounts(dayStart: Long) = summaryCounts[dayStart] ?: MiFitnessImportAudit.Counts()
         override fun hasManual(time: Long, kindOrdinal: Int): Boolean = (time to kindOrdinal) in manual
         override fun hasVo2Max(time: Long): Boolean = time in vo2
         override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =
@@ -26,6 +30,29 @@ class MiFitnessImportAuditTest {
         override fun hasCoveredSleep(start: Long, end: Long): Boolean =
             coveredSleeps.any { it.first < end && it.second > start }
         override fun sleepScoreState(bedtime: Long): Boolean? = sleepScores[bedtime]
+    }
+
+    @Test
+    fun `a larger count than the stored one is worth importing`() {
+        val steps = MiFitnessImportAudit.MINUTE_STEPS
+        val existing = FakeLookup(
+            minutes = mapOf(60L to steps, 120L to steps),
+            summaries = mapOf(0L to MiFitnessImportAudit.SUMMARY_STEPS),
+            minuteCounts = mapOf(60L to MiFitnessImportAudit.Counts(steps = 40), 120L to MiFitnessImportAudit.Counts(steps = 90)),
+            summaryCounts = mapOf(0L to MiFitnessImportAudit.Counts(steps = 1_200)),
+        )
+        val acc = MiFitnessImportAudit.Accumulator(existing) { it }
+        acc.inspect(ExportRecord.Minute(time = 60L, steps = 41))
+        acc.inspect(ExportRecord.Minute(time = 60L, steps = 41)) // the same again
+        acc.inspect(ExportRecord.Minute(time = 120L, steps = 90))
+        acc.inspect(ExportRecord.Daily(dayAnchor = 0L, steps = 8_412))
+        acc.inspect(ExportRecord.Daily(dayAnchor = 0L, steps = 900))
+
+        val counts = acc.build(MiFitnessExport.Stats()).categories.associate { it.category to (it.pending to it.duplicate) }
+        assertEquals(
+            mapOf(MiFitnessImportAudit.Category.MINUTES to (1 to 2), MiFitnessImportAudit.Category.DAILY_SUMMARIES to (1 to 1)),
+            counts,
+        )
     }
 
     private fun sleep(start: Long, end: Long, score: Int? = null): ExportRecord.Sleep =

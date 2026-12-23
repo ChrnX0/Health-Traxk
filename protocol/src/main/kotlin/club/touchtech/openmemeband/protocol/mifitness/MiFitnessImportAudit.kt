@@ -83,9 +83,28 @@ public object MiFitnessImportAudit {
         public val hasPending: Boolean get() = pendingRecords > 0
     }
 
+    /** The counts of a minute or a day. An import keeps the larger one, so a stored count can still grow. */
+    public data class Counts(
+        public val steps: Int? = null,
+        public val distanceM: Int? = null,
+        public val kcal: Int? = null,
+    ) {
+        internal fun largest(other: Counts): Counts =
+            Counts(max(steps, other.steps), max(distanceM, other.distanceM), max(kcal, other.kcal))
+
+        private fun max(a: Int?, b: Int?): Int? = listOfNotNull(a, b).maxOrNull()
+    }
+
+    /** Whether any count in [new] is above the one already [known]. */
+    private fun raises(new: Counts, known: Counts): Boolean =
+        listOf(new.steps to known.steps, new.distanceM to known.distanceM, new.kcal to known.kcal)
+            .any { (a, b) -> a != null && b != null && a > b }
+
     public interface ExistingLookup {
         public fun minuteFieldMask(time: Long): Int
+        public fun minuteCounts(time: Long): Counts
         public fun summaryFieldMask(dayStart: Long): Int
+        public fun summaryCounts(dayStart: Long): Counts
         public fun hasManual(time: Long, kindOrdinal: Int): Boolean
         public fun hasVo2Max(time: Long): Boolean
         public fun hasOverlappingWorkout(start: Long, end: Long): Boolean
@@ -107,8 +126,8 @@ public object MiFitnessImportAudit {
         private val pendingByCategory = IntArray(Category.entries.size)
         private val duplicateByCategory = IntArray(Category.entries.size)
 
-        private val pendingMinutes = HashMap<Long, Int>()
-        private val pendingSummaries = HashMap<Long, Int>()
+        private val pendingMinutes = HashMap<Long, Pair<Int, Counts>>()
+        private val pendingSummaries = HashMap<Long, Pair<Int, Counts>>()
         private val pendingManual = HashSet<Pair<Long, Int>>()
         private val pendingVo2 = HashSet<Long>()
         private val pendingWorkouts = ArrayList<Pair<Long, Long>>()
@@ -133,12 +152,13 @@ public object MiFitnessImportAudit {
                         emptyRecords++
                         return
                     }
-                    val known = existing.minuteFieldMask(record.time) or (pendingMinutes[record.time] ?: 0)
-                    if ((mask and known) == mask) {
+                    val counts = Counts(record.steps, record.distanceM, record.kcal)
+                    val known = pendingMinutes[record.time] ?: (existing.minuteFieldMask(record.time) to existing.minuteCounts(record.time))
+                    if ((mask and known.first) == mask && !raises(counts, known.second)) {
                         duplicateByCategory[Category.MINUTES.ordinal]++
                     } else {
                         pendingByCategory[Category.MINUTES.ordinal]++
-                        pendingMinutes[record.time] = known or mask
+                        pendingMinutes[record.time] = (known.first or mask) to known.second.largest(counts)
                     }
                 }
 
@@ -149,12 +169,13 @@ public object MiFitnessImportAudit {
                         return
                     }
                     val dayStart = dayStartResolver(record.dayAnchor)
-                    val known = existing.summaryFieldMask(dayStart) or (pendingSummaries[dayStart] ?: 0)
-                    if ((mask and known) == mask) {
+                    val counts = Counts(steps = record.steps, kcal = record.kcal)
+                    val known = pendingSummaries[dayStart] ?: (existing.summaryFieldMask(dayStart) to existing.summaryCounts(dayStart))
+                    if ((mask and known.first) == mask && !raises(counts, known.second)) {
                         duplicateByCategory[Category.DAILY_SUMMARIES.ordinal]++
                     } else {
                         pendingByCategory[Category.DAILY_SUMMARIES.ordinal]++
-                        pendingSummaries[dayStart] = known or mask
+                        pendingSummaries[dayStart] = (known.first or mask) to known.second.largest(counts)
                     }
                 }
 

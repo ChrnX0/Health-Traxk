@@ -16,6 +16,8 @@ class MiFitnessAuditFlowTest {
     ) : MiFitnessImportAudit.ExistingLookup {
         override fun minuteFieldMask(time: Long): Int = minutes[time] ?: 0
         override fun summaryFieldMask(dayStart: Long): Int = summaries[dayStart] ?: 0
+        override fun minuteCounts(time: Long) = MiFitnessImportAudit.Counts()
+        override fun summaryCounts(dayStart: Long) = MiFitnessImportAudit.Counts()
         override fun hasManual(time: Long, kindOrdinal: Int): Boolean = false
         override fun hasVo2Max(time: Long): Boolean = false
         override fun hasOverlappingWorkout(start: Long, end: Long): Boolean =

@@ -123,7 +123,7 @@ internal object WorkoutIngest {
             }
             ActivityKind.WORKOUT_DETAILS -> WorkoutParsers.details(file)?.also { (d, _) ->
                 if (deleted) return@also
-                store.putSamples(
+                store.putBandSamples(
                     key,
                     WorkoutSpeed.fill(d).segments.flatten().map { HealthStore.Sample(it.time, it.heartRate, it.speed, it.cadence) },
                 )
