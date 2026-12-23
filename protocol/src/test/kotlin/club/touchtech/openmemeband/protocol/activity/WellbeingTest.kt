@@ -62,8 +62,8 @@ class WellbeingTest {
             assertTrue(breathIn.sum() <= pattern.inS * 1000)
             val gaps = breathIn.filterIndexed { i, _ -> i % 2 == 1 }
             assertTrue(gaps.zipWithNext().all { (a, b) -> b < a }, "taps come closer together")
-            Vibration.play(breathIn)
-            Vibration.play(pattern.wrist(Phase.OUT)!!)
+            Vibration.play(Vibration.alternating(breathIn))
+            Vibration.play(Vibration.alternating(pattern.wrist(Phase.OUT)!!))
         }
         assertNull(BreathPattern.BOX.wrist(Phase.HOLD))
         assertNull(BreathPattern.BOX.wrist(Phase.REST))
