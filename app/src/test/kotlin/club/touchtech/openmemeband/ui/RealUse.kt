@@ -5,24 +5,34 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.bluetooth.BluetoothManager
+import android.location.LocationManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandManager
+import club.touchtech.openmemeband.data.LastSeenStore
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.ShadowBandSocket
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.service.BandService
+import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.BatteryWidget
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.TimeZone
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -69,6 +79,37 @@ abstract class RealUse : RealApp() {
         widget = shadowOf(AppWidgetManager.getInstance(app)).createWidget(BatteryWidget::class.java, R.layout.home_widget)
         open()
         connected()
+    }
+
+    /**
+     * Android closes the app to have its memory back, as it also does to install an update, and starts it again [away] seconds
+     * later. Nobody is told: what was only in memory is gone, and the band finds the link cut. The files and the settings stay.
+     */
+    protected fun closedByAndroid(away: Long = 20) {
+        leave()
+        app.features.scope.cancel()
+        assertTrue("part of the old app still runs", await { app.features.scope.coroutineContext.job.isCompleted })
+        service?.destroy()
+        service = null
+        dropScreen()
+        val locations = app.getSystemService(LocationManager::class.java)
+        shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
+        PhoneGps.sharing.value = false
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(away))
+        // The same Application object stands for the new process, with nothing in it.
+        for (name in listOf("manager", "features", "lastSeen", "starNudge", "updater")) {
+            val field = OpenMemeBandApp::class.java.getDeclaredField("$name\$delegate").apply { isAccessible = true }
+            field.set(app, lazy { fresh(name) })
+        }
+        app.onCreate()
+    }
+
+    private fun fresh(name: String): Any = when (name) {
+        "manager" -> BandManager(app)
+        "features" -> FeatureHub(app, app.manager)
+        "lastSeen" -> LastSeenStore(app, app.manager.link, app.manager.connection.batteryReadAt)
+        "starNudge" -> StarNudge(app, app.manager.link)
+        else -> AppUpdater(app)
     }
 
     /** Android's part: starts the service when the app asks for it. */

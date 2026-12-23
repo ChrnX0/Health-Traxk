@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.provider.Settings
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
 import club.touchtech.openmemeband.protocol.activity.LiveWorkout
@@ -14,7 +15,9 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -62,10 +65,23 @@ class PhoneGpsTest {
         store.close()
     }
 
+    private var process: Job? = null
+
     private fun TestScope.gps(zones: (Int) -> List<Int>? = { null }): PhoneGps {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
-        return PhoneGps(context, link, backgroundScope, store, dispatcher, zones) { finished++ }
+        val life = Job(backgroundScope.coroutineContext[Job]).also { process = it }
+        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones) { finished++ }
+    }
+
+    /** Android closes the app, without a word to it, and it opens again [away] seconds later. */
+    private fun TestScope.closedAndOpened(away: Int, zones: (Int) -> List<Int>? = { null }): PhoneGps {
+        process?.cancel()
+        val locations = context.getSystemService(LocationManager::class.java)
+        shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
+        PhoneGps.sharing.value = false
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(away.toLong()))
+        return gps(zones).apply { start() }
     }
 
     private fun open(sport: Int = OUTDOOR_RUN) = Incoming.Workout(WorkoutMessage.Open(sport, listOf(1, 2), null))
@@ -537,6 +553,102 @@ class PhoneGpsTest {
     }
 
     @Test
+    fun `a workout goes on after Android closes the app`() = runTest {
+        val before = gps()
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        val start = before.state.value.startedAt
+        pass(600, before)
+        val gps = closedAndOpened(away = 60)
+        with(gps.state.value) {
+            assertFalse("the band hasn't spoken yet", running)
+            assertTrue("$this", lostAt != null)
+            assertEquals(INDOOR, sport)
+            assertEquals(start, startedAt)
+        }
+        gps.onSynced(reconnected = true)
+        assertTrue("no file of it, so it goes on", gps.state.value.running)
+        assertEquals(start, gps.state.value.startedAt)
+        gps.onBand(status(3))
+        assertEquals("once it ended there is nothing to bring back", PhoneGps.State(), closedAndOpened(away = 5).state.value)
+    }
+
+    @Test
+    fun `what a workout had counted is still there after the app was closed`() = runTest {
+        val before = gps(zones = { ZONES })
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        val start = before.state.value.startedAt
+        beats(90, before, 165)
+        val gps = closedAndOpened(away = 20, zones = { ZONES })
+        beats(90, gps, 125)
+        with(gps.state.value) {
+            assertEquals(start, startedAt)
+            assertEquals("the highest came before", 165, session!!.maxHeartRate)
+            assertTrue("$session", session.averageHeartRate!! in 140..150)
+            assertTrue("$session", session.zoneSeconds[3] in 60..90 && session.zoneSeconds[1] in 88..90)
+        }
+    }
+
+    @Test
+    fun `an outdoor workout gets the GPS again after the app was closed`() = runTest {
+        val before = gps()
+        before.onBand(open())
+        pass(5, before, talking = true)
+        val gps = closedAndOpened(away = 20)
+        link.sent.clear()
+        gps.onBand(stats)
+        runCurrent()
+        assertTrue(gps.state.value.active)
+        assertTrue(PhoneGps.sharing.value)
+        fix(1_700_000_200)
+        assertEquals("the band had our yes already", listOf("8/48"), link.commands)
+    }
+
+    @Test
+    fun `a workout paused when the app was closed is still paused`() = runTest {
+        val before = gps()
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        val start = before.state.value.startedAt!!
+        pass(60, before)
+        before.onBand(status(1))
+        pass(30, before)
+        val gps = closedAndOpened(away = 30)
+        gps.onSynced(reconnected = true)
+        assertTrue(gps.state.value.pausedAt != null)
+        gps.onBand(status(2))
+        assertEquals("the pause is left out", start + 60_000, gps.state.value.startedAt)
+        assertEquals(null, gps.state.value.pausedAt)
+    }
+
+    @Test
+    fun `a workout that ended while the app was closed doesn't come back`() = runTest {
+        val before = gps()
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        val gps = closedAndOpened(away = 60)
+        val now = System.currentTimeMillis() / 1000
+        store.putWorkout(HealthStore.Workout(now, now + 5, 0, INDOOR, 0, 5, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        gps.onSynced(reconnected = true)
+        assertFalse(gps.state.value.running)
+        assertEquals(null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `closed for too long, or by the phone restarting, nothing says it is the same workout`() = runTest {
+        fun train() = gps().run {
+            onBand(open(sport = INDOOR))
+            onBand(status(0))
+        }
+        train()
+        assertEquals(PhoneGps.State(), closedAndOpened(away = 11 * 60).state.value)
+        train()
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 7)
+        assertEquals(PhoneGps.State(), closedAndOpened(away = 60).state.value)
+    }
+
+    @Test
     fun `the report says what each stream brought and never a value`() = runTest {
         val gps = gps()
         gps.onBand(open(sport = INDOOR))
@@ -545,6 +657,19 @@ class PhoneGpsTest {
         val text = gps.report().joinToString()
         assertTrue(text, "0 of 8/50 (0 with a pulse, 0 with calories), 3 pulses of 8/47, no word of its start" in text)
         assertFalse(text, "143" in text)
+    }
+
+    @Test
+    fun `the report says when the app was closed in the middle`() = runTest {
+        val before = gps()
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        val gps = closedAndOpened(away = 20)
+        gps.onSynced(reconnected = true)
+        repeat(2) { gps.onPulse(pulse(143)) }
+        gps.onBand(status(3))
+        val text = gps.report().joinToString()
+        assertTrue(text, "2 pulses of 8/47, its start said, counted since the app reopened" in text)
     }
 
     private companion object {

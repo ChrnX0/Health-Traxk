@@ -150,6 +150,12 @@ abstract class RealApp {
         settle(600)
     }
 
+    /** The app is gone, and its screen with it, without the calls that end a screen in order. [open] makes another. */
+    protected fun dropScreen() {
+        controller.stop().destroy()
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+    }
+
     /** Every value Android would keep on disk for this screen if it closed the app now. */
     protected fun savedState(): String = kept(Bundle().also(controller::saveInstanceState)).joinToString("\n")
 
