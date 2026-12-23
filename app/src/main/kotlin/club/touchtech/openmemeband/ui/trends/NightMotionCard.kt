@@ -144,7 +144,7 @@ private fun told(bar: MotionBar, clock: DateTimeFormatter): String {
 private fun minutes(seconds: Int) = (seconds / 60.0).roundToInt()
 
 @Composable
-private fun timesAnHour(times: Int) = if (times == 0) stringResource(R.string.move_under_one) else counted(R.plurals.move_an_hour, times)
+internal fun timesAnHour(times: Int) = if (times == 0) stringResource(R.string.move_under_one) else counted(R.plurals.move_an_hour, times)
 
 /** How often the arm moved on each night of a week or a month. Nothing with too few nights. */
 internal fun LazyListScope.motionPeriod(data: SleepPeriodData, today: LocalDate, selected: LocalDate?, onOpenDay: (LocalDate) -> Unit) {

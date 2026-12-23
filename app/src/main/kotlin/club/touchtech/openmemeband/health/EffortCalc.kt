@@ -45,6 +45,15 @@ internal object EffortCalc {
         )
     }
 
+    /**
+     * What each day from [first] to [last] came to, all in the same zones. Only the ones measured long enough to be held against each other.
+     * Read a month at a time: every reading of a year is a lot to hold.
+     */
+    fun byDay(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId, limits: List<Int>): Map<LocalDate, Int> =
+        generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.chunked(DayEffort.TARGET_DAYS)
+            .flatMap { days -> days.zip(efforts(store, days.first(), days.last(), zone, limits, Long.MAX_VALUE)) }
+            .mapNotNull { (day, effort) -> effort?.takeIf { it.measuredSeconds >= DayEffort.VALID_DAY_SECONDS }?.let { day to it.points } }.toMap()
+
     private fun efforts(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId, limits: List<Int>, now: Long): List<DayEffort?> {
         fun start(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
         val to = start(last.plusDays(1))

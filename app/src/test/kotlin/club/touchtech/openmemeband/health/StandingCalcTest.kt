@@ -134,17 +134,17 @@ class StandingCalcTest {
     fun `the usual count is of the four weeks before, on days with the band on`() {
         for (i in 1L..7L) {
             worn(8..17, date = day.minusDays(i * 4))
-            stood(*IntArray(4 + i.toInt()) { 8 + it }, date = day.minusDays(i * 4))
+            stood(*IntArray(4 + 2 * i.toInt()) { it }, date = day.minusDays(i * 4))
         }
-        assertEquals("five to eleven", 8, StandingCalc.usual(store, day, zone))
+        assertEquals("six to eighteen", 12, StandingCalc.usual(store, day, zone))
         assertNull("a day later, the first of the seven is out of reach", StandingCalc.usual(store, day.plusDays(1), zone))
 
         // The day itself, one from before that, and one with the band off for most of it say nothing.
         val none = listOf(day, day.minusDays(29))
         none.forEach { worn(8..17, date = it) }
         worn(8..16, date = day.minusDays(1))
-        (none + day.minusDays(1)).forEach { stood(8, date = it) }
-        assertEquals(8, StandingCalc.usual(store, day, zone))
+        (none + day.minusDays(1)).forEach { stood(*IntArray(20) { h -> h }, date = it) }
+        assertEquals("any of them would move the middle", 12, StandingCalc.usual(store, day, zone))
     }
 
     @Test
