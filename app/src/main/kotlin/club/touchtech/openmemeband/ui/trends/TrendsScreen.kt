@@ -447,7 +447,10 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
     }
     val below = largeText
     val countStyle = Omb.text.figureS.copy(fontSize = 16.sp)
-    val countWidth = labelWidth(listOf(stringResource(R.string.trends_goal_count, days, days)), countStyle)
+    // The widest digits a count can have, so none is cut and the rows line up: a 1 is narrower than a 0.
+    val countWidth = labelWidth(
+        (if (range == TrendRange.WEEK) 0..9 else 10..90 step 10).map { stringResource(R.string.trends_goal_count, it, it) }, countStyle,
+    )
     Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth(),
