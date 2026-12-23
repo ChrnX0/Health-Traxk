@@ -87,7 +87,7 @@ internal fun WristQuestionsScreen() {
                             Text(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)))
                         }
                         TextButton(onClick = { deleting = q.id }) { Text(stringResource(R.string.alarms_delete)) }
-                        OmbSwitch(q.on, { save(q.copy(on = it)) })
+                        OmbSwitch(q.text, q.on, { save(q.copy(on = it)) })
                     }
                 }
             }

@@ -79,9 +79,9 @@
     <!-- Goals -->
     <string name="control_goals_differ">As metas do app e da pulseira são diferentes</string>
     <string name="control_goals_app">No app: %1$s</string>
-    <string name="control_goals_band">Na pulseira: %1$s</string>
+    <string name="control_goals_band">No perfil enviado à pulseira: %1$s</string>
     <string name="control_goals_use_app">Usar as do app</string>
-    <string name="control_goals_use_band">Usar as da pulseira</string>
+    <string name="control_goals_use_band">Usar as do perfil</string>
 
     <!-- Other words for the search, never shown -->
     <string name="control_words_faces">mostrador papel de parede foto fundo relógio aplicativos instalar tela inicial</string>

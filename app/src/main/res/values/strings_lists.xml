@@ -82,6 +82,8 @@
     <string name="cycle_band_reminders">Band reminders</string>
     <string name="cycle_band_reminders_sub">3 days before your period, 1 day before ovulation and the fertile window</string>
     <string name="cycle_band_later">Sent to the band when it connects.</string>
+    <string name="cycle_band_not_yet">Not sent to the band yet.</string>
+    <string name="cycle_band_profile">Not sent to the band, because of the sex set in your profile. The log stays on the phone.</string>
     <string name="cycle_band_reading">Reading the band’s history…</string>
     <string name="cycle_band_took">The band had newer changes; they’re here now.</string>
     <string name="cycle_band_sent">Sent to the band.</string>

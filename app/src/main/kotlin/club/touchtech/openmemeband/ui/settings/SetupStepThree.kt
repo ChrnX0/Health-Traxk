@@ -41,6 +41,8 @@ import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.alerts.Chevron
+import club.touchtech.openmemeband.ui.band.errorNote
+import club.touchtech.openmemeband.ui.band.errorTitle
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
@@ -295,10 +297,10 @@ private fun ConnectionCheckBanner(
         is LinkState.Waiting -> when (link.lastError) {
             null -> ConnectingBanner()
             LinkError.BLUETOOTH_OFF -> BluetoothOffBanner(onBluetooth)
-            else -> CantReachBanner(onRetry)
+            else -> OtherErrorBanner(link.lastError, onEditKey, onRetry)
         }
         is LinkState.Failed -> when (link.error) {
-            LinkError.WRONG_KEY, LinkError.REJECTED -> StatusBanner(
+            LinkError.WRONG_KEY -> StatusBanner(
                 Tone.ERROR,
                 Indicator.DIAMOND,
                 stringResource(R.string.settings_setup_conn_wrong_key),
@@ -315,7 +317,7 @@ private fun ConnectionCheckBanner(
                 onAskNearby,
             )
             LinkError.BLUETOOTH_OFF -> BluetoothOffBanner(onBluetooth)
-            else -> CantReachBanner(onRetry)
+            else -> OtherErrorBanner(link.error, onEditKey, onRetry)
         }
         LinkState.Idle -> StatusBanner(
             Tone.INFO,
@@ -349,6 +351,21 @@ private fun BluetoothOffBanner(onTurnOn: () -> Unit) {
         stringResource(R.string.settings_setup_conn_bt_off_sub),
         stringResource(R.string.bn_turn_on),
         onTurnOn,
+    )
+}
+
+/** What went wrong in its own words: only a band that can't be found is called that. */
+@Composable
+private fun OtherErrorBanner(error: LinkError, onEditKey: () -> Unit, onRetry: () -> Unit) = when (error) {
+    LinkError.CANT_REACH, LinkError.TIMEOUT, LinkError.DISCONNECTED -> CantReachBanner(onRetry)
+    // Without an account there is no key to use yet, so trying again can't help.
+    LinkError.NOT_BOUND, LinkError.WRONG_KEY -> StatusBanner(
+        Tone.ERROR, Indicator.DIAMOND, stringResource(errorTitle(error)), stringResource(errorNote(error)),
+        stringResource(R.string.settings_setup_conn_edit_key), onEditKey,
+    )
+    else -> StatusBanner(
+        Tone.ERROR, Indicator.DIAMOND, stringResource(errorTitle(error)), stringResource(errorNote(error)),
+        stringResource(R.string.settings_setup_conn_retry), onRetry,
     )
 }
 

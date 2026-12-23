@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.data
 
 import android.Manifest
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -26,12 +27,25 @@ object PairedDevices {
     fun isBluetoothOn(context: Context): Boolean =
         context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
 
-    /** Mi Band 10s first, then everything else by name. Empty if Bluetooth is off. */
+    /** Headphones, phones, computers and car kits say what they are, and none of them is the band. */
+    internal fun mayBeBand(name: String?, majorClass: Int?): Boolean = PairedDevice("", name).isMiBand10 || majorClass !in NOT_BANDS
+
+    private val NOT_BANDS = setOf(
+        BluetoothClass.Device.Major.AUDIO_VIDEO,
+        BluetoothClass.Device.Major.PHONE,
+        BluetoothClass.Device.Major.COMPUTER,
+        BluetoothClass.Device.Major.NETWORKING,
+        BluetoothClass.Device.Major.IMAGING,
+        BluetoothClass.Device.Major.TOY,
+    )
+
+    /** Mi Band 10s first, then what else could be a band, by name. Empty if Bluetooth is off. */
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun list(context: Context): List<PairedDevice> {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return emptyList()
         if (!adapter.isEnabled) return emptyList()
         return adapter.bondedDevices.orEmpty()
+            .filter { mayBeBand(it.name, it.bluetoothClass?.majorDeviceClass) }
             .map { PairedDevice(it.address, it.name) }
             .sortedWith(compareByDescending<PairedDevice> { it.isMiBand10 }.thenBy { it.name ?: "" })
     }

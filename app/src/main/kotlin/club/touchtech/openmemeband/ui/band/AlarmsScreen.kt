@@ -27,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,8 +60,8 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
     val refused by vm.readRefused.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
-    var editing by remember { mutableStateOf<BandAlarm?>(null) }
-    var pickingNewTime by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<BandAlarm?>(null) }
+    var pickingNewTime by rememberSaveable { mutableStateOf(false) }
     CollectBandMessages(vm.messages)
 
     val current = book
@@ -163,7 +164,7 @@ private fun AlarmCard(alarm: BandAlarm, onEdit: () -> Unit, onToggle: (Boolean) 
                 if (alarm.repeat == AlarmRepeat.OTHER) IconChip(stringResource(R.string.alarms_other), null, c.sunContainer, c.onSunContainer)
             }
         }
-        OmbSwitch(on, onToggle)
+        OmbSwitch(clock.time + clock.amPm?.let { " $it" }.orEmpty(), on, onToggle)
     }
 }
 
@@ -178,12 +179,12 @@ private fun AlarmCard(alarm: BandAlarm, onEdit: () -> Unit, onToggle: (Boolean) 
 private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val is24 = is24Hour()
     val loc = locale()
-    var hour by remember(alarm) { mutableIntStateOf(alarm.hour.coerceIn(0, 23)) }
-    var minute by remember(alarm) { mutableIntStateOf(alarm.minute.coerceIn(0, 59)) }
-    var repeat by remember(alarm) { mutableStateOf(alarm.repeat) }
-    var mask by remember(alarm) { mutableIntStateOf(alarm.dayMask()) }
-    var smart by remember(alarm) { mutableStateOf(alarm.smart) }
-    var pickingTime by remember { mutableStateOf(false) }
+    var hour by rememberSaveable(alarm) { mutableIntStateOf(alarm.hour.coerceIn(0, 23)) }
+    var minute by rememberSaveable(alarm) { mutableIntStateOf(alarm.minute.coerceIn(0, 59)) }
+    var repeat by rememberSaveable(alarm) { mutableStateOf(alarm.repeat) }
+    var mask by rememberSaveable(alarm) { mutableIntStateOf(alarm.dayMask()) }
+    var smart by rememberSaveable(alarm) { mutableStateOf(alarm.smart) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     fun pick(mode: AlarmRepeat) {
@@ -206,7 +207,7 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
         }
     }
 
-    // The alarm as the sheet has it now. Saving switches it on, as setting an alarm does.
+    // The alarm as the sheet has it now. One that was off stays off: only its switch turns it on.
     val draft = alarm.copy(
         hour = hour,
         minute = minute,
@@ -218,7 +219,6 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
             else -> 0
         },
         smart = smart,
-        enabled = true,
     )
     // What the band has, in the same form: a custom alarm's days masked the way the sheet shows them.
     val asSaved = alarm.copy(
@@ -229,7 +229,6 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
             AlarmRepeat.CUSTOM -> alarm.dayMask()
             else -> 0
         },
-        enabled = true,
     )
     val changed = alarm.id == null || draft != asSaved
     val valid = repeat != AlarmRepeat.CUSTOM || mask != 0
@@ -279,7 +278,7 @@ private fun AlarmEditorSheet(alarm: BandAlarm, onSave: (BandAlarm) -> Unit, onDe
                 Text(stringResource(R.string.alarms_smart), style = Omb.text.rowTitle, color = Omb.colors.text)
                 Text(stringResource(R.string.band_smart_sub), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
-            OmbSwitch(smart, { smart = it })
+            OmbSwitch(stringResource(R.string.alarms_smart), smart, { smart = it })
         }
         SheetActions(
             onDelete = if (alarm.id != null) ({ confirmDelete = true }) else null,

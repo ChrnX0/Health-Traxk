@@ -1,9 +1,9 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
-import androidx.annotation.StringRes
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -336,10 +336,13 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
                     color = c.onPrimary,
                 )
                 val today = snap?.daily?.firstOrNull()
+                val humidity = snap?.current?.humidityPercent
                 Text(
                     when {
-                        snap != null && today != null -> stringResource(R.string.bandsettings_weather_range, s.shown(today.maxC), s.shown(today.minC), snap.current.humidityPercent)
-                        snap != null -> stringResource(R.string.bandsettings_weather_humidity, snap.current.humidityPercent)
+                        today != null && humidity != null -> stringResource(R.string.bandsettings_weather_range, s.shown(today.maxC), s.shown(today.minC), humidity)
+                        today != null -> stringResource(R.string.bandsettings_weather_range_only, s.shown(today.maxC), s.shown(today.minC))
+                        humidity != null -> stringResource(R.string.bandsettings_weather_humidity, humidity)
+                        snap != null -> stringResource(R.string.bandsettings_weather_no_forecast)
                         place == null -> stringResource(R.string.bandsettings_weather_pick_place)
                         else -> stringResource(R.string.bandsettings_weather_waiting)
                     },
@@ -403,7 +406,7 @@ private fun MusicCard(
                 Text(stringResource(R.string.bandsettings_music_title), style = Omb.text.cardTitle.copy(fontSize = 17.sp), color = c.onRoseContainer)
                 Text(stringResource(R.string.bandsettings_music_sub), style = Omb.text.rowSub, color = c.onRoseContainer)
             }
-            CardSwitch(on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)
+            CardSwitch(stringResource(R.string.bandsettings_music_title), on, onSwitch, on = c.onRoseContainer, off = c.roseContainer)
         }
         if (on) {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.surface)) {
@@ -574,7 +577,7 @@ private fun PlaceSheet(
         when (val r = search) {
             PlaceSearch.Idle -> Unit
             PlaceSearch.Searching -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = c.primary) }
-            is PlaceSearch.Error -> Text(stringResource(R.string.feat_weather_search_failed, r.message), style = Omb.text.rowSub, color = c.error)
+            PlaceSearch.Error -> Text(stringResource(R.string.feat_weather_search_failed), style = Omb.text.rowSub, color = c.error)
             is PlaceSearch.Results -> if (r.places.isEmpty()) {
                 Text(stringResource(R.string.feat_weather_no_results), style = Omb.text.rowSub, color = c.textSecondary)
             } else {

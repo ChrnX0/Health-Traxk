@@ -117,6 +117,8 @@
     <string name="settings_setup_pick_sub">Dispositivos pareados neste celular</string>
     <string name="settings_setup_refresh">Atualizar</string>
     <string name="settings_setup_not_listed">A pulseira não aparece?</string>
+    <string name="settings_setup_not_band_q">“%1$s” não parece ser uma Smart Band 10. Usar mesmo assim?</string>
+    <string name="settings_setup_not_band_yes">Usar esta</string>
     <string name="settings_setup_not_listed_body">Pareie a pulseira pelo Mi Fitness e atualize a lista.</string>
     <string name="settings_setup_add_key">Chave de autenticação</string>
     <string name="settings_setup_key_title">Conectar à pulseira</string>

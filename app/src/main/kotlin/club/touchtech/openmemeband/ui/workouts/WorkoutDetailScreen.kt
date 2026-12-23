@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -629,13 +630,14 @@ private fun ExportCard(
                 }
                 if (config.zones.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val name = stringResource(R.string.traxk_route_zones_apply, config.zones.size)
                         Text(
-                            stringResource(R.string.traxk_route_zones_apply, config.zones.size),
+                            name,
                             Modifier.weight(1f),
                             style = Omb.text.rowSub,
                             color = c.text,
                         )
-                        Switch(checked = applyZones, onCheckedChange = { applyZones = it })
+                        Switch(checked = applyZones, onCheckedChange = { applyZones = it }, modifier = Modifier.semantics { contentDescription = name })
                     }
                     config.zones.forEach { zone ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

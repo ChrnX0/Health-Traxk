@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -219,7 +220,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.alerts_rules_cooldown), style = Omb.text.chip, color = c.text)
             val options = (COOLDOWNS + rule.cooldownSeconds).distinct().sorted()
-            Row(Modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.surface).padding(4.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
                 options.forEach { seconds ->
                     val on = seconds == rule.cooldownSeconds
                     Box(
@@ -247,6 +248,7 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
                     label = stringResource(R.string.alerts_rules_every),
                     value = stringResource(R.string.alerts_rules_minutes, every),
                     dimmed = !repeating,
+                    enabled = repeating,
                     onDown = { stepEvery(false) },
                     onUp = { stepEvery(true) },
                     modifier = Modifier.weight(1f),
@@ -265,25 +267,25 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
 }
 
 @Composable
-private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier) {
+private fun Stepper(label: String, value: String, dimmed: Boolean, onDown: () -> Unit, onUp: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val c = Omb.colors
     Row(
         modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease), onDown)
+        StepButton(R.drawable.ic_remove, stringResource(R.string.alerts_rules_decrease) + ", " + label, enabled, onDown)
         Column(Modifier.weight(1f).alpha(if (dimmed) 0.5f else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = Omb.text.meta, color = c.textSecondary)
             Text(value, style = Omb.text.rowTitle.copy(fontSize = 16.sp, lineHeight = 18.sp), color = c.text)
         }
-        StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase), onUp)
+        StepButton(R.drawable.ic_add, stringResource(R.string.alerts_rules_increase) + ", " + label, enabled, onUp)
     }
 }
 
 @Composable
-private fun StepButton(icon: Int, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), description, Modifier.size(18.dp), tint = Omb.colors.primary)
+private fun StepButton(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), description, Modifier.size(18.dp), tint = Omb.colors.primary.copy(alpha = if (enabled) 1f else 0.4f))
     }
 }
 
@@ -303,7 +305,9 @@ internal fun WordsField(
     val add by rememberUpdatedState(onAdd)
     fun commit(raw: String) {
         val found = NotificationRules.words(raw)
-        if (found.isNotEmpty()) add(found)
+        // "promo" and "PROMO" match the same notifications.
+        val new = found.filter { w -> words.none { it.equals(w, ignoreCase = true) } }.distinctBy { it.lowercase() }
+        if (new.isNotEmpty()) add(new)
     }
 
     /** Turns what's typed into chips and empties the field. */
@@ -327,16 +331,22 @@ internal fun WordsField(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             words.forEach { word ->
+                val remove = stringResource(R.string.alerts_rules_remove_word, word)
                 Row(
-                    Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(10.dp)).background(c.primaryContainer).padding(start = 12.dp, end = 6.dp),
+                    Modifier
+                        .heightIn(min = 36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(c.primaryContainer)
+                        .clickable(role = Role.Button, onClickLabel = remove) { onRemove(word) }
+                        .padding(start = 12.dp, end = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(word, style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight), color = c.onPrimaryContainer)
                     Icon(
                         painterResource(R.drawable.ic_close),
-                        stringResource(R.string.alerts_rules_remove_word, word),
-                        Modifier.size(20.dp).clip(CircleShape).clickable(role = Role.Button) { onRemove(word) }.padding(3.dp),
+                        remove,
+                        Modifier.size(20.dp).padding(3.dp),
                         tint = c.onPrimaryContainer,
                     )
                 }

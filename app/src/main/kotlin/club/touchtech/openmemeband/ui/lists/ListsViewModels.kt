@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features.CycleBandStatus
 import club.touchtech.openmemeband.features.CycleData
+import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.SosRead
 import club.touchtech.openmemeband.protocol.cycle.CycleImport
 import club.touchtech.openmemeband.protocol.cycle.CycleSettings
@@ -20,7 +21,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -97,6 +101,10 @@ class SosViewModel(application: Application) : BandScreenViewModel(application) 
 class CycleViewModel(application: Application) : BandScreenViewModel(application) {
     val data: StateFlow<CycleData> = hub.cycle.data
     val status: StateFlow<CycleBandStatus> = hub.cycle.status
+
+    /** False when the saved profile says male: the log stays on the phone. */
+    val sends: StateFlow<Boolean> = hub.state.map(FeatureHub::cycleAllowed)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, FeatureHub.cycleAllowed(hub.state.value))
 
     fun setEnabled(on: Boolean) = hub.cycle.setEnabled(on)
 

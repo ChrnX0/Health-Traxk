@@ -79,9 +79,9 @@
     <!-- Goals -->
     <string name="control_goals_differ">The app’s goals and the band’s are different</string>
     <string name="control_goals_app">In the app: %1$s</string>
-    <string name="control_goals_band">On the band: %1$s</string>
+    <string name="control_goals_band">In the profile sent to the band: %1$s</string>
     <string name="control_goals_use_app">Use the app’s</string>
-    <string name="control_goals_use_band">Use the band’s</string>
+    <string name="control_goals_use_band">Use the profile’s</string>
 
     <!-- Other words for the search, never shown -->
     <string name="control_words_faces">watch face wallpaper photo background clock apps install</string>

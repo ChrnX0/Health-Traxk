@@ -8,7 +8,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -121,7 +120,7 @@ internal fun TypeChoice(type: CodeType, selected: Boolean, onClick: () -> Unit) 
     val (bg, fg) = typeColours(type)
     Row(
         Modifier
-            .height(40.dp)
+            .heightIn(min = 40.dp)
             .clip(CircleShape)
             .then(if (selected) Modifier.background(if (type == CodeType.TEXT) c.primary else bg) else Modifier.border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.4f)), CircleShape))
             .clickable(role = Role.RadioButton, onClick = onClick)

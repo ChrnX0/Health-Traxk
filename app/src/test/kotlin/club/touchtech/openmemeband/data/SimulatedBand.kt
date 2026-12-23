@@ -182,9 +182,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     @Suppress("UNCHECKED_CAST")
     private fun state() = field(connection, "_state").get(connection) as MutableStateFlow<LinkState>
 
-    fun disconnect() {
+    fun disconnect(state: LinkState = LinkState.Waiting(LinkError.DISCONNECTED, System.currentTimeMillis() + 60_000)) {
         field(connection, "session").set(connection, null)
-        state().value = LinkState.Waiting(LinkError.DISCONNECTED, System.currentTimeMillis() + 60_000)
+        this.state().value = state
     }
 
     fun send(type: Int, subtype: Int, body: (Fields) -> Unit = {}) {

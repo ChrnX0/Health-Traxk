@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,7 +94,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
     val refused by vm.readRefused.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
-    var editing by remember { mutableStateOf<Editing?>(null) }
+    var editing by rememberSaveable { mutableStateOf<Editing?>(null) }
     var confirmDupes by remember { mutableStateOf(false) }
     val cleaning by vm.cleaning.collectAsStateWithLifecycle()
     val now = rememberNow(60_000L)
@@ -185,7 +187,7 @@ fun TasksScreen(vm: TasksViewModel = viewModel(), setup: SetupViewModel = viewMo
 }
 
 /** What the editor sheet is open for: [task] null is a new one. */
-private class Editing(val task: BandTask?)
+private class Editing(val task: BandTask?) : java.io.Serializable
 
 /** "12 duplicate tasks · Remove": shown while the band holds copies of a task. */
 @Composable
@@ -356,12 +358,12 @@ private fun TaskEditorSheet(
     val is24 = is24Hour()
     val loc = locale()
     val initialRepeat = task?.repeat ?: TaskRepeat.ONCE
-    var title by remember { mutableStateOf(task?.title.orEmpty().take(maxOf(titleMax, task?.title?.length ?: 0))) }
-    var remind by remember { mutableStateOf(!withoutTime || task == null || task.start != null) }
-    var date by remember { mutableStateOf(local.toLocalDate()) }
-    var time by remember { mutableStateOf(local.toLocalTime().withSecond(0).withNano(0)) }
+    var title by rememberSaveable { mutableStateOf(task?.title.orEmpty().take(maxOf(titleMax, task?.title?.length ?: 0))) }
+    var remind by rememberSaveable { mutableStateOf(!withoutTime || task == null || task.start != null) }
+    var date by rememberSaveable { mutableStateOf(local.toLocalDate()) }
+    var time by rememberSaveable { mutableStateOf(local.toLocalTime().withSecond(0).withNano(0)) }
     // The editor offers Once / Weekly / Monthly / Yearly; every day is Weekly with all seven days.
-    var repeat by remember {
+    var repeat by rememberSaveable {
         mutableStateOf(
             when (initialRepeat) {
                 TaskRepeat.DAILY -> TaskRepeat.WEEKLY
@@ -370,7 +372,7 @@ private fun TaskEditorSheet(
             },
         )
     }
-    var days by remember {
+    var days by rememberSaveable {
         mutableIntStateOf(
             when (initialRepeat) {
                 TaskRepeat.DAILY -> ALL_DAYS
@@ -491,7 +493,7 @@ private fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, onSel
                             .heightIn(min = 36.dp)
                             .clip(CircleShape)
                             .background(if (on) c.primary else Color.Transparent)
-                            .clickable(role = Role.Tab) { onSelect(value) },
+                            .selectable(selected = on, role = Role.Tab) { onSelect(value) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)

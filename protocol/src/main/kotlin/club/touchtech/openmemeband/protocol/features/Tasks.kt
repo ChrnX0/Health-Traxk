@@ -74,7 +74,7 @@ public class BandTask internal constructor(
     public val status: Int?,
     public val checklistItems: Int,
     internal val raw: ByteArray,
-) {
+) : java.io.Serializable { // so an open editor outlives the phone being turned
     public val done: Boolean get() = status == Tasks.STATUS_DONE
 
     public val draft: TaskDraft get() = TaskDraft(title, start, repeat, days)

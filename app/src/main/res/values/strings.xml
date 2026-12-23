@@ -131,7 +131,7 @@
     <string name="feat_done">Done</string>
     <string name="feat_weather_no_place">Not set</string>
     <string name="feat_weather_search_button">Search</string>
-    <string name="feat_weather_search_failed">Search failed: %1$s</string>
+    <string name="feat_weather_search_failed">Couldn’t search. Check the internet and try again.</string>
     <string name="feat_weather_no_results">No places found.</string>
     <string name="fa_none">None.</string>
     <string name="fa_faces">Watch faces</string>

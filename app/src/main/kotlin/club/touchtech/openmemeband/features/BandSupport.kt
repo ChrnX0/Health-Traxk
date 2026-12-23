@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -43,15 +44,11 @@ class BandSupport(
 
     init {
         scope.launch {
-            model.distinctUntilChanged().collect { m ->
-                bandModel = m
-                _known.value = _known.value + neverFor(m).associateWith { false }
-            }
-        }
-        scope.launch {
-            address.distinctUntilChanged().collect { a ->
+            // Together, so what one model never offers isn't left behind when another band takes its place.
+            combine(address, model, ::Pair).distinctUntilChanged().collect { (a, m) ->
                 band = a
-                _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(bandModel).associateWith { false }
+                bandModel = m
+                _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false }
             }
         }
     }
@@ -100,6 +97,16 @@ class BandSupport(
                 CAMERA_REMOTE,
             ),
         )
+
+        /** A Band 10 is "Xiaomi Smart Band 10 1A2B"; Pro and other names say nothing we know. */
+        private val BAND_10 = Regex("Xiaomi Smart Band 10( [0-9A-Fa-f]{4})?")
+
+        /** The model behind a paired name. With no band yet, the one this app is made for. */
+        fun modelFromName(name: String?, noBand: Boolean): String? = when {
+            noBand -> "M2459"
+            name != null && BAND_10.matches(name.trim()) -> "M2459"
+            else -> null
+        }
 
         fun neverFor(model: String?): Set<String> {
             val m = model?.trim().orEmpty()

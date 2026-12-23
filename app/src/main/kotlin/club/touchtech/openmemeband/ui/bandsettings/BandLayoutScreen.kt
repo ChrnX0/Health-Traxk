@@ -234,7 +234,7 @@ private fun AppMenuEditor(
                         subtitle = if (item.locked) stringResource(R.string.bandsettings_layout_locked) else null,
                         leading = { DragHandle(name, r) },
                         trailing = {
-                            OmbSwitch(true, { hide(current() ?: draft, row.index)?.let(onChange) }, enabled = menu.allows(item, Place.HIDDEN))
+                            OmbSwitch(name, true, { hide(current() ?: draft, row.index)?.let(onChange) }, enabled = menu.allows(item, Place.HIDDEN))
                         },
                     )
                 }
@@ -251,7 +251,7 @@ private fun AppMenuEditor(
                         val item = menu.items[index]
                         ListRow(
                             title = item.name.ifEmpty { item.code },
-                            trailing = { OmbSwitch(false, { onChange(show(current() ?: draft, index)) }) },
+                            trailing = { OmbSwitch(item.name.ifEmpty { item.code }, false, { onChange(show(current() ?: draft, index)) }) },
                         )
                     }
                 }
@@ -302,7 +302,7 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
                 title = name,
                 subtitle = if (shown.size == 1) stringResource(R.string.bandsettings_layout_keep_one) else null,
                 leading = { DragHandle(name, r) },
-                trailing = { OmbSwitch(true, { onChange(shown - index) }, enabled = shown.size > 1 && list.canHide(list.items[index])) },
+                trailing = { OmbSwitch(name, true, { onChange(shown - index) }, enabled = shown.size > 1 && list.canHide(list.items[index])) },
             )
         }
         SectionTitle(stringResource(R.string.bandsettings_layout_not_shown))
@@ -317,7 +317,7 @@ private fun WorkoutEditor(list: WorkoutList, shown: List<Int>, reorder: ReorderS
                         ListRow(
                             title = names.getValue(item.index),
                             enabled = !full,
-                            trailing = { OmbSwitch(false, { onChange(shown + item.index) }, enabled = !full) },
+                            trailing = { OmbSwitch(names.getValue(item.index), false, { onChange(shown + item.index) }, enabled = !full) },
                         )
                     }
                 }

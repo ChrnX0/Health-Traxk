@@ -139,9 +139,9 @@ internal fun PickerField(label: String, value: String, @DrawableRes icon: Int, o
 internal fun Stepper(value: Int, range: IntRange, label: String, onChange: (Int) -> Unit) {
     val c = Omb.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        StepButton(R.drawable.ic_remove, stringResource(R.string.lists_less), value > range.first) { onChange(value - 1) }
+        StepButton(R.drawable.ic_remove, stringResource(R.string.lists_less) + ", " + label, value > range.first) { onChange(value - 1) }
         Text(label, style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 64.dp))
-        StepButton(R.drawable.ic_add, stringResource(R.string.lists_more), value < range.last) { onChange(value + 1) }
+        StepButton(R.drawable.ic_add, stringResource(R.string.lists_more) + ", " + label, value < range.last) { onChange(value + 1) }
     }
 }
 

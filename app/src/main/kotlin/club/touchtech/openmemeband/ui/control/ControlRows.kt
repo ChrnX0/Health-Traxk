@@ -157,7 +157,7 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
             if (found) Text(stringResource(item.group.title), style = Omb.text.meta, color = Omb.colors.primary)
         }
         if (flip != null && on != null) {
-            OmbSwitch(on, { flip.write(vm, f, it) })
+            OmbSwitch(stringResource(item.title), on, { flip.write(vm, f, it) })
         } else if (canTap) {
             Icon(
                 painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),

@@ -1,11 +1,16 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -133,5 +138,37 @@ class TurnedPhoneTest : RealApp() {
         type("O que você sentiu?", "a".repeat(90))
         assertSees("a".repeat(60))
         assertFalse(sees("a".repeat(61)))
+    }
+
+    @Test
+    fun `what is being set on the band`() {
+        open()
+        SimulatedBand(app).connect()
+        settle(1500)
+        go(Route.Alarms)
+        tap("09:00 Todos os dias")
+        tap("Seg–Sex")
+        rotate()
+        assertSees("Editar alarme")
+        assertTrue(nodes().single { words(it) == "Seg–Sex" }.config.getOrNull(SemanticsProperties.Selected) == true)
+        tap("Cancelar")
+        back()
+        go(Route.Tasks)
+        tap("Pagar a conta de luz")
+        type("Pagar a conta de luz", "Pagar o aluguel")
+        rotate()
+        assertSees("Pagar o aluguel")
+    }
+
+    @Test
+    fun `a body measure being typed`() {
+        open()
+        SimulatedBand(app).connect()
+        settle(1500)
+        go(Route.SettingsSub(SettingsPage.PROFILE))
+        tap("Editar")
+        type("178", "181")
+        rotate()
+        assertSees("181")
     }
 }

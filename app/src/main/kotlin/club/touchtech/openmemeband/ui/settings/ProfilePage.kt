@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
     val s by features.settings.collectAsStateWithLifecycle()
     val unsupported by features.unsupportedSettings.collectAsStateWithLifecycle()
     val bandSettings by features.bandSettings.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val p = s.profile
     PushedScreen(stringResource(R.string.settings_profile), onBack = { navigator.back() }) {
         item {
@@ -182,14 +183,14 @@ private fun ValueRow(label: String, value: String) {
 internal fun ProfileEditorSheet(current: UserProfile?, goals: List<DailyGoal>, onSave: (UserProfile) -> Unit, onDismiss: () -> Unit) {
     // A first profile starts from the daily goals already chosen in the app.
     fun start(saved: Int?, kind: GoalKind) = (saved ?: goals.firstOrNull { it.kind == kind }?.target ?: DailyGoal.defaultTarget(kind)).toString()
-    var height by remember { mutableStateOf(current?.heightCm?.toString() ?: "") }
-    var weight by remember { mutableStateOf(current?.weightKg?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
-    var birthday by remember { mutableStateOf(current?.birthday ?: LocalDate.of(1995, 1, 1)) }
-    var sex by remember { mutableIntStateOf(current?.sex ?: 1) }
-    var steps by remember { mutableStateOf(start(current?.goalSteps, GoalKind.STEPS)) }
-    var calories by remember { mutableStateOf(start(current?.goalCalories, GoalKind.CALORIES)) }
-    var standing by remember { mutableStateOf(start(current?.goalStandingHours, GoalKind.STANDING)) }
-    var moving by remember { mutableStateOf((current?.goalMovingMinutes ?: 30).toString()) }
+    var height by rememberSaveable { mutableStateOf(current?.heightCm?.toString() ?: "") }
+    var weight by rememberSaveable { mutableStateOf(current?.weightKg?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
+    var birthday by rememberSaveable { mutableStateOf(current?.birthday ?: LocalDate.of(1995, 1, 1)) }
+    var sex by rememberSaveable { mutableIntStateOf(current?.sex ?: 1) }
+    var steps by rememberSaveable { mutableStateOf(start(current?.goalSteps, GoalKind.STEPS)) }
+    var calories by rememberSaveable { mutableStateOf(start(current?.goalCalories, GoalKind.CALORIES)) }
+    var standing by rememberSaveable { mutableStateOf(start(current?.goalStandingHours, GoalKind.STANDING)) }
+    var moving by rememberSaveable { mutableStateOf((current?.goalMovingMinutes ?: 30).toString()) }
     var pickingDate by remember { mutableStateOf(false) }
 
     val parsed = run {
