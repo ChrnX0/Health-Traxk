@@ -132,7 +132,7 @@
     <string name="traxk_sleep_briefing_title">Resumo matinal do sono</string>
     <string name="traxk_sleep_briefing_subtitle">Receba uma notificação entre 7h e 14h quando o sono da noite estiver sincronizado.</string>
     <string name="traxk_sleep_briefing_permission">Permita as notificações do Health-Traxk nas configurações do Android.</string>
-    <string name="traxk_sleep_briefing_ready">Seu resumo do sono está disponível</string>
+    <string name="traxk_sleep_briefing_ready">Seu resumo do sono</string>
     <string name="traxk_sleep_briefing_duration">Sono registrado · %1$s</string>
     <string name="traxk_sleep_bedtime">Início habitual do sono às %1$s · %2$s</string>
     <string name="traxk_sleep_bedtime_close">Seu sono começou perto do horário habitual.</string>

@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
+import club.touchtech.openmemeband.says
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -140,8 +141,7 @@ internal object PersonalAlertNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_alert_notification))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body + "\n" + context.getString(R.string.traxk_alert_note)))
+            .says(body, whole = body + "\n" + context.getString(R.string.traxk_alert_note))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setAutoCancel(true)

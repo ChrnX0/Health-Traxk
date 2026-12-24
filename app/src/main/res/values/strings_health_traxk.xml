@@ -130,7 +130,7 @@
     <string name="traxk_sleep_briefing_title">Morning sleep summary</string>
     <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced.</string>
     <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings.</string>
-    <string name="traxk_sleep_briefing_ready">Your sleep summary is ready</string>
+    <string name="traxk_sleep_briefing_ready">Your sleep summary</string>
     <string name="traxk_sleep_briefing_duration">Recorded sleep · %1$s</string>
     <string name="traxk_sleep_bedtime">Typical sleep start %1$s · %2$s</string>
     <string name="traxk_sleep_bedtime_close">This night started near your usual time.</string>

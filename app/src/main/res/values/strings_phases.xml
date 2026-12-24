@@ -807,11 +807,11 @@
     <string name="traxk_alert_quiet_from">From</string>
     <string name="traxk_alert_quiet_until">Until</string>
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
-    <string name="traxk_alert_notification">A pattern different from your usual</string>
-    <string name="traxk_alert_resting_body">Resting heart rate above your recent average for %1$d days.</string>
-    <string name="traxk_alert_hrv_body">Night HRV below your recent average for %1$d days.</string>
-    <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h below your recent median for %1$d nights.</string>
-    <string name="traxk_alert_note">Compared only with your own records. Late nights, alcohol, heat, training and illness can all do this.</string>
+    <string name="traxk_alert_notification">Different from usual</string>
+    <string name="traxk_alert_resting_body">Resting HR above your average for %1$d days.</string>
+    <string name="traxk_alert_hrv_body">Night HRV below your average for %1$d days.</string>
+    <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h shorter for %1$d nights.</string>
+    <string name="traxk_alert_note">Late nights, alcohol, heat, training and illness can all do this.</string>
     <string name="traxk_sensor_title">Sensor profiles</string>
     <string name="traxk_sensor_row_sub">Sleep, training or long battery</string>
     <string name="traxk_sensor_intro">A profile changes several sensor settings at once. You see each change before anything goes to the band.</string>

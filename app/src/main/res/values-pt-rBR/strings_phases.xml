@@ -808,11 +808,11 @@
     <string name="traxk_alert_quiet_from">Das</string>
     <string name="traxk_alert_quiet_until">Até</string>
     <string name="traxk_alert_need_perm">Permita notificações para receber estes alertas.</string>
-    <string name="traxk_alert_notification">Um padrão diferente do seu habitual</string>
-    <string name="traxk_alert_resting_body">Frequência em repouso acima da sua média recente há %1$d dias.</string>
-    <string name="traxk_alert_hrv_body">VFC noturna abaixo da sua média recente há %1$d dias.</string>
-    <string name="traxk_alert_sleep_body">Sono pelo menos 1\u00A0h abaixo da sua mediana recente há %1$d noites.</string>
-    <string name="traxk_alert_note">Comparado só com os seus próprios registros. Noites tardias, álcool, calor, treino e doença podem causar isso.</string>
+    <string name="traxk_alert_notification">Fora do seu habitual</string>
+    <string name="traxk_alert_resting_body">FC em repouso acima da sua média há %1$d dias.</string>
+    <string name="traxk_alert_hrv_body">VFC noturna abaixo da sua média há %1$d dias.</string>
+    <string name="traxk_alert_sleep_body">Sono pelo menos 1\u00A0h mais curto há %1$d noites.</string>
+    <string name="traxk_alert_note">Dormir tarde, álcool, calor, treino e doença podem causar isso.</string>
     <string name="traxk_sensor_title">Perfis de sensores</string>
     <string name="traxk_sensor_row_sub">Sono, treino ou autonomia</string>
     <string name="traxk_sensor_intro">Um perfil muda vários ajustes de sensores de uma vez. Você vê cada mudança antes de enviar à pulseira.</string>

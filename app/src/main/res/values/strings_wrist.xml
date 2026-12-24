@@ -22,7 +22,7 @@
     <string name="wrist_no_permission">Notifications are off for this app, so the question can only appear on the band.</string>
     <string name="wrist_how">The question arrives as a notification on the phone and on the band. On the band, tap “Open on phone” to say yes; nothing opens. To say no, use the phone. A day without an answer stays unknown, never a no. The hour can slip some minutes when the phone is asleep. The answer from the band is being tested.</string>
     <string name="wrist_ask_body">“Open on phone” means yes.</string>
-    <string name="wrist_ask_phone">Your question of the day</string>
+    <string name="wrist_ask_phone">Question of the day</string>
     <string name="mode_title">Life modes</string>
     <string name="mode_row_sub">Sick, travelling or on shifts: everything changes together, with a last day</string>
     <string name="mode_sick">Sick</string>
@@ -58,7 +58,7 @@
     <string name="mode_confirmed">The band confirmed.</string>
     <string name="mode_not_confirmed">The band did not confirm everything. Check the alarms and what is measured.</string>
     <string name="mode_about">Goals and notifications go back to normal by themselves after the last day. Alarms and measuring live on the band, so they go back when you tap: the app reminds you at 7 p.m. on the last day. The nights are marked for the discoveries and left out of your usual sleep.</string>
-    <string name="mode_ends_title">%1$s: last day today</string>
+    <string name="mode_ends_title">%1$s: last day</string>
     <string name="mode_ends_alarms">Your band alarms are still off. Tap to turn them back on.</string>
     <string name="mode_ends_sensors">What the band measures is still changed. Tap to put it back.</string>
     <string name="sentinel_morning_title">Warn me in the morning</string>
@@ -66,7 +66,7 @@
     <string name="sentinel_morning_nights">The morning warning needs %2$d checked nights. You have %1$d.</string>
     <string name="sentinel_morning_unanswered">To turn on the morning warning, first say whether each past warning had a reason.</string>
     <string name="sentinel_morning_wrong">More than half of the past warnings had no reason, so the morning warning stays off.</string>
-    <string name="sentinel_morning_heading">Last night was far from your usual</string>
+    <string name="sentinel_morning_heading">An unusual night</string>
     <plurals name="sentinel_morning_body">
         <item quantity="one">%1$d signal of your body moved. Take the day as you feel, and see what changed.</item>
         <item quantity="other">%1$d signals of your body moved together. Take the day as you feel, and see what changed.</item>

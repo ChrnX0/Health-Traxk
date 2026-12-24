@@ -64,7 +64,9 @@ fun OmbSnackbar(data: SnackbarData) {
         if (ms > Int.MAX_VALUE) return@LaunchedEffect
         left.animateTo(0f, tween(ms.toInt(), easing = LinearEasing))
     }
-    Row(
+    val close = stringResource(R.string.snackbar_dismiss)
+    // With large text the buttons go under the message, or its words would be split.
+    TextWithSide(
         Modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -97,25 +99,27 @@ fun OmbSnackbar(data: SnackbarData) {
             }
             .heightIn(min = 48.dp)
             .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(data.visuals.message, style = Omb.text.body, color = c.inverseOnSurface, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
-        if (action != null) {
-            Box(
-                Modifier.clip(CircleShape).clickable(role = Role.Button) { data.performAction() }.padding(horizontal = 12.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(action, style = Omb.text.button, color = c.inversePrimary)
+        gap = 0.dp,
+        side = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (action != null) {
+                    Box(
+                        Modifier.clip(CircleShape).clickable(role = Role.Button) { data.performAction() }.padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(action, style = Omb.text.button, color = c.inversePrimary)
+                    }
+                }
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { data.dismiss() }.semantics { contentDescription = close },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_close), null, Modifier.size(18.dp), tint = c.inverseOnSurface)
+                }
             }
-        }
-        val close = stringResource(R.string.snackbar_dismiss)
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button) { data.dismiss() }.semantics { contentDescription = close },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_close), null, Modifier.size(18.dp), tint = c.inverseOnSurface)
-        }
+        },
+    ) {
+        Text(data.visuals.message, style = Omb.text.body, color = c.inverseOnSurface, modifier = Modifier.padding(top = 6.dp, end = 12.dp, bottom = 6.dp))
     }
 }
 

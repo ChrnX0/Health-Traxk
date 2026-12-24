@@ -64,7 +64,7 @@ class UsualTest : InTheMorning() {
     /** How long the user usually sleeps and from when, as each place tells it. */
     private fun everywhere(): String {
         tellTheMorning()
-        val away = listOf(told(41081).substringBefore(" · The night"), told(17).lines().last(), "${onTheBand()} minutes on the band")
+        val away = listOf(told(41081).substringBefore(" The night"), told(17).lines().last(), "${onTheBand()} minutes on the band")
         open()
         tap("Ver medições e referências")
         val hoje = listOf(said("Mediana de"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
@@ -76,7 +76,7 @@ class UsualTest : InTheMorning() {
     }
 
     private val ownNights = """
-        Sleep duration stayed close to your median of the last 14 days (7h 00m). · Sleep started near your usual bedtime.
+        Sleep duration stayed close to your median of the last 14 days (7h 00m). Sleep started near your usual bedtime.
         Previous median: 7h 00m across 5 nights.
         420 minutes on the band
         Mediana de 7h 00m · 5 noites nos 14 dias anteriores

@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.WorkoutGps
+import club.touchtech.openmemeband.says
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -179,7 +180,7 @@ class BandService : Service() {
             return Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_band)
                 .setContentTitle(getString(R.string.notif_workout_gps))
-                .setContentText(getString(R.string.workouts_notif_text))
+                .says(getString(R.string.workouts_notif_text))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -215,7 +216,7 @@ class BandService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
-            .setContentText(text)
+            .apply { if (text != null) says(text) }
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

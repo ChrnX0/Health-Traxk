@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MorningSummary
 import club.touchtech.openmemeband.protocol.activity.SleepConfidence
+import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.today.formatMinutes
 
 /** What a notification without a screen of its own opens. */
@@ -75,7 +76,7 @@ internal object MorningNotification {
             confidence = confidence,
         ).let { Guidance.morning(it, GuidancePrefs.morning(context), latest.date.dayOfWeek) } ?: return
         val body = if (observations.isNotEmpty()) {
-            observations.joinToString(" · ") { formatObservation(context, it) }
+            observations.joinToString(" ") { formatObservation(context, it) }
         } else {
             val minutes = latest.sleptMinutes ?: return
             context.getString(R.string.traxk_morning_notif_fallback, formatHm(context, minutes))
@@ -128,8 +129,7 @@ internal object MorningNotification {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_morning_title))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .says(body)
             .setContentIntent(openApp(context, NOTIFICATION_ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOnlyAlertOnce(told)

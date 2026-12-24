@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.health.PhoneWorkout
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
 import club.touchtech.openmemeband.protocol.activity.SportZones
+import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.workouts.HeartZoneMath
 import club.touchtech.openmemeband.ui.workouts.ZoneMethod
 import club.touchtech.openmemeband.ui.workouts.km
@@ -244,7 +245,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
                     else -> sport
                 },
             )
-            .setContentText(line)
+            .says(line, whole = listOf(line, more).filter { it.isNotEmpty() }.joinToString("\n"))
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -274,7 +275,6 @@ internal class WorkoutNotification(private val context: Context, private val sco
             val under = if (shown.distanceM != null || shown.kcal != null) shown.battery?.let { context.getString(R.string.live_workout_battery_short, it) } else gps
             if (under != null) builder.setSubText(under)
         } else {
-            if (more.isNotEmpty()) builder.setStyle(NotificationCompat.BigTextStyle().bigText("$line\n$more"))
             if (shown.startedAt != null && shown.stoppedAt == null) {
                 builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - shown.startedAt)).setUsesChronometer(true).setShowWhen(true)
             }
