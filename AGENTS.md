@@ -18,6 +18,8 @@ bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
+GitHub divides the app's tests among four machines (`.github/workflows/tests.yml`), for the check of a pull request and for the publication. `app/test-parts.txt` says where the slowest classes run and the last part has all the others, so a new class needs nothing. The job `tests / all` fails unless each test ran once, and prints the list again with the times of that run: put it in the file when one part takes much longer than the others. `./gradlew :app:testDebugUnitTest -PtestPart=2` runs one part here.
+
 ## Non-negotiable Conventions
 
 1. **Localization (EN + PT-BR parity):** Every new user-visible string MUST be added to both `app/src/main/res/values/` and `app/src/main/res/values-pt-rBR/`. Keep 0 missing keys.

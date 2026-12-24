@@ -1,0 +1,86 @@
+# The tests, divided among machines that run at the same time. The check of a pull request and the publication both call this.
+name: Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    strategy:
+      # When a part fails, the others still say what else does.
+      fail-fast: false
+      matrix:
+        # app/test-parts.txt fills all but the last one, which has the rest.
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # The parts download the same files: one of them keeps those, on main, and the others only read.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.part != 1 }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+      - name: Bundle navigation and QR apps
+        run: bash tools/build-band-apps.sh
+      - name: Test protocol, and list every test of the app without running it
+        if: matrix.part == 1
+        run: |
+          ./gradlew :protocol:test :app:testDebugUnitTest --test-dry-run
+          mv app/build/test-results/testDebugUnitTest listed
+      - name: Keep the list
+        if: matrix.part == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-all
+          path: listed/*.xml
+          overwrite: true
+      - name: Test this part of the app
+        run: ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }}
+      - name: Keep the results and the rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.part }}
+          path: |
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/renders/*.png
+          if-no-files-found: ignore
+          overwrite: true
+
+  all:
+    needs: part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tests-*
+          path: tests
+      - name: Check that every test ran once
+        run: python3 tools/ci/test_parts.py tests
+      - name: Join the rendered screens
+        if: always()
+        run: mkdir rendered-screens && find tests -name '*.png' -exec mv -t rendered-screens {} +
+      - name: Upload rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-screens
+          path: rendered-screens/*.png
+          if-no-files-found: ignore
+          overwrite: true
