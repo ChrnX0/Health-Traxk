@@ -43,7 +43,6 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutParsers
 import club.touchtech.openmemeband.protocol.activity.WorkoutStory
 import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
-import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -254,7 +253,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     /** What the zone editor starts from: the profile's max heart rate and the usual resting one, or the last one measured until there is a usual. */
     suspend fun heartBasis(): Pair<Int?, Int?> = withContext(Dispatchers.IO) {
         val today = LocalDate.now()
-        val history = DiscoveryHistory.read(getApplication(), health.store, today.minusDays(PersonalRange.WINDOW_DAYS + 1L), today, ZoneId.systemDefault())
+        val history = DiscoveryHistory.upTo(getApplication(), health.store, today, ZoneId.systemDefault())
         val resting = history.usual(NightMetric.RESTING_HR, today.toEpochDay())?.typical?.value ?: history.readings[NightMetric.RESTING_HR]?.lastOrNull()?.value
         hub.state.value.profile?.maxHeartRate to resting?.roundToInt()
     }
