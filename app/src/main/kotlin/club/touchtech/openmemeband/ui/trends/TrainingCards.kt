@@ -182,7 +182,7 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
                 stub = c.primary.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(r.days).getOrNull(i)?.toString()) }
         }
-        Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { " · " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
+        Meta(dayWord(r.latest.date, locale) + (r.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_readiness_week, it) } ?: ""), c.textSecondary)
         Meta(readinessReason(score.reason), c.text)
         Meta(stringResource(R.string.trends_readiness_note), c.textSecondary)
     }
@@ -251,7 +251,7 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
                         f.fitnessDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fitness, it.roundToInt()) },
                         f.fatigueDays.getOrNull(i)?.let { stringResource(R.string.trends_form_fatigue, it.roundToInt()) },
                     )
-                    dayTip(t, i, parts.takeIf { it.isNotEmpty() }?.joinToString(" · "))
+                    dayTip(t, i, parts.takeIf { it.isNotEmpty() }?.joinToString("\u00A0· "))
                 },
                 modifier = Modifier.fillMaxWidth(),
                 center = { i -> if (n <= 1) 0.5f else i / (n - 1f) },
@@ -401,7 +401,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         } else {
             stringResource(R.string.trends_hrv_night, dayWord(h.date.minusDays(1), locale))
         }
-        Meta(night + (h.weekAvg?.let { " · " + stringResource(R.string.trends_hrv_week, it) } ?: ""), c.textSecondary)
+        Meta(night + (h.weekAvg?.let { "\u00A0· " + stringResource(R.string.trends_hrv_week, it) } ?: ""), c.textSecondary)
         val usual = h.usual
         if (usual != null) {
             Meta(stringResource(R.string.trends_hrv_range, usual.low.roundToInt(), usual.high.roundToInt()), c.textSecondary)

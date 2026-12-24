@@ -21,11 +21,11 @@
     <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Seu normal</string>
-    <string name="disc_usual_intro">A última noite contra as suas %1$d semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>
+    <string name="disc_usual_intro">A última noite contra as suas %1$d\u00A0semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>
     <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
-    <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d noites anteriores.</string>
+    <string name="disc_sentinel_missing">São precisos dois sinais na mesma noite, cada um com %1$d\u00A0noites anteriores.</string>
     <string name="disc_sentinel_none">Nenhum aviso em %1$s</string>
     <string name="disc_sentinel_count">Avisos: %1$d, em %2$s</string>
     <string name="disc_sentinel_signal">%1$s: %2$s (normal %3$s)</string>
@@ -37,8 +37,8 @@
     <string name="disc_sentinel_limits" formatted="false">Foi ajustada para avisar pouco e perde mudanças moderadas: em noites simuladas com dois sinais, achou 80% das fortes e 11% das moderadas. Sem aviso não quer dizer que está tudo bem.</string>
     <string name="disc_change_title">O dia em que o número mudou</string>
     <string name="disc_change_loading">Procurando mudanças…</string>
-    <string name="disc_change_missing">São precisas %1$d noites de um mesmo sinal.</string>
-    <string name="disc_change_intro">Procurei em: %1$s. Só conta um patamar novo que durou %2$d noites ou mais.</string>
+    <string name="disc_change_missing">São precisas %1$d\u00A0noites de um mesmo sinal.</string>
+    <string name="disc_change_intro">Procurei em: %1$s. Só conta um patamar novo que durou %2$d\u00A0noites ou mais.</string>
     <string name="disc_change_none">Nenhuma mudança duradoura encontrada</string>
     <string name="disc_change_line">%1$s: de %2$s para %3$s</string>
     <string name="disc_change_window">Por volta de %1$s (entre %2$s e %3$s)</string>
@@ -46,19 +46,19 @@
     <string name="disc_change_firmware">O firmware da pulseira mudou nessa época: pode ser o aparelho, não você.</string>
     <string name="disc_change_no_suspect">Sem troca de fonte nem atualização de firmware conhecida nessa época.</string>
     <string name="disc_constancy_title">Constância do sono</string>
-    <string name="disc_constancy_intro">A chance de você estar no mesmo estado, dormindo ou acordado, na mesma hora do dia seguinte. Últimos 30 dias.</string>
+    <string name="disc_constancy_intro">A chance de você estar no mesmo estado, dormindo ou acordado, na mesma hora do dia seguinte. Últimos 30\u00A0dias.</string>
     <string name="disc_constancy_missing">São precisos %1$d pares de noites seguidas.</string>
     <string name="disc_constancy_value">%1$d%% do tempo igual</string>
     <string name="disc_constancy_margin">Margem de %1$d%% a %2$d%%, noites: %3$d. Na escala usada em estudos: %4$d.</string>
-    <string name="disc_constancy_same">Nos 30 dias anteriores foi %1$d%%. A diferença pode ser acaso.</string>
-    <string name="disc_constancy_up">Mais constante que nos 30 dias anteriores (%1$d%%).</string>
-    <string name="disc_constancy_down">Menos constante que nos 30 dias anteriores (%1$d%%).</string>
+    <string name="disc_constancy_same">Nos 30\u00A0dias anteriores foi %1$d%%. A diferença pode ser acaso.</string>
+    <string name="disc_constancy_up">Mais constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
+    <string name="disc_constancy_down">Menos constante que nos 30\u00A0dias anteriores (%1$d%%).</string>
     <string name="disc_alike_title">Noites parecidas com a última</string>
-    <string name="disc_alike_intro">Noite de %1$s. As mais parecidas entre %2$d noites:</string>
-    <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d noites para comparar. Agora: %3$s e %4$s.</string>
-    <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
+    <string name="disc_alike_intro">Noite de %1$s. As mais parecidas entre %2$d\u00A0noites:</string>
+    <string name="disc_alike_missing">São precisos %1$d sinais na última noite e %2$d\u00A0noites para comparar. Agora: %3$s e %4$s.</string>
+    <string name="disc_alike_no_tags">Nenhuma etiqueta do diário tem %1$d\u00A0noites ainda. Preencha o diário do sono para saber o que elas têm em comum.</string>
     <string name="disc_alike_nothing">Nenhuma etiqueta do diário aparece mais nessas noites do que o normal.</string>
-    <string name="disc_alike_tag">Em %1$d%% das %2$d noites mais parecidas, contra %3$d%% de %4$d noites no geral</string>
+    <string name="disc_alike_tag">Em %1$d%% das %2$d\u00A0noites mais parecidas, contra %3$d%% de %4$d\u00A0noites no geral</string>
     <string name="disc_alike_not_cause">Elas andam juntas. Isso não mostra que uma causou a outra; um teste em você chega mais perto disso.</string>
     <string name="disc_trial_title">Teste em mim</string>
     <string name="disc_trial_intro">Será que muda suas noites? O app sorteia as noites com e sem, e compara no fim. \"Não sei\" é uma resposta comum e honesta.</string>
@@ -88,6 +88,6 @@
     <string name="disc_trial_pick_metric">O que medir</string>
     <string name="disc_trial_pick_run">Noites seguidas de cada lado</string>
     <string name="disc_trial_pick_blocks">Blocos (mais blocos, resposta mais segura)</string>
-    <string name="disc_trial_length">Total: %1$d noites, começando hoje. Efeitos pequenos precisam de mais noites para aparecer.</string>
+    <string name="disc_trial_length">Total: %1$d\u00A0noites, começando hoje. Efeitos pequenos precisam de mais noites para aparecer.</string>
     <string name="disc_trial_start">Sortear as noites</string>
 </resources>

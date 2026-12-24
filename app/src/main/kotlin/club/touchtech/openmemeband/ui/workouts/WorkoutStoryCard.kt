@@ -153,5 +153,5 @@ internal fun WorkoutLifts(lifts: List<LiftedExercise>) {
 @Composable
 private fun setsText(sets: List<StrengthLog.Entry>): String {
     val number = NumberFormat.getNumberInstance(locale())
-    return sets.sortedBy { it.at }.map { s -> s.kg?.let { stringResource(R.string.wstory_set, s.reps, number.format(it)) } ?: s.reps.toString() }.joinToString(" · ")
+    return sets.sortedBy { it.at }.map { s -> s.kg?.let { stringResource(R.string.wstory_set, s.reps, number.format(it)) } ?: s.reps.toString() }.joinToString("\u00A0· ")
 }

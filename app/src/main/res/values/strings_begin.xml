@@ -27,7 +27,7 @@
     <string name="begin_failed_refused">The band refused to start the workout.</string>
 
     <!-- After it is over. -->
-    <string name="begin_too_short">Under 1 minute long, the workout wasn’t kept.</string>
+    <string name="begin_too_short">Under 1\u00A0minute long, the workout wasn’t kept.</string>
     <string name="begin_cut_title">Workout ended without notice</string>
     <string name="begin_cut_sub">Kept until %1$s, when it was last heard of.</string>
     <string name="begin_cut_open">View</string>
@@ -45,8 +45,8 @@
     <string name="sport_all">All sports</string>
     <string name="sport_water">In the water the band loses the phone. Swimming and diving are started on the band.</string>
     <plurals name="sport_count">
-        <item quantity="one">%d sport</item>
-        <item quantity="other">%d sports</item>
+        <item quantity="one">%d\u00A0sport</item>
+        <item quantity="other">%d\u00A0sports</item>
     </plurals>
 
     <!-- Other words people search these sports by. -->

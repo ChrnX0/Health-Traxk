@@ -5,18 +5,18 @@
     <string name="trends_prev_period">Previous period</string>
     <string name="trends_next_period">Next period</string>
     <plurals name="trends_weeks_back">
-        <item quantity="one">%1$d week back</item>
-        <item quantity="other">%1$d weeks back</item>
+        <item quantity="one">%1$d\u00A0week back</item>
+        <item quantity="other">%1$d\u00A0weeks back</item>
     </plurals>
-    <string name="trends_days_back">Ended %1$d days ago</string>
-    <string name="trends_period_sub">%1$s · %2$s</string>
+    <string name="trends_days_back">Ended %1$d\u00A0days ago</string>
+    <string name="trends_period_sub">%1$s\u00A0· %2$s</string>
     <string name="trends_synced_lower">synced %1$s</string>
     <string name="trends_synced">Synced %1$s</string>
     <string name="trends_syncing_lower">syncing…</string>
     <string name="trends_syncing">Syncing…</string>
     <string name="trends_never_synced_lower">not synced yet</string>
     <string name="trends_never_synced">Not synced yet</string>
-    <string name="trends_range">%1$s – %2$s</string>
+    <string name="trends_range">%1$s\u00A0– %2$s</string>
     <string name="trends_empty_title">Nothing synced for these days</string>
     <string name="trends_empty_body">Steps, sleep, heart rate, stress and SpO₂ come off the band when it syncs. Wear it, connect, and the days fill in here.</string>
 
@@ -49,17 +49,17 @@
     <string name="trends_goal_row_unknown_desc">%1$s: not measured yet</string>
 
     <!-- Trends: tiles -->
-    <string name="trends_sleep_avg">Sleep · avg per night</string>
+    <string name="trends_sleep_avg">Sleep\u00A0· avg per night</string>
     <string name="trends_deep_chip">Deep %1$s</string>
     <string name="trends_rem_chip">REM %1$s</string>
     <plurals name="trends_nights">
-        <item quantity="one">%1$d night</item>
-        <item quantity="other">%1$d nights</item>
+        <item quantity="one">%1$d\u00A0night</item>
+        <item quantity="other">%1$d\u00A0nights</item>
     </plurals>
     <string name="trends_score_chip">Avg score %1$d</string>
     <string name="trends_goal_hours">%1$d\u00A0h</string>
     <string name="trends_steps">Steps</string>
-    <string name="trends_steps_meta">%1$s total · %2$s</string>
+    <string name="trends_steps_meta">%1$s total\u00A0· %2$s</string>
     <string name="trends_steps_total">%1$s total</string>
     <string name="trends_goal_met_days">Goal met on %1$d of %2$s</string>
     <string name="trends_resting_hr">Resting HR</string>
@@ -85,7 +85,7 @@
     <string name="trends_training">Training</string>
     <string name="trends_today">Today</string>
     <string name="trends_today_lower">today</string>
-    <string name="trends_load_title">Training load · 7 days</string>
+    <string name="trends_load_title">Training load\u00A0· 7\u00A0days</string>
     <string name="trends_load_info_title">Training load</string>
     <string name="trends_load_low">Low</string>
     <string name="trends_load_optimal">Optimal</string>
@@ -93,14 +93,14 @@
     <string name="trends_load_very_high">Very high</string>
     <!-- "Today: load 45" -->
     <string name="trends_load_day">%1$s: load %2$d</string>
-    <string name="trends_vitality_title">Vitality · 7-day score</string>
+    <string name="trends_vitality_title">Vitality\u00A0· 7-day score</string>
     <string name="trends_vitality_info_title">Vitality</string>
     <!-- "Today: +12 points" -->
     <plurals name="trends_vitality_day">
         <item quantity="one">%1$s: +%2$d point</item>
         <item quantity="other">%1$s: +%2$d points</item>
     </plurals>
-    <string name="trends_vitality_split">Low %1$d · medium %2$d · high intensity %3$d</string>
+    <string name="trends_vitality_split">Low\u00A0%1$d\u00A0· medium\u00A0%2$d\u00A0· high intensity %3$d</string>
     <string name="trends_recovery">Recovery time</string>
     <string name="trends_hours">%1$d\u00A0h</string>
     <string name="trends_as_of">As of %1$s</string>
@@ -128,10 +128,10 @@
     <string name="trends_form_fresh_about">Recent load is lighter than your 6-week average.</string>
     <string name="trends_form_neutral_about">Recent load matches your 6-week average.</string>
     <string name="trends_form_building_about">Recent load is higher than your 6-week average.</string>
-    <string name="trends_form_overreaching_about">Recent load is well above your 6-week average — normal during a big week, worth balancing with rest if you feel tired.</string>
+    <string name="trends_form_overreaching_about">Recent load is well above your 6-week average\u00A0— normal during a big week, worth balancing with rest if you feel tired.</string>
     <plurals name="trends_form_pending">
-        <item quantity="one">%1$d day of history · settles after %2$d</item>
-        <item quantity="other">%1$d days of history · settles after %2$d</item>
+        <item quantity="one">%1$d\u00A0day of history\u00A0· settles after %2$d</item>
+        <item quantity="other">%1$d\u00A0days of history\u00A0· settles after %2$d</item>
     </plurals>
     <string name="trends_form_note">Difference between your 6-week and 1-week load averages</string>
     <string name="trends_readiness_week">7-day average %1$d</string>
@@ -142,14 +142,14 @@
     <string name="trends_hrv_below">Lower than usual</string>
     <string name="trends_hrv_above">Higher than usual</string>
     <!-- "Monday night" -->
-    <string name="trends_hrv_night">%1$s night</string>
+    <string name="trends_hrv_night">%1$s\u00A0night</string>
     <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>
     <!-- "Your usual of the last 6 weeks is 38–55 ms" -->
-    <string name="trends_hrv_range">Your usual of the last 6 weeks is %1$d–%2$d\u00A0ms</string>
+    <string name="trends_hrv_range">Your usual of the last 6\u00A0weeks is %1$d–%2$d\u00A0ms</string>
     <!-- Shown until there are enough nights to know the usual: "4 nights so far · your usual shows after 8" -->
     <plurals name="trends_hrv_range_pending">
-        <item quantity="one">%1$d night so far · your usual shows after %2$d</item>
-        <item quantity="other">%1$d nights so far · your usual shows after %2$d</item>
+        <item quantity="one">%1$d\u00A0night so far\u00A0· your usual shows after %2$d</item>
+        <item quantity="other">%1$d\u00A0nights so far\u00A0· your usual shows after %2$d</item>
     </plurals>
     <string name="trends_hrv_note">Personal trend from wrist pulse while asleep</string>
 
@@ -158,17 +158,17 @@
     <string name="info_heading_what">What it is</string>
     <string name="info_heading_how">How to look at it</string>
     <string name="info_hrv_what">Overnight HRV (RMSSD, in milliseconds) measures the tiny natural variations in time between heartbeats while you sleep, estimated from your band’s wrist pulse sensor.</string>
-    <string name="info_hrv_how">There is no universal “good” number — normal HRV varies widely from person to person (roughly 20 to 100+\u00A0ms) and shifts with age. Only compare against your own usual range, and watch multi-day trends rather than one night. A lower night is common after a late meal, poor sleep, travel, alcohol or a hard session, and usually bounces back on its own.</string>
-    <string name="info_form_what">Form compares two rolling averages of your workout load: Fitness (roughly the last 6 weeks) minus Fatigue (roughly the last week).</string>
-    <string name="info_form_how">A negative number is not bad — it simply means this week has been busier than your 6-week average, which is normal whenever you ramp up. A positive number means a lighter stretch or rest period. Use it as context alongside how your body actually feels, not as a grade.</string>
+    <string name="info_hrv_how">There is no universal “good” number\u00A0— normal HRV varies widely from person to person (roughly 20 to 100+\u00A0ms) and shifts with age. Only compare against your own usual range, and watch multi-day trends rather than one night. A lower night is common after a late meal, poor sleep, travel, alcohol or a hard session, and usually bounces back on its own.</string>
+    <string name="info_form_what">Form compares two rolling averages of your workout load: Fitness (roughly the last 6\u00A0weeks) minus Fatigue (roughly the last week).</string>
+    <string name="info_form_how">A negative number is not bad\u00A0— it simply means this week has been busier than your 6-week average, which is normal whenever you ramp up. A positive number means a lighter stretch or rest period. Use it as context alongside how your body actually feels, not as a grade.</string>
     <string name="info_readiness_what">A 0–100 check-in combining your overnight HRV and resting heart rate, each against what is usual for you, with the night’s sleep score and your recent training load.</string>
-    <string name="info_readiness_how">Treat it as a rough summary rather than a rule. Wrist sensors can be noisy and a single lower morning doesn’t mean you need to skip activity — always trust how you feel over a calculated score.</string>
+    <string name="info_readiness_how">Treat it as a rough summary rather than a rule. Wrist sensors can be noisy and a single lower morning doesn’t mean you need to skip activity\u00A0— always trust how you feel over a calculated score.</string>
     <string name="info_load_what">Your band’s 7-day rolling total of workout load, estimated from heart rate and duration across your recorded workouts.</string>
-    <string name="info_load_how">The band labels the total relative to your recent weeks. Higher isn’t automatically better — steady load with recovery days is usually more sustainable than chasing big spikes.</string>
+    <string name="info_load_how">The band labels the total relative to your recent weeks. Higher isn’t automatically better\u00A0— steady load with recovery days is usually more sustainable than chasing big spikes.</string>
     <string name="info_vitality_what">Your band’s 7-day rolling activity points earned from low, medium and high intensity movement, with a weekly target of 100.</string>
     <string name="info_vitality_how">Points come from everyday movement as well as workouts, so normal walks and chores count too. It’s a gentle weekly rhythm guide, not something you need to max out every day.</string>
     <string name="info_recovery_what">Your band’s estimate of how many hours until your body returns to baseline after recent workouts.</string>
-    <string name="info_recovery_how">It is only a rough estimate based on workout heart rate. You don’t have to stay completely still until it hits zero — easy movement, stretching or light sessions are usually fine.</string>
+    <string name="info_recovery_how">It is only a rough estimate based on workout heart rate. You don’t have to stay completely still until it hits zero\u00A0— easy movement, stretching or light sessions are usually fine.</string>
     <string name="info_vo2_what">Your band’s estimate of aerobic capacity (maximum oxygen uptake), updated from outdoor runs and brisk walks with heart rate and pace.</string>
     <string name="info_vo2_how">Wrist-based estimates can shift with heat, hills, fatigue or GPS noise. Look at changes over months rather than week-to-week numbers, and remember the age bands are only broad averages.</string>
     <!-- Sleep screen: overnight HRV in ms -->
@@ -187,12 +187,12 @@
     <!-- Sleep screen -->
     <string name="sleep_title">Sleep</string>
     <string name="sleep_last_night">Last night</string>
-    <string name="sleep_night_of">%1$s night → %2$s</string>
-    <string name="sleep_night_of_dated">%1$s night → %2$s · %3$s</string>
+    <string name="sleep_night_of">%1$s\u00A0night\u00A0→ %2$s</string>
+    <string name="sleep_night_of_dated">%1$s\u00A0night\u00A0→ %2$s\u00A0· %3$s</string>
     <string name="sleep_naps">Naps &amp; other sleep</string>
     <string name="sleep_nap">Nap</string>
     <string name="sleep_extra">Extra sleep</string>
-    <string name="sleep_nap_on">Nap · %1$s</string>
+    <string name="sleep_nap_on">Nap\u00A0· %1$s</string>
     <string name="sleep_nap_hr">Avg %1$d\u00A0bpm</string>
     <string name="sleep_total_with_naps">Total with naps: %1$s</string>
     <string name="sleep_avg_per_night">Average per night</string>
@@ -204,8 +204,8 @@
     <string name="sleep_avg_bedtime">Avg bedtime</string>
     <string name="sleep_avg_wake">Avg wake</string>
     <plurals name="sleep_naps_count">
-        <item quantity="one">%1$d nap · %2$s</item>
-        <item quantity="other">%1$d naps · %2$s</item>
+        <item quantity="one">%1$d nap\u00A0· %2$s</item>
+        <item quantity="other">%1$d naps\u00A0· %2$s</item>
     </plurals>
     <string name="sleep_night_by_night">Night by night</string>
     <string name="sleep_row_score">Score %1$d</string>
@@ -221,9 +221,9 @@
     <string name="sleep_score">score</string>
     <string name="sleep_score_desc">Sleep score %1$d</string>
     <string name="sleep_asleep">Asleep</string>
-    <string name="sleep_in_bed">In bed %1$s → %2$s · %3$s</string>
+    <string name="sleep_in_bed">In bed %1$s\u00A0→ %2$s\u00A0· %3$s</string>
     <string name="sleep_stages_title">Stages through the night</string>
-    <string name="sleep_stage_tip">%1$s · %2$s–%3$s · %4$s</string>
+    <string name="sleep_stage_tip">%1$s\u00A0· %2$s–%3$s\u00A0· %4$s</string>
     <string name="sleep_no_stages">The band didn’t record stages for this sleep.</string>
     <string name="sleep_deep">Deep</string>
     <string name="sleep_light">Light</string>

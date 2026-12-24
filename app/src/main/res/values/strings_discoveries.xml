@@ -21,7 +21,7 @@
     <string name="disc_coverage_empty">There are no nights yet. Sleep with the band on and sync.</string>
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Your usual</string>
-    <string name="disc_usual_intro">The latest night against your own %1$d weeks before it, without the nights you marked as unusual. About nine in ten nights fall inside the range, so one in ten outside is ordinary.</string>
+    <string name="disc_usual_intro">The latest night against your own %1$d\u00A0weeks before it, without the nights you marked as unusual. About nine in ten nights fall inside the range, so one in ten outside is ordinary.</string>
     <string name="disc_usual_missing">Nights still needed to know your usual: %1$d</string>
     <string name="disc_sentinel_title">Nights your body was under strain</string>
     <string name="disc_sentinel_intro">These are the mornings on which the app would have warned you, using only the nights before each one. Did you have a reason, such as illness, alcohol, heat or hard training?</string>
@@ -37,8 +37,8 @@
     <string name="disc_sentinel_limits" formatted="false">It is tuned to stay quiet and misses moderate changes: in simulated nights with two signals it found 80% of the strong ones and 11% of the moderate ones. No warning doesn\'t mean all is well.</string>
     <string name="disc_change_title">The day the number changed</string>
     <string name="disc_change_loading">Looking for changes…</string>
-    <string name="disc_change_missing">It takes %1$d nights of one signal.</string>
-    <string name="disc_change_intro">Searched: %1$s. Only new levels that lasted %2$d nights or more count.</string>
+    <string name="disc_change_missing">It takes %1$d\u00A0nights of one signal.</string>
+    <string name="disc_change_intro">Searched: %1$s. Only new levels that lasted %2$d\u00A0nights or more count.</string>
     <string name="disc_change_none">No lasting change found</string>
     <string name="disc_change_line">%1$s: from %2$s to %3$s</string>
     <string name="disc_change_window">Around %1$s (between %2$s and %3$s)</string>
@@ -46,19 +46,19 @@
     <string name="disc_change_firmware">The band\'s firmware changed around then, so it may be the device and not you.</string>
     <string name="disc_change_no_suspect">No switch of source or known firmware update around then.</string>
     <string name="disc_constancy_title">Sleep constancy</string>
-    <string name="disc_constancy_intro">The chance of being in the same state, asleep or awake, at the same time a day later. Last 30 days.</string>
+    <string name="disc_constancy_intro">The chance of being in the same state, asleep or awake, at the same time a day later. Last 30\u00A0days.</string>
     <string name="disc_constancy_missing">It takes %1$d pairs of nights in a row.</string>
     <string name="disc_constancy_value">%1$d%% of the time the same</string>
     <string name="disc_constancy_margin">Margin %1$d%% to %2$d%%, nights: %3$d. On the scale used in studies: %4$d.</string>
-    <string name="disc_constancy_same">The 30 days before had %1$d%%. The difference could be chance.</string>
-    <string name="disc_constancy_up">Steadier than in the 30 days before (%1$d%%).</string>
-    <string name="disc_constancy_down">Less steady than in the 30 days before (%1$d%%).</string>
+    <string name="disc_constancy_same">The 30\u00A0days before had %1$d%%. The difference could be chance.</string>
+    <string name="disc_constancy_up">Steadier than in the 30\u00A0days before (%1$d%%).</string>
+    <string name="disc_constancy_down">Less steady than in the 30\u00A0days before (%1$d%%).</string>
     <string name="disc_alike_title">Nights like the last one</string>
-    <string name="disc_alike_intro">Night of %1$s. The most alike among %2$d nights:</string>
-    <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d nights to compare. Now: %3$s and %4$s.</string>
-    <string name="disc_alike_no_tags">No diary tag has %1$d nights yet. Fill in the sleep diary to find out what they share.</string>
+    <string name="disc_alike_intro">Night of %1$s. The most alike among %2$d\u00A0nights:</string>
+    <string name="disc_alike_missing">It takes %1$d signals on the last night and %2$d\u00A0nights to compare. Now: %3$s and %4$s.</string>
+    <string name="disc_alike_no_tags">No diary tag has %1$d\u00A0nights yet. Fill in the sleep diary to find out what they share.</string>
     <string name="disc_alike_nothing">No diary tag shows up more in these nights than it usually does.</string>
-    <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d nights usually</string>
+    <string name="disc_alike_tag">In %1$d%% of the %2$d most alike nights, against %3$d%% of %4$d\u00A0nights usually</string>
     <string name="disc_alike_not_cause">They go together. That doesn\'t show that one caused the other; a test on yourself gets closer to that.</string>
     <string name="disc_trial_title">Test on yourself</string>
     <string name="disc_trial_intro">Does it change your nights? The app draws which nights are with and which are without, and compares at the end. \"I don\'t know\" is a common and fair answer.</string>
@@ -88,6 +88,6 @@
     <string name="disc_trial_pick_metric">What to measure</string>
     <string name="disc_trial_pick_run">Nights in a row on each side</string>
     <string name="disc_trial_pick_blocks">Blocks (more blocks, surer answer)</string>
-    <string name="disc_trial_length">Total: %1$d nights, starting tonight. Small effects need more nights than this to show.</string>
+    <string name="disc_trial_length">Total: %1$d\u00A0nights, starting tonight. Small effects need more nights than this to show.</string>
     <string name="disc_trial_start">Draw the nights</string>
 </resources>

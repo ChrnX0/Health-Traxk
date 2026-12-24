@@ -14,7 +14,7 @@
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
-    <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d\u00A0min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir\u00A0· %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
         <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
@@ -26,7 +26,7 @@
     <string name="traxk_band_low_battery_sync_sub" formatted="false">Com 20% de bateria ou menos, a sincronização automática prioriza os dois últimos dias. A sincronização completa continua disponível manualmente.</string>
     <string name="traxk_band_morning_sync">Sincronizar perto do horário de acordar</string>
     <string name="traxk_band_morning_off">Agenda uma sincronização extra com a pulseira conectada.</string>
-    <string name="traxk_band_morning_time">Por volta de %1$s · toque para alterar o horário</string>
+    <string name="traxk_band_morning_time">Por volta de %1$s\u00A0· toque para alterar o horário</string>
     <plurals name="traxk_band_deferred_files">
         <item quantity="one">%1$d arquivo antigo aguardando envio para poupar bateria da pulseira</item>
         <item quantity="other">%1$d arquivos antigos aguardando envio para poupar bateria da pulseira</item>
@@ -48,7 +48,7 @@
     <string name="traxk_ai_history_question">Só a pergunta</string>
     <string name="traxk_ai_history_sleep">Relatório de sono com horários relativos</string>
     <string name="traxk_ai_history_dated">Relatório de sono com datas</string>
-    <string name="traxk_ai_history_row">%1$s · %2$s / %3$s · %4$s</string>
+    <string name="traxk_ai_history_row">%1$s\u00A0· %2$s\u00A0/ %3$s\u00A0· %4$s</string>
     <string name="traxk_ai_history_clear">Limpar histórico local de consultas</string>
     <string name="traxk_ai_history_clear_note">Para gerenciar cópias mantidas pelo provedor, consulte as configurações de privacidade do serviço.</string>
     <string name="traxk_hc_show_access">Ver acessos por categoria</string>
@@ -57,7 +57,7 @@
     <string name="traxk_hc_write_denied">Envio depende de autorização</string>
     <string name="traxk_hc_read_allowed">Leitura autorizada</string>
     <string name="traxk_hc_write_allowed">Envio autorizado</string>
-    <string name="traxk_hc_type_nothing">Envio autorizado · nenhum registro no último envio</string>
+    <string name="traxk_hc_type_nothing">Envio autorizado\u00A0· nenhum registro no último envio</string>
     <string name="traxk_hc_active_calories">Calorias ativas</string>
     <string name="traxk_hc_total_calories">Calorias totais</string>
     <string name="traxk_hc_resting_hr">Frequência cardíaca em repouso</string>
@@ -77,12 +77,12 @@
     </plurals>
     <string name="traxk_sleep_evidence">Cobertura dos dados da noite</string>
     <string name="traxk_sleep_evidence_stages">%1$d%% da sessão tem informações de estágio.</string>
-    <string name="traxk_sleep_evidence_interruptions">Períodos acordado estimados: %1$d · fora da cama: %2$d</string>
-    <string name="traxk_sleep_evidence_samples">%1$s · %2$s em %3$d%% dos intervalos de amostragem</string>
+    <string name="traxk_sleep_evidence_interruptions">Períodos acordado estimados: %1$d\u00A0· fora da cama: %2$d</string>
+    <string name="traxk_sleep_evidence_samples">%1$s\u00A0· %2$s em %3$d%% dos intervalos de amostragem</string>
     <string name="traxk_sleep_evidence_oxygen_bands">Distribuição das leituras de SpO₂</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
     <string name="traxk_sleep_evidence_heart_by_stage">Frequência cardíaca mediana por estágio</string>
-    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f\u00A0bpm · %3$s</string>
+    <string name="traxk_sleep_evidence_stage_row">%1$s\u00A0· %2$.1f\u00A0bpm\u00A0· %3$s</string>
     <string name="traxk_sleep_pdf_export">Compartilhar PDF do sono</string>
     <string name="traxk_sleep_pdf_title">Health-Traxk | Relatório de sono</string>
     <string name="traxk_sleep_pdf_range">%1$s a %2$s</string>
@@ -118,7 +118,7 @@
     <string name="traxk_link_history">Histórico de conexão</string>
     <string name="traxk_link_history_empty">Nenhuma interrupção registrada.</string>
     <string name="traxk_link_history_open">Tentativa de abrir o Bluetooth por %1$s</string>
-    <string name="traxk_link_history_login">Interrupção na autenticação · %1$s no total</string>
+    <string name="traxk_link_history_login">Interrupção na autenticação\u00A0· %1$s no total</string>
     <string name="traxk_link_history_connected">Conexão ativa por %1$s</string>
     <string name="traxk_link_history_clear">Limpar histórico de conexão</string>
     <string name="traxk_link_history_clear_detail">Remove as tentativas recentes de conexão salvas neste celular.</string>
@@ -128,14 +128,14 @@
     <string name="traxk_sleep_diary_okay">Mais ou menos</string>
     <string name="traxk_sleep_diary_rested">Com disposição</string>
     <string name="traxk_sleep_diary_building">As respostas ficam no seu diário. A comparação aparece quando há pelo menos três noites com duração válida em cada grupo.</string>
-    <string name="traxk_sleep_diary_comparison">Mediana do sono nos últimos 14 dias · com disposição: %1$s (%2$s) · com cansaço: %3$s (%4$s).</string>
+    <string name="traxk_sleep_diary_comparison">Mediana do sono nos últimos 14\u00A0dias\u00A0· com disposição: %1$s (%2$s)\u00A0· com cansaço: %3$s (%4$s).</string>
     <string name="traxk_sleep_briefing_section">Neste celular</string>
     <string name="traxk_sleep_briefing_title">Resumo matinal do sono</string>
     <string name="traxk_sleep_briefing_subtitle">Receba uma notificação entre 7h e 14h quando o sono da noite estiver sincronizado.</string>
     <string name="traxk_sleep_briefing_permission">Permita as notificações do Health-Traxk nas configurações do Android.</string>
     <string name="traxk_sleep_briefing_ready">Seu resumo do sono</string>
-    <string name="traxk_sleep_briefing_duration">Sono registrado · %1$s</string>
-    <string name="traxk_sleep_bedtime">Início habitual do sono às %1$s · %2$s</string>
+    <string name="traxk_sleep_briefing_duration">Sono registrado\u00A0· %1$s</string>
+    <string name="traxk_sleep_bedtime">Início habitual do sono às %1$s\u00A0· %2$s</string>
     <string name="traxk_sleep_bedtime_close">Seu sono começou perto do horário habitual.</string>
     <string name="traxk_sleep_bedtime_later">Seu sono começou %1$s depois do horário habitual.</string>
     <string name="traxk_sleep_bedtime_earlier">Seu sono começou %1$s antes do horário habitual.</string>
@@ -159,8 +159,8 @@
         <item quantity="many">%1$s leituras em %2$d de %3$s</item>
         <item quantity="other">%1$s leituras em %2$d de %3$s</item>
     </plurals>
-    <string name="traxk_readings_hour">%1$s · %2$s</string>
-    <string name="traxk_readings_latest">Última leitura às %1$s · %2$s</string>
+    <string name="traxk_readings_hour">%1$s\u00A0· %2$s</string>
+    <string name="traxk_readings_latest">Última leitura às %1$s\u00A0· %2$s</string>
     <string name="traxk_readings_source_count">%1$s (%2$s)</string>
     <string name="traxk_readings_source_band">Sincronização da pulseira</string>
     <string name="traxk_readings_source_import">Importação do Mi Fitness</string>
@@ -169,12 +169,12 @@
     <string name="traxk_sleep_reading_source">Leituras: arquivo contínuo da pulseira, tipo %1$d, versão %2$d; intervalo de %3$d\u00A0s.</string>
     <string name="traxk_sleep_evidence_missing">%1$s: sem leituras disponíveis para esta noite.</string>
     <string name="traxk_readings_single_hours">Horas com apenas uma leitura: %1$d. Isso indica cobertura, não a precisão da medição.</string>
-    <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar · últimas 2 semanas</string>
+    <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar\u00A0· últimas 2\u00A0semanas</string>
     <string name="traxk_sleep_weekdays">Segunda a sexta</string>
     <string name="traxk_sleep_weekends">Sábado e domingo</string>
-    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s · ponto médio %4$s · acordar %5$s</string>
+    <string name="traxk_sleep_week_pattern_row">%1$s (%2$s): dormir %3$s\u00A0· ponto médio %4$s\u00A0· acordar\u00A0%5$s</string>
     <string name="traxk_band_morning_days">Dias da tentativa ao despertar</string>
-    <string name="traxk_band_morning_days_selected">%1$d de 7 dias selecionados</string>
+    <string name="traxk_band_morning_days_selected">%1$d de 7\u00A0dias selecionados</string>
     <string name="traxk_band_morning_days_hint">Escolha os dias em que o app deve tentar sincronizar no horário de despertar.</string>
     <string name="traxk_sleep_briefing_days">Dias do resumo matinal</string>
     <string name="traxk_sleep_briefing_days_hint">Escolha os dias em que deseja receber o resumo quando houver sono sincronizado.</string>
@@ -202,8 +202,8 @@
     <string name="traxk_sleep_hrv_series">Variabilidade cardíaca (ms)</string>
     <string name="traxk_sleep_hrv_source">RMSSD calculado a partir dos intervalos do pulso medidos pela pulseira em janelas de cinco minutos com dados suficientes.</string>
     <string name="traxk_sleep_no_series">Não há amostras de frequência cardíaca ou SpO₂ com horário disponíveis para esta noite.</string>
-    <string name="traxk_sleep_sample_range">%1$s · %2$d–%3$d</string>
-    <string name="traxk_sleep_sample_at">%1$s · %2$d às %3$s</string>
+    <string name="traxk_sleep_sample_range">%1$s\u00A0· %2$d–%3$d</string>
+    <string name="traxk_sleep_sample_at">%1$s\u00A0· %2$d às %3$s</string>
     <string name="traxk_google_data">Sincronização automática com a Conexão Saúde</string>
     <string name="traxk_google_data_sub">Envia os dados autorizados à Conexão Saúde neste celular.</string>
     <string name="traxk_google_system">Backup da Conexão Saúde</string>
@@ -215,12 +215,12 @@
     <string name="traxk_pattern_review">Compare as leituras de hoje com seu histórico recente.</string>
     <string name="traxk_pattern_learning">As comparações aparecem à medida que novas leituras são sincronizadas.</string>
     <string name="traxk_pattern_evidence">Ver medições e referências</string>
-    <string name="traxk_pattern_sleep_reference">Seu normal: %1$s a %2$s · %3$s nas 6 semanas anteriores</string>
-    <string name="traxk_pattern_rest_reference">Seu normal: %1$d a %2$d\u00A0bpm · %3$s nas 6 semanas anteriores</string>
-    <string name="traxk_pattern_hrv_reference">Seu normal: %1$d a %2$d\u00A0ms · %3$s nas 6 semanas anteriores</string>
+    <string name="traxk_pattern_sleep_reference">Seu normal: %1$s a %2$s\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
+    <string name="traxk_pattern_rest_reference">Seu normal: %1$d a %2$d\u00A0bpm\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
+    <string name="traxk_pattern_hrv_reference">Seu normal: %1$d a %2$d\u00A0ms\u00A0· %3$s nas 6\u00A0semanas anteriores</string>
     <string name="traxk_pattern_missing">Sem leitura aproveitável nesta data</string>
     <string name="traxk_pattern_no_reference">Histórico insuficiente para calcular a referência</string>
-    <string name="traxk_pattern_method">Seu normal é onde caem cerca de nove em cada dez noites suas das 6 semanas anteriores, sem as que você marcou como atípicas. A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>
+    <string name="traxk_pattern_method">Seu normal é onde caem cerca de nove em cada dez noites suas das 6\u00A0semanas anteriores, sem as que você marcou como atípicas. A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>
     <string name="traxk_sleep_window">Intervalo registrado</string>
     <string name="traxk_sleep_score_imported">Pontuação do Mi Fitness %1$d</string>
     <string name="traxk_ai_sleep">Perguntar sobre esta noite</string>
@@ -239,17 +239,26 @@
     <string name="traxk_ai_send">Enviar para %1$s</string>
     <string name="traxk_ai_http">O provedor retornou HTTP %1$d. Confira a chave, o modelo e a cota antes de tentar novamente.</string>
     <string name="traxk_ai_failed">Não foi possível obter a resposta. Confira a conexão e tente novamente.</string>
+    <!-- What the assistant is told besides the question. It answers in the language that it is told in. -->
+    <string name="traxk_ai_told">Responda em português do Brasil. Analise somente os dados fornecidos. Diferencie medições e estimativas, interprete null como ausência de dado e não trate a duração da sessão como tempo dormido. Informe limitações. Não diagnostique ou prescreva tratamentos.</string>
+    <string name="traxk_ai_told_search">Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos.</string>
+    <string name="traxk_ai_told_short">Responda em no máximo cinco frases.</string>
+    <string name="traxk_ai_told_encouraging">Use um tom encorajador, sem omitir problemas nem limitações.</string>
+    <string name="traxk_ai_told_detailed">Explique em detalhe, citando os números usados em cada conclusão.</string>
+    <string name="traxk_ai_told_question">Pergunta:</string>
+    <string name="traxk_ai_told_data">Sessão de sono (JSON):</string>
+    <string name="traxk_ai_sources">Fontes:</string>
     <string name="traxk_share_sleep">Compartilhar esta sessão em JSON</string>
     <string name="traxk_sleep_pattern">Seu padrão de sono</string>
     <string name="traxk_sleep_pattern_history">Referência de %1$s em %2$s com estágios registrados.</string>
-    <string name="traxk_sleep_pattern_building">São necessárias pelo menos %1$d noites anteriores com estágios registrados para comparar seu padrão.</string>
+    <string name="traxk_sleep_pattern_building">São necessárias pelo menos %1$d\u00A0noites anteriores com estágios registrados para comparar seu padrão.</string>
     <string name="traxk_sleep_pattern_unknown">Faltam totais por estágio nesta noite. Confira o monitoramento de sono na pulseira e veja se aparecem após a próxima sincronização.</string>
     <string name="traxk_sleep_pattern_short">Você registrou %1$s a menos que o habitual. Se isso se repetir, reveja o horário de dormir e reserve mais tempo para o sono.</string>
     <string name="traxk_sleep_pattern_long">Você registrou %1$s a mais que o habitual. Observe várias noites antes de tirar uma conclusão.</string>
     <string name="traxk_sleep_pattern_similar">Esta noite ficou no seu normal. Continue acompanhando para ver se o padrão se mantém.</string>
     <plurals name="traxk_workouts_count">
-        <item quantity="one">%d treino</item>
-        <item quantity="other">%d treinos</item>
+        <item quantity="one">%d\u00A0treino</item>
+        <item quantity="other">%d\u00A0treinos</item>
     </plurals>
     <string name="traxk_sleep_score_estimated">Pontuação estimada %1$d</string>
     <string name="traxk_sleep_score_band">Pontuação da pulseira %1$d</string>
@@ -304,6 +313,6 @@
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
     <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
-    <string name="traxk_external_weight">Peso de %1$.1f\u00A0kg em %2$s · %3$s</string>
+    <string name="traxk_external_weight">Peso de %1$.1f\u00A0kg em %2$s\u00A0· %3$s</string>
     <string name="calendar_no_title">(sem título)</string>
 </resources>

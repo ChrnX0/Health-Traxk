@@ -353,7 +353,7 @@ class WorkoutMeasuresTest : RealApp() {
         aSwim(start + 14_400)
         // The largest text Android offers.
         show(fontScale = 2f)
-        for ((at, said) in listOf(start to "Linha tracejada", start to "VO2 máximo", start + 7_200 to "Previsão de prova", start + 14_400 to "SWOLF médio")) {
+        for ((at, said) in listOf(start to "Linha tracejada", start to "VO₂ máximo", start + 7_200 to "Previsão de prova", start + 14_400 to "SWOLF médio")) {
             back()
             go(Route.Workout(at))
             assertSees(said)

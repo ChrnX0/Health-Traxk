@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,12 +39,15 @@ import club.touchtech.openmemeband.protocol.activity.SleepInterruptions
 import club.touchtech.openmemeband.protocol.activity.SleepPeriodComparison
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.band.is24Hour
+import club.touchtech.openmemeband.ui.components.KeepFirst
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -114,7 +116,7 @@ private fun morningEvidenceText(obs: MorningSummary.Observation): String? = when
 internal fun diaryGrades(entry: SleepDiaryStore.Entry): String? = listOfNotNull(
     entry.quality?.let { stringResource(R.string.traxk_diary_quality_grade, it) },
     entry.energy?.let { stringResource(R.string.traxk_diary_energy_grade, it) },
-).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+).takeIf { it.isNotEmpty() }?.joinToString("\u00A0· ")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -166,11 +168,10 @@ internal fun SleepDiarySheet(
                 }
             }
             OutlinedTextField(
-                value = note,
-                onValueChange = { if (it.length <= 280) note = it },
+                rememberHoistedTextFieldState(note) { note = it },
                 label = { Text(stringResource(R.string.traxk_diary_note)) },
+                inputTransformation = KeepFirst(280),
                 modifier = Modifier.fillMaxWidth(),
-                maxLines = 3,
             )
             PillButton(
                 text = stringResource(R.string.traxk_diary_save),

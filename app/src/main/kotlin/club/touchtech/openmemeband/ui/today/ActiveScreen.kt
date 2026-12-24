@@ -132,7 +132,7 @@ private fun WeekPage(vm: ActiveViewModel, first: LocalDate, onWeek: (LocalDate) 
     val shown = page
     if (table && shown != null) {
         val strength = stringResource(R.string.active_strength)
-        val rows = shown.week.past.map { TableRow(dayName(it.date), listOfNotNull(split(it.minutes), strength.takeIf { _ -> it.strength }).joinToString(" · ")) }
+        val rows = shown.week.past.map { TableRow(dayName(it.date), listOfNotNull(split(it.minutes), strength.takeIf { _ -> it.strength }).joinToString("\u00A0· ")) }
         DataTableSheet(stringResource(R.string.active_per_day), rows) { table = false }
     }
 }
