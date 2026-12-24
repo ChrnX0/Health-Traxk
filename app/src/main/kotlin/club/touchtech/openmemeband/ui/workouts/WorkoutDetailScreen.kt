@@ -58,7 +58,6 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
-import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
 import club.touchtech.openmemeband.protocol.activity.Shares
@@ -180,7 +179,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         val route = extras?.route.orEmpty()
         if (route.size > 1) item(key = "route") { RouteCard(w, route) }
         val hr = extras?.heartRate.orEmpty()
-        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones, extras?.recovery) }
+        if (hr.size > 1) item(key = "heart") { HeartCard(w, hr, extras?.zones) }
+        extras?.falls?.takeIf { it.any }?.let { found -> item(key = "falls") { WorkoutFallsCard(found, w.start, story?.drops, displayZone) } }
         extras?.calories?.let { found ->
             item(key = "calories") {
                 WorkoutCaloriesCard(
@@ -339,7 +339,7 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 }
 
 @Composable
-private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, recovery: HeartRateRecovery?) {
+private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
     val colors = zoneColors()
@@ -359,17 +359,6 @@ private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: 
             zoneColors = colors,
             workoutStart = w.start,
         )
-        if (recovery != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.traxk_hr_recovery_title), style = Omb.text.chip, color = c.text)
-                recovery.drop1MinBpm?.let {
-                    Text(stringResource(R.string.traxk_hr_recovery_1m, it), style = Omb.text.meta, color = c.textSecondary)
-                }
-                recovery.drop2MinBpm?.let {
-                    Text(stringResource(R.string.traxk_hr_recovery_2m, it), style = Omb.text.meta, color = c.textSecondary)
-                }
-            }
-        }
         if (zones != null) ZoneRows(zones, colors, w.seconds())
     }
 }

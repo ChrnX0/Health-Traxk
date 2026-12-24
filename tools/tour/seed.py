@@ -2,6 +2,13 @@ import sqlite3,random,math,datetime as dt,sys
 random.seed(7); db=sqlite3.connect(sys.argv[1]); c=db.cursor(); TZ=-10800
 Z=dt.timezone(dt.timedelta(hours=-3)); NOW=int(__import__('time').time())
 for t in "minutes summaries manual sleep sleep_stages workouts workout_samples route hrv vo2max".split(): c.execute(f"delete from {t}")
+def sets(n,r):
+    """The heart rate of each second of a strength workout: sets that take it up and rests in which it falls some 20 to 40 beats."""
+    out=[104.0]; up=True; left=45; goal=146
+    while len(out)<n:
+        out.append(out[-1]+(goal-out[-1])*(.05 if up else .022)); left-=1
+        if left==0: up=not up; left=r.randint(35,60) if up else r.randint(80,120); goal=r.randint(138,156) if up else r.randint(96,112)
+    return [int(h+r.gauss(0,.8)) for h in out]
 day0=dt.datetime.now(Z).date()
 for i in range(120,-1,-1):
     d=day0-dt.timedelta(days=i); s=int(dt.datetime(d.year,d.month,d.day,tzinfo=Z).timestamp())
@@ -64,7 +71,10 @@ for i in range(120,-1,-1):
         w=[r[6] for r in rows if a<=r[0]<e and r[6]]
         c.execute("insert into workouts(start,end_ts,tz,sport,file_subtype,duration_s,distance_m,kcal,avg_hr,max_hr,min_hr,steps,avg_pace_s,avg_cadence,ascent_m,descent_m,load,effect,file,phone_gps,vo2_max,vo2_max_level,recovery_hours,anaerobic_effect,load_level) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
           (a,e,TZ,sport,{1:22,6:23,308:8}[sport],n*60,dm,n*10,sum(w)//len(w),max(w),min(w),n*155 if sport==1 else None,int(1000/2.75) if sport==1 else None,160 if sport==1 else None,34 if run else None,31 if run else None,load,3.1,'seed',1 if run else 0,46 if sport==1 else None,4 if sport==1 else None,22,1.2,2))
-        for q in range(0,n*60,10):
+        # The band reads a strength workout every second.
+        if sport==308: c.executemany("insert into workout_samples values(?,?,?,null,null)",[(a,a+q,h) for q,h in enumerate(sets(n*60,random.Random(a)))])
+        else:
+          for q in range(0,n*60,10):
             c.execute("insert into workout_samples values(?,?,?,?,?)",(a,a+q,int(128+22*math.sin(q/500)+random.gauss(0,3)),2.75+random.gauss(0,.2) if run else None,160 if sport==1 else None))
             if run:
                 th=q/(n*60)*2*math.pi; c.execute("insert into route values(?,?,?,?,?,?,0)",(a,a+q,-23.5874+.012*math.sin(th)+.002*math.sin(5*th),-46.6576+.014*math.cos(th),760+15*math.sin(3*th),6))

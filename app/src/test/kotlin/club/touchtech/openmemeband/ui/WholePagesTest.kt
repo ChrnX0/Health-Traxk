@@ -206,6 +206,21 @@ class WholePagesTest : WholeTexts() {
         assertWhole("the workout")
     }
 
+    /** Its rests, what came after the end and the workouts like it, with each chart held and the account of it open. */
+    @Test
+    fun `how far the heart rate falls is whole with all it has to say`() {
+        atHour(22, 20)
+        val store = app.features.health.store
+        (2L..6L).forEach { store.putSets(at(11, 50, today.minusDays(it)), 20, 21, 19, 20, 20) }
+        store.putSets(at(11, 50), 40, 41, 39, 40, 40, on = 130)
+        atEverySize {
+            go(Route.Workout(at(11, 50)))
+            explain(app.getString(R.string.wfall_title), app.getString(R.string.ux_explain))
+            assertSees(app.getString(R.string.wfall_alike))
+            wrong()
+        }
+    }
+
     /** Six on one day, folded and opened, then the month they are in. */
     @Test
     fun `what the band noticed by itself is whole, with how it was reached`() {
