@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,5 +60,16 @@ class BetweenTestsTest : RealApp() {
         val task = app.features.scope.launch { awaitCancellation() }
         close()
         assertTrue(task.isCompleted)
+    }
+
+    /**
+     * An app left running hears the settings of every test after it in the process, and what goes wrong in it is laid on whichever
+     * test runs then. [RealApp] ends the one it starts, so a test that needs the whole app is one of those; [ScreenTour] ends its own.
+     */
+    @Test
+    fun `whoever starts the whole app ends it`() {
+        val config = "application = " + "OpenMemeBandApp::class"
+        val starters = File("src/test/kotlin").walk().filter { it.extension == "kt" && config in it.readText() }.map { it.name }
+        assertEquals(setOf("RealApp.kt", "ScreenTour.kt"), starters.toSet())
     }
 }
