@@ -45,8 +45,17 @@ class DeviceSettingsTest {
     }
 
     @Test
+    fun `the heart rate alerts stop when it is measured less than every 10 minutes`() {
+        val hr = HeartRateSettings(enabled = true, intervalMinutes = 0, highAlert = true, highThreshold = 120, lowAlert = false, lowThreshold = 40)
+        assertEquals(listOf(0 to false, 1 to false, 10 to false, 30 to true), HeartRateSettings.INTERVALS.map { it to hr.copy(intervalMinutes = it).alertsStopped })
+        assertEquals(true, hr.copy(enabled = false).alertsStopped)
+        assertEquals(true, hr.copy(intervalMinutes = 30, highAlert = false, lowAlert = true).alertsStopped)
+        assertEquals(false, hr.copy(intervalMinutes = 30, highAlert = false).alertsStopped, "there is none to stop")
+    }
+
+    @Test
     fun `only the high heart rate limits a Band 10 keeps are offered`() {
-        // Tried on a Band 10, firmware 3.2.7: 105, 115, 125, 135 and 145 are acknowledged and dropped.
+        // Tried on a Band 10, firmware 3.2.7: 105, 115, 125, 135 and 145 are answered and dropped.
         assertEquals(listOf(100, 110, 120, 130, 140, 150), HeartRateSettings.HIGH_THRESHOLDS)
     }
 
@@ -87,6 +96,50 @@ class DeviceSettingsTest {
         assertEquals(2, out.int(2))
         assertEquals(true, out.bool(1))
         assertEquals("keep me", out.string(99))
+    }
+
+    /** What a Band 10 (firmware 3.2.7) says of blood oxygen: no choice of frequency, and no limit while the low alert is off. */
+    private fun spo2OfABand10(mode: Int, alert: Boolean = false, limit: Int = 0) =
+        ProtoWriter().bool(1, true).uint(2, mode).uint(3, 0).message(4, ProtoWriter().bool(1, alert).uint(2, limit)).toByteArray()
+
+    @Test
+    fun `a band without a choice of frequency only measures blood oxygen all day or never`() {
+        assertEquals(listOf(0, 2), SpO2Settings.modes(spo2OfABand10(mode = 0)))
+        assertEquals(listOf(0, 2), SpO2Settings.modes(ByteArray(0)))
+    }
+
+    @Test
+    fun `with a choice of frequency there is also during sleep`() {
+        assertEquals(listOf(0, 1, 2), SpO2Settings.modes(ProtoWriter().bool(1, true).uint(2, 0).uint(3, 30).toByteArray()))
+        assertEquals(listOf(0, 1, 2), SpO2Settings.modes(ProtoWriter().uint(2, 0).uint(3, 10).toByteArray()))
+        assertEquals(listOf(0, 1), SpO2Settings.modes(ProtoWriter().bool(1, false).uint(2, 0).uint(3, 30).toByteArray()), "field 1 false: the band can't do it all day")
+    }
+
+    @Test
+    fun `the low oxygen alert switched on goes out with a limit the band can use`() {
+        val spo2 = SpO2Settings.read(spo2OfABand10(mode = 2))
+        assertEquals(SpO2Settings(mode = 2, lowAlert = false, lowThreshold = 90), spo2)
+        val out = ProtoMessage.parse(spo2.copy(lowAlert = true).applyTo(spo2OfABand10(mode = 2)))
+        assertEquals(true, out.message(4)!!.bool(1))
+        assertEquals(90, out.message(4)!!.int(2))
+    }
+
+    @Test
+    fun `another change to blood oxygen leaves the low alert as the band has it`() {
+        val off = spo2OfABand10(mode = 2)
+        assertEquals(setOf(2), SettingValues.changed(off, SpO2Settings.read(off).copy(mode = 0).applyTo(off)))
+        val on = spo2OfABand10(mode = 2, alert = true, limit = 85)
+        assertEquals(setOf(2), SettingValues.changed(on, SpO2Settings.read(on).copy(mode = 0).applyTo(on)))
+        // The band can't read the alert without a limit.
+        assertEquals(0, ProtoMessage.parse(SpO2Settings(0, false, 90).applyTo(ByteArray(0))).message(4)!!.int(2))
+    }
+
+    @Test
+    fun `an alert that is on and has no limit is one the band says no to`() {
+        assertEquals(true, SpO2Settings.alertWithoutLimit(spo2OfABand10(mode = 2, alert = true, limit = 0)))
+        assertEquals(false, SpO2Settings.alertWithoutLimit(spo2OfABand10(mode = 2, alert = true, limit = 80)))
+        assertEquals(false, SpO2Settings.alertWithoutLimit(spo2OfABand10(mode = 2, alert = false, limit = 0)))
+        assertEquals(false, SpO2Settings.alertWithoutLimit(ByteArray(0)))
     }
 
     @Test
@@ -142,14 +195,24 @@ class DeviceSettingsTest {
 
     @Test
     fun `write answers seen from a Band 10 are acks`() {
-        // 8/9 with an empty field 10, and 8/9 with 10 { 3: "" }, as logged after SpO2 writes.
+        // Both were logged after SpO2 writes. An empty field 10 is a yes.
         val empty = ProtoWriter().uint(1, 8).uint(2, 9).bytes(10, ByteArray(0)).toByteArray()
         assertEquals(Incoming.Ack(8, 9, 0), Incoming.parse(8, 9, empty))
-        val echo = ProtoWriter().uint(1, 8).uint(2, 9).message(10, ProtoWriter().bytes(3, ByteArray(0))).toByteArray()
-        assertEquals(Incoming.Ack(8, 9, 0), Incoming.parse(8, 9, echo))
+        // 10 { 3: "" } is a no: the band's program answers it to a limit it doesn't have.
+        fun notTaken(subtype: Int) = ProtoWriter().uint(1, 8).uint(2, subtype).message(10, ProtoWriter().bytes(3, ByteArray(0))).toByteArray()
+        assertEquals(Incoming.Ack(8, 9, 3), Incoming.parse(8, 9, notTaken(9)))
+        assertEquals(Incoming.Ack(8, 11, 3), Incoming.parse(8, 11, notTaken(11)))
         // 7/12 { 9 { 11: 0 } } after writing quick replies.
         val canned = ProtoWriter().uint(1, 7).uint(2, 12).message(9, ProtoWriter().uint(11, 0)).toByteArray()
         assertEquals(Incoming.Ack(7, 12, 0), Incoming.parse(7, 12, canned))
+    }
+
+    @Test
+    fun `an order of apps that the band can't use is turned down`() {
+        // Read in the band's program, not seen from a band: field 3 comes in place of the list.
+        fun answer(field: Int) = ProtoWriter().uint(1, 2).uint(2, 30).message(4, ProtoWriter().bytes(field, ByteArray(0))).toByteArray()
+        assertEquals(Incoming.Ack(2, 30, 3), Incoming.parse(2, 30, answer(3)))
+        assertEquals(Incoming.Ack(2, 30, 0), Incoming.parse(2, 30, answer(10)))
     }
 
     @Test

@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.features.SpO2Frequency
+import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -97,6 +98,11 @@ class BandSettingsSync(
             k !in values && (k in no || memory == false || (k in quiet && memory != true))
         }.toSet()
     }.stateIn(scope, SharingStarted.Eagerly, emptySet())
+
+    /** Settings the band has neither told nor turned down yet on this connection: they can still come. */
+    val unknown: StateFlow<Set<SettingKind>> = combine(_values, saidNo, silent) { values, no, quiet ->
+        SettingKind.entries.toSet() - values.keys - no - quiet
+    }.stateIn(scope, SharingStarted.Eagerly, SettingKind.entries.toSet())
 
     /**
      * Reads every setting, one at a time. In one burst after login the second of 2/44, 2/24 and of 17/0, 17/8 went
@@ -291,6 +297,25 @@ class BandSettingsSync(
         return true
     }
 
+    /**
+     * A Band 10 goes through a write field by field and stops at the first it can't use. Then it says no, and still tells as its own
+     * what it went through, though it doesn't go by it. All of [old] again puts that right, whatever it says to it.
+     */
+    private fun putBack(kind: SettingKind, old: ByteArray) {
+        if (connection.send(DeviceSettings.write(kind, old), "write ${kind.name.lowercase()} as it was")) unanswered.merge(kind, 1, Int::plus)
+    }
+
+    /**
+     * Whether the low oxygen alert that the band tells in [raw] is one it doesn't go by. Until December 2026 the app turned it
+     * on without a limit, and took the band's no for a yes. Sent once more, with the limit the band tells, it works; and with that
+     * the last change has a limit.
+     */
+    private fun leftHalfOn(kind: SettingKind, raw: ByteArray): Boolean {
+        if (kind != SettingKind.SPO2 || !SpO2Settings.read(raw).lowAlert || SpO2Settings.alertWithoutLimit(raw)) return false
+        val last = memory?.records?.value?.lastChange(BandSupport.setting(kind)) ?: return false
+        return SpO2Settings.alertWithoutLimit(last.after.hexToByteArray())
+    }
+
     /** What the band said about a setting, for the record. Splits the settings that share one message. A change that hasn't gone out yet stays open: this is no answer to it. */
     private fun remember(kind: SettingKind, raw: ByteArray) {
         memory?.read(
@@ -339,8 +364,9 @@ class BandSettingsSync(
                 if (!SettingValues.readable(event.kind, event.raw)) return LogBook.w("Band sent an unreadable ${event.kind.name.lowercase()} setting")
                 saidAt[event.kind] = SystemClock.elapsedRealtime()
                 val write = pending[event.kind]
-                // Asked for before the write went out: it says nothing about the write.
-                if (write != null && !write.answered && !SettingValues.same(event.kind, write.after, event.raw)) return
+                // Asked for before the write went out: it says nothing about the write. A difference that doesn't count, as the limit of
+                // an alert that is off, tells that as well as any other.
+                if (write != null && !write.answered && SettingValues.changed(write.after, event.raw).isNotEmpty()) return
                 if (write != null && pending.remove(event.kind, write)) write.timer?.cancel()
                 remember(event.kind, event.raw)
                 val change = held[event.kind]
@@ -349,6 +375,7 @@ class BandSettingsSync(
                 } else {
                     // The same array while nothing changed, so that what is being edited on an open page stays as it is.
                     _values.update { if (it[event.kind].contentEquals(event.raw)) it else it + (event.kind to event.raw) }
+                    if (leftHalfOn(event.kind, event.raw)) write(event.kind, event.raw)
                 }
                 refused.update { it - event.kind }
                 silent.update { it - event.kind }
@@ -366,7 +393,10 @@ class BandSettingsSync(
                     if (event.status != null && event.status != 0) {
                         if (write != null && pending.remove(get, write)) {
                             write.timer?.cancel()
-                            write.before?.let { old -> _values.update { it + (get to old) } }
+                            write.before?.let { old ->
+                                _values.update { it + (get to old) }
+                                if (event.status == Incoming.NOT_TAKEN) putBack(get, old)
+                            }
                             memory?.ended(BandSupport.setting(get), SettingOutcome.REFUSED)
                         }
                     }

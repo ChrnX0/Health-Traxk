@@ -28,7 +28,23 @@ class SensorProfilesTest {
         assertTrue(HeartRateSettings.read(hr).highAlert)
         assertEquals(7, ProtoMessage.parse(hr).int(99))
         assertNull(ProtoMessage.parse(hr).message(8))
-        assertEquals(SpO2Settings(1, true, 85), SpO2Settings.read(written.getValue(SettingKind.SPO2)))
+        assertEquals(SpO2Settings(2, true, 85), SpO2Settings.read(written.getValue(SettingKind.SPO2)))
+    }
+
+    @Test
+    fun `during sleep is all day on a band that doesn't know it`() {
+        fun sleep(spo2: ByteArray) = SensorProfiles.changes(SensorProfile.SLEEP.targets, mapOf(SettingKind.SPO2 to spo2))
+        assertEquals(listOf(SensorProfiles.Change(SensorField.SPO2_MODE, from = 0, to = 2)), sleep(spo2))
+        assertTrue(sleep(ProtoWriter().uint(2, 2).toByteArray()).isEmpty(), "already all day: nothing to change")
+        // A band with a choice of frequency has the three.
+        assertEquals(listOf(SensorProfiles.Change(SensorField.SPO2_MODE, from = 2, to = 1)), sleep(ProtoWriter().bool(1, true).uint(2, 2).uint(3, 30).toByteArray()))
+    }
+
+    @Test
+    fun `all day is during sleep on a band that can't do it all day`() {
+        val onlyAsleep = mapOf(SettingKind.SPO2 to ProtoWriter().bool(1, false).uint(2, 0).uint(3, 30).toByteArray())
+        val change = SensorProfiles.changes(mapOf(SensorField.SPO2_MODE to 2), onlyAsleep)
+        assertEquals(listOf(SensorProfiles.Change(SensorField.SPO2_MODE, from = 0, to = 1)), change)
     }
 
     @Test

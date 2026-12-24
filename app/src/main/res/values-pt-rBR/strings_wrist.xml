@@ -42,7 +42,7 @@
     <string name="mode_measure">Mudar a medição</string>
     <string name="mode_measure_any">Depende do que está acontecendo: escolha acima. Em teste.</string>
     <string name="mode_measure_sick">Batimentos a cada minuto, oxigênio e estresse o dia todo. Gasta mais bateria. Em teste.</string>
-    <string name="mode_measure_travel">Mede menos para a bateria durar mais. Em teste.</string>
+    <string name="mode_measure_travel">Mede menos para a bateria durar mais, e os alertas de batimentos param. Em teste.</string>
     <string name="mode_measure_shift">Mais detalhe durante o sono, em qualquer horário. Em teste.</string>
     <string name="mode_goals_only">As metas não contam nestes dias.</string>
     <string name="mode_goals_and_silence">As metas não contam nestes dias, e os avisos dos apps não chegam à pulseira.</string>

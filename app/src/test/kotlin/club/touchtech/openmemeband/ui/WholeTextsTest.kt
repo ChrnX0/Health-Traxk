@@ -824,6 +824,16 @@ class WholeTextsTest : RealUse() {
     }
 
     @Test
+    fun `why an alert can't ring is whole, with the button that makes it`() {
+        band.heartRate.value = Fields().bool(1, false).int(2, 30).bool(3, true).int(4, 150).message(8, Fields().bool(1, true).int(2, 50)).encode()
+        band.spo2.value = Fields().bool(1, true).int(2, 0).int(3, 0).message(4, Fields().bool(1, true).int(2, 90)).encode()
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Medir a cada 10 min") {
+            go(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
+            assertSees("Só funciona com a medição ligada")
+        }
+    }
+
+    @Test
     fun `the hour of a question on the wrist is whole`() {
         WristQuestionStore.save(app, WristQuestions.Question("q1", "Tomou café depois das 14:00?", 22 * 60))
         wholeAtEverySize(Route.WristQuestions, "Todo dia às 22:00") { assertEquals(listOf("Todo dia às 22:00"), lines("Todo dia às 22:00")) }

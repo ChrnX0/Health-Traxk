@@ -67,6 +67,7 @@ internal fun LifeModesScreen() {
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val book by hub.alarms.book.collectAsStateWithLifecycle()
     val values by hub.bandSettings.values.collectAsStateWithLifecycle()
+    val unknown by hub.bandSettings.unknown.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val profiles by SensorProfileStore.changes.collectAsStateWithLifecycle()
     val today = currentDate()
@@ -84,7 +85,7 @@ internal fun LifeModesScreen() {
     val on = book?.alarms.orEmpty().count { it.enabled && it.id != null }
     // With a profile already in use, putting back would undo that choice too.
     val profileInUse = remember(profiles, seen) { seen.bandKey?.let { SensorProfileStore.read(context, it) } != null }
-    val canMeasure = connected && !profileInUse && SensorProfiles.snapshot(values).isNotEmpty()
+    val canMeasure = connected && !profileInUse && SensorProfiles.snapshot(values).isNotEmpty() && SensorProfiles.kinds.none { it in unknown }
     DisposableEffect(Unit) { onDispose { switch.shown() } }
     ReadWhileOpen(connected && !busy) { hub.alarms.readAgain() }
 

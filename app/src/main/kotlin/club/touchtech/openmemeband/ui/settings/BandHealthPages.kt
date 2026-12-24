@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,9 +42,12 @@ import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.StatusBanner
+import club.touchtech.openmemeband.ui.components.Tone
 import club.touchtech.openmemeband.ui.control.HeartPart
 import club.touchtech.openmemeband.ui.control.heartDetails
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -57,7 +61,11 @@ internal fun heartRateSummary(raw: ByteArray): String {
     val hr = HeartRateSettings.read(raw)
     if (!hr.enabled) return stringResource(R.string.settings_off)
     val every = if (hr.intervalMinutes == 0) stringResource(R.string.settings_hr_smart_summary) else stringResource(R.string.settings_hr_every, hr.intervalMinutes)
-    return if (hr.highAlert) stringResource(R.string.settings_hr_summary_alert, every, hr.highThreshold) else every
+    return when {
+        hr.alertsStopped -> stringResource(R.string.today_sub, every, stringResource(R.string.today_alerts_stopped))
+        hr.highAlert -> stringResource(R.string.settings_hr_summary_alert, every, hr.highThreshold)
+        else -> every
+    }
 }
 
 @Composable
@@ -119,6 +127,19 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
             BandSettingCard(stringResource(R.string.settings_hr_alerts), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.ALERTS) }, tellsAnswer = false) { raw ->
                 val hr = HeartRateSettings.read(raw)
                 fun save(v: HeartRateSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                if (hr.alertsStopped) {
+                    // Turning the measuring on isn't enough when it would come back every 30 minutes.
+                    val rare = hr.intervalMinutes > HeartRateSettings.ALERTS_EVERY
+                    StatusBanner(
+                        Tone.WARN,
+                        Indicator.DOT,
+                        stringResource(R.string.set_hr_alerts_stopped),
+                        if (hr.enabled) stringResource(R.string.set_hr_alerts_rare, hr.intervalMinutes) else stringResource(R.string.set_hr_alerts_unmeasured),
+                        if (rare) stringResource(R.string.set_hr_measure_every, HeartRateSettings.ALERTS_EVERY) else stringResource(R.string.set_hr_measure),
+                        onAction = { save(hr.copy(enabled = true, intervalMinutes = if (rare) HeartRateSettings.ALERTS_EVERY else hr.intervalMinutes)) },
+                        under = true,
+                    )
+                }
                 InnerGroup {
                     InnerSwitch(stringResource(R.string.set_hr_high), stringResource(R.string.set_hr_high_sub), checked = hr.highAlert) { save(hr.copy(highAlert = it)) }
                 }
@@ -256,8 +277,18 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
             BandSettingCard(stringResource(R.string.set_spo2_title), SettingKind.SPO2, features, tellsAnswer = false) { raw ->
                 val spo2 = SpO2Settings.read(raw)
                 fun save(v: SpO2Settings) = features.writeSetting(SettingKind.SPO2, v.applyTo(raw))
-                ChoiceLabel(stringResource(R.string.settings_spo2_when))
-                ChoicePills(listOf(0, 1, 2).map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { save(spo2.copy(mode = it)) }
+                val modes = SpO2Settings.modes(raw)
+                val allDayOrNever = 1 !in modes
+                if (allDayOrNever) {
+                    InnerGroup {
+                        InnerSwitch(stringResource(R.string.set_spo2_measure), stringResource(R.string.set_spo2_measure_sub), checked = spo2.mode != 0) {
+                            save(spo2.copy(mode = if (it) 2 else 0))
+                        }
+                    }
+                } else {
+                    ChoiceLabel(stringResource(R.string.settings_spo2_when))
+                    ChoicePills((modes + spo2.mode).distinct().sorted().map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { save(spo2.copy(mode = it)) }
+                }
                 AnswerLine(SettingKind.SPO2, features) { SpO2Settings.read(it).mode }
                 val frequency = SpO2Frequency.read(raw)
                 if (spo2.mode != 0 && frequency != null) {
@@ -268,14 +299,25 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
                     }
                     AnswerLine(SettingKind.SPO2, features) { SpO2Frequency.read(it) }
                 }
+                // A Band 10 tells no limit while the alert is off: back on, it has the one it had here.
+                var limit by rememberSaveable { mutableStateOf<Int?>(null) }
                 InnerGroup {
-                    InnerSwitch(stringResource(R.string.set_spo2_low), null, checked = spo2.lowAlert) { save(spo2.copy(lowAlert = it)) }
+                    val needs = when {
+                        spo2.mode == 0 -> R.string.set_spo2_low_unmeasured
+                        // Read in the program of a Band 10; nobody has read another band's.
+                        allDayOrNever -> R.string.set_spo2_low_awake
+                        else -> null
+                    }
+                    InnerSwitch(stringResource(R.string.set_spo2_low), needs?.let { stringResource(it) }, checked = spo2.lowAlert, enabled = spo2.mode != 0) { on ->
+                        if (!on) limit = spo2.lowThreshold
+                        save(spo2.copy(lowAlert = on, lowThreshold = limit ?: spo2.lowThreshold))
+                    }
                 }
-                if (spo2.lowAlert) {
+                if (spo2.lowAlert && spo2.mode != 0) {
                     val options = (SpO2Settings.LOW_THRESHOLDS + spo2.lowThreshold).distinct().sorted()
                     ChoicePills(options.map { it to stringResource(R.string.set_percent, it) }, spo2.lowThreshold) { save(spo2.copy(lowThreshold = it)) }
                 }
-                AnswerLine(SettingKind.SPO2, features) { r -> SpO2Settings.read(r).let { it.lowAlert to it.lowThreshold } }
+                AnswerLine(SettingKind.SPO2, features) { r -> SpO2Settings.read(r).let { s -> s.lowAlert to s.lowThreshold.takeIf { s.lowAlert } } }
             }
         }
     }

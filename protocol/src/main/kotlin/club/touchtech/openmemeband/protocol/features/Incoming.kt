@@ -150,7 +150,8 @@ public sealed interface Incoming {
     public data class Ignored(val type: Int, val subtype: Int) : Incoming
 
     /**
-     * The band acknowledging something we sent (only type, subtype and a status). [status] 0 is OK.
+     * The band acknowledging something we sent (only type, subtype and a status). [status] 0 is OK, 1 is something the
+     * band doesn't have and [NOT_TAKEN] a value it can't use.
      * Seen for weather setup (10/6, 10/7, 10/8, 10/10) and as an echo of find band (2/18 with 0).
      */
     public data class Ack(val type: Int, val subtype: Int, val status: Int?) : Incoming
@@ -213,6 +214,9 @@ public sealed interface Incoming {
     public data class ListRefused(val list: BandList, val status: Int) : Incoming
 
     public companion object {
+        /** The band knows the setting, but not this value for it. Some answers carry this number, others say it in their own way. */
+        public const val NOT_TAKEN: Int = 3
+
         /** Returns null for commands no feature handles yet, or ones that don't carry what we expect. */
         public fun parse(type: Int, subtype: Int, command: ByteArray): Incoming? = runCatching {
             val cmd = ProtoMessage.parse(command)
@@ -237,11 +241,8 @@ public sealed interface Incoming {
             val fields = cmd.fieldNumbers
             if (fields - setOf(1, 2, STATUS) == emptySet<Int>() && cmd.has(STATUS)) return Ack(type, subtype, cmd.int(STATUS))
             // Setting writes and the quick-reply write are answered with an (often empty) echo of the body.
-            if (SettingKind.forSet(type, subtype) != null ||
-                (type == Alerts.TYPE_NOTIFICATION && subtype == Alerts.SUB_CANNED_SET)
-            ) {
-                return Ack(type, subtype, cmd.int(STATUS) ?: 0)
-            }
+            SettingKind.forSet(type, subtype)?.let { return Ack(type, subtype, cmd.int(STATUS) ?: if (it.notTaken(cmd)) NOT_TAKEN else 0) }
+            if (type == Alerts.TYPE_NOTIFICATION && subtype == Alerts.SUB_CANNED_SET) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
             // Camera remote and general settings writes: answered with a status, maybe with an echo of the body.
             if (type == Alerts.TYPE_SYSTEM && (subtype == CameraRemote.SUB_SET || subtype == MiscSettings.SUB_SET)) return Ack(type, subtype, cmd.int(STATUS) ?: 0)
             // Find band: the band echoes our start (SYS_FIND_DEVICE = 0) straight back.
@@ -252,6 +253,12 @@ public sealed interface Incoming {
             }
             return null
         }
+
+        /**
+         * A Band 10 (firmware 3.2.7) can say no without a status, with a field 3 in place of the setting: `10 { 3: "" }`, where a yes
+         * to a health setting is an empty `10`. By its program, for a value it can't use or when it can't store the setting.
+         */
+        private fun SettingKind.notTaken(cmd: ProtoMessage): Boolean = cmd.message(commandField)?.has(3) == true
 
         private fun specific(type: Int, subtype: Int, cmd: ProtoMessage): Incoming? = run {
             SettingKind.forGet(type, subtype)?.let { kind ->

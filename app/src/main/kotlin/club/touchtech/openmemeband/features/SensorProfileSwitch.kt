@@ -38,6 +38,8 @@ class SensorProfileSwitch(
     }
 
     fun apply(profile: SensorProfile) = run { key ->
+        // Right after connecting only part of the settings is known, and only that part would be saved and changed.
+        if (SensorProfiles.kinds.any { it in settings.unknown.value }) return@run false
         val saved = SensorProfileStore.read(context, key)
         // A field the band only reported later is added to what was saved, never replaced.
         val before = SensorProfiles.snapshot(settings.values.value) + saved?.before.orEmpty()

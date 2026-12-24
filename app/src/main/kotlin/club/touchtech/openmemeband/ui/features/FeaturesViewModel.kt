@@ -70,6 +70,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val unsupportedSettings = hub.bandSettings.unsupported
     val noAnswerSettings = hub.bandSettings.noAnswer
     val refusedSettings = hub.bandSettings.saidNo
+    val unknownSettings = hub.bandSettings.unknown
     val repliesRefused = hub.calls.repliesRefused
 
     /** The last values read, how each change ended, and the changes themselves. */

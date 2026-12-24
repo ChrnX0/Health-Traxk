@@ -245,6 +245,12 @@ public data class HeartRateSettings(
     val lowAlert: Boolean,
     val lowThreshold: Int,
 ) {
+    /**
+     * The high or the low alert is on and can't ring. They need the heart measured at least every [ALERTS_EVERY] minutes: so says a
+     * Band 10's program (firmware 3.2.7), and Mi Fitness hides them otherwise.
+     */
+    public val alertsStopped: Boolean get() = (highAlert || lowAlert) && (!enabled || intervalMinutes > ALERTS_EVERY)
+
     public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw)
         .bool(1, !enabled)
         .uint(2, intervalMinutes)
@@ -256,8 +262,11 @@ public data class HeartRateSettings(
     public companion object {
         public val INTERVALS: List<Int> = listOf(0, 1, 10, 30)
 
+        /** The most minutes between two measurements that the high and low alerts can do with. */
+        public const val ALERTS_EVERY: Int = 10
+
         /**
-         * Steps of 10 only. A Band 10 (firmware 3.2.7) says yes to 105, 115, 125, 135 and 145 and keeps its old limit;
+         * Steps of 10 only. A Band 10 (firmware 3.2.7) doesn't take 105, 115, 125, 135 or 145 and keeps its old limit;
          * Mi Fitness offers these same six.
          */
         public val HIGH_THRESHOLDS: List<Int> = (100..150 step 10).toList()
@@ -368,18 +377,36 @@ public data class SpO2Frequency(val minutes: Int) {
 
 /** Health.7. [mode] 0 off, 1 during sleep, 2 all day. */
 public data class SpO2Settings(val mode: Int, val lowAlert: Boolean, val lowThreshold: Int) {
-    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw)
-        .uint(2, mode)
-        .message(4) { bool(1, lowAlert).uint(2, lowThreshold) }
-        .toByteArray()
+    /** With the alert off the limit stays as the band has it: a Band 10 says 0 then, and another number would count as a change to the alert. */
+    public fun applyTo(raw: ByteArray): ByteArray {
+        val limit = if (lowAlert) lowThreshold else ProtoMessage.parse(raw).message(4)?.int(2) ?: 0
+        return ProtoPatch(raw)
+            .uint(2, mode)
+            .message(4) { bool(1, lowAlert).uint(2, limit) }
+            .toByteArray()
+    }
 
     public companion object {
         public val LOW_THRESHOLDS: List<Int> = listOf(80, 85, 90)
 
+        /**
+         * The modes that the band which sent [raw] has. Without a choice of frequency (field 3) it is all day or never: a Band 10
+         * keeps "during sleep" as off. With one, field 1 says whether it can be all day (spec-band-settings-extra.md §9).
+         */
+        public fun modes(raw: ByteArray): List<Int> = when {
+            SpO2Frequency.read(raw) == null -> listOf(0, 2)
+            ProtoMessage.parse(raw).bool(1) == false -> listOf(0, 1)
+            else -> listOf(0, 1, 2)
+        }
+
+        /** Whether [raw] turns the low alert on without saying at what limit. */
+        public fun alertWithoutLimit(raw: ByteArray): Boolean =
+            ProtoMessage.parse(raw).message(4)?.let { it.bool(1) == true && (it.int(2) ?: 0) == 0 } == true
+
         public fun read(raw: ByteArray): SpO2Settings {
             val m = ProtoMessage.parse(raw)
             val low = m.message(4)
-            return SpO2Settings(mode = m.int(2) ?: 0, lowAlert = low?.bool(1) ?: false, lowThreshold = low?.int(2) ?: 90)
+            return SpO2Settings(mode = m.int(2) ?: 0, lowAlert = low?.bool(1) ?: false, lowThreshold = low?.int(2)?.takeIf { it > 0 } ?: 90)
         }
     }
 }

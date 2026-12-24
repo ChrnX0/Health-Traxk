@@ -35,6 +35,34 @@ class SettingValuesTest {
     }
 
     @Test
+    fun `the limit of an alert that is off doesn't count`() {
+        val heart = HeartRateSettings(enabled = true, intervalMinutes = 10, highAlert = false, highThreshold = 120, lowAlert = false, lowThreshold = 40)
+        fun sameHeart(a: HeartRateSettings, b: HeartRateSettings) = SettingValues.same(SettingKind.HEART_RATE, a.applyTo(ByteArray(0)), b.applyTo(ByteArray(0)))
+        assertTrue(sameHeart(heart, heart.copy(highThreshold = 100)))
+        assertTrue(sameHeart(heart, heart.copy(lowThreshold = 50)))
+        assertFalse(sameHeart(heart.copy(highAlert = true), heart.copy(highAlert = true, highThreshold = 100)))
+        assertFalse(sameHeart(heart.copy(lowAlert = true), heart.copy(lowAlert = true, lowThreshold = 50)))
+
+        fun spo2(on: Boolean, limit: Int) = ProtoWriter().uint(2, 2).message(4, ProtoWriter().bool(1, on).uint(2, limit)).toByteArray()
+        assertTrue(SettingValues.same(SettingKind.SPO2, spo2(false, 85), spo2(false, 0)), "a Band 10 says 0 while the alert is off")
+        assertFalse(SettingValues.same(SettingKind.SPO2, spo2(true, 85), spo2(true, 80)))
+        assertFalse(SettingValues.same(SettingKind.SPO2, spo2(true, 85), spo2(false, 85)))
+
+        fun workout(on: Boolean, limit: Int) = WorkoutHeartRateAlert(on, limit).applyTo(ByteArray(0))
+        assertTrue(SettingValues.same(SettingKind.HEART_RATE, workout(false, 170), workout(false, 160)))
+        assertFalse(SettingValues.same(SettingKind.HEART_RATE, workout(true, 170), workout(true, 160)))
+    }
+
+    @Test
+    fun `how often the heart is measured doesn't count while it isn't measured`() {
+        val on = HeartRateSettings(enabled = true, intervalMinutes = 10, highAlert = false, highThreshold = 120, lowAlert = false, lowThreshold = 40)
+        fun same(a: HeartRateSettings, b: HeartRateSettings) = SettingValues.same(SettingKind.HEART_RATE, a.applyTo(ByteArray(0)), b.applyTo(ByteArray(0)))
+        assertTrue(same(on.copy(enabled = false), on.copy(enabled = false, intervalMinutes = 30)))
+        assertFalse(same(on, on.copy(intervalMinutes = 30)))
+        assertFalse(same(on, on.copy(enabled = false)))
+    }
+
+    @Test
     fun `the order of the band's sports counts`() {
         fun item(code: Int) = ProtoWriter().uint(1, code).bool(2, true).toByteArray()
         val ab = ProtoWriter().bytes(1, item(1)).bytes(1, item(2)).toByteArray()
