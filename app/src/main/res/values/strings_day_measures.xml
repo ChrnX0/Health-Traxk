@@ -10,7 +10,7 @@
     <string name="dayx_summary_title">Only this day\'s summary arrived</string>
     <string name="dayx_summary_body">The numbers on this page come from it. Without the readings through the day there is no chart.</string>
 
-    <string name="stand_usual">Your usual over the last 28 days: %1$d\u00A0h a day</string>
+    <string name="stand_usual">Your usual over the last 6 weeks: %1$d\u00A0h a day</string>
     <string name="stand_chart">Standing hours through the day</string>
     <string name="stand_standing">standing</string>
     <string name="stand_still">still hour</string>
@@ -28,7 +28,7 @@
     <string name="stand_count_only">It is only known how many hours there were, not which. That happens with imported days.</string>
     <string name="stand_how_mark">The band marks an hour when it notices steps together with arm movement. Standing without walking doesn\'t count.</string>
     <string name="stand_how_hours">The hours asleep come from the recorded sleep. An hour without readings is left blank.</string>
-    <string name="stand_how_usual">Your usual is the middle value of the days with the band on for at least 10 hours, over the last 28 days.</string>
+    <string name="stand_how_usual">Your usual is the middle value of the days with the band on for at least 10 hours, over the 6 weeks before, without the ones you marked as unusual.</string>
 
     <string name="stand_a_day">h a day</string>
     <string name="stand_by_hour">Standing hours, hour by hour</string>

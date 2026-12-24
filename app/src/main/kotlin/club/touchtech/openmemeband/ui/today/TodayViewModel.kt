@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutFields
@@ -298,7 +299,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
             patterns = DailyPatterns.read(getApplication(), store, date, zone),
             standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
-            usualStanding = StandingCalc.usual(store, date, zone),
+            usualStanding = StandingCalc.usual(store, date, zone, unusualDays(getApplication())),
             sleeps = sleeps,
             during = allWorkouts,
         )

@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.HealthStore
@@ -10,10 +12,12 @@ import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inTheMiddleOfTheNight
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -25,6 +29,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.NewTodayViewModel
+import club.touchtech.openmemeband.ui.trends.NightStoryViewModel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -269,6 +275,51 @@ class UsualTest : InTheMorning() {
         assertSees("é 43–60 ms")
     }
 
+    /** Four weeks, 23:00 to 06:30 before a work day and 00:30 to 09:00 before a free one, but for the nights [away]: those are all [hours]. */
+    private fun fourWeeks(away: LongRange, hours: Pair<String, String>) {
+        for (back in 0L..27) {
+            val free = today.minusDays(back).dayOfWeek in WorkWeekStore.WEEKEND
+            night(back, if (back in away) hours else if (free) "00:30" to "09:00" else "23:00" to "06:30")
+        }
+    }
+
+    @Test
+    fun `marking the nights of a holiday brings the sleep need and the social jet lag back on the open page`() {
+        fourWeeks(away = 1L..14, "02:00" to "11:00")
+        open()
+        go(Route.Sleep())
+        assertEquals("Sua necessidade: cerca de 8h 45m por dia", said("Sua necessidade"))
+        assertGone("23:00 a 06:30")
+        for (back in 1L..14) mark(back, SleepDiaryStore.Factor.ATYPICAL)
+        assertSees("Sua necessidade: cerca de 7h 30m por dia")
+        assertSees("23:00 a 06:30")
+        assertSees("00:30 a 09:00")
+    }
+
+    @Test
+    fun `without the marked nights there can be too few of them, and the page tells how many there are`() {
+        fourWeeks(away = 1L..21, "02:00" to "11:00")
+        for (back in 1L..21) mark(back, SleepDiaryStore.Factor.ATYPICAL)
+        open()
+        go(Route.Sleep())
+        assertSees("Sua necessidade aparece com mais 7 noites.")
+        assertEquals(
+            "Precisa de 5 noites de trabalho e 4 de dias livres em quatro semanas, sem as que você marcou como atípicas. Você tem 5 e 2.",
+            said("em quatro semanas"),
+        )
+    }
+
+    @Test
+    fun `what was missed on the marked nights is still missed`() {
+        for (back in 0L..27) night(back, if (back in 4L..10) "02:00" to "06:00" else "23:00" to "06:30")
+        for (back in 4L..10) mark(back)
+        open()
+        go(Route.Sleep())
+        assertSees("Sua necessidade: cerca de 7h 30m por dia")
+        assertSees("24h 30m")
+        assertSees("em atraso nos últimos 14 dias, cerca de 1h 45m por dia")
+    }
+
     @Test
     fun `and on the open page of what the app learned`() {
         backFromAnIllness(marked = false)
@@ -339,14 +390,14 @@ class UsualTest : InTheMorning() {
         assertEquals("told, and with no other day off to go by", listOf(true), middleOfTheNight(saturday, "05:30"))
     }
 
-    /** A day of 8,000 steps by the band's own count, of which the minutes on the phone hold [stored]. */
-    private fun walked(back: Long, stored: Int = 8_000) {
+    /** A day of [steps] by the band's own count, of which the minutes on the phone hold [stored]. */
+    private fun walked(back: Long, stored: Int = 8_000, steps: Int = 8_000) {
         val zone = ZoneId.systemDefault()
         val day = today.minusDays(back)
         val offset = zone.rules.getOffset(Instant.now()).totalSeconds
         val from = day.atTime(17, 0).atZone(zone).toEpochSecond()
         store.putMinutes(offset, List(stored / 100) { MinuteSample(from + it * 60L, steps = 100) })
-        store.putSummary(DailySummary(day.atTime(23, 59).atZone(zone).toEpochSecond(), offset, steps = 8_000), System.currentTimeMillis())
+        store.putSummary(DailySummary(day.atTime(23, 59).atZone(zone).toEpochSecond(), offset, steps = steps.toLong()), System.currentTimeMillis())
     }
 
     @Test
@@ -358,8 +409,42 @@ class UsualTest : InTheMorning() {
         open()
         tap("Dia anterior")
         assertSees("8.000 passos")
-        assertEquals("Você andou o seu normal", said("Você andou"))
-        assertEquals("Seu normal: 8.000 – 8.000", said("Seu normal"))
+        assertEquals("Você andou como de costume", said("Você andou"))
+        assertEquals("Em metade dos seus dias você dá de 8.000 a 8.000 passos", said("metade dos seus dias"))
+    }
+
+    @Test
+    fun `marking the days of an illness brings the usual steps back, on the open page`() {
+        for (back in listOf(1L) + (19L..30)) walked(back)
+        for (back in 8L..18) walked(back, stored = 1_000, steps = 1_000)
+        open()
+        tap("Dia anterior")
+        assertSees("de 1.000 a 8.000 passos")
+        for (back in 8L..18) mark(back, SleepDiaryStore.Factor.ILLNESS)
+        assertSees("de 8.000 a 8.000 passos")
+    }
+
+    @Test
+    fun `and marking those of a fever brings the ribbons back to their colours`() {
+        val zone = ZoneId.systemDefault()
+        val now = Instant.now().epochSecond
+        for (back in 0L..26) {
+            val fever = if (back in 8..21) 20 else 0
+            store.putMinutes(zone.rules.getOffset(Instant.now()).totalSeconds, (0..143).map { at("00:00", back) + it * 600L }.filter { it < now }.map { MinuteSample(it, heartRate = 65 + fever + (it / 600 % 5).toInt()) })
+            night(back, "23:00" to "06:00")
+        }
+        val night = store.sleeps(now - 86_400, now).byDay(zone).last()
+        open()
+        /** What today and last night are coloured like, and yesterday among the other days. */
+        fun colours() = listOf(page.cached(today)?.ribbon, runBlocking { NightStoryViewModel(app).load(night, 0) }.ribbon).map { day -> day?.slots?.mapNotNull { it.pulse }?.average() }
+        go(Route.RibbonField)
+        val field = "Uma fita por dia, lado a lado"
+        assertTrue(touched(field, 0.95f).orEmpty().endsWith("· 24 h bem abaixo do seu normal"))
+        assertEquals(listOf(-1.0, -1.0), colours())
+        for (back in 8L..21) mark(back, SleepDiaryStore.Factor.ILLNESS)
+        fun yesterday() = chart(field).config.getOrNull(SemanticsProperties.StateDescription).orEmpty().replace('\u00a0', ' ')
+        assertTrue(yesterday(), await { yesterday().endsWith("· 24 h lidas, dentro do seu normal") })
+        assertTrue("${colours()}", await { colours().all { it != null && it in -0.1..0.1 } })
     }
 
     @Test
@@ -370,6 +455,6 @@ class UsualTest : InTheMorning() {
         for (back in 19L..40) walked(back, stored = 2_000)
         open()
         assertSees("8.000 passos")
-        assertEquals("Seu normal até esta hora: 8.000 – 8.000", said("Seu normal"))
+        assertEquals("Em metade dos seus dias você dá de 8.000 a 8.000 passos até esta hora", said("metade dos seus dias"))
     }
 }

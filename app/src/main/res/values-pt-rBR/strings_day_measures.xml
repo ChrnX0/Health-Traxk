@@ -10,7 +10,7 @@
     <string name="dayx_summary_title">Só o resumo deste dia chegou</string>
     <string name="dayx_summary_body">Os números desta página vêm dele. Sem as leituras ao longo do dia, não há gráfico.</string>
 
-    <string name="stand_usual">Seu normal nos últimos 28 dias: %1$d\u00A0h por dia</string>
+    <string name="stand_usual">Seu normal das últimas 6 semanas: %1$d\u00A0h por dia</string>
     <string name="stand_chart">Horas em pé ao longo do dia</string>
     <string name="stand_standing">em pé</string>
     <string name="stand_still">hora parada</string>
@@ -29,7 +29,7 @@
     <string name="stand_count_only">Só se sabe quantas horas foram, não quais. Isso acontece com dias importados.</string>
     <string name="stand_how_mark">A pulseira marca uma hora quando percebe passos junto com o movimento do braço. Ficar em pé sem andar não conta.</string>
     <string name="stand_how_hours">As horas dormindo vêm do sono registrado. Uma hora sem leitura fica em branco.</string>
-    <string name="stand_how_usual">Seu normal é o valor do meio entre os dias com pelo menos 10 horas de uso da pulseira, nos últimos 28 dias.</string>
+    <string name="stand_how_usual">Seu normal é o valor do meio dos dias com pelo menos 10 horas de uso da pulseira, nas 6 semanas anteriores, sem os que você marcou como atípicos.</string>
 
     <string name="stand_a_day">h por dia</string>
     <string name="stand_by_hour">Horas em pé, hora a hora</string>

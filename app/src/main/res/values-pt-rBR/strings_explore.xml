@@ -13,7 +13,8 @@
     <string name="field_legend_shape">Mais claro é sono. Em 7 e 30 dias, mais largo é mais movimento. Vazio é sem leitura. Todos os dias mostrados são comparados com o mesmo normal.</string>
     <string name="field_tip_above">%1$s\u00A0h bem acima do seu normal</string>
     <string name="field_tip_below">%1$s\u00A0h bem abaixo do seu normal</string>
-    <string name="field_tip_read">%1$s\u00A0h lidas, nada fora do normal</string>
+    <string name="field_tip_hours">%1$s\u00A0h lidas</string>
+    <string name="field_tip_read">%1$s\u00A0h lidas, dentro do seu normal</string>
     <string name="explore_title">Explorador</string>
     <string name="explore_row_sub">Junte dois números seus</string>
     <string name="explore_same_day">No mesmo dia</string>

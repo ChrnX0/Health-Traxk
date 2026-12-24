@@ -38,8 +38,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.halfHours
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.RibbonField
 import club.touchtech.openmemeband.ui.band.is24Hour
@@ -60,6 +63,7 @@ import club.touchtech.openmemeband.ui.today.ShortDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -96,7 +100,9 @@ internal class RibbonFieldViewModel(application: Application) : AndroidViewModel
 
     fun days(window: ClosedRange<LocalDate>): StateFlow<List<RibbonField.Column>?> = synchronized(pages) {
         pages.getOrPut(window) {
-            store.changes.map { load(window) }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            // A day marked as unusual changes what is usual, and with it the colours.
+            combine(store.changes, SleepDiaryStore.changes, LifeModeStore.changes) { _, _, _ -> }.map { load(window) }
+                .flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         }
     }
 
@@ -113,7 +119,8 @@ internal class RibbonFieldViewModel(application: Application) : AndroidViewModel
         val to = window.endInclusive.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val readings = store.halfHours(from, to).map { (at, hr, steps) -> DayRibbon.Reading(at, hr, steps, null) }
         val nights = store.sleeps(from, to).map { DayRibbon.Night(it.start, it.end, it.nap, emptyList()) }
-        return RibbonField.build(window.start, window.endInclusive, readings, nights, readings, nights, RibbonSource.workouts(store, from, to), zone)
+        val workouts = RibbonSource.workouts(store, from, to)
+        return RibbonField.build(window.start, window.endInclusive, readings, nights, workouts, zone, unusualDays(getApplication()))
     }
 }
 
@@ -237,10 +244,12 @@ private const val ASLEEP_ALPHA = 0.6f
 @Composable
 private fun tip(column: RibbonField.Column, format: DateTimeFormatter, language: Locale): String {
     fun hours(value: Double) = if (value % 1.0 == 0.0) "%.0f".format(language, value) else "%.1f".format(language, value)
-    val unusual = when {
-        column.hoursAbove >= column.hoursBelow && column.hoursAbove > 0 -> stringResource(R.string.field_tip_above, hours(column.hoursAbove))
-        column.hoursBelow > 0 -> stringResource(R.string.field_tip_below, hours(column.hoursBelow))
+    val apart = column.apart
+    val told = when {
+        apart == null -> stringResource(R.string.field_tip_hours, hours(column.hoursRead))
+        apart > 0 -> stringResource(R.string.field_tip_above, hours(apart))
+        apart < 0 -> stringResource(R.string.field_tip_below, hours(-apart))
         else -> stringResource(R.string.field_tip_read, hours(column.hoursRead))
     }
-    return "${column.date.format(format)} · $unusual"
+    return "${column.date.format(format)} · $told"
 }

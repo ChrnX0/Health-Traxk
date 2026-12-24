@@ -41,11 +41,11 @@
     <string name="need_bars_spoken">%1$s short, %2$s with enough, %3$d without a record</string>
     <string name="need_legend_over">Slept more</string>
     <string name="need_legend_under">Slept less</string>
-    <string name="need_how_need">The need is the middle of your last 90 days, naps included, and never under 7 hours (Watson et al., 2015).</string>
+    <string name="need_how_need">The need is the middle of your last 90 days, with naps and without the ones you marked as unusual, and never under 7 hours (Watson et al., 2015).</string>
     <string name="need_how_debt">What you missed is a plain sum over 14 days: a longer night pays back a shorter one. In a laboratory, slips of attention grew with the sleep lost over 14 days while people hardly noticed (Van Dongen et al., 2003).</string>
     <string name="need_how_limits">A band can’t measure how much sleep you need. With free nights, young men slept about an hour more than usual (Kitamura et al., 2016), so yours may be higher. Days without a record are left out, not guessed.</string>
     <string name="jetlag_title">Social jet lag</string>
-    <string name="jetlag_not_enough">Needs %1$d nights before work and %2$d before free days in four weeks. You have %3$d and %4$d.</string>
+    <string name="jetlag_not_enough">Needs %1$d nights before work and %2$d before free days in four weeks, without the ones you marked as unusual. You have %3$d and %4$d.</string>
     <string name="jetlag_same">Your free days and working days keep the same clock.</string>
     <string name="jetlag_later">later on free days</string>
     <string name="jetlag_earlier">earlier on free days</string>
@@ -60,7 +60,7 @@
     <string name="jetlag_free_body">The days you wake up without work or school. The night counts for the day it ends on.</string>
     <string name="jetlag_how">It compares when sleep begins, so that sleeping in to catch up doesn’t count as another clock (Jankowski, 2017). By the middle of the sleep alone the difference is %1$s.</string>
     <string name="jetlag_how_chronotype">The middle of the night is the one of free days without the part slept in to recover (Roenneberg et al., 2004).</string>
-    <string name="jetlag_how_limits">It describes your schedule and is not a diagnosis. Nights in another time zone are left out.</string>
+    <string name="jetlag_how_limits">It describes your schedule and is not a diagnosis. Nights in another time zone and the ones you marked as unusual are left out.</string>
     <string name="low_title">Lowest heart rate</string>
     <string name="low_at">at %1$s</string>
     <string name="low_within">Within your usual of the last 6 weeks, %1$d to %2$d\u00A0bpm.</string>
