@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.provider.Settings
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.protocol.activity.AlertReading
 import club.touchtech.openmemeband.protocol.activity.BandAlert
@@ -72,11 +73,13 @@ abstract class WholeTexts : RealUse() {
         repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 
-    protected fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {
+    protected fun show(
+        language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false, width: Int = 384, model: String = SimulatedBand.BAND_10,
+    ) {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if (twelve) "12" else "24")
         // Tall enough for the end of each page, which is farther where a line holds less.
         open(language, height = if (width < 384 && fontScale > 1f) 14_000 else 7000, fontScale = fontScale, width = width, bold = bold)
-        band.connect()
+        band.connect(model = model)
         settle(1200)
     }
 
@@ -93,10 +96,10 @@ abstract class WholeTexts : RealUse() {
     /** The usual text size, a little larger, in bold too, and the largest; then the last two with the phone's largest screen zoom. */
     protected val sizes = listOf(Size(1f), Size(1.15f), Size(1.15f, bold = true), Size(2f), Size(1.15f, width = 320, bold = true), Size(2f, width = 320))
 
-    /** Opens the app at each of [sizes], one after the other, for [look]. */
-    protected fun atEach(sizes: List<Size>, language: String = "pt-rBR", look: (Size) -> Unit) = sizes.forEach { size ->
+    /** Opens the app at each of [sizes], one after the other, with a band of this [model], for [look]. */
+    protected fun atEach(sizes: List<Size>, language: String = "pt-rBR", model: String = SimulatedBand.BAND_10, look: (Size) -> Unit) = sizes.forEach { size ->
         if (size !== sizes.first()) another()
-        show(language, size.fontScale, bold = size.bold, width = size.width)
+        show(language, size.fontScale, bold = size.bold, width = size.width, model = model)
         look(size)
     }
 
@@ -123,8 +126,8 @@ abstract class WholeTexts : RealUse() {
     }
 
     /** This page at each of the [sizes] with each text whole; [also] goes on from there to what is looked at next. */
-    protected fun wholeAtEverySize(page: Any, told: String, also: (Size) -> Unit = {}) {
-        atEach(sizes.filter { !it.bold || it.width == 320 }) { size ->
+    protected fun wholeAtEverySize(page: Any, told: String, model: String = SimulatedBand.BAND_10, also: (Size) -> Unit = {}) {
+        atEach(sizes.filter { !it.bold || it.width == 320 }, model = model) { size ->
             if (page is Tab) go(page) else go(page as Route)
             assertSees(told)
             assertWhole("$page at $size")

@@ -5,6 +5,7 @@ import android.content.Intent
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.PhoneCalendar
 import club.touchtech.openmemeband.data.PhoneContacts
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.FeatureSettings
@@ -55,6 +56,7 @@ class PhoneOnTheWristTest : RealUse() {
         calendar.events += PhoneCalendar.Event("Dentista", now + 7_200, remindBefore = 30)
         contacts.starred += "Bia" to "+5511911111111"
         speak(Locale.forLanguageTag("pt-BR"))
+        band.model = SimulatedBand.ANOTHER // a Band 10 has no favourite contacts
         use()
         app.features.update { it.copy(calendarOn = true, favouritesOn = true) }
         assertWrist("events", listOf("Dentista" to 30)) { wrist.events.map { it.title to it.remindBefore } }
@@ -102,6 +104,7 @@ class PhoneOnTheWristTest : RealUse() {
         contacts.starred += "Bia" to "+5511911111111"
         // Switched on on another phone, or before Android took the permission of an app left unused.
         runBlocking { FeatureSettings(app).update { it.copy(calendarOn = true, favouritesOn = true) } }
+        band.model = SimulatedBand.ANOTHER // a Band 10 has no favourite contacts
         useAtRest()
         leave()
         allow(Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CONTACTS)

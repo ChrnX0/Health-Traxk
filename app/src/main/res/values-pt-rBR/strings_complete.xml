@@ -26,6 +26,7 @@
         <item quantity="one">%1$d evento nas próximas duas semanas</item>
         <item quantity="other">%1$d eventos nas próximas duas semanas</item>
     </plurals>
+    <string name="alerts_calendar_section">Calendário</string>
     <string name="alerts_calendar_sub">Nas próximas duas semanas, com lembretes</string>
     <string name="alerts_calls">Chamadas</string>
     <string name="alerts_calls_no_log">Sem acesso ao registro de chamadas, a pulseira mostra um ponto de interrogação no lugar do nome.</string>
@@ -261,6 +262,10 @@
         <item quantity="one">%d mostrador</item>
         <item quantity="other">%d mostradores</item>
     </plurals>
+    <plurals name="band_styles">
+        <item quantity="one">%d estilo</item>
+        <item quantity="other">%d estilos</item>
+    </plurals>
     <string name="band_find_phone_silent">Tocando mesmo com o celular no silencioso</string>
     <string name="band_find_stop">Parar de vibrar</string>
     <string name="band_full">A pulseira está cheia (limite: %1$d).</string>
@@ -306,7 +311,11 @@
     <string name="band_state_loading_sub">Só um momento.</string>
     <string name="band_state_no_answer_sub">Ela pode estar ocupada. Tente novamente.</string>
     <string name="band_step_percent">%1$s · %2$d%%</string>
-    <string name="band_styles_note">Alguns mostradores têm estilos de cor. Escolha o estilo na própria pulseira.</string>
+    <string name="band_style_back">Voltar ao estilo %1$s</string>
+    <string name="band_style_named_of">%1$s · estilo %2$d de %3$d</string>
+    <string name="band_style_number">Estilo %1$d</string>
+    <string name="band_style_of">Estilo %1$d de %2$d</string>
+    <string name="band_styles_note">O app não conhece os estilos deste mostrador. Escolha um na própria pulseira, ou abra o arquivo dele aqui em “Mostrador (.bin)”, e eles aparecem.</string>
     <string name="band_task_checklist">Subitens: %d</string>
     <string name="band_task_checklist_note">Os subitens continuam na pulseira como estão.</string>
     <string name="band_task_deleted">Tarefa excluída</string>
@@ -533,6 +542,7 @@
     <string name="cycle_today_fertile">Janela fértil (estimativa)</string>
     <string name="cycle_today_ovulation">Dia da ovulação (estimativa)</string>
     <string name="cycle_today_period">Menstruação · dia %d</string>
+    <string name="fa_delete_built_in_q">Excluir o mostrador “%1$s” da pulseira? Ele veio de fábrica, e o app ainda não consegue trazê-lo de volta.</string>
     <string name="fa_delete_face_q">Excluir o mostrador “%1$s” da pulseira?</string>
     <string name="fa_faces">Mostradores</string>
     <string name="fa_none">Nenhum.</string>

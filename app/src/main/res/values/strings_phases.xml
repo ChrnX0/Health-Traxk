@@ -863,7 +863,7 @@
     <string name="traxk_fwmap_yes">answered</string>
     <string name="traxk_fwmap_no">refused or no answer</string>
     <string name="traxk_fwmap_never">Not asked on this model</string>
-    <string name="traxk_fwmap_never_note">On firmware 3.2.7 these were refused or went unanswered, so the app doesn’t ask.</string>
+    <string name="traxk_fwmap_never_note">On firmware 3.2.7 the band refuses these, doesn’t answer or does nothing with them, so the app doesn’t ask.</string>
     <string name="traxk_fwmap_measured">Last time each thing was recorded</string>
     <string name="traxk_fwmap_not_measured">No record</string>
     <string name="traxk_fwmap_sos">Emergency SOS</string>
@@ -1049,6 +1049,8 @@
     <string name="traxk_file_switching">Switching face</string>
     <string name="traxk_file_face_set">Face set</string>
     <string name="traxk_file_no_switch">The band didn\'t switch faces</string>
+    <string name="traxk_file_styling">Changing the style</string>
+    <string name="traxk_file_no_style">The band didn\'t change the style</string>
     <string name="traxk_file_deleting">Deleting face</string>
     <string name="traxk_file_face_locked">This face can\'t be deleted</string>
     <string name="traxk_file_no_delete">The band didn\'t delete the face</string>

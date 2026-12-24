@@ -74,6 +74,11 @@
     <string name="control_no_sleep_back">A Band 10 não mostra a noite enviada pelo celular, por isso o app não oferece.</string>
     <string name="control_no_camera">A Band 10 não respondeu ao controle da câmera, por isso o app não oferece.</string>
     <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
+    <string name="control_off_wrist_rule">Regra: quando eu tirar a pulseira</string>
+    <string name="control_no_off_wrist">A Band 10 não avisa o app quando sai do pulso. Fora dele, a própria pulseira segura notificações e chamadas, com “Só com a pulseira no corpo” ligado.</string>
+    <string name="control_no_favourites">A Band 10 não tem lista de contatos favoritos, por isso o app não oferece.</string>
+    <string name="control_no_workout_list">A pulseira não deixa o celular mudar a lista de treinos, por isso o app não oferece.</string>
+    <string name="control_no_screenshots">A Band 10 não faz capturas da própria tela, por isso o app não oferece.</string>
     <string name="control_no_cycle">Oculto por causa do sexo informado no perfil.</string>
 
     <!-- Change history -->
@@ -92,7 +97,7 @@
     <string name="control_goals_use_band">Usar as do perfil</string>
 
     <!-- Other words for the search, never shown -->
-    <string name="control_words_faces">mostrador papel de parede foto fundo relógio aplicativos instalar tela inicial</string>
+    <string name="control_words_faces">mostrador papel de parede foto fundo relógio estilo cor aplicativos instalar tela inicial</string>
     <string name="control_words_layout">menu ordem ocultar aplicativos lista organizar arrumar</string>
     <string name="control_words_workout_list">esportes exercícios treinos ordem ocultar</string>
     <string name="control_words_widgets">cartões atalhos deslizar</string>
@@ -105,12 +110,13 @@
     <string name="control_words_aod">sempre ligada AOD tela descanso</string>
     <string name="control_words_night">noite noturno escuro brilho</string>
     <string name="control_words_automations">quando automático automação silenciar dormir reunião treino rotina se então</string>
+    <string name="control_words_off_wrist_rule">tirar pulseira pulso fora automático silenciar segurar notificações</string>
     <string name="control_words_alerts">notificações avisos mensagens WhatsApp aplicativos chamadas ligações</string>
     <string name="control_words_alarms">despertador acordar alarme</string>
     <string name="control_words_days_off">feriado férias folga recesso carnaval natal trabalho escala dia útil alarme</string>
     <string name="control_words_screen_on">acender ligar tela notificação aviso</string>
     <string name="control_words_only_locked">celular travado em uso notificações avisos</string>
-    <string name="control_words_only_worn">pulso usando vestida notificações avisos</string>
+    <string name="control_words_only_worn">pulso usando vestida notificações avisos tirar pulseira fora</string>
     <string name="control_words_wrist_down">braço esconder ocultar texto privacidade resumo notificações</string>
     <string name="control_words_vibrations">vibrar vibração padrão toque força intensidade ritmo criar personalizar</string>
     <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>

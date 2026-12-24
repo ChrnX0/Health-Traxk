@@ -7,7 +7,13 @@ import java.io.ByteArrayInputStream
 import java.util.zip.ZipInputStream
 
 /** A watch face on the band (4/0 reply). */
-public data class WatchFace(val id: String, val name: String, val current: Boolean, val canRemove: Boolean)
+public data class WatchFace(
+    val id: String,
+    val name: String,
+    val current: Boolean,
+    val canRemove: Boolean,
+    val look: FaceLook = FaceLook(),
+)
 
 /** A quick app on the band (20/0 reply). The fingerprint is needed to uninstall it. */
 public class BandApp(
@@ -33,7 +39,11 @@ public object Watchfaces {
     public const val ALREADY_INSTALLED: Int = 2
     public const val NO_SPACE: Int = 3
     public const val LOW_BATTERY: Int = 4
+    public const val SAME_OR_NEWER: Int = 5
     public const val TOO_MANY: Int = 7
+
+    /** A 4/4 status that means the face is on the band already. Firmware 3.2.7 says [SAME_OR_NEWER]. */
+    public fun alreadyThere(status: Int): Boolean = status == ALREADY_INSTALLED || status == SAME_OR_NEWER
 
     /** 4/0 */
     public fun listRequest(): ByteArray = command(SUB_LIST) {}
@@ -44,13 +54,39 @@ public object Watchfaces {
     /** 4/2 */
     public fun delete(id: String): ByteArray = command(SUB_DELETE) { string(F_ID, id) }
 
-    /** 4/4: announce a face of [size] bytes before uploading it. */
-    public fun prepare(id: String, size: Int): ByteArray = command(SUB_PREPARE) { message(F_INSTALL_START, ProtoWriter().string(1, id).uint(2, size)) }
+    /**
+     * 4/4: announce a face of [size] bytes before uploading it. The band takes a face that it has already only when
+     * [version] ([FaceFile.version]) is newer than its own.
+     */
+    public fun prepare(id: String, size: Int, version: Int): ByteArray = command(SUB_PREPARE) {
+        message(F_INSTALL_START, ProtoWriter().string(1, id).uint(2, size).apply { if (version != 0) uint(3, version) })
+    }
+
+    /**
+     * 4/11: put [face] on the wrist with [style]. The band goes back to the first colour and the first position
+     * when an edit names none, so the ones in use go along. The list of photos stays out: the band deletes
+     * the ones that a list doesn't have.
+     */
+    public fun setStyle(face: WatchFace, style: FaceStyle): ByteArray = command(SUB_EDIT) {
+        val edit = ProtoWriter().string(1, face.id).bool(2, true).string(6, style.name)
+        for (slot in face.look.slots) {
+            edit.message(12, ProtoWriter().string(1, slot.id).string(2, slot.widget).apply { slot.position?.let { uint(3, it) } })
+        }
+        face.look.colour?.takeIf { it in style.colours.indices }?.let { edit.uint(14, it) }
+        message(F_EDIT, edit)
+    }
 
     internal fun parseList(face: ProtoMessage?): List<WatchFace> =
         face?.message(F_LIST)?.messages(1).orEmpty().mapNotNull { f ->
             val id = f.string(1) ?: return@mapNotNull null
-            WatchFace(id, f.string(2).orEmpty(), f.bool(3) ?: false, f.bool(4) ?: false)
+            val slots = f.messages(13).mapNotNull { s -> FaceSlot(s.string(1) ?: return@mapNotNull null, s.string(2) ?: return@mapNotNull null, s.int(3)) }
+            WatchFace(
+                id = id,
+                name = f.string(2).orEmpty(),
+                current = f.bool(3) ?: false,
+                canRemove = f.bool(4) ?: false,
+                look = FaceLook(editable = f.bool(6) ?: false, style = f.string(9), slots = slots, colour = f.int(15)),
+            )
         }
 
     private inline fun command(subtype: Int, body: ProtoWriter.() -> Unit): ByteArray =
@@ -63,6 +99,7 @@ public object Watchfaces {
     public const val SUB_DELETE: Int = 2
     internal const val SUB_PREPARE = 4
     internal const val SUB_RESULT = 5
+    internal const val SUB_EDIT = 11
     internal const val F_LIST = 1
     internal const val F_ID = 2
     internal const val F_OK = 4
@@ -70,6 +107,8 @@ public object Watchfaces {
     internal const val F_INSTALL_START = 6
     internal const val F_RESULT = 7
     internal const val F_PREPARE_REPLY = 9
+    internal const val F_EDIT = 12
+    internal const val F_EDIT_REPLY = 13
 }
 
 /** Quick apps (RPK), type 20, Command field 22 (spec-watchfaces-apps.md §2). */
@@ -136,8 +175,8 @@ public object QuickApps {
     public const val STATUS_NOT_INSTALLED: Int = 3
 }
 
-/** What a watch face file says about itself (spec §1.7, not yet confirmed on a Band 10). */
-public data class FaceFile(val format: String, val id: String?, val name: String?)
+/** What a watch face file says about itself (spec §1.7, not yet confirmed on a Band 10). [version] is 0 when it tells none. */
+public data class FaceFile(val format: String, val id: String?, val name: String?, val version: Int = 0)
 
 /** A quick app's manifest (spec §2.4). */
 public data class AppFile(val packageName: String, val name: String, val versionName: String, val versionCode: Int)
@@ -151,7 +190,7 @@ public object BandFilesFormat {
         if (data.size >= 0x80 && data[0] == 0x5A.toByte() && data[1] == 0xA5.toByte()) {
             val id = cString(data, ID_AT, 0x40)?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
             val name = if (data.copyOfRange(0x68, 0x6C).all { it == 0xFF.toByte() }) localisedName(data) else cString(data, 0x68, 0x40)
-            return FaceFile("5AA5", id, name)
+            return FaceFile("5AA5", id, name, le32(data, VERSION_AT))
         }
         if (data.size >= 100 && data.copyOfRange(0, 8).contentEquals(V3_MAGIC)) {
             val len = data[20].toInt() and 0xFF
@@ -254,5 +293,6 @@ public object BandFilesFormat {
 
     private val V3_MAGIC = byteArrayOf(0, 0, 6, 7, 0, 2, 0, 1)
     private val PNG_MAGIC = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+    private const val VERSION_AT = 0x04
     private const val ID_AT = 0x28
 }

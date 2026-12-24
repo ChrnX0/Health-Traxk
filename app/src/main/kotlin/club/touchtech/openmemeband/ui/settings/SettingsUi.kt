@@ -321,7 +321,8 @@ internal fun BandValueState.rowNote(): String = stringResource(
 
 /**
  * A card for one band setting: the state row until the band has answered, then [content] with
- * the raw bytes it sent. [content] writes back with `features.writeSetting(kind, view.applyTo(raw))`.
+ * the raw bytes it sent. [content] writes back with `features.changeSetting(kind) { View.read(it).copy(…).applyTo(it) }`: from what
+ * the band has then, not from the bytes drawn here.
  */
 @Composable
 internal fun BandSettingCard(

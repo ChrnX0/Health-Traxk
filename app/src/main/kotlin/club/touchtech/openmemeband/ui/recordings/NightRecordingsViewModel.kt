@@ -7,12 +7,10 @@ import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.health.RecordingExport
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
-import club.touchtech.openmemeband.health.byDay
-import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.dayOf
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.ui.band.BandScreenViewModel
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,13 +70,9 @@ class NightRecordingsViewModel(application: Application) : BandScreenViewModel(a
             minutes,
             lights = read?.inSight(),
             whole = read?.whole == true,
-            sleepDay = sleepDay(kept.began, maxOf(kept.head?.awake ?: 0, kept.began + minutes * 60)),
+            sleepDay = hub.health.store.dayOf(kept) { minutes },
         )
     }
-
-    private fun sleepDay(from: Long, to: Long): LocalDate? =
-        hub.health.store.sleeps(from - DAY_S, to + DAY_S).byDay(ZoneId.systemDefault())
-            .firstOrNull { day -> (day.extras + day.main).any { it.end > from && it.start < to } }?.date
 
     /** Deletes [night] here, and on the band if it still has it. */
     fun delete(night: KeptRecording) {
@@ -105,9 +99,5 @@ class NightRecordingsViewModel(application: Application) : BandScreenViewModel(a
                 _exporting.value = false
             }
         }
-    }
-
-    private companion object {
-        const val DAY_S = 86_400L
     }
 }

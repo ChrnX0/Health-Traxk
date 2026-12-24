@@ -138,9 +138,9 @@ class NewMetricsTest {
     @Test
     fun `the weekend is free until the user says otherwise, and no free day is an answer too`() {
         assertEquals(WorkWeekStore.WEEKEND, WorkWeekStore.free(context))
-        WorkWeekStore.setFree(context, setOf(DayOfWeek.MONDAY))
+        WorkWeekStore.change(context) { setOf(DayOfWeek.MONDAY) }
         assertEquals(setOf(DayOfWeek.MONDAY), WorkWeekStore.free(context))
-        WorkWeekStore.setFree(context, emptySet())
+        WorkWeekStore.change(context) { emptySet() }
         assertEquals(emptySet<DayOfWeek>(), WorkWeekStore.free(context))
     }
 }

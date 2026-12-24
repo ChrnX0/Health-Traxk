@@ -273,6 +273,8 @@ private fun rememberDecimals(): NumberFormat {
 private fun answerName(key: String): Int? = when (key) {
     BandSupport.SOS -> R.string.traxk_fwmap_sos
     BandSupport.CAMERA_REMOTE -> R.string.traxk_fwmap_camera
+    BandSupport.FAVOURITES -> R.string.alerts_favourites
+    BandSupport.SCREENSHOTS -> R.string.band_shots_section
     else -> when (SettingKind.entries.firstOrNull { BandSupport.setting(it) == key }) {
         SettingKind.HEART_RATE -> R.string.set_hr_title
         SettingKind.SPO2 -> R.string.set_spo2_title

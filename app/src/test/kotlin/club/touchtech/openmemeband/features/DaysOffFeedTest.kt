@@ -189,7 +189,7 @@ class DaysOffFeedTest {
         settle()
         assertEquals(listOf(2027), sent())
         assertFalse(band.works(LocalDate.of(2027, 1, 15)))
-        WorkWeekStore.setFree(context, setOf(DayOfWeek.SUNDAY))
+        WorkWeekStore.change(context) { setOf(DayOfWeek.SUNDAY) }
         settle()
         assertEquals("the week is in both", listOf(2026, 2027), sent())
         assertTrue(band.works(LocalDate.of(2026, 12, 26)))

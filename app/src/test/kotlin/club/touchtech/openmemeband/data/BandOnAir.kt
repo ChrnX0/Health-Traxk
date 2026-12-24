@@ -144,6 +144,7 @@ class BandLine(private val band: SimulatedBand, private val key: AuthKey, privat
             FrameType.DATA -> {
                 transmit(SppV2Frame.ack(frame.sequence).encode())
                 val data = DataPayload.decode(frame.payload)
+                if (data.channel == DataPayload.CHANNEL_DATA) band.receivePart(data.body)
                 if (data.channel != DataPayload.CHANNEL_COMMAND) continue
                 if (ready) band.receive(if (data.encrypted) checkNotNull(keys).encryptStream(data.body) else data.body) else logIn(Message(data.body))
             }

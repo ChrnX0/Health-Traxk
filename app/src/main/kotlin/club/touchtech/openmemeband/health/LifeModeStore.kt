@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.features.AlarmRepeat
+import club.touchtech.openmemeband.protocol.features.BandAlarm
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.flow.StateFlow
@@ -16,18 +18,43 @@ internal object LifeModeStore {
     val changes: StateFlow<Long> = file.changes
 
     /** Oldest first. */
-    fun periods(context: Context): List<LifeModes.Period> = file.read(context).objects(PERIODS) { o ->
+    fun periods(context: Context): List<LifeModes.Period> = file.read(context).objects(PERIODS, ::period)
+
+    private fun period(o: JSONObject): LifeModes.Period {
         val alarms = o.optJSONArray("alarms") ?: JSONArray()
-        LifeModes.Period(
+        return LifeModes.Period(
             o.getString("id"), LifeMode.valueOf(o.getString("mode")), o.getLong("from"), o.getLong("to"), o.optBoolean("silence"),
-            (0 until alarms.length()).map { alarms.getInt(it) }, o.optBoolean("sensors"), o.optBoolean("reminded"),
+            (0 until alarms.length()).map { off(alarms.get(it)) }, o.optBoolean("sensors"), o.optBoolean("reminded"),
             o.optString("since").takeIf { it.isNotEmpty() }?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() },
+            o.optString("band").takeIf { it.isNotEmpty() },
         )
     }
 
-    fun save(context: Context, p: LifeModes.Period) = file.edit(context) { root ->
+    /** Up to December 2026 only the alarm's number was kept. */
+    private fun off(entry: Any) = if (entry is JSONObject) LifeModes.Off(entry.getInt("id"), entry.objects("was", ::was)) else LifeModes.Off((entry as Number).toInt())
+
+    private fun was(o: JSONObject) = LifeModes.Was(
+        BandAlarm(
+            null, o.getInt("hour"), o.getInt("minute"), AlarmRepeat.valueOf(o.getString("repeat")), o.getInt("days"), enabled = true, smart = o.getBoolean("smart"),
+            rawRepeat = o.getInt("raw"),
+        ),
+        LocalDateTime.parse(o.getString("since")),
+    )
+
+    private fun json(w: LifeModes.Was) = JSONObject().put("hour", w.alarm.hour).put("minute", w.alarm.minute).put("repeat", w.alarm.repeat.name)
+        .put("days", w.alarm.days).put("smart", w.alarm.smart).put("raw", w.alarm.rawRepeat).put("since", w.since.toString())
+
+    fun save(context: Context, p: LifeModes.Period) = file.edit(context) { put(it, p) }
+
+    /** Changes the one with [id] as it is by now: the band is asked for seconds, and meanwhile the reminder can be given or an alarm changed. */
+    fun update(context: Context, id: String, change: (LifeModes.Period) -> LifeModes.Period) = file.edit(context) { root ->
+        root.objects(PERIODS, ::period).firstOrNull { it.id == id }?.let { put(root, change(it)) }
+    }
+
+    private fun put(root: JSONObject, p: LifeModes.Period) {
+        val alarms = p.alarms.map { off -> JSONObject().put("id", off.id).put("was", JSONArray(off.was.map(::json))) }
         val entry = JSONObject().put("id", p.id).put("mode", p.mode.name).put("from", p.from).put("to", p.to).put("silence", p.silence)
-            .put("alarms", JSONArray(p.alarms)).put("sensors", p.sensors).put("reminded", p.reminded).put("since", p.since?.toString())
+            .put("alarms", JSONArray(alarms)).put("sensors", p.sensors).put("reminded", p.reminded).put("since", p.since?.toString()).put("band", p.band)
         val all = root.objects(PERIODS) { it }
         val at = all.indexOfFirst { it.optString("id") == p.id }
         root.put(PERIODS, JSONArray(if (at < 0) all + entry else all.toMutableList().apply { set(at, entry) }))

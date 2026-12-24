@@ -9,14 +9,20 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** The band's alarms as last read, and the edits the user makes to them. [calendar]: it also has alarms for working days and for days off. */
 data class AlarmBook(val alarms: List<BandAlarm>, val max: Int, val calendar: Boolean = false)
+
+/** The band was asked for [from], one of the alarms it had then ([held]), to be [to]. Taken, it gets the first free number of the list. */
+class AlarmEdit(val held: List<BandAlarm>, val from: BandAlarm, val to: BandAlarm)
 
 class BandAlarms(private val connection: BandLink, private val scope: CoroutineScope) {
     private val _book = MutableStateFlow<AlarmBook?>(null)
@@ -46,6 +52,11 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     private var untold = false
 
     val answers = ListAnswers()
+
+    private val _edits = Channel<AlarmEdit>(Channel.UNLIMITED)
+
+    /** Every change to an alarm as it goes out, for the one who has to know that alarm again. */
+    val edits: Flow<AlarmEdit> = _edits.receiveAsFlow()
 
     /** The list as the band last sent it, with the switches it has said yes to since: what to go back to when it doesn't take one. */
     private var sentByBand: AlarmBook? = null
@@ -83,8 +94,14 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
         answers.onDisconnected()
     }
 
-    fun save(alarm: BandAlarm): Boolean =
-        connection.send(if (alarm.id == null) Alarms.create(alarm) else Alarms.edit(alarm), if (alarm.id == null) "new alarm" else "edit alarm ${alarm.id}")
+    fun save(alarm: BandAlarm): Boolean {
+        val id = alarm.id ?: return connection.send(Alarms.create(alarm), "new alarm")
+        // As it was before the answer, which can come while this is being sent.
+        val held = _book.value?.alarms.orEmpty()
+        if (!connection.send(Alarms.edit(alarm), "edit alarm $id")) return false
+        held.firstOrNull { it.id == id }?.let { _edits.trySend(AlarmEdit(held, it, alarm)) }
+        return true
+    }
 
     fun setEnabled(alarm: BandAlarm, enabled: Boolean): Boolean {
         val id = alarm.id ?: return false

@@ -43,13 +43,13 @@ public data class KeptRecording(
 
     /**
      * The band makes the file twice under one ID: on waking, and when it closes the recording an hour later. The list doesn't say which one
-     * it has. Whoever goes back to sleep puts the end off, and one switched off in that hour is closed only when the band restarts: it is
-     * fetched less and less often, and is over once a day after waking it brings nothing new.
+     * it has. Whoever goes back to sleep puts the end off, and one switched off in that hour is closed only when the band restarts. The band
+     * keeps an open one whatever it is told, so each time it is fetched after waiting twice as long.
      */
     public fun next(now: Long): Step {
         if (head?.finished == true) return Step.CONFIRM
         if (again && leftOpen) return Step.CONFIRM
-        val due = keptAt - waited + maxOf(CLOSES_AFTER, waited + minOf(waited, DAY))
+        val due = keptAt - waited + maxOf(CLOSES_AFTER, 2 * waited)
         return if (now >= due || now < keptAt) Step.FETCH else Step.WAIT
     }
 }

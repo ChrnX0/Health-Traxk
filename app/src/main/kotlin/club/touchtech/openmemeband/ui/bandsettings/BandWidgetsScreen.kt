@@ -76,7 +76,7 @@ fun BandWidgetsScreen() {
     // How it went is said by [FeaturesViewModel] once the band answers.
     fun save() {
         val shown = draft?.map { known[it] ?: BandWidget(it, null) } ?: return
-        if (raw != null && list != null) features.writeSetting(SettingKind.WIDGETS, list.applyTo(raw, shown))
+        if (raw != null && list != null) features.writeSettings(listOf(SettingKind.WIDGETS to list.applyTo(raw, shown)))
     }
 
     PushedScreen(

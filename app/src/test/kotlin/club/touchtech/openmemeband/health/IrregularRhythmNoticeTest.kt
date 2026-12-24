@@ -186,7 +186,7 @@ class IrregularRhythmNoticeTest {
 
     @Test
     fun `the quiet hours are those chosen for the personal alerts`() {
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(quietFrom = 14 * 60, quietUntil = 16 * 60))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(quietFrom = 14 * 60, quietUntil = 16 * 60) }
         rhythm(at(14))
         check(at(15))
         assertSound(false)
