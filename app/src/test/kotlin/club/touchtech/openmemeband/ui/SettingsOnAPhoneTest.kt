@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.settings.isPhoneItself
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Collections
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -101,5 +102,20 @@ class SettingsOnAPhoneTest : RealApp() {
         assertEquals("2 permissões ainda desligadas", app.counted(R.plurals.hcx_missing_sub, 2))
         assertEquals("1 linha lida", app.counted(R.plurals.traxk_share_rows, 1))
         assertEquals("0 linhas lidas", app.counted(R.plurals.traxk_share_rows, 0))
+    }
+
+    /** Each change is in line from the moment it is asked for. While a thread took each to the line, one in ten passed the one before it, and a switch put on and off stayed on. */
+    @Test
+    fun `changes made one right after the other are saved in that order`() {
+        open()
+        val saved = Collections.synchronizedList(mutableListOf<Int>())
+        repeat(CHANGES) { n -> app.features.update { saved += n; it } }
+        await { saved.size == CHANGES }
+        assertEquals("saved before an earlier one", emptyList<Pair<Int, Int>>(), saved.zipWithNext().filter { (one, next) -> next < one })
+        assertEquals(CHANGES, saved.size)
+    }
+
+    private companion object {
+        const val CHANGES = 300
     }
 }

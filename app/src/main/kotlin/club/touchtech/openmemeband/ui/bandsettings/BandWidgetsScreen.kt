@@ -85,7 +85,7 @@ fun BandWidgetsScreen() {
         actions = {
             if (dirty) {
                 PillButton(stringResource(R.string.bandsettings_layout_undo), { draft = start }, style = PillStyle.TEXT)
-                PillButton(stringResource(R.string.bandsettings_layout_save), ::save, enabled = connected)
+                PillButton(stringResource(R.string.bandsettings_layout_save), { save() }, enabled = connected)
             }
         },
         state = listState,

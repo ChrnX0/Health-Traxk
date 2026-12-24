@@ -111,6 +111,7 @@ internal fun MotionLane(stretches: List<MotionStretch>, session: HealthStore.Sle
             modifier = Modifier.weight(1f),
             center = { i -> bars[i].let { (at(it.start) + at(it.end)) / 2 } },
             slotAt = { f -> bars.indexOfLast { at(it.start) <= f } },
+            lead = stageLaneStart(),
         ) { picked ->
             Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
                 val unit = size.height / 26

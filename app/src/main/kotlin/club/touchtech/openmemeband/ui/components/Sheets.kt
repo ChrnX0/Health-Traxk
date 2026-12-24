@@ -114,7 +114,7 @@ fun PermissionSheetContent(spec: PermissionSpec, onAllow: () -> Unit, onLater: (
         Icon(painterResource(spec.icon), null, Modifier.size(30.dp), tint = c.onPrimaryContainer)
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(spec.eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
+        WholeText(spec.eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
         Text(spec.title, style = Omb.text.sheetTitle, color = c.text)
         Text(spec.body, style = Omb.text.body, color = c.textSecondary)
     }

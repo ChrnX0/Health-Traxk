@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -46,6 +45,7 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Bricolage
@@ -141,31 +141,25 @@ internal fun StatGrid(cells: List<Pair<String, String>>, maxColumns: Int, labelC
 
 /** [StatGrid], for cells that can have something to say under the value. */
 @Composable
-internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) {
-    val columns = if (largeText) minOf(maxColumns, 2) else maxColumns
-    Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
-        cells.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(colGap)) {
-                row.forEach { StatCell(it.label, it.value, labelColor, valueColor, Modifier.weight(1f), it.note) }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+internal fun MeasureGrid(cells: List<Measure>, maxColumns: Int, labelColor: Color, valueColor: Color, rowGap: Dp, colGap: Dp = 8.dp) =
+    EvenColumns(if (largeText) minOf(maxColumns, 2) else maxColumns, colGap, lineGap = rowGap) {
+        cells.forEach { StatCell(it.label, it.value, labelColor, valueColor, note = it.note) }
     }
-}
 
 /** A figure with its unit underneath ("28:41" over "time"). */
 @Composable
 internal fun Figure(value: String, unit: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(value, style = style, color = color, maxLines = 1)
-        Text(unit, style = Omb.text.meta, color = color, maxLines = 1)
+        Text(unit, style = Omb.text.meta, color = color)
     }
 }
 
 /** [figures] side by side, or two to a row where one would be cut, such as the time of a workout of hours, or with large text. */
 @Composable
 internal fun Figures(figures: List<Pair<String, String>>, style: TextStyle, color: Color, gap: Dp) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val columns = if (largeText || !fitSideBySide(figures.map { it.first }, style, maxWidth, gap, counting = true)) 2 else figures.size
+    val fit = fitSideBySide(figures.map { it.first }, style, maxWidth, gap, counting = true, labels = figures.map { it.second })
+    val columns = if (largeText || !fit) 2 else figures.size
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         figures.chunked(columns).forEach { row ->
             // One alone has the whole line.

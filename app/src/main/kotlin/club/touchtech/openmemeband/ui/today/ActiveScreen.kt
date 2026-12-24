@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,11 +49,14 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.nav.Route
@@ -177,17 +179,7 @@ private fun Meter(points: Int) {
             Track(points / ActiveWeek.MINIMUM.toFloat(), c.move.copy(alpha = TRACK_ALPHA), c.move, 12.dp, Modifier.weight(1f))
             Track((points - ActiveWeek.MINIMUM) / half, c.move.copy(alpha = TRACK_ALPHA), c.move, 12.dp, Modifier.weight(1f))
         }
-        Ends("0", minutesText(ActiveWeek.MINIMUM), minutesText(ActiveWeek.RANGE_END))
-    }
-}
-
-/** What is written under the start, the middle and the end of a chart. */
-@Composable
-private fun Ends(start: String, middle: String, end: String) {
-    Row(Modifier.fillMaxWidth()) {
-        listOf(start to TextAlign.Start, middle to TextAlign.Center, end to TextAlign.End).forEach { (text, align) ->
-            Text(text, Modifier.weight(1f), style = Omb.text.meta, color = Omb.colors.textSecondary, textAlign = align)
-        }
+        LabelsAlong(listOf("0", minutesText(ActiveWeek.MINIMUM), minutesText(ActiveWeek.RANGE_END)), Omb.text.meta, c.textSecondary)
     }
 }
 
@@ -315,13 +307,15 @@ private fun Source(@DrawableRes icon: Int, name: String, whenText: String?, minu
     ) {
         Disc(icon, c.move.copy(alpha = TRACK_ALPHA), c.text)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(name, Modifier.weight(1f), style = Omb.text.rowTitle, color = c.text)
-                Text(minutesText(minutes.points), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
+            TextWithSide(
+                Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp,
+                side = { Text(minutesText(minutes.points), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text) },
+            ) {
+                WholeText(name, style = Omb.text.rowTitle, color = c.text)
             }
             Track(minutes.points / most, c.move.copy(alpha = TRACK_ALPHA), c.move, 6.dp)
             val parts = split(minutes)
-            Text(if (whenText != null) stringResource(R.string.today_sub, whenText, parts) else parts, style = Omb.text.rowSub, color = c.textSecondary)
+            WholeText(if (whenText != null) stringResource(R.string.today_sub, whenText, parts) else parts, style = Omb.text.rowSub, color = c.textSecondary)
         }
         if (onOpen != null) Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.textSecondary) else Spacer(Modifier.size(20.dp))
     }
@@ -359,7 +353,7 @@ private fun WeeksCard(weeks: List<ActiveWeek>, onWeek: (LocalDate) -> Unit) {
                 }
             }
             val day = ShortDate.DAY.format(locale)
-            Ends(day.format(weeks.first().days.first().date), day.format(weeks[weeks.size / 2].days.first().date), day.format(weeks.last().days.first().date))
+            LabelsAlong(listOf(weeks.first(), weeks[weeks.size / 2], weeks.last()).map { day.format(it.days.first().date) }, Omb.text.meta, c.textSecondary)
         }
     }
 }

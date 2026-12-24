@@ -8,9 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -57,6 +54,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -216,8 +214,7 @@ private fun TypeContactSheet(onAdd: (BandContact) -> Unit, onDismiss: () -> Unit
         Text(stringResource(R.string.sos_type_title), style = BandType.sheetTitle, color = Omb.colors.text)
         FilledField(stringResource(R.string.sos_name), name, { name = it }, max = NAME_MAX, capitalization = KeyboardCapitalization.Words)
         FilledField(stringResource(R.string.sos_number), number, { number = it }, max = NUMBER_MAX, keyboardType = KeyboardType.Phone, capitalization = KeyboardCapitalization.None)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Spacer(Modifier.weight(1f))
+        SheetButtons {
             PillButton(stringResource(R.string.cancel), onDismiss, large = true, style = PillStyle.TEXT)
             PillButton(stringResource(R.string.sos_add), { onAdd(BandContact(name.trim(), clean)) }, large = true, enabled = clean.count { it.isDigit() } >= 3)
         }

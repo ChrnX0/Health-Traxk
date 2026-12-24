@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.MorningNotification
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.largeText
@@ -71,26 +72,21 @@ internal fun ThemeRow(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.settings_theme), style = Omb.text.rowTitle, color = Omb.colors.text)
-        val options: @Composable (Modifier) -> Unit = { m ->
-            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT, m) { onSelect(ThemeMode.LIGHT) }
-            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK, m) { onSelect(ThemeMode.DARK) }
-            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM, m) { onSelect(ThemeMode.SYSTEM) }
-        }
-        if (largeText) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.fillMaxWidth()) }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options(Modifier.weight(1f)) }
+        EvenColumns(if (largeText) 1 else 3, gap = 8.dp, stretch = true) {
+            ThemeOption(R.drawable.ic_light_mode, stringResource(R.string.settings_theme_light), selected == ThemeMode.LIGHT) { onSelect(ThemeMode.LIGHT) }
+            ThemeOption(R.drawable.ic_dark_mode, stringResource(R.string.settings_theme_dark), selected == ThemeMode.DARK) { onSelect(ThemeMode.DARK) }
+            ThemeOption(R.drawable.ic_brightness_auto, stringResource(R.string.settings_theme_system), selected == ThemeMode.SYSTEM) { onSelect(ThemeMode.SYSTEM) }
         }
     }
 }
 
 @Composable
-private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ThemeOption(@DrawableRes icon: Int, label: String, on: Boolean, onClick: () -> Unit) {
     val c = Omb.colors
     val bg = if (on) c.primary else c.surface
     val fg = if (on) c.onPrimary else c.text
     Row(
-        modifier
+        Modifier
             .heightIn(min = 44.dp)
             .clip(OmbShapes.inner)
             .background(bg)

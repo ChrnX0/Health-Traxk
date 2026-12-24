@@ -4,13 +4,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -22,6 +20,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
@@ -89,11 +88,8 @@ private fun NightRibbon(night: DayRibbon.Day, zone: ZoneId) {
         Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = about }) {
             drawRibbon(night, colors, across = true) { size.width * (it - night.start) / span }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            listOf(night.start, night.start + span / 2, night.end).forEach {
-                Text(Instant.ofEpochSecond(it).atZone(zone).format(clock), style = Omb.text.meta, color = c.textSecondary)
-            }
-        }
+        val times = listOf(night.start, night.start + span / 2, night.end).map { Instant.ofEpochSecond(it).atZone(zone).format(clock) }
+        LabelsAlong(times, Omb.text.meta, c.textSecondary)
         Text(about, style = Omb.text.rowSub, color = c.textSecondary)
     }
 }

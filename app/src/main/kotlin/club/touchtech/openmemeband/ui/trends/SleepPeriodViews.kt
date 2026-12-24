@@ -51,6 +51,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStageAverages
 import club.touchtech.openmemeband.protocol.activity.SleepStageMinutes
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -368,17 +369,15 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
         Text(stringResource(R.string.sleep_stage_avgs), style = Omb.text.cardTitle, color = c.text)
         Text(stringResource(R.string.traxk_sleep_complete_stages, counted(R.plurals.count_nights, averages.nights)), style = Omb.text.rowSub, color = c.textSecondary)
         ShareBar(entries.map { it.second.toFloat() to looks.getValue(it.first).color }, 16.dp, 3.dp, roundEach = false)
-        entries.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                pair.forEach { (stage, min) ->
-                    val look = looks.getValue(stage)
-                    val pct = percents.getValue(stage)
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Swatch(look.color, size = 14.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
-                            Text("${hm(min)} · $pct%", style = Omb.text.meta, color = c.textSecondary)
-                        }
+        EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp) {
+            entries.forEach { (stage, min) ->
+                val look = looks.getValue(stage)
+                val pct = percents.getValue(stage)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Swatch(look.color, size = 14.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
+                        Text("${hm(min)} · $pct%", style = Omb.text.meta, color = c.textSecondary)
                     }
                 }
             }

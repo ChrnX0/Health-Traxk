@@ -64,6 +64,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -237,13 +239,11 @@ private fun AppGroup(app: BandApp, bundled: BundledApp?, enabled: Boolean, onUpd
 @Composable
 private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, canInstall: Boolean, busy: Boolean, onFix: () -> Unit) {
     val c = Omb.colors
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    TextWithSide(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.mintContainer).padding(20.dp), gap = 16.dp, below = 16.dp, leads = true,
+        side = { BandPreview() },
     ) {
-        BandPreview()
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val ok = state == NavState.READY || state == NavState.ACTIVE
             Row(
                 Modifier.heightIn(min = 26.dp).clip(OmbShapes.label).background(c.surface).padding(horizontal = 10.dp),
@@ -266,7 +266,7 @@ private fun PreviewCard(state: NavState, connected: Boolean, autoOpen: Boolean, 
                     color = c.onMintContainer,
                 )
             }
-            Text(stringResource(R.string.bandsettings_nav_hero), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = c.onMintContainer)
+            WholeText(stringResource(R.string.bandsettings_nav_hero), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = c.onMintContainer)
             Text(
                 stringResource(
                     when (state) {

@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.discoveries
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +25,7 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
@@ -122,9 +122,7 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
             }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(first, newest.day).forEach { Text(dayText(it), style = Omb.text.meta, color = c.textSecondary) }
-    }
+    LabelsAlong(listOf(first, newest.day).map { dayText(it) }, Omb.text.meta, c.textSecondary)
 }
 
 /** What the screen rests on. Last, because it only matters to whoever doubts a result above. */

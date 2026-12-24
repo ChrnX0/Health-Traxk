@@ -3,7 +3,6 @@ package club.touchtech.openmemeband.ui.workouts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -18,6 +17,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutCalories
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Columns
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.dimmedUnless
@@ -54,10 +54,7 @@ internal fun WorkoutCaloriesCard(calories: WorkoutCalories, active: Int, total: 
                 rates[i]?.let { listOf(it.toFloat() / top to color.dimmedUnless(i == picked, picked != null)) }.orEmpty()
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock(0), style = Omb.text.meta, color = c.textSecondary)
-            Text(clock(minOf(rates.size * calories.stretchS, length)), style = Omb.text.meta, color = c.textSecondary)
-        }
+        LabelsAlong(listOf(clock(0), clock(minOf(rates.size * calories.stretchS, length))), Omb.text.meta, c.textSecondary)
         val more = total != null && total > active
         if (more) Text(stringResource(R.string.wcal_of_total, count(active), count(total)), style = Omb.text.rowSub, color = c.textSecondary)
         usual?.let { Text(stringResource(R.string.wcal_usual, rate(it.perMinute), it.workouts), style = Omb.text.rowSub, color = c.textSecondary) }

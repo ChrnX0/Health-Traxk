@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -107,6 +108,15 @@ class NightMotionScreenTest : RealApp() {
         show()
         assertEquals("Sem movimento · 05:05 – 07:00 · 1h 55m", touched(lane, 22_200f / NIGHT))
         assertEquals("2 s de movimento · 05:00 – 05:05", touched(lane, 21_750f / NIGHT))
+    }
+
+    @Test
+    fun `what the lane says with the largest text goes over the names beside it before it takes many lines`() {
+        night(moves = quiet)
+        show(fontScale = 2f)
+        val told = "Sem movimento · 23:00 – 00:00 · 1h 00m"
+        assertEquals(told, touched(lane, 0.05f))
+        assertTrue("${lines(told)}", lines(told).size <= 2)
     }
 
     @Test
