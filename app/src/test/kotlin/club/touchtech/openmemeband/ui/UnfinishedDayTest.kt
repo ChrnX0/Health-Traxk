@@ -206,9 +206,13 @@ class UnfinishedDayTest : InTheMorning() {
         val now = OffsetDateTime.now()
         TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(now.offset.totalSeconds + (5 - now.minute) * 60)))
         app.features.onClockChanged()
-        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), heartRate = 60, spo2 = 96) })
+        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), steps = 20, heartRate = 60, spo2 = 96) })
         look()
         go(Route.MetricDetail(Metric.SPO2))
         assertSees("Bem medido: 100% coberto")
+        assertSees("9 leituras em 9 de 9 horas")
+        back()
+        go(Route.MetricDetail(Metric.STEPS))
+        assertSees("Horas com leitura: 9 de 9.")
     }
 }

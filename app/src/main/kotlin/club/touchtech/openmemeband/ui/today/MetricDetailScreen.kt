@@ -313,13 +313,17 @@ fun MetricDetailScreen(
     table?.let { DataTableSheet(title, it) { table = null } }
 }
 
-/** The hours of a day that can have a reading: today, those that have begun. */
-private fun hoursSoFar(hours: Int, isToday: Boolean): Int = if (isToday) minOf(LocalTime.now().hour + 1, hours) else hours
+/** The hours of a day that can have a reading: today, those that are over, and the one under way once it is [read]. */
+private fun hoursSoFar(hours: Int, isToday: Boolean, read: (Int) -> Boolean): Int {
+    if (!isToday) return hours
+    val now = LocalTime.now().hour
+    return minOf(if (read(now)) now + 1 else now, hours)
+}
 
 /** How much of the day the counters cover: an hour with no reading isn't an hour of zero steps. */
 @Composable
 private fun HourCoverageCard(d: DayData, isToday: Boolean) {
-    val hours = hoursSoFar(d.hourlySteps.size, isToday)
+    val hours = hoursSoFar(d.hourlySteps.size, isToday) { d.hourlySteps.getOrNull(it) != null }
     val known = d.hourlySteps.take(hours).count { it != null }
     DetailCard {
         Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
@@ -403,7 +407,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
     DetailCard {
         SealedTitle(mark) { Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text) }
         Text(
-            pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday))),
+            pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday) { it in counts })),
             style = Omb.text.rowSub,
             color = c.textSecondary,
         )
