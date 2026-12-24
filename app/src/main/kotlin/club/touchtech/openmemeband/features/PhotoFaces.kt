@@ -156,6 +156,36 @@ class PhotoFaces(
         }
     }
 
+    /** Lets go of the photos that were looked at, which are big. They are read again when somebody asks for them. */
+    fun rest() {
+        scope.launch(io) {
+            looking.withLock {
+                open = null
+                cuts.clear()
+            }
+        }
+    }
+
+    /** The face with [photo], or without any, as the band shows it at the moment of [sample]. */
+    suspend fun seen(photo: FacePhoto?, look: PhotoFace): FaceImage = withContext(Dispatchers.Default) {
+        // Not the hour of a band asleep, which takes longer to draw than all the rest.
+        FaceDesign.draw(style(photo?.let { cut(it) } ?: plain, look.copy(asleep = false)).shown, ::sample)
+    }
+
+    /** What stays on the screen while the band sleeps, whatever the photo. */
+    suspend fun asleep(look: PhotoFace): FaceImage = withContext(Dispatchers.Default) { FaceDesign.draw(style(plain, look).asleep, ::sample) }
+
+    private fun style(back: FaceImage, look: PhotoFace) = look.copy(turns = PhotoTurns.BY_HAND).styles(listOf(back), letters, words()) { "1" }.single()
+
+    /** What the clock stands on while there is no photo. */
+    private val plain by lazy {
+        fun line(y: Int) = listOf(16, 8, 0).fold(0xFF) { colour, shift ->
+            val (top, bottom) = (PLAIN_TOP shr shift and 0xFF) to (PLAIN_BOTTOM shr shift and 0xFF)
+            (colour shl 8) or (top + (bottom - top) * y / (FaceDesign.HEIGHT - 1))
+        }
+        FaceImage(FaceDesign.WIDTH, FaceDesign.HEIGHT, IntArray(FaceDesign.WIDTH * FaceDesign.HEIGHT) { line(it / FaceDesign.WIDTH) })
+    }
+
     /** The face as a file for the band, or null while it has no photo. */
     suspend fun file(): ByteArray? = withContext(io) {
         val made = draft.filterNotNull().first()
@@ -237,6 +267,9 @@ class PhotoFaces(
         private const val MOST_POINTS = 4_000_000.0
         private const val QUALITY = 92
         private const val SAVED_AFTER_MS = 500L
+
+        private const val PLAIN_TOP = 0x3E8E79
+        private const val PLAIN_BOTTOM = 0x123F32
 
         /** The moment that the pictures of a face show. */
         fun sample(source: FaceSource): Int? = when (source) {

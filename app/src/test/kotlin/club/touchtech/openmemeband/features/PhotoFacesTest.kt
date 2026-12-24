@@ -20,6 +20,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -215,6 +216,68 @@ class PhotoFacesTest {
         val again = faces()
         assertEquals("120917353403", again.former.value)
         assertEquals(1, again.draft.value!!.photos.size)
+    }
+
+    /** How far two pictures of the same screen are from each other, from 0 to 255, whatever their sizes. The corners that the glass doesn't have don't count. */
+    private fun apart(a: FaceImage, b: FaceImage): Double {
+        val round = FaceDesign.WIDTH / 2.0
+        fun onGlass(x: Double, y: Double) = (y * FaceDesign.HEIGHT).let { hypot(x * FaceDesign.WIDTH - round, it - it.coerceIn(round, FaceDesign.HEIGHT - round)) } < round - 3
+        val places = (0 until 100).flatMap { y -> (0 until 40).map { x -> (x + 0.5) / 40 to (y + 0.5) / 100 } }.filter { (x, y) -> onGlass(x, y) }
+        return places.map { (x, y) ->
+            val (one, other) = a.at(x, y) to b.at(x, y)
+            listOf(16, 8, 0).maxOf { abs((one shr it and 0xFF) - (other shr it and 0xFF)) }
+        }.average()
+    }
+
+    @Test
+    fun `what is seen here is what the band gets`() = runTest {
+        val faces = faces()
+        faces.add(listOf(picture(halves(Color.RED, Color.BLUE)), picture(halves(Color.GREEN, Color.WHITE))))
+        faces.change { it.copy(look = it.look.copy(clock = FaceClock.BIG, turns = PhotoTurns.BY_HAND, extras = setOf(FaceExtra.STEPS, FaceExtra.BATTERY))) }
+        val made = faces.draft.value!!
+        val file = faces.file()!!
+        val sent = FaceStyles.read(file).map { FacePreview.decodeBlock(file, it.preview)!! }
+        val seen = made.photos.map { faces.seen(it, made.look) }
+        assertEquals(FaceDesign.WIDTH to FaceDesign.HEIGHT, seen[0].width to seen[0].height)
+        // The one that goes to the band is smaller, so the edges of its letters are softer.
+        for (i in 0..1) assertTrue("photo $i is ${apart(sent[i], seen[i])} away", apart(sent[i], seen[i]) < 12)
+        // Another photo, and the same one with the hour somewhere else, are not it.
+        assertTrue("${apart(sent[0], seen[1])}", apart(sent[0], seen[1]) > 40)
+        val moved = faces.seen(made.photos[0], made.look.copy(place = FacePlace.TOP))
+        assertTrue("${apart(sent[0], moved)}", apart(sent[0], moved) > 40)
+    }
+
+    @Test
+    fun `the clock is seen before there is any photo`() = runTest {
+        val faces = faces()
+        val look = faces.draft.value!!.look
+        val seen = faces.seen(null, look)
+        assertTrue("a letter in its colour", seen.argb.count { it == Color.WHITE } > 500)
+        assertTrue("on something that isn't black", seen.at(0.5, 0.3) != Color.BLACK)
+        assertTrue(faces.seen(null, look.copy(colour = Color.YELLOW)).argb.none { it == Color.WHITE })
+    }
+
+    /** The edge of the digits, on black and without the photo. */
+    @Test
+    fun `what stays when the band sleeps is the hour alone`() = runTest {
+        val faces = faces()
+        val look = faces.draft.value!!.look
+        fun FaceImage.lit() = argb.count { it != Color.BLACK }
+        val big = faces.asleep(look.copy(clock = FaceClock.BIG))
+        val small = faces.asleep(look.copy(clock = FaceClock.SMALL))
+        assertTrue("${big.lit()} and ${small.lit()} points", small.lit() > 100 && big.lit() > 2 * small.lit() && big.lit() < big.argb.size / 5)
+        assertEquals("nothing stays", 0, faces.asleep(look.copy(asleep = false)).lit())
+    }
+
+    @Test
+    fun `a photo that was put to rest is there again when it is asked for`() = runTest {
+        val faces = faces()
+        faces.add(listOf(picture(halves(Color.RED, Color.BLUE))))
+        val photo = faces.draft.value!!.photos.single()
+        assertColour(Color.RED, faces.cut(photo)!!.at(0.1, 0.5))
+        faces.rest()
+        runCurrent()
+        assertColour(Color.BLUE, faces.cut(photo.copy(crop = PhotoCrop(0.9, 0.5, 1.0)))!!.at(0.5, 0.5))
     }
 
     @Test
