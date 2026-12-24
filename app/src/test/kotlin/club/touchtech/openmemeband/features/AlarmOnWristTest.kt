@@ -154,6 +154,17 @@ class AlarmOnWristTest {
         assertEquals(emptyList<String>(), told())
     }
 
+    /** Half a second before the band gives up, someone may still touch it. */
+    @Test
+    fun `turned off in the last second is turned off`() = runTest {
+        start()
+        rings()
+        advanceTimeBy(59_500)
+        wristSays(off = true)
+        assertEquals(listOf(AlarmButton.OFF), pressed)
+        assertEquals(listOf(WristRing.OFF), results)
+    }
+
     /** After a minute with no touch the band says "snoozed" as well. Taken for a snooze, it would stop the alarm of someone asleep. */
     @Test
     fun `a minute nobody touches is not a snooze, and it rings again`() = runTest {
@@ -279,8 +290,10 @@ class AlarmOnWristTest {
         back()
         assertEquals(listOf("over 1700000000"), told())
         outOfReach()
+        rings(since = SEVEN + 30)
+        stopped()
         back()
-        assertEquals("once", emptyList<String>(), told())
+        assertEquals("once, also when the next one never got there", emptyList<String>(), told())
     }
 
     @Test
@@ -341,6 +354,43 @@ class AlarmOnWristTest {
     }
 
     @Test
+    fun `what a later minute brings doesn't hide what the first one did`() = runTest {
+        start()
+        rings()
+        seconds(60)
+        wristSays(off = false)
+        seconds(5 + 75 + 1)
+        assertEquals(3, told().size)
+        stopped()
+        assertEquals("the second one had no answer", listOf(WristRing.UNTOUCHED), results)
+
+        rings(since = SEVEN + 600)
+        seconds(60)
+        wristSays(off = false, id = SEVEN + 600)
+        ownAlarm = true
+        seconds(20)
+        stopped()
+        assertEquals("the band's own came before the second one", listOf(WristRing.UNTOUCHED, WristRing.UNTOUCHED), results)
+    }
+
+    @Test
+    fun `what can't be sent is tried again a second later`() = runTest {
+        start()
+        link.isReady = false
+        rings()
+        seconds(3)
+        link.isReady = true
+        seconds(1)
+        assertEquals(listOf("ring 1700000000 at 1700000000"), told())
+        link.isReady = false
+        stopped()
+        seconds(3)
+        link.isReady = true
+        seconds(1)
+        assertEquals(listOf("over 1700000000"), told())
+    }
+
+    @Test
     fun `a refusal is the end of it`() = runTest {
         start()
         rings()
@@ -360,6 +410,7 @@ class AlarmOnWristTest {
         rings()
         wrist.onBand(Incoming.Ack(17, 16, 0))
         wrist.onBand(Incoming.Ack(17, 0, 1))
+        wrist.onBand(Incoming.Ack(8, 16, 1))
         runCurrent()
         assertEquals("nothing is over yet", emptyList<WristRing>(), results)
         wristSays(off = true)

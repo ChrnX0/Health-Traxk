@@ -64,18 +64,24 @@ internal class AlarmSigns {
         spent -= key
     }
 
-    /** Something began to play as an alarm, or nothing does any more. [at] is null when it was already playing; [inUse]: with the phone unlocked and its screen on. */
-    fun sound(on: Boolean, at: Long?, inUse: Boolean = false) {
-        if (on == soundOn) return
+    /**
+     * Something plays as an alarm, or nothing does. [at] is null when it was already playing; [inUse]: with the phone unlocked and
+     * its screen on. True when that is new.
+     */
+    fun sound(on: Boolean, at: Long?, inUse: Boolean = false): Boolean {
+        if (on == soundOn) return false
         soundOn = on
         soundAt = at
         soundInUse = inUse
+        return true
     }
 
-    /** What Android says is the next alarm. */
-    fun nextAlarm(at: Long?, now: Long) {
-        next?.let { if (it <= now + EARLY_MS) reached = it }
+    /** What Android says is the next alarm. True when the time of the one before it came. */
+    fun nextAlarm(at: Long?, now: Long): Boolean {
+        val came = next?.takeIf { it <= now + EARLY_MS }
+        came?.let { reached = it }
         next = at
+        return came != null
     }
 
     fun look(now: Long): PhoneRinging? {

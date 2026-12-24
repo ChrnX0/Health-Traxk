@@ -151,9 +151,7 @@ class AlarmOnWrist(
     private suspend fun stop() {
         val shown = page ?: return
         while (true) {
-            val left = shown.until - clock()
-            if (left <= 0) break
-            withTimeoutOrNull(left) { connection.state.first { it is LinkState.Connected } } ?: break
+            withTimeoutOrNull(shown.until - clock()) { connection.state.first { it is LinkState.Connected } } ?: break
             if (connection.send(PhoneAlarm.over(shown.id), "the phone's alarm is over")) break
             delay(RETRY_MS)
         }
