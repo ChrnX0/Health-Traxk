@@ -67,7 +67,7 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
         val args = arrayOf(fromSeconds.toString(), toSeconds.toString())
         val rows = spans(db, "SELECT start, end_ts FROM sleep WHERE start >= ? AND start <= ?", *args)
         val kept = spans(db, "SELECT start, end_ts FROM sleep WHERE NOT (start >= ? AND start <= ?)", *args)
-        val files = sleepFiles(db)
+        val files = sleepRawFiles(fromSeconds, toSeconds).mapNotNull { f -> runCatching { SleepParsers.parse(f)?.value }.getOrNull()?.let { f.key to it } }.toMap()
         // Sessions only a raw file still knows, such as ones deleted before deletions reached the raw files.
         val gone = rows.toMutableList()
         val known = deletedSleeps(db)
@@ -91,18 +91,6 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
     }
     if (deleted > 0) notifyChanged()
     return deleted
-}
-
-/** The sessions in each stored sleep file, by file key; files that can't be read are left out. */
-private fun sleepFiles(db: SQLiteDatabase): Map<String, List<SleepSession>> {
-    val out = LinkedHashMap<String, List<SleepSession>>()
-    db.rawQuery("SELECT key, bytes, band FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null).use { c ->
-        while (c.moveToNext()) {
-            val sessions = runCatching { SleepParsers.parse(c.activityFile(1))?.value }.getOrNull() ?: continue
-            out[c.getString(0)] = sessions
-        }
-    }
-    return out
 }
 
 /**

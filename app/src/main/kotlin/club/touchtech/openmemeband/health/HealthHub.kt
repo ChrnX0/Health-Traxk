@@ -247,6 +247,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         liveWatchers = (liveWatchers + if (on) 1 else -1).coerceAtLeast(0)
         if (on && liveWatchers == 1) {
             askLive("live stats on")
+            // Beside a live number, what is stored shouldn't be as old as the last time somebody watched one.
+            if (loginSynced) syncIfStale()
             watching?.cancel()
             watching = scope.launch {
                 // Live readings arrive separately. Leave the initial file sync to onReady(), then fetch

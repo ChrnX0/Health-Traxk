@@ -71,7 +71,7 @@ public object SleepParsers {
     private const val MAX_SLEEP_S = 86_400L
 
     /** A file is named after the time of what it holds; a sleep days away from that is a damaged file. */
-    private const val NEAR_FILE_S = 3 * 86_400L
+    public const val NEAR_FILE_S: Long = 3 * 86_400L
 
     /** Longer than this between lying down and falling asleep is not one attempt to sleep. */
     private const val MAX_LYING_AWAKE_S = 3 * 3600L

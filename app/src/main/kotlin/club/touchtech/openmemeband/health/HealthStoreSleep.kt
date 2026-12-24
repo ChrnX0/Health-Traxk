@@ -202,11 +202,16 @@ private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = read
 }
 
 /** The stages recorded for [sleep], without what is outside the times the user gave it. */
-fun HealthStore.stages(sleep: Sleep): List<Stage> = readableDatabase.rawQuery(
-    "SELECT start, end_ts, stage FROM sleep_stages WHERE session = ? ORDER BY start",
-    arrayOf(sleep.recordedStart.toString()),
-).use { c -> c.map { Stage(it.getLong(0), it.getLong(1), SleepStage.entries[it.getInt(2)]) } }
-    .let { if (sleep.recorded == null) it else it.within(sleep.start, sleep.end) }
+fun HealthStore.stages(sleep: Sleep): List<Stage> = stages(listOf(sleep)).getValue(sleep)
+
+/** [stages] of each of [sleeps], read at once. */
+fun HealthStore.stages(sleeps: Collection<Sleep>): Map<Sleep, List<Stage>> {
+    // Written into the statement, as only 999 values can be bound to one.
+    val sessions = sleeps.map { it.recordedStart }.distinct().joinToString()
+    val recorded = readableDatabase.rawQuery("SELECT session, start, end_ts, stage FROM sleep_stages WHERE session IN ($sessions) ORDER BY session, start", null)
+        .use { c -> c.map { it.getLong(0) to Stage(it.getLong(1), it.getLong(2), SleepStage.entries[it.getInt(3)]) } }.groupBy({ it.first }, { it.second })
+    return sleeps.associateWith { s -> recorded[s.recordedStart].orEmpty().let { if (s.recorded == null) it else it.within(s.start, s.end) } }
+}
 
 /** The stretches awake or out of bed inside the sleeps overlapping [from, to), by the start of the session they belong to. */
 fun HealthStore.awakeStages(from: Long, to: Long): Map<Long, List<Stage>> = readableDatabase.rawQuery(
@@ -364,8 +369,11 @@ fun HealthStore.breathingGone(from: Long, to: Long): List<Long> {
 }
 
 /** The breathing of the night overlapping [start, end) the most, if any. */
-fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
-    breathing(start, end).maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
+fun HealthStore.breathingFor(start: Long, end: Long): Breathing? = breathing(start, end).over(start, end)
+
+/** Of the breathing of many nights, what [breathingFor] finds. */
+internal fun List<Breathing>.over(start: Long, end: Long): Breathing? =
+    filter { it.start < end && it.end > start }.maxByOrNull { minOf(it.end, end) - maxOf(it.start, start) }
 
 /** The sleep file the breathing chosen by [breathingFor] was read from, while it is kept. */
 fun HealthStore.breathingRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(

@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
@@ -166,6 +167,9 @@ private data class PushedEntry(val depth: Int, val route: Route)
 /** How often the open app looks whether the date changed; a check is one comparison. */
 private const val DATE_CHECK_MS = 15_000L
 private const val BAND_CHECK_MS = 60_000L
+
+/** How long a page has to cover the tab before the tab rests. */
+private const val REST_MS = 5_000L
 
 private const val PUSH_MS = 400
 private const val POP_MS = 350
@@ -358,6 +362,17 @@ fun AppShell(startOnSetup: Boolean) {
             // shifts aside a little as a screen comes in over it.
             // While a screen covers it, TalkBack must not read or press what is hidden underneath.
             val hidden = slide.to != null && !slide.moving
+            // Covered for a while, it rests as it does with the app closed: it reads nothing again and doesn't keep the band counting
+            // its live pulse for nobody. A glance at a page isn't worth stopping for, and under a page opened first the tab still loads.
+            var rests by remember { mutableStateOf(false) }
+            LaunchedEffect(hidden) {
+                rests = false
+                if (hidden) {
+                    delay(REST_MS)
+                    rests = true
+                }
+            }
+            val tabLife = rememberLifecycleOwner(maxLifecycle = if (hidden && rests) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
             // The bottom bar stays where it is, under the keyboard: a tab gives up only what the keyboard takes above it.
             var bar by remember { mutableIntStateOf(0) }
             val bottomBar = WindowInsets(bottom = if (navigator.setupRoot) 0 else bar)
@@ -374,11 +389,13 @@ fun AppShell(startOnSetup: Boolean) {
                         // Each tab keeps its saveable state (scroll position, expanded rows) when you switch away.
                         val tab = navigator.tab
                         saveable.SaveableStateProvider("tab:${tab.name}") {
-                            when (tab) {
-                                Tab.TODAY -> TodayTab()
-                                Tab.TRENDS -> TrendsTab()
-                                Tab.WORKOUTS -> WorkoutsTab()
-                                Tab.BAND -> ControlTab()
+                            CompositionLocalProvider(LocalLifecycleOwner provides tabLife) {
+                                when (tab) {
+                                    Tab.TODAY -> TodayTab()
+                                    Tab.TRENDS -> TrendsTab()
+                                    Tab.WORKOUTS -> WorkoutsTab()
+                                    Tab.BAND -> ControlTab()
+                                }
                             }
                         }
                     }
