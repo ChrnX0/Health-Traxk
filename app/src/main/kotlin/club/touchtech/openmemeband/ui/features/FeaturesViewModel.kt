@@ -62,7 +62,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities
     val weather = hub.weather.snapshot
-    val weatherError = hub.weather.lastError
+    val weatherFailedFor = hub.weather.failedFor
     val bandApps = hub.files.apps
     val navigation = hub.navigation.status
     val quickReplies = hub.calls.quickReplies
@@ -187,7 +187,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             hub.weather.pushFresh(force = true)
             val text = when {
-                hub.weather.lastError.value != null -> R.string.weather_failed
+                hub.weather.failedFor.value != null -> R.string.weather_failed
                 !connection.isReady -> R.string.weather_updated_offline
                 else -> R.string.weather_sent
             }

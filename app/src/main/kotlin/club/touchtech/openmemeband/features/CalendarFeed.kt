@@ -34,8 +34,7 @@ class CalendarFeed(
 ) {
     private var lastSent: List<CalendarEntry>? = null
 
-    /** Whether the band holds events we sent, so turning the feature off clears only our own list. */
-    private val prefs = context.getSharedPreferences("calendar_feed", Context.MODE_PRIVATE)
+    private val shown = ShownOnBands(context, "calendar_feed")
     private var pending: Job? = null
     private var sends = 0
     private var lastCount = 0
@@ -44,8 +43,12 @@ class CalendarFeed(
         override fun onChange(selfChange: Boolean) = schedule()
     }
 
+    /** Whether the app could read the calendar when it last looked. */
+    private var allowed = false
+
     fun start() {
-        if (canRead()) registerObserver()
+        allowed = canRead()
+        if (allowed) registerObserver()
         scope.launch {
             while (true) {
                 delayWithSleep(HOURLY_MS)
@@ -77,8 +80,19 @@ class CalendarFeed(
 
     /** Settings changed or permission granted: resend now. */
     fun refresh() {
-        if (canRead()) registerObserver()
         lastSent = null
+        if (connection.isReady) sync()
+    }
+
+    /** Android doesn't say when it lets the app read the calendar, so the app looks each time it is opened. */
+    fun onAppOpened() {
+        if (canRead() == allowed) return
+        allowed = !allowed
+        refresh()
+    }
+
+    /** All-day events begin at midnight where the phone is, and that may be elsewhere now. */
+    fun onClockChanged() {
         if (connection.isReady) sync()
     }
 
@@ -93,15 +107,9 @@ class CalendarFeed(
     }
 
     private fun sync() {
-        if (!state().calendarOn) {
-            // Only clear what we put there ourselves.
-            if (prefs.getBoolean(SENT, false) && connection.send(CalendarSync.disable(), "calendar off")) {
-                prefs.edit().putBoolean(SENT, false).apply()
-                lastSent = emptyList()
-            }
-            return
-        }
-        if (!canRead()) return
+        // Events the app can't read any more would stay on the wrist as they were, with the switch shown as off.
+        if (!state().calendarOn || !canRead()) return clear()
+        registerObserver()
         val events = runCatching { upcoming() }.getOrElse {
             LogBook.w("Calendar read failed", it)
             return
@@ -110,9 +118,15 @@ class CalendarFeed(
         if (connection.send(CalendarSync.set(events), "calendar (${events.size} events)")) {
             lastSent = events
             lastCount = events.size
-            prefs.edit().putBoolean(SENT, true).apply()
+            shown.shownOn(connection.readyAddress)
             sends++
         }
+    }
+
+    /** Only what we put there ourselves. */
+    private fun clear() {
+        lastSent = null
+        shown.takeBack(connection, CalendarSync.disable(), "calendar off")
     }
 
     /**
@@ -272,7 +286,6 @@ class CalendarFeed(
     )
 
     private companion object {
-        const val SENT = "sent"
         const val DAYS_AHEAD = 14L
         const val LONGEST_MEETING_MS = 8 * 3_600_000L
         const val SETTLE_MS = 5_000L

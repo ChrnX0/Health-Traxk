@@ -200,6 +200,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     val apps = mutableListOf<QuickApp>()
 
+    /** What only the phone knows. */
+    val fromPhone = BandFromPhone { code, name -> send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) } }
+
     /** Those of [apps] that are ours, once opened. */
     val miniApps = BandMiniApps(this)
 
@@ -455,9 +458,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         send(18, 0)
         val year = LocalDate.now().year
         for (asked in listOf(year, year + 1)) send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, asked))) }
-        for ((code, name) in listOf("accu:3352053" to "Elsewhere", "omb:0000" to "Weather")) {
-            send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) }
-        }
+        fromPhone.askForWeather()
     }
 
     /** Takes it too far away: both sides go silent, and the phone notices [noticedAfterMs] later. */
@@ -537,6 +538,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 r.message(s.outer)?.bytes(s.inner)?.let { if (s.takes(Message(s.value), Message(it))) s.value = it }
             }
         }
+        fromPhone.take("$type/$subtype", r)?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
             "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, "SIMULATED/0001").text(2, "3.2.7").text(3, "").text(4, model))) }
@@ -548,7 +550,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
             }
-            "2/6", "8/0" -> write(type, subtype) {}
+            "10/5" -> read(type, subtype) { it.message(12, fromPhone.listPlaces()) }
             "8/30" -> exercise?.takeIf { it.asking }?.let(::begin)
             // Neither gets an answer: the counters themselves are the answer to the first.
             "8/45" -> {

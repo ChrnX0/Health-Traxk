@@ -20,6 +20,8 @@ import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureHub
+import club.touchtech.openmemeband.features.WeatherFeed
+import club.touchtech.openmemeband.features.WeatherSnapshot
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.PhoneGps
 import club.touchtech.openmemeband.service.BandService
@@ -83,6 +85,9 @@ abstract class RealUse : RealApp() {
         @Suppress("UNCHECKED_CAST")
         val status = ActivitySyncer::class.java.getDeclaredField("_status").apply { isAccessible = true }.get(syncer) as MutableStateFlow<ActivitySyncer.Status>
         status.update { it.copy(lastSyncMillis = it.lastSyncMillis?.minus(back)) }
+        @Suppress("UNCHECKED_CAST")
+        val weather = WeatherFeed::class.java.getDeclaredField("_snapshot").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<WeatherSnapshot?>
+        weather.update { it?.copy(fetchedAt = it.fetchedAt.minusMillis(back)) }
     }
 
     /** Opens the app of someone who paired the band long ago and keeps it connected. */
@@ -93,6 +98,26 @@ abstract class RealUse : RealApp() {
         runBlocking { app.bandManager.settings.setKeepConnected(true) }
         widget = shadowOf(AppWidgetManager.getInstance(app)).createWidget(BatteryWidget::class.java, R.layout.home_widget)
         open()
+        connected()
+    }
+
+    /** The app in use, once it has told the band all that it tells one that has just come. */
+    protected fun useAtRest() {
+        use()
+        assertTrue("the band wasn't told the profile", await { "8/0" in band.commands })
+        settle(1_500)
+    }
+
+    /** The band is carried away, [meanwhile] happens before the phone notices it and has [sent] sent to nobody, and the band comes back. */
+    protected fun asItLeaves(sent: String, meanwhile: () -> Unit) {
+        fun times() = app.bandManager.log.value.count { it.endsWith("Sent $sent") }
+        val before = times()
+        band.carryAway(noticedAfterMs = 4_000)
+        meanwhile()
+        assertTrue("nothing was sent to the band that wasn't there", await { times() > before })
+        assertTrue("the phone was told of it before", app.bandManager.link.value is LinkState.Connected)
+        assertTrue("the phone never noticed", await { app.bandManager.link.value !is LinkState.Connected })
+        band.turnOn()
         connected()
     }
 

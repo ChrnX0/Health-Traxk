@@ -29,6 +29,7 @@ class BandContacts(
     private val state: () -> FeatureState,
 ) {
     private var lastSent: List<BandContact>? = null
+    private val shown = ShownOnBands(context, "favourite_contacts")
     private var pending: Job? = null
     private var observing = false
     private var sends = 0
@@ -47,8 +48,12 @@ class BandContacts(
 
     fun canRead() = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether the app could read the contacts when it last looked. */
+    private var allowed = false
+
     fun start() {
-        if (canRead()) observe()
+        allowed = canRead()
+        if (allowed) observe()
     }
 
     private fun observe() {
@@ -69,9 +74,15 @@ class BandContacts(
     }
 
     fun refresh() {
-        if (canRead()) observe()
         lastSent = null
         if (connection.isReady) sync()
+    }
+
+    /** Android doesn't say when it lets the app read the contacts, so the app looks each time it is opened. */
+    fun onAppOpened() {
+        if (canRead() == allowed) return
+        allowed = !allowed
+        refresh()
     }
 
     fun onBand(event: Incoming) {
@@ -82,9 +93,13 @@ class BandContacts(
         connection.send(Phonebook.lookupReply(BandContact(name.orEmpty(), event.number)), "contact lookup reply")
     }
 
-    /** Off leaves the band's list alone (another app may have set it); on replaces it with starred contacts. */
+    /** On, the band's list is the starred contacts. Off, it is left alone if it isn't ours: another app may have set it. */
     private fun sync() {
-        if (!state().favouritesOn || !canRead()) return
+        if (!state().favouritesOn || !canRead()) {
+            lastSent = null
+            return shown.takeBack(connection, Phonebook.setFavourites(emptyList()), "favourite contacts off")
+        }
+        observe()
         val contacts = runCatching { starred() }.getOrElse {
             LogBook.w("Reading starred contacts failed", it)
             return
@@ -92,6 +107,7 @@ class BandContacts(
         if (contacts == lastSent) return
         if (connection.send(Phonebook.setFavourites(contacts), "favourite contacts (${contacts.size})")) {
             lastSent = contacts
+            shown.shownOn(connection.readyAddress)
             lastCount = contacts.size
             sends++
         }
