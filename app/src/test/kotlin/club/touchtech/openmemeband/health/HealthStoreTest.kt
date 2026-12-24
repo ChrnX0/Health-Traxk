@@ -144,6 +144,83 @@ class HealthStoreTest {
         assertEquals(0, store.joinWorkoutTwins())
     }
 
+    // --- workouts the phone recorded ---
+
+    private val route = listOf(HealthStore.Point(1000, 1.0, 2.0, 5.0, null), HealthStore.Point(1060, 1.001, 2.0, null, null))
+    private val samples = listOf(HealthStore.Sample(1000, 100, 2.5, null), HealthStore.Sample(1060, 110, null, 80))
+
+    @Test
+    fun `a workout the phone recorded keeps what was stored while it ran, through a rebuild too`() {
+        store.putSamples(1000, samples)
+        store.putRoute(1000, route, source = 1)
+        store.putPhoneWorkout(confirmed(1000, 2200))
+        store.rebuild { }
+        val w = store.workout(1000)!!
+        assertTrue(w.fromPhone)
+        assertFalse(w.fromBand || w.confirmed || w.fromFile || w.imported)
+        assertTrue(w.phoneGps)
+        assertEquals(samples, store.samples(1000))
+        assertEquals(route, store.route(1000))
+        assertFalse("not a suggestion", store.removeConfirmedWorkout(1000))
+    }
+
+    @Test
+    fun `without a route it has no GPS`() {
+        store.putPhoneWorkout(confirmed(1000, 2200))
+        assertFalse(store.workout(1000)!!.phoneGps)
+    }
+
+    @Test
+    fun `it is news for whoever follows the data`() {
+        val before = store.changes.value
+        store.putPhoneWorkout(confirmed(1000, 2200))
+        assertTrue(store.changes.value > before)
+    }
+
+    @Test
+    fun `it takes the place of a suggestion confirmed for the same time, and of no other`() {
+        store.addConfirmedWorkout(confirmed(1100, 1700))
+        store.addConfirmedWorkout(confirmed(2200, 3000))
+        store.putPhoneWorkout(confirmed(1000, 2200))
+        assertEquals(listOf(2200L, 1000L), store.workouts().map { it.start })
+    }
+
+    @Test
+    fun `should the band have recorded it too, its record takes it in, whichever came first`() {
+        fun phone(start: Long) {
+            store.putSamples(start, listOf(HealthStore.Sample(start, 100, 2.5, null)))
+            store.putRoute(start, listOf(HealthStore.Point(start, 1.0, 2.0, 5.0, null), HealthStore.Point(start + 60, 1.001, 2.0, null, null)), source = 1)
+            store.putPhoneWorkout(confirmed(start, workoutStart + 3_500))
+        }
+        fun check() {
+            val one = store.workouts().single()
+            assertEquals(workoutStart, one.start)
+            assertTrue(one.fromBand && one.phoneGps)
+            assertEquals(2, store.route(workoutStart).size)
+            assertEquals(listOf(100), store.samples(workoutStart).map { it.hr })
+            assertEquals("nothing is left of the other", 0, store.samples(workoutStart + 5).size + store.route(workoutStart + 5).size)
+        }
+        phone(workoutStart + 5)
+        sync(workoutSummary)
+        check()
+        store.deleteWorkoutsRange(workoutStart, workoutStart)
+        store.writableDatabase.delete("deleted_records", null, null)
+        sync(workoutSummary)
+        phone(workoutStart + 5)
+        check()
+    }
+
+    @Test
+    fun `one thrown away leaves nothing behind`() {
+        store.putSamples(1000, samples)
+        store.putRoute(1000, route, source = 1)
+        store.putSamples(5000, samples)
+        store.putRoute(5000, route, source = 1)
+        store.dropPhoneWorkout(1000)
+        assertEquals(0, store.samples(1000).size + store.route(1000).size)
+        assertEquals(4, store.samples(5000).size + store.route(5000).size)
+    }
+
     @Test
     fun `a partial day from the band leaves the larger imported count`() {
         val midnight = 1_795_132_800L

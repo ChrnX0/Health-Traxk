@@ -165,6 +165,9 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
         if (w.fromFile) {
             item(key = "from-file") { Footnote(stringResource(R.string.traxk_tracks_origin)) }
         }
+        if (w.fromPhone) {
+            item(key = "from-phone") { Footnote(stringResource(R.string.begin_origin)) }
+        }
         if (tzContext.differsFromCurrent) {
             item(key = "timezone") {
                 TimelineZoneToggleCard(tzContext, zoneMode) { zoneMode = it }

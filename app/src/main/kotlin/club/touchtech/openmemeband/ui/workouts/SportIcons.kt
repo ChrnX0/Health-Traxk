@@ -61,7 +61,7 @@ private val BY_CODE: Map<Int, Int> = buildMap {
 }
 
 @DrawableRes
-private fun categoryIcon(category: Category): Int = when (category) {
+internal fun categoryIcon(category: Category): Int = when (category) {
     Category.OUTDOOR_DISTANCE -> R.drawable.ic_directions_run
     Category.INDOOR_CARDIO -> R.drawable.ic_local_fire_department
     Category.STRENGTH -> R.drawable.ic_fitness_center

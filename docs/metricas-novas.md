@@ -23,6 +23,8 @@ Contas puras em `protocol/activity`, com testes. Regra de todas: faltando dado, 
 | Repouso e gasto total do dia | `RestingBurn` | repouso em 24 h: 10 × kg + 6,25 × cm − 5 × idade, + 5 para homem ou − 161 para mulher; hoje, só a parte do dia que já passou. O total soma as calorias ativas da pulseira | peso, altura, nascimento e sexo no perfil; sem eles nada aparece | [Mifflin et al. 1990](https://pubmed.ncbi.nlm.nih.gov/2305711/), 498 adultos saudáveis. Erra mais de 10% em cerca de 1 de cada 5 pessoas: [Frankenfield et al. 2003](https://pubmed.ncbi.nlm.nih.gov/12963943/). A tela chama os dois de estimativa |
 | Previsão de prova | `RacePrediction` | tempos que a pulseira manda no resumo da corrida; o app não calcula nada | cada tempo dá um ritmo entre 2:30 e 15:00 por km e cresce com a distância; senão nenhum aparece | a pulseira não diz como calcula, e a tela avisa |
 | Treino ao vivo | `LiveSession` | ritmo, cadência, parciais, zonas e esforço a partir de FC, passos e distância | 15 s de leitura para ritmo | aritmética sobre os campos confirmados de 8/50 |
+| Distância do treino começado pelo celular | `RouteMeter`, `PhoneRecord` | ao ar livre, soma dos trechos entre as posições do GPS do celular. Só conta como avanço o que passa da margem de erro da própria posição (5 m no mínimo; 20 m para quem está parado). Fora ficam posições com erro acima de 30 m e saltos impossíveis para o esporte. Onde o GPS some por mais de 5 s, vale a linha reta ou os passos da pulseira, o que for maior. Dentro de casa, a distância que a pulseira tira dos passos | guardado a partir de 60 s ou 100 m, como na pulseira e no Mi Fitness | os limites são escolha do app, testados com percursos simulados; falta comparar com um percurso medido |
+| Calorias e passos do treino começado pelo celular | `PhoneRecord` | os da pulseira, somados mensagem a mensagem. Ela recomeça do zero quando a conexão cai no meio, e o que já tinha contado fica. O que ela conta numa pausa não entra | a pulseira contar em voz alta (8/50) | medida da pulseira |
 
 ## Onde aparece
 
@@ -92,5 +94,5 @@ As horas de cada movimento não têm coluna: a tela lê o arquivo da noite, que 
 ## Ainda não verificado
 
 - Nenhuma conta rodou com os dados reais do Paulo.
-- Nenhum treino real mostrou se a Band 10 envia os campos além de 1 a 4.
+- Nenhum treino real mostrou se a Band 10 envia os campos além de 1 a 4. No programa da 3.2.7 ela preenche só esses quatro, e só num treino começado pelo celular.
 - FC medida a cada 30 min cobre um terço do dia: o esforço sai com marca fraca, de propósito.

@@ -87,14 +87,12 @@ object TrackImport {
         val code = a.sport.bandCode
         val sport = SportCodes.byCode(code)
         val moving = a.movingSeconds ?: (a.end - a.start).toInt()
-        // A route on a sport that never shows one still counts as an outdoor workout.
-        val subtype = if (code <= LAST_SUBTYPE && Sports.hasRoute(code, code) || !a.hasRoute) code.takeIf { it <= LAST_SUBTYPE } ?: FREESTYLE else OUTDOOR
         return HealthStore.Workout(
             start = a.start,
             end = a.end,
             tz = a.zoneOffsetSeconds ?: zone.rules.getOffset(Instant.ofEpochSecond(a.start)).totalSeconds,
-            sport = if (code == FREESTYLE && a.hasRoute) OUTDOOR else code,
-            fileSubtype = subtype,
+            sport = if (code == Sports.FREESTYLE && a.hasRoute) Sports.OUTDOOR_WORKOUT else code,
+            fileSubtype = Sports.subtype(code, a.hasRoute),
             durationS = moving,
             distanceM = a.distanceM,
             kcal = a.kcal,
@@ -113,8 +111,5 @@ object TrackImport {
         )
     }
 
-    private const val LAST_SUBTYPE = 25
-    private const val FREESTYLE = 8
     private const val STEPS_FOR_SURE = 120
-    private const val OUTDOOR = 22
 }

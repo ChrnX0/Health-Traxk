@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.protocol.activity.LiveRaw
@@ -61,17 +62,23 @@ class PhoneGpsTest {
     @After
     fun close() {
         Dispatchers.resetMain()
-        PhoneGps.sharing.value = false
+        WorkoutGps.users.value = emptySet()
         store.close()
     }
 
     private var process: Job? = null
 
+    /** Each time the band's general live stream was asked for (true) or let go. */
+    private val general = mutableListOf<Boolean>()
+
+    /** Whether the app's service says that the location is on. */
+    private val sharing get() = WorkoutGps.users.value.isNotEmpty()
+
     private fun TestScope.gps(zones: (Int) -> List<Int>? = { null }): PhoneGps {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val life = Job(backgroundScope.coroutineContext[Job]).also { process = it }
-        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones) { finished++ }
+        return PhoneGps(context, link, backgroundScope + life, store, dispatcher, zones, { general += it }) { finished++ }
     }
 
     /** Android closes the app, without a word to it, and it opens again [away] seconds later. */
@@ -79,7 +86,7 @@ class PhoneGpsTest {
         process?.cancel()
         val locations = context.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
-        PhoneGps.sharing.value = false
+        WorkoutGps.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away.toLong()))
         return gps(zones).apply { start() }
     }
@@ -121,7 +128,7 @@ class PhoneGpsTest {
         assertEquals(0, link.sent.size)
         pass(1, gps)
         assertArrayEquals(yes(), link.sent.single())
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         gps.onBand(open())
         assertEquals("the band repeats itself until it hears back", 2, link.count("8/30"))
     }
@@ -146,7 +153,25 @@ class PhoneGpsTest {
         pass(10, gps)
         assertArrayEquals(yes(LiveWorkout.ACCURACY_LOW), link.sent.single())
         assertFalse(gps.state.value.active)
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
+    }
+
+    @Test
+    fun `the location somebody else turned on is not this one's to turn off`() = runTest {
+        val gps = gps()
+        val other = WorkoutGps(context, backgroundScope) {}
+        other.start {}
+        gps.onDisconnected()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(3))
+        runCurrent()
+        assertTrue(sharing)
+        gps.onBand(open())
+        assertTrue(gps.state.value.active)
+        gps.onBand(status(3))
+        assertTrue("on for the other", sharing)
+        other.stop()
+        assertFalse(sharing)
     }
 
     @Test
@@ -156,7 +181,7 @@ class PhoneGpsTest {
         gps.onBand(open())
         pass(10, gps)
         assertArrayEquals(LiveWorkout.openReply(LiveWorkout.CODE_NO_PERMISSION, 2, LiveWorkout.ACCURACY_UNKNOWN), link.sent.single())
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
     }
 
     @Test
@@ -167,7 +192,7 @@ class PhoneGpsTest {
         gps.onBand(status(3))
         runCurrent()
         assertFalse(gps.state.value.active)
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
         assertEquals(0, finished)
         pass(5, gps)
         assertEquals(1, finished)
@@ -181,12 +206,12 @@ class PhoneGpsTest {
         gps.onBand(open())
         pass(5, gps, talking = true)
         gps.onDisconnected()
-        assertFalse(PhoneGps.sharing.value)
+        assertFalse(sharing)
         link.sent.clear()
         gps.onBand(stats)
         runCurrent()
         assertTrue(gps.state.value.active)
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         fix(1_700_000_100)
         assertEquals("already answered before the drop", listOf("8/48"), link.commands)
     }
@@ -323,6 +348,521 @@ class PhoneGpsTest {
         }
     }
 
+    /** What the band has going, as it says when asked (8/29). */
+    private fun going(sport: Int?, paused: Boolean = false) = Incoming.Workout(WorkoutMessage.Running(sport, paused, usesGps = null, byPhone = false))
+
+    @Test
+    fun `asked, the band tells of a workout nobody heard of`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(INDOOR, sport)
+            assertEquals("since when, it doesn't say", null, startedAt)
+            assertEquals(null, pausedAt)
+        }
+        gps.onDisconnected()
+        assertTrue("out of reach it is still known", gps.state.value.lostAt != null)
+        gps.onBand(going(INDOOR))
+        gps.onBand(status(3))
+        assertFalse(gps.state.value.running)
+        assertEquals(null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `and of one that is paused`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR, paused = true))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertTrue(pausedAt != null)
+            assertEquals(null, startedAt)
+        }
+        gps.onBand(going(INDOOR))
+        assertEquals("it went on and nobody heard", null, gps.state.value.pausedAt)
+        assertTrue(gps.state.value.running)
+    }
+
+    @Test
+    fun `back in contact, the band says that it goes on, and its time with it`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        beats(60, gps, 145)
+        gps.onDisconnected()
+        pass(120, gps)
+        gps.onBand(going(INDOOR))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(null, lostAt)
+            assertEquals(start, startedAt)
+            assertEquals("what it had counted is still there", 145, session?.maxHeartRate)
+        }
+    }
+
+    @Test
+    fun `a pause that began out of reach leaves the time unknown, and so does one that ended there`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(going(INDOOR, paused = true))
+        assertTrue(gps.state.value.pausedAt != null)
+        assertEquals(null, gps.state.value.startedAt)
+
+        gps.onBand(status(3))
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(status(1))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(going(INDOOR))
+        assertEquals(null, gps.state.value.pausedAt)
+        assertEquals(null, gps.state.value.startedAt)
+        assertTrue(gps.state.value.running)
+    }
+
+    @Test
+    fun `paused before and still paused, it is the same pause`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt!!
+        pass(60, gps)
+        gps.onBand(status(1))
+        pass(30, gps)
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(going(INDOOR, paused = true))
+        assertTrue(gps.state.value.running)
+        assertEquals(start + 60_000, gps.state.value.pausedAt)
+        gps.onBand(status(2))
+        assertEquals("the pause is left out", start + 60_000, gps.state.value.startedAt)
+    }
+
+    @Test
+    fun `a pause that nobody heard of adds no zone time`() = runTest {
+        val gps = gps(zones = { ZONES })
+        fun pulses(seconds: Int): Int {
+            repeat(seconds) {
+                ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+                gps.onPulse(pulse(125))
+            }
+            return gps.state.value.session!!.zoneSeconds.sum()
+        }
+        gps.onBand(going(INDOOR))
+        assertEquals(29, pulses(30))
+        gps.onBand(going(INDOOR, paused = true))
+        assertEquals(29, pulses(10))
+        gps.onBand(going(INDOOR))
+        assertEquals("and then it counts again", 38, pulses(10))
+    }
+
+    @Test
+    fun `one that its pause told of is over once the band has none going`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR))
+        gps.onBand(status(3))
+        gps.onBand(status(1))
+        assertTrue(gps.state.value.running)
+        gps.onBand(going(null))
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `with none going at the band, the end was missed and its files are there`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(going(INDOOR))
+        gps.onDisconnected()
+        pass(60, gps)
+        gps.onBand(going(null))
+        assertFalse(gps.state.value.running)
+        assertEquals(null, gps.state.value.lostAt)
+        pass(4, gps)
+        assertEquals(0, finished)
+        pass(1, gps)
+        assertEquals(1, finished)
+        assertEquals("nothing to bring back", PhoneGps.State(), closedAndOpened(away = 5).state.value)
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun `in contact too, none going at the band means the end was missed`() = runTest {
+        val gps = gps()
+        gps.onBand(going(OUTDOOR_RUN))
+        gps.onBand(status(0))
+        assertTrue(sharing)
+        gps.onBand(going(null))
+        assertFalse(gps.state.value.running)
+        assertFalse("nobody needs the location any more", sharing)
+        gps.onBand(stats)
+        assertFalse("still on its way", gps.state.value.running)
+    }
+
+    @Test
+    fun `with none known and none going there is nothing to end`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR))
+        gps.onBand(status(3))
+        pass(5, gps)
+        assertEquals(1, finished)
+        gps.onBand(going(null))
+        pass(5, gps)
+        assertEquals(1, finished)
+        gps.onDisconnected()
+        gps.onBand(stats)
+        assertTrue("one that nobody heard of begins with its numbers", gps.state.value.running)
+    }
+
+    @Test
+    fun `a band that never named a workout of the wrist isn't believed when it says there is none`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(going(null))
+        assertTrue(gps.state.value.running)
+        gps.onDisconnected()
+        gps.onBand(going(null))
+        assertTrue(gps.state.value.lostAt != null)
+        gps.onSynced(reconnected = true)
+        assertTrue("the old ways still tell", gps.state.value.running)
+        gps.onBand(going(INDOOR))
+        val again = closedAndOpened(away = 5)
+        again.onBand(going(null))
+        assertEquals("once it did, it is believed for good", null, again.state.value.lostAt)
+    }
+
+    @Test
+    fun `one that still waits for the phone's location isn't over`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR))
+        gps.onBand(status(3))
+        gps.onBand(open())
+        gps.onBand(going(null))
+        assertTrue(gps.state.value.running)
+        assertTrue(sharing)
+        gps.onDisconnected()
+        gps.onBand(going(null))
+        assertEquals("by now it would have begun", null, gps.state.value.lostAt)
+    }
+
+    @Test
+    fun `another sport is another workout`() = runTest {
+        val gps = gps(zones = { ZONES })
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        beats(60, gps, 165)
+        gps.onDisconnected()
+        pass(60, gps)
+        gps.onBand(going(INDOOR_CYCLING))
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(INDOOR_CYCLING, sport)
+            assertEquals(null, startedAt)
+            assertEquals("it has counted nothing yet", null, session)
+        }
+        pass(5, gps)
+        assertEquals("the first one's files are there", 1, finished)
+        gps.onBand(beat(120))
+        assertEquals(120, gps.state.value.session?.maxHeartRate)
+        assertEquals(INDOOR_CYCLING, gps.state.value.sport)
+    }
+
+    @Test
+    fun `another sport while in contact is another workout too`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(going(INDOOR_CYCLING))
+        assertTrue(gps.state.value.running)
+        assertEquals(INDOOR_CYCLING, gps.state.value.sport)
+        assertEquals(null, gps.state.value.startedAt)
+        pass(5, gps)
+        assertEquals(1, finished)
+    }
+
+    @Test
+    fun `it names the sport of one that only its numbers told of`() = runTest {
+        val gps = gps()
+        beats(30, gps, 145)
+        assertEquals(null, gps.state.value.sport)
+        gps.onBand(going(INDOOR))
+        with(gps.state.value) {
+            assertEquals(INDOOR, sport)
+            assertEquals(145, session?.maxHeartRate)
+        }
+        assertEquals(0, finished)
+    }
+
+    @Test
+    fun `one that was taken as over for its silence goes on`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        pass(5, gps, talking = true)
+        pass(75, gps)
+        assertFalse(gps.state.value.running)
+        gps.onBand(going(INDOOR))
+        assertTrue(gps.state.value.running)
+        assertEquals(start, gps.state.value.startedAt)
+        assertEquals("it wasn't over", 0, finished)
+    }
+
+    @Test
+    fun `an answer still on its way when the link dropped says nothing about now`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        link.isReady = false
+        gps.onDisconnected()
+        gps.onBand(going(INDOOR))
+        assertFalse(gps.state.value.running)
+        assertTrue(gps.state.value.lostAt != null)
+    }
+
+    @Test
+    fun `one that began as the link dropped is over once the band has none going`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onDisconnected()
+        pass(30, gps)
+        gps.onBand(going(INDOOR))
+        assertTrue(gps.state.value.running)
+        gps.onBand(going(null))
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `a pause it told of is still there after the app was closed`() = runTest {
+        val before = gps()
+        before.onBand(open(sport = INDOOR))
+        before.onBand(status(0))
+        before.onBand(going(INDOOR, paused = true))
+        assertTrue(closedAndOpened(away = 5).state.value.pausedAt != null)
+    }
+
+    @Test
+    fun `the file of one that nobody heard begin says that its end was missed`() = runTest {
+        val gps = gps()
+        gps.onBand(going(INDOOR))
+        pass(300, gps)
+        val now = System.currentTimeMillis() / 1000
+        store.putWorkout(HealthStore.Workout(now, now + 5, 0, INDOOR, 0, 5, null, 3, null, null, null, null, null, null, null, null, null, null), "f")
+        gps.onSynced()
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `numbers may stop as long as the band says that it goes on`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(5, gps, talking = true)
+        repeat(5) {
+            pass(60, gps)
+            assertTrue(gps.state.value.running)
+            gps.onBand(going(INDOOR))
+        }
+        pass(75, gps)
+        assertFalse(gps.state.value.running)
+    }
+
+    @Test
+    fun `once a minute the band is asked whether it goes on`() = runTest {
+        val gps = gps()
+        pass(300, gps)
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(59, gps)
+        assertEquals(0, link.count("8/29"))
+        pass(1, gps)
+        assertEquals(1, link.count("8/29"))
+        pass(59, gps)
+        assertEquals(1, link.count("8/29"))
+        gps.onBand(status(1))
+        pass(1, gps)
+        assertEquals("a pause may end unheard too", 2, link.count("8/29"))
+        gps.onDisconnected()
+        pass(120, gps)
+        assertEquals("nobody there to ask", 2, link.count("8/29"))
+        gps.onBand(going(INDOOR, paused = true))
+        pass(59, gps)
+        assertEquals(2, link.count("8/29"))
+        pass(1, gps)
+        assertEquals(3, link.count("8/29"))
+        gps.onBand(status(3))
+        pass(180, gps)
+        assertEquals(3, link.count("8/29"))
+    }
+
+    @Test
+    fun `a ride of hours keeps the GPS for as long as the band says it goes on`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        repeat(5 * 60) {
+            pass(60, gps)
+            gps.onBand(going(OUTDOOR_RUN))
+        }
+        assertTrue(gps.state.value.running)
+        assertTrue(gps.state.value.active)
+        assertEquals(0, finished)
+        pass(2 * 3_600 + 20, gps)
+        assertFalse("nothing heard of it for two hours", gps.state.value.active)
+    }
+
+    @Test
+    fun `hours of an indoor workout last as long as the band says so`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        repeat(5) {
+            pass(3_600, gps)
+            assertTrue(gps.state.value.running)
+            gps.onBand(going(INDOOR))
+        }
+        assertTrue(gps.state.value.running)
+        pass(4 * 3_600 + 20, gps)
+        assertFalse("nothing heard of it for four hours", gps.state.value.running)
+    }
+
+    @Test
+    fun `a start said again after a long time away is no new workout`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        pass(60, gps)
+        gps.onDisconnected()
+        pass(11 * 60, gps)
+        assertEquals(null, gps.state.value.lostAt)
+        link.sent.clear()
+        gps.onBand(status(0))
+        runCurrent()
+        with(gps.state.value) {
+            assertTrue(running)
+            assertEquals(OUTDOOR_RUN, sport)
+            assertEquals("a pause may have come and gone, or it is another one", null, startedAt)
+        }
+        fix(1_700_000_800)
+        assertEquals("and the band wants the location", listOf("8/48"), link.commands)
+    }
+
+    @Test
+    fun `one that began as the link dropped didn't begin when the link came back`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        val start = gps.state.value.startedAt
+        gps.onDisconnected()
+        pass(120, gps)
+        gps.onBand(status(0))
+        assertTrue(gps.state.value.running)
+        assertEquals(start, gps.state.value.startedAt)
+    }
+
+    @Test
+    fun `an outdoor workout begun away from the phone gets its location once it says so`() = runTest {
+        val gps = gps()
+        gps.onBand(status(0))
+        runCurrent()
+        assertEquals(null, gps.state.value.startedAt)
+        assertTrue(gps.state.value.running)
+        assertTrue(sharing)
+        fix(1_700_000_000)
+        assertEquals(listOf("8/48"), link.commands)
+        gps.onBand(status(3))
+        assertFalse(sharing)
+    }
+
+    @Test
+    fun `and so it does when the band was heard first to have it going`() = runTest {
+        val gps = gps()
+        gps.onBand(going(OUTDOOR_RUN))
+        assertFalse("nobody asked for it", sharing)
+        pass(30, gps)
+        gps.onBand(status(0))
+        assertEquals("this isn't when it began", null, gps.state.value.startedAt)
+        assertTrue(gps.state.value.running)
+        assertTrue(sharing)
+    }
+
+    @Test
+    fun `said again, a workout doesn't begin again`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        val start = gps.state.value.startedAt
+        beats(30, gps, 145)
+        pass(30, gps)
+        gps.onBand(status(0))
+        assertEquals(start, gps.state.value.startedAt)
+        assertEquals(145, gps.state.value.session?.maxHeartRate)
+    }
+
+    @Test
+    fun `said again, a workout indoors gets no location, nor does anyone with the GPS turned off`() = runTest {
+        val gps = gps()
+        gps.onBand(Incoming.Workout(WorkoutMessage.Status(null, INDOOR, 0, emptyList())))
+        assertTrue(gps.state.value.running)
+        assertFalse(sharing)
+        gps.onBand(status(3))
+        gps.setEnabled(false)
+        gps.onBand(status(0))
+        assertTrue(gps.state.value.running)
+        assertFalse(sharing)
+    }
+
+    @Test
+    fun `a start after a long wait for the location is a new workout`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        pass(75, gps)
+        assertFalse("nobody waits that long", gps.state.value.running)
+        val now = SystemClock.elapsedRealtime()
+        gps.onBand(status(0))
+        assertTrue(gps.state.value.running)
+        assertEquals(now, gps.state.value.startedAt)
+    }
+
+    @Test
+    fun `the phone's own workout takes the place of the wrist's`() = runTest {
+        val gps = gps()
+        gps.onBand(open())
+        gps.onBand(status(0))
+        gps.giveWay()
+        assertFalse(gps.state.value.running)
+        assertFalse(sharing)
+        pass(5, gps)
+        assertEquals("its files are there", 1, finished)
+        gps.giveWay()
+        pass(5, gps)
+        assertEquals("once", 1, finished)
+
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        gps.giveWay()
+        assertEquals(null, gps.state.value.lostAt)
+        assertEquals(PhoneGps.State(), closedAndOpened(away = 5).state.value)
+    }
+
+    @Test
+    fun `the report says how often the band was asked and answered`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(180, gps)
+        gps.onBand(going(INDOOR))
+        gps.onBand(going(INDOOR))
+        gps.onBand(status(3))
+        val text = gps.report().joinToString()
+        assertTrue(text, "asked 3 times whether it went on, 2 answers" in text)
+    }
+
     @Test
     fun `a file doesn't end a workout whose numbers still come`() = runTest {
         val gps = gps()
@@ -354,20 +894,49 @@ class PhoneGpsTest {
 
     @Test
     fun `back in contact, a workout known to send no pulse asks for it at once`() = runTest {
-        val asked = mutableListOf<Boolean>()
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        Dispatchers.setMain(dispatcher)
-        val gps = PhoneGps(context, link, backgroundScope, store, dispatcher, { null }, { asked += it }) { finished++ }
+        val gps = gps()
         gps.onBand(open(sport = INDOOR))
         gps.onBand(status(0))
         pass(20, gps)
         gps.onDisconnected()
-        assertEquals(listOf(true, false), asked)
+        assertEquals(listOf(true, false), general)
         pass(30, gps)
         gps.onSynced(reconnected = true)
-        assertEquals(listOf(true, false, true), asked)
+        assertEquals(listOf(true, false, true), general)
         pass(20, gps)
-        assertEquals("and not again right after", 3, asked.size)
+        assertEquals("and not again right after", 3, general.size)
+    }
+
+    @Test
+    fun `a long pause lets the general stream go, and its end asks for it again`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onBand(status(1))
+        pass(9 * 60, gps)
+        assertFalse("somebody catching their breath still wants to see the pulse", false in general)
+        pass(2 * 60, gps)
+        assertEquals(false, general.last())
+        general.clear()
+        pass(5 * 60, gps)
+        assertEquals("it stays off", emptyList<Boolean>(), general)
+        gps.onBand(status(2))
+        pass(10, gps)
+        assertEquals(listOf(true), general)
+    }
+
+    @Test
+    fun `right after another, a workout doesn't take that one's pulse for its own`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(40, gps, talking = true)
+        gps.onBand(status(3))
+        general.clear()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        pass(20, gps)
+        assertEquals(listOf(true), general)
     }
 
     @Test
@@ -603,6 +1172,19 @@ class PhoneGpsTest {
     }
 
     @Test
+    fun `the phone's own workout ended later doesn't end the one on the wrist`() = runTest {
+        val gps = gps()
+        gps.onBand(open(sport = INDOOR))
+        gps.onBand(status(0))
+        gps.onDisconnected()
+        pass(30, gps)
+        val now = System.currentTimeMillis() / 1000
+        store.putPhoneWorkout(HealthStore.Workout(now - 600, now + 5, 0, INDOOR, 0, 605, null, 3, null, null, null, null, null, null, null, null, null, null))
+        gps.onSynced(reconnected = true)
+        assertTrue(gps.state.value.running)
+    }
+
+    @Test
     fun `a pause heard after reconnecting says it still runs`() = runTest {
         val gps = gps()
         gps.onBand(open(sport = INDOOR))
@@ -665,7 +1247,7 @@ class PhoneGpsTest {
         gps.onBand(stats)
         runCurrent()
         assertTrue(gps.state.value.active)
-        assertTrue(PhoneGps.sharing.value)
+        assertTrue(sharing)
         fix(1_700_000_200)
         assertEquals("the band had our yes already", listOf("8/48"), link.commands)
     }
@@ -741,5 +1323,6 @@ class PhoneGpsTest {
         val ZONES = listOf(100, 120, 140, 160, 180)
         const val OUTDOOR_RUN = 1
         const val INDOOR = 3
+        const val INDOOR_CYCLING = 7
     }
 }
