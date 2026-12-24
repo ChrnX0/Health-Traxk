@@ -6,9 +6,11 @@ import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.BatteryLogStore
+import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
+import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -275,6 +277,8 @@ class BandUseScreenTest : RealUse() {
         }
         open()
         band.connect()
+        // The app shows the battery of the band that it saw last, so the band has to say who it is before it goes away.
+        assertTrue("${app.lastSeen.value.value}", await { app.lastSeen.value.value.run { bandKey != null && batteryAt != null } })
     }
 
     @Test
