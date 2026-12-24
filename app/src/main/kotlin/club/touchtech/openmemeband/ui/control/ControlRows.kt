@@ -68,17 +68,14 @@ internal fun changeLine(change: SettingChange): StatusLine =
         outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else change.endedAt ?: change.at)
     }
 
-/**
- * For what the band acknowledges but never sends back: with no reply it goes again at the next connection. A Band 10 takes the
- * profile without a word, so there silence is no problem.
- */
+/** For what the band never sends back: with no reply it goes again at the next connection. */
 @Composable
 internal fun deliveryLine(key: String, d: Delivery?): StatusLine = when (d?.outcome) {
     null -> StatusLine(stringResource(R.string.control_never_sent))
     SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_accepted, momentText(d.sentAt)))
     SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.control_delivery_refused, momentText(d.sentAt)), problem = true)
     SettingOutcome.NO_REPLY ->
-        if (key == FeatureHub.PROFILE) {
+        if (key in FeatureHub.UNCONFIRMED) {
             StatusLine(stringResource(R.string.control_not_confirmed, momentText(d.sentAt)))
         } else {
             StatusLine(stringResource(R.string.control_no_reply_again, momentText(d.sentAt)), problem = true)

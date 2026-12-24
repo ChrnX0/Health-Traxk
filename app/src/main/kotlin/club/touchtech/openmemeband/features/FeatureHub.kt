@@ -591,6 +591,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         const val PROFILE = "profile"
         const val LANGUAGE = "language"
 
+        /** A Band 10 takes these without a word (docs/protocol/spec-band-settings-extra.md §10), so its silence is no problem. */
+        val UNCONFIRMED = setOf(PROFILE, LANGUAGE)
+
         /** Cycle tracking shows and sends unless the saved profile says male (1). */
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE
 

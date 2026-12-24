@@ -130,8 +130,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             SettingOutcome.CONFIRMED -> if (answer.key in TOLD_WHEN_DONE) say(R.string.setting_answer_done, name)
             SettingOutcome.REFUSED -> say(R.string.setting_answer_refused, name)
             SettingOutcome.KEPT_OTHER -> say(R.string.setting_answer_kept, name)
-            // A Band 10 takes the profile without a word: there is nothing to add to what was said when it was saved.
-            SettingOutcome.NO_REPLY -> if (answer.key != FeatureHub.PROFILE) say(R.string.setting_answer_silent, name)
+            SettingOutcome.NO_REPLY -> if (answer.key !in FeatureHub.UNCONFIRMED) say(R.string.setting_answer_silent, name)
             SettingOutcome.WAITING, SettingOutcome.ON_PHONE -> Unit
         }
     }

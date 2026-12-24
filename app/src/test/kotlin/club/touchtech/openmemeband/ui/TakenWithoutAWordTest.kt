@@ -13,8 +13,11 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The profile and the goals go to the band at each connection. A Band 10 never says that it got them, and nothing is wrong with that. */
-class ProfileSentTest : RealApp() {
+/**
+ * The profile with its goals and the language go to the band at each connection. A Band 10 never says that it got them, and nothing
+ * is wrong with that.
+ */
+class TakenWithoutAWordTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
     private fun start(model: String = SimulatedBand.BAND_10) {
@@ -30,8 +33,9 @@ class ProfileSentTest : RealApp() {
         tap("Salvar")
     }
 
-    private fun assertNoReply() =
-        assertTrue(await { app.features.settingMemory.records.value.deliveries[FeatureHub.PROFILE]?.outcome == SettingOutcome.NO_REPLY })
+    private fun outcome(key: String) = app.features.settingMemory.records.value.deliveries[key]?.outcome
+
+    private fun assertNoReply(key: String = FeatureHub.PROFILE) = assertTrue(await { outcome(key) == SettingOutcome.NO_REPLY })
 
     @Test
     fun `Controle says when it went, and that the band doesn't confirm it`() {
@@ -75,15 +79,28 @@ class ProfileSentTest : RealApp() {
     }
 
     @Test
-    fun `the language with no answer is still a problem, and goes again`() {
-        open(width = 384)
-        band.deafTo += "2/6"
-        // One that says yes to the profile.
-        band.connect(model = SimulatedBand.ANOTHER)
-        assertTrue(await { app.features.settingMemory.records.value.deliveries[FeatureHub.LANGUAGE]?.outcome == SettingOutcome.NO_REPLY })
+    fun `the language isn't confirmed either, sent by itself or by hand`() {
+        start()
         go(Route.DisplayLock)
-        assertSees("sem resposta. Vai de novo na próxima conexão")
-        assertFalse(sees("não confirma"))
+        assertSees("A pulseira não confirma este envio")
+        tap("Idioma da pulseira")
+        assertTrue(await { outcome(FeatureHub.LANGUAGE) == SettingOutcome.WAITING })
+        assertNoReply(FeatureHub.LANGUAGE)
+        settle(1_000)
+        assertFalse("${texts()}", sees("não respondeu") || sees("sem resposta"))
+        assertSees("A pulseira não confirma este envio")
+    }
+
+    /** It may have been set up anew meanwhile, and nothing would tell. */
+    @Test
+    fun `the language goes again at the next connection`() {
+        start()
+        fun sent() = band.commands.count { it == "2/6" }
+        assertTrue(await { sent() == 1 })
+        assertNoReply(FeatureHub.LANGUAGE)
+        band.disconnect()
+        band.connect()
+        assertTrue("${band.commands}", await { sent() == 2 })
     }
 
     @Test
