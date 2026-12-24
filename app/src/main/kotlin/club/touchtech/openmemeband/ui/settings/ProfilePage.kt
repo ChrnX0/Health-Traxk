@@ -45,6 +45,7 @@ import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -255,7 +256,7 @@ internal fun ProfileEditorSheet(
         }
     }
 
-    if (pickingDate) {
+    if (pickingDate) OwnWindow({ pickingDate = false }) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = birthday.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
             yearRange = 1900..LocalDate.now().year,

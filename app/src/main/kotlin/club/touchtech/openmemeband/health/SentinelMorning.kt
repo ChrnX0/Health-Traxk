@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -50,13 +49,12 @@ internal object SentinelMorning {
         val system = context.getSystemService(NotificationManager::class.java) ?: return
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.sentinel_morning_title), NotificationManager.IMPORTANCE_DEFAULT))
         val body = context.resources.getQuantityString(R.plurals.sentinel_morning_body, alert.signals.size, alert.signals.size)
-        val open = PendingIntent.getActivity(context, 0, RouteRequest.intent(context, RouteRequest.DISCOVERIES), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.sentinel_morning_heading))
             .says(body)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, ID, RouteRequest.DISCOVERIES))
             .setAutoCancel(true)
             .build()
         try {

@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -132,15 +133,12 @@ internal object PersonalAlertNotifier {
                 days,
             )
         }
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            android.app.PendingIntent.getActivity(context, NOTIFICATION_ID, it, android.app.PendingIntent.FLAG_IMMUTABLE)
-        }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_alert_notification))
             .says(body, whole = body + "\n" + context.getString(R.string.traxk_alert_note))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.TODAY))
             .setAutoCancel(true)
             .build()
         return try {

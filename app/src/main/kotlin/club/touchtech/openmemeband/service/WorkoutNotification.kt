@@ -234,7 +234,7 @@ internal class WorkoutNotification(private val context: Context, private val sco
 
         val sport = context.getString(shown.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
         val swiped = PendingIntent.getBroadcast(context, ID, Intent(context, Dismissed::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val open = PendingIntent.getActivity(context, ID, RouteRequest.intent(context, RouteRequest.LIVE_WORKOUT), PendingIntent.FLAG_IMMUTABLE)
+        val open = RouteRequest.onTap(context, ID, RouteRequest.LIVE_WORKOUT)
         val builder = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(

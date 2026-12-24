@@ -8,15 +8,14 @@ import android.appwidget.AppWidgetProvider
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.text.format.DateUtils
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.SensitiveLock
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
@@ -27,6 +26,7 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.SleepDays
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Formatter
@@ -122,7 +122,7 @@ internal object HomeWidgets {
         val ids = only ?: manager.getAppWidgetIds(ComponentName(context, kind))
         if (ids.isEmpty()) return
         try {
-            for (id in ids) manager.updateAppWidget(id, if (kind == SleepWidget::class.java) sleep(context, onLockScreen(manager, id)) else battery(context))
+            for (id in ids) manager.updateAppWidget(id, if (kind == SleepWidget::class.java) sleep(context, id, onLockScreen(manager, id)) else battery(context, id))
         } catch (e: Exception) {
             // The kind of error only: never a measurement in the log.
             LogBook.w("Widget not updated (${e.javaClass.simpleName})")
@@ -132,7 +132,10 @@ internal object HomeWidgets {
     private fun onLockScreen(manager: AppWidgetManager, id: Int): Boolean =
         manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, -1) == AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD
 
-    private fun battery(context: Context): RemoteViews {
+    /** Not to be taken for a notification with the same number, whose tap would then open this widget's day, or the other way round. */
+    private fun onTap(context: Context, widget: Int, action: String, day: LocalDate? = null) = RouteRequest.onTap(context, -widget, action, day)
+
+    private fun battery(context: Context, id: Int): RemoteViews {
         val seen = context.lastSeen.value.value
         val level = seen.battery
         val detail = listOfNotNull(
@@ -145,13 +148,17 @@ internal object HomeWidgets {
             title = R.string.traxk_widget_battery,
             value = if (level == null) context.getString(R.string.traxk_widget_none) else context.getString(R.string.traxk_widget_percent, level),
             detail = detail,
+            open = onTap(context, id, RouteRequest.BAND),
         )
     }
 
-    private fun sleep(context: Context, lockScreen: Boolean): RemoteViews {
+    private fun sleep(context: Context, id: Int, lockScreen: Boolean): RemoteViews {
         val hidden = !showsSleep(context) || SensitiveLock.isEnabled(context) || lockScreen
         if (hidden) {
-            return views(context, R.drawable.ic_bedtime, R.string.traxk_widget_sleep, context.getString(R.string.traxk_widget_hidden), context.getString(R.string.traxk_widget_hidden_sub))
+            return views(
+                context, R.drawable.ic_bedtime, R.string.traxk_widget_sleep, context.getString(R.string.traxk_widget_hidden),
+                context.getString(R.string.traxk_widget_hidden_sub), onTap(context, id, RouteRequest.SLEEP),
+            )
         }
         val night = lastNight(context.features.health.store)
         val minutes = night?.sleptMinutes
@@ -162,6 +169,7 @@ internal object HomeWidgets {
             value = if (minutes == null) context.getString(R.string.traxk_widget_none) else context.getString(R.string.trends_dur_hm, minutes / 60, minutes % 60),
             // The date is always there, so an old night can't pass for the last one.
             detail = night?.let { context.getString(R.string.traxk_widget_woke, whenText(context, it.last.end * 1000, it.last.tz)) }.orEmpty(),
+            open = onTap(context, id, RouteRequest.SLEEP, night?.date),
         )
     }
 
@@ -189,7 +197,7 @@ internal object HomeWidgets {
      * What the widget says, laid out for each shape of room: the launcher takes the nearest that fits, and another by itself when the
      * room changes. Android 10 and 11 tell only the phone lying down from the phone upright.
      */
-    private fun views(context: Context, icon: Int, title: Int, value: String, detail: String): RemoteViews {
+    private fun views(context: Context, icon: Int, title: Int, value: String, detail: String, open: PendingIntent): RemoteViews {
         val name = context.getString(title)
         fun laidOut(shape: Shape) = RemoteViews(context.packageName, shape.layout).apply {
             setImageViewResource(R.id.widget_icon, icon)
@@ -203,8 +211,7 @@ internal object HomeWidgets {
                 val larger = context.resources.configuration.fontScale
                 for ((line, height) in shape.lines) setViewLayoutHeight(line, height * larger, TypedValue.COMPLEX_UNIT_DIP)
             }
-            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            setOnClickPendingIntent(R.id.widget_root, open)
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return RemoteViews(laidOut(Shape.LOW), laidOut(Shape.HIGH))
         return RemoteViews(

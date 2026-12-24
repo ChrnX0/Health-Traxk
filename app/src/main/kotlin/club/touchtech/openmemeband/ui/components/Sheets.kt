@@ -60,7 +60,7 @@ fun SheetHandle() {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = OwnWindow(onDismiss) {
     val messages: AppMessages = viewModel()
     val open = LocalOpenSheets.current
     val me = remember { Any() }

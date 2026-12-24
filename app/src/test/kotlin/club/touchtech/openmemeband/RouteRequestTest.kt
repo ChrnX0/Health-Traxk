@@ -29,14 +29,14 @@ class RouteRequestTest {
     }
 
     private fun heart(day: Any?): Route? {
-        val key = RouteRequest.heartOn(app, today).extras!!.keySet().single()
+        val key = RouteRequest.intent(app, RouteRequest.HEART, today).extras!!.keySet().single()
         return opened(RouteRequest.intent(app, RouteRequest.HEART).apply { if (day is Long) putExtra(key, day) else if (day is String) putExtra(key, day) })
     }
 
     @Test
     fun `the heart opens on the day asked for`() {
-        assertEquals(Route.MetricDetail(Metric.HEART_RATE, today.minusDays(3)), opened(RouteRequest.heartOn(app, today.minusDays(3))))
-        assertEquals(Route.MetricDetail(Metric.HEART_RATE, today), opened(RouteRequest.heartOn(app, today)))
+        assertEquals(Route.MetricDetail(Metric.HEART_RATE, today.minusDays(3)), opened(RouteRequest.intent(app, RouteRequest.HEART, today.minusDays(3))))
+        assertEquals(Route.MetricDetail(Metric.HEART_RATE, today), opened(RouteRequest.intent(app, RouteRequest.HEART, today)))
         assertEquals(Route.MetricDetail(Metric.HEART_RATE), heart(null))
     }
 

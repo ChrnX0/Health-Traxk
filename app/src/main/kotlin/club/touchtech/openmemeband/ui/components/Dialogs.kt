@@ -50,7 +50,7 @@ fun OmbDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) {
+) = OwnWindow(onDismiss) {
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = OmbShapes.group,

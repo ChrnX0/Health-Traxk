@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
@@ -15,6 +18,7 @@ import club.touchtech.openmemeband.protocol.rules.Audience
 import club.touchtech.openmemeband.protocol.rules.AutomationLog.Event
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Trigger
+import club.touchtech.openmemeband.ui.nav.Tab
 import java.time.Duration
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -53,6 +57,26 @@ class WholeWorkoutTest : RealUse() {
 
     /** The time on the card: "0:07". */
     private fun time(): String = texts().first { Regex("\\d+:\\d\\d").matches(it) }
+
+    /** It stands in the place of the connection's notification, with a button that opens the app. */
+    @Test
+    fun `the notification of the phone's GPS opens the workout it is lent to`() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        use()
+        WorkoutGps.users.value = setOf(WorkoutGps(app, app.features.scope) {})
+        val title = app.getString(R.string.notif_workout_gps)
+        fun shown() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.firstOrNull { it.extras.getCharSequence(Notification.EXTRA_TITLE) == title }
+        assertTrue("no '$title' in ${shade()}", await { shown() != null })
+        val notification = shown()!!
+        WorkoutGps.users.value = emptySet()
+        for ((what, tap) in mapOf("the notification" to notification.contentIntent, "its button" to notification.actions.single().actionIntent)) {
+            go(Tab.TODAY)
+            assertGone("Zonas de batimentos")
+            openFrom(shadowOf(tap).savedIntent)
+            val there = await { texts().any { it == "Zonas de batimentos" } }
+            assertTrue("$what opens ${texts().take(20)}", there)
+        }
+    }
 
     @Test
     fun `the card and the notification say the same all along`() {

@@ -187,6 +187,13 @@ class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
         if (stack.lastOrNull() != route) stack.add(route)
     }
 
+    /** Opens what was asked for from outside the app. The same page about another day gives way to it, or each morning would leave a night under the next. */
+    fun open(route: Route) {
+        val top = stack.lastOrNull()
+        val same = (route is Route.Sleep && top is Route.Sleep) || (route is Route.MetricDetail && top is Route.MetricDetail && top.metric == route.metric)
+        if (same) stack[stack.lastIndex] = route else push(route)
+    }
+
     /** Returns false when there was nothing to pop (the system should handle Back). */
     fun back(): Boolean {
         if (stack.isEmpty()) return false
