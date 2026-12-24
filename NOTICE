@@ -52,5 +52,7 @@ Kotlin standard library                 Apache-2.0          same
 OkHttp and Okio                         Apache-2.0          same
 ZXing core                              Apache-2.0          same
 Zip4j                                   Apache-2.0          same
+resmed_myair_sensors (the requests to   MIT                 resmed_myair_sensors-MIT.txt
+  myAir and how to read its answers)
 Google Play services (auth)             Android SDK         https://developer.android.com/studio/terms
                                         License (not free)
