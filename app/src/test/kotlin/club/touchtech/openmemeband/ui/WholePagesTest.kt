@@ -3,10 +3,16 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
 import org.junit.Assert.assertEquals
@@ -223,7 +229,41 @@ class WholePagesTest : WholeTexts() {
         }
     }
 
+    /** Every reason to light the screen, each for hours and hundreds of times, days off the wrist, and all that is said of the battery. */
+    @Test
+    fun `what the band noted of its own use is whole`() {
+        atHour(22, 20)
+        fun ago(days: Long, hour: Int, minute: Int = 0) = at(hour, minute, today.minusDays(days))
+        fun line(code: Int, at: Long, seconds: Long = 0, type: Int = 1, rest: String = "") = Line(type, "$code", at, seconds, rest)
+        val lit = (0L..8L).flatMap { day ->
+            REASONS.flatMapIndexed { i, code -> List(120) { line(code, ago(day, 2 * i) + it * 60, 59) } } + line(ALWAYS_ON, ago(day, 0), 86_000)
+        }
+        val off = listOf(line(PUT_ON, ago(9, 3)), line(TAKEN_OFF, ago(7, 11, 48)), line(PUT_ON, ago(5, 22, 59))) +
+            (1L..4L).flatMap { listOf(line(TAKEN_OFF, ago(it, 10, 40)), line(PUT_ON, ago(it, 12, 50)), line(TAKEN_OFF, ago(it, 20, 40)), line(PUT_ON, ago(it, 22, 50))) } +
+            line(TAKEN_OFF, ago(0, 10, 48))
+        val battery = listOf(170L to 100, 142L to 100, 118L to 88, 90L to 100, 61L to 90, 33L to 100, 8L to 97)
+            .map { (day, to) -> line(3, ago(day, 22, 48), 7_140, type = 3, rest = "12,${if (to == 100) 2 else 1},$to,4,0,0") }
+        val power = listOf(141L to "1,2", 141L to "2,0", 60L to "1,1", 59L to "2,0", 32L to "4,0", 7L to "1,2").map { (day, what) -> line(15, ago(day, 23, 59), type = 3, rest = "$what,0,0,0,0") }
+        app.features.health.store.let { it.putUsage((lit + off + battery + power).filter { line -> line.at <= at(22, 20) }, it.bandNumber(SimulatedBand.ADDRESS)) }
+        atEverySize {
+            go(Route.SettingsSub(SettingsPage.BAND_USE))
+            await { sees("12%") }
+            // Each of the three lists to its end, and then how it is all reached.
+            fun next() = nodes().map(::words).firstOrNull { Regex("(Mostrar mais|Show) \\d.*").matches(it) }
+            repeat(3) { next()?.let(::tap) }
+            assertEquals("still folded", null, next())
+            tap(app.resources.getString(R.string.ux_explain))
+            still()
+        }
+    }
+
     private companion object {
         const val INDOOR_WALK = 333
+
+        /** What the band writes down when its screen lights: one of each kind that the page tells apart. */
+        val REASONS = listOf(5, 1, 7, 11, 9, 10, 8, 23, 19, 25)
+        const val ALWAYS_ON = 22
+        const val PUT_ON = 17
+        const val TAKEN_OFF = 18
     }
 }

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="band_use_title">Band usage</string>
+    <string name="band_use_row_sub">Screen, time on the wrist and charges</string>
+
+    <!-- Until the band has told something -->
+    <string name="band_use_what">What the band notes</string>
+    <string name="band_use_what_sub">How long the screen was lit and why, when you put the band on and took it off, and each charge.</string>
+    <string name="band_use_connect_sub">The band hands its notes over while it is connected.</string>
+    <string name="band_use_not_offered_sub">This band doesn’t tell the phone about its own use.</string>
+    <string name="band_use_waiting">Waiting for the band’s notes</string>
+    <string name="band_use_waiting_sub">The first time it is asked, the band may only get them ready. The app asks again in a few minutes.</string>
+
+    <!-- The screen -->
+    <string name="band_use_screen">Screen on</string>
+    <plurals name="band_use_mean">
+        <item quantity="one">%1$d\u00A0whole day</item>
+        <item quantity="other">average of %1$d\u00A0days</item>
+    </plurals>
+    <string name="band_use_a_day">a\u00A0day</string>
+    <plurals name="band_use_times">
+        <item quantity="one">%1$s\u00A0time</item>
+        <item quantity="other">%1$s\u00A0times</item>
+    </plurals>
+    <plurals name="band_use_times_a_day">
+        <item quantity="one">%1$s\u00A0time a day</item>
+        <item quantity="other">%1$s\u00A0times a day</item>
+    </plurals>
+    <string name="band_use_days">Screen on, in each of the 7 days before today</string>
+    <string name="band_use_day_tip">%1$s · %2$s · %3$s</string>
+    <string name="band_use_day_missing">notes missing</string>
+    <string name="band_use_today">Today, until %1$s · %2$s · %3$s</string>
+    <string name="band_use_until">today, until %1$s</string>
+    <string name="band_use_last">Last note · %1$s</string>
+    <string name="band_use_first_day">The daily average comes after the first whole day.</string>
+
+    <!-- What lit it -->
+    <string name="band_use_why">What lit the screen</string>
+    <plurals name="band_use_sum">
+        <item quantity="one">%1$d\u00A0day</item>
+        <item quantity="other">sum of %1$d\u00A0days</item>
+    </plurals>
+    <string name="band_use_sum_today">today</string>
+    <string name="band_use_cause_wrist">Raising the wrist</string>
+    <string name="band_use_cause_touch">Touch</string>
+    <string name="band_use_cause_phone">Phone notifications</string>
+    <string name="band_use_cause_call">Calls</string>
+    <string name="band_use_cause_alarm">Alarms</string>
+    <string name="band_use_cause_reminder">Reminders, calendar and timer</string>
+    <string name="band_use_cause_health">Health alerts and goals</string>
+    <string name="band_use_cause_workout">Workouts</string>
+    <string name="band_use_cause_battery">Charger and low battery</string>
+    <string name="band_use_cause_other">Other reasons</string>
+    <string name="band_use_always_on">Always-on display: %1$s, not counted above</string>
+
+    <!-- The wrist -->
+    <string name="band_use_worn">On the wrist</string>
+    <string name="band_use_worn_unknown">Not known yet. The band only notes when it is put on or taken off.</string>
+    <string name="band_use_never_off">Not taken off once.</string>
+    <string name="band_use_off">Off the wrist</string>
+    <string name="band_use_off_since">%1$s, since %2$s</string>
+    <string name="band_use_off_still">Still off at the last note · %1$s</string>
+    <string name="band_use_more">Show %1$d more</string>
+
+    <!-- The battery -->
+    <string name="band_use_charges">Charges</string>
+    <string name="band_use_charged_every">Between one charge and the next</string>
+    <plurals name="band_use_every_days">
+        <item quantity="one">%1$s\u00A0day</item>
+        <item quantity="other">%1$s\u00A0days</item>
+    </plurals>
+    <string name="band_use_charge">From %1$d%% to %2$d%% in %3$s</string>
+    <string name="band_use_power">Power-offs</string>
+    <string name="band_use_power_off">Turned off</string>
+    <string name="band_use_power_empty">Ran out of battery</string>
+    <string name="band_use_power_restart">Restarted</string>
+
+    <!-- How it is reached -->
+    <string name="band_use_how_who">The band takes these notes by itself. The app fetches them with the readings, about once an hour, and when you open this page.</string>
+    <string name="band_use_how_day">Each day goes from midnight to midnight. When something happens with the screen already lit, only the time it adds counts, so the reasons add up to the total.</string>
+    <string name="band_use_how_whole">A day only counts for the average when the band told all of it. After 18\u00A0hours on the wrist without a note, the app takes it that a part is missing.</string>
+    <string name="band_use_how_kept">The band keeps its notes until the phone fetches them. If the phone stays away for too long, it deletes the oldest.</string>
+</resources>

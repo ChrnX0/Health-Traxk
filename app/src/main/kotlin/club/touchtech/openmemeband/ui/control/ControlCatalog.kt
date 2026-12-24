@@ -460,6 +460,10 @@ internal object ControlCatalog {
         ControlItem("drive", R.string.traxk_drive_title, ControlGroup.CONNECTION, R.drawable.ic_upload_file, R.string.control_words_drive, page(SettingsPage.DRIVE_BACKUP), listed = false),
         ControlItem("import", R.string.h_import_title, ControlGroup.CONNECTION, R.drawable.ic_download, R.string.control_words_import, page(SettingsPage.IMPORT_MI_FITNESS), listed = false),
         ControlItem("condition", R.string.traxk_band_state_title, ControlGroup.CONNECTION, R.drawable.ic_battery_charging, R.string.control_words_condition, page(SettingsPage.BAND_CONDITION), value = { stringResource(R.string.traxk_band_state_row_sub) }),
+        ControlItem(
+            "band_use", R.string.band_use_title, ControlGroup.CONNECTION, R.drawable.ic_watch, R.string.control_words_band_use, page(SettingsPage.BAND_USE),
+            proof = BandListKeys.USAGE, value = { stringResource(R.string.band_use_row_sub) },
+        ),
         ControlItem("answers", R.string.traxk_fwmap_title, ControlGroup.CONNECTION, R.drawable.ic_check_circle, R.string.control_words_answers, page(SettingsPage.FIRMWARE_MAP), value = { stringResource(R.string.traxk_fwmap_row_sub) }),
 
         // ---------------------------------------------------------------- The app

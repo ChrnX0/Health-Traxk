@@ -230,6 +230,11 @@ internal fun BandConditionPage() {
                     navigator.push(Route.SettingsSub(SettingsPage.CONNECTION))
                 }
             }
+            row {
+                SettingsNavRow(stringResource(R.string.band_use_title), stringResource(R.string.band_use_row_sub)) {
+                    navigator.push(Route.SettingsSub(SettingsPage.BAND_USE))
+                }
+            }
         }
         settingsSection(R.string.traxk_band_state_drain) {
             row {
@@ -262,7 +267,7 @@ internal fun BandConditionPage() {
 }
 
 @Composable
-private fun rememberDecimals(): NumberFormat {
+internal fun rememberDecimals(): NumberFormat {
     val locale = LocalConfiguration.current.locales[0]
     return remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 } }
 }
