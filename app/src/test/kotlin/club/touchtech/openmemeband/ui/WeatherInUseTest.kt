@@ -194,6 +194,8 @@ class WeatherInUseTest : RealUse() {
         use()
         choose(here)
         app.features.update { it.copy(weatherOn = false) }
+        // Both are saved: seen between the two, the button is rightly on.
+        assertTrue("never off", await { app.features.state.value.let { it.weatherPlace == here && !it.weatherOn } })
         go(Route.WeatherMusic)
         val send = find("Enviar agora") { it.config.getOrNull(SemanticsActions.OnClick) != null }
         assertTrue("it can be pressed, and would send nothing", send.config.getOrNull(SemanticsProperties.Disabled) != null)
