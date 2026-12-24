@@ -853,6 +853,21 @@ class WholeTextsTest : RealUse() {
         }
     }
 
+    /** Its line says something else when it is off. */
+    @Test
+    fun `the names of emojis are whole on and off, also when Controle finds them`() {
+        wholeAtEverySize(Route.Alerts, "Os outros vão como [bolo]") {
+            tap("Emojis pelo nome")
+            assertSees("Os outros ficam de fora")
+            assertWhole("without the names")
+            tap("Emojis pelo nome")
+            back()
+            tap("Controle")
+            type("Buscar qualquer ajuste", "emoji")
+            assertSees("Emojis pelo nome")
+        }
+    }
+
     /** With no answer from the band and a phone that may not notify it has the most to say, on its page and on Controle. */
     @Test
     fun `the check for an irregular rhythm is whole with all it has to say`() {
