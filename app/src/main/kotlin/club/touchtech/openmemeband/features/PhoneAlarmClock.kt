@@ -61,8 +61,14 @@ class PhoneAlarmClock(
     private val _ringing = MutableStateFlow<PhoneRinging?>(null)
     val ringing: StateFlow<PhoneRinging?> = _ringing.asStateFlow()
 
+    /** Whether the phone's own clock says itself when an alarm rings, and does what the app asks of it. */
+    val speaks: Boolean get() = SamsungClock.isHere(context)
+
     /** Null while nobody wants to know. */
     private var signs: AlarmSigns? = null
+
+    /** While [words] are being heard. */
+    private var hearsClock = false
 
     /** The notifications that may be an alarm's, by key. */
     private val shown = HashMap<String, Shown>()
@@ -70,6 +76,7 @@ class PhoneAlarmClock(
     /** Whether an app takes alarms, once asked. */
     private val clocks = HashMap<String, Boolean>()
     private var again: Job? = null
+    private var asking: Job? = null
     private var rang = 0
 
     /** The last things seen, for the diagnostic: how each phone's clock shows an alarm is known only by looking. */
@@ -81,6 +88,11 @@ class PhoneAlarmClock(
 
     private val times = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = onNextAlarm()
+    }
+
+    /** Any app could say these things in the clock's place. All it would get is a ring on the wrist. */
+    private val words = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = onClock(rings = intent.action == SamsungClock.BEGINS)
     }
 
     fun start(on: Flow<Boolean>) {
@@ -102,6 +114,11 @@ class PhoneAlarmClock(
         signs = AlarmSigns()
         audio.registerAudioPlaybackCallback(sounds, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(context, times, IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (speaks) {
+            val said = IntentFilter(SamsungClock.BEGINS).apply { addAction(SamsungClock.ENDS) }
+            ContextCompat.registerReceiver(context, words, said, ContextCompat.RECEIVER_EXPORTED)
+            hearsClock = true
+        }
         onSounds(audio.activePlaybackConfigurations, began = null)
         onNextAlarm()
         onShade()
@@ -111,6 +128,9 @@ class PhoneAlarmClock(
     private fun stopListening() {
         audio.unregisterAudioPlaybackCallback(sounds)
         context.unregisterReceiver(times)
+        if (hearsClock) context.unregisterReceiver(words)
+        hearsClock = false
+        asking?.cancel()
         signs = null
         shown.clear()
         _ringing.value = null
@@ -130,6 +150,13 @@ class PhoneAlarmClock(
     private fun onNextAlarm() {
         val signs = signs ?: return
         if (signs.nextAlarm(alarms.nextAlarmClock?.triggerTime, now())) saw("the time of an alarm")
+    }
+
+    @Synchronized
+    private fun onClock(rings: Boolean) {
+        val signs = signs ?: return
+        if (signs.clockSays(rings, now())) saw(if (rings) "the clock says an alarm rings" else "the clock says it stopped")
+        look()
     }
 
     @Synchronized
@@ -188,28 +215,46 @@ class PhoneAlarmClock(
         val signs = signs ?: return
         val before = _ringing.value
         val ringing = signs.look(now())
-        if (before == null && ringing != null) {
+        if (before != null && before.since != ringing?.since) {
+            asking?.cancel()
+            saw("over")
+        }
+        if (ringing != null && ringing.since != before?.since) {
             rang++
             saw("rings, heard: ${ringing.heard}")
         }
-        if (before != null && ringing == null) saw("over")
         _ringing.value = ringing
         again?.cancel()
-        val next = signs.nextLook() ?: return
+        val wait = (signs.nextLook() ?: return) - now()
         // With the alarm quiet the phone may go to sleep, and a wait stands still then: the wrist would go on ringing.
-        power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:alarm").acquire(AWAKE_MS)
+        if (wait < AWAKE_MS) power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HealthTraxk:alarm").acquire(AWAKE_MS)
         again = scope.launch {
-            delay(next - now())
+            delay(wait)
             look()
         }
     }
 
-    /** Presses this button of the alarm that rings. False when the phone shows none by a name the app knows. */
+    /** Presses this button of the alarm that rings. False when the phone shows none by a name the app knows, and its clock takes no orders. */
     @Synchronized
     fun press(button: AlarmButton): Boolean {
-        val note = signs?.withButton(button)?.let(shown::get)?.sbn?.notification ?: return false
-        val action = note.actions.orEmpty().firstOrNull { alarmButton(it.title) == button }?.actionIntent ?: return false
-        return runCatching { action.touch(context) }.onFailure { LogBook.w("Couldn't press the alarm's button", it) }.isSuccess
+        val signs = signs?.takeIf { _ringing.value != null } ?: return false
+        val note = signs.withButton(button)?.takeUnless { signs.clockRings(now()) }?.let(shown::get)?.sbn?.notification
+        val action = note?.actions.orEmpty().firstOrNull { alarmButton(it.title) == button }?.actionIntent
+        if (action != null) return runCatching { action.touch(context) }.onFailure { LogBook.w("Couldn't press the alarm's button", it) }.isSuccess
+        if (hearsClock) ask(button)
+        return hearsClock
+    }
+
+    /** The clock hears it only once the alarm is on the screen, which takes a moment on a phone that slept: it is said again until that one is over. */
+    private fun ask(button: AlarmButton) {
+        saw("asked the clock: ${button.name.lowercase()}")
+        asking?.cancel()
+        asking = scope.launch {
+            repeat(ASKS) {
+                context.sendBroadcast(SamsungClock.touch(button))
+                delay(ASK_MS)
+            }
+        }
     }
 
     private fun saw(what: String) {
@@ -219,7 +264,7 @@ class PhoneAlarmClock(
 
     @Synchronized
     fun report(): List<String> =
-        listOf("Phone's alarm: ${if (signs != null) "listening" else "off"}, notifications shown to the app: ${shade() != null}, rang $rang") + seen
+        listOf("Phone's alarm: ${if (signs != null) "listening" else "off"}, notifications shown to the app: ${shade() != null}, rang $rang, Samsung's clock: $speaks") + seen
 
     private companion object {
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
@@ -227,5 +272,9 @@ class PhoneAlarmClock(
 
         /** Longer than the wait for its end, and than telling the band. */
         const val AWAKE_MS = 5_000L
+
+        /** As long as the phone is given to stop. */
+        const val ASKS = 5
+        const val ASK_MS = 1_000L
     }
 }

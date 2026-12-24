@@ -3,7 +3,9 @@ package club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.AlarmButton.OFF
 import club.touchtech.openmemeband.features.AlarmButton.SNOOZE
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Telling that one of the phone's alarms rings from what Android lets another app see. Times are in seconds after seven in the morning. */
@@ -424,6 +426,161 @@ class AlarmSignsTest {
         signs.nextAlarm(at(0), now = at(-600))
         soundOn(0, inUse = true)
         assertEquals(rings(since = 0, heard = true), signs.look(at(0)))
+    }
+
+    // What the clock itself says
+
+    @Test
+    fun `the clock's own word is enough, and is worth as much as its sound`() {
+        assertTrue(signs.clockSays(rings = true, now = at(1)))
+        assertEquals(rings(since = 1, heard = true), signs.look(at(1)))
+    }
+
+    /** A hand laid over the phone silences the alarm, and a call takes its sound: it still waits for an answer. */
+    @Test
+    fun `it rings until the clock says otherwise, with a sound or without`() {
+        signs.clockSays(rings = true, now = at(0))
+        soundOn(1)
+        signs.look(at(1))
+        soundOff(10)
+        signs.look(at(10))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(60)))
+    }
+
+    @Test
+    fun `and then it is over at once`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        assertTrue(signs.clockSays(rings = false, now = at(20)))
+        assertNull(signs.look(at(20)))
+        assertNull(signs.nextLook())
+    }
+
+    /** Samsung's says so each time its page comes back to the screen. */
+    @Test
+    fun `said again, it is the same alarm`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        assertFalse(signs.clockSays(rings = true, now = at(30)))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(30)))
+    }
+
+    @Test
+    fun `one heard before the clock spoke is the same alarm`() {
+        signs.nextAlarm(at(0), now = at(-600))
+        soundOn(0)
+        signs.look(at(0))
+        assertTrue(signs.clockSays(rings = true, now = at(2)))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(2)))
+    }
+
+    /** Its sound fades a moment after its page closed. */
+    @Test
+    fun `what still sounds when the clock says it is over is no alarm`() {
+        signs.nextAlarm(at(0), now = at(-600))
+        soundOn(0)
+        signs.clockSays(rings = true, now = at(1))
+        signs.look(at(1))
+        signs.clockSays(rings = false, now = at(20))
+        assertNull(signs.look(at(20)))
+        assertNull(signs.look(at(21)))
+    }
+
+    /** Someone who turned it off right away opens the clock and tries another sound for it. */
+    @Test
+    fun `nor is what sounds in the half minute after`() {
+        signs.nextAlarm(at(0), now = at(-600))
+        signs.clockSays(rings = true, now = at(1))
+        signs.look(at(1))
+        signs.clockSays(rings = false, now = at(3))
+        signs.look(at(3))
+        soundOn(20)
+        assertNull(signs.look(at(20)))
+        soundOff(25)
+        soundOn(30)
+        assertNull(signs.look(at(30)))
+    }
+
+    @Test
+    fun `an alarm of another app rings as ever after that`() {
+        signs.clockSays(rings = true, now = at(1))
+        signs.look(at(1))
+        signs.clockSays(rings = false, now = at(3))
+        signs.look(at(3))
+        signs.nextAlarm(at(33), now = at(3))
+        soundOn(33)
+        assertEquals(rings(since = 33, heard = true), signs.look(at(33)))
+    }
+
+    @Test
+    fun `nor does the phone's time set back silence it`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        signs.clockSays(rings = false, now = at(3))
+        signs.look(at(3))
+        signs.nextAlarm(at(-3_000), now = at(-3_600))
+        soundOn(-3_000)
+        assertEquals(rings(since = -3_000, heard = true), signs.look(at(-3_000)))
+    }
+
+    @Test
+    fun `put off, it rings again when the clock says so and not for any sound`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        signs.clockSays(rings = false, now = at(20))
+        signs.look(at(20))
+        soundOn(200)
+        assertNull(signs.look(at(200)))
+        assertTrue(signs.clockSays(rings = true, now = at(320)))
+        assertEquals(rings(since = 320, heard = true), signs.look(at(320)))
+    }
+
+    /** Android may close the clock in the middle of one. Samsung's rings for five minutes at most. */
+    @Test
+    fun `a clock that never says it stopped is believed for five minutes`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        assertEquals(at(300), signs.nextLook())
+        assertEquals(rings(since = 0, heard = true), signs.look(at(299)))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(300)))
+        assertEquals(at(302), signs.nextLook())
+        assertNull(signs.look(at(302)))
+    }
+
+    @Test
+    fun `after that it still counts for as long as it sounds`() {
+        signs.clockSays(rings = true, now = at(0))
+        soundOn(1)
+        signs.look(at(1))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(400)))
+        soundOff(410)
+        signs.look(at(410))
+        assertNull(signs.look(at(412)))
+    }
+
+    /** The phone slept through the end of those five minutes. */
+    @Test
+    fun `and what the clock says then is of another alarm`() {
+        signs.clockSays(rings = true, now = at(0))
+        signs.look(at(0))
+        assertTrue(signs.clockSays(rings = true, now = at(300)))
+        assertEquals(rings(since = 300, heard = true), signs.look(at(300)))
+    }
+
+    /** The app may have begun to listen in the middle of it. */
+    @Test
+    fun `the clock's word ends one it never said had begun`() {
+        signs.nextAlarm(at(0), now = at(-600))
+        soundOn(0)
+        signs.look(at(0))
+        assertTrue(signs.clockSays(rings = false, now = at(10)))
+        assertNull(signs.look(at(10)))
+    }
+
+    @Test
+    fun `the end of nothing is no news`() {
+        assertFalse(signs.clockSays(rings = false, now = at(0)))
+        assertNull(signs.look(at(0)))
     }
 
     // Its buttons

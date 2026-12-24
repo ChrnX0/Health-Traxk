@@ -6,8 +6,10 @@ import android.app.KeyguardManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Looper
@@ -53,6 +55,9 @@ class PhoneAlarmClockTest {
     /** What is on the phone; null while Android doesn't show it to the app. */
     private var shade: List<StatusBarNotification>? = null
 
+    /** For how long the phone slept, in milliseconds: the time goes on, and a wait stands still. */
+    private var asleep = 0L
+
     /** Happens right after the app was given [shade]. */
     private var whileRead = {}
     private lateinit var clock: PhoneAlarmClock
@@ -62,7 +67,7 @@ class PhoneAlarmClockTest {
 
     /** The test begins at seven in the morning. */
     private fun TestScope.start() {
-        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime + asleep }
         clock.start(on)
         runCurrent()
     }
@@ -108,7 +113,19 @@ class PhoneAlarmClockTest {
         shadowOf(context.packageManager).addIntentFilterForActivity(activity, IntentFilter(AlarmClock.ACTION_SET_ALARM).apply { addCategory(Intent.CATEGORY_DEFAULT) })
     }
 
+    /** The clock that comes with Samsung's phones is on this one. */
+    private fun samsungs() = shadowOf(context.packageManager).installPackage(PackageInfo().apply { packageName = SAMSUNGS })
+
+    /** Samsung's clock says this to every app. */
+    private fun TestScope.says(word: String) {
+        context.sendBroadcast(Intent("com.samsung.sec.android.clockpackage.alarm.$word"))
+        told()
+    }
+
     private val pressed get() = shadowOf(context).broadcastIntents.mapNotNull { it.action }.filter { it.startsWith(CLOCK) }
+
+    /** What the app asked of Samsung's clock. */
+    private val asked get() = shadowOf(context).broadcastIntents.filter { it.`package` == SAMSUNGS }.map { it.action }
 
     private fun since(second: Int, heard: Boolean) = PhoneRinging(SEVEN / 1_000 + second, heard)
 
@@ -183,7 +200,7 @@ class PhoneAlarmClockTest {
     @Test
     fun `said again that it is on, nothing changes`() = runTest {
         nextAlarm(SEVEN)
-        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime + asleep }
         clock.start(flow {
             emit(true)
             delay(5_000)
@@ -398,6 +415,221 @@ class PhoneAlarmClockTest {
         assertFalse(clock.press(AlarmButton.OFF))
     }
 
+    @Test
+    fun `Samsung's clock says itself that an alarm rings, and that it stopped`() = runTest {
+        samsungs()
+        start()
+        seconds(1)
+        says("ALARM_STARTED_IN_ALERT")
+        assertEquals(since(1, heard = true), clock.ringing.value)
+        seconds(100)
+        assertEquals("with nothing else to show for it", since(1, heard = true), clock.ringing.value)
+        says("ALARM_STOPPED_IN_ALERT")
+        assertNull("at once", clock.ringing.value)
+    }
+
+    /** Android lets another app's message through only to one that is open to all. */
+    @Test
+    fun `its words are let in`() = runTest {
+        samsungs()
+        start()
+        val ear = shadowOf(context).registeredReceivers.single { it.intentFilter.hasAction("com.samsung.sec.android.clockpackage.alarm.ALARM_STARTED_IN_ALERT") }
+        assertEquals(Context.RECEIVER_EXPORTED, ear.flags and (Context.RECEIVER_EXPORTED or Context.RECEIVER_NOT_EXPORTED))
+        assertTrue(ear.intentFilter.hasAction("com.samsung.sec.android.clockpackage.alarm.ALARM_STOPPED_IN_ALERT"))
+        on.value = false
+        runCurrent()
+        assertFalse("off, it is closed again", ear in shadowOf(context).registeredReceivers)
+    }
+
+    @Test
+    fun `without that clock nobody is let in`() = runTest {
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        assertNull(clock.ringing.value)
+        assertTrue(shadowOf(context).registeredReceivers.none { it.intentFilter.hasAction("com.samsung.sec.android.clockpackage.alarm.ALARM_STARTED_IN_ALERT") })
+    }
+
+    @Test
+    fun `while it speaks for itself the phone may sleep`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        assertNull(ShadowPowerManager.getLatestWakeLock())
+    }
+
+    /** Android closed it in the middle of the alarm. */
+    @Test
+    fun `it is not waited for longer than an alarm rings`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        seconds(301)
+        assertEquals(since(0, heard = true), clock.ringing.value)
+        seconds(1)
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `Samsung's clock is asked to turn it off, again each second until it does`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        assertTrue(clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals("right away", listOf("AlarmStopAlert"), asked)
+        seconds(2)
+        assertEquals(List(3) { "AlarmStopAlert" }, asked)
+        says("ALARM_STOPPED_IN_ALERT")
+        seconds(10)
+        assertEquals(3, asked.size)
+    }
+
+    @Test
+    fun `and to put it off`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        assertTrue(clock.press(AlarmButton.SNOOZE))
+        runCurrent()
+        assertEquals(listOf("AlarmSnooze"), asked)
+    }
+
+    @Test
+    fun `one that rings on is left alone after five seconds`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        clock.press(AlarmButton.OFF)
+        seconds(60)
+        assertEquals(5, asked.size)
+    }
+
+    /** Two alarms close together: the clock ends the first one for the second. */
+    @Test
+    fun `what was pressed is not for the next alarm`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        clock.press(AlarmButton.OFF)
+        runCurrent()
+        says("ALARM_STOPPED_IN_ALERT")
+        says("ALARM_STARTED_IN_ALERT")
+        seconds(10)
+        assertEquals(since(0, heard = true), clock.ringing.value)
+        assertEquals(1, asked.size)
+        assertEquals("rang 2", clock.report().first().split(", ")[2])
+    }
+
+    /** Android closed the clock in the middle of the first, and the phone slept until the second. */
+    @Test
+    fun `nor for one that begins before the first was known to be over`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        clock.press(AlarmButton.OFF)
+        runCurrent()
+        asleep = 600_000
+        says("ALARM_STARTED_IN_ALERT")
+        seconds(10)
+        assertEquals(since(600, heard = true), clock.ringing.value)
+        assertEquals(1, asked.size)
+        assertEquals("rang 2", clock.report().first().split(", ")[2])
+    }
+
+    @Test
+    fun `turned off in the app, it asks no more`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        clock.press(AlarmButton.OFF)
+        runCurrent()
+        on.value = false
+        runCurrent()
+        on.value = true
+        runCurrent()
+        says("ALARM_STARTED_IN_ALERT")
+        seconds(3)
+        assertEquals(1, asked.size)
+    }
+
+    /** Its page takes a second or two to come up on a phone that slept, and only then does it say so. */
+    @Test
+    fun `it is asked as well when only its sound was heard`() = runTest {
+        samsungs()
+        nextAlarm(SEVEN)
+        start()
+        plays(AudioAttributes.USAGE_ALARM)
+        assertTrue(clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals(listOf("AlarmStopAlert"), asked)
+    }
+
+    @Test
+    fun `another clock's alarm has its own button`() = runTest {
+        samsungs()
+        start()
+        clock.onPosted(note())
+        assertTrue(clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals(listOf("$CLOCK 1 Dispensar"), pressed)
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun `the clock that spoke is the one asked`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        clock.onPosted(note())
+        assertTrue(clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals(listOf("AlarmStopAlert"), asked)
+        assertEquals(emptyList<String>(), pressed)
+    }
+
+    @Test
+    fun `with nothing ringing nobody is asked`() = runTest {
+        samsungs()
+        start()
+        assertFalse(clock.press(AlarmButton.OFF))
+        says("ALARM_STARTED_IN_ALERT")
+        says("ALARM_STOPPED_IN_ALERT")
+        assertFalse(clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals(emptyList<String>(), asked)
+    }
+
+    @Test
+    fun `whether the clock speaks for itself`() = runTest {
+        start()
+        assertFalse(clock.speaks)
+        samsungs()
+        start()
+        assertTrue(clock.speaks)
+    }
+
+    @Test
+    fun `the diagnostic tells what the clock said and what it was asked`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        says("ALARM_STARTED_IN_ALERT") // its page came back to the screen
+        clock.press(AlarmButton.SNOOZE)
+        seconds(1)
+        says("ALARM_STOPPED_IN_ALERT")
+        assertEquals(
+            listOf(
+                "Phone's alarm: listening, notifications shown to the app: false, rang 1, Samsung's clock: true",
+                "- 07:00:00 the clock says an alarm rings",
+                "- 07:00:00 rings, heard: true",
+                "- 07:00:00 asked the clock: snooze",
+                "- 07:00:01 the clock says it stopped",
+                "- 07:00:01 over",
+            ),
+            clock.report(),
+        )
+    }
+
     /** How this phone's clock shows an alarm is known only by looking, and this is what the shared diagnostic says of it. */
     @Test
     fun `the diagnostic says what was seen, and never what a notification says`() = runTest {
@@ -417,7 +649,7 @@ class PhoneAlarmClockTest {
         val report = clock.report()
         assertEquals(
             listOf(
-                "Phone's alarm: listening, notifications shown to the app: false, rang 1",
+                "Phone's alarm: listening, notifications shown to the app: false, rang 1, Samsung's clock: false",
                 "- 07:00:00 the time of an alarm",
                 "- 07:00:00 an alarm sound, phone in use: true",
                 "- 07:00:00 rings, heard: true",
@@ -441,12 +673,13 @@ class PhoneAlarmClockTest {
         assertEquals(1 + 20, clock.report().size)
         on.value = false
         runCurrent()
-        assertEquals("Phone's alarm: off, notifications shown to the app: false, rang 0", clock.report().first())
+        assertEquals("Phone's alarm: off, notifications shown to the app: false, rang 0, Samsung's clock: false", clock.report().first())
     }
 
     private companion object {
         /** 2026-12-24, seven in the morning in Brasilia. */
         const val SEVEN = 1_798_106_400_000L
         const val CLOCK = "some.clock"
+        const val SAMSUNGS = "com.sec.android.app.clockpackage"
     }
 }

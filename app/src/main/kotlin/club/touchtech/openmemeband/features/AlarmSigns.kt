@@ -23,11 +23,12 @@ internal data class AlarmNote(
 }
 
 /**
- * Whether an alarm of the phone's rings now. Android tells no other app, so it is put together from what any may see: the
- * notifications, that something plays as an alarm does, and the time of the next alarm.
+ * Whether an alarm of the phone's rings now. A clock may say so itself, and then there is nothing to guess. Android tells no other
+ * app, so for the rest it is put together from what any may see: the notifications, that something plays as an alarm does, and the
+ * time of the next alarm.
  *
- * Each of them alone can be something else. Whoever picks an alarm sound hears it as an alarm, a clock says half an hour ahead which
- * alarm comes next, and Samsung's gives Android the times of routines too. Ringing on the wrist for one of those wakes someone for nothing.
+ * Each of those alone can be something else. Whoever picks an alarm sound hears it as an alarm, a clock says half an hour ahead which
+ * alarm comes next, and other things than alarms have a time too. Ringing on the wrist for one of those wakes someone for nothing.
  *
  * All times are on the phone's clock, in milliseconds.
  */
@@ -51,7 +52,15 @@ internal class AlarmSigns {
 
     /** Since when nothing shows any more that it rings. */
     private var lostAt: Long? = null
+
+    /** The end of the last one, which may come back for having been put off. Null when its clock would say so itself. */
     private var endedAt: Long? = null
+
+    /** When the phone's clock said that an alarm began. Null once it said that it stopped. */
+    private var saidAt: Long? = null
+
+    /** When it last said that one stopped. */
+    private var closedAt: Long? = null
 
     /** A notification came, or was written again. */
     fun posted(note: AlarmNote) {
@@ -84,12 +93,33 @@ internal class AlarmSigns {
         return came != null
     }
 
+    /** The phone's clock itself says that an alarm began to ring, or that it stopped. True when that is new. */
+    fun clockSays(rings: Boolean, now: Long): Boolean {
+        val before = ringing
+        if (rings) {
+            if (clockRings(now)) return false
+            if (before != null && !Elapsed.within(now, before.since * 1_000, LONGEST_MS)) end(now)
+            saidAt = now
+            return true
+        }
+        saidAt = null
+        closedAt = now
+        if (before == null) return false
+        end(now)
+        endedAt = null
+        return true
+    }
+
+    /** Whether the clock's word that an alarm rings still holds. Android may close a clock before it says that it stopped. */
+    fun clockRings(now: Long) = saidAt?.let { Elapsed.within(now, it, LONGEST_MS) } == true
+
     fun look(now: Long): PhoneRinging? {
         val one = ringing ?: begin(now) ?: return null
-        val heard = one.heard || (soundOn && soundAt?.let { it >= one.since * 1_000 - SAME_MS } == true)
+        val said = clockRings(now)
+        val heard = one.heard || said || (soundOn && soundAt?.let { it >= one.since * 1_000 - SAME_MS } == true)
         ringing = one.copy(heard = heard)
         // A sound says better than a notification when it ends: some clocks leave theirs behind.
-        if (if (heard) soundOn else notes.values.any(::shows)) {
+        if (said || if (heard) soundOn else notes.values.any(::shows)) {
             lostAt = null
         } else {
             val lost = lostAt ?: now.also { lostAt = it }
@@ -99,7 +129,7 @@ internal class AlarmSigns {
     }
 
     /** When [look] has something new to say even if nothing else happens. */
-    fun nextLook(): Long? = lostAt?.plus(GAP_MS)
+    fun nextLook(): Long? = lostAt?.plus(GAP_MS) ?: saidAt?.takeIf { ringing != null }?.plus(LONGEST_MS)
 
     /** The notification whose button answers the alarm that rings. */
     fun withButton(button: AlarmButton): String? {
@@ -110,6 +140,7 @@ internal class AlarmSigns {
     }
 
     private fun begin(now: Long): PhoneRinging? {
+        saidAt?.takeIf { clockRings(now) }?.let { return PhoneRinging(it / 1_000, heard = true) }
         val note = notes.values.filter { shows(it) && Elapsed.within(now, it.postedAt, FRESH_MS) }.minByOrNull { it.postedAt }
         if (note != null) return PhoneRinging(note.postedAt / 1_000)
         val sound = soundAt?.takeIf { soundOn && isAnAlarm(it) } ?: return null
@@ -126,10 +157,15 @@ internal class AlarmSigns {
     /** Whether this notification alone says that an alarm rings. The buttons count for one that only vibrates, where the clock doesn't come up. */
     private fun shows(note: AlarmNote) = note.key !in spent && (note.rings || (note.clock && note.bothButtons && isAlarmTime(note.postedAt)))
 
-    /** Whether a sound that began at [at] is an alarm, and not someone trying one. */
-    private fun isAnAlarm(at: Long) = isAlarmTime(at) ||
-        notes.values.any { (it.clock || it.fullScreen) && abs(it.postedAt - at) <= SAME_MS } ||
-        (!soundInUse && endedAt?.let { at - it in 0..AGAIN_MS } == true)
+    /**
+     * Whether a sound that began at [at] is an alarm, and not someone trying one. A clock that says itself when it is over leaves
+     * nothing to guess: until its time has passed, no sound is that alarm any more.
+     */
+    private fun isAnAlarm(at: Long) = closedAt?.let { at - it in -LONGEST_MS until LATE_MS } != true && (
+        isAlarmTime(at) ||
+            notes.values.any { (it.clock || it.fullScreen) && abs(it.postedAt - at) <= SAME_MS } ||
+            (!soundInUse && endedAt?.let { at - it in 0..AGAIN_MS } == true)
+        )
 
     private fun isAlarmTime(at: Long) = listOfNotNull(next, reached).any { at - it in -EARLY_MS..LATE_MS }
 
@@ -145,6 +181,9 @@ internal class AlarmSigns {
 
         /** A sound may stop for this long and go on. */
         const val GAP_MS = 2_000L
+
+        /** The longest that Samsung's clock lets an alarm ring for. */
+        const val LONGEST_MS = 5 * 60_000L
 
         /** The longest a clock puts an alarm off for is half an hour. */
         const val AGAIN_MS = 35 * 60_000L

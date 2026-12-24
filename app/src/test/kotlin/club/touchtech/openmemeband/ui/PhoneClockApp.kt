@@ -20,12 +20,20 @@ import club.touchtech.openmemeband.features.BandNotificationListener
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 
-/**
- * The clock app of the phone. While an alarm rings it plays a sound and has a notification with its two buttons, as Android's own
- * clock does; what Samsung's shows is not known. The buttons do what they say.
- */
-class PhoneClockApp(private val app: Application) {
-    enum class Button(val label: String) { OFF("Dispensar"), SNOOZE("Adiar") }
+/** The clock app of the phone. While an alarm rings it plays a sound, shows it as [kind] does, and does what its two buttons say. */
+class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.ANDROID) {
+    enum class Kind(val app: String) {
+        /** Android's own: the notification comes up by itself and has both buttons. */
+        ANDROID("com.google.android.deskclock"),
+
+        /**
+         * Samsung's 12.6.06.2, as read in its program: the notification says nothing and has no buttons. Its page on the screen tells
+         * every app when it opens and closes, and hears two messages from any of them.
+         */
+        SAMSUNG("com.sec.android.app.clockpackage"),
+    }
+
+    enum class Button(val label: String, val message: String) { OFF("Dispensar", "AlarmStopAlert"), SNOOZE("Adiar", "AlarmSnooze") }
 
     var rings = false
         private set
@@ -36,21 +44,26 @@ class PhoneClockApp(private val app: Application) {
     /** False for an alarm that goes on whatever is pressed. */
     var obeys = true
 
+    /** False while the phone wakes up: it rings already, and its page isn't on the screen yet. Only of Samsung's. */
+    var pageOpens = true
+
+    private var pageOpen = false
     private var listener: BandNotificationListener? = null
     private var alarm: StatusBarNotification? = null
 
     init {
-        val screen = ComponentName(CLOCK, "$CLOCK.Alarms")
+        val screen = ComponentName(kind.app, "${kind.app}.Alarms")
         shadowOf(app.packageManager).addActivityIfNotPresent(screen)
         shadowOf(app.packageManager).addIntentFilterForActivity(screen, IntentFilter(AlarmClock.ACTION_SET_ALARM).apply { addCategory(Intent.CATEGORY_DEFAULT) })
         Button.entries.forEach { button ->
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
+                    if (kind == Kind.SAMSUNG && !pageOpen) return
                     pressed += button
-                    if (obeys) stop()
+                    if (obeys) end(button)
                 }
             }
-            ContextCompat.registerReceiver(app, receiver, IntentFilter(button.name), ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(app, receiver, IntentFilter(if (kind == Kind.SAMSUNG) button.message else button.name), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
     }
 
@@ -69,9 +82,15 @@ class PhoneClockApp(private val app: Application) {
     }
 
     /** Sets an alarm for [at], which Android tells to any app. */
-    fun setFor(at: Long) {
-        val rings = PendingIntent.getBroadcast(app, 9, Intent("rings").setPackage(CLOCK), PendingIntent.FLAG_IMMUTABLE)
-        app.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(at, null), rings)
+    fun setFor(at: Long) = next(at, PendingIntent.getActivity(app, 10, Intent("alarms").setPackage(kind.app), PendingIntent.FLAG_IMMUTABLE))
+
+    /** Asks Android for a moment that is no alarm, as Samsung's does for the time to go to bed: a touch on it opens nothing. */
+    fun remindsAt(at: Long) = next(at, PendingIntent.getBroadcast(app, 11, Intent("bedtime").setPackage(kind.app), PendingIntent.FLAG_IMMUTABLE))
+
+    private fun next(at: Long, show: PendingIntent) {
+        val rings = PendingIntent.getBroadcast(app, 9, Intent("rings").setPackage(kind.app), PendingIntent.FLAG_IMMUTABLE)
+        shadowOf(show).setCreatorPackage(kind.app)
+        app.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(at, show), rings)
         app.sendBroadcast(Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED))
         shadowOf(Looper.getMainLooper()).idle() // heard long before it rings
     }
@@ -80,42 +99,59 @@ class PhoneClockApp(private val app: Application) {
     fun ring(aloud: Boolean = true) {
         rings = true
         if (aloud) plays(AudioAttributes.USAGE_ALARM)
-        val sbn = notification().also { alarm = it }
-        listener?.let {
-            shadowOf(it).addActiveNotification(sbn)
-            it.onNotificationPosted(sbn)
-        }
+        show(if (kind == Kind.SAMSUNG) notification(1, emptyList()) else androids())
+        if (kind == Kind.SAMSUNG && pageOpens) openPage()
+    }
+
+    /** It comes to the screen, for the first time or after something else was there. */
+    fun openPage() {
+        pageOpen = true
+        says("ALARM_STARTED_IN_ALERT")
     }
 
     /** Stopped, on the phone or by one of its buttons. */
-    fun stop() {
+    fun stop() = end(Button.OFF)
+
+    private fun end(button: Button) {
         rings = false
+        if (pageOpen) says("ALARM_STOPPED_IN_ALERT")
+        pageOpen = false
         plays()
-        val sbn = alarm ?: return
-        alarm = null
-        listener?.let {
-            it.cancelNotification(sbn.key)
-            it.onNotificationRemoved(sbn)
-        }
+        show(if (kind == Kind.SAMSUNG && button == Button.SNOOZE) notification(2, listOf(Button.OFF)) else null)
     }
+
+    private fun says(word: String) = app.sendBroadcast(Intent("com.samsung.sec.android.clockpackage.alarm.$word"))
 
     /** What the phone plays from now on, whichever app it is. */
     fun plays(vararg usages: Int) = shadowOf(app.getSystemService(AudioManager::class.java))
         .setActivePlaybackConfigurationsFor(usages.map { AudioAttributes.Builder().setUsage(it).build() }, true)
 
+    /** Shows this and takes away what was there. */
+    private fun show(sbn: StatusBarNotification?) {
+        val before = alarm
+        alarm = sbn
+        val sees = listener ?: return
+        if (before != null && before.key != sbn?.key) {
+            sees.cancelNotification(before.key)
+            sees.onNotificationRemoved(before)
+        }
+        if (sbn != null) {
+            shadowOf(sees).addActiveNotification(sbn)
+            sees.onNotificationPosted(sbn)
+        }
+    }
+
+    private fun androids() = notification(1, listOf(Button.SNOOZE, Button.OFF)) {
+        setFullScreenIntent(PendingIntent.getActivity(app, 0, Intent("alarm").setPackage(kind.app), PendingIntent.FLAG_IMMUTABLE), true)
+    }
+
     @Suppress("DEPRECATION") // the only public constructor
-    private fun notification(): StatusBarNotification {
-        val screen = PendingIntent.getActivity(app, 0, Intent("alarm").setPackage(CLOCK), PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(app, "alarms").setContentTitle("Consulta com a Dra. Ana").setCategory(Notification.CATEGORY_ALARM)
-            .setFullScreenIntent(screen, true).setOngoing(true)
-        for (button in listOf(Button.SNOOZE, Button.OFF)) {
+    private fun notification(id: Int, buttons: List<Button>, more: Notification.Builder.() -> Unit = {}): StatusBarNotification {
+        val n = Notification.Builder(app, "alarms").setContentTitle("Consulta com a Dra. Ana").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).apply(more)
+        for (button in buttons) {
             val touch = PendingIntent.getBroadcast(app, button.ordinal, Intent(button.name).setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE)
             n.addAction(Notification.Action.Builder(null, button.label, touch).build())
         }
-        return StatusBarNotification(CLOCK, CLOCK, 1, null, 1000, 0, 0, n.build(), Process.myUserHandle(), System.currentTimeMillis())
-    }
-
-    private companion object {
-        const val CLOCK = "com.sec.android.app.clockpackage"
+        return StatusBarNotification(kind.app, kind.app, id, null, 1000, 0, 0, n.build(), Process.myUserHandle(), System.currentTimeMillis())
     }
 }
