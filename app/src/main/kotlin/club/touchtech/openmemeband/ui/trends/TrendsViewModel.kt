@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
@@ -316,9 +317,11 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val previousResting = before.associateWith { summary(it)?.restingHr }
         val previous = previousResting.values.filterNotNull()
         val loads = ReadinessCalc.dailyLoads(store, zone)
-        val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap())
+        // Read once, so the recovery and the HRV of a page tell of the same nights.
+        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
+        val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap(), history = history)
         val training = training(days, summaries, to, zone)
-            .copy(hrv = hrv(days, zone), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
+            .copy(hrv = hrv(days, history), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
         return TrendPage(
             trends = Trends(range, end, trendDays, today),
             workouts = days.map { perDayWorkouts[it] ?: 0 },
@@ -422,8 +425,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    private fun hrv(days: List<LocalDate>, zone: ZoneId): HrvSnapshot? {
-        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
+    private fun hrv(days: List<LocalDate>, history: NightHistory): HrvSnapshot? {
         val byDay = history.readings[NightMetric.HRV].orEmpty().associate { LocalDate.ofEpochDay(it.day) to it.value }
         val date = days.lastOrNull { it in byDay } ?: return null
         val last = byDay.getValue(date)
