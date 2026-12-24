@@ -195,5 +195,5 @@
     <string name="control_words_day_tone">today background colour hour</string>
     <string name="control_words_day_classic">today old cards goals home</string>
     <string name="control_words_wrist">question habit creatine medicine water reminder yes no daily</string>
-    <string name="control_words_mode">sick ill travel trip shift night work holiday mode pause</string>
+    <string name="control_words_mode">sick ill travel trip shift night work holiday mode pause mark past days</string>
 </resources>

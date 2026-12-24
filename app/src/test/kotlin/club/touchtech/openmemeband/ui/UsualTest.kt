@@ -140,11 +140,11 @@ class UsualTest : InTheMorning() {
         open()
         go(Route.Sleep(today.minusDays(6)))
         tap("Adicionar detalhes")
-        assertSees("O modo Viagem estava ligado neste dia")
+        assertSees("Este dia está marcado como “Viagem”")
         go(Route.Sleep(today.minusDays(5)))
         tap("Adicionar detalhes")
         assertSees("Marcar esta noite como atípica")
-        assertGone("O modo Viagem estava ligado")
+        assertGone("Este dia está marcado como")
     }
 
     @Test

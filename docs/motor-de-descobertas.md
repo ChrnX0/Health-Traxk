@@ -15,7 +15,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 
 - Uma leitura por dia de acordar (`Reading.day` = dias desde 1970). Para sonecas e noites partidas, use `SleepDays` antes.
 - Preencha `source` (pulseira ou importação). A faixa pessoal nunca mistura fontes, menos no tempo de sono, que a pulseira calcula e a importação só repassa. `ChangeDay` aponta a troca de fonte como suspeita. Atualizações de firmware entram por `markers`.
-- Preencha `NightHistory.unusual` com os dias que a pessoa marcou (`unusualDays`: doença, viagem, mudança de turno ou noite atípica no diário, e os dias de um modo de vida). Eles ficam fora do que é normal e continuam comparados com ele.
+- Preencha `NightHistory.unusual` com os dias que a pessoa marcou (`unusualDays`: doença, viagem, mudança de turno ou noite atípica no diário, e os dias de um modo de vida). Eles ficam fora do que é normal e continuam comparados com ele. Os dias que já passaram são marcados de uma vez em **Modos de vida** (`LifeModeSwitch.mark`), que se abre já com os dias de um aviso ou de uma noite do diário (`Route.MarkDays`). Isso muda só as contas do app: nada vai à pulseira.
 - Diário vazio é `tags = null` (desconhecido), não conjunto vazio (sem etiqueta).
 - Guarde o plano sorteado inteiro, não só a semente.
 
@@ -25,6 +25,7 @@ Contas puras em `protocol/discovery`, sem tela e sem leitura do banco. A tela é
 - VFC e respiração só existem de arquivos da pulseira. A respiração que versões antigas do app mediram e que não deu para medir de novo conta como outra fonte (`DiscoveryHistory.BAND_BEFORE`): nas duas noites conferidas, a conta antiga dava cerca de 1 por minuto a mais. Sono e SpO₂ levam a origem da noite; o repouso conta como importado quando nenhum arquivo da pulseira preencheu aquele dia.
 - Uma versão de firmware vira suspeita no último dia em que respondeu, menos a mais nova. A atualização pode ter sido alguns dias depois.
 - `DiscoveryStore` (`discoveries.json`, vai no backup) guarda só as respostas sobre os avisos e os testes. Apagar o diário de um período apaga também as respostas desse período.
+- Marcar um dia de um aviso responde por ele, porque diz que houve motivo (`NightSentinel.reasons`): vale no cartão, na porcentagem dos avisos com motivo e no que falta para ligar o aviso da manhã.
 - O resultado do teste só aparece no fim (`SelfTrial.isOver`): olhar antes faz sorte parecer efeito.
 
 ## Uma conta só do que é normal

@@ -507,7 +507,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
                         val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
-                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode) { diaryDay = day.date.toEpochDay() }
+                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode, { navigator.push(it) }) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -728,6 +728,7 @@ private fun SleepDiaryCard(
     full: SleepDiaryStore.Entry?,
     /** The life mode that was on this day, which makes the night an unusual one by itself. */
     mode: LifeMode?,
+    onOpen: (Route) -> Unit,
     onFull: () -> Unit,
 ) {
     val revision by vm.diaryRevision.collectAsStateWithLifecycle()
@@ -800,10 +801,13 @@ private fun SleepDiaryCard(
                 Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
             }
             if (unusual) Text(
-                if (said || mode == null) stringResource(R.string.traxk_diary_unusual_note)
+                if (mode == null) stringResource(R.string.traxk_diary_unusual_note)
                 else stringResource(R.string.traxk_diary_unusual_mode, stringResource(LifeModeSwitch.name(mode))),
                 style = Omb.text.rowSub, color = c.textSecondary,
             )
+            // A trip or a flu is seldom one night, and here they are marked one by one.
+            if (mode != null) TextButton(onClick = { onOpen(Route.LifeModes) }) { Text(stringResource(R.string.mode_title)) }
+            else if (said) TextButton(onClick = { onOpen(Route.MarkDays(date, date, LifeModeStore.modeOf(factors))) }) { Text(stringResource(R.string.mode_from_diary)) }
         }
         val rested = record?.rested
         val tired = record?.tired

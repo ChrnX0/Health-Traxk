@@ -313,7 +313,7 @@ private fun PeriodRow(range: TrendRange, window: TrendWindow, today: LocalDate, 
 }
 
 @Composable
-private fun periodLabel(start: LocalDate, end: LocalDate, today: LocalDate, locale: Locale): String {
+internal fun periodLabel(start: LocalDate, end: LocalDate, today: LocalDate, locale: Locale): String {
     val withYear = start.year != end.year || end.year != today.year
     val full = (if (withYear) ShortDate.YEAR else ShortDate.DAY).format(locale)
     val first = when {

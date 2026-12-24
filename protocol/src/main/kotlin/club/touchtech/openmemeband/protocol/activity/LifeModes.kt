@@ -88,6 +88,14 @@ public object LifeModes {
     /** Over, but with something on the band still as the mode left it. */
     public fun toPutBack(periods: List<Period>, day: Long): Period? = periods.lastOrNull { it.owed && it.to < day }
 
+    /** The stretches over by [day], newest first. One ended on its first day covers none, and one still owed is told apart ([toPutBack]). */
+    public fun over(periods: List<Period>, day: Long): List<Period> =
+        periods.filter { it.from <= it.to && it.to < day && !it.owed }.sortedByDescending { it.from }
+
+    /** Whether every day from [from] to [to] is marked with [mode] already. */
+    public fun covered(periods: List<Period>, mode: LifeMode, from: Long, to: Long): Boolean =
+        (from..to).all { day -> periods.any { it.mode == mode && it.covers(day) } }
+
     /** Ends today: from the next look on it covers no day after yesterday. */
     public fun end(period: Period, today: Long): Period = period.copy(to = minOf(period.to, today - 1))
 
