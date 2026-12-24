@@ -11,7 +11,10 @@ import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Tasks
 import club.touchtech.openmemeband.protocol.features.WorldClocks
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
+import club.touchtech.openmemeband.ui.band.Sent
+import club.touchtech.openmemeband.ui.band.sendUntilChanged
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -93,6 +96,41 @@ class BandListsTest {
         alarms.setEnabled(eight, true)
         alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 1))
         assertEquals(listOf(false, true), alarms.on())
+    }
+
+    @Test
+    fun `a refused switch is told though a list asked for before comes as it goes out`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        val list = Incoming.AlarmList(listOf(seven), max = 10)
+        alarms.onBand(list)
+        val sent = async {
+            sendUntilChanged(alarms.told, alarms.told.value, 8_000, alarms.answers.refusals) {
+                // The page asks for the list as it opens, and that answer can come at the moment of the tap.
+                alarms.onBand(list)
+                alarms.setEnabled(seven, true)
+            }
+        }
+        runCurrent()
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 1))
+        assertEquals(Sent.REFUSED, sent.await())
+    }
+
+    @Test
+    fun `a switch is over with the list that says how it is, whether the band answered it or not`() = runTest {
+        val alarms = BandAlarms(link, backgroundScope)
+        val on = Incoming.AlarmList(listOf(seven.copy(enabled = true)), max = 10)
+        alarms.onBand(Incoming.AlarmList(listOf(seven), max = 10))
+        fun switched() = async { sendUntilChanged(alarms.told, alarms.told.value, 8_000, alarms.answers.refusals) { alarms.setEnabled(seven, true) } }
+        val answered = switched()
+        runCurrent()
+        alarms.onBand(Incoming.AlarmsChanged(subtype = 5, status = 0))
+        alarms.onBand(on)
+        assertEquals(Sent.CHANGED, answered.await())
+        val silent = switched()
+        // Four seconds without an answer, and the app asks for the list.
+        advanceTimeBy(4_001)
+        alarms.onBand(on)
+        assertEquals(Sent.CHANGED, silent.await())
     }
 
     @Test
