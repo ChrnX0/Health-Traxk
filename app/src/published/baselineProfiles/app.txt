@@ -1,0 +1,5 @@
+# What Android compiles while it installs the app: all of the app's own code. The libraries bring lists of their own.
+# Just installed on the Android 15 emulator, the app opens with 1.4 s of processor instead of 2.1 s, and installs in 10 s instead of 4 s.
+# With every library whole it takes 1.2 s, but installs in 16 s and holds 80 MB of storage instead of 42 MB.
+HSPLclub/touchtech/openmemeband/**->**(**)**
+Lclub/touchtech/openmemeband/**;

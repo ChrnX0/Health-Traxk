@@ -17,6 +17,9 @@ class EveryScreenTest : RealApp() {
         Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings,
     ) + SettingsPage.entries.map(Route::SettingsSub)
 
+    /** Of these, those that have more to show with a band that takes what a Band 10 doesn't. */
+    private val fuller = listOf(Route.DisplayLock, Route.BandLayout, Route.Alerts, Route.FavouriteContacts, Route.SosContacts)
+
     @After
     fun clockBack() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
@@ -42,6 +45,14 @@ class EveryScreenTest : RealApp() {
         for (route in routes) {
             go(route)
             note("$route")
+            back()
+        }
+        band.disconnect()
+        band.connect(model = SimulatedBand.ANOTHER)
+        settle(1500)
+        for (route in fuller) {
+            go(route)
+            note("$route of another band")
             back()
         }
         assertEquals("", found.joinToString("\n"))

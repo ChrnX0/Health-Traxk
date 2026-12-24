@@ -40,7 +40,7 @@ class BrokenNightTest : InTheMorning() {
     @Test
     fun `the morning notice follows the night while it is on screen`() {
         MorningNotification.setEnabled(app, true)
-        for (back in 1L..5) night(back, "23:00" to "06:30")
+        for (back in 1L..7) night(back, "23:00" to "06:30")
         night(0, "23:00" to "03:00")
         MorningNotification.maybeNotifyLatestNight(app, store)
         assertTrue(told(41081), "3h 30m shorter" in told(41081))

@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -45,18 +44,17 @@ internal object SentinelMorning {
         if (prefs(context).getLong(KEY_LAST, Long.MIN_VALUE) == today.toEpochDay()) return
         if (PersonalAlertNotifier.quietFor(context, LocalTime.now(zone)) != null || !store.nightIsOver(today, zone)) return
         val history = DiscoveryHistory.read(context, store, today.minusDays(HISTORY_DAYS), today, zone)
-        val result = NightSentinel.replay(history.readings)
+        val result = NightSentinel.replay(history.readings, unusual = history.unusual)
         val alert = NightSentinel.morning(result, DiscoveryStore.read(context).reasons, today.toEpochDay()) ?: return
         val system = context.getSystemService(NotificationManager::class.java) ?: return
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.sentinel_morning_title), NotificationManager.IMPORTANCE_DEFAULT))
         val body = context.resources.getQuantityString(R.plurals.sentinel_morning_body, alert.signals.size, alert.signals.size)
-        val open = PendingIntent.getActivity(context, 0, RouteRequest.intent(context, RouteRequest.DISCOVERIES), PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.sentinel_morning_heading))
             .says(body)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, ID, RouteRequest.DISCOVERIES))
             .setAutoCancel(true)
             .build()
         try {

@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -34,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -93,12 +96,14 @@ internal class AlarmMove(
 )
 
 /** A moment beside the ribbon: its name, on [lines] at most, then when it was and how long. [tint] is the hue of its subject. */
-private class Label(
+@Immutable
+private data class Label(
     val item: DayItem, val title: String, val note: String?, val rank: Int, @param:DrawableRes val icon: Int, val tint: Color, val lines: Int = Int.MAX_VALUE,
 )
 
-/** Where a [label] stands beside the ribbon and how much of it that takes, in dp. */
-private class Placed(val label: Label, val top: Float, val size: Float)
+/** Where a [label] stands beside the ribbon and how much of it that takes, in dp. Told by what it says: one that stayed as it was isn't drawn again. */
+@Immutable
+private data class Placed(val label: Label, val top: Float, val size: Float)
 
 /** The least a label takes: what a finger needs, and two lines of text at the usual size. */
 private const val LABEL_DP = 44f
@@ -140,7 +145,6 @@ private fun Ribbon(
     onOpen: (DayItem) -> Unit,
 ) {
     val c = Omb.colors
-    val colors = ribbonColors()
     val clock = rememberClock()
     val density = LocalDensity.current
     // Measured lines: what sp grows by differs from one text size to the next.
@@ -149,7 +153,7 @@ private fun Ribbon(
         listOf(Omb.text.chip, Omb.text.meta).map { with(density) { measurer.measure("Ág", it).size.height.toDp() } }
     }
     // Larger words need a longer ribbon, or fewer moments would find room beside it.
-    val scale = ribbonScale(day, now, ahead, maxOf(1f, ((nameLine + noteLine).value + 4f) / LABEL_DP))
+    val scale = remember(day, now, ahead, nameLine, noteLine) { ribbonScale(day, now, ahead, maxOf(1f, ((nameLine + noteLine).value + 4f) / LABEL_DP)) }
     val hourWidth = labelWidth(remember(clock) { listOf(clock.ofDay(day.date, 0), clock.ofDay(day.date, 12 * 60), clock.ofDay(day.date, 21 * 60)) }, Omb.text.meta) + 8.dp
     val labels = labelsOf(day, sports, ahead, now, nowText, nowNote, alarm?.note, clock)
     val iconRoom = if (largeText) 0.dp else ICON + ICON_GAP
@@ -162,12 +166,15 @@ private fun Ribbon(
     val share = with(density) { (room / longest.toPx()).coerceIn(minOf(1f, Omb.text.chip.fontSize.value * density.density / Omb.text.chip.fontSize.toPx()), 1f) }
     val title = Omb.text.chip.drawnAt(share, density)
     val note = Omb.text.meta.drawnAt(share, density)
-    val sizes = remember(labels.map { Triple(it.title, it.note, it.lines) }, room, density, measurer) {
-        fun height(text: String, style: TextStyle, lines: Int = Int.MAX_VALUE) =
-            measurer.measure(text, style, TextOverflow.Ellipsis, maxLines = lines, constraints = Constraints(maxWidth = maxOf(0, room))).size.height
-        labels.map { label ->
-            val words = height(label.title, title, label.lines) + (label.note?.let { height(it, note) } ?: 0)
-            maxOf(LABEL_DP, with(density) { words.toDp() }.value + 4f)
+    fun height(text: String, style: TextStyle, lines: Int = Int.MAX_VALUE) =
+        measurer.measure(text, style, TextOverflow.Ellipsis, maxLines = lines, constraints = Constraints(maxWidth = maxOf(0, room))).size.height
+    // The pulse of now is another one every second: the others keep the size they were found to have.
+    val sizes = labels.map { label ->
+        key(label.item) {
+            remember(label.title, label.note, label.lines, room, share, density, measurer) {
+                val words = height(label.title, title, label.lines) + (label.note?.let { height(it, note) } ?: 0)
+                maxOf(LABEL_DP, with(density) { words.toDp() }.value + 4f)
+            }
         }
     }
     val which = RibbonLabels.keep(labels.map { it.rank }, sizes, scale.length)
@@ -215,43 +222,55 @@ private fun Ribbon(
                 drawLine(c.textSecondary.copy(alpha = 0.45f), from, Offset(labelLeft.toPx() - 5.dp.toPx(), (it.top + it.size / 2).dp.toPx()), 1.dp.toPx())
             }
         }
-        Canvas(Modifier.offset(x = hourWidth).width(ribbonWidth).fillMaxSize()) {
-            drawRibbon(day, colors) { scale.at(it).dp.toPx() }
-        }
-        kept.forEach { placed ->
-            val label = placed.label
-            val open = label.item !is DayItem.Now
-            val move = alarm?.takeIf { label.item.isAlarm }
-            val earlier = stringResource(R.string.day_alarm_earlier)
-            val later = stringResource(R.string.day_alarm_later)
-            Box(
-                Modifier.padding(start = labelLeft).offset(y = placed.top.dp).fillMaxWidth().height(placed.size.dp)
-                    .then(if (open) Modifier.clickable(role = Role.Button) { onOpen(label.item) } else Modifier)
-                    .then(
-                        if (move == null) {
-                            Modifier
-                        } else {
-                            // Without a finger on the ribbon: a quarter of an hour at a time.
-                            Modifier.semantics {
-                                customActions = listOf(earlier to -NUDGE_STEPS, later to NUDGE_STEPS).map { (name, steps) ->
-                                    CustomAccessibilityAction(name) { move.onSteps(steps); move.onDrop(); true }
-                                }
-                            }
-                        },
-                    ),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ICON_GAP)) {
-                    if (!largeText) {
-                        Box(Modifier.size(ICON).clip(CircleShape).background(label.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                            Icon(painterResource(label.icon), null, Modifier.size(15.dp), tint = label.tint)
+        Drawn(day, scale, Modifier.offset(x = hourWidth).width(ribbonWidth).fillMaxSize())
+        kept.forEach { Beside(it, title, note, labelLeft, alarm?.takeIf { _ -> it.label.item.isAlarm }, onOpen) }
+    }
+}
+
+/**
+ * The ribbon itself, up to three hundred pieces. It has a layer of its own, or each new number written beside it, one a second with the
+ * band near, would have all of them drawn again.
+ */
+@Composable
+private fun Drawn(day: DayRibbon.Day, scale: RibbonScale, modifier: Modifier) {
+    val colors = ribbonColors()
+    Canvas(modifier.graphicsLayer()) { drawRibbon(day, colors) { scale.at(it).dp.toPx() } }
+}
+
+/** A label [left] of the edge, its words in [title] and [note], with [move] when it is the alarm's and can be moved. */
+@Composable
+private fun Beside(placed: Placed, title: TextStyle, note: TextStyle, left: Dp, move: AlarmMove?, onOpen: (DayItem) -> Unit) {
+    val c = Omb.colors
+    val label = placed.label
+    val open = label.item !is DayItem.Now
+    val earlier = stringResource(R.string.day_alarm_earlier)
+    val later = stringResource(R.string.day_alarm_later)
+    Box(
+        Modifier.padding(start = left).offset(y = placed.top.dp).fillMaxWidth().height(placed.size.dp)
+            .then(if (open) Modifier.clickable(role = Role.Button) { onOpen(label.item) } else Modifier)
+            .then(
+                if (move == null) {
+                    Modifier
+                } else {
+                    // Without a finger on the ribbon: a quarter of an hour at a time.
+                    Modifier.semantics {
+                        customActions = listOf(earlier to -NUDGE_STEPS, later to NUDGE_STEPS).map { (name, steps) ->
+                            CustomAccessibilityAction(name) { move.onSteps(steps); move.onDrop(); true }
                         }
                     }
-                    Column {
-                        Text(label.title, style = title, color = if (open) c.text else c.primary, maxLines = label.lines, overflow = TextOverflow.Ellipsis)
-                        if (label.note != null) Text(label.note, style = note, color = c.textSecondary)
-                    }
+                },
+            ),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ICON_GAP)) {
+            if (!largeText) {
+                Box(Modifier.size(ICON).clip(CircleShape).background(label.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(label.icon), null, Modifier.size(15.dp), tint = label.tint)
                 }
+            }
+            Column {
+                Text(label.title, style = title, color = if (open) c.text else c.primary, maxLines = label.lines, overflow = TextOverflow.Ellipsis)
+                if (label.note != null) Text(label.note, style = note, color = c.textSecondary)
             }
         }
     }

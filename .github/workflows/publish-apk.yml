@@ -17,7 +17,10 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  apk:
+  # Not called "apk", as it was: a job first takes the libraries that one of its own name kept, and the last ones that this one kept are
+  # gone, so that it downloaded all of them each time. With this name it takes the newest of all.
+  package:
+    name: apk
     runs-on: ubuntu-latest
     outputs:
       version-code: ${{ steps.identity.outputs.version-code }}
@@ -59,11 +62,11 @@ jobs:
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
           echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: Assemble the APK, test the protocol, and list every test of the app
+      - name: Assemble the APKs, test the protocol, and list every test of the app
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
-        run: ./gradlew :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run
+        run: ./gradlew :app:assemblePublished :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run
       - name: Upload the list of tests
         uses: actions/upload-artifact@v4
         with:
@@ -71,21 +74,40 @@ jobs:
           path: app/build/test-results/testDebugUnitTest/*.xml
           if-no-files-found: error
           overwrite: true
-      - name: Verify APK signing certificate
+      - name: Verify APK signing certificates
         run: |
           expected="a930e33bca6ea3ce3fade68780b88aca6195c050b9ee675511e7f9cc66fc66d7"
-          actual="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | awk '/certificate SHA-256 digest:/ {print tolower($NF)}')"
-          if [[ "$actual" != "$expected" ]]; then
-            echo "::error::APK certificate does not match the pinned Health-Traxk certificate."
+          for type in published debug; do
+            actual="$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "app/build/outputs/apk/$type/app-$type.apk" | awk '/certificate SHA-256 digest:/ {print tolower($NF)}')"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::The certificate of the $type APK does not match the pinned Health-Traxk certificate."
+              exit 1
+            fi
+          done
+      - name: Verify that Android can compile the published APK
+        run: |
+          # An app that can be debugged is never compiled: it opens later and takes twice the processor.
+          badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging app/build/outputs/apk/published/app-published.apk)"
+          grep "^package: name='com.healthtraxk.app.debug'" <<< "$badging"
+          if grep "^application-debuggable" <<< "$badging"; then
+            echo "::error::The published APK can be debugged."
+            exit 1
+          fi
+          # What Android compiles while it installs, in the format it reads (015). Without it the app is slow until the phone's next night.
+          list="$(unzip -p app/build/outputs/apk/published/app-published.apk assets/art-profile/baseline.prof | head -c 8 | tr -d '\0')"
+          if [[ "$list" != "pro015" ]]; then
+            echo "::error::The published APK has no list of what to compile."
             exit 1
           fi
       - name: Package APK and checksum
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Health-Traxk-debug.apk
+          # The link that everyone has keeps its name. The one that can be debugged goes beside it, for tests.
+          cp app/build/outputs/apk/published/app-published.apk dist/Health-Traxk-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Health-Traxk-debuggable.apk
           cp app/build/generated/bandapps/bandapps/omb-{nav,qr,traxk}.rpk dist/
-          (cd dist && sha256sum Health-Traxk-debug.apk omb-nav.rpk omb-qr.rpk omb-traxk.rpk > SHA256SUMS-release.txt)
-          (cd dist && sha256sum Health-Traxk-debug.apk > SHA256SUMS.txt)
+          (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk omb-nav.rpk omb-qr.rpk omb-traxk.rpk > SHA256SUMS-release.txt)
+          (cd dist && sha256sum Health-Traxk-debug.apk Health-Traxk-debuggable.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -95,13 +117,13 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [tests, apk]
+    needs: [tests, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      OMB_VERSION_CODE: ${{ needs.apk.outputs.version-code }}
-      OMB_VERSION_NAME: ${{ needs.apk.outputs.version-name }}
+      OMB_VERSION_CODE: ${{ needs.package.outputs.version-code }}
+      OMB_VERSION_NAME: ${{ needs.package.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -123,10 +145,10 @@ jobs:
             exit 0
           fi
           cp dist/SHA256SUMS-release.txt SHA256SUMS.txt
-          gh release create "$TAG" dist/Health-Traxk-debug.apk dist/omb-nav.rpk dist/omb-qr.rpk dist/omb-traxk.rpk SHA256SUMS.txt \
+          gh release create "$TAG" dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/omb-nav.rpk dist/omb-qr.rpk dist/omb-traxk.rpk SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Health-Traxk Debug (${GITHUB_SHA::7})" \
-            --notes "Debug build \`$OMB_VERSION_NAME\` (Android version code \`$OMB_VERSION_CODE\`) from commit \`$GITHUB_SHA\`. Includes the Android APK, the navigation, QR and Traxk miniapps, and their SHA-256 checksums."
+            --notes "Build \`$OMB_VERSION_NAME\` (Android version code \`$OMB_VERSION_CODE\`) from commit \`$GITHUB_SHA\`. Includes the Android APK, the same app for tests that need \`run-as\` (\`Health-Traxk-debuggable.apk\`), the navigation, QR and Traxk miniapps, and their SHA-256 checksums."
       - name: Publish rolling prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -136,21 +158,22 @@ jobs:
             echo "Skipping latest-debug because main has advanced."
             exit 0
           fi
-          SHA256="$(awk '{print $1}' dist/SHA256SUMS.txt)"
+          SHA256="$(awk '$2 == "Health-Traxk-debug.apk" {print $1}' dist/SHA256SUMS.txt)"
           SHORT_SHA="${GITHUB_SHA::7}"
-          NOTES="Automated debug build from \`main\` commit \`${GITHUB_SHA}\` (${SHORT_SHA}).
+          NOTES="Automated build from \`main\` commit \`${GITHUB_SHA}\` (${SHORT_SHA}). Install \`Health-Traxk-debug.apk\`.
 
           - Package: \`com.healthtraxk.app.debug\`
           - Android version: \`$OMB_VERSION_NAME\` (version code \`$OMB_VERSION_CODE\`)
           - SHA-256: \`${SHA256}\`
-          - Signing: verified against the pinned Health-Traxk debug certificate."
+          - Signing: verified against the pinned Health-Traxk debug certificate.
+          - For tests: \`Health-Traxk-debuggable.apk\` is the same app, slower, open to \`run-as\`. Each one installs over the other and keeps the data."
           git tag -f latest-debug "$GITHUB_SHA"
           git push -f origin refs/tags/latest-debug
           if gh release view latest-debug >/dev/null 2>&1; then
-            gh release upload latest-debug dist/Health-Traxk-debug.apk dist/SHA256SUMS.txt --clobber
+            gh release upload latest-debug dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/SHA256SUMS.txt --clobber
             gh release edit latest-debug --title "Health-Traxk Debug (latest)" --notes "$NOTES"
           else
-            gh release create latest-debug dist/Health-Traxk-debug.apk dist/SHA256SUMS.txt \
+            gh release create latest-debug dist/Health-Traxk-debug.apk dist/Health-Traxk-debuggable.apk dist/SHA256SUMS.txt \
               --prerelease \
               --title "Health-Traxk Debug (latest)" \
               --notes "$NOTES"

@@ -150,7 +150,7 @@ internal fun timesAnHour(times: Int) = if (times == 0) stringResource(R.string.m
 /** How often the arm moved on each night of a week or a month. Nothing with too few nights. */
 internal fun LazyListScope.motionPeriod(data: SleepPeriodData, today: LocalDate, selected: LocalDate?, onOpenDay: (LocalDate) -> Unit) {
     val nights = data.past.count { it.moves != null }
-    val quality = MetricQuality.ofDays(nights, data.past.size, MIN_PERIOD_NIGHTS)
+    val quality = MetricQuality.ofDays(nights, data.nightsDue(today), MIN_PERIOD_NIGHTS)
     val average = data.average { it.moves }
     if (!quality.usable || average == null) return
     item(key = "motion") {

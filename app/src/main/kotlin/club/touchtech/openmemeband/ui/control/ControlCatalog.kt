@@ -177,6 +177,9 @@ private fun miscValue(key: String): @Composable (ControlFacts) -> String? =
 
 private fun offers(kind: SettingKind): (ControlFacts) -> Boolean = { it.raw(kind) != null || it.support[BandSupport.setting(kind)] == true }
 
+/** Shown until it is known that the band has nothing of the kind. */
+private fun unlessMissing(key: String): (ControlFacts) -> Boolean = { it.support[key] != false }
+
 /** Every setting of the app and of the band, once each. */
 internal object ControlCatalog {
     const val WAKE = "wake"
@@ -212,7 +215,8 @@ internal object ControlCatalog {
         ),
         ControlItem(
             "workout_list", R.string.bandsettings_layout_workouts, ControlGroup.SCREEN, R.drawable.ic_fitness_center, R.string.control_words_workout_list, Opens.Screen(Route.BandLayout),
-            listed = false, kind = SettingKind.WORKOUT_LIST, value = oneValue(SettingKind.WORKOUT_LIST),
+            listed = false, kind = SettingKind.WORKOUT_LIST,
+            visible = unlessMissing(BandSupport.setting(SettingKind.WORKOUT_LIST)), missing = R.string.control_no_workout_list, value = oneValue(SettingKind.WORKOUT_LIST),
         ),
         ControlItem(
             "widgets", R.string.widgets_title, ControlGroup.SCREEN, R.drawable.ic_apps, R.string.control_words_widgets, Opens.Screen(Route.BandWidgets),
@@ -236,7 +240,8 @@ internal object ControlCatalog {
         ),
         ControlItem(
             "screenshots", R.string.band_shots_title, ControlGroup.SCREEN, R.drawable.ic_image, R.string.control_words_screenshots, Opens.Screen(Route.DisplayLock),
-            key = PhoneSettings.SCREENSHOTS, proof = "screenshots", flip = phoneFlip(PhoneSettings.SCREENSHOTS),
+            key = PhoneSettings.SCREENSHOTS, proof = "screenshots",
+            visible = unlessMissing(BandSupport.SCREENSHOTS), missing = R.string.control_no_screenshots, flip = phoneFlip(PhoneSettings.SCREENSHOTS),
         ),
         ControlItem(
             "raise", R.string.set_raise_title, ControlGroup.SCREEN, R.drawable.ic_brightness_high, R.string.control_words_raise, Opens.Screen(Route.DisplayLock),
@@ -315,7 +320,7 @@ internal object ControlCatalog {
         ControlItem("sos", R.string.sos_title, ControlGroup.ALERTS, R.drawable.ic_shield, R.string.control_words_sos, Opens.Screen(Route.SosContacts), listed = false,
             visible = { it.support[BandSupport.SOS] == true }, missing = R.string.control_no_sos),
         ControlItem("off_wrist_rule", R.string.control_off_wrist_rule, ControlGroup.ALERTS, R.drawable.ic_watch, R.string.control_words_off_wrist_rule, Opens.Screen(Route.Automations), listed = false,
-            visible = { it.support[BandSupport.OFF_WRIST] != false }, missing = R.string.control_no_off_wrist),
+            visible = unlessMissing(BandSupport.OFF_WRIST), missing = R.string.control_no_off_wrist),
 
         // ---------------------------------------------------------------- What the band measures
         ControlItem(
@@ -383,7 +388,7 @@ internal object ControlCatalog {
             kind = SettingKind.SLEEP_MODE, visible = offers(SettingKind.SLEEP_MODE), missing = R.string.control_no_sleep_mode, value = oneValue(SettingKind.SLEEP_MODE),
         ),
         phoneSwitch("send_sleep", R.string.sleep_to_band_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_send_sleep, PhoneSettings.SEND_SLEEP, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = "send_sleep",
-            visible = { it.support[BandSupport.SLEEP_BACK] != false }, missing = R.string.control_no_sleep_back),
+            visible = unlessMissing(BandSupport.SLEEP_BACK), missing = R.string.control_no_sleep_back),
         phoneSwitch("phone_use", R.string.phone_use_title, ControlGroup.MEASURES, R.drawable.ic_phone_android, R.string.control_words_phone_use, PhoneSettings.PHONE_USE, Route.SettingsSub(SettingsPage.SLEEP_TRACKING), proof = PhoneSettings.PHONE_USE),
         ControlItem("briefing", R.string.traxk_sleep_briefing_title, ControlGroup.MEASURES, R.drawable.ic_notifications, R.string.control_words_briefing, page(SettingsPage.SLEEP_TRACKING), listed = false),
         ControlItem("sensors", R.string.traxk_sensor_title, ControlGroup.MEASURES, R.drawable.ic_tune, R.string.control_words_sensors, page(SettingsPage.SENSOR_PROFILES), value = { stringResource(R.string.traxk_sensor_row_sub) }),
@@ -407,7 +412,8 @@ internal object ControlCatalog {
         phoneValue("calendar", R.string.alerts_calendar, ControlGroup.CARRIES, R.drawable.ic_calendar_today, R.string.control_words_calendar, PhoneSettings.CALENDAR, Route.Alerts, blocked = without(Access.CALENDAR) { it.calendarOn }),
         ControlItem(
             "favourites", R.string.alerts_favourites, ControlGroup.CARRIES, R.drawable.ic_contacts, R.string.control_words_favourites, Opens.Screen(Route.FavouriteContacts), listed = false,
-            key = PhoneSettings.FAVOURITES, blocked = without(Access.CONTACTS) { it.favouritesOn }, value = { onOff(it.s.favouritesOn) },
+            key = PhoneSettings.FAVOURITES, blocked = without(Access.CONTACTS) { it.favouritesOn },
+            visible = unlessMissing(BandSupport.FAVOURITES), missing = R.string.control_no_favourites, value = { onOff(it.s.favouritesOn) },
         ),
         ControlItem(
             "cycle", R.string.cycle_title, ControlGroup.CARRIES, R.drawable.ic_water_drop, R.string.control_words_cycle, Opens.Screen(Route.Cycle),

@@ -8,7 +8,6 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import java.io.File
-import java.io.FileOutputStream
 import java.io.Writer
 import java.time.Instant
 import java.time.LocalDate
@@ -35,8 +34,17 @@ object HealthDataExport {
     /** A column that no table has, worked out for each row. */
     private class Extra(val name: String, val of: (Cursor) -> Any?)
 
-    /** Table, sort order, the column holding the row's time, the column holding its zone offset, and what each row gets beside its own columns. */
-    private class Table(val name: String, val order: String, val time: String, val zone: String?, val extras: (HealthStore) -> List<Extra> = { emptyList() })
+    /**
+     * Table, the column holding the row's time, the column holding its zone offset, what each row gets beside its own columns, and the order
+     * of the rows where that of the table's key isn't by time.
+     */
+    private class Table(
+        val name: String,
+        val time: String,
+        val zone: String?,
+        val extras: (HealthStore) -> List<Extra> = { emptyList() },
+        val order: List<String>? = null,
+    )
 
     /** The readable name of the number stored in [column], in a "<column>_name" column. */
     private fun named(column: String, label: (Int) -> String?): (HealthStore) -> List<Extra> =
@@ -54,20 +62,20 @@ object HealthDataExport {
     }
 
     private val TABLES = listOf(
-        Table("summaries", "ts", "ts", "tz"),
-        Table("minutes", "ts", "ts", "tz"),
-        Table("manual", "ts", "ts", null, named("kind") { ManualKind.entries.getOrNull(it)?.name?.lowercase() }),
-        Table("sleep", "start", "start", "tz", ::corrections),
-        Table("sleep_stages", "session, start", "start", null, named("stage") { SleepStage.entries.getOrNull(it)?.name?.lowercase() }),
-        Table("workouts", "start", "start", "tz"),
-        Table("workout_fields", "workout, field", "workout", null, named("field") { WorkoutField.of(it)?.key }),
-        Table("workout_samples", "workout, ts", "ts", null),
-        Table("route", "workout, ts", "ts", null),
-        Table("vo2max", "ts", "ts", null),
-        Table("hrv", "start", "start", "tz"),
-        Table("breathing", "start", "start", "tz"),
-        Table("sleep_motion", "start", "start", "tz"),
-        Table("band_alerts", "start, kind", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }),
+        Table("summaries", "ts", "tz"),
+        Table("minutes", "ts", "tz"),
+        Table("manual", "ts", null, named("kind") { ManualKind.entries.getOrNull(it)?.name?.lowercase() }),
+        Table("sleep", "start", "tz", ::corrections),
+        Table("sleep_stages", "start", null, named("stage") { SleepStage.entries.getOrNull(it)?.name?.lowercase() }),
+        Table("workouts", "start", "tz"),
+        Table("workout_fields", "workout", null, named("field") { WorkoutField.of(it)?.key }),
+        Table("workout_samples", "ts", null),
+        Table("route", "ts", null),
+        Table("vo2max", "ts", null),
+        Table("hrv", "start", "tz"),
+        Table("breathing", "start", "tz"),
+        Table("sleep_motion", "start", "tz"),
+        Table("band_alerts", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }, listOf("start", "kind", "band")),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
@@ -83,7 +91,7 @@ object HealthDataExport {
     /** One CSV file for each table, and one with the days, all in [zip]. */
     internal fun writeCsv(store: HealthStore, zip: File, counted: Map<LocalDate, Counted> = emptyMap()) {
         val localZone = ZoneId.systemDefault()
-        ZipOutputStream(FileOutputStream(zip)).use { out ->
+        ZipOutputStream(zip.outputStream().buffered()).use { out ->
             fun sheet(name: String, write: Writer.() -> Unit) {
                 out.putNextEntry(ZipEntry("$name.csv"))
                 out.writer(Charsets.UTF_8).apply(write).flush()
@@ -107,8 +115,7 @@ object HealthDataExport {
     suspend fun shareJson(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
             val exportContext = currentCoroutineContext()
-            val directory = File(context.cacheDir, "shared").apply { mkdirs() }
-            val file = File.createTempFile("health-traxk-", ".json", directory)
+            val file = File.createTempFile("health-traxk-", ".json.zip", RouteExport.sharedDir(context))
             var completed = false
             try {
                 writeJson(store, file, counted) { exportContext.ensureActive() }
@@ -118,13 +125,17 @@ object HealthDataExport {
                 if (!completed) file.delete()
             }
         }
-        RouteExport.shareFile(context, file, "application/json")
+        RouteExport.shareFile(context, file, "application/zip")
     }
 
-    /** The same as [writeCsv] in one [file]; [each] runs before every row, to stop a long one. */
-    internal fun writeJson(store: HealthStore, file: File, counted: Map<LocalDate, Counted> = emptyMap(), each: () -> Unit = {}) {
+    /**
+     * The same as [writeCsv] in one JSON file, also in a [zip]: a year is over 200 MB of text, most of it the same names in every minute.
+     * [each] runs before every row, to stop a long one.
+     */
+    internal fun writeJson(store: HealthStore, zip: File, counted: Map<LocalDate, Counted> = emptyMap(), each: () -> Unit = {}) {
         val localZone = ZoneId.systemDefault()
-        JsonWriter(file.bufferedWriter(Charsets.UTF_8)).use { json ->
+        val out = ZipOutputStream(zip.outputStream().buffered()).apply { putNextEntry(ZipEntry("health-traxk-health.json")) }
+        JsonWriter(out.bufferedWriter(Charsets.UTF_8)).use { json ->
             fun put(name: String, value: Any?) {
                 json.name(name)
                 when (value) {

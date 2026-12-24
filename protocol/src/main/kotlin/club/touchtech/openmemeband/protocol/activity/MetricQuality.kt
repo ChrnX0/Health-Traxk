@@ -44,14 +44,16 @@ public data class MetricQuality(
         /**
          * For readings at [times] (Unix s) between [from] and [to]. The period is cut in stretches of
          * [stretchSeconds] and the ones with a reading count, so measuring more often than that adds nothing.
+         * [open] is for a period that goes on, such as today: the stretch under way isn't missing before its first reading.
          */
-        public fun ofReadings(times: List<Long>, from: Long, to: Long, stretchSeconds: Int = 600, minimum: Int = 3): MetricQuality {
+        public fun ofReadings(times: List<Long>, from: Long, to: Long, stretchSeconds: Int = 600, minimum: Int = 3, open: Boolean = false): MetricQuality {
             require(stretchSeconds > 0)
             if (to <= from) return MetricQuality(Grade.NOT_ENOUGH, 0, 0)
             val inside = times.filter { it in from until to }.distinct()
-            val stretches = (to - from - 1) / stretchSeconds + 1
-            val covered = inside.map { (it - from) / stretchSeconds }.distinct().size
-            return of((covered * 100 / stretches).toInt(), inside.size, minimum)
+            val covered = inside.map { (it - from) / stretchSeconds }.distinct()
+            val over = (to - from) / stretchSeconds
+            val stretches = if (open && over !in covered) over else (to - from - 1) / stretchSeconds + 1
+            return of(if (stretches == 0L) 0 else (covered.size * 100 / stretches).toInt(), inside.size, minimum)
         }
 
         /** A number made from several others is as good as the weakest of them. Null for an empty list. */

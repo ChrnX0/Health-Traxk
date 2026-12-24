@@ -41,7 +41,7 @@ class RecoveryLeftTest : InTheMorning() {
         recovering(hours = 1, minutes = 70)
         open()
         tap("Recuperação")
-        assertSees("habitual em 30 dias")
+        assertSees("seu normal")
         assertGone("de recuperação")
         go(Tab.TRENDS)
         assertSees("Recuperação")

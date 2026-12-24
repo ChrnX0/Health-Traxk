@@ -11,9 +11,10 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.showsNotices
 import java.time.LocalDate
@@ -96,21 +97,18 @@ internal object PersonalAlertNotifier {
         val result = LinkedHashMap<Kind, List<Boolean?>>()
         val over by lazy { store.nightIsOver(today, zone) }
         if (Kind.RESTING_HR_UP in kinds || Kind.HRV_DOWN in kinds) {
-            // The scores aren't needed here, only the values and their baselines.
+            // The scores aren't needed here, only the values and what is usual for them.
             val readiness = ReadinessCalc.days(store, days, zone, sleepScores = emptyMap())
-            if (Kind.RESTING_HR_UP in kinds) result[Kind.RESTING_HR_UP] = readiness.map { PersonalAlerts.restingUp(it.restingHr, it.restingBaseline) }
-            if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { if (it.date == today && !over) null else PersonalAlerts.hrvDown(it.hrvMs, it.hrvBaseline) }
+            if (Kind.RESTING_HR_UP in kinds) result[Kind.RESTING_HR_UP] = readiness.map { PersonalAlerts.restingUp(it.restingHr, it.restingUsual) }
+            if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { if (it.date == today && !over) null else PersonalAlerts.hrvDown(it.hrvMs, it.hrvUsual) }
         }
         if (Kind.SHORT_SLEEP in kinds) {
-            val from = days.first().minusDays(SleepReferences.DAYS + 1).atStartOfDay(zone).toEpochSecond()
+            val from = days.first().minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond()
             val to = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
             val nights = store.sleeps(from, to).byDay(zone)
             val slept = nights.filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
             val unusual = unusualDays(context)
-            result[Kind.SHORT_SLEEP] = days.map { day ->
-                val usual = SleepBaseline.from(nights.usualBefore(day, unusual).map { it.sleptMinutes })
-                if (day == today && !over) null else PersonalAlerts.shortSleep(slept[day], usual?.medianMinutes)
-            }
+            result[Kind.SHORT_SLEEP] = days.map { day -> if (day == today && !over) null else PersonalAlerts.shortSleep(slept[day], nights.usualSleep(day, unusual)) }
         }
         return result
     }
@@ -132,15 +130,12 @@ internal object PersonalAlertNotifier {
                 days,
             )
         }
-        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            android.app.PendingIntent.getActivity(context, NOTIFICATION_ID, it, android.app.PendingIntent.FLAG_IMMUTABLE)
-        }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.traxk_alert_notification))
             .says(body, whole = body + "\n" + context.getString(R.string.traxk_alert_note))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setContentIntent(open)
+            .setContentIntent(RouteRequest.onTap(context, NOTIFICATION_ID, RouteRequest.TODAY))
             .setAutoCancel(true)
             .build()
         return try {

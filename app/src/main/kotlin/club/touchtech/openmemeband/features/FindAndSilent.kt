@@ -18,8 +18,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.content.ContextCompat
-import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.BandLink
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.Alerts
@@ -202,7 +202,7 @@ class FindAndSilent(
             Intent(ACTION_FOUND_PHONE).setPackage(context.packageName),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = RouteRequest.onTap(context, NOTIFICATION_ID)
         val notification = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.find_phone_title))

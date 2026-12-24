@@ -70,22 +70,20 @@
 
     <string name="traxk_morning_title">Resumo matinal</string>
     <string name="traxk_morning_evidence">Ver evidências</string>
-    <string name="traxk_morning_evidence_sleep">Dormindo %1$s · mediana %2$s · noites comparadas: %3$d</string>
+    <string name="traxk_morning_evidence_sleep">Dormindo %1$s · habitual %2$s · noites comparadas: %3$d</string>
     <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s · horário habitual %2$s · noites comparadas: %3$d</string>
     <string name="traxk_morning_evidence_coverage">Noite com estágios: %1$d%% · sem estágios: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Ocultar evidências</string>
     <string name="traxk_morning_local_note">Gerado localmente sem chave de API a partir das suas leituras sincronizadas.</string>
-    <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana dos últimos 14 dias (%2$s).</string>
-    <string name="traxk_morning_sleep_long">Você dormiu %1$s a mais que sua mediana dos últimos 14 dias (%2$s).</string>
-    <string name="traxk_morning_sleep_on_target">A duração do sono ficou próxima da sua mediana dos últimos 14 dias (%1$s).</string>
+    <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que o habitual (%2$s).</string>
+    <string name="traxk_morning_sleep_long">Você dormiu %1$s a mais que o habitual (%2$s).</string>
+    <string name="traxk_morning_sleep_on_target">Você dormiu dentro do seu normal (%1$s a %2$s).</string>
     <string name="traxk_morning_sleep_missing">Faltam totais por estágio nesta noite para comparar a duração.</string>
     <string name="traxk_morning_bedtime_late">O sono começou %1$s depois do seu horário habitual.</string>
     <string name="traxk_morning_bedtime_early">O sono começou %1$s antes do seu horário habitual.</string>
     <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário habitual.</string>
     <string name="traxk_morning_coverage_good">A linha do tempo cobre %1$d%% da noite. Lacunas: %2$d.</string>
     <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite. Lacunas: %2$d.</string>
-    <string name="traxk_morning_rest_high">A FC em repouso (%1$d\u00A0bpm) está acima da sua média recente (%2$d\u00A0bpm).</string>
-    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d\u00A0ms) está abaixo da sua faixa dos últimos 30 dias (%2$d–%3$d\u00A0ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
 
@@ -720,6 +718,7 @@
     <string name="traxk_learned_title">O que o app aprendeu</string>
     <string name="traxk_learned_none">Ainda não há noites suficientes</string>
     <string name="traxk_learned_value">%1$s, a partir de %2$s</string>
+    <string name="traxk_learned_range">%1$s a %2$s, a partir de %3$s</string>
     <string name="traxk_learned_sleep">Tempo de sono usual</string>
     <string name="traxk_learned_bedtime">Horário usual de dormir</string>
     <string name="traxk_learned_hrv">VFC noturna usual</string>
@@ -801,8 +800,8 @@
     <string name="traxk_alert_channel">Alertas pessoais</string>
     <string name="traxk_alert_title">Alertas pessoais</string>
     <string name="traxk_alert_sub">O app compara cada dia com o seu próprio habitual e avisa só quando um padrão se repete, uma vez por sequência de dias. Tudo é calculado no celular. Não é diagnóstico.</string>
-    <string name="traxk_alert_resting">Frequência em repouso acima da sua média recente</string>
-    <string name="traxk_alert_hrv">VFC abaixo da sua média recente</string>
+    <string name="traxk_alert_resting">Frequência em repouso alta para você</string>
+    <string name="traxk_alert_hrv">VFC baixa para você</string>
     <string name="traxk_alert_sleep">Noites pelo menos 1\u00A0h mais curtas que o habitual</string>
     <string name="traxk_alert_days">Avisar depois de</string>
     <string name="traxk_alert_days_n">%1$d dias</string>
@@ -811,8 +810,8 @@
     <string name="traxk_alert_quiet_until">Até</string>
     <string name="traxk_alert_need_perm">Permita notificações para receber estes alertas.</string>
     <string name="traxk_alert_notification">Fora do seu habitual</string>
-    <string name="traxk_alert_resting_body">FC em repouso acima da sua média há %1$d dias.</string>
-    <string name="traxk_alert_hrv_body">VFC noturna abaixo da sua média há %1$d dias.</string>
+    <string name="traxk_alert_resting_body">FC em repouso alta para você há %1$d dias.</string>
+    <string name="traxk_alert_hrv_body">VFC noturna baixa para você há %1$d dias.</string>
     <string name="traxk_alert_sleep_body">Sono pelo menos 1\u00A0h mais curto há %1$d noites.</string>
     <string name="traxk_alert_note">Dormir tarde, álcool, calor, treino e doença podem causar isso.</string>
     <string name="traxk_sensor_title">Perfis de sensores</string>
@@ -866,7 +865,7 @@
     <string name="traxk_fwmap_yes">respondeu</string>
     <string name="traxk_fwmap_no">recusou ou não respondeu</string>
     <string name="traxk_fwmap_never">Não perguntado neste modelo</string>
-    <string name="traxk_fwmap_never_note">No firmware 3.2.7 estes foram recusados ou ficaram sem resposta, então o app não pergunta.</string>
+    <string name="traxk_fwmap_never_note">No firmware 3.2.7 a pulseira recusa estes, não responde a eles ou não faz nada com eles, então o app não pergunta.</string>
     <string name="traxk_fwmap_measured">Último registro de cada medida</string>
     <string name="traxk_fwmap_not_measured">Sem registro</string>
     <string name="traxk_fwmap_sos">SOS de emergência</string>
@@ -1217,6 +1216,6 @@
     <string name="aqi_very">muito ruim</string>
     <string name="aqi_hazardous">perigosa</string>
     <string name="today_km_at_least">pelo menos %1$s\u00A0km</string>
-    <string name="ux_vital_reference">Comparados com os seus últimos 60 dias</string>
+    <string name="ux_vital_reference">Comparados com as suas últimas 6 semanas</string>
     <string name="explore_on_day">%1$s (%2$s)</string>
 </resources>

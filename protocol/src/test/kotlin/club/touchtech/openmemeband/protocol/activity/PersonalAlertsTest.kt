@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.usual
+import kotlin.math.exp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,14 +35,42 @@ class PersonalAlertsTest {
     }
 
     @Test
-    fun `values are judged against the user's own usual`() {
-        val resting = Readiness.RestingBaseline(mean = 60.0, sd = 1.0, days = 30)
-        assertEquals(false, PersonalAlerts.restingUp(62, resting))
-        assertEquals(true, PersonalAlerts.restingUp(63, resting))
-        assertEquals(false, PersonalAlerts.restingUp(65, resting.copy(sd = 6.0)))
+    fun `a resting heart rate is up when it is past the usual spread and at least three beats`() {
+        val steady = usual(NightMetric.RESTING_HR, 60.0, 1.0)
+        assertEquals(false, PersonalAlerts.restingUp(62, steady))
+        assertEquals(true, PersonalAlerts.restingUp(63, steady))
+        val restless = usual(NightMetric.RESTING_HR, 60.0, 6.0)
+        assertEquals(false, PersonalAlerts.restingUp(65, restless))
+        assertEquals(true, PersonalAlerts.restingUp(66, restless))
+    }
+
+    @Test
+    fun `an HRV is down when it is past the usual spread`() {
+        val usual = usual(NightMetric.HRV, 50.0, 0.2)
+        assertEquals(false, PersonalAlerts.hrvDown(50 * exp(-0.19), usual))
+        assertEquals(true, PersonalAlerts.hrvDown(50 * exp(-0.21), usual))
+        assertEquals(false, PersonalAlerts.hrvDown(80.0, usual))
+    }
+
+    @Test
+    fun `a night is short when it is past the usual spread and at least an hour`() {
+        val steady = usual(NightMetric.SLEEP_MINUTES, 420.0, 20.0)
+        assertEquals(false, PersonalAlerts.shortSleep(361, steady))
+        assertEquals(true, PersonalAlerts.shortSleep(360, steady))
+        val restless = usual(NightMetric.SLEEP_MINUTES, 420.0, 90.0)
+        assertEquals(false, PersonalAlerts.shortSleep(331, restless))
+        assertEquals(true, PersonalAlerts.shortSleep(330, restless))
+    }
+
+    @Test
+    fun `without a measure or a usual there is no answer`() {
+        val resting = usual(NightMetric.RESTING_HR, 60.0, 1.0)
+        assertNull(PersonalAlerts.restingUp(null, resting))
         assertNull(PersonalAlerts.restingUp(63, null))
-        assertEquals(true, PersonalAlerts.shortSleep(360, 420))
-        assertEquals(false, PersonalAlerts.shortSleep(361, 420))
+        assertNull(PersonalAlerts.hrvDown(null, usual(NightMetric.HRV, 50.0, 0.2)))
+        assertNull(PersonalAlerts.hrvDown(20.0, null))
+        assertNull(PersonalAlerts.shortSleep(null, usual(NightMetric.SLEEP_MINUTES, 420.0, 20.0)))
+        assertNull(PersonalAlerts.shortSleep(200, null))
     }
 
     @Test

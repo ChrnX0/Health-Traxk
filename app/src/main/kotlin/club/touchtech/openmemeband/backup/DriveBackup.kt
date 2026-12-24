@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -12,8 +13,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import club.touchtech.openmemeband.data.KeyVault
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.protocol.backup.DailyCopy
+import com.google.android.gms.auth.api.identity.AuthorizationClient
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
@@ -21,6 +25,7 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import java.io.File
 import java.io.IOException
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -35,6 +40,29 @@ import kotlinx.coroutines.withContext
 
 internal class DriveBackup(private val context: Context) {
     enum class Issue { AUTHORIZATION, PASSWORD, CONNECTION, EMPTY_HISTORY, STORAGE_FULL }
+
+    /** What makes a copy go. It says how long the copy may wait. */
+    enum class Cause {
+        /** The user asked for it: now, over any network. */
+        ASKED,
+
+        /** New data came in: one copy a day, over Wi-Fi. */
+        NEW_DATA,
+
+        /** The look that Android has the app take each day: once two days went by with no Wi-Fi, any network will do. */
+        DAILY;
+
+        /** Tells the worker. */
+        val data: Data get() = workDataOf(KEY to name)
+
+        companion object {
+            private const val KEY = "cause"
+
+            /** What an earlier version left waiting says nothing, and the daily work of one goes on for years. */
+            fun of(data: Data): Cause = entries.firstOrNull { it.name == data.getString(KEY) } ?: DAILY
+        }
+    }
+
     data class Status(
         val email: String?,
         val automatic: Boolean,
@@ -61,11 +89,11 @@ internal class DriveBackup(private val context: Context) {
             .setOptOutIncludingGrantedScopes(true)
         if (email == null) builder.setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
         else builder.setAccount(Account(email, "com.google"))
-        return Identity.getAuthorizationClient(context).authorize(builder.build()).result()
+        return google(context).authorize(builder.build()).result()
     }
 
     fun authorizationResult(data: Intent?): AuthorizationResult =
-        Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
+        google(context).getAuthorizationResultFromIntent(data)
 
     suspend fun connect(result: AuthorizationResult) = operation.withLock {
         val token = result.accessToken?.takeIf { SCOPE in result.grantedScopes } ?: throw AuthorizationRequired()
@@ -90,7 +118,7 @@ internal class DriveBackup(private val context: Context) {
             PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<DriveBackupWorker>(1, TimeUnit.DAYS)
                 .setInitialDelay(1, TimeUnit.DAYS)
-                .setConstraints(network)
+                .setConstraints(over(NetworkType.NOT_ROAMING))
                 .build(),
         )
         enqueueNow()
@@ -109,22 +137,43 @@ internal class DriveBackup(private val context: Context) {
         state.value = Status(null, automatic = false, lastUpload = null, issue = null)
     }
 
+    /** The user wants one now. */
     fun enqueueNow() {
-        if (!state.value.automatic) return
+        if (state.value.automatic) enqueue(RUN_NOW, Cause.ASKED, NetworkType.CONNECTED)
+    }
+
+    /** New data came in, as it does all day long. The copy of the day waits for Wi-Fi, and has what comes in until then as well. */
+    fun onNewData() {
+        val current = state.value
+        if (!current.automatic) return
+        val tried = prefs.getLong("last_try", 0L).takeIf { it > 0 }
+        if (DailyCopy.due(current.lastUpload, tried, System.currentTimeMillis(), ZoneId.systemDefault())) {
+            enqueue(RUN_DAILY, Cause.NEW_DATA, NetworkType.UNMETERED)
+        }
+    }
+
+    private fun enqueue(name: String, cause: Cause, network: NetworkType) {
         WorkManager.getInstance(context).enqueueUniqueWork(
-            RUN_NOW, ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<DriveBackupWorker>().setConstraints(network).build(),
+            name, ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<DriveBackupWorker>().setInputData(cause.data).setConstraints(over(network)).build(),
         )
     }
 
+    private fun over(network: NetworkType) = Constraints.Builder().setRequiredNetworkType(network).build()
+
     /** Returns false on a temporary error to let WorkManager retry. */
-    suspend fun upload(): Boolean = operation.withLock {
+    suspend fun upload(cause: Cause): Boolean = operation.withLock {
         val current = state.value
         val email = current.email ?: return@withLock true
         if (!current.automatic) return@withLock true
-        if (current.lastUpload != null && System.currentTimeMillis() - current.lastUpload in 0 until MIN_UPLOAD_GAP) {
-            return@withLock true
+        val started = System.currentTimeMillis()
+        // It may have waited long for its network, and another one gone in the meantime.
+        val wanted = when (cause) {
+            Cause.ASKED -> current.lastUpload == null || started - current.lastUpload !in 0 until MIN_UPLOAD_GAP
+            Cause.NEW_DATA -> DailyCopy.due(current.lastUpload, tried = null, started, ZoneId.systemDefault())
+            Cause.DAILY -> DailyCopy.late(current.lastUpload, started)
         }
+        if (!wanted) return@withLock true
         state.value = current.copy(busy = true)
         try {
             withContext(Dispatchers.IO) {
@@ -140,6 +189,7 @@ internal class DriveBackup(private val context: Context) {
                         return@withContext true
                     }
                     val token = accessToken(email)
+                    prefs.edit().putLong("last_try", started).apply()
                     AppBackup.backupEncrypted(context, file, password)
                     val copy = DriveBackupApi.upload(token, file, prefs.getString("copy", null))
                     val now = System.currentTimeMillis()
@@ -216,6 +266,7 @@ internal class DriveBackup(private val context: Context) {
         WorkManager.getInstance(context).apply {
             cancelUniqueWork(PERIODIC)
             cancelUniqueWork(RUN_NOW)
+            cancelUniqueWork(RUN_DAILY)
         }
     }
 
@@ -230,9 +281,13 @@ internal class DriveBackup(private val context: Context) {
         const val MIN_PASSWORD = 16
         private const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
         private const val PERIODIC = "drive-backup-daily"
-        private const val RUN_NOW = "drive-backup-now"
+        // Not "drive-backup-now": one that an earlier version left waiting would keep the user's out.
+        private const val RUN_NOW = "drive-backup-asked"
+        private const val RUN_DAILY = "drive-backup-new-data"
         private const val MIN_UPLOAD_GAP = 60_000L
-        private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        /** Tests put a pretend Google account here. */
+        internal var google: (Context) -> AuthorizationClient = { Identity.getAuthorizationClient(it) }
 
         @Volatile
         private var instance: DriveBackup? = null
@@ -245,7 +300,7 @@ internal class DriveBackup(private val context: Context) {
 
 class DriveBackupWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result =
-        if (DriveBackup.get(applicationContext).upload() || runAttemptCount >= 4) Result.success()
+        if (DriveBackup.get(applicationContext).upload(DriveBackup.Cause.of(inputData)) || runAttemptCount >= 4) Result.success()
         else Result.retry()
 }
 

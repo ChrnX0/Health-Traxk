@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.PhoneCalendar
 import club.touchtech.openmemeband.data.PhoneContacts
+import club.touchtech.openmemeband.protocol.features.Incoming
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,6 +25,7 @@ import org.robolectric.annotation.Config
 class ShownOnBandsTest {
     private val context: Application get() = RuntimeEnvironment.getApplication()
     private var phone = FeatureState(calendarOn = true, favouritesOn = true)
+    private var hasFavourites = true
     private val link = FakeBandLink()
     private val daily = BandFromPhone()
     private val bench = BandFromPhone()
@@ -37,7 +39,7 @@ class ShownOnBandsTest {
 
     private inner class Feeds(scope: TestScope) {
         val calendar = CalendarFeed(context, link, scope.backgroundScope, { phone })
-        val contacts = BandContacts(context, link, scope.backgroundScope, { phone })
+        val contacts = BandContacts(context, link, scope.backgroundScope, { phone }) { hasFavourites }
 
         /** The phone goes from the band it had to this one. */
         fun wear(band: BandFromPhone) {
@@ -85,6 +87,19 @@ class ShownOnBandsTest {
         shadowOf(context).denyPermissions(Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CONTACTS)
         feeds.wear(daily)
         assertShows(daily, emptyList(), emptyList())
+    }
+
+    @Test
+    fun `a band without favourites is sent none, and none to take back`() = runTest {
+        val feeds = Feeds(this)
+        hasFavourites = false
+        feeds.wear(daily)
+        feeds.switch(on = false)
+        feeds.switch(on = true)
+        assertEquals(0, link.count("21/7"))
+        // It can still ask who is calling.
+        feeds.contacts.onBand(Incoming.ContactLookup("+5511911111111"))
+        assertEquals(1, link.count("21/3"))
     }
 
     @Test

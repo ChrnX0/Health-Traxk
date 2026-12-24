@@ -190,7 +190,7 @@ fun HealthStore.hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<S
 }
 
 /** The sessions exactly as the band or an import recorded them. */
-private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
+internal fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
     "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file, in_bed FROM sleep " +
         "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
     arrayOf(from.toString(), to.toString()),
@@ -400,6 +400,7 @@ internal fun rank(source: Int) = when (source) {
 internal fun HealthStore.nightHeart(start: Long, night: List<SleepReading>): NightHeart? {
     val dayStart = start - NightHeart.DAY_S
     val apart = workoutsIn(dayStart, start).map { it.start..it.end } + sleeps(dayStart, start).filter { it.start < start }.map { it.start..it.end }
-    val day = minutes(dayStart, start).filter { m -> m.hr != null && apart.none { m.time in it } }.map { SleepReading(it.time, it.hr!!) }
+    val rates = minuteHeartRates(dayStart, start)
+    val day = List(rates.size) { SleepReading(rates.times[it], rates.bpm[it]) }.filter { r -> apart.none { r.time in it } }
     return NightHeart.compute(night, day)
 }

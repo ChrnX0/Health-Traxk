@@ -63,8 +63,8 @@ class NightMovesTest {
     private fun record(date: LocalDate = today, seconds: Int, moves: Int) =
         store.putMotion(HealthStore.Motion(lay(date), lay(date) + 28_800, 0, NightMotion(seconds, moves * 2, moves, 900), null), "f")
 
-    private fun found(date: LocalDate = today): NightMoves? =
-        store.sleeps(0, Long.MAX_VALUE).byDay(zone).let { days -> store.nightMoves(days.first { it.date == date }, days) }
+    private fun found(date: LocalDate = today, unusual: Set<Long> = emptySet()): NightMoves? =
+        store.sleeps(0, Long.MAX_VALUE).byDay(zone).let { days -> store.nightMoves(days.first { it.date == date }, days, unusual) }
 
     private fun still(from: Long, to: Long) = MotionStretch(bed + from, bed + to, moving = false)
     private fun moving(from: Long, to: Long) = MotionStretch(bed + from, bed + to, moving = true)
@@ -103,14 +103,24 @@ class NightMovesTest {
     }
 
     @Test
-    fun `only the 60 days before the night say what is usual`() {
-        (1..13L).forEach { night(today.minusDays(it), every(450)) }
+    fun `only the six weeks before the night say what is usual`() {
+        (1..6L).forEach { night(today.minusDays(it), every(450)) }
         night(today.plusDays(1), every(450))
-        night(today.minusDays(61), every(450))
+        night(today.minusDays(43), every(450))
         night(moves = every(300))
         assertNull(found()!!.usual)
-        night(today.minusDays(60), every(450))
+        night(today.minusDays(42), every(450))
         assertEquals(6..10, found()!!.usual)
+    }
+
+    @Test
+    fun `a night the user marked stays in the chart and out of what is usual`() {
+        (1..3L).forEach { night(today.minusDays(it), every(100)) }
+        (4..10L).forEach { night(today.minusDays(it), every(450)) }
+        night(moves = every(300))
+        val found = found(unusual = (1..3L).map { today.minusDays(it).toEpochDay() }.toSet())!!
+        assertEquals(listOf(8, 36, 36, 36, 12), found.recent.takeLast(5))
+        assertEquals(6..10, found.usual)
     }
 
     @Test

@@ -47,7 +47,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private val pendingExportLock = Mutex()
 
     /** The nights the band recorded for the study of apnea. */
-    val recordings = RecordingSyncer(context, connection, scope, store::bandNumber)
+    val recordings = RecordingSyncer(context, connection, scope, store::bandNumber, store::isSleepDeleted)
     val syncer = ActivitySyncer(context, connection, scope, store, recordings = recordings)
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
@@ -125,7 +125,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 val generation = syncPreferences.getLong("generation", 0L) + 1L
                 syncPreferences.edit().putLong("generation", generation).apply()
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
-                club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
+                club.touchtech.openmemeband.backup.DriveBackup.get(context).onNewData()
                 scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
                 scope.launch(Dispatchers.IO) { runCatching { IrregularRhythmNotice.check(context, store, onWrist = rhythmOnWrist) } }
                 if (SleepBriefing.coversToday(context)) {

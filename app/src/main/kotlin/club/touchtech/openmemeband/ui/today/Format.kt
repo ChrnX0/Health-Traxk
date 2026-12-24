@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /** 8412 → "8,412" in the phone's locale. */
 fun formatInt(value: Int): String = NumberFormat.getIntegerInstance().format(value)
@@ -54,9 +55,15 @@ enum class ShortDate(private val dayFirst: String, private val monthFirst: Strin
 
     companion object {
         fun monthFirst(locale: Locale): Boolean =
-            DateFormat.getBestDateTimePattern(locale, "dMMM").let { it.indexOf('M') in 0 until it.indexOf('d') }
+            datePattern(locale, "dMMM").let { it.indexOf('M') in 0 until it.indexOf('d') }
     }
 }
+
+/** How Android writes a date with the fields of [skeleton] in [locale]. Each answer is kept: for one, Android copies all the patterns of the language. */
+fun datePattern(locale: Locale, skeleton: String): String =
+    datePatterns.getOrPut(locale to skeleton) { DateFormat.getBestDateTimePattern(locale, skeleton) }
+
+private val datePatterns = ConcurrentHashMap<Pair<Locale, String>, String>()
 
 /** How long ago, to sit inside a sentence: "4 minutes ago", "há 4 minutos", "agora", or [short], "4 min. ago", "há 4 min.". */
 @Composable

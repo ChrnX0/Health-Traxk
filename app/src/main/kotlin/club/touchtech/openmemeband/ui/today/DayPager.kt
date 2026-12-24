@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,11 +51,13 @@ fun SyncDayPager(pager: PagerState, day: LocalDate, today: LocalDate, onDay: (Lo
  * one read ahead), then the page follows the store.
  */
 @Composable
-fun dayDataOf(health: HealthViewModel, date: LocalDate): DayData? {
+fun dayDataOf(health: HealthViewModel, date: LocalDate): DayData? = dayDataState(health, date).value
+
+/** The same, to be read where it is shown: today's changes with each count of the band. */
+@Composable
+internal fun dayDataState(health: HealthViewModel, date: LocalDate): State<DayData?> {
     val flow = remember(health, date) { health.dayData(date) }
-    val initial = remember(health, date) { health.cachedDay(date) }
-    val data by flow.collectAsStateWithLifecycle(initial)
-    return data
+    return flow.collectAsStateWithLifecycle(remember(health, date) { health.cachedDay(date) })
 }
 
 /** The same for a day's extras (sleep, workouts, the week's bars, readiness). */

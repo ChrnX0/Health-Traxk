@@ -19,10 +19,12 @@ import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_
 import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_STEPS
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.update
@@ -368,6 +370,12 @@ fun HealthStore.minutes(from: Long, to: Long): List<Minute> = readableDatabase.r
     }
 }
 
+/** What [WorkoutSuggestions] looks at of each minute in [from, to). Whole [minutes] of two weeks are more than Android hands over at a time. */
+fun HealthStore.suggestionReadings(from: Long, to: Long): List<WorkoutSuggestions.Reading> = readableDatabase.rawQuery(
+    "SELECT ts, steps, hr, distance, active_kcal FROM minutes WHERE ts >= ? AND ts < ? ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { WorkoutSuggestions.Reading(it.getLong(0), it.int(1), it.int(2), it.int(3), it.int(4)) } }
+
 /**
  * The minutes in [from, to) worth asking [ActivityIntensity.levels] about, each with its time zone: those the band calls
  * moderate or vigorous and, where it said neither yes nor no, those with the steps or the heart rate for it. Weeks at a
@@ -566,13 +574,13 @@ fun HealthStore.dayCounts(days: List<LocalDate>, zone: ZoneId): List<DayCount> {
 /** Each day's steps, settled as on its own page; null for a day with none recorded. */
 fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = dayCounts(days, zone).map { it.activity.steps }
 
-/** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */
-fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("hr", from, to)
+/** Only when and how fast the heart beat in [from, to): far lighter than whole [minutes] for a month. */
+fun HealthStore.minuteHeartRates(from: Long, to: Long): HeartRates = minutesWith("hr", from, to).use { it.heartRates() }
 
 /** Only when and how much the user walked in [from, to), oldest first. */
-fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to)
+fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
 
-private fun HealthStore.minutesWith(column: String, from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+private fun HealthStore.minutesWith(column: String, from: Long, to: Long) = readableDatabase.rawQuery(
     "SELECT ts, $column FROM minutes WHERE ts >= ? AND ts < ? AND $column > 0 ORDER BY ts",
     arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+)

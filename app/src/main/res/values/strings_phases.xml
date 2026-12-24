@@ -69,22 +69,20 @@
 
     <string name="traxk_morning_title">Morning summary</string>
     <string name="traxk_morning_evidence">Show evidence</string>
-    <string name="traxk_morning_evidence_sleep">Asleep %1$s · median %2$s · nights compared: %3$d</string>
+    <string name="traxk_morning_evidence_sleep">Asleep %1$s · usual %2$s · nights compared: %3$d</string>
     <string name="traxk_morning_evidence_bedtime">Fell asleep at %1$s · usual time %2$s · nights compared: %3$d</string>
     <string name="traxk_morning_evidence_coverage">Night with stages: %1$d%% · without stages: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Hide evidence</string>
     <string name="traxk_morning_local_note">Generated locally without an API key from your synced readings.</string>
-    <string name="traxk_morning_sleep_short">Sleep was %1$s shorter than your median of the last 14 days (%2$s).</string>
-    <string name="traxk_morning_sleep_long">Sleep was %1$s longer than your median of the last 14 days (%2$s).</string>
-    <string name="traxk_morning_sleep_on_target">Sleep duration stayed close to your median of the last 14 days (%1$s).</string>
+    <string name="traxk_morning_sleep_short">Sleep was %1$s shorter than usual (%2$s).</string>
+    <string name="traxk_morning_sleep_long">Sleep was %1$s longer than usual (%2$s).</string>
+    <string name="traxk_morning_sleep_on_target">Sleep duration was within your usual (%1$s to %2$s).</string>
     <string name="traxk_morning_sleep_missing">Stage totals are missing for this night, so duration could not be compared.</string>
     <string name="traxk_morning_bedtime_late">Sleep started %1$s later than your usual time.</string>
     <string name="traxk_morning_bedtime_early">Sleep started %1$s earlier than your usual time.</string>
     <string name="traxk_morning_bedtime_close">Sleep started near your usual bedtime.</string>
     <string name="traxk_morning_coverage_good">The night timeline is %1$d%% covered. Gaps: %2$d.</string>
     <string name="traxk_morning_coverage_low">The stage timeline covers only %1$d%% of the night. Gaps: %2$d.</string>
-    <string name="traxk_morning_rest_high">Resting HR (%1$d\u00A0bpm) is above your recent average (%2$d\u00A0bpm).</string>
-    <string name="traxk_morning_hrv_low">Overnight HRV (%1$d\u00A0ms) is below your range of the last 30 days (%2$d–%3$d\u00A0ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
 
@@ -719,6 +717,7 @@
     <string name="traxk_learned_title">What the app learned</string>
     <string name="traxk_learned_none">Not enough nights yet</string>
     <string name="traxk_learned_value">%1$s, from %2$s</string>
+    <string name="traxk_learned_range">%1$s to %2$s, from %3$s</string>
     <string name="traxk_learned_sleep">Usual time asleep</string>
     <string name="traxk_learned_bedtime">Usual bedtime</string>
     <string name="traxk_learned_hrv">Usual night HRV</string>
@@ -800,8 +799,8 @@
     <string name="traxk_alert_channel">Personal alerts</string>
     <string name="traxk_alert_title">Personal alerts</string>
     <string name="traxk_alert_sub">The app compares each day with your own usual and tells you only when a pattern repeats, once per run of days. Everything is worked out on the phone. It isn’t a diagnosis.</string>
-    <string name="traxk_alert_resting">Resting heart rate above your recent average</string>
-    <string name="traxk_alert_hrv">HRV below your recent average</string>
+    <string name="traxk_alert_resting">Resting heart rate high for you</string>
+    <string name="traxk_alert_hrv">HRV low for you</string>
     <string name="traxk_alert_sleep">Nights at least 1\u00A0h shorter than usual</string>
     <string name="traxk_alert_days">Tell me after</string>
     <string name="traxk_alert_days_n">%1$d days</string>
@@ -810,8 +809,8 @@
     <string name="traxk_alert_quiet_until">Until</string>
     <string name="traxk_alert_need_perm">Allow notifications to receive these alerts.</string>
     <string name="traxk_alert_notification">Different from usual</string>
-    <string name="traxk_alert_resting_body">Resting HR above your average for %1$d days.</string>
-    <string name="traxk_alert_hrv_body">Night HRV below your average for %1$d days.</string>
+    <string name="traxk_alert_resting_body">Resting HR high for you for %1$d days.</string>
+    <string name="traxk_alert_hrv_body">Night HRV low for you for %1$d days.</string>
     <string name="traxk_alert_sleep_body">Sleep at least 1\u00A0h shorter for %1$d nights.</string>
     <string name="traxk_alert_note">Late nights, alcohol, heat, training and illness can all do this.</string>
     <string name="traxk_sensor_title">Sensor profiles</string>
@@ -864,7 +863,7 @@
     <string name="traxk_fwmap_yes">answered</string>
     <string name="traxk_fwmap_no">refused or no answer</string>
     <string name="traxk_fwmap_never">Not asked on this model</string>
-    <string name="traxk_fwmap_never_note">On firmware 3.2.7 these were refused or went unanswered, so the app doesn’t ask.</string>
+    <string name="traxk_fwmap_never_note">On firmware 3.2.7 the band refuses these, doesn’t answer or does nothing with them, so the app doesn’t ask.</string>
     <string name="traxk_fwmap_measured">Last time each thing was recorded</string>
     <string name="traxk_fwmap_not_measured">No record</string>
     <string name="traxk_fwmap_sos">Emergency SOS</string>
@@ -1192,6 +1191,6 @@
     <string name="aqi_very">very unhealthy</string>
     <string name="aqi_hazardous">hazardous</string>
     <string name="today_km_at_least">at least %1$s\u00A0km</string>
-    <string name="ux_vital_reference">Compared with your last 60 days</string>
+    <string name="ux_vital_reference">Compared with your last 6 weeks</string>
     <string name="explore_on_day">%1$s (%2$s)</string>
 </resources>

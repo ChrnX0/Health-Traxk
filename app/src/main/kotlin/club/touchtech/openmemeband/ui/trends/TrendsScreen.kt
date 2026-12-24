@@ -420,7 +420,11 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // One width for all, so that the days of one stand under those of the other.
             val nameWidth = labelWidth(rows.map { stringResource(it.goal.kind.label()) }, Omb.text.chip).coerceAtLeast(72.dp)
-            rows.forEach { GoalRow(it, range, nameWidth) }
+            // The widest digits a count can have, so none is cut and the rows line up: a 1 is narrower than a 0.
+            val counts = (if (range == TrendRange.WEEK) 0..9 else 10..90 step 10).map { stringResource(R.string.trends_goal_count, it, it) }
+            val countStyle = Omb.text.figureS.copy(fontSize = 16.sp)
+            val countWidth = labelWidth(counts, countStyle)
+            rows.forEach { GoalRow(it, range, nameWidth, countStyle, countWidth) }
         }
         val paused = rows.firstOrNull()?.paused?.count { it } ?: 0
         if (paused > 0) Text(stringResource(R.string.traxk_pause_trend, paused), style = Omb.text.meta, color = c.textSecondary)
@@ -428,7 +432,7 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
 }
 
 @Composable
-private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp) {
+private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp, countStyle: androidx.compose.ui.text.TextStyle, countWidth: Dp) {
     val c = Omb.colors
     val faint = c.move.copy(alpha = 0.18f)
     val hit = c.move
@@ -464,7 +468,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp) {
             // One mark per week, as strong as the share of its counted days that met the goal.
             Row(m, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 met.indices.chunked(7).forEach { w ->
-                    val counted = w.filter(row::measured)
+                    val counted = w.filter { it in row.measured }
                     val share = if (counted.isEmpty()) 0f else counted.count { met[it] } / counted.size.toFloat()
                     Box(Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(4.dp)).background(faint).background(hit.copy(alpha = share)))
                 }
@@ -476,11 +480,6 @@ private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp) {
         }
     }
     val below = largeText
-    val countStyle = Omb.text.figureS.copy(fontSize = 16.sp)
-    // The widest digits a count can have, so none is cut and the rows line up: a 1 is narrower than a 0.
-    val countWidth = labelWidth(
-        (if (range == TrendRange.WEEK) 0..9 else 10..90 step 10).map { stringResource(R.string.trends_goal_count, it, it) }, countStyle,
-    )
     Column(Modifier.clearAndSetSemantics { contentDescription = description }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -666,7 +665,8 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
             TileMeta(
                 if (km != null) stringResource(R.string.trends_steps_meta, numbers.format(total), km) else stringResource(R.string.trends_steps_total, numbers.format(total)),
             )
-            TileMeta(stringResource(R.string.trends_goal_met_days, t.past.count { (it.steps ?: 0) >= goal }, counted(R.plurals.count_days, t.past.count { it.steps != null })))
+            val tally = t.reached(goal) { it.steps }
+            TileMeta(stringResource(R.string.trends_goal_met_days, tally.met, counted(R.plurals.count_days, tally.of)))
         } else {
             TileMeta(stringResource(R.string.trends_no_data))
         }

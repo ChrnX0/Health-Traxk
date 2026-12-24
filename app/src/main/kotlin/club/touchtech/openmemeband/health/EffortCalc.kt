@@ -57,14 +57,8 @@ internal object EffortCalc {
     private fun efforts(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId, limits: List<Int>, now: Long): List<DayEffort?> {
         fun start(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
         val to = start(last.plusDays(1))
-        val readings = (store.minuteHeartRates(start(first), to) + store.workoutHeartRates(start(first), to))
-            .map { (at, hr) -> DayEffort.Reading(at, hr) }.sortedBy { it.time }
-        var next = 0
-        return generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }.map { d ->
-            val end = start(d.plusDays(1))
-            val from = next
-            while (next < readings.size && readings[next].time < end) next++
-            DayEffort.of(readings.subList(from, next), limits, start(d), minOf(end, now))
-        }.toList()
+        val rates = store.minuteHeartRates(start(first), to) + store.workoutHeartRates(start(first), to)
+        return generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
+            .map { d -> DayEffort.of(rates, limits, start(d), minOf(start(d.plusDays(1)), now)) }.toList()
     }
 }

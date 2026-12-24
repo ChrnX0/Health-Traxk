@@ -48,6 +48,7 @@ import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.health.HealthViewModel
@@ -137,7 +138,7 @@ private fun ConnectionHistoryRow() {
         icon = R.drawable.ic_bluetooth,
         enabled = events.isNotEmpty(),
     ) { open = true }
-    if (open) {
+    if (open) OwnWindow({ open = false }) {
         // Reading comes first; erasing takes a second, named step.
         var erasing by remember { mutableStateOf(false) }
         AlertDialog(
@@ -254,7 +255,7 @@ internal fun ScheduleDaysRow(title: String, hint: String, days: Int, onSave: (In
         stringResource(R.string.traxk_band_morning_days_selected, Integer.bitCount(days)),
         icon = R.drawable.ic_calendar_today,
     ) { draft = days; editing = true }
-    if (editing) {
+    if (editing) OwnWindow({ editing = false }) {
         AlertDialog(
             onDismissRequest = { editing = false },
             title = { Text(title) },

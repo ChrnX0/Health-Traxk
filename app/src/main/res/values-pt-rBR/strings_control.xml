@@ -76,6 +76,9 @@
     <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
     <string name="control_off_wrist_rule">Regra: quando eu tirar a pulseira</string>
     <string name="control_no_off_wrist">A Band 10 não avisa o app quando sai do pulso. Fora dele, a própria pulseira segura notificações e chamadas, com “Só com a pulseira no corpo” ligado.</string>
+    <string name="control_no_favourites">A Band 10 não tem lista de contatos favoritos, por isso o app não oferece.</string>
+    <string name="control_no_workout_list">A pulseira não deixa o celular mudar a lista de treinos, por isso o app não oferece.</string>
+    <string name="control_no_screenshots">A Band 10 não faz capturas da própria tela, por isso o app não oferece.</string>
     <string name="control_no_cycle">Oculto por causa do sexo informado no perfil.</string>
 
     <!-- Change history -->

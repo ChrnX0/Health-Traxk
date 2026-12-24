@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.data.Span
@@ -41,6 +40,10 @@ class NightsTest {
 
     private fun sleep(from: String, to: String, asleep: Int?, nap: Boolean = false, tz: Int = 0) =
         HealthStore.Sleep(at(from), at(to), tz, asleep?.let { 0 }, asleep, asleep?.let { 0 }, asleep?.let { 0 }, null, null, null, nap)
+
+    /** Eight hours from 23:00, over [back] days before [day], of which [asleep] minutes were slept. */
+    private fun night(day: LocalDate, back: Long, asleep: Int?, nap: Boolean = false) =
+        day.minusDays(back + 1).atTime(23, 0).let { sleep("$it", "${it.plusHours(8)}", asleep, nap) }
 
     @Before
     fun empty() {
@@ -100,16 +103,27 @@ class NightsTest {
     }
 
     @Test
-    fun `what is usual comes from the ordinary nights of the two weeks before`() {
+    fun `the usual bedtime comes from the ordinary nights of the two weeks before`() {
         val day = LocalDate.of(2026, 12, 22)
-        fun night(back: Long, asleep: Int?, nap: Boolean = false) = day.minusDays(back + 1).atTime(23, 0).let { sleep("$it", "${it.plusHours(8)}", asleep, nap) }
         val nights = listOf(
-            night(0, 100), night(1, 420), night(2, 460), night(3, 500), night(4, 60, nap = true), night(5, null), night(6, 100), night(14, 460), night(15, 100),
+            night(day, 0, 100), night(day, 1, 420), night(day, 2, 460), night(day, 3, 500), night(day, 4, 60, nap = true),
+            night(day, 5, null), night(day, 6, 100), night(day, 14, 460), night(day, 15, 100),
         ).byDay(utc)
         val before = nights.usualBefore(day, unusual = setOf(day.minusDays(6).toEpochDay()))
         assertEquals(setOf(1L, 2L, 3L, 5L, 14L), before.map { day.toEpochDay() - it.date.toEpochDay() }.toSet())
-        assertEquals("the night nobody knows the length of doesn't count", SleepBaseline(460, 4), SleepBaseline.from(before.map { it.sleptMinutes }))
-        assertEquals("but its start does", 5, before.timing()?.nights)
+        assertEquals("a night nobody knows the length of has a start all the same", 5, before.timing()?.nights)
+    }
+
+    @Test
+    fun `how long one usually sleeps comes from the ordinary nights of the six weeks before`() {
+        val day = LocalDate.of(2026, 12, 22)
+        val counted = listOf(1L to 420, 2L to 440, 9L to 460, 16L to 480, 23L to 500, 30L to 520, 42L to 540).map { (back, asleep) -> night(day, back, asleep) }
+        val others = listOf(night(day, 0, 100), night(day, 4, 60, nap = true), night(day, 5, null), night(day, 6, 100), night(day, 43, 100))
+        val unusual = setOf(day.minusDays(6).toEpochDay())
+        val usual = (counted + others).byDay(utc).usualSleep(day, unusual)!!
+        assertEquals(7, usual.typical.nights)
+        assertEquals(480.0, usual.typical.value, 0.01)
+        assertNull("one night less is too few", (counted.drop(1) + others).byDay(utc).usualSleep(day, unusual))
     }
 
     @Test
@@ -181,10 +195,21 @@ class NightsTest {
     }
 
     @Test
-    fun `the morning's HRV is the longest sleep's`() {
-        val main = HealthStore.Hrv(at("2026-12-21T23:00"), at("2026-12-22T06:00"), 0, 50.0, 60, 50)
-        val second = HealthStore.Hrv(at("2026-12-22T07:00"), at("2026-12-22T08:30"), 0, 30.0, 15, 12)
-        assertEquals(mapOf(LocalDate.of(2026, 12, 22) to 50.0), listOf(main, second).byMorning(utc))
+    fun `the morning's HRV is the night's, never a nap's or a second sleep's`() {
+        val night = sleep("2026-12-21T23:00", "2026-12-22T06:00", 400)
+        val second = sleep("2026-12-22T07:00", "2026-12-22T08:30", 80)
+        val nap = sleep("2026-12-21T13:00", "2026-12-21T16:00", 170, nap = true)
+        fun over(s: HealthStore.Sleep, ms: Double) = HealthStore.Hrv(s.start, s.end, 0, ms, 60, 50)
+        val measured = listOf(over(night, 50.0), over(second, 30.0), over(nap, 80.0))
+        assertEquals(mapOf(LocalDate.of(2026, 12, 22) to 50.0), measured.byMorning(listOf(night, second, nap).byDay(utc)))
+    }
+
+    @Test
+    fun `a night keeps its HRV with the times the user gave it`() {
+        val night = sleep("2026-12-21T23:00", "2026-12-22T06:00", 400)
+        val measured = listOf(HealthStore.Hrv(night.start, night.end, 0, 50.0, 60, 50))
+        val corrected = night.corrected(Span(night.start + 3_600, night.end + 600), emptyList())
+        assertEquals(mapOf(LocalDate.of(2026, 12, 22) to 50.0), measured.byMorning(listOf(corrected).byDay(utc)))
     }
 
     @Test

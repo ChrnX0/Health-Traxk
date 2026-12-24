@@ -146,11 +146,11 @@ class OpenDuringASyncTest : InTheMorning() {
 
     @Test
     fun `what the app learned takes in the night that comes`() {
-        for (back in 1L..6) night(back, "23:00" to "06:00")
+        for (back in 1L..8) night(back, "23:00" to "06:00")
         see(Route.SettingsSub(SettingsPage.GUIDANCE))
-        assertUnder("Tempo de sono usual", "a partir de 5 dias")
+        assertUnder("Tempo de sono usual", "a partir de 7 dias")
         sync { night(0, "23:00" to "06:00") }
-        assertUnder("Tempo de sono usual", "a partir de 6 dias")
+        assertUnder("Tempo de sono usual", "a partir de 8 dias")
     }
 
     @Test

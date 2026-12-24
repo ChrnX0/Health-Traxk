@@ -61,8 +61,11 @@ class HealthDataExportTest {
         }
     }
 
-    private fun json(counted: Map<LocalDate, Counted> = emptyMap()): JSONObject =
-        JSONObject(File(folder.root, "health.json").also { HealthDataExport.writeJson(store, it, counted) }.readText()).getJSONObject("tables")
+    private fun json(counted: Map<LocalDate, Counted> = emptyMap()): JSONObject {
+        val zip = File(folder.root, "health-json.zip").also { HealthDataExport.writeJson(store, it, counted) }
+        val text = ZipFile(zip).use { it.getInputStream(it.getEntry("health-traxk-health.json")).bufferedReader().readText() }
+        return JSONObject(text).getJSONObject("tables")
+    }
 
     /** The days as the spreadsheet has them, each by the name of its column. */
     private fun days(counted: Map<LocalDate, Counted> = emptyMap()): List<Map<String, String>> {
@@ -202,11 +205,12 @@ class HealthDataExportTest {
     }
 
     @Test
-    fun `what the band noticed goes out record by record, each kind by its name`() {
+    fun `what the band noticed goes out record by record and by time, each kind by its name`() {
         val at = 1_797_786_125L
         store.putAlerts(
             listOf(
                 BandAlert(BandAlertKind.IRREGULAR_RHYTHM, at + 3_600, at + 4_500, null, emptyList()),
+                BandAlert(BandAlertKind.HIGH_HEART_RATE, at + 7_200, at + 7_260, 100, listOf(AlertReading(at + 7_200, 101))),
                 BandAlert(BandAlertKind.HIGH_HEART_RATE, at, at + 660, 100, listOf(AlertReading(at, 104), AlertReading(at + 60, 118))),
             ),
             tz = -10_800, band = 2,
@@ -216,6 +220,7 @@ class HealthDataExportTest {
                 "local_time,band,kind,start,end_ts,tz,threshold,lowest,highest,readings,kind_name",
                 "2026-12-20T14:02:05-03:00,2,0,1797786125,1797786785,-10800,100,104,118,2,high_heart_rate",
                 "2026-12-20T15:02:05-03:00,2,4,1797789725,1797790625,-10800,,,,0,irregular_rhythm",
+                "2026-12-20T16:02:05-03:00,2,0,1797793325,1797793385,-10800,100,101,101,1,high_heart_rate",
             ),
             csv().getValue("band_alerts"),
         )

@@ -26,6 +26,7 @@
         <item quantity="one">%1$d evento nas próximas duas semanas</item>
         <item quantity="other">%1$d eventos nas próximas duas semanas</item>
     </plurals>
+    <string name="alerts_calendar_section">Calendário</string>
     <string name="alerts_calendar_sub">Nas próximas duas semanas, com lembretes</string>
     <string name="alerts_calls">Chamadas</string>
     <string name="alerts_calls_no_log">Sem acesso ao registro de chamadas, a pulseira mostra um ponto de interrogação no lugar do nome.</string>
@@ -581,7 +582,7 @@
     <string name="info_load_how">A pulseira classifica o total em relação às suas últimas semanas. Mais alto não é sempre melhor: uma carga constante, com dias de recuperação, costuma ser mais sustentável do que grandes picos.</string>
     <string name="info_load_what">O total da carga de treino dos últimos 7 dias, estimado pela pulseira com a frequência cardíaca e a duração dos treinos registrados.</string>
     <string name="info_readiness_how">Considere um resumo aproximado, não uma regra. Sensores de pulso têm ruído, e uma única manhã mais baixa não significa que você precise deixar de se exercitar. Confie no que você sente mais do que em uma pontuação calculada.</string>
-    <string name="info_readiness_what">Uma pontuação de 0 a 100 que combina a VFC noturna, a pontuação do sono, a frequência cardíaca em repouso e a carga de treino recente, cada uma comparada com seu próprio padrão recente.</string>
+    <string name="info_readiness_what">Uma pontuação de 0 a 100 que combina a VFC noturna e a frequência cardíaca em repouso, cada uma comparada com o que é normal para você, com a pontuação do sono e a carga de treino recente.</string>
     <string name="info_recovery_how">É uma estimativa aproximada, baseada na frequência cardíaca dos treinos. Você não precisa ficar parado até chegar a zero: movimento leve, alongamento ou treinos leves costumam ser adequados.</string>
     <string name="info_recovery_what">A estimativa da pulseira de quantas horas faltam para o corpo se recuperar dos treinos recentes.</string>
     <string name="info_vitality_how">Os pontos vêm do movimento diário e dos treinos, então caminhadas e tarefas de casa também contam. É uma referência semanal, não algo que você precise levar ao máximo todos os dias.</string>
@@ -676,6 +677,10 @@
     <string name="qrc_update_sub">Este app inclui uma versão mais nova dos códigos QR</string>
     <string name="qrc_version">Versão</string>
     <string name="readiness_no_hrv">Sem VFC nesta noite, então não há pontuação.</string>
+    <plurals name="readiness_few_nights">
+        <item quantity="one">Seu normal vem de só %1$d noite com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+        <item quantity="other">Seu normal vem de só %1$d noites com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+    </plurals>
     <plurals name="readiness_pending">
         <item quantity="one">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>
         <item quantity="other">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>
@@ -927,8 +932,8 @@
     <string name="trends_hrv_night">Noite de %1$s</string>
     <string name="trends_hrv_note">Tendência pessoal do pulso durante o sono</string>
     <plurals name="trends_hrv_range_pending">
-        <item quantity="one">%1$d noite até agora · sua faixa habitual aparece após %2$d</item>
-        <item quantity="other">%1$d noites até agora · sua faixa habitual aparece após %2$d</item>
+        <item quantity="one">%1$d noite até agora · seu normal aparece após %2$d</item>
+        <item quantity="other">%1$d noites até agora · seu normal aparece após %2$d</item>
     </plurals>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_load_day">%1$s · carga %2$d</string>
@@ -944,7 +949,7 @@
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_period_sub">%1$s · %2$s</string>
     <string name="trends_range">%1$s – %2$s</string>
-    <string name="trends_readiness_note">Compara o sono, a VFC, a frequência em repouso e a carga recente com sua referência pessoal.</string>
+    <string name="trends_readiness_note">VFC e frequência em repouso comparadas com o que é normal para você, mais o sono e a carga recente.</string>
     <string name="trends_readiness_week">Média de 7 dias: %1$d</string>
     <string name="trends_rem_chip">REM %1$s</string>
     <string name="trends_same_last_month">Igual ao mês anterior</string>

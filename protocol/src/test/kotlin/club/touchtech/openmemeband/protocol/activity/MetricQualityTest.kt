@@ -27,6 +27,24 @@ class MetricQualityTest {
     }
 
     @Test
+    fun `the stretch under way is not missing before its first reading`() {
+        val hour = 3600L
+        val untilNine = (0 until 9 * 60).map { it * 60L }
+        fun at(clock: Long, readings: List<Long> = untilNine, stretch: Int = 600) = MetricQuality.ofReadings(readings, 0, clock, stretch, open = true)
+        assertEquals(100, at(9 * hour).coveragePercent)
+        assertEquals(100, at(9 * hour + 1).coveragePercent)
+        assertEquals(100, at(9 * hour + 599).coveragePercent)
+        assertEquals(100, at(9 * hour + 1, stretch = 3600).coveragePercent)
+        // Over and without a reading, it is missing.
+        assertEquals(98, at(9 * hour + 600).coveragePercent)
+        // One with a reading counts from then on: 1 out of 3, not out of 2.
+        assertEquals(33, at(1300, listOf(1210L)).coveragePercent)
+        assertEquals(MetricQuality(MetricQuality.Grade.NOT_ENOUGH, 0, 0), at(1, emptyList()))
+        // A period that is over has none under way.
+        assertEquals(98, MetricQuality.ofReadings(untilNine, 0, 9 * hour + 1).coveragePercent)
+    }
+
+    @Test
     fun `few readings are not enough however well they cover`() {
         assertEquals(MetricQuality.Grade.NOT_ENOUGH, MetricQuality.of(100, 2, minimum = 3).grade)
     }

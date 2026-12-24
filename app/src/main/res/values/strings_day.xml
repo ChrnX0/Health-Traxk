@@ -25,7 +25,6 @@
     <string name="day_normal">Your normal: %1$s</string>
     <string name="day_normal_steps">Your normal by this time: %1$s</string>
     <string name="day_normal_sleep">You usually sleep %1$s</string>
-    <string name="day_normal_unknown">Your normal shows up after two weeks of readings</string>
     <plurals name="day_nights_missing">
         <item quantity="one">%1$d more night to know your normal</item>
         <item quantity="other">%1$d more nights to know your normal</item>

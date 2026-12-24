@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.protocol.features.TaskRepeat
 import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.datePattern
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.Instant
@@ -200,7 +201,7 @@ internal fun shortDate(date: LocalDate): String {
         today.plusDays(1) -> stringResource(R.string.band_tomorrow)
         else -> {
             val pattern = if (date.year == today.year) "EEE d MMM" else "EEE d MMM yyyy"
-            date.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale(), pattern), locale()))
+            date.format(DateTimeFormatter.ofPattern(datePattern(locale(), pattern), locale()))
         }
     }
 }

@@ -39,7 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.ActiveWeek
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
-import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
@@ -63,46 +62,58 @@ import java.time.LocalTime
 /** SpO2 below this counts as low (the designs' "Below 93%"). */
 const val SPO2_LOW = 93
 
-/** The day's measurements, with the most recent sleep session above the other metrics. */
-@Composable
-fun HealthTiles(d: DayData, extras: DayExtras?, live: RealtimeStats?, counted: Counted?, isToday: Boolean, vm: TodayViewModel, hidden: Set<String>, order: List<String>, titles: Boolean = true) {
-    val energy = remember(d) { BodyEnergy.of(d.energy) }
-    // Not every band sends its energy, and a tile that is always empty only takes room.
-    val visible = TodayCardOrder.normalize(order).filterNot { it in hidden || (it == "energy" && energy == null) }
-    var index = 0
-    var healthSection = false
-    while (index < visible.size) {
-        val card = visible[index]
-        val next = visible.getOrNull(index + 1)
-        val pair = (card == "oxygen" && next == "stress") || (card == "stress" && next == "oxygen")
-        val healthCard = card == "energy" || card == "heart" || card == "oxygen" || card == "stress"
-        val showHealthTitle = healthCard && !healthSection
-        healthSection = healthCard
-        key(card) {
-            when (card) {
-                "sleep" -> SleepSummary(d.date, extras?.night, extras?.inputs?.sleepMin, extras?.nightScore)
-                "activity" -> {
-                    if (titles) SectionTitle(stringResource(R.string.traxk_activity_overview))
-                    StepsTile(d, if (isToday) live else null, isToday, vm.target(GoalKind.STANDING))
-                }
-                "active" -> ActiveTile(d.date, Modifier.fillMaxWidth())
-                else -> {
-                    if (showHealthTitle && titles) SectionTitle(stringResource(R.string.traxk_health_overview))
-                    if (pair) {
-                        AdaptiveCards(
-                            first = { if (card == "oxygen") Spo2Tile(d, it) else StressTile(d, it) },
-                            second = { if (card == "oxygen") StressTile(d, it) else Spo2Tile(d, it) },
-                        )
-                    } else when (card) {
-                        "energy" -> if (energy != null) EnergyTile(d, energy, Modifier.fillMaxWidth())
-                        "heart" -> HeartTile(d, if (isToday) live?.heartRate else null, d.lastPulse(counted), Modifier.fillMaxWidth().height(IntrinsicSize.Min))
-                        "oxygen" -> Spo2Tile(d, Modifier.fillMaxWidth())
-                        "stress" -> StressTile(d, Modifier.fillMaxWidth())
-                    }
-                }
-            }
+/** Two tiles that share a row when one follows the other. */
+private val SIDE_BY_SIDE = setOf("oxygen", "stress")
+
+private val HEALTH_TILES = SIDE_BY_SIDE + "energy" + "heart"
+
+/** The tiles of a day in the user's [order], row by row. Not every band sends its [energy], and a tile that is always empty only takes room. */
+internal fun tileRows(order: List<String>, hidden: Set<String>, energy: Boolean): List<List<String>> {
+    val rows = mutableListOf<List<String>>()
+    for (tile in TodayCardOrder.normalize(order)) {
+        val above = rows.lastOrNull()?.singleOrNull()
+        when {
+            tile in hidden || (tile == "energy" && !energy) -> Unit
+            tile in SIDE_BY_SIDE && above in SIDE_BY_SIDE -> rows[rows.lastIndex] = listOf(above!!, tile)
+            else -> rows += listOf(tile)
         }
-        index += if (pair) 2 else 1
+    }
+    return rows
+}
+
+/** What the tiles have to show of a day: [data] as it is stored, with what the band is [live] sending or [counted] last. */
+internal class TileData(val data: DayData, val extras: DayExtras?, val live: RealtimeStats?, val counted: Counted?, val isToday: Boolean, val standingGoal: Int)
+
+/** One of the [tileRows]. */
+@Composable
+internal fun TileRow(tiles: List<String>, day: TileData) {
+    if (tiles.size == 2) AdaptiveCards({ DayTile(tiles[0], day, it) }, { DayTile(tiles[1], day, it) }) else DayTile(tiles.single(), day, Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun DayTile(tile: String, day: TileData, modifier: Modifier) {
+    val d = day.data
+    when (tile) {
+        "sleep" -> SleepSummary(d.date, day.extras?.night, day.extras?.inputs?.sleepMin, day.extras?.nightScore)
+        "activity" -> StepsTile(d, day.live, day.isToday, day.standingGoal)
+        "active" -> ActiveTile(d.date, modifier)
+        "energy" -> remember(d) { BodyEnergy.of(d.energy) }?.let { EnergyTile(d, it, modifier) }
+        "heart" -> HeartTile(d, day.live?.heartRate, d.lastPulse(day.counted), modifier.height(IntrinsicSize.Min))
+        "oxygen" -> Spo2Tile(d, modifier)
+        "stress" -> StressTile(d, modifier)
+    }
+}
+
+/** The day's measurements one under the other, each kind under its title. */
+@Composable
+internal fun HealthTiles(rows: List<List<String>>, day: TileData) {
+    rows.forEachIndexed { i, row ->
+        val tile = row.first()
+        key(tile) {
+            if (tile == "activity") SectionTitle(stringResource(R.string.traxk_activity_overview))
+            if (tile in HEALTH_TILES && rows.getOrNull(i - 1)?.first() !in HEALTH_TILES) SectionTitle(stringResource(R.string.traxk_health_overview))
+            TileRow(row, day)
+        }
     }
 }
 

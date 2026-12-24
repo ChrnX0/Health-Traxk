@@ -1,0 +1,135 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.health.putSleep
+import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.health.putWorkout
+import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Metric
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** A long page makes its rows as they come into sight. Made all at once, a month of workouts held the list up while it scrolled. */
+class LongListsTest : RealApp() {
+    private val store get() = app.features.health.store
+    private val zone = ZoneId.systemDefault()
+    private val yesterday = LocalDate.now().minusDays(1)
+    private val month = LocalDate.now().withDayOfMonth(1).minusMonths(1)
+    private val runs = 60
+
+    private fun startOf(run: Int) = month.plusDays(run / 3L).atTime(7 + run % 3 * 5, 0).atZone(zone).toEpochSecond()
+
+    /** 5,0 km for the first of them, 5,1 for the next. */
+    private fun lengthOf(run: Int) = "${5 + run / 10},${run % 10} km"
+
+    /** Three runs a day in one month, and all that yesterday can show. */
+    @Before
+    fun days() {
+        repeat(runs) { run ->
+            val at = startOf(run)
+            store.putWorkout(
+                HealthStore.Workout(
+                    start = at, end = at + 1_800, tz = 0, sport = 1, fileSubtype = 22, durationS = 1_800, distanceM = 5_000 + run * 100, kcal = 300, avgHr = 140,
+                    maxHr = 160, minHr = 90, steps = 5_000, avgPaceS = 360, avgCadence = 168, ascentM = null, descentM = null, load = null, effect = null,
+                ),
+                null,
+            )
+        }
+        val midnight = yesterday.atStartOfDay(zone)
+        val from = midnight.toEpochSecond()
+        val tz = midnight.offset.totalSeconds
+        store.putMinutes(tz, (0 until 1_440 step 5).map { MinuteSample(from + it * 60L, steps = 25, distanceM = 20, activeKcal = 2, heartRate = 60 + it % 40, stress = 30, spo2 = 96) })
+        store.putSummary(DailySummary(from, tz, steps = 7_200, restingHr = 55, avgStress = 30, avgSpo2 = 96), from + 86_000)
+        val night = HealthStore.Sleep(from - 3_600, from + 25_200, tz, 120, 240, 90, 30, null, 52, null, nap = false)
+        store.putSleep(night, SleepStage.entries.mapIndexed { i, stage -> HealthStore.Stage(night.start + i * 4_000, night.start + (i + 1) * 4_000, stage) }, "night")
+        open(width = 384, height = 832)
+    }
+
+    private fun list() = nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
+
+    private fun scroll(dp: Int) {
+        list().config[SemanticsActions.ScrollBy].action?.invoke(0f, dp * 2f)
+        settle(600)
+    }
+
+    /** Goes down the page a bit at a time, with a [look] at each stop. */
+    private fun down(look: () -> Unit) {
+        look()
+        while (list().config[SemanticsProperties.VerticalScrollAxisRange].let { it.value() < it.maxValue() }) {
+            scroll(160)
+            look()
+        }
+    }
+
+    /** The lengths of the runs that the page has made: those in sight, the next, and a few of the last ones, kept to be used again. */
+    private fun runsMade() = texts().filter { it.startsWith("Corrida ao ar livre") }.map { it.substringAfterLast(" bpm ") }
+
+    private fun showYesterday() {
+        ViewModelProvider(activity)[HealthViewModel::class.java].showDay(yesterday)
+        assertSees("7.200 passos")
+        waitForReaders()
+    }
+
+    /** The texts on the screen, each with where it is. */
+    private fun shown() = nodes().filter { words(it).isNotBlank() && it.layoutInfo.isPlaced && it.boundsInWindow.height > 0 }.map { "${words(it)} at ${it.positionInWindow.y}" }
+
+    private fun assertSamePlaceAfter(route: Route) {
+        val before = shown()
+        go(route)
+        assertNotEquals(before, shown())
+        back()
+        await { shown() == before }
+        assertEquals(before, shown())
+    }
+
+    @Test
+    fun `a month of workouts`() {
+        go(Tab.WORKOUTS)
+        assertSees("Corrida ao ar livre")
+        val seen = LinkedHashSet<String>()
+        var most = 0
+        down { runsMade().let { seen += it; most = maxOf(most, it.size) } }
+        assertEquals((runs - 1 downTo 0).map(::lengthOf), seen.toList())
+        assertTrue("$most rows made at once", most <= 24)
+    }
+
+    @Test
+    fun `a month of workouts, after a look at one of them`() {
+        go(Tab.WORKOUTS)
+        assertSees("Corrida ao ar livre")
+        scroll(1_500)
+        assertSamePlaceAfter(Route.Workout(startOf(40)))
+    }
+
+    @Test
+    fun `the cards of a day`() {
+        showYesterday()
+        val cards = listOf("Sono 7h 30m 23:00", "Coração", "SpO₂", "Estresse", "Passos 7.200 ", "Minutos ativos")
+        val made = mutableListOf<List<String>>()
+        down { made += cards.filter { card -> texts().any { it.startsWith(card) && "Aprendendo" !in it } } }
+        assertEquals(cards, made.flatten().distinct())
+        assertTrue("all at once: $made", made.first { it.isNotEmpty() }.size < cards.size)
+    }
+
+    @Test
+    fun `the cards of a day, after a look at one of them`() {
+        showYesterday()
+        while (shown().none { it.startsWith("Estresse") }) scroll(160)
+        assertSamePlaceAfter(Route.MetricDetail(Metric.STRESS, yesterday))
+    }
+}

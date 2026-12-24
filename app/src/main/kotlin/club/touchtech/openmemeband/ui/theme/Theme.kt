@@ -7,6 +7,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.FiniteAnimationSpec
 import android.os.Build
 import android.app.UiModeManager
+import androidx.annotation.FontRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -21,9 +22,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.TextUnit
@@ -212,23 +211,13 @@ object Omb {
     val text: OmbType get() = OmbType
 }
 
-private fun nunito(weight: Int) = Font(
-    R.font.nunito,
-    weight = FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
+private fun family(@FontRes file: Int, vararg weights: Int) = FontFamily(weights.map { OneWeight(file, FontWeight(it)) })
 
-private fun bricolage(weight: Int) = Font(
-    R.font.bricolage_grotesque,
-    weight = FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)
-
-/** Body and UI text. */
-val Nunito = FontFamily(nunito(400), nunito(500), nunito(600), nunito(700), nunito(800), nunito(900))
+/** Body and UI text. With Android's bold text each style asks for a weight 300 heavier, up to the last one here. */
+val Nunito = family(R.font.nunito, 400, 500, 600, 700, 800, 900, 1000)
 
 /** Big numbers (steps, bpm, times). */
-val Bricolage = FontFamily(bricolage(400), bricolage(600), bricolage(700), bricolage(800))
+val Bricolage = family(R.font.bricolage_grotesque, 400, 600, 700, 800)
 
 /**
  * [tracking] is in sp at the normal font size, kept as a share of the text size: Android enlarges small sp values more

@@ -21,7 +21,7 @@
     <string name="disc_coverage_empty">Ainda não há noites. Durma com a pulseira e sincronize.</string>
     <string name="disc_coverage_part">%1$s: %2$d</string>
     <string name="disc_usual_title">Seu normal</string>
-    <string name="disc_usual_intro">A última noite contra os seus %1$d dias anteriores. Cerca de 9 em 10 noites caem na faixa; 1 em 10 fora dela é comum.</string>
+    <string name="disc_usual_intro">A última noite contra as suas %1$d semanas anteriores, sem as noites que você marcou como atípicas. Cerca de nove em cada dez noites caem na faixa, então uma em dez fora dela é comum.</string>
     <string name="disc_usual_missing">Noites que faltam para saber seu normal: %1$d</string>
     <string name="disc_sentinel_title">Noites em que o corpo estava sob esforço</string>
     <string name="disc_sentinel_intro">São as manhãs em que o app teria avisado, usando só as noites anteriores a cada uma. Você teve um motivo, como doença, álcool, calor ou treino pesado?</string>
@@ -34,7 +34,7 @@
     <string name="disc_sentinel_unsure">Não sei</string>
     <string name="disc_sentinel_all">Mostrar todos os %1$d</string>
     <string name="disc_sentinel_justified">Dos avisos que você respondeu, %1$d%% tiveram motivo (respostas: %2$d, margem de %3$d%% a %4$d%%).</string>
-    <string name="disc_sentinel_limits" formatted="false">Foi ajustada para avisar pouco e perde mudanças moderadas: em noites simuladas com dois sinais, achou 83% das fortes e 11% das moderadas. Sem aviso não quer dizer que está tudo bem.</string>
+    <string name="disc_sentinel_limits" formatted="false">Foi ajustada para avisar pouco e perde mudanças moderadas: em noites simuladas com dois sinais, achou 80% das fortes e 11% das moderadas. Sem aviso não quer dizer que está tudo bem.</string>
     <string name="disc_change_title">O dia em que o número mudou</string>
     <string name="disc_change_loading">Procurando mudanças…</string>
     <string name="disc_change_missing">São precisas %1$d noites de um mesmo sinal.</string>

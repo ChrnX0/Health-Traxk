@@ -73,8 +73,9 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         val zone = ZoneId.systemDefault()
         val day = date.toEpochDay()
         val history = DiscoveryHistory.read(getApplication(), store, date.minusDays(HISTORY_DAYS), date, zone)
-        val tonight = NightMetric.entries.mapNotNull { metric -> history.readings[metric]?.lastOrNull { it.day == day }?.let { metric to it } }.toMap()
-        val vitals = tonight.map { (metric, r) -> Vital(metric, r.value, PersonalRange.before(metric, history.readings.getValue(metric), day, r.source), store.nightQuality(metric, date, zone)) }
+        val vitals = NightMetric.entries.mapNotNull { metric ->
+            history.reading(metric, day)?.let { Vital(metric, it.value, history.usual(metric, day), store.nightQuality(metric, date, zone)) }
+        }
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
         val length = TodayStory.past(
             TodayStory.Facts(
@@ -88,7 +89,7 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
         val earlier = nights.map { it.date to it.asOne }
         return NightStory(
             length, vitals, resemblance(date, history, zone), RibbonSource.day(store, date, zone, normal).between(sleep.start, sleep.end),
-            store.nightLow(date, sleep, earlier), store.nightInBed(date, sleep, earlier), store.nightMoves(night, nights),
+            store.nightLow(date, sleep, earlier, history.unusual), store.nightInBed(date, sleep, earlier, history.unusual), store.nightMoves(night, nights, history.unusual),
         )
     }
 
