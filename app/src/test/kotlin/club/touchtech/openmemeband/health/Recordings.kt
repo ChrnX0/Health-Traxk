@@ -7,9 +7,9 @@ import java.util.zip.CRC32
 
 // Night recordings for the tests, as docs/protocol/spec-night-recording.md describes them. All made up.
 
-/** The recording that began at [start], Unix seconds, 3 hours west of UTC. */
-internal fun recordingId(start: Long) =
-    StudyFileId(start, zoneQuarterHours = -12, version = 1, StudyFileId.TYPE_NIGHT_RECORDING, StudyFileId.PART_REPORT, study = 1)
+/** The recording that began at [start], Unix seconds, [quarterHours] east of UTC: 3 hours west of it, unless a test says otherwise. */
+internal fun recordingId(start: Long, quarterHours: Int = -12) =
+    StudyFileId(start, quarterHours, version = 1, StudyFileId.TYPE_NIGHT_RECORDING, StudyFileId.PART_REPORT, study = 1)
 
 /**
  * A night asleep from ten minutes after [start] to [awake], with [blocks] of ten minutes in which every light saw a beat a second and the arm
@@ -24,6 +24,7 @@ internal fun recording(
     band: Int = 1,
     seen: List<Int> = listOf(600, 600, 600),
     cut: Int? = null,
+    quarterHours: Int = -12,
 ): StudyFile {
     val asleep = start + 600
     val content = ByteArrayOutputStream().apply {
@@ -37,7 +38,7 @@ internal fun recording(
         packet(2, awake * 1000)
     }.toByteArray()
     require(cut == null || cut < content.size) { "nothing to cut" }
-    val raw = recordingId(start).toBytes() + if (cut == null) content else content.copyOf(cut)
+    val raw = recordingId(start, quarterHours).toBytes() + if (cut == null) content else content.copyOf(cut)
     val crc = CRC32().apply { update(raw) }.value
     return StudyFile.parse(raw + ByteArray(4) { (crc shr (8 * it)).toByte() }, band)
 }

@@ -62,6 +62,14 @@ class KeptRecordingTest {
     }
 
     @Test
+    fun `one that is still open a day after waking is left so, and only then`() {
+        assertEquals(listOf(false, false, true, true), listOf(5, 1439, 1440, 9000).map { kept(unfinished, at = awake + minutes(it)).leftOpen })
+        assertEquals(false, kept(finished, at = awake + minutes(9000)).leftOpen)
+        // Cut before it says when: a day from when the recording began.
+        assertEquals(listOf(false, true), listOf(1439, 1440).map { kept(null, at = asleep - 600 + minutes(it)).leftOpen })
+    }
+
+    @Test
     fun `whoever wakes a second time is waited for from then on`() {
         val again = kept(unfinished.copy(awake = awake + minutes(90)), at = awake + minutes(95))
         assertEquals(Step.WAIT, again.next(now = awake + minutes(154)))

@@ -103,7 +103,7 @@ class RecordingSyncer(
             expect(address)
             val band = bandNumber(address)
             val wanted = listed.sortedByDescending { it.timestamp }.filter { id ->
-                val step = if (RecordingStore.isDeleted(context, id, band)) Step.CONFIRM else RecordingStore.kept(context, id, band)?.next(clock()) ?: Step.FETCH
+                val step = if (RecordingStore.isDeleted(context, id, band)) Step.CONFIRM else RecordingStore.kept(context, id.key(band))?.next(clock()) ?: Step.FETCH
                 if (step == Step.CONFIRM) confirm(id)
                 step == Step.FETCH
             }

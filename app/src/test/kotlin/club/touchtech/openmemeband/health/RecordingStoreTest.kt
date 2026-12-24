@@ -44,7 +44,7 @@ class RecordingStoreTest {
         assertEquals(before + 1, RecordingStore.changes.value)
         assertArrayEquals(file.raw, bytes(file.key))
         assertEquals(listOf(kept), RecordingStore.list(context))
-        assertEquals(kept, RecordingStore.kept(context, file.id, band = 1))
+        assertEquals(kept, RecordingStore.kept(context, file.id.key(band = 1)))
         assertEquals(file.id, kept.id)
         assertEquals(file.raw.size.toLong(), kept.size)
         assertEquals(woke + 60, kept.keptAt)
@@ -71,7 +71,7 @@ class RecordingStoreTest {
         assertArrayEquals(bench.raw, bytes(bench.key))
         assertEquals(setOf(1, 2), RecordingStore.list(context).map { it.band }.toSet())
         assertEquals(30_000, RecordingStore.read(context, bench.key)?.readings)
-        assertNull(RecordingStore.kept(context, mine.id, band = 3))
+        assertNull(RecordingStore.kept(context, mine.id.key(band = 3)))
     }
 
     @Test
@@ -93,7 +93,7 @@ class RecordingStoreTest {
         val again = RecordingStore.keep(context, file, now = woke + 4_000)
         assertTrue(again.again)
         assertEquals(before, RecordingStore.changes.value)
-        assertEquals(woke + 4_000, RecordingStore.kept(context, file.id, band = 1)?.keptAt)
+        assertEquals(woke + 4_000, RecordingStore.kept(context, file.id.key(band = 1))?.keptAt)
         assertEquals(Step.CONFIRM, RecordingStore.keep(context, file, now = woke + 90_000).next(woke + 90_000))
     }
 
@@ -155,7 +155,7 @@ class RecordingStoreTest {
         folder.mkdirs()
         File(folder, "${file.key}.part").writeBytes(file.raw.copyOf(100))
         assertEquals(emptyList<Any>(), RecordingStore.list(context))
-        assertNull(RecordingStore.kept(context, file.id, band = 1))
+        assertNull(RecordingStore.kept(context, file.id.key(band = 1)))
         RecordingStore.keep(context, file, now = woke)
         assertArrayEquals(file.raw, bytes(file.key))
         assertEquals(1, folder.list()?.size)

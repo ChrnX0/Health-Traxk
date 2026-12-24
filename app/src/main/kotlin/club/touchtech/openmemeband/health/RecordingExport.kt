@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.activity.StudyFileId
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -17,6 +18,10 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+
+/** Where the person was when it began. The phone's zone when the band says one that no place has. */
+internal val StudyFileId.zone: ZoneId
+    get() = if (zoneOffsetSeconds in ZoneOffset.MIN.totalSeconds..ZoneOffset.MAX.totalSeconds) ZoneOffset.ofTotalSeconds(zoneOffsetSeconds) else ZoneId.systemDefault()
 
 /**
  * Takes the night recordings out of the app: each file as the band sent it, for whoever reads more in it than we do, and what the app reads
@@ -31,32 +36,40 @@ internal object RecordingExport {
     /** Hands [nights] in one ZIP to the app the user picks. Only one is in memory at a time: there may be years of them. */
     suspend fun share(context: Context, nights: List<KeptRecording>) {
         val zip = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-nights.zip").also { zip ->
-                write(nights.asSequence().onEach { ensureActive() }.mapNotNull { RecordingStore.file(context, it.key) }, zip)
+            val name = nights.singleOrNull()?.let { "night-${folder(it.id, it.band)}" } ?: "nights"
+            val zip = File(RouteExport.sharedDir(context), "health-traxk-$name.zip")
+            var done = false
+            try {
+                val written = write(nights.asSequence().onEach { ensureActive() }.mapNotNull { RecordingStore.file(context, it.key) }, zip)
+                if (written == 0) throw IOException("none of ${nights.size} recordings is here any more")
+                done = true
+            } finally {
+                if (!done) zip.delete()
             }
+            zip
         }
         RouteExport.shareFile(context, zip, "application/zip")
     }
 
-    /** A folder for each of [files] in [zip], named after when the recording began, by the clock of where the person was. */
-    fun write(files: Sequence<StudyFile>, zip: File) {
+    /** When the recording began, by the clock of where the person was. */
+    private fun folder(id: StudyFileId, band: Int): String =
+        STAMP.withZone(id.zone).format(Instant.ofEpochSecond(id.timestamp)) + if (band == 1) "" else "-band$band"
+
+    /** A folder for each of [files] in [zip]. Returns how many there were. */
+    fun write(files: Sequence<StudyFile>, zip: File): Int {
+        val folders = HashSet<String>()
         ZipOutputStream(FileOutputStream(zip)).use { out ->
-            val folders = HashSet<String>()
             files.forEach { file ->
-                val zone = file.id.zone()
-                val name = STAMP.withZone(zone).format(Instant.ofEpochSecond(file.id.timestamp)) + if (file.band == 1) "" else "-band${file.band}"
-                val folder = if (folders.add(name)) name else "$name-${file.key}"
+                val name = folder(file.id, file.band)
+                val folder = if (folders.add(name)) name else "$name-${file.key}".also(folders::add)
                 out.putNextEntry(ZipEntry("$folder/recording.bin"))
                 out.write(file.raw)
                 out.closeEntry()
-                NightRecording.parse(file)?.let { out.tables(folder, it, TIME.withZone(zone)) }
+                NightRecording.parse(file)?.let { out.tables(folder, it, TIME.withZone(file.id.zone)) }
             }
         }
+        return folders.size
     }
-
-    /** The phone's zone when the band says one that no place has. */
-    private fun StudyFileId.zone(): ZoneId =
-        if (zoneOffsetSeconds in ZoneOffset.MIN.totalSeconds..ZoneOffset.MAX.totalSeconds) ZoneOffset.ofTotalSeconds(zoneOffsetSeconds) else ZoneId.systemDefault()
 
     private fun ZipOutputStream.tables(folder: String, night: NightRecording, time: DateTimeFormatter) {
         fun at(ms: Long?) = ms?.let { time.format(Instant.ofEpochMilli(it)) }

@@ -18,6 +18,17 @@ public data class KeptRecording(
 ) {
     val key: String get() = id.key(band)
 
+    /** A day after waking the band still hadn't closed it, so whatever may be missing from its end isn't coming. */
+    val leftOpen: Boolean get() = head?.finished != true && waited >= DAY
+
+    /** From waking to when it last came, in seconds. */
+    private val waited: Long
+        get() {
+            val woke = head?.awake ?: id.timestamp
+            // The band can't have known a time to come: its date is wrong, so go by a day.
+            return if (woke <= keptAt) keptAt - woke else DAY
+        }
+
     /** What the phone does about the band still having it. */
     public enum class Step {
         /** The band may have more of it by now. */
@@ -37,12 +48,8 @@ public data class KeptRecording(
      */
     public fun next(now: Long): Step {
         if (head?.finished == true) return Step.CONFIRM
-        val woke = head?.awake ?: id.timestamp
-        // The band can't have known a time to come: its date is wrong, so go by a day.
-        val since = if (woke <= keptAt) woke else keptAt - DAY
-        val waited = keptAt - since
-        if (again && waited >= DAY) return Step.CONFIRM
-        val due = since + maxOf(CLOSES_AFTER, waited + minOf(waited, DAY))
+        if (again && leftOpen) return Step.CONFIRM
+        val due = keptAt - waited + maxOf(CLOSES_AFTER, waited + minOf(waited, DAY))
         return if (now >= due || now < keptAt) Step.FETCH else Step.WAIT
     }
 }

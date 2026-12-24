@@ -46,7 +46,7 @@ internal object RecordingStore {
         folder(context).listFiles().orEmpty().mapNotNull(::stored).sortedByDescending { it.id.timestamp }
 
     @Synchronized
-    fun kept(context: Context, id: StudyFileId, band: Int): KeptRecording? = stored(File(folder(context), id.key(band) + STORED))
+    fun kept(context: Context, key: String): KeptRecording? = stored(File(folder(context), key + STORED))
 
     /** Whether it was here and somebody deleted it. */
     @Synchronized

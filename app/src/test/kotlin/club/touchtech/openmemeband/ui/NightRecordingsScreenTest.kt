@@ -1,28 +1,19 @@
 package club.touchtech.openmemeband.ui
 
-import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.data.BandRecordings
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.SimulatedBand
-import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.RecordingSyncer.Problem
-import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.recording
-import club.touchtech.openmemeband.protocol.activity.SleepStage
-import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
-import java.io.File
-import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.util.zip.ZipFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,41 +21,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 
 /** The nights the band recorded, as the person sees them, takes them out of the app and deletes them. */
-class NightRecordingsScreenTest : RealApp() {
+class NightRecordingsScreenTest : RealRecordings() {
     private val band by lazy { SimulatedBand(app) }
-    private val zone = ZoneId.systemDefault()
 
     @After
     fun clockBack() {
         ScreenClock.millis = System::currentTimeMillis
     }
-
-    /** [time] of the night that ended [ago] days ago; before the hour it ended at, it is of that same day. */
-    private fun at(time: String, ago: Int, end: String): Long {
-        val hour = LocalTime.parse(time)
-        return LocalDate.now().minusDays(if (hour > LocalTime.parse(end)) ago + 1L else ago.toLong()).atTime(hour).atZone(zone).toEpochSecond()
-    }
-
-    /** A night that ended [ago] days ago is on the phone. */
-    private fun kept(ago: Int, asleep: String = "23:40", awake: String = "07:30", finished: Boolean = true, seen: List<Int> = listOf(600, 600, 600)): StudyFile {
-        val woke = at(awake, ago, awake)
-        return recording(at(asleep, ago, awake) - 600, finished, awake = woke, seen = seen).also { RecordingStore.keep(app, it, woke) }
-    }
-
-    /** The band's sleep of the same night. */
-    private fun slept(ago: Int, asleep: String = "23:40", awake: String = "07:30") {
-        val start = at(asleep, ago, awake)
-        val end = at(awake, ago, awake)
-        app.features.health.store.putSleep(
-            HealthStore.Sleep(start, end, zone.rules.getOffset(Instant.ofEpochSecond(end)).totalSeconds, 0, ((end - start) / 60).toInt(), 0, 0, null, 55, 96, false),
-            listOf(HealthStore.Stage(start, end, SleepStage.LIGHT)), "night$start",
-        )
-    }
-
-    private fun nights(): List<String> = RecordingStore.list(app).map { it.key }
 
     /** What the last sync says of the recordings. */
     private fun coming(state: RecordingSyncer.State) {
@@ -74,38 +39,35 @@ class NightRecordingsScreenTest : RealApp() {
         settle(300)
     }
 
-    /** The folders of the ZIP that was handed to Android to be shared. Before that it may still be half written. */
-    private fun shared(): List<String> {
-        var file: File? = null
-        assertTrue("nothing was shared: ${texts()}", await {
-            val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
-            val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
-            file = name?.let { File(app.cacheDir, "shared/$it") }
-            file != null
-        })
-        return ZipFile(file).use { zip -> zip.entries().asSequence().map { it.name }.filter { it.endsWith("/recording.bin") }.map { it.substringBefore('/') }.toList() }
-    }
-
     // ------------------------------------------------------------------ All nights
+
+    private class Slept(val ago: Int, val asleep: String, val awake: String, val zone: ZoneId)
 
     @Test
     fun `a night has the name it has on the sleep page`() {
-        // One from the evening on, one that began after midnight, and one that was over before the day was.
-        val nights = listOf(Triple(2, "23:40", "07:30"), Triple(4, "01:10", "08:00"), Triple(6, "14:00", "21:30"))
-        for ((ago, asleep, awake) in nights) {
-            kept(ago, asleep, awake)
-            slept(ago, asleep, awake)
+        val nights = listOf(
+            Slept(2, "23:40", "07:30", here),
+            Slept(4, "01:10", "08:00", here),
+            // Over before the day was.
+            Slept(6, "14:00", "21:30", here),
+            // By the clock of here it would be a night from one day to the next.
+            Slept(8, "12:30", "19:00", ZoneId.of("Asia/Tokyo")),
+        )
+        for (n in nights) {
+            kept(n.ago, n.asleep, n.awake, n.zone)
+            slept(n.ago, n.asleep, n.awake, n.zone)
         }
         open()
-        val names = nights.map { (ago) ->
-            go(Route.Sleep(LocalDate.now().minusDays(ago.toLong())))
-            assertTrue("no name: ${texts()}", await { texts().any { it.startsWith("Noite de ") || it.startsWith("Sono de ") } })
-            texts().first { it.startsWith("Noite de ") || it.startsWith("Sono de ") }.also { back() }
+        val names = nights.map {
+            go(Route.Sleep(LocalDate.now().minusDays(it.ago.toLong())))
+            assertTrue("no name: ${texts()}", await { nightNames().isNotEmpty() })
+            nightNames().first().also { back() }
         }
-        assertEquals("$names", 3, names.distinct().size)
+        assertEquals("$names", names.size, names.distinct().size)
         go(Route.NightRecordings)
         assertSees("Noites gravadas")
         assertEquals(names, texts().mapNotNull { row -> names.firstOrNull { row.startsWith(it) } })
+        assertSees("12:30 – 19:00")
     }
 
     @Test
@@ -116,7 +78,7 @@ class NightRecordingsScreenTest : RealApp() {
         go(Route.NightRecordings)
         assertSees("Noites gravadas")
         val rows = texts().filter { "23:40 – 07:30" in it }.map { it.substring(it.indexOf("23:40")) }
-        assertEquals(listOf("23:40 – 07:30 · 12 kB · ainda sem o fim da noite", "23:40 – 07:30 · 12 kB"), rows)
+        assertEquals(listOf("23:40 – 07:30 · 12 kB · pode faltar o fim", "23:40 – 07:30 · 12 kB"), rows)
     }
 
     @Test

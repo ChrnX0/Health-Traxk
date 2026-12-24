@@ -45,7 +45,6 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.settings.BandSettingCard
 import club.touchtech.openmemeband.ui.settings.InnerGroup
 import club.touchtech.openmemeband.ui.settings.InnerSwitch
-import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.monthName
 import java.time.YearMonth
 
@@ -73,7 +72,6 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     val band by features.bandSettings.collectAsStateWithLifecycle()
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val now = rememberMillis(60_000L)
-    val zone = currentZone()
     CollectBandMessages(vm.messages)
 
     val on = band[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled }
@@ -138,7 +136,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
                 }
             }
             // A month at a time, so that only those in sight are drawn.
-            val months = all.groupBy { YearMonth.from(it.woke(zone)) }
+            val months = all.groupBy { YearMonth.from(it.woke) }
             months.forEach { (month, ofMonth) ->
                 if (months.size > 1) item(key = "$month") { SectionTitle(monthName(month.atDay(1)).replaceFirstChar(Char::titlecase)) }
                 item(key = "$month-nights") {
