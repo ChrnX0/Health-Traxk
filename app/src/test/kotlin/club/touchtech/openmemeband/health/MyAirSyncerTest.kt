@@ -9,6 +9,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -259,9 +261,20 @@ class MyAirSyncerTest {
         runBlocking { syncer.signIn(myAir.email, myAir.password) }
         ended()
         slept(today)
-        // As the sign-out holds the account, the reading comes to a stand with the nights in its hands.
+        // The sign-out takes the account while myAir answers the last question, and the reading comes to a stand with the nights in its hands.
+        val before = myAir.asked.size
+        val asked = CountDownLatch(1)
+        val taken = CountDownLatch(1)
+        myAir.onAsked = {
+            if (myAir.asked.size == before + 2) {
+                asked.countDown()
+                taken.await(30, TimeUnit.SECONDS)
+            }
+        }
+        syncer.readNow()
+        assertTrue(asked.await(30, TimeUnit.SECONDS))
         synchronized(syncer) {
-            syncer.readNow()
+            taken.countDown()
             val since = System.nanoTime()
             fun stands() = Thread.getAllStackTraces().any { (thread, trace) -> thread.state == Thread.State.BLOCKED && trace.any { "MyAirSyncer" in it.className } }
             while (!stands()) check(System.nanoTime() - since < 30_000_000_000) { "the reading never got there" }.also { Thread.sleep(5) }
