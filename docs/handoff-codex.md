@@ -148,11 +148,19 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     4. Marcar um sábado próximo como **Dia de trabalho** e ver se o alarme toca nele.
     5. Desligar o envio: no feriado seguinte o alarme volta a tocar.
   - Clima, agenda, contatos favoritos e idioma (`features/WeatherFeed.kt`, `CalendarFeed.kt`, `BandContacts.kt`). O caminho foi conferido só com a pulseira simulada (`WeatherInUseTest`, `PhoneOnTheWristTest`, `PhoneInNoOrderTest`):
-    1. Desligar **Clima na pulseira**: a cidade sai do clima dela. Ninguém viu ainda se ela aceita ficar sem nenhum lugar.
+    1. Desligar **Clima na pulseira**: a cidade sai do clima dela. Pelo programa ela aceita ficar sem nenhum lugar; ninguém viu ainda.
     2. Desligar **Sincronizar contatos favoritos**: a lista dela fica vazia. Também não se sabe se ela aceita uma lista vazia.
     3. Tirar a permissão da agenda nos ajustes do Android e abrir o app: os eventos saem da pulseira. Devolver e abrir de novo: eles voltam.
     4. Trocar de cidade com o celular sem internet: a cidade antiga sai na hora, e o clima da nova chega até 5 min depois de a internet voltar.
     5. Olhar a previsão alguns minutos depois da meia-noite: o primeiro dia precisa ser o de hoje.
+  - Clima de várias cidades (**Controle → O que ela leva → Clima e música → Outras cidades**; `features/WeatherCities.kt` e `BandCities.kt`, mensagens 10/5 a 10/8). O que a pulseira faz com a lista foi lido no programa da 3.2.7 e nunca enviado a uma:
+    1. Adicionar duas cidades: o selo **em teste** some quando a pulseira devolve a lista igual, e nenhuma linha diz "A pulseira não guardou esta cidade".
+    2. No pulso, abrir o clima e tocar no nome da cidade, no alto: as três aparecem, cada uma com o seu tempo, e a escolhida abre. Uma sem tempo quer dizer que ela não guardou o que foi enviado.
+    3. Mudar a ordem, remover uma e usar **Desfazer**: a lista do pulso acompanha as três mudanças.
+    4. Com uma cidade fixa em **Cidade principal**, trocá-la por uma das outras: os mostradores e o widget de clima passam para ela, e a antiga fica no lugar que era dela.
+    5. Com o celular longe, reiniciar a pulseira: as cidades e o tempo delas continuam lá.
+    6. Completar dez cidades e abrir a lista no pulso.
+    7. Exportar o diagnóstico: a linha `Weather on` diz quantas cidades foram e quantas a pulseira não guardou.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Som do celular pedido no pulso, com o app fechado. O Android 17 ignora essas mudanças de um app que ninguém abriu depois de reiniciar o celular; a permissão `USE_EXACT_ALARM` deveria liberar (lido no código do Android, não testado num aparelho):
     1. Baixar o volume do alarme do celular até o mínimo, reiniciar o celular e **não** abrir o app. Quando a pulseira conectar, usar **Encontrar o celular** nela: ele precisa tocar alto, e o volume do alarme volta ao mínimo no fim.

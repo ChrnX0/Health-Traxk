@@ -18,9 +18,11 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.ShadowBandSocket
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.StarNudge
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.WeatherFeed
+import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.WeatherSnapshot
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.WorkoutGps
@@ -86,8 +88,8 @@ abstract class RealUse : RealApp() {
         val status = ActivitySyncer::class.java.getDeclaredField("_status").apply { isAccessible = true }.get(syncer) as MutableStateFlow<ActivitySyncer.Status>
         status.update { it.copy(lastSyncMillis = it.lastSyncMillis?.minus(back)) }
         @Suppress("UNCHECKED_CAST")
-        val weather = WeatherFeed::class.java.getDeclaredField("_snapshot").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<WeatherSnapshot?>
-        weather.update { it?.copy(fetchedAt = it.fetchedAt.minusMillis(back)) }
+        val weather = WeatherFeed::class.java.getDeclaredField("_snapshots").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<Map<WeatherPlace, WeatherSnapshot>>
+        weather.update { all -> all.mapValues { (_, it) -> it.copy(fetchedAt = it.fetchedAt.minusMillis(back)) } }
     }
 
     /** Opens the app of someone who paired the band long ago and keeps it connected. */
@@ -110,11 +112,13 @@ abstract class RealUse : RealApp() {
 
     /** The band is carried away, [meanwhile] happens before the phone notices it and has [sent] sent to nobody, and the band comes back. */
     protected fun asItLeaves(sent: String, meanwhile: () -> Unit) {
-        fun times() = app.bandManager.log.value.count { it.endsWith("Sent $sent") }
-        val before = times()
+        // Its lines can't be counted: old ones, some of the tests before, leave the log as new ones come.
+        val leaving = "The band is carried away"
+        LogBook.i(leaving)
         band.carryAway(noticedAfterMs = 4_000)
         meanwhile()
-        assertTrue("nothing was sent to the band that wasn't there", await { times() > before })
+        fun since() = app.bandManager.log.value.takeLastWhile { !it.endsWith(leaving) }
+        assertTrue("nothing was sent to the band that wasn't there", await { since().any { it.endsWith("Sent $sent") } })
         assertTrue("the phone was told of it before", app.bandManager.link.value is LinkState.Connected)
         assertTrue("the phone never noticed", await { app.bandManager.link.value !is LinkState.Connected })
         band.turnOn()

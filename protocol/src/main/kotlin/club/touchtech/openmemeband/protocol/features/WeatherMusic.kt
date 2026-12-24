@@ -22,6 +22,7 @@ public data class CurrentWeather(
     val uvIndex: Int,
     val aqi: Int?,
     val aqiLabel: String,
+    /** At sea level, not where the city is: the band works out heights from it. */
     val pressurePa: Float?,
 )
 
@@ -99,15 +100,15 @@ public object Weather {
     /** 10/5: asks for the band's location list. */
     public fun locationsRequest(): ByteArray = weatherCommand(SUB_GET_LOCATIONS) {}
 
-    /** 10/7 */
+    /** 10/7: at the end of the list. */
     public fun addLocation(location: WeatherLocation): ByteArray =
         weatherCommand(SUB_ADD_LOCATION) { message(F_LOCATION, location(location)) }
 
-    /** 10/8 */
+    /** 10/8: only locations that are on the list. Firmware 3.2.7 makes the list as many shorter as it is sent, found or not. */
     public fun removeLocations(locations: List<WeatherLocation>): ByteArray =
         weatherCommand(SUB_REMOVE_LOCATIONS) { message(F_LOCATIONS, locationList(locations)) }
 
-    /** 10/6: display order, first is the default. */
+    /** 10/6: the whole list, in display order. What isn't in it goes. Watch faces, widgets and alerts use the first. */
     public fun setLocations(locations: List<WeatherLocation>): ByteArray =
         weatherCommand(SUB_SET_LOCATIONS) { message(F_LOCATIONS, locationList(locations)) }
 

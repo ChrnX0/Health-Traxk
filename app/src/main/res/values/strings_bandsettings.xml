@@ -94,8 +94,8 @@
     <string name="bandsettings_weather_place_now">%1$s · now</string>
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_no_temp">–°</string>
-    <string name="bandsettings_weather_range">High %1$d° · low %2$d° · humidity %3$d%%</string>
-    <string name="bandsettings_weather_range_only">High %1$d° · low %2$d°</string>
+    <string name="bandsettings_weather_range">High\u00A0%1$d° · low\u00A0%2$d° · humidity\u00A0%3$d%%</string>
+    <string name="bandsettings_weather_range_only">High\u00A0%1$d° · low\u00A0%2$d°</string>
     <string name="bandsettings_weather_no_forecast">No forecast for today</string>
     <string name="bandsettings_weather_humidity">Humidity %1$d%%</string>
     <string name="bandsettings_weather_pick_place">Pick a place to get weather on the band</string>
@@ -110,7 +110,7 @@
     <string name="bandsettings_weather_f_on">On · the weather goes to the band in °F</string>
     <string name="bandsettings_weather_f_later">For the app now, and for the band once the weather is on with a place</string>
     <string name="bandsettings_weather_f_off">Off · the weather goes to the band in °C</string>
-    <string name="bandsettings_weather_privacy_short">Weather data by Open-Meteo.com (CC BY 4.0), air quality from CAMS. Only the place’s coordinates, rounded to about 1\u00A0km, go to Open-Meteo, and city searches send the typed text. Other weather places on the band are removed.</string>
+    <string name="bandsettings_weather_privacy_short">Weather data by Open-Meteo.com (CC BY 4.0), air quality from CAMS. Only the coordinates of the cities, rounded to about 1\u00A0km, go to Open-Meteo, and city searches send the typed text. Other weather places on the band are removed.</string>
     <string name="bandsettings_weather_send">Send now</string>
     <string name="bandsettings_place_sheet_title">Weather place</string>
     <string name="bandsettings_place_search">Search a city</string>

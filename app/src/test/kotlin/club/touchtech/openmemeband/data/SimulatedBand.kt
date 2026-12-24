@@ -207,7 +207,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val apps = mutableListOf<QuickApp>()
 
     /** What only the phone knows. */
-    val fromPhone = BandFromPhone { code, name -> send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) } }
+    val fromPhone = BandFromPhone()
+    val weather = BandWeather { code, name -> send(10, 3) { it.message(12, Fields().message(5, Fields().text(1, code).text(2, name))) } }
 
     /** Those of [apps] that are ours, once opened. */
     val miniApps = BandMiniApps(this)
@@ -431,7 +432,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         send(18, 0)
         val year = LocalDate.now().year
         for (asked in listOf(year, year + 1)) send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, asked))) }
-        fromPhone.askForWeather()
+        weather.askForWeather()
         training.found()
     }
 
@@ -520,7 +521,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 r.message(s.outer)?.bytes(s.inner)?.let { if (s.takes(Message(s.value), Message(it))) s.value = it }
             }
         }
-        fromPhone.take("$type/$subtype", r)?.let { return write(type, subtype, change = it) }
+        if (weather.hears("$type/$subtype", r)) return
+        (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
             "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, "SIMULATED/0001").text(2, "3.2.7").text(3, "").text(4, model))) }
@@ -532,7 +534,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
             }
-            "10/5" -> read(type, subtype) { it.message(12, fromPhone.listPlaces()) }
+            "10/5" -> read(type, subtype) { it.message(12, weather.listPlaces()) }
             "8/26" -> {
                 var code = 0
                 write(type, subtype, ok = { it.message(10, training.answer(code)) }) { code = training.obey(r.message(10)?.message(20)) }

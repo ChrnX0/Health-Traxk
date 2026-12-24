@@ -25,8 +25,8 @@ class ShownOnBandsTest {
     private val context: Application get() = RuntimeEnvironment.getApplication()
     private var phone = FeatureState(calendarOn = true, favouritesOn = true)
     private val link = FakeBandLink()
-    private val daily = BandFromPhone { _, _ -> }
-    private val bench = BandFromPhone { _, _ -> }
+    private val daily = BandFromPhone()
+    private val bench = BandFromPhone()
 
     @Before
     fun setUp() {

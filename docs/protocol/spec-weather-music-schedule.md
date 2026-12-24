@@ -26,10 +26,12 @@ Shared sub-messages:
 |---|---|---|
 | 1 | Current | 10/0 |
 | 2 | Forecast | 10/1 (daily), 10/2 (hourly) |
-| 3 | float | purpose unknown |
+| 3 | float | 10/4: air pressure at sea level, the same that goes in field 9 of Current |
 | 4 | LocationList `{1 repeated Location}` | 10/5 reply, 10/6, 10/8 |
 | 5 | Location `{1 code string *req*, 2 name string}` | 10/3 (band→phone), 10/7 |
 | 6 | Prefs `{1 temperatureScale u32, 2 warnings u32}` | 10/9 reply, 10/10 |
+
+What this section says of "the program" was read in the program of firmware 3.2.7 and hasn't been tried on a band.
 
 No weather message has a field for the data provider or source, so the band cannot show "Weather by X" ([weather-providers.md](weather-providers.md)).
 
@@ -38,21 +40,24 @@ No weather message has a field for the data provider or source, so the band cann
 | Sub | Dir | Body | Meaning |
 |---|---|---|---|
 | 0 | P→B | 1 Current | Current conditions for one location |
-| 1 | P→B | 2 Forecast | Daily forecast. Band status: 0 ok, 1 unsupported. |
-| 2 | P→B | 2 Forecast | Hourly forecast. Band status: 0 ok, 1 unsupported. |
+| 1 | P→B | 2 Forecast | Daily forecast |
+| 2 | P→B | 2 Forecast | Hourly forecast |
 | 3 | B→P | 5 Location | **"Please send weather for this location."** One frame per location in the band's list. |
+| 4 | P→B | 3 | Air pressure at sea level |
 | 5 | P→B, reply B→P | none / 4 | Get the location list. Status 1 means single-location firmware. |
 | 6 | P→B | 4 | Set the whole location list, in display order (see §1.6) |
-| 7 | P→B | 5 | Add one location. Status 3 means it already exists. |
+| 7 | P→B | 5 | Add one location, at the end. On other firmware, status 3 means it already exists. |
 | 8 | P→B | 4 | Remove the listed locations. Matching is by code; send code and name. |
 | 9 | P→B, reply | none / 6 | Get prefs |
 | 10 | P→B | 6 | Set prefs |
 
-Prefs: `temperatureScale` 1 = °C, 2 = °F. `warnings` 0 = unsupported, 1 = on, 2 = off. Send temperatures in °C; the band converts for display according to this pref.
+**An "ok" proves nothing.** By the program, 10/6, 10/7, 10/8 and 10/10 are answered with status 0 whether or not anything changed, and 10/0, 10/1, 10/2 and 10/4 aren't answered at all. Only the list, asked for again with 10/5, tells what the band kept.
+
+Prefs: `temperatureScale` 1 = °C, 2 = °F. `warnings` 0 = unsupported, 1 = on, 2 = off. A 10/10 may carry only one of the two. Send temperatures in °C; the band converts for display according to this pref.
 
 ### 1.3 What `10/3` means
 
-The band sends `10/3` with `Weather.5 = {code, name}` for each location in its list, right after login, and presumably whenever its weather data goes stale. **This is a request, not a command that expects a same-subtype reply.** The phone answers by pushing `10/0`, `10/1` and `10/2` for that location. In those pushes, `metadata.locationKey` must equal the requested `code`. That is how the band files the data under the right location; the band has no other key. No error reply is known. If the phone has no data, it sends nothing and the band keeps whatever it had. Whether the band retries is not yet confirmed.
+The band sends `10/3` with `Weather.5 = {code, name}` for each location in its list, right after login and, by the program, every 15 minutes while connected. All of them come in one burst, and with an empty list a single one comes, with an empty code and name. **This is a request, not a command that expects a same-subtype reply.** The phone answers by pushing `10/0`, `10/1` and `10/2` for that location. In those pushes, `metadata.locationKey` must equal the requested `code`. That is how the band files the data under the right location; the band has no other key. No error reply is known. If the phone has no data, it sends nothing and the band keeps whatever it had.
 
 ### 1.4 Metadata (used by Current.1 and Forecast.1)
 
@@ -78,9 +83,9 @@ The band sends `10/3` with `Weather.5 = {code, name}` for each location in its l
 | 6 | uv | UnitValue | value = UV index rounded to an integer, unit `""` |
 | 7 | aqi | UnitValue | value = AQI number, unit = category label string (e.g. `"Moderate"`, or `"Unknown"`). Which AQI scale the band assumes (US EPA or CN) is not known. |
 | 8 | warnings | `{1 repeated Warning}` | Alerts (below). May be empty. |
-| 9 | pressure | float | Pascals (hPa × 100). Not yet confirmed on the Band 10 UI. |
+| 9 | pressure | float | **At sea level**, in pascals (hPa × 100). The program keeps that of the first location and works out heights from it for 3 days; without one it takes 101325 or 101500. |
 
-Warning (alert): `1 type` string *req*, `2 level` string *req*, `3 title`, `4 description`, `5 id` (all strings). The allowed vocabulary for `type` and `level` is not known, so use free text and expect the band to show title and description only. The band shows alerts only when Prefs.warnings = 1.
+Warning (alert): `1 type` string *req*, `2 level` string *req*, `3 title`, `4 description`, `5 id` (all strings). By the program, the band shows alerts only when Prefs.warnings = 1, only those of its first location, at most 8, and only ones with an `id` it hasn't shown yet. The sentence they are shown in is fixed text in Chinese, so in any other language a weather alert is better sent as a notification.
 
 **Forecast (`Weather.2`, 10/1 and 10/2)**: `1 metadata` *req*, `2 entries {1 repeated Entry}` *req*.
 
@@ -93,23 +98,30 @@ Warning (alert): `1 type` string *req*, `2 level` string *req*, `3 title`, `4 de
 | 5 | sunriseSunset `{1 sunrise, 2 sunset}` strings *req* | Same timestamp format as metadata, `""` if unknown | omit |
 | 6 | wind UnitValue | optional | Beaufort + direction, as in Current |
 
+- A forecast with more than 24 entries is thrown away whole (by the program).
 - **Daily:** entry 0 is today. Send today plus up to 6 more (7 total). Entries carry no dates; position is the day offset.
 - **Hourly:** send up to 23 entries. They carry no timestamps; position is the hour offset. The first entry is presumably the hour containing `publicationTimestamp` (not yet confirmed).
 
 ### 1.6 Location list management
 
 - **Get:** 10/5 with no body. The reply carries `Weather.4` with `{code, name}` items in display order. Duplicates are possible; remove them.
-- **Add:** 10/7 `Weather.5 {code, name}`.
-- **Remove:** 10/8 `Weather.4 {items}`.
-- **Set/reorder:** 10/6 `Weather.4 {items}`, in display order. To put a new current location at the top:
-  1. Get the list (10/5).
-  2. Build a new list: **the current location first**, then every other existing entry except the old current-location key.
-  3. Send it with 10/6.
-
-  Whether 10/6 deletes entries left out of the list is not yet confirmed. The safe sequence is: add missing entries (10/7), send the order (10/6), re-read the list (10/5), then remove extras (10/8).
 - **No "set default" command exists.** The default is the first list position. "Current location" is marked by position 0 plus `metadata.isCurrentLocation = true` in the weather pushes.
-- **Capacity:** plan for at most 5 entries (the current location plus 4 cities). The band's real limit is not yet confirmed.
-- **Codes are opaque strings to the band.** Any stable, unique string should work. OpenMemeBand uses codes such as `omb:current`.
+- **Codes are opaque strings to the band.** Any stable, unique string should work. OpenMemeBand's begin with `omb:`.
+
+By the program of firmware 3.2.7, the band keeps two things, both across restarts:
+
+| | Room | Filed under | Written down |
+|---|---|---|---|
+| The list | 10 locations, with a code of 32 bytes and a name of 64 at most | position | at each change |
+| The weather | that of 10 locations | code | as a 10/2 comes, so send the hourly forecast last |
+
+- **Set:** 10/6 `Weather.4 {items}` replaces the whole list, in display order. What isn't in it goes. With more than 10 items nothing changes. Duplicates aren't looked for.
+- **Add:** 10/7 `Weather.5 {code, name}` puts one at the end. One whose code is there, or an eleventh, is ignored.
+- **Remove:** 10/8 `Weather.4 {items}`. **Name only locations that are on the list:** the list becomes as many items shorter as the message has, found or not, so asking for one that isn't there takes the last one off as well. Asked for more than the list has, it does nothing.
+- **Weather goes after the list.** Weather for a code the band doesn't know yet takes the first place that is empty or whose code isn't on the list. With all ten taken by listed locations, it is dropped.
+- **The name is kept from the first weather sent under a code** (metadata fields 2 and 3), and later ones don't change it. A location that is to be shown under another name needs another code.
+- **Watch faces, widgets and alerts only use the first location.** Its weather counts as old 2 h after it was sent.
+- **On the wrist,** the weather page opens on the first location. With more than one on the list, a tap on the icon or the name at the top opens "Alterar localização", with a card for each. One whose weather never came has an empty card. With only one there is nothing to choose, and the tap does nothing.
 
 ### 1.7 Weather condition codes
 
@@ -154,31 +166,22 @@ OpenMemeBand's mapping from WMO weather codes (what Open-Meteo returns), from `W
 
 ### 1.8 Locations left by other apps
 
-A band that was used with another companion app may still hold that app's locations, with codes the app made up (seen on a test band: `accu:3352053`, and a placeholder entry named "Weather"). The band keeps them, and keeps sending 10/3 for them on every connect, until they are removed. Nothing else happens to them. Choose one of these:
+A band that was used with another companion app may still hold that app's locations, with codes the app made up (seen on a test band: `accu:3352053`, and a placeholder entry named "Weather"). The band keeps them, and keeps sending 10/3 for them, until they are removed. Nothing else happens to them. OpenMemeBand replaces them with its own: a 10/6 is the whole list.
 
-1. **Adopt them:** geocode the `name` and answer 10/3 with `locationKey = code`.
-2. **Replace them (recommended):** remove them with 10/8, then install your own codes.
+While a place is on the list, the band shows the last weather it was sent for it, however old. So with the weather switched off OpenMemeBand still asks for the list (10/5) and removes the places whose code begins with `omb:`, and only those. By the program the band accepts having no place at all.
 
-While a place is on the list, the band shows the last weather it was sent for it, however old. So with the weather switched off OpenMemeBand still asks for the list (10/5) and removes the places whose code begins with `omb:`, and only those. That the band accepts having no place at all is not yet confirmed.
+### 1.9 What the app does
 
-### 1.9 Recommended minimal implementation
+`FeatureState.citiesOnBand()` is the list to have: the main city first, then the others in the user's order, at most ten. One of the others that is the main city too, because the phone is there now, isn't on it twice. The code is made from the coordinates and the name, because of the rule about names above.
 
-After login (and after a reconnect):
+After login, and whenever that list changes (`BandCities`):
 
-1. Send 10/10 `Prefs{1: scale}`.
-2. Send 10/5. If the status is 1, the band is single-location: send 10/7 for the location, then step 6.
-3. From the reply, decide the target list: `[current(code = "omb:current"), …saved cities]`, at most 5. Remove everything else with one 10/8, including leftovers from other apps and duplicates.
-4. Send 10/7 for each target code not on the band. Ignore status 3.
-5. Send 10/6 with the target list in order, current first.
-6. For each location, send 10/0, then 10/1, then 10/2. Use `locationKey = code` and set `isCurrentLocation` only on the GPS entry.
+1. Send 10/10 `Prefs{1: scale}`, then 10/5. Status 1 means that the band keeps a single location: send 10/7 with the first one and stop.
+2. If the list isn't the wanted one, send 10/6 with the whole of it and ask again (10/5).
+3. If it still isn't, take off what is too much (10/8), add what is missing (10/7), send 10/6 and ask again. This is for a band that behaves otherwise than the program that was read.
+4. What is still missing is said on the page of the weather, city by city, and isn't tried again before the next connection.
 
-On each band `10/3 {code}`:
-
-- If the code is known and the data is under about 30 min old, push 10/0, 10/1, 10/2 for it.
-- If the data is older, fetch first, then push.
-- If the code is unknown, either remove it (10/8) or ignore it.
-
-To push updates unprompted, repeat step 6 whenever new data arrives (e.g. every 30–60 min while connected) and when the °C/°F pref changes (10/10). The band accepts these pushes at any time, without a 10/3 first.
+The weather (`WeatherFeed`) goes when the list is on the band, for each location 10/0, 10/1 and 10/2 with `locationKey = code`. It goes again as new weather comes, every 30 minutes, and in answer to a 10/3 for a known code. The weather of all the cities is asked for in one request. A 10/3 for an unknown code is ignored.
 
 ---
 
@@ -417,11 +420,10 @@ For every set, read back with the matching get. The band answers a set with the 
 
 ## Open questions to check on the band
 
-1. Does 10/6 delete entries that are missing from the list?
-2. What is the maximum number of locations?
-3. Which hour does hourly forecast entry 0 cover?
-4. Is pressure in Pa, and does the Band 10 show it?
-5. What do Music field 3 and MediaKey key 2 mean?
-6. Does an alarm for working days stay quiet on a holiday that a 17/6 gave the band?
-7. What does 17/3 mean?
-8. Where are distance units and the band's own DND schedule set?
+1. Does a band do with its locations what §1.6 read in the program: a 10/6 replaces the list, ten fit, and the name at the top of the weather page opens all of them?
+2. Which hour does hourly forecast entry 0 cover?
+3. Does the Band 10 show the air pressure, or a height worked out from it?
+4. What do Music field 3 and MediaKey key 2 mean?
+5. Does an alarm for working days stay quiet on a holiday that a 17/6 gave the band?
+6. What does 17/3 mean?
+7. Where are distance units and the band's own DND schedule set?
