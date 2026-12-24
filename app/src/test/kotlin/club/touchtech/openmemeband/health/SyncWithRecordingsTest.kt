@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.activity.StudyFileId
 import club.touchtech.openmemeband.protocol.activity.StudySync
@@ -69,7 +70,7 @@ class SyncWithRecordingsTest {
     private fun send(file: StudyFile) = link.studies.tryEmit(BandEvent.StudyFileReceived(StudyFile(file.id, file.raw)))
 
     private fun TestScope.start() {
-        recordings = RecordingSyncer(context, link, backgroundScope, store::bandNumber)
+        recordings = RecordingSyncer(context, link, backgroundScope, store::bandNumber, store::isSleepDeleted)
         syncer = ActivitySyncer(context, link, backgroundScope, store, StandardTestDispatcher(testScheduler), recordings)
         recordings.start()
         syncer.start()
@@ -117,6 +118,27 @@ class SyncWithRecordingsTest {
             link.commands,
         )
         assertEquals(3, RecordingStore.list(context).size)
+    }
+
+    @Test
+    fun `the recording of a sleep that was deleted here doesn't come after it`() = runTest {
+        val start = now - 40_000
+        val sleep = HealthStore.Sleep(start + 600, start + 8 * 3_600, -10_800, 0, 470, 0, 0, null, null, null, false)
+        store.putSleep(sleep, emptyList(), "sleep")
+        store.deleteSleepRange(start, now)
+        nights = listOf(recording(start, finished = false))
+        start()
+        syncer.sync(background = true)
+        runCurrent()
+        assertEquals("the band hears that it can delete its own", listOf("8/71", "8/72", "8/73", "8/75"), link.commands.drop(2))
+        assertEquals(emptyList<KeptRecording>(), RecordingStore.list(context))
+
+        // It wasn't closed yet, so the band has it still.
+        nights = listOf(recording(start))
+        syncer.sync(background = true)
+        runCurrent()
+        assertEquals("known without another megabyte", listOf("8/71", "8/72", "8/75"), link.commands.drop(8))
+        assertEquals(emptyList<KeptRecording>(), RecordingStore.list(context))
     }
 
     @Test

@@ -60,7 +60,7 @@ internal object WristClock {
             askNow(context, ask)
         }
         LifeModeStore.periods(context).filter { p -> LifeModes.remindAt(p, now.zone)?.let { it <= now.toEpochSecond() } == true }.forEach { p ->
-            LifeModeStore.save(context, p.copy(reminded = true))
+            LifeModeStore.update(context, p.id) { it.copy(reminded = true) }
             remindMode(context, p)
         }
         schedule(context)

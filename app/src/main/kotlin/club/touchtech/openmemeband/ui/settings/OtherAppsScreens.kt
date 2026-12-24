@@ -192,7 +192,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                     row {
                         val vigorous = p.second?.takeIf { key == "intensity" && it >= 1 }
                         FigureRow(
-                            if (p.from == p.to) dayText(p.to) else "${dayText(p.from)} – ${dayText(p.to)}", vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
+                            if (p.from == p.to) dayText(p.to) else "${dayText(p.from)}\u00A0– ${dayText(p.to)}", vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
                             externalText(key, p.value, p.second), Omb.text.rowTitle,
                         )
                     }
@@ -201,7 +201,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                     row {
                         val name = r.detail ?: sportName(key, r)
                         FigureRow(
-                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, rowNote(key, r)).joinToString(" · ").ifEmpty { null },
+                            name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, rowNote(key, r)).joinToString("\u00A0· ").ifEmpty { null },
                             externalText(key, r.value, r.value2), Omb.text.rowTitle,
                         )
                     }
@@ -307,7 +307,7 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     val about = externalName(kind.key)
     ChartScrub(
         slots = points.size,
-        tip = { i -> points[i]?.let { p -> "${if (p.from == p.to) dayText(p.to) else "${dayText(p.from)} – ${dayText(p.to)}"} · ${externalText(kind.key, p.value, p.second)}" } },
+        tip = { i -> points[i]?.let { p -> "${if (p.from == p.to) dayText(p.to) else "${dayText(p.from)}\u00A0– ${dayText(p.to)}"}\u00A0· ${externalText(kind.key, p.value, p.second)}" } },
         modifier = Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = about },
         guide = if (bars) null else c.text,
     ) { picked ->

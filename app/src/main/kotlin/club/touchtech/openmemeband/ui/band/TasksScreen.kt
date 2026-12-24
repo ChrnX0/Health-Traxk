@@ -280,7 +280,7 @@ private fun taskSubtitle(t: BandTask): String? {
         reminderWhen(t),
         if (t.checklistItems > 0) stringResource(R.string.band_task_checklist, t.checklistItems) else null,
     )
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    return parts.takeIf { it.isNotEmpty() }?.joinToString("\u00A0· ")
 }
 
 @Composable
@@ -391,7 +391,7 @@ private fun TaskEditorSheet(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FilledField(stringResource(R.string.band_task_field), title, { title = it }, max = titleMax)
             Text(
-                if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length} / $titleMax",
+                if (nameless) stringResource(R.string.band_task_needs_title) else "${title.length}\u00A0/ $titleMax",
                 style = Omb.text.meta,
                 color = c.textSecondary,
                 modifier = Modifier.align(Alignment.End).padding(end = 4.dp),

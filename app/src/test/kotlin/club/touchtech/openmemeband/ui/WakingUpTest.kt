@@ -6,15 +6,21 @@ import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
+import club.touchtech.openmemeband.health.SleepSignalStore
+import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.ui.components.ScreenClock
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import kotlinx.coroutines.async
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.shadows.ShadowSystemClock
+import java.io.File
 import java.time.Duration
 
 /**
@@ -71,14 +77,16 @@ class WakingUpTest : RealUse() {
 
     /** The app is closed, the phone awake, and nothing is due: it synced a moment ago. */
     private fun fallAsleep() {
-        // A band with firmware 3.2.7 tells what changes, but doesn't answer how it is (docs/protocol/spec-band-settings-extra.md §8).
+        // A band with firmware 3.2.7 doesn't answer how it is (docs/protocol/spec-band-settings-extra.md §8).
         band.deafTo += "2/78"
         atHour(7)
         use()
         assertTrue("no sync after the login: ${syncer.status.value}", await { syncer.status.value.lastSyncMillis != null })
         leave()
         band.sleep(true)
-        assertTrue("${app.features.bandState.state.value}", await { app.features.bandState.state.value?.asleep == true })
+        assertTrue("the band wasn't heard: ${app.features.bandState.state.value}", await { app.features.bandState.state.value?.asleep == false })
+        // All it has said is that it wants to know about the phone. That can be someone who lies still, until it has gone on for a while.
+        ShadowSystemClock.advanceBy(Duration.ofMinutes(15))
     }
 
     /** The night is there within a minute, which is before any other sync is due. */
@@ -108,6 +116,21 @@ class WakingUpTest : RealUse() {
         connected()
         assertTrue("no sync after the login: ${syncer.status.value}", await { loginSynced })
         assertWakingUpIsHeard()
+    }
+
+    /** Kept to compare it with the night that the band wrote down. The phone slept too, so nothing on it noticed the time go by. */
+    @Test
+    fun `when they fell asleep is kept as it was, not as the phone found out`() {
+        fallAsleep()
+        val key = app.lastSeen.value.value.bandKey!!
+        fun said() = SleepSignalStore.list(app, key)
+        // The real clock can't be moved, so this night begins before what was noted until now.
+        assertTrue("nothing was noted", await { said().isNotEmpty() })
+        File(app.filesDir, "sleep_signal_log.json").delete()
+        asleep(hours = 3)
+        band.sleep(false)
+        assertTrue("${said()}", await { said().map { it.event } == listOf(WearLog.Event.ON, WearLog.Event.OFF) })
+        assertEquals(3 * 3_600.0, said().let { (on, off) -> off.at - on.at }.toDouble(), 60.0)
     }
 
     @Test

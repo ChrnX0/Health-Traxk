@@ -27,17 +27,16 @@ internal object StrengthLogStore {
         )
     }
 
-    fun save(context: Context, session: StrengthLog.Session) = file.edit(context) { it.put(session) }
-
     /**
-     * Changes the session that began at [start] in one go, so a set coming from the band can't undo what
-     * the screen just saved. [change] gets an empty session when there's none; one left without sets goes.
+     * Changes the session that began at [start] in one go, so that a set coming from the band and what is done on its page can't
+     * undo each other: that is why there is no way to save one made from what a page drew. [change] gets an empty session when
+     * there's none. One left without sets goes, unless it has a note, or was there and is to be [kept] until it is deleted.
      */
-    fun change(context: Context, start: Long, change: (StrengthLog.Session) -> StrengthLog.Session) = file.edit(context) { root ->
+    fun change(context: Context, start: Long, kept: Boolean = false, change: (StrengthLog.Session) -> StrengthLog.Session) = file.edit(context) { root ->
         val id = start.toString()
-        val old = parse(root).firstOrNull { it.id == id } ?: StrengthLog.Session(id, start, emptyList())
-        val new = change(old)
-        if (new.setCount == 0) root.put("sessions", JSONArray(root.others(id))) else root.put(new)
+        val old = parse(root).firstOrNull { it.id == id }
+        val new = change(old ?: StrengthLog.Session(id, start, emptyList()))
+        if (new.setCount > 0 || new.note.isNotEmpty() || kept && old != null) root.put(new) else root.put("sessions", JSONArray(root.others(id)))
     }
 
     /** Moves the session that began at [from], when it's still here, as [StrengthLog.shift] does. */

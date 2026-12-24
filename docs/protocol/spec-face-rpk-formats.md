@@ -2,7 +2,7 @@
 
 This file covers the file formats only. The install protocol is in [spec-watchfaces-apps.md](spec-watchfaces-apps.md) (§1.7 and §2.4 there summarise these formats).
 
-"Confirmed on a Band 10" means a file built this way installed and drew correctly on a test Band 10. Everything else is marked **Not yet confirmed on hardware**.
+"Confirmed on a Band 10" means a file built this way installed and drew correctly on a test Band 10. "Read in the program of firmware 3.2.7" means that is how the band's own program reads the file, and that the nine faces inside that firmware fit it. Everything else is marked **Not yet confirmed on hardware**.
 
 ---
 
@@ -30,17 +30,18 @@ This file covers the file formats only. The install protocol is in [spec-watchfa
 
 ### 1.2 Main header (0x00–0xA7)
 
-All integers are little-endian.
+All integers are little-endian. The fields at 0x04, 0x10 and 0x18 to 0x1E were read in the program of firmware 3.2.7.
 
 | Offset | Size | Field | Values |
 |---|---|---|---|
 | 0x00 | 4 | Magic | `5A A5 34 12` |
-| 0x04 | 3 | Unknown | 0 in single-style faces. Non-zero in multi-style faces (3 works; see §1.6) |
-| 0x10 | u32 | Device flags | `0x00000800` |
+| 0x04 | u32 | Version of the face | Any number. The band shows it in the list (`FaceInfo.5`) and replaces a face only by a newer one ([spec-watchfaces-apps.md](spec-watchfaces-apps.md) §1.6) |
+| 0x10 | u32 | Version of the format | `0x800` in the faces people make, `0x900` and `0x903` in newer ones. It sets the size of a face header (§1.3) |
 | 0x16 | u16 | Unknown | 1 in multi-style faces, 0 in others |
-| 0x18 | u32 | Colour-table entry count | Usually 0. When non-zero, a table of that many u32 colours sits right after the main header (§1.6) |
-| 0x1C | u16 | Face record count | 1 (one face, no AOD), 2 (active + AOD), or 2N for N styles (§1.6) |
-| 0x1E | u16 | Style count | 0 with 1 face, 4 with 2 faces. **Must be 14 in a multi-style face**, or the band hides its style picker (§1.6) |
+| 0x18 | u8 | Number of colour groups | Usually 0. It is also the size of the colour table when 0x1D is 0 |
+| 0x1C | u8 | Face record count | 1 (one face, no AOD), 2 (active + AOD), or 2N for N styles (§1.6) |
+| 0x1D | u8 | Size of the colour table | Usually 0. When it or 0x18 is non-zero, a table of that many u32 colours sits right after the main header |
+| 0x1E | u16 | Flags | Bit 0: photo album. **Bit 1: can be edited** on the band. Bit 2: has an AOD. Bit 3: has a second kind of AOD. Bits 4 to 6: unknown. Bit 8: has texts of the person's own (probably, from format 0x900 on). So 0 with 1 face, 4 with 2 faces, and **14 in a multi-style face**: with 12 bit 1 is off and the band hides its style picker (§1.6) |
 | 0x20 | u32 | Preview image offset | Absolute file offset of an image block (§1.4) |
 | 0x24 | u32 | Unknown | 0 |
 | 0x28 | ≤ 24 bytes | **Face ID** | ASCII digits, NUL-padded |
@@ -49,16 +50,18 @@ All integers are little-endian.
 | 0xA4 | 4 | Zero | |
 
 - The ID is whatever the face's author chooses. Nothing else in the file refers to it.
-- No Band 10 face seen so far uses the localised-name table (`FF FF FF FF` at 0x68, see [spec-watchfaces-apps.md](spec-watchfaces-apps.md) §1.7). In a Band 10 file, the bytes at 0x74/0x78 are just part of the name when the name is 13 bytes or longer.
+- Three of the faces inside firmware 3.2.7 have a table of names by language instead of a name (`FF FF FF FF` at 0x68, see [spec-watchfaces-apps.md](spec-watchfaces-apps.md) §1.7). No installed face seen so far does. Without that mark, the bytes at 0x74/0x78 are just part of the name when the name is 13 bytes or longer.
 
 ### 1.3 Face header (0x58 bytes each) and the definition tables
+
+A face header has 0x58 bytes in format 0x800, and 0x68 in 0x900 and 0x903. What the extra 16 bytes hold is not known.
 
 - **Single-style faces:** the face headers follow the main header. Face 0 is at 0xA8 and face 1 (AOD) at 0x100.
 - **Multi-style faces:** see §1.6.
 
 | Face-header offset | Field |
 |---|---|
-| +0x00 | u32 flags: 0, or 0x80000000 in a multi-style face |
+| +0x00 | u32 flags: 0, or 0x80000000 in a multi-style face. The top four bits equal to 8 mean that a name block follows this header (§1.6) |
 | +0x04 | u32 preview offset for this face. On face 0 it equals header 0x20. On an AOD face it is 0 or `FFFFFFFF` (no preview) |
 | +0x08 | (count u32, offset u32): **type 0**, base elements (what is drawn, in drawing order) |
 | +0x10 | (count, offset): type 1, unused so far |
@@ -171,18 +174,20 @@ One face file can hold several styles (for example colour variants). The user sw
 - The main header has:
   - face record count **2N** at 0x1C (a normal and an AOD record for each of N styles);
   - **u16 0x1E = 14**. With 12, the band hides its style picker. Confirmed on a Band 10;
-  - u32 at 0x04 = 3 and u16 at 0x16 = 1.
+  - u16 at 0x16 = 1.
 - Each record is a 0x58-byte face header followed by a 0x48-byte style-name block, so records repeat every 0xA0 bytes.
-  - The name block starts with the style's UTF-8 name, NUL-padded.
-  - The u32 at +0x44 of the name block is 0 for a normal record and 1 for an AOD record.
+  - The name block starts with the style's UTF-8 name, NUL-padded, in 64 bytes. The band finds a style by it, letter by letter, so give each normal style its own.
+  - The u16 at +0x44 of the name block has the kind in bits 0 and 1 (0 normal, 1 AOD, 2 the second kind of AOD) and the number of colours in bits 2 to 9. That many u32 colours follow the block, before the next record. Read in the program of firmware 3.2.7.
   - The face header's first u32 is 0x80000000.
-- Optional colour table: when header 0x18 is non-zero, that many u32 colours sit at 0xA8, and the face records start after them.
+  - Each normal style has a picture of its own at +0x04 of its face header.
+- Optional colour table: when header 0x1D (or 0x18) is non-zero, that many u32 colours sit at 0xA8, and the face records start after them.
+- The phone can change the style too: [spec-watchfaces-apps.md](spec-watchfaces-apps.md) §1.8.
 - Multi-style faces may use the editable (type 8) and jump (type 9) sections.
 - A reader that only needs the ID, name and preview can ignore all of this: 0x00–0xA7 is the same in every face.
 
 ### 1.7 Face IDs
 
-- **An ID that is already on the band can't be replaced.** The band answers prepare with status 2 ("already installed"), and 4/1 then only switches to its old copy. Give each rebuild a fresh ID. Confirmed on a Band 10.
+- **An ID that is already on the band isn't replaced.** The band answers prepare with status 2 ("already installed"), and 4/1 then only switches to its old copy. Give each rebuild a fresh ID. Confirmed on a Band 10. By the program of firmware 3.2.7 the answer is 5, and a file with a higher version (0x04) is taken in its place; nobody has tried it.
 - **Placeholder IDs.** Some files ship with an ID of all zeros. Two such faces would clash. OpenMemeBand writes a fresh random ID of the same length (first digit non-zero) into bytes 0x28 onward of the copy it sends. Nothing else in the file refers to the ID, and there is no checksum: the upload md5 is computed over the bytes actually sent.
 
 ### 1.8 How OpenMemeBand reads a face file
@@ -356,5 +361,5 @@ More notes on OpenMemeBand's own apps are in [bandapp/README.md](../../bandapp/R
 
 1. What exactly is the RPK fingerprint (§2.4)?
 2. Does the band accept an app signed only with the toolkit's built-in development key?
-3. What do the widget bytes after +0x0B, and main-header bytes 0x04 and 0x16, mean?
-4. Is the compressed image flag 8 ever used on a Band 10?
+3. What do the widget bytes after +0x0B, main-header bytes 0x14 and 0x16, bits 4 to 6 of the flags at 0x1E, and the u32 at +0x40 of a name block mean?
+4. Is the compressed image flag 8 ever used on a Band 10? None of the nine faces inside firmware 3.2.7 uses it.

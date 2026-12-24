@@ -73,7 +73,7 @@ private fun recorded(w: HealthStore.Workout): TrainingPlan.Recorded {
 private fun amount(minutes: Int?, metres: Int?): String? = listOfNotNull(
     minutes?.let { hm(it) },
     metres?.let { stringResource(R.string.workouts_value_km, km(it)) },
-).joinToString(" · ").ifEmpty { null }
+).joinToString("\u00A0· ").ifEmpty { null }
 
 /** Ideas 059 and 060: a week of planned sessions next to what was recorded, with the user's own goals. */
 @Composable
@@ -153,7 +153,7 @@ internal fun TrainingCalendarScreen(health: HealthViewModel = viewModel()) {
                         row {
                             ListRow(
                                 title = sportName(w.sport),
-                                subtitle = listOfNotNull(timeOfDay(w.start), amount(w.seconds / 60, w.distanceM), stringResource(R.string.traxk_plan_unplanned)).joinToString(" · "),
+                                subtitle = listOfNotNull(timeOfDay(w.start), amount(w.seconds / 60, w.distanceM), stringResource(R.string.traxk_plan_unplanned)).joinToString("\u00A0· "),
                                 onClick = { n.push(Route.Workout(w.start)) },
                                 leading = SportCodes.byCode(w.sport)?.let { { IconTile(sportIcon(it)) } },
                             )
@@ -201,7 +201,7 @@ private fun PlannedRow(s: TrainingPlan.Session, w: TrainingPlan.Recorded?, today
         s.day < today -> stringResource(R.string.traxk_plan_missed)
         else -> null
     }
-    val plan = listOfNotNull(at?.let { timeOfDay(startOf(s.day) + it * 60L) }, amount(s.minutes, s.distanceM)).joinToString(" · ").ifEmpty { null }
+    val plan = listOfNotNull(at?.let { timeOfDay(startOf(s.day) + it * 60L) }, amount(s.minutes, s.distanceM)).joinToString("\u00A0· ").ifEmpty { null }
     ListRow(
         title = sportName(s.sport),
         subtitle = listOfNotNull(plan, state, s.note.ifBlank { null }).joinToString("\n").ifEmpty { null },
@@ -288,7 +288,7 @@ private fun SessionSheet(
                         row {
                             ListRow(
                                 title = sportName(w.sport),
-                                subtitle = listOfNotNull(whenText(w.start), amount(w.seconds / 60, w.distanceM)).joinToString(" · "),
+                                subtitle = listOfNotNull(whenText(w.start), amount(w.seconds / 60, w.distanceM)).joinToString("\u00A0· "),
                                 onClick = { s = s.copy(workout = w.start, status = TrainingPlan.Status.DONE) },
                                 trailing = if (w.start == current) {
                                     { IconTile(R.drawable.ic_check, size = 32.dp) }

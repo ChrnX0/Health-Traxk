@@ -328,7 +328,7 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextWithSide(
                         Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, oneLine = true, under = Alignment.Start,
-                        side = { Text(stringResource(R.string.ux_goal_line, p.figure(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary) },
+                        side = { Text(stringResource(R.string.ux_goal_line, p.figureInText(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary) },
                     ) {
                         WholeText(stringResource(p.goal.kind.label), style = Omb.text.chip, color = c.text)
                     }

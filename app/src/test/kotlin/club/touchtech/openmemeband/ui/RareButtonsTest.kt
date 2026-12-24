@@ -87,8 +87,7 @@ class RareButtonsTest : RealApp() {
             tap("Todas")
             tap(s(R.string.phase9_routine_title))
             assertSees("PM")
-            // "7:00 de 8 h" is a length of sleep in the ring of the goal behind the sheet.
-            val twentyFour = texts().filterNot { it.endsWith(" de 8 h") }.filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
+            val twentyFour = texts().filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
             assertEquals(emptyList<String>(), twentyFour)
             tap(s(R.string.phase9_routine_enable))
             tap(s(R.string.phase9_routine_disable))
@@ -291,8 +290,8 @@ class RareButtonsTest : RealApp() {
         val now = at(today.minusDays(1), 18)
         fun session(at: Long, kg: Double) =
             StrengthLog.Session(at.toString(), at, listOf(StrengthLog.Exercise("Supino", listOf(StrengthLog.Entry(8, kg, at + 600)))))
-        StrengthLogStore.save(app, session(start, 40.0))
-        StrengthLogStore.save(app, session(now, 42.5))
+        StrengthLogStore.change(app, start) { session(start, 40.0) }
+        StrengthLogStore.change(app, now) { session(now, 42.5) }
         workout(now)
         open()
         go(Route.StrengthSession(now))
@@ -301,6 +300,20 @@ class RareButtonsTest : RealApp() {
         assertSees(s(R.string.traxk_strength_recorded))
         tap("30:00")
         assertSees("Exportar")
+    }
+
+    /** Its note and the way to delete it stay, in case the set was only taken out to be written down again. */
+    @Test
+    fun `a session left without sets on its page stays until it is deleted there`() {
+        val now = at(today.minusDays(1), 18)
+        StrengthLogStore.change(app, now) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, now + 600)) }
+        open()
+        go(Route.StrengthSession(now))
+        tap(s(R.string.traxk_strength_remove_set))
+        assertTrue(await { StrengthLogStore.sessions(app).single().setCount == 0 })
+        assertGone(s(R.string.traxk_strength_remove_set))
+        assertSees(s(R.string.traxk_plan_field_note))
+        assertSees(s(R.string.traxk_strength_delete))
     }
 
     private fun walk() {

@@ -15,8 +15,9 @@ class AutomationProofTest {
     private val meeting = AutomationRule("m", Trigger.BeforeMeeting(10), Action.LetThrough(Audience.CALLS))
     private val proven = TriggerTrial.Result(List(3) { Case(it.toLong(), Outcome.SEEN) }, 0)
 
-    private fun of(rule: AutomationRule, state: State = State(), log: List<Entry> = emptyList(), trial: TriggerTrial.Result? = proven) =
-        AutomationProof.of(rule, state, log, trial)
+    private fun of(
+        rule: AutomationRule, state: State = State(), log: List<Entry> = emptyList(), trial: TriggerTrial.Result? = proven, untold: Set<Trigger.Kind> = emptySet(),
+    ) = AutomationProof.of(rule, state, log, trial, untold)
 
     @Test
     fun `a rule turned off says only that`() =
@@ -39,6 +40,15 @@ class AutomationProofTest {
 
     @Test
     fun `a trigger that needs no proof is never in testing`() = assertEquals(AutomationProof.Waiting, of(meeting, trial = null))
+
+    @Test
+    fun `a trigger this band never tells of isn't in testing, whatever was seen before`() {
+        val untold = setOf(Trigger.Kind.FELL_ASLEEP)
+        assertEquals(AutomationProof.Never, of(sleep, trial = null, untold = untold))
+        assertEquals(AutomationProof.Never, of(sleep, log = listOf(Entry("s", 5, Event.ACTED)), untold = untold))
+        assertEquals(AutomationProof.Off, of(sleep.copy(enabled = false), untold = untold))
+        assertEquals(AutomationProof.Waiting, of(meeting, untold = untold))
+    }
 
     @Test
     fun `afterwards it tells what it did`() {

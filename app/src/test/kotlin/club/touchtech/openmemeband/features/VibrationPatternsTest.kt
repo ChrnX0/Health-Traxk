@@ -8,6 +8,8 @@ import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.VibrationSegment
 import club.touchtech.openmemeband.protocol.features.VibrationStrength
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -626,5 +628,19 @@ class VibrationPatternsTest {
         assertFalse("the same rhythm under the same name", patterns.taken("Corrida", rhythm = rhythm))
         assertTrue(patterns.taken("Corrida", rhythm = listOf(VibrationSegment(900))))
         assertTrue(patterns.taken("Sono", rhythm = rhythm))
+    }
+
+    /** What keeps a rhythm runs on several threads: one that was read before another was kept must not undo it. */
+    @Test
+    fun `rhythms kept at the same moment are all there`() {
+        val names = List(40) { "Ritmo $it" }
+        val ready = CountDownLatch(1)
+        names.map { name ->
+            thread {
+                ready.await()
+                RhythmLibrary.keep(context, name, rhythm)
+            }
+        }.also { ready.countDown() }.forEach { it.join() }
+        assertEquals(names.toSet(), RhythmLibrary.all(context).keys)
     }
 }

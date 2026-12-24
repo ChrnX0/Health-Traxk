@@ -244,8 +244,8 @@ class PhoneFindingsTest : RealApp() {
     @Test
     fun `none of something is in the plural`() {
         open()
-        assertEquals("0 noites", app.counted(R.plurals.count_nights, 0))
-        assertEquals("1 noite", app.counted(R.plurals.count_nights, 1))
+        assertEquals("0\u00A0noites", app.counted(R.plurals.count_nights, 0))
+        assertEquals("1\u00A0noite", app.counted(R.plurals.count_nights, 1))
     }
 
     @Test

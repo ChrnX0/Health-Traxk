@@ -25,12 +25,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.Answers
+import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.ActivitySyncer
+import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
@@ -412,6 +416,46 @@ class WholeTextsTest : WholeTexts() {
             tap("Controle")
             type("Buscar qualquer ajuste", "emoji")
             assertSees("Emojis pelo nome")
+        }
+    }
+
+    /** Controle finds it all the same, to say why it can't be changed there. */
+    @Test
+    fun `why a Band 10 has no such setting is whole where it is looked for`() {
+        wholeAtEverySize(Tab.BAND, "Buscar qualquer ajuste") {
+            for ((word, why) in listOf(
+                "preferidos" to "não tem lista de contatos favoritos", "esportes" to "não deixa o celular mudar a lista de treinos", "print" to "não faz capturas da própria tela",
+                "emergência" to "não respondeu sobre contatos de emergência", "noturno" to "não aceita o modo noturno pelo celular",
+            )) {
+                type("Buscar qualquer ajuste", word)
+                assertSees(why)
+                assertWhole("the reason told for $word")
+                tap("Limpar")
+            }
+        }
+    }
+
+    /** Only another band lets the phone choose the workouts it lists. These are among the longest names of sports, and the longest words of one. */
+    @Test
+    fun `the apps and the workouts of another band are whole, with the choice between them`() {
+        band.workoutList.value = Fields().apply {
+            for ((code, shown) in listOf(707 to true, 118 to true, 303 to true, 1001 to false, 710 to false)) message(1, Fields().int(1, code).bool(2, shown))
+        }.encode()
+        wholeAtEverySize(Route.BandLayout, "Raramente usados", model = SimulatedBand.ANOTHER) {
+            tap("Treinos")
+            assertSees("Patinação no gelo em pista coberta")
+            assertSees("Escalada em rocha ao ar livre")
+        }
+    }
+
+    @Test
+    fun `how long ago it was keeps its number with its word`() {
+        val then = System.currentTimeMillis() / 1000 - 19 * 3600
+        app.features.health.store.putExternal(listOf(ExternalRow("p", "pressure", then, then, null, 121.0, 78.0, app = "com.cuff")), 1)
+        atEverySize {
+            go(Route.SettingsSub(SettingsPage.OTHER_APPS))
+            await { sees("há 19 horas") || sees("19 hours ago") }
+            badTexts()
         }
     }
 

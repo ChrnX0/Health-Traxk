@@ -7,7 +7,7 @@ How the phone lists, switches, installs and removes watch faces and quick apps (
 - prepare status 2 ("already installed");
 - the quick-app list (20/0), install (20/1, then a type 64 upload), launch (20/4), the status handshake (20/6, 20/7) and messages both ways (20/8, 20/9).
 
-Everything else is marked **Not yet confirmed on hardware**.
+Everything else is marked **Not yet confirmed on hardware**, or **read in the program of firmware 3.2.7**: that is what the band's own program does with a message, and nobody has seen it on a wrist yet.
 
 Notation is the same as in [spec-notifications-calls-find.md](spec-notifications-calls-find.md):
 - `T/S` means `Command.type = T`, `Command.subtype = S`.
@@ -41,14 +41,16 @@ A oneof: exactly one of these fields is set.
 | 2 | faceId | str | 4/1 and 4/2 requests |
 | 3 | (string) | str | Unknown use |
 | 4 | ok | bool | 4/1 and 4/2 replies. On the wire it is a varint 1 |
-| 5 | prepareStatus | i32 | 4/4 reply, short form (see §1.5) |
+| 5 | prepareStatus | i32 | 4/4 reply, short form (see §1.5). The form firmware 3.2.7 uses |
 | 6 | installStart | msg `FaceInstallStart` | 4/4 request |
 | 7 | installResult | msg `FaceInstallResult` | 4/5 (B→P) |
 | 8 | removeList | msg `{1: repeated msg {1: str faceId}}` | 4/6 batch delete. Not yet confirmed on hardware |
 | 9 | prepareReply | msg `FacePrepareReply` | 4/4 reply, long form. Not yet confirmed on hardware |
 | 11 | dataList | msg `{1: repeated i32}` | 4/10 reply (complication data types) |
-| 12 | edit | msg | 4/11, editing a face (slots, colours, photos). Not covered here |
-| 13–15 | | msg | Edit and photo-face results. Not covered here |
+| 12 | edit | msg `FaceEdit` | 4/11 request (§1.8) |
+| 13 | editResult | msg `FaceEditResult` | 4/11 reply (§1.8) |
+| 14 | photoResult | msg `{1: u32 status, 2: str faceId, 3: str photo}` | 4/12, after a photo is uploaded (§1.8) |
+| 15 | fontResult | msg `{1: u32 status, 2: str}` | 4/13, after a font is uploaded (§1.8) |
 
 ### 1.2 Subtypes
 
@@ -61,43 +63,50 @@ A oneof: exactly one of these fields is set.
 | 5 | INSTALL_RESULT | B→P, unsolicited, after the upload | `Watchface.7`. Not yet confirmed on hardware |
 | 6 | DELETE_MANY | P→B | `Watchface.8`. Not yet confirmed on hardware |
 | 10 | DATA_LIST | P→B; B→P reply | reply `Watchface.11` |
-| 11 | EDIT | P→B | `Watchface.12` |
+| 11 | EDIT | P→B; B→P reply | request `Watchface.12`; reply `Watchface.13` (§1.8) |
+| 12 | PHOTO_RESULT | B→P, unsolicited, after a type 48 upload | `Watchface.14` |
+| 13 | FONT_RESULT | B→P, unsolicited, after a type 53 upload | `Watchface.15` |
 
 No subtype 3 is known.
 
 ### 1.3 `WatchfaceList` (4/0 reply) and `FaceInfo`
 
-`WatchfaceList`: field 1 is a repeated `FaceInfo`.
+`WatchfaceList`: field 1 is a repeated `FaceInfo`. The list leaves out always-on faces and the built-in faces that were deleted (§1.4).
 
 | # | Name | Type | Notes |
 |---|---|---|---|
 | 1 | id | str **req** | Decimal digits as text, often 9 digits |
 | 2 | name | str **req** | Already localised by the band |
 | 3 | isCurrent | bool **req** | The active face |
-| 4 | canRemove | bool | False for faces built into the firmware |
-| 5 | versionCode | u64 | A store version. Often 0 |
-| 6 | canEdit | bool | |
+| 4 | canRemove | bool | False only for the face the band comes with set. The other built-in faces say true as well, so this field doesn't tell a built-in face from an installed one |
+| 5 | versionCode | u64 | The version in the face file (offset 0x04). Often 0. The band compares it with the one in 4/4 (§1.6) |
+| 6 | canEdit | bool | The face file allows editing (bit 1 of its flags, [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.2) |
 | 7 | backgroundColor | str | A colour string |
-| 8 | backgroundImage | str | An MD5 string, not an image (see [face-previews.md](face-previews.md) §2) |
-| 9 | style | str | |
+| 8 | backgroundImage | str | The photo in use: an MD5 string, not an image (see [face-previews.md](face-previews.md) §2) |
+| 9 | style | str | The name of the style in use, letter by letter as in the face file |
 | 10 | dataList | repeated i32 | Complication data types the face supports |
-| 11 | supportImageFormat | i32 | Photo faces |
+| 11 | supportImageFormat | i32 | Photo faces. Firmware 3.2.7 sends 7 for every face |
 | 12 | backgroundImageList | repeated str | MD5 strings |
-| 13 | slotItems | repeated msg | Complication slots |
+| 13 | slotItems | repeated msg `{1: str slot, 2: str widget, 3: u32 position}` | Complication slots, and what is in each. The position comes only when the face has more than one arrangement |
 | 14 | foregroundColor | bytes | |
-| 15 | styleColorIndex | u32 | |
+| 15 | styleColorIndex | u32 | Which of the style's colours is in use, from 0 |
 | 16 | supportImageGroup | bool | Photo-album face |
 | 17 | imageGroup | msg | Photo list (`{md5, size}` pairs) and max count (default 8) |
 | 18 | onTrial | bool | Paid face in trial mode |
-| 19 | (msg) | msg | Unknown |
+| 19 | texts | msg `{1: repeated {1: str id, 2: repeated str, 3: u32}}` | Texts of the person's own on the face |
 
-A client needs only fields 1–4 to list, switch and delete faces. Fields 5 onward are for editing faces and are optional.
+A client needs only fields 1–4 to list, switch and delete faces. To change a style it also needs 6, 9, 13 and 15 (§1.8). What fields 4, 5, 9, 11, 13, 15 and 19 hold was read in the program of firmware 3.2.7.
 
 ### 1.4 Set current and delete
 
 - **Set (4/1).** Send `Watchface{2: id}`. The reply is 4/1 with `Watchface{4: true}` on success. Treat a missing field 4, or `false`, as a failure. Confirmed on a Band 10.
 - **Delete (4/2).** Send `Watchface{2: id}`. The reply is 4/2 with `Watchface{4: bool}`. Then ask for the list again.
-  - Don't send a delete for a face that is built in (`canRemove` false), unknown, or current. What the band does if you try is not known, so keep these checks on the phone.
+  - Don't send a delete for a face with `canRemove` false, an unknown one, or the current one. Keep these checks on the phone.
+  - What the band does, read in the program of firmware 3.2.7: it never deletes the last face in the list, and when the current one goes it picks another by itself.
+- **Deleting a built-in face only hides it.** The file stays on the band, and the face leaves the list. Read in the program of firmware 3.2.7:
+  - 4/1 with its ID still puts it on the wrist, but it stays out of the list;
+  - it comes back to the list when a face file with **the same ID and the same version** is installed (§1.5). The band answers the 4/4 with 0, takes the upload, drops the file and shows its own copy again. With the same ID and another version it installs the file instead;
+  - nobody has made such a file yet, and OpenMemeBand can't bring the face back. It says so before deleting one.
 - **Delete many (4/6).** Sends a list of IDs. Not yet confirmed on hardware, and not needed.
 
 ### 1.5 Install flow
@@ -105,12 +114,12 @@ A client needs only fields 1–4 to list, switch and delete faces. Fields 5 onwa
 | Step | Dir | Command | Payload / rule |
 |---|---|---|---|
 | 1 | P→B | 4/4 | `Watchface{6: FaceInstallStart}` (below) |
-| 2 | B→P | 4/4 | Either `Watchface{5: status}` (short form) or `Watchface{9: FacePrepareReply}` (long form). 0 means go ahead. Other codes are in §1.6. Which form the Band 10 uses is not yet confirmed; handle both |
+| 2 | B→P | 4/4 | Either `Watchface{5: status}` (short form) or `Watchface{9: FacePrepareReply}` (long form). 0 means go ahead. Other codes are in §1.6. Firmware 3.2.7 uses the short form (read in its program); handle both |
 | 3 | P→B | 22/0 | Upload request with type **16**, the md5 of the `.bin` and its size (§3) |
 | 4 | B→P | 22/0 | Upload ack: errno, resume offset, chunk size (§3) |
 | 5 | P→B | channel 2 | Upload parts (§3) |
 | 6 | B→P | 4/5 | `Watchface{7: FaceInstallResult}`, after the last part. It can take up to about **80 s**. A different face ID, or a code other than 2 or 3, means failure. Not yet confirmed on hardware |
-| 7 | P→B | 4/1 | If the code was 2, or no result came, set the new face as current. Code 3 probably means "installed and already applied" (not yet confirmed); then skip the set |
+| 7 | P→B | 4/1 | If the code was 2, or no result came, set the new face as current. Code 3 means the band has put it on the wrist by itself; then skip the set |
 | 8 | P→B | 4/0 | Refresh the list. The new ID being in the list is the final check |
 
 **`FaceInstallStart`** (`Watchface.6`, P→B)
@@ -119,7 +128,7 @@ A client needs only fields 1–4 to list, switch and delete faces. Fields 5 onwa
 |---|---|---|---|
 | 1 | id | str | Face ID, digits. Must match the ID inside the file |
 | 2 | size | u32 | Size of the `.bin` in bytes |
-| 3 | versionCode | u64 | Store version. 0, or left out, when unknown |
+| 3 | versionCode | u64 | The version in the file (offset 0x04). Left out counts as 0. The band goes by it when it already has a face with this ID (§1.6) |
 | 4 | (u32) | u32 | Unknown. Leave it out |
 | 5 | license | msg `{1: str license, 2: str sign, 3: u32 trialSeconds}` | Paid or trial store faces only. A self-built face installs on a Band 10 without it |
 
@@ -138,7 +147,7 @@ A client needs only fields 1–4 to list, switch and delete faces. Fields 5 onwa
 | # | Name | Type | Notes |
 |---|---|---|---|
 | 1 | id | str **req** | Must match the face being installed |
-| 2 | code | i32 **req** | 2 or 3 = installed (see step 7); anything else = failed |
+| 2 | code | i32 **req** | 2 or 3 = installed (see step 7); anything else = failed. Firmware 3.2.7 sends 3 for every success, 1 for a failure, and 0 when there was no 4/4 before the upload (read in its program) |
 | 3 | (bool) | bool | Unknown, 0 when seen |
 | 4 | (i32) | i32 | Unknown, 0 when seen |
 | 5 | (u32) | u32 | Unknown |
@@ -151,18 +160,19 @@ The code is in `Watchface.5`, or in `Watchface.9.2`.
 | Code | Meaning | Status |
 |---|---|---|
 | 0 | Accepted; start the upload | Confirmed on a Band 10 |
-| 1 | Band busy; try again later | Not yet confirmed on hardware |
-| 2 | Already installed. The band keeps its copy; sending 4/1 then makes it current. The file is **not** replaced | Confirmed on a Band 10 |
-| 3 | Not enough storage | Not yet confirmed on hardware |
-| 4 | Battery too low | Not yet confirmed on hardware |
-| 7 | Too many faces | Not yet confirmed on hardware |
+| 1 | Band busy; try again later | Read in the program of firmware 3.2.7 |
+| 2 | Already installed. The band keeps its copy; sending 4/1 then makes it current. The file is **not** replaced | Confirmed on a Band 10. Firmware 3.2.7 gives it only for the face that is on trial |
+| 3 | Not enough storage: firmware 3.2.7 wants more than about 57.7 MB free | Read in the program of firmware 3.2.7 |
+| 4 | Battery too low | Not yet confirmed on hardware. Firmware 3.2.7 never gives it |
+| 5 | The band has a face with this ID, and its version is the same or newer. The same as 2 for a client: 4/1 makes it current | Read in the program of firmware 3.2.7 |
+| 7 | Too many faces: firmware 3.2.7 holds 9 installed ones, besides its own | Read in the program of firmware 3.2.7 |
 | other | Failure | |
 
 When `Watchface.9.5` (`canReplace`) is true with a non-zero code, the band is full but can replace the current face.
 
 The same codes can also come back as the 4/5 result code after a failed upload. On that path, 2 and 3 mean success, so in practice only 1 and 4 show up as failures there.
 
-Because of code 2, a rebuilt face needs a **new ID** to replace an older build on the band. See [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.7.
+Because of codes 2 and 5, a rebuilt face needs a **new ID**, or by the program of firmware 3.2.7 a higher version (0x04 in the file and field 3 of the 4/4), to replace an older build on the band. See [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.7.
 
 ### 1.7 The face file (`.bin` / `.face`)
 
@@ -173,13 +183,14 @@ All integers are little-endian.
 | Offset | Size | Content |
 |---|---|---|
 | 0x00 | 2 | Magic `5A A5` (Band 10 files continue with `34 12`) |
+| 0x04 | u32 | Version of the face |
 | 0x20 | u32 | Offset of the preview image block (0 means none) |
 | 0x28 | NUL-terminated ASCII | **Face ID**, all decimal digits |
 | 0x68 | NUL-terminated UTF-8 | Face name. If the 4 bytes here are `FF FF FF FF`, the name is localised instead (next two rows) |
 | 0x74 | u32 | Localised-name table offset |
 | 0x78 | u32 | Localised-name table size (only used if size > 8) |
 
-- **Localised-name table.** No Band 10 face seen so far uses it, but `5A A5` files for other bands may. The layout:
+- **Localised-name table.** Three of the faces built into firmware 3.2.7 use it. No face made for installing seen so far does. The layout:
   - a u64 locale bitmap;
   - then one u32 length for each set bit, lowest bit first;
   - then the UTF-8 strings back to back, in the same order.
@@ -201,6 +212,47 @@ All integers are little-endian.
 - The band refuses through codes 3, 7 or `canReplace`.
 - The upload format caps a file at 65 535 parts × (chunk size − 4) bytes, about 128 MiB at a 2048-byte chunk.
 - OpenMemeBand caps uploads at 32 MiB. Real Band 10 faces are a few hundred KB to a few MB.
+
+### 1.8 Editing a face (4/11)
+
+What the band offers under **Customise** can be chosen from the phone: the style, its colour, what each slot shows, and the photos of a photo face. Everything here was read in the program of firmware 3.2.7. No edit has been sent to a real band yet.
+
+**`FaceEdit`** (`Watchface.12`, P→B)
+
+| # | Name | Type | Notes |
+|---|---|---|---|
+| 1 | id | str **req** | |
+| 2 | makeCurrent | bool **req** | True puts the face on the wrist **first**, even when the rest of the edit then fails. The official app always sends true |
+| 3, 4, 5, 7, 13 | | str, str, u32, repeated u32, bytes | The band never looks at them. Leave them out |
+| 6 | style | str | Name of the style. Without it nothing is done (code 3) |
+| 8, 9 | newPhotos, newPhotoSizes | repeated str, repeated u32 | Name and size of the photos about to be uploaded |
+| 10 | photos | repeated str | The photos to keep, in order. **The band deletes the ones this list doesn't have.** Left out, it deletes none |
+| 11 | | bool | Deletes every photo. Never send it |
+| 12 | slots | repeated msg `{1: str slot, 2: str widget, 3: u32 position}` | The slots to change. A slot left out keeps what it shows |
+| 14 | colour | u32 | Which of the style's colours, from 0. **Left out counts as 0** |
+| 15 | album | msg | Same shape as `FaceInfo.17` |
+| 16 | texts | msg | The person's own texts (`FaceInfo.19`) |
+
+**`FaceEditResult`** (`Watchface.13`, B→P): `{1: str id, 2: u32 code, 3: u32 photos accepted, 4: u32}`.
+
+| Code | Meaning |
+|---|---|
+| 0 | Done |
+| 1 | Only some of the photos fit |
+| 2 | No space |
+| 3 | Nothing changed: unknown ID, no style in the message, or a position the face doesn't have. With `makeCurrent` the face is on the wrist all the same |
+
+**A 0 doesn't prove the change.** For a style name it doesn't know, the band takes the **first** style and still answers 0. Ask for the list again (4/0) and compare `FaceInfo.9` with the name that was sent.
+
+**What an edit undoes by leaving it out:**
+- the colour goes back to 0;
+- the position goes back to 0. The band takes it from the first slot in the message that carries one.
+
+So read the face right before the edit and send its slots (13) and its colour (15) along. The colours belong to a style: when the new one has fewer, leave the index out.
+
+**Where the names come from.** The list says which style is in use, not which ones there are. They are in the face file ([spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.6): read them when the file passes through the phone. The official app gets them from Xiaomi's server. The faces built into firmware 3.2.7 have 1 to 8 styles each, named `样式1`, `样式2` and so on.
+
+**Photos and fonts.** A photo goes up as type 48 and a font as type 53, one at a time, after the edit that names it. The band answers each with 4/12 or 4/13; status 0 means it was kept. OpenMemeBand doesn't use them.
 
 ---
 
@@ -352,13 +404,13 @@ Run only one upload at a time. If the band asks for a notification icon (7/15) d
 | Transport | Bluetooth Classic SPP (protocol v2). Upload parts go on channel 2 |
 | Screen | 212 × 520, pill-shaped |
 | Face file format | `5A A5 34 12` with the face ID at 0x28. Confirmed on a Band 10 |
-| Prepare reply | Short form (`Watchface.5`) or long form (`Watchface.9`, with a part size and a "can replace" flag). Which one the Band 10 sends is not yet confirmed. Handle both |
+| Prepare reply | Short form (`Watchface.5`) by the program of firmware 3.2.7. The long form (`Watchface.9`, with a part size and a "can replace" flag) may come from another version. Handle both |
 | Install result 4/5 | Not yet confirmed on hardware. Wait for it, but don't depend on it: judge by the list (§5) |
 | Licence fields in `FaceInstallStart` | Not needed: self-built faces install without them. Confirmed on a Band 10 |
 | Capability bits | The login capability word has bit 0x400000 ("faces come as a zip", which changes only how a store packages faces, not the wire) and 0x20000000 ("trial faces"). Not yet confirmed on hardware |
 | Chunk size | Not yet confirmed. Log the ack |
 | Quick-app signature | The band installs apps signed with a self-made, self-signed certificate. Confirmed on a Band 10 |
-| Free storage, max faces | Unknown. The band reports them through prepare codes 3 and 7 |
+| Free storage, max faces | About 57.7 MB free to take a new face, and 9 installed faces, by the program of firmware 3.2.7. The band reports them through prepare codes 3 and 7 |
 
 ---
 
@@ -371,7 +423,7 @@ General rules:
 
 **Watch face: list**
 1. Send 4/0 with an empty body. Wait 8 s for 4/0.
-2. Read `Watchface.1.1[]` and keep `{id, name, isCurrent, canRemove}`.
+2. Read `Watchface.1.1[]` and keep `{id, name, isCurrent, canRemove}`, and `{canEdit, style, slotItems, styleColorIndex}` to change a style.
 
 **Watch face: set current**
 1. Send 4/1 `{2: id}`. Wait 8 s for 4/1.
@@ -383,6 +435,12 @@ General rules:
 2. Send 4/2 `{2: id}`. Wait 8 s for 4/2 `{4: ok}`.
 3. Then 4/0.
 
+**Watch face: change the style**
+1. Offer it only when `canEdit` is true and the style in use is one of the names known for this face (§1.8).
+2. Send 4/0 and read the face again: the person may have changed it on the wrist.
+3. Send 4/11 `{12: {1: id, 2: true, 6: style, 12: its slots, 14: its colour}}`.
+4. Send 4/0. The style is changed only when the list says so.
+
 **Watch face: install**
 1. **Parse the file.**
    - Read the magic, ID, name and preview size (§1.7).
@@ -390,10 +448,10 @@ General rules:
    - If the ID is all zeros (a placeholder), write a fresh random ID of the same length into the copy you send (see [spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.7).
    - Compute the md5.
 2. **Prepare.**
-   - Send 4/4 `{6: {1: id, 2: size}}`. Wait 8 s for 4/4.
+   - Send 4/4 `{6: {1: id, 2: size, 3: version}}`. Wait 8 s for 4/4.
    - Read the status from `Watchface.5`, or else from `Watchface.9.2`.
    - **0**: go on.
-   - **2**: already installed. Skip to step 6, which makes it current.
+   - **2 or 5**: already installed. Skip to step 6, which makes it current.
    - **Non-zero and `Watchface.9.5 == true`**: ask "Replace the current face?". If yes, go on; if no, stop.
    - **Otherwise**: stop and show the meaning from §1.6.
 3. **Handshake.**
@@ -449,9 +507,11 @@ General rules:
 
 ## 6. Open questions
 
-1. Does the Band 10 send 4/5 after a face upload, and 20/2 after an RPK upload? With what timing, and what do codes 2 and 3 really mean?
-2. Does the Band 10 answer 4/4 with field 5 or field 9? What are its real failure codes?
+1. Does the Band 10 send 4/5 after a face upload, and 20/2 after an RPK upload? With what timing? By the program of firmware 3.2.7 the 4/5 always comes (§1.5).
+2. Does a real band give the 4/4 codes of §1.6? They were read in the program of firmware 3.2.7, except 0 and 2.
 3. What chunk size does the Band 10 put in the 22/0 ack for large files? Does it ever ask for a resume offset, and if so which length field (full or remaining) is right?
 4. What are the RPK prepare failure codes? Does 20/3 get a reply?
 5. What exactly is the RPK fingerprint (a digest of the signing certificate)?
 6. What do 22/1 control 3, 20/10 and the unknown fields (ack field 3, `FacePrepareReply.3`, `Rpk.3.2`) mean?
+7. Does the wrist follow an edit (4/11) as §1.8 says? Does a file with the ID and the version of a deleted built-in face bring it back (§1.4)?
+8. Which names does the band give its built-in faces in Portuguese? Three of them have an empty name for it.

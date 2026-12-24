@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.Manifest
 import android.content.ComponentName
 import android.provider.Settings
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.FeatureSettings
@@ -24,6 +25,7 @@ import org.robolectric.Shadows.shadowOf
  */
 class PermissionGoneTest : RealApp() {
     private val phone by lazy { shadowOf(app) }
+    private val band by lazy { SimulatedBand(app) }
 
     /** Android's own page, where the user lets an app read the notifications of the others. */
     private fun listen(may: Boolean) {
@@ -46,7 +48,10 @@ class PermissionGoneTest : RealApp() {
     }
 
     @After
-    fun asBefore() = listen(false)
+    fun asBefore() {
+        band.disconnect()
+        listen(false)
+    }
 
     private fun row(name: String) = texts().firstOrNull { it.startsWith("$name ") }.orEmpty()
 
@@ -94,6 +99,7 @@ class PermissionGoneTest : RealApp() {
             Triple("Spotify", "Música") { listen(true) },
         )
         open()
+        band.connect(model = SimulatedBand.ANOTHER) // a Band 10 has no favourite contacts
         tap("Controle")
         for ((word, name, allow) in settings) {
             listen(false)

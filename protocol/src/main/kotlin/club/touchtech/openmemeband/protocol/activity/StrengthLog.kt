@@ -67,11 +67,9 @@ public object StrengthLog {
         return session.copy(exercises = exercises)
     }
 
-    /** Takes out one set; an exercise left with none goes too. */
-    public fun remove(session: Session, exercise: Int, set: Int): Session = session.copy(
-        exercises = session.exercises.mapIndexedNotNull { n, e ->
-            if (n != exercise) e else e.copy(sets = e.sets.filterIndexed { k, _ -> k != set }).takeIf { it.sets.isNotEmpty() }
-        },
+    /** Takes out [set] of [exercise], one alone even when two are alike; an exercise left with none goes too. The same session when it isn't there. */
+    public fun remove(session: Session, exercise: String, set: Entry): Session = session.copy(
+        exercises = session.exercises.mapNotNull { e -> if (e.name != exercise) e else e.copy(sets = e.sets - set).takeIf { it.sets.isNotEmpty() } },
     )
 
     /** Takes out the set logged at [at], wherever it is; the same session when there's none. */

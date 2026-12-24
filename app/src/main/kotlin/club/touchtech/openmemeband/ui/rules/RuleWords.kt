@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
 import club.touchtech.openmemeband.protocol.rules.AutomationProof
@@ -23,6 +24,10 @@ internal val ruleTemplates: List<Pair<Trigger, Action>> = listOf(
     Trigger.BeforeMeeting(10) to Action.LetThrough(Audience.CALLS),
     Trigger.HeartHigh(110, 5) to Action.Open(Screen.BREATHING),
 )
+
+/** The triggers a band never tells of, by what is known of it: a rule about them would wait for ever. */
+internal fun untold(support: Map<String, Boolean>): Set<Trigger.Kind> =
+    if (support[BandSupport.OFF_WRIST] == false) setOf(Trigger.Kind.TOOK_OFF) else emptySet()
 
 @Composable
 internal fun rulePieces(rule: AutomationRule): List<Piece> {
@@ -69,6 +74,7 @@ private fun namesText(names: List<String>): String =
 @Composable
 internal fun proofText(proof: AutomationProof): String = when (proof) {
     AutomationProof.Off -> stringResource(R.string.rules_proof_off)
+    AutomationProof.Never -> stringResource(R.string.rules_proof_never)
     AutomationProof.Waiting -> stringResource(R.string.rules_proof_waiting)
     is AutomationProof.Now -> proof.until?.let { stringResource(R.string.rules_proof_until, timeOfDay(it)) } ?: stringResource(R.string.rules_proof_since, whenText(proof.since))
     is AutomationProof.Testing ->

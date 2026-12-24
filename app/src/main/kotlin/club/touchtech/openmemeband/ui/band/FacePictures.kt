@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.Picture
+import club.touchtech.openmemeband.protocol.features.FaceStyle
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -63,7 +66,7 @@ private const val BAND_ASPECT = 212f / 520f
 
 /**
  * A face as a little band: its preview on the band's black glass inside a bezel, or, with no
- * preview, a plain tile in [swatch]. The current face gets a primary bezel.
+ * preview, painted in its [tones] with [mark] on it; with neither, a plain tile in [swatch]. The current face gets a primary bezel.
  */
 @Composable
 internal fun FaceThumb(
@@ -73,9 +76,13 @@ internal fun FaceThumb(
     modifier: Modifier = Modifier,
     screenWidth: Dp = 30.dp,
     contentDescription: String? = null,
+    /** As in [FaceStyle.tones]. */
+    tones: List<Int> = emptyList(),
+    mark: @Composable () -> Unit = {},
 ) {
     val c = Omb.colors
     val image = rememberPicture(picture)
+    val paint = tones.map(::tone)
     val bezel = if (current) 3.dp else 2.dp
     val outer = RoundedCornerShape(screenWidth * 0.45f)
     val inner = RoundedCornerShape(screenWidth * 0.45f - bezel)
@@ -84,7 +91,7 @@ internal fun FaceThumb(
             // As wide with the thick edge as with the thin one, so the names in a list line up.
             .size(screenWidth + 6.dp, screenWidth / BAND_ASPECT + 6.dp)
             .clip(outer)
-            .background(if (image != null) Color.Black else swatch)
+            .background(if (image != null) Color.Black else paint.firstOrNull() ?: swatch)
             .border(bezel, if (current) c.primary else c.text, outer)
             .padding(bezel),
         contentAlignment = Alignment.Center,
@@ -97,9 +104,17 @@ internal fun FaceThumb(
                 contentScale = ContentScale.Crop,
                 filterQuality = FilterQuality.Medium,
             )
+        } else {
+            Column(Modifier.fillMaxSize().clip(inner)) {
+                Box(Modifier.weight(3f).fillMaxWidth(), contentAlignment = Alignment.Center) { mark() }
+                paint.drop(1).forEach { Box(Modifier.weight(1f).fillMaxWidth().background(it)) }
+            }
         }
     }
 }
+
+/** One of [FaceStyle.tones], to draw with. */
+internal fun tone(rgb: Int): Color = Color(rgb or 0xFF000000.toInt())
 
 /** A band app's own icon (round on the band), or [fallback] when we have none. */
 @Composable

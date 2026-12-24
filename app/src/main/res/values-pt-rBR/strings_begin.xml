@@ -27,7 +27,7 @@
     <string name="begin_failed_refused">A pulseira recusou o começo do treino.</string>
 
     <!-- After it is over. -->
-    <string name="begin_too_short">Com menos de 1 minuto, o treino não foi guardado.</string>
+    <string name="begin_too_short">Com menos de 1\u00A0minuto, o treino não foi guardado.</string>
     <string name="begin_cut_title">Treino encerrado sem aviso</string>
     <string name="begin_cut_sub">Guardado até %1$s, quando veio o último sinal dele.</string>
     <string name="begin_cut_open">Ver</string>
@@ -45,8 +45,8 @@
     <string name="sport_all">Todos os esportes</string>
     <string name="sport_water">Na água a pulseira perde o contato com o celular. Natação e mergulho começam na pulseira.</string>
     <plurals name="sport_count">
-        <item quantity="one">%d esporte</item>
-        <item quantity="other">%d esportes</item>
+        <item quantity="one">%d\u00A0esporte</item>
+        <item quantity="other">%d\u00A0esportes</item>
     </plurals>
 
     <!-- Other words people search these sports by. -->

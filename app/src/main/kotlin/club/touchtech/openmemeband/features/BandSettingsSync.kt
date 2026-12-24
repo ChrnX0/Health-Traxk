@@ -243,6 +243,14 @@ class BandSettingsSync(
     }
 
     /**
+     * [write] with [change] made to what the setting is at this moment. What a page drew may be one change older, made there or on
+     * the wrist, and would undo it. False when the band hasn't told the setting, or is out of reach.
+     */
+    fun change(kind: SettingKind, change: (ByteArray) -> ByteArray): Boolean = synchronized(held) {
+        _values.value[kind]?.let { write(kind, change(it)) } ?: false
+    }
+
+    /**
      * Turns the check for an irregular heart rhythm on or off, on a band that takes it and never tells whether it is on. It has no
      * message of its own: it goes with the other heart rate settings, as the band has them, and from then on with every change of
      * theirs. What is shown of them stays as the band tells it; the choice is only in [memory]. False when the band is out of reach,

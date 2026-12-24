@@ -83,7 +83,7 @@ internal fun StrengthLogScreen() {
                                     stringResource(R.string.traxk_strength_sets, s.setCount),
                                     volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) },
                                     if (s.estimated) stringResource(R.string.traxk_strength_estimated) else null,
-                                ).joinToString(" · "),
+                                ).joinToString("\u00A0· "),
                                 icon = R.drawable.ic_fitness_center,
                             ) { n.push(Route.StrengthSession(s.start)) }
                         }
@@ -117,6 +117,8 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
     val names = remember(all) { all.sortedByDescending { it.start }.flatMap { s -> s.exercises.map { it.name } }.distinctBy { it.lowercase() } }
     val previous = remember(all, exercise) { StrengthLog.previous(all, exercise, start) }
     val loadOk = load.isBlank() || StrengthLog.parseKg(load) != null
+    // A set noted on the wrist may have come since this was drawn. With no sets left it stays until it is deleted below.
+    fun change(change: (StrengthLog.Session) -> StrengthLog.Session) = StrengthLogStore.change(context, start, kept = true, change)
 
     PushedScreen(stringResource(R.string.traxk_strength_session), onBack = { n.back() }, subtitle = whenText(start)) {
         if (session.setCount > 0) item(key = "rest") { RestTimer(session.end) }
@@ -133,7 +135,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                 }
                 if (previous != null) {
                     Text(
-                        stringResource(R.string.traxk_strength_last, previous.sets.map { setText(it) }.joinToString(" · ")),
+                        stringResource(R.string.traxk_strength_last, previous.sets.map { setText(it) }.joinToString("\u00A0· ")),
                         style = Omb.text.rowSub,
                         color = Omb.colors.textSecondary,
                     )
@@ -146,7 +148,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                     stringResource(R.string.traxk_strength_add),
                     {
                         val entry = StrengthLog.Entry(reps, StrengthLog.parseKg(load), System.currentTimeMillis() / 1000)
-                        StrengthLogStore.save(context, StrengthLog.add(session, exercise, entry))
+                        change { StrengthLog.add(it, exercise, entry) }
                         // The rest begins to count above the fields, and pushes them down: the keyboard would cover them.
                         focus.clearFocus()
                     },
@@ -159,7 +161,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         session.exercises.forEachIndexed { i, e ->
             item(key = "ex-$i") {
                 val volume = StrengthLog.volumeKg(e.sets)
-                SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString(" · "))
+                SectionTitle(listOfNotNull(e.name, volume?.let { stringResource(R.string.traxk_strength_volume, number(it)) }).joinToString("\u00A0· "))
             }
             item(key = "sets-$i") {
                 RowGroup {
@@ -175,10 +177,10 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
                                     } else {
                                         hearts[set.at]?.let { stringResource(R.string.workouts_value_bpm, it) } ?: stringResource(R.string.traxk_strength_no_heart)
                                     },
-                                ).joinToString(" · "),
+                                ).joinToString("\u00A0· "),
                                 trailing = {
                                     RowIconButton(R.drawable.ic_delete_outline, stringResource(R.string.traxk_strength_remove_set)) {
-                                        StrengthLogStore.save(context, StrengthLog.remove(session, i, k))
+                                        change { StrengthLog.remove(it, e.name, set) }
                                     }
                                 },
                             )
@@ -201,7 +203,7 @@ internal fun StrengthSessionScreen(start: Long, health: HealthViewModel = viewMo
         }
         if (all.any { it.id == id }) {
             item(key = "note") {
-                FilledField(stringResource(R.string.traxk_plan_field_note), session.note, { StrengthLogStore.save(context, session.copy(note = it)) })
+                FilledField(stringResource(R.string.traxk_plan_field_note), session.note, { note -> change { it.copy(note = note) } })
             }
             item(key = "delete") { PillButton(stringResource(R.string.traxk_strength_delete), { deleting = true }, Modifier.fillMaxWidth(), style = PillStyle.TEXT) }
         }

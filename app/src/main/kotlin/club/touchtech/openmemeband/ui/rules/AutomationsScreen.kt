@@ -97,6 +97,9 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     val automations = features.automations
     val view by automations.view.collectAsStateWithLifecycle()
     val settings by features.settings.collectAsStateWithLifecycle()
+    val support by features.bandSupport.collectAsStateWithLifecycle()
+    val untold = untold(support)
+    val templates = ruleTemplates.filter { (trigger, _) -> trigger.kind !in untold }
     var adding by rememberSaveable { mutableStateOf(false) }
     var open by remember { mutableStateOf<Pair<String, Slot>?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,7 +115,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
         items(v.rules, key = { it.id }) { rule ->
             RuleCard(
                 rule = rule,
-                proof = AutomationProof.of(rule, v.state, v.log, v.trials?.of(rule.trigger.kind)),
+                proof = AutomationProof.of(rule, v.state, v.log, v.trials?.of(rule.trigger.kind), untold),
                 settings = settings,
                 onWord = { open = rule.id to it },
                 onEnabled = { on -> automations.change(rule.id) { it.copy(enabled = on) } },
@@ -126,7 +129,7 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
             item(key = "ready") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle(stringResource(R.string.ux_rules_ready))
-                    Templates(ruleTemplates, add)
+                    Templates(templates, add)
                     Footnote(stringResource(R.string.ux_rules_ready_sub))
                 }
             }
@@ -139,7 +142,9 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val kinds = v.rules.map { it.trigger.kind }
                 if (v.rules.any { it.action is Action.LetThrough }) Footnote(stringResource(R.string.rules_note_held))
-                if (kinds.any { it in AutomationProof.NEEDS_TRIAL }) Footnote(stringResource(R.string.rules_note_trial))
+                if (kinds.any { it in AutomationProof.NEEDS_TRIAL && it !in untold }) {
+                    Footnote(stringResource(if (Trigger.Kind.TOOK_OFF in untold) R.string.rules_note_trial_sleep else R.string.rules_note_trial))
+                }
                 if (Trigger.Kind.BEFORE_MEETING in kinds) Footnote(stringResource(R.string.rules_note_meeting))
                 if (Trigger.Kind.HEART_HIGH in kinds) Footnote(stringResource(R.string.rules_note_heart))
             }
@@ -147,14 +152,14 @@ internal fun AutomationsScreen(features: FeaturesViewModel = viewModel()) {
     }
 
     if (adding) {
-        AddSheet(rules, onDismiss = { adding = false }) { trigger, action ->
+        AddSheet(templates, rules, onDismiss = { adding = false }) { trigger, action ->
             adding = false
             automations.edit { it + AutomationRule(newId(), trigger, action) }
         }
     }
     open?.let { (id, slot) ->
         val rule = rules.firstOrNull { it.id == id }
-        if (rule != null) WordSheet(rule, slot, { change -> automations.change(id, change) }) { open = null }
+        if (rule != null) WordSheet(rule, slot, untold, { change -> automations.change(id, change) }) { open = null }
     }
     deleting?.let { id ->
         ConfirmDialog(
@@ -180,6 +185,7 @@ private fun RuleCard(
     onCalendar: () -> Unit,
 ) {
     val c = Omb.colors
+    val navigator = nav
     val pieces = rulePieces(rule)
     val sentence = pieces.joinToString("") { it.text }
     val linked = buildAnnotatedString {
@@ -206,7 +212,10 @@ private fun RuleCard(
                 }
             }
         }
-        if (rule.enabled) RuleHints(rule, settings, onCalendar)
+        when {
+            proof == AutomationProof.Never -> HintRow(stringResource(R.string.rules_hint_off_wrist), stringResource(R.string.rules_hint_open)) { navigator.push(Route.Alerts) }
+            rule.enabled -> RuleHints(rule, settings, onCalendar)
+        }
     }
 }
 
@@ -249,9 +258,9 @@ private fun RuleHints(rule: AutomationRule, settings: FeatureState, onCalendar: 
 }
 
 @Composable
-private fun AddSheet(rules: List<AutomationRule>, onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
+private fun AddSheet(templates: List<Pair<Trigger, Action>>, rules: List<AutomationRule>, onDismiss: () -> Unit, onPick: (Trigger, Action) -> Unit) {
     // The same rule twice would do nothing more.
-    val left = ruleTemplates.filter { (trigger, action) -> rules.none { it.trigger == trigger && it.action == action } }
+    val left = templates.filter { (trigger, action) -> rules.none { it.trigger == trigger && it.action == action } }
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.rules_add), style = Omb.text.sheetTitle, color = Omb.colors.text)
         BodyNote(stringResource(R.string.rules_add_sub))
@@ -283,7 +292,7 @@ private fun Trigger.icon(): Int = when (this) {
 
 /** The other words that fit where [slot] is. */
 @Composable
-private fun WordSheet(rule: AutomationRule, slot: Slot, onChange: ((AutomationRule) -> AutomationRule) -> Unit, onDismiss: () -> Unit) {
+private fun WordSheet(rule: AutomationRule, slot: Slot, untold: Set<Trigger.Kind>, onChange: ((AutomationRule) -> AutomationRule) -> Unit, onDismiss: () -> Unit) {
     fun pick(change: (AutomationRule) -> AutomationRule) {
         onChange(change)
         onDismiss()
@@ -291,7 +300,7 @@ private fun WordSheet(rule: AutomationRule, slot: Slot, onChange: ((AutomationRu
     OmbSheet(onDismiss) {
         val trigger = rule.trigger
         when (slot) {
-            Slot.TRIGGER -> Options(R.string.rules_pick_when, STATES, trigger, { triggerWord(it) }) { new -> pick { it.with(new, ::newId) } }
+            Slot.TRIGGER -> Options(R.string.rules_pick_when, STATES.filter { it.kind !in untold || it == trigger }, trigger, { triggerWord(it) }) { new -> pick { it.with(new, ::newId) } }
             Slot.LEAD -> if (trigger is Trigger.BeforeMeeting) {
                 Options(R.string.rules_pick_lead, (LEADS + trigger.minutes).distinct().sorted(), trigger.minutes, { minutesWord(it) }) { new ->
                     pick { it.copy(trigger = Trigger.BeforeMeeting(new)) }

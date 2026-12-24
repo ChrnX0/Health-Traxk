@@ -76,7 +76,8 @@ internal fun NightRecordingScreen(key: String, vm: NightRecordingsViewModel = vi
                 RowGroup {
                     row {
                         NavRow(stringResource(R.string.rec_see_sleep), icon = R.drawable.ic_bedtime, iconContainer = Omb.colors.sleepContainer, iconContent = Omb.colors.onSleepContainer) {
-                            navigator.push(Route.Sleep(day))
+                            // Whichever day its route names, a sleep page just below is the one this was opened from, and is still on this night.
+                            navigator.turnTo(Route.Sleep(day)) { it is Route.Sleep }
                         }
                     }
                 }

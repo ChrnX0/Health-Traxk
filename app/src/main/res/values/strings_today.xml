@@ -71,11 +71,11 @@
     <string name="today_heart">Heart</string>
     <string name="today_bpm">bpm</string>
     <string name="today_last_reading">Last reading %1$s</string>
-    <string name="today_heart_meta">Resting %1$d · %2$d–%3$d</string>
+    <string name="today_heart_meta">Resting\u00A0%1$d\u00A0· %2$d–%3$d</string>
     <string name="today_resting">Resting %1$d</string>
     <string name="today_range">%1$d–%2$d\u00A0bpm</string>
     <string name="today_no_readings">No readings</string>
-    <string name="today_stress_range_meta">%1$s · %2$d–%3$d</string>
+    <string name="today_stress_range_meta">%1$s\u00A0· %2$d–%3$d</string>
     <string name="today_stress_relaxed">relaxed</string>
     <string name="today_stress_normal">normal</string>
     <string name="today_stress_medium">medium</string>
@@ -83,7 +83,7 @@
     <string name="today_km">%1$s\u00A0km</string>
     <string name="today_stood">%1$d of %2$d\u00A0h stood</string>
     <string name="today_no_sleep">No sleep recorded</string>
-    <string name="today_sleep_meta">Score %1$d · %2$s–%3$s</string>
+    <string name="today_sleep_meta">Score\u00A0%1$d\u00A0· %2$s–%3$s</string>
     <string name="today_time_range">%1$s–%2$s</string>
     <string name="today_spo2">SpO₂</string>
     <string name="today_percent">%1$d%%</string>
@@ -113,7 +113,7 @@
     <!-- Metric details -->
     <string name="today_prev_day">Previous day</string>
     <string name="today_next_day">Next day</string>
-    <string name="today_sub">%1$s · %2$s</string>
+    <string name="today_sub">%1$s\u00A0· %2$s</string>
     <string name="today_blood_oxygen">Blood oxygen</string>
     <string name="today_calories">Calories</string>
     <string name="today_sub_steps_live">updates live</string>
@@ -121,14 +121,14 @@
     <string name="today_sub_stress">measured all day</string>
     <string name="today_sub_calories">active burn</string>
     <string name="today_goal_reached">Goal reached</string>
-    <string name="today_steps_to_go">%1$s to go · about %2$s of walking</string>
+    <string name="today_steps_to_go">%1$s to go\u00A0· about %2$s of walking</string>
     <string name="today_steps_short">%1$s short of your goal</string>
     <string name="today_by_hour">By hour</string>
     <string name="today_peak_at">Peak %1$s at %2$s</string>
     <string name="today_peak_hour">Peak %1$s</string>
     <string name="today_active_calories">Active calories</string>
     <string name="today_kcal">%1$s\u00A0kcal</string>
-    <string name="today_vitality_week">Vitality over 7 days</string>
+    <string name="today_vitality_week">Vitality over 7\u00A0days</string>
     <string name="today_this_week">This week</string>
     <string name="today_goal_met_days">Goal met %1$d of %2$s</string>
     <string name="today_bpm_now">bpm now</string>
@@ -168,8 +168,8 @@
     <string name="today_relax_on">relax reminders on</string>
     <string name="today_relax_off">relax reminders off</string>
     <string name="today_average_today">Average today</string>
-    <string name="today_time_asleep">%1$s · asleep</string>
-    <string name="today_spo2_scale" formatted="false">85 – 100%</string>
+    <string name="today_time_asleep">%1$s\u00A0· asleep</string>
+    <string name="today_spo2_scale" formatted="false">85\u00A0– 100%</string>
     <string name="today_asleep_range">Asleep %1$s–%2$s</string>
     <string name="today_below_percent">Below %1$d%%</string>
     <string name="today_during_sleep">During sleep</string>
@@ -184,7 +184,7 @@
     <string name="today_sources">Where it came from</string>
     <string name="today_everyday_movement">Everyday movement</string>
     <string name="today_everyday_movement_sub">Walking, stairs, standing</string>
-    <string name="today_calorie_goal">Calorie goal · %1$s active kcal</string>
+    <string name="today_calorie_goal">Calorie goal\u00A0· %1$s active kcal</string>
     <string name="today_calorie_goal_sub">Change it in Daily goals</string>
     <!-- Day / week / month on the metric details -->
     <string name="today_period_day">Day</string>
@@ -195,7 +195,7 @@
     <string name="today_prev_month">Previous month</string>
     <string name="today_next_month">Next month</string>
     <string name="today_this_month">This month</string>
-    <string name="today_date_range">%1$s – %2$s</string>
+    <string name="today_date_range">%1$s\u00A0– %2$s</string>
     <string name="today_day_range">%1$s–%2$s</string>
     <string name="today_no_data_week">Nothing for this week</string>
     <string name="today_no_data_month">Nothing for this month</string>
@@ -206,17 +206,17 @@
     <string name="today_days_of">%1$d of %2$s</string>
     <string name="today_goal_value">Goal %1$s</string>
     <string name="today_goal_kcal">Goal %1$s\u00A0kcal</string>
-    <string name="today_best_day">Best day · %1$s</string>
+    <string name="today_best_day">Best day\u00A0· %1$s</string>
     <string name="today_steps_lower">steps</string>
     <string name="today_steps_per_day">Steps per day</string>
     <string name="today_bpm_resting_avg">bpm resting, on average</string>
     <string name="today_bpm_avg">bpm on average</string>
     <string name="today_hr_per_day">Heart rate per day</string>
-    <string name="today_hr_day_sub">Resting %1$s · average %2$s</string>
+    <string name="today_hr_day_sub">Resting\u00A0%1$s\u00A0· average\u00A0%2$s</string>
     <string name="today_calmest_day">Calmest day</string>
     <string name="today_stress_per_day">Stress per day</string>
     <string name="today_spo2_per_day">Blood oxygen per day</string>
-    <string name="today_percent_scale">%1$d – 100%%</string>
+    <string name="today_percent_scale">%1$d\u00A0– 100%%</string>
     <string name="today_lowest_value">Lowest %1$d%%</string>
     <string name="today_kcal_active">active kcal</string>
     <string name="today_kcal_per_day">Active calories per day</string>
@@ -232,19 +232,19 @@
     <string name="readiness_reason_load">Recent training load has been higher</string>
     <string name="readiness_reason_none">Nothing lowered your score much</string>
     <!-- Input chips: "HRV 48 ms · your usual 45 to 62", "Resting HR 58 · your usual 50 to 57" -->
-    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms · your usual %2$d to %3$d</string>
+    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms\u00A0· your usual %2$d to %3$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
-    <string name="readiness_chip_resting_hr">Resting HR %1$d · your usual %2$d to %3$d</string>
+    <string name="readiness_chip_resting_hr">Resting HR %1$d\u00A0· your usual %2$d to %3$d</string>
     <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->
     <plurals name="readiness_few_nights">
-        <item quantity="one">Your normal comes from only %1$d night with HRV. The score is more certain from %2$d on.</item>
-        <item quantity="other">Your normal comes from only %1$d nights with HRV. The score is more certain from %2$d on.</item>
+        <item quantity="one">Your normal comes from only %1$d\u00A0night with HRV. The score is more certain from %2$d on.</item>
+        <item quantity="other">Your normal comes from only %1$d\u00A0nights with HRV. The score is more certain from %2$d on.</item>
     </plurals>
     <plurals name="readiness_pending">
-        <item quantity="one">Readiness starts after %2$d nights of HRV (%1$d so far)</item>
-        <item quantity="other">Readiness starts after %2$d nights of HRV (%1$d so far)</item>
+        <item quantity="one">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
+        <item quantity="other">Readiness starts after %2$d\u00A0nights of HRV (%1$d so far)</item>
     </plurals>
     <string name="readiness_no_hrv">No overnight HRV for this morning, so no score.</string>
     <string name="today_avg_full_days">Average, full days</string>

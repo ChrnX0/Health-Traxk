@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +46,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -89,6 +89,8 @@ internal fun LifeModesScreen(features: FeaturesViewModel = viewModel()) {
     // With a profile already in use, putting back would undo that choice too.
     val profileInUse = remember(profiles, seen) { seen.bandKey?.let { SensorProfileStore.read(context, it) } != null }
     val canMeasure = connected && !profileInUse && SensorProfiles.snapshot(values).isNotEmpty() && SensorProfiles.kinds.none { it in unknown }
+    // With another band on, there is nothing on it to put back.
+    val changedAnother = { p: LifeModes.Period -> p.band != null && p.band != seen.bandKey }
     DisposableEffect(Unit) { onDispose { switch.shown() } }
     ReadWhileOpen(connected && !busy) { hub.alarms.readAgain() }
 
@@ -96,7 +98,7 @@ internal fun LifeModesScreen(features: FeaturesViewModel = viewModel()) {
         val said = when (status) {
             LifeModeSwitch.Status.WORKING -> R.string.mode_working
             LifeModeSwitch.Status.CONFIRMED -> R.string.mode_confirmed
-            LifeModeSwitch.Status.NOT_CONFIRMED -> R.string.mode_not_confirmed
+            LifeModeSwitch.Status.NOT_CONFIRMED, LifeModeSwitch.Status.ALARMS_CHANGED -> status.problem
             LifeModeSwitch.Status.IDLE -> null
         }
         if (said != null) item(key = "status") { BodyNote(stringResource(said), Modifier.tellsEndOf(FeaturesViewModel.LIFE_MODE, features)) }
@@ -104,8 +106,12 @@ internal fun LifeModesScreen(features: FeaturesViewModel = viewModel()) {
             item(key = "owed") {
                 SettingsCard(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(owed.mode)))) {
                     BodyNote(changedOnBand(owed))
-                    PillButton(stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, Modifier.fillMaxWidth(), enabled = connected && !busy)
+                    val elsewhere = connected && changedAnother(owed)
+                    PillButton(
+                        stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, Modifier.fillMaxWidth(), enabled = connected && !elsewhere && !busy,
+                    )
                     if (!connected) BodyNote(stringResource(R.string.band_not_connected))
+                    if (elsewhere) BodyNote(stringResource(R.string.mode_other_band))
                     TextButton(onClick = { features.changeMode { forget(owed) } }, enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }
             }
@@ -118,7 +124,7 @@ internal fun LifeModesScreen(features: FeaturesViewModel = viewModel()) {
                     // While the band is being asked, only the line above: what it takes isn't known yet.
                     if (active.owed && !busy) BodyNote(changedOnBand(active))
                     PillButton(
-                        stringResource(R.string.mode_end), { features.changeMode { end(active, putBack = connected) } },
+                        stringResource(R.string.mode_end), { features.changeMode { end(active, putBack = connected && !changedAnother(active)) } },
                         Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !busy,
                     )
                 }

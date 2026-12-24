@@ -416,7 +416,7 @@ private fun LiveDetails(s: LiveSession.Snapshot, gps: PhoneGps.State, pulse: Int
                     }
                 }
             }
-            if (spent.isNotEmpty()) Text(spent.joinToString(" · "), style = Omb.text.rowSub, color = c.onPrimary)
+            if (spent.isNotEmpty()) Text(spent.joinToString("\u00A0· "), style = Omb.text.rowSub, color = c.onPrimary)
         }
     }
     val splits = s.splits.takeLast(SHOWN_SPLITS)
@@ -485,7 +485,7 @@ private fun totalsLine(t: WorkoutLog.Totals, withTime: Boolean): String = listOf
     if (withTime) hm(t.seconds / 60) else null,
     t.meters?.let { stringResource(R.string.workouts_value_km, km(it)) },
     if (withTime) null else t.kcal?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
-).joinToString(" · ")
+).joinToString("\u00A0· ")
 
 @Composable
 private fun MonthHead(month: WorkoutLog.Month) {
@@ -509,7 +509,7 @@ private fun WorkoutRow(w: HealthStore.Workout, onClick: () -> Unit) {
             dayName(w.start),
             if (distance != null) clock(w.seconds()) else w.kcal?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_kcal, count(it)) },
             w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) },
-        ).joinToString(" · "),
+        ).joinToString("\u00A0· "),
         onClick = onClick,
         leading = { IconTile(sportIcon(sport)) },
         trailing = {

@@ -155,7 +155,7 @@ private fun UpdatePromptDialog(
     val sizeText = info.size.takeIf { it > 0 }?.let {
         stringResource(R.string.upd_size_mb, String.format(locale, "%.1f", it / (1024.0 * 1024.0)))
     }
-    val meta = listOfNotNull(info.versionName, sizeText).joinToString(" · ")
+    val meta = listOfNotNull(info.versionName, sizeText).joinToString("\u00A0· ")
     val confirmText = when (state) {
         is UpdateState.Ready -> stringResource(R.string.upd_install)
         is UpdateState.Failed -> stringResource(R.string.upd_retry)

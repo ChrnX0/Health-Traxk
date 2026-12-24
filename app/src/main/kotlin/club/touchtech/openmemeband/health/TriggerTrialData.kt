@@ -20,7 +20,7 @@ internal object TriggerTrialData {
         // As the band recorded them: the user's own times would say nothing about when it noticed.
         val recorded = store.sleeps(from, now).filter { !it.imported }.map { WearLog.Span(it.recordedStart, it.recordedEnd) }
         return TriggerTrials(
-            asleep = TriggerTrial.asleep(SleepSignalStore.list(context, band), worn, recorded),
+            asleep = TriggerTrial.asleep(SleepSignalStore.list(context, band), recorded),
             takenOff = TriggerTrial.takenOff(worn, charging, heartAt),
         )
     }
