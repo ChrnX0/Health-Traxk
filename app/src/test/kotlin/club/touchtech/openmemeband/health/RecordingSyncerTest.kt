@@ -379,14 +379,14 @@ class RecordingSyncerTest {
         val far = recording(night - 4 * 86_400, blocks = 2, heart = listOf(119, 120, 121))
         earlier = listOf(noHead, nothingAfterTheHead, nothingToGoBy, far)
         start()
-        var proofs = 0
-        syncer.onRead = { proofs++ }
+        val proofs = mutableListOf<String>()
+        syncer.onRead = { proofs += it }
         sync()
         assertEquals(4, stored().size)
-        assertEquals(0, proofs)
+        assertEquals(emptyList<String>(), proofs)
         earlier = listOf(recording(night, blocks = 2))
         sync()
-        assertEquals(1, proofs)
+        assertEquals("which band it was", listOf(link.address), proofs)
     }
 
     @Test

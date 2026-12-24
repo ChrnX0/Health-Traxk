@@ -1,13 +1,16 @@
 package club.touchtech.openmemeband.ui
 
+import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.ui.nav.Route
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.shadows.ShadowChoreographer
 
 /** One night as the band recorded it: what its page says, and what can be done with it. */
 class NightRecordingScreenTest : RealRecordings() {
@@ -131,11 +134,20 @@ class NightRecordingScreenTest : RealRecordings() {
         assertEquals("half a file stays", emptyList<String>(), File(app.cacheDir, "shared").list().orEmpty().toList())
     }
 
+    /** Pages come and go at once in the tests. From here on they slide, as on a phone. */
+    private fun slidePages() {
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        app.contentResolver.notifyChange(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), null)
+        runBlocking { app.features.update { it.copy(reduceMotion = false) } }
+        settle(300)
+    }
+
     @Test
     fun `a night is deleted for good, and only after a yes`() {
         val night = kept(ago = 1)
         val other = kept(ago = 3)
         open()
+        slidePages()
         go(Route.NightRecordings)
         go(Route.NightRecording(night.key))
         tap("Excluir esta gravação")
@@ -144,10 +156,14 @@ class NightRecordingScreenTest : RealRecordings() {
         assertEquals(listOf(night.key, other.key), nights())
         tap("Excluir esta gravação")
         find("Excluir", ::inFront) { SemanticsActions.OnClick in it.config }.config[SemanticsActions.OnClick].action?.invoke()
-        val onTheWayOut = (1..12).flatMap { texts().also { settle(60) } }
+        // Frames come as time goes by. Otherwise one step of the clock runs the whole slide, and only its end can be seen.
+        ShadowChoreographer.setPaused(true)
+        val onTheWayOut = (1..10).map { texts().also { settle(60) } }
+        ShadowChoreographer.setPaused(false)
+        assertTrue("the page left at once", onTheWayOut.count { frame -> "Tempo gravado" in frame } > 3)
         assertSees("Gravação excluída.")
         assertSees("Noites gravadas")
-        assertFalse("whoever deleted it is told that it is gone", onTheWayOut.any { "não está mais no celular" in it })
+        assertFalse("whoever deleted it is told that it is gone", onTheWayOut.flatten().any { "não está mais no celular" in it })
         assertEquals(listOf(other.key), nights())
         assertTrue("the band would bring it back", RecordingStore.isDeleted(app, night.id, night.band))
     }

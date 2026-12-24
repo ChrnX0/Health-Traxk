@@ -54,8 +54,8 @@ class RecordingSyncer(
     @Volatile
     private var switchedOn: String? = null
 
-    /** Told of each night from the band that the app read right. Given by the feature hub, which remembers what a band has shown to work. */
-    var onRead: () -> Unit = {}
+    /** Told which band a night that the app read right came from. Given by the feature hub, which remembers what each band has shown to work. */
+    var onRead: (address: String) -> Unit = {}
 
     // Counters for the diagnostics report.
     private var stored = 0
@@ -116,7 +116,7 @@ class RecordingSyncer(
             for ((i, id) in wanted.withIndex()) {
                 if (giveWay()) break
                 _state.value = State(receiving = id)
-                fetch(id, band)
+                fetch(id, address, band)
                 progress(i + 1, wanted.size)
             }
         } catch (e: IOException) {
@@ -145,7 +145,7 @@ class RecordingSyncer(
         }
     }
 
-    private suspend fun fetch(id: StudyFileId, band: Int) {
+    private suspend fun fetch(id: StudyFileId, address: String, band: Int) {
         if (!connection.send(StudySync.request(id), "request night recording")) return
         while (true) {
             when (val e = withTimeoutOrNull(FILE_TIMEOUT_MS) { inbox.receive() }) {
@@ -155,7 +155,7 @@ class RecordingSyncer(
                 }
                 is BandEvent.StudyChunk -> _state.update { it.copy(percent = e.index * 100 / e.total) }
                 is BandEvent.StudyFileReceived -> {
-                    keep(StudyFile(e.file.id, e.file.raw, band))
+                    keep(StudyFile(e.file.id, e.file.raw, band), address)
                     if (e.file.id == id) return
                     LogBook.w("Recording: got one that wasn't asked for; still waiting")
                 }
@@ -167,7 +167,7 @@ class RecordingSyncer(
         }
     }
 
-    private fun keep(file: StudyFile) {
+    private fun keep(file: StudyFile, address: String) {
         if (!file.id.isNightRecording) return LogBook.i("Recording: file of another study (type ${file.id.type} part ${file.id.part} v${file.id.version})")
         if (RecordingStore.isDeleted(context, file.id, file.band)) return confirm(file.id)
         val kept = RecordingStore.keep(context, file, clock())
@@ -178,7 +178,7 @@ class RecordingSyncer(
             "Recording: stored, ${file.raw.size} bytes, ${night?.shape() ?: "cut before its head ended"}" +
                 off?.let { ", beats %+.1f a minute from the band's own".format(Locale.ROOT, it) }.orEmpty(),
         )
-        if (off != null && abs(off) <= TOO_FAR) onRead()
+        if (off != null && abs(off) <= TOO_FAR) onRead(address)
         if (kept.next(clock()) == Step.CONFIRM) confirm(file.id)
     }
 

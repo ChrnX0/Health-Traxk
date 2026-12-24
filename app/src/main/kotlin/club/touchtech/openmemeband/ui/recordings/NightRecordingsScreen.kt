@@ -52,13 +52,13 @@ import java.time.YearMonth
 private const val LATE_MS = 48 * 3_600_000L
 
 /** What else has to be on for the band to record the night, and the page that has it. */
-private enum class Need(@StringRes val title: Int, val page: SettingsPage, private val kind: SettingKind, private val isOff: (ByteArray) -> Boolean) {
+internal enum class RecordingNeed(@StringRes val title: Int, val page: SettingsPage, private val kind: SettingKind, private val isOff: (ByteArray) -> Boolean) {
     ADVANCED_SLEEP(R.string.rec_needs_advanced, SettingsPage.SLEEP_TRACKING, SettingKind.HEART_RATE, { SleepTrackingSettings.read(it).advanced == false }),
     BLOOD_OXYGEN(R.string.rec_needs_oxygen, SettingsPage.BLOOD_OXYGEN, SettingKind.SPO2, { SpO2Settings.read(it).mode == 0 }),
     ;
 
-    /** Whether [band] says that it is off. What the band hasn't said is not missing. */
-    fun missing(band: Map<SettingKind, ByteArray>): Boolean = band[kind]?.let(isOff) == true
+    /** Whether it is off, by what the band says of its settings, which [read] gives. What it hasn't said is not missing. */
+    fun missing(read: (SettingKind) -> ByteArray?): Boolean = read(kind)?.let(isOff) == true
 }
 
 /** The switch that has the band record the night for the study of apnea, and the nights it recorded. */
@@ -76,7 +76,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     CollectBandMessages(vm.messages)
 
     val on = band[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled }
-    val missing = Need.entries.filter { on == true && it.missing(band) }
+    val missing = RecordingNeed.entries.filter { on == true && it.missing(band::get) }
     val since = records.turnedOnAt()?.takeIf { on != false }
     val late = !proven && since != null && now - since >= LATE_MS && missing.isEmpty() && nights?.none { it.id.timestamp * 1000 >= since } == true
 
