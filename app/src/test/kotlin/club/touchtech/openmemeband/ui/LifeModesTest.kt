@@ -199,7 +199,9 @@ class LifeModesTest : RealApp() {
         band.alarms.removeAll { it.first == 1 }
         band.alarms += 0 to SimulatedBand.alarm(7, 10, on = false)
         end()
-        assertSees(MOVED)
+        assertSees("A pulseira confirmou, mas $MOVED")
+        settle(1_000)
+        assertEquals("the page tells it, so no message does: ${texts()}", 1, texts().count { MOVED in it })
         assertEquals("nobody knows whether it was that one", false, band.alarmOn(0))
         assertFalse("nothing can be put back any more: ${texts()}", sees("continua mudada"))
     }

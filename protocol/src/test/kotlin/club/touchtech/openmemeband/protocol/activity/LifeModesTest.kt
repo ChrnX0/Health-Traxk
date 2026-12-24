@@ -102,6 +102,12 @@ class LifeModesTest {
         }
     }
 
+    @Test fun `one changed leaves the others as they are`() {
+        val held = listOf(alarm(1, 6), alarm(2, 9))
+        val changed = begun(alarm(1, 6), alarm(2, 9)).changed(held, held[0], Was(alarm(1, 8), first.atTime(12, 0)))
+        assertEquals(listOf<Int?>(0, 2), changed.on(listOf(alarm(0, 8), alarm(2, 9))))
+    }
+
     @Test fun `one changed to ring once stays off only if its time came after that`() {
         val held = listOf(alarm(1, 6))
         val once = alarm(0, 8, AlarmRepeat.ONCE)
