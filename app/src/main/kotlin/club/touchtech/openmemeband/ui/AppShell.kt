@@ -124,6 +124,8 @@ import club.touchtech.openmemeband.ui.nav.LocalNav
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.recordings.NightRecordingScreen
+import club.touchtech.openmemeband.ui.recordings.NightRecordingsScreen
 import club.touchtech.openmemeband.ui.ribbon.RibbonFieldScreen
 import club.touchtech.openmemeband.ui.rules.AutomationsScreen
 import club.touchtech.openmemeband.ui.settings.OtherAppMetricScreen
@@ -474,6 +476,8 @@ private fun FollowBand() {
 private fun RouteScreen(route: Route) {
     when (route) {
         is Route.Sleep -> SleepScreen(route.day, route.period)
+        Route.NightRecordings -> NightRecordingsScreen()
+        is Route.NightRecording -> NightRecordingScreen(route.key)
         is Route.MetricDetail -> MetricDetailScreen(route.metric, route.day, route.period)
         is Route.ActiveMinutes -> ActiveScreen(route.day)
         is Route.Workout -> WorkoutDetailScreen(route.start)

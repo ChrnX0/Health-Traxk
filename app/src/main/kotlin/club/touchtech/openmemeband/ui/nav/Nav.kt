@@ -60,6 +60,12 @@ sealed interface Route : Serializable {
     /** Opens on the night that ended on [day], or on the newest one. */
     data class Sleep(val day: LocalDate? = null, val period: Period = Period.DAY) : Route
 
+    /** The nights the band recorded for the study of apnea, and the switch that has it do so. */
+    data object NightRecordings : Route
+
+    /** One of them, by its key in `RecordingStore`. */
+    data class NightRecording(val key: String) : Route
+
     /** With no [day] it follows the day Today shows; with one it keeps its own, leaving Today where it was. */
     data class MetricDetail(val metric: Metric, val day: LocalDate? = null, val period: Period = Period.DAY) : Route
 
