@@ -177,6 +177,7 @@
     <string name="prof_set">Set profile and goals</string>
     <string name="prof_height">Height (cm)</string>
     <string name="prof_weight">Weight (kg)</string>
+    <string name="prof_weight_measured">Measured by %1$s</string>
     <string name="prof_birthday">Birthday</string>
     <string name="prof_sex">Sex (for calorie estimates)</string>
     <string name="prof_male">Male</string>

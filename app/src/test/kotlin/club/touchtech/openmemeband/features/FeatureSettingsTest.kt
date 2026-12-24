@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.features
 
+import club.touchtech.openmemeband.protocol.activity.Weighing
+import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.QuietHours
@@ -12,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** What the user sets in the app, kept in its file. JUnit 4, for Robolectric. */
@@ -29,11 +32,29 @@ class FeatureSettingsTest {
         findPhoneOn = false, phoneAlarm = true, silentSyncOn = true, musicOn = false, weatherOn = true, weatherPlace = WeatherPlace("Poços; de Caldas", -21.78, -46.56), weatherFollow = true,
         fahrenheit = true, navOn = false, navAutoOpen = false,
         profile = UserProfile(181, 80.5f, LocalDate.of(1985, 3, 9), 1, goalSteps = 9_000, goalCalories = 500, goalStandingHours = 10, goalMovingMinutes = 45, maxHeartRateOverride = 182),
+        weights = Weights(Weighing(80.5f, 1_766_000_000), Weighing(81.25f, 1_765_000_000, "com.scale")),
         bandLanguage = "pt_BR", calendarOn = true, favouritesOn = true, quietHours = QuietHours(enabled = true, startMinute = 23 * 60 + 5, endMinute = 6 * 60 + 40),
         followPhoneDnd = true, appRules = mapOf("com.chat" to AppRule(onlyIf = listOf("urgente"), priority = true)), themeMode = ThemeMode.DARK, highContrast = true,
         reduceMotion = true, dailyGoals = listOf(DailyGoal(GoalKind.STEPS, 9_000)), sendGoalsToBand = false, sendSleepToBand = true, bandScreenshots = true,
         hiddenTodayCards = setOf("oxygen"), todayCardOrder = listOf("heart", "sleep", "energy", "oxygen", "stress", "activity", "active"), todayClassic = true, todayList = true, todayTone = false,
     )
+
+    /** So a scale's weight from before the app was there doesn't take its place, and one from after does. */
+    @Test
+    fun `the weight of an older version's profile counts since the app was installed`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).firstInstallTime = 1_700_000_000_000
+        settings.update { FeatureState(profile = set.profile) }
+        assertEquals(Weights(Weighing(80.5f, 1_700_000_000)), settings.current().weights)
+    }
+
+    /** Taken for typed at the time the app was installed, it could hide which of the two is the newer one. */
+    @Test
+    fun `a weight that only the scale gave isn't taken for a typed one`() = runBlocking {
+        val measured = Weights(typed = null, measured = Weighing(80.5f, 1_600_000_000, "com.scale"))
+        settings.update { FeatureState(profile = set.profile, weights = measured) }
+        assertEquals(measured, settings.current().weights)
+    }
 
     @Test
     fun `all that is set is there when it is read again`() = runBlocking {

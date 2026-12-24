@@ -112,7 +112,6 @@
     <string name="traxk_integrations_invalid">Enter a valid HTTPS webhook URL.</string>
     <string name="traxk_integrations_enable">Save and enable</string>
     <string name="traxk_pressure">Blood pressure</string>
-    <string name="traxk_pressure_mm_hg">%1$d/%2$d\u00A0mmHg</string>
     <string name="traxk_link_history">Connection history</string>
     <string name="traxk_link_history_empty">No interruptions recorded yet.</string>
     <string name="traxk_link_history_open">Opening Bluetooth for %1$s</string>
@@ -205,8 +204,7 @@
     <string name="traxk_sync_details">Details</string>
     <string name="traxk_sync_panel">Sync status</string>
     <string name="traxk_weight">Latest weight</string>
-    <string name="traxk_weight_kg">%1$.1f\u00A0kg</string>
-    <string name="traxk_weight_origin">Weight source: %1$s</string>
+    <string name="traxk_weight_typed">From your profile</string>
     <string name="traxk_hc_disabled">Sync is off</string>
     <string name="traxk_hc_permissions">Grant permission to write health data.</string>
     <string name="traxk_hc_settings">Health Connect settings</string>

@@ -1,8 +1,11 @@
 package club.touchtech.openmemeband.features
 
+import club.touchtech.openmemeband.protocol.activity.Weighing
+import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -45,6 +48,19 @@ class GoalSyncTest {
     fun `a band goal outside the app's range is not a conflict`() {
         val s = state.copy(dailyGoals = listOf(DailyGoal(GoalKind.STANDING, 16)), profile = profile.copy(goalStandingHours = 24))
         assertTrue(s.goalConflicts().isEmpty())
+    }
+
+    /** The goals above disagree: a weighing is no reason to pick one. */
+    @Test
+    fun `a weight measured by another app changes the profile's and nothing else`() {
+        val weighed = Weighing(71.3f, 1_000, "com.scale")
+        val measured = state.withMeasuredWeight(weighed)
+        assertEquals(state.copy(profile = profile.copy(weightKg = 71.3f), weights = Weights(measured = weighed)), measured)
+        assertNull(FeatureState().withMeasuredWeight(weighed).profile, "a profile nobody filled in")
+        assertEquals(71.3f, measured.withMeasuredWeight(null).profile?.weightKg, "with none left and none typed")
+        val typed = measured.withProfile(profile.copy(weightKg = 70.5f), now = 2_000)
+        assertEquals(70.5f, typed.withMeasuredWeight(Weighing(72f, 1_500, "com.scale")).profile?.weightKg, "an older one that comes late")
+        assertEquals(72f, typed.withMeasuredWeight(Weighing(72f, 2_500, "com.scale")).profile?.weightKg)
     }
 
     @Test

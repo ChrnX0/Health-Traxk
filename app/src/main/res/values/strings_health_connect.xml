@@ -28,7 +28,7 @@
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>
-    <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends.</string>
+    <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
     <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90 days. If something is deleted in Health Connect, it goes from here too.</string>
     <string name="hcx_empty_off_title">Turn Health Connect on to see this</string>
     <string name="hcx_empty_title">No other app has recorded anything yet</string>

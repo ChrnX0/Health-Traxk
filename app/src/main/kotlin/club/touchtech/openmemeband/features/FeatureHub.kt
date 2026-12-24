@@ -29,6 +29,8 @@ import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.health.bandKey
+import club.touchtech.openmemeband.health.externalRead
+import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
@@ -459,6 +461,14 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch {
             state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { if (it.sendSleepToBand) sleepToBand.send() }
+        }
+        scope.launch(Dispatchers.IO) {
+            // Someone stepped on a scale whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
+            health.others.state.map { it.version }.distinctUntilChanged().collect {
+                val allowed = health.store.externalRead("weight") != null
+                val last = if (allowed) health.store.weighings(limit = 20).firstOrNull() else null
+                if (last != store.current().weights.measured) store.update { if (allowed) it.withMeasuredWeight(last) else it.copy(weights = it.weights.own()) }
+            }
         }
         scope.launch {
             // Profile edited in the app: send it right away.

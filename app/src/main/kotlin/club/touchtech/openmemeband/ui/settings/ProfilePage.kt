@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -61,7 +62,6 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 
 /** The Settings row's line: "178 cm · 74 kg · stays on phone and band". */
 @Composable
@@ -69,11 +69,8 @@ internal fun profileSummary(p: UserProfile?): String =
     if (p == null) {
         stringResource(R.string.settings_profile_none)
     } else {
-        stringResource(R.string.settings_profile_summary, p.heightCm, formatWeight(p.weightKg))
+        stringResource(R.string.settings_profile_summary, p.heightCm, weightText(p.weightKg))
     }
-
-private fun formatWeight(kg: Float): String =
-    if (kg % 1f == 0f) kg.toInt().toString() else String.format(Locale.getDefault(), "%.1f", kg)
 
 /** Profile and goals (sent to the band with the user info) plus the goal-reached vibration. */
 @Composable
@@ -100,7 +97,10 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
                     InnerGroup {
                         ValueRow(stringResource(R.string.settings_profile_height), stringResource(R.string.settings_cm, p.heightCm))
                         InnerDivider()
-                        ValueRow(stringResource(R.string.settings_profile_weight), stringResource(R.string.settings_kg, formatWeight(p.weightKg)))
+                        ValueRow(
+                            stringResource(R.string.settings_profile_weight), stringResource(R.string.settings_kg, weightText(p.weightKg)),
+                            s.weights.now?.run { app?.let { stringResource(R.string.prof_weight_measured, sourceText(it, at)) } },
+                        )
                         InnerDivider()
                         ValueRow(stringResource(R.string.prof_birthday), p.birthday.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
                         InnerDivider()
@@ -172,24 +172,38 @@ internal fun ProfilePage(features: FeaturesViewModel = viewModel()) {
         }
     }
     if (editing) {
-        ProfileEditorSheet(p, s.dailyGoals, onSave = { features.saveProfile(it); editing = false }, onDismiss = { editing = false })
+        ProfileEditorSheet(p, s.weights.now?.kg, s.dailyGoals, onSave = { features.saveProfile(it); editing = false }, onDismiss = { editing = false })
     }
 }
 
 @Composable
-private fun ValueRow(label: String, value: String) = BothEnds(
-    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-    start = { Text(label, style = Omb.text.rowTitle, color = Omb.colors.text) },
-    end = { Text(value, style = Omb.text.figureS, color = Omb.colors.text) },
-)
+private fun ValueRow(label: String, value: String, note: String? = null) = TextWithSide(
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+    side = { Text(value, style = Omb.text.figureS, color = Omb.colors.text) },
+) {
+    Column {
+        Text(label, style = Omb.text.rowTitle, color = Omb.colors.text)
+        if (note != null) Text(note, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ProfileEditorSheet(current: UserProfile?, goals: List<DailyGoal>, onSave: (UserProfile) -> Unit, onDismiss: () -> Unit) {
+internal fun ProfileEditorSheet(
+    current: UserProfile?,
+    /** The weight that counts, also before there is a profile: a scale may have told it. */
+    weightKg: Float?,
+    goals: List<DailyGoal>,
+    onSave: (UserProfile) -> Unit,
+    onDismiss: () -> Unit,
+) {
     // A first profile starts from the daily goals already chosen in the app.
     fun start(saved: Int?, kind: GoalKind) = (saved ?: goals.firstOrNull { it.kind == kind }?.target ?: DailyGoal.defaultTarget(kind)).toString()
     var height by rememberSaveable { mutableStateOf(current?.heightCm?.toString() ?: "") }
-    var weight by rememberSaveable { mutableStateOf(current?.weightKg?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "") }
+    // As the pages write it, but always in the digits the field reads: some languages have their own.
+    val known = weightKg?.let { weightText(it) }.orEmpty().map { it.digitToIntOrNull()?.digitToChar() ?: if (it == ',') ',' else '.' }.joinToString("")
+    val offered = rememberSaveable { known }
+    var weight by rememberSaveable { mutableStateOf(offered) }
     var birthday by rememberSaveable { mutableStateOf(current?.birthday ?: LocalDate.of(1995, 1, 1)) }
     var sex by rememberSaveable { mutableIntStateOf(current?.sex ?: 1) }
     var steps by rememberSaveable { mutableStateOf(start(current?.goalSteps, GoalKind.STEPS)) }
@@ -200,7 +214,8 @@ internal fun ProfileEditorSheet(current: UserProfile?, goals: List<DailyGoal>, o
 
     val parsed = run {
         val h = height.trim().toIntOrNull()?.takeIf { it in 100..250 }
-        val w = weight.trim().replace(',', '.').toFloatOrNull()?.takeIf { it in 20f..300f }
+        // Left as it was offered, it is saved as it is: the field has a tenth at most, and a scale may tell more.
+        val w = if (weight == offered) weightKg else weight.trim().replace(',', '.').toFloatOrNull()?.takeIf { it in Weights.RANGE }
         val st = steps.trim().toIntOrNull()?.takeIf { it in 1..100_000 }
         val ca = calories.trim().toIntOrNull()?.takeIf { it in 1..10_000 }
         val sh = standing.trim().toIntOrNull()?.takeIf { it in 1..24 }

@@ -1280,10 +1280,11 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
         val settings by x.vm.settings.collectAsStateWithLifecycle()
-        settings.profile?.let { profile ->
+        val weight by remember(x.vm, x.day) { x.vm.weightOn(x.day) }.collectAsStateWithLifecycle(null)
+        settings.profile?.let { profile -> weight?.let { profile.copy(weightKg = it) } }?.let { body ->
             val now = rememberMillis(60_000L)
             val gone = if (x.isToday) ((now / 1000 - x.dayStart) / 86_400.0).coerceIn(0.0, 1.0) else 1.0
-            val rest = (RestingBurn.perDay(profile, x.day) * gone).roundToInt()
+            val rest = (RestingBurn.perDay(body, x.day) * gone).roundToInt()
             HeroStats(
                 c.onMintContainer,
                 stringResource(R.string.today_total_burned) to stringResource(R.string.today_kcal, formatInt(active + rest)),

@@ -35,7 +35,6 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -471,10 +470,9 @@ class HealthConnectWriteTest {
     }
 
     @Test
-    fun `Today's weight and pressure come from the copy`() = runBlocking {
-        assertNull(export.latestVitals().weight)
-        store.putExternal(listOf(ExternalRow("u", "weight", hour, hour, null, 80.4, app = "com.scale")), 1)
-        assertEquals(80.4, export.latestVitals().weight!!.kilograms, 1e-9)
-        assertNotNull(export.latestVitals())
+    fun `Today's pressure comes from the copy`() = runBlocking {
+        assertNull(export.latestPressure())
+        store.putExternal(listOf(ExternalRow("u", "pressure", hour, hour, null, 121.0, 78.0, app = "com.cuff")), 1)
+        assertEquals(HealthConnectExport.ExternalPressure(121.0, 78.0, hour, "com.cuff"), export.latestPressure())
     }
 }

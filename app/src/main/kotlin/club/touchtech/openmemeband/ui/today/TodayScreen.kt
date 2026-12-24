@@ -81,7 +81,9 @@ import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.otherAppName
+import club.touchtech.openmemeband.ui.settings.externalText
+import club.touchtech.openmemeband.ui.settings.sourceText
+import club.touchtech.openmemeband.ui.settings.weightText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
@@ -91,7 +93,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -184,7 +185,7 @@ internal fun TodayDayCards(
     val settings by vm.settings.collectAsStateWithLifecycle()
     val healthConnectEnabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var external by remember { mutableStateOf(HealthConnectExport.ExternalVitals()) }
+    var pressure by remember { mutableStateOf<HealthConnectExport.ExternalPressure?>(null) }
     val others by health.others.collectAsStateWithLifecycle()
     val navigator = nav
     LaunchedEffect(isToday, lifecycle, healthConnectEnabled) {
@@ -192,12 +193,12 @@ internal fun TodayDayCards(
     }
     LaunchedEffect(isToday, lifecycle, healthConnectEnabled, others.version) {
         if (!isToday || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
-        external = try {
-            health.latestExternalVitals()
+        pressure = try {
+            health.latestExternalPressure()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            HealthConnectExport.ExternalVitals()
+            null
         }
     }
     val context = LocalContext.current
@@ -220,18 +221,19 @@ internal fun TodayDayCards(
         if (isToday && dayExtras != null) PersonalPatternsCard(dayExtras)
         dayExtras?.readiness?.takeIf { alone && it.hasHrv }?.let { ReadinessCard(it) }
         if (isToday && healthConnectEnabled) {
-            external.weight?.let { weight ->
+            // Another app measured it lately; the one shown is the one that counts, which may have been typed since.
+            settings.weights.takeIf { (it.measured?.at ?: 0L) >= today.minusDays(HealthConnectExport.RECENT_DAYS).atStartOfDay(ZoneId.systemDefault()).toEpochSecond() }?.now?.let { weight ->
                 ExternalVitalCard(
                     stringResource(R.string.traxk_weight),
-                    stringResource(R.string.traxk_weight_kg, weight.kilograms),
-                    weight.time, weight.sourcePackage,
-                ) { navigator.push(Route.OtherAppMetric("weight")) }
+                    stringResource(R.string.settings_kg, weightText(weight.kg)),
+                    weight.app?.let { sourceText(it, weight.at) } ?: stringResource(R.string.traxk_weight_typed),
+                ) { navigator.push(if (weight.app != null) Route.OtherAppMetric("weight") else Route.SettingsSub(SettingsPage.PROFILE)) }
             }
-            external.pressure?.let { pressure ->
+            pressure?.let {
                 ExternalVitalCard(
                     stringResource(R.string.traxk_pressure),
-                    stringResource(R.string.traxk_pressure_mm_hg, pressure.systolic.roundToInt(), pressure.diastolic.roundToInt()),
-                    pressure.time, pressure.sourcePackage,
+                    externalText("pressure", it.systolic, it.diastolic),
+                    sourceText(it.sourcePackage, it.at),
                 ) { navigator.push(Route.OtherAppMetric("pressure")) }
             }
         }
@@ -462,9 +464,7 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
 }
 
 @Composable
-private fun ExternalVitalCard(title: String, measurement: String, time: Instant, source: String, onClick: () -> Unit) {
-    val name = otherAppName(source)
-    val date = java.text.DateFormat.getDateInstance().format(java.util.Date.from(time))
+private fun ExternalVitalCard(title: String, measurement: String, source: String, onClick: () -> Unit) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer)
@@ -473,7 +473,7 @@ private fun ExternalVitalCard(title: String, measurement: String, time: Instant,
     ) {
         Text(title, style = Omb.text.rowTitle, color = c.text)
         Text(measurement, style = Omb.text.figureM, color = c.text)
-        Text(stringResource(R.string.today_sub, name, date), style = Omb.text.rowSub, color = c.textSecondary)
+        Text(source, style = Omb.text.rowSub, color = c.textSecondary)
     }
 }
 

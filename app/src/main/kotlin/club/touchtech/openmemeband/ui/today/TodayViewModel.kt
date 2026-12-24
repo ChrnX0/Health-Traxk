@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutFields
 import club.touchtech.openmemeband.health.workoutsIn
@@ -123,6 +124,13 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
     /** Mirrors the day the health view model shows, so both screens agree. */
     fun setDay(day: LocalDate) {
         shownDay.value = day
+    }
+
+    /** What the user weighed on [day], for what is worked out from it. */
+    fun weightOn(day: LocalDate): Flow<Float?> {
+        val until = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        return combine(settings.map { it.weights }.distinctUntilChanged(), hub.health.others.state.map { it.version }.distinctUntilChanged()) { weights, _ -> weights.by(until, store.weighings())?.kg }
+            .flowOn(Dispatchers.IO)
     }
 
     /**

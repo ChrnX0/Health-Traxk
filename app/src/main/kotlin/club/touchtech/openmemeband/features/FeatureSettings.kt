@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
+import club.touchtech.openmemeband.protocol.activity.Weighing
+import club.touchtech.openmemeband.protocol.activity.Weights
 import club.touchtech.openmemeband.protocol.rules.AppRule
 import club.touchtech.openmemeband.protocol.rules.GlobalRules
 import club.touchtech.openmemeband.protocol.rules.NotificationRules
@@ -50,6 +52,8 @@ data class FeatureState(
     val navAutoOpen: Boolean = true,
     /** Null until the user saves a profile; we never send defaults over what another app set. */
     val profile: UserProfile? = null,
+    /** Where the weight in [profile] comes from: it is always the one that counts here. */
+    val weights: Weights = Weights(),
     /** The language code last sent to the band, so it's re-sent only when the phone's changes. */
     val bandLanguage: String? = null,
     /** Upcoming calendar events go to the band. */
@@ -93,6 +97,9 @@ private val Context.featureStore: DataStore<Preferences> by preferencesDataStore
 
 class FeatureSettings(private val context: Context) {
 
+    /** Since when the weight in a profile counts, if it was saved by a version that kept neither its time nor where it came from. */
+    private val installed by lazy { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime / 1000 }
+
     val state: Flow<FeatureState> = context.featureStore.data.map(::read)
 
     suspend fun current(): FeatureState = state.first()
@@ -118,6 +125,8 @@ class FeatureSettings(private val context: Context) {
             p[NAV_ON] = new.navOn
             p[NAV_AUTO_OPEN] = new.navAutoOpen
             if (new.profile != null) p[PROFILE] = encodeProfile(new.profile) else p.remove(PROFILE)
+            new.weights.typed.let { if (it != null) p[WEIGHT_TYPED] = encodeWeighing(it) else p.remove(WEIGHT_TYPED) }
+            new.weights.measured.let { if (it != null) p[WEIGHT_MEASURED] = encodeWeighing(it) else p.remove(WEIGHT_MEASURED) }
             if (new.bandLanguage != null) p[BAND_LANGUAGE] = new.bandLanguage else p.remove(BAND_LANGUAGE)
             p[CALENDAR] = new.calendarOn
             p[FAVOURITES] = new.favouritesOn
@@ -159,6 +168,8 @@ class FeatureSettings(private val context: Context) {
         navOn = p[NAV_ON] != false,
         navAutoOpen = p[NAV_AUTO_OPEN] != false,
         profile = p[PROFILE]?.let(::decodeProfile),
+        weights = Weights(p[WEIGHT_TYPED]?.let(::decodeWeighing), p[WEIGHT_MEASURED]?.let(::decodeWeighing)).takeIf { it.now != null }
+            ?: Weights(p[PROFILE]?.let(::decodeProfile)?.let { Weighing(it.weightKg, installed) }),
         bandLanguage = p[BAND_LANGUAGE],
         calendarOn = p[CALENDAR] == true,
         favouritesOn = p[FAVOURITES] == true,
@@ -199,6 +210,13 @@ class FeatureSettings(private val context: Context) {
         )
     }.getOrNull()
 
+    private fun encodeWeighing(w: Weighing) = "${w.at};${w.kg};${w.app.orEmpty()}"
+
+    private fun decodeWeighing(raw: String): Weighing? {
+        val (at, kg, app) = raw.split(';', limit = 3).takeIf { it.size == 3 } ?: return null
+        return Weighing(kg.toFloatOrNull() ?: return null, at.toLongOrNull() ?: return null, app.ifEmpty { null })
+    }
+
     private fun encodePlace(place: WeatherPlace) = "${place.latitude};${place.longitude};${place.name}"
 
     private fun decodePlace(raw: String): WeatherPlace? {
@@ -227,6 +245,8 @@ class FeatureSettings(private val context: Context) {
         val NAV_ON = booleanPreferencesKey("nav_on")
         val NAV_AUTO_OPEN = booleanPreferencesKey("nav_auto_open")
         val PROFILE = stringPreferencesKey("profile")
+        val WEIGHT_TYPED = stringPreferencesKey("weight_typed")
+        val WEIGHT_MEASURED = stringPreferencesKey("weight_measured")
         val BAND_LANGUAGE = stringPreferencesKey("band_language")
         val QUIET_ON = booleanPreferencesKey("quiet_on")
         val QUIET_START = intPreferencesKey("quiet_start")

@@ -97,7 +97,7 @@ abstract class RealApp {
         runBlocking {
             if (setup) app.bandManager.settings.clearAuthKey()
             app.features.update {
-                it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
+                it.copy(profile = it.profile ?: UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400), themeMode = ThemeMode.LIGHT, reduceMotion = true)
             }
         }
         // Kept for the whole process, it would hand every later test the first one's app.

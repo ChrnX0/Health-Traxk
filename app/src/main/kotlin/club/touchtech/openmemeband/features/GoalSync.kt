@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.features
 
+import club.touchtech.openmemeband.protocol.activity.Weighing
 import club.touchtech.openmemeband.protocol.features.UserProfile
 
 /*
@@ -37,11 +38,18 @@ fun FeatureState.withDailyGoals(goals: List<DailyGoal>): FeatureState =
  * A new profile; the daily goals it changed follow when they are shared with the band. A goal left as it was
  * stays where the app has it: when the two already differed, the person still picks which one stays.
  */
-fun FeatureState.withProfile(new: UserProfile): FeatureState {
-    if (!sendGoalsToBand) return copy(profile = new)
+fun FeatureState.withProfile(new: UserProfile, now: Long = System.currentTimeMillis() / 1000): FeatureState {
+    val saved = copy(profile = new, weights = weights.typing(new.weightKg, now))
+    if (!sendGoalsToBand) return saved
     val old = profile
     val synced = dailyGoals.withBandGoals(new)
-    return copy(profile = new, dailyGoals = dailyGoals.mapIndexed { i, g -> if (old != null && old.goal(g.kind) == new.goal(g.kind)) g else synced[i] })
+    return saved.copy(dailyGoals = dailyGoals.mapIndexed { i, g -> if (old != null && old.goal(g.kind) == new.goal(g.kind)) g else synced[i] })
+}
+
+/** The [last] weight another app measured, or null when none is left. The profile's follows, unless one was typed since. */
+fun FeatureState.withMeasuredWeight(last: Weighing?): FeatureState {
+    val new = weights.copy(measured = last)
+    return copy(weights = new, profile = profile?.let { it.copy(weightKg = new.now?.kg ?: it.weightKg) })
 }
 
 /** The goals in the profile win over the app's. */

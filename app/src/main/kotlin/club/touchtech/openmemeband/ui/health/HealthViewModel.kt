@@ -254,7 +254,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     /** What to ask Health Connect for on this phone. */
     suspend fun healthConnectWanted(): Set<String> = withContext(Dispatchers.IO) { hub.healthConnect.wanted() }
 
-    suspend fun latestExternalVitals() = withContext(Dispatchers.IO) { hub.healthConnect.latestVitals() }
+    suspend fun latestExternalPressure() = withContext(Dispatchers.IO) { hub.healthConnect.latestPressure() }
 
     /** How the reading of other apps' records is going. */
     val others = hub.others.state
