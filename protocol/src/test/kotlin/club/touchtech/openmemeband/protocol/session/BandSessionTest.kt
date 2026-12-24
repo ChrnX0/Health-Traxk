@@ -1,5 +1,8 @@
 package club.touchtech.openmemeband.protocol.session
 
+import club.touchtech.openmemeband.protocol.activity.activityFile
+import club.touchtech.openmemeband.protocol.activity.recordingId
+import club.touchtech.openmemeband.protocol.activity.studyFile
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.protocol.hex
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
@@ -134,6 +137,27 @@ class BandSessionTest {
     }
 
     @Test
+    fun `the file of a study comes on a channel of its own, even in the middle of an activity file`() {
+        val h = Harness(bandKey = key)
+        h.session.start()
+        h.pump()
+        val recording = studyFile(recordingId(1_798_080_000), ByteArray(40) { it.toByte() })
+        val activity = activityFile("38 C5 00 6B 04 04 20 00", ByteArray(20))
+        h.band.pushChunk(9, hex("0200 0100") + recording.raw.copyOf(30))
+        h.band.pushChunk(5, hex("0100 0100") + activity.raw)
+        h.band.pushChunk(9, hex("0200 0200") + recording.raw.drop(30))
+        h.band.pushChunk(9, hex("0200 0200") + recording.raw.drop(30))
+        h.pump()
+        assertEquals(listOf(BandEvent.StudyChunk(1, 2)), h.events.filterIsInstance<BandEvent.StudyChunk>())
+        val received = h.events.filterIsInstance<BandEvent.StudyFileReceived>().single().file
+        assertEquals(recording.id, received.id)
+        assertContentEquals(recording.raw, received.raw)
+        assertEquals(activity.id, h.events.filterIsInstance<BandEvent.ActivityFileReceived>().single().file.id)
+        assertEquals(1, h.events.filterIsInstance<BandEvent.StudyFileError>().size, "the second half came again, with no first")
+        assertEquals(h.band.dataSent, h.band.acksReceived)
+    }
+
+    @Test
     fun `a message we can't read is dropped without losing the link`() {
         val h = Harness(bandKey = key)
         h.session.start()
@@ -247,6 +271,9 @@ private class FakeBand(private val authKey: ByteArray, private val bound: Boolea
     fun pushBulk(segment: ByteArray) = pushFrame(byteArrayOf(2, 1) + segment)
 
     fun pushCommand(command: ByteArray) = pushFrame(byteArrayOf(1, 2) + ctr(phoneDecKey(), command))
+
+    /** A piece of a file. */
+    fun pushChunk(channel: Int, chunk: ByteArray) = pushFrame(byteArrayOf(channel.toByte(), 2) + ctr(phoneDecKey(), chunk))
 
     fun pushFrame(payload: ByteArray) {
         out += SppV2Frame(FrameType.DATA, seq, payload).encode()

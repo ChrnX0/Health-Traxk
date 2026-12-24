@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class DeviceSettingsTest {
     // Heart-rate settings as a band might send them, with fields we don't model (5, 7, 9, 99).
@@ -407,6 +408,47 @@ class DeviceSettingsTest {
         assertEquals(7, set.int(2))
         assertEquals(0, set.message(9)!!.int(7))
         assertEquals(Incoming.Ack(7, 6, 1), Incoming.parse(7, 6, ProtoWriter().uint(1, 7).uint(2, 6).uint(100, 1).toByteArray()))
+    }
+
+    @Test
+    fun `the band tells its study of the night by type, and only the one for apnea counts`() {
+        val kind = SettingKind.NIGHT_RECORDING
+        val get = ProtoMessage.parse(DeviceSettings.request(kind))
+        assertEquals(listOf(8, 78), listOf(get.int(1), get.int(2)))
+        assertEquals(setOf(1, 2), get.fieldNumbers, "asked with nothing else")
+
+        fun reply(study: ProtoWriter) = ProtoWriter().uint(1, 8).uint(2, 78)
+            .message(10, ProtoWriter().message(62, ProtoWriter().message(1, study))).toByteArray()
+        fun told(command: ByteArray): Boolean {
+            val setting = Incoming.parse(8, 78, command) as Incoming.Setting
+            assertEquals(kind, setting.kind)
+            return NightRecordingSettings.read(setting.raw).enabled
+        }
+        assertEquals(true, told(reply(ProtoWriter().uint(1, 8).bool(2, true))))
+        assertEquals(false, told(reply(ProtoWriter().uint(1, 8).bool(2, false))))
+        assertEquals(false, told(reply(ProtoWriter().uint(1, 0).bool(2, false))), "nobody ever set one")
+        assertEquals(false, told(reply(ProtoWriter().uint(1, 5).bool(2, true))), "another study")
+        assertEquals(false, told(ProtoWriter().uint(1, 8).uint(2, 78).message(10, ProtoWriter().message(62, ProtoWriter())).toByteArray()))
+        assertNull(Incoming.parse(8, 78, ProtoWriter().uint(1, 8).uint(2, 78).toByteArray()))
+        assertEquals(Incoming.Ack(8, 78, 1), Incoming.parse(8, 78, ProtoWriter().uint(1, 8).uint(2, 78).uint(100, 1).toByteArray()))
+    }
+
+    @Test
+    fun `the band takes the study of the night only with its number, type, state and time`() {
+        fun sent(on: Boolean): ProtoMessage {
+            val command = ProtoMessage.parse(DeviceSettings.write(SettingKind.NIGHT_RECORDING, NightRecordingSettings(on).applyTo(ByteArray(0))))
+            assertEquals(listOf(8, 76), listOf(command.int(1), command.int(2)))
+            return command.message(10)!!.message(60)!!
+        }
+        val before = System.currentTimeMillis() / 1000
+        val on = sent(true)
+        assertEquals(setOf(1, 2, 3, 4), on.fieldNumbers)
+        assertEquals(listOf(1, 8, 1), listOf(on.int(1), on.int(2), on.int(3)))
+        assertTrue(on.uint(4)!! in before..System.currentTimeMillis() / 1000, "Unix seconds")
+        val off = sent(false)
+        assertEquals(setOf(1, 2, 3, 4), off.fieldNumbers, "an off that is left out would be refused")
+        assertEquals(0, off.int(3))
+        assertEquals(Incoming.Ack(8, 76, 3), Incoming.parse(8, 76, ProtoWriter().uint(1, 8).uint(2, 76).uint(100, 3).toByteArray()))
     }
 
     @Test

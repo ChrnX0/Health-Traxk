@@ -79,8 +79,8 @@ internal fun SettingsCard(title: String?, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-internal fun BodyNote(text: String, error: Boolean = false) {
-    Text(text, style = Omb.text.rowSub, color = if (error) Omb.colors.error else Omb.colors.textSecondary)
+internal fun BodyNote(text: String, modifier: Modifier = Modifier, error: Boolean = false) {
+    Text(text, modifier, style = Omb.text.rowSub, color = if (error) Omb.colors.error else Omb.colors.textSecondary)
 }
 
 /** "Last export 4 min ago", or that nothing went out yet. */

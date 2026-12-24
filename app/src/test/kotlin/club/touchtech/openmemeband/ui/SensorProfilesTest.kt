@@ -3,17 +3,22 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.SensorProfileSwitch
 import club.touchtech.openmemeband.protocol.features.SensorProfile
+import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,7 +36,43 @@ class SensorProfilesTest : RealApp() {
         settle(600)
     }
 
+    private fun connect() {
+        open(width = 384)
+        band.connect()
+        val all = await { told().containsAll(SensorProfiles.kinds) }
+        assertTrue("${told()}", all)
+    }
+
     private fun told() = app.features.bandSettings.values.value.keys
+
+    /** Opens the sheet with what the [nth] profile of the page changes. */
+    private fun look(nth: Int) {
+        val ready = await { canUse().getOrNull(nth) == true }
+        assertTrue("${canUse()}", ready)
+        buttons()[nth].config[SemanticsActions.OnClick].action?.invoke()
+        settle(600)
+    }
+
+    private fun use(nth: Int) {
+        look(nth)
+        tap("Enviar à pulseira")
+    }
+
+    private fun goBackToMine() {
+        tap("Voltar aos meus ajustes")
+        tap("Enviar à pulseira")
+    }
+
+    /** Every minute with "Treino", every 30 with "Autonomia". */
+    private fun minutes() = Message(band.heartRate.value).int(2)
+
+    private fun stress() = Message(band.stress.value).int(1)
+
+    private val notAll get() = message(R.string.traxk_sensor_failed)
+    private val refused get() = message(R.string.traxk_sensor_refused)
+
+    /** As the app's short message says it: which part of the app it is about, then [text]. */
+    private fun message(text: Int) = "Perfis de sensores: " + activity.getString(text).replaceFirstChar(Char::lowercase)
 
     private fun buttons(): List<SemanticsNode> = nodes().filter { words(it) in listOf("Ver mudanças", "Em uso") }
 
@@ -72,12 +113,173 @@ class SensorProfilesTest : RealApp() {
     }
 
     @Test
+    fun `a profile that the band refuses is told, and changed nothing`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.NO
+        use(TRAINING)
+        assertSees(refused)
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+        go(Route.LifeModes)
+        assertSees("Mudar a medição")
+    }
+
+    /** It says yes, and stays as it was: only reading it back shows that. */
+    @Test
+    fun `a profile that the band only says yes to is told too`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.YES_BUT_KEEPS
+        use(TRAINING)
+        assertSees(refused)
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+    }
+
+    /** One profile is on, and the next one isn't taken: the one that is on is still the one to go back from. */
+    @Test
+    fun `a refused profile leaves the one before it as it was`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        assertSees("antes do perfil “Autonomia”")
+        val on = await { minutes() == 30 && stress() == 0 }
+        assertTrue("${minutes()} ${stress()}", on)
+        band.writes = Answers.NO
+        use(TRAINING)
+        assertSees(refused)
+        assertSees("antes do perfil “Autonomia”")
+        band.writes = Answers.YES
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+        assertEquals(1, stress())
+    }
+
+    @Test
+    fun `a profile that the band refuses is told also after the page was left`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.NO
+        use(TRAINING)
+        back()
+        assertSees(refused)
+    }
+
+    /** The band may have taken it all and only its answer got lost. */
+    @Test
+    fun `a profile that got no answer is told, and can be undone`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.writes = Answers.SILENCE
+        band.reads = Answers.SILENCE
+        use(ENDURANCE)
+        assertSees(notAll)
+        assertSees("Seus ajustes")
+        band.writes = Answers.YES
+        band.reads = Answers.YES
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+    }
+
+    @Test
+    fun `a profile that the link cut in the middle is told, and can be undone`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.answerMs = 1_500
+        use(ENDURANCE)
+        val begun = await { minutes() == 30 }
+        assertTrue("${minutes()}", begun)
+        band.disconnect()
+        assertSees(notAll)
+        assertEquals("the rest never went out", 1, stress())
+        band.answerMs = 40
+        band.connect()
+        assertSees("Seus ajustes")
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+    }
+
+    /** The band says yes to the heart rate and the stress, and no to the oxygen. */
+    @Test
+    fun `a profile that the band takes in part is told, and can be undone`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        band.refuses += "8/9"
+        use(ENDURANCE)
+        assertSees(notAll)
+        assertEquals(30, minutes())
+        assertEquals(0, stress())
+        assertSees("Seus ajustes")
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+        assertEquals(1, stress())
+    }
+
+    @Test
+    fun `the settings of before stay kept while the band refuses to go back to them`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        use(ENDURANCE)
+        val used = await { minutes() == 30 && stress() == 0 && "Em uso" in texts() }
+        assertTrue("${minutes()} ${stress()} ${texts()}", used)
+        assertSees("Seus ajustes")
+        band.writes = Answers.NO
+        goBackToMine()
+        assertSees(notAll)
+        assertSees("Seus ajustes")
+        band.writes = Answers.YES
+        goBackToMine()
+        assertGone("Seus ajustes")
+        assertEquals(10, minutes())
+        assertEquals(1, stress())
+    }
+
+    /** The link came back with the sheet still open. What would go out then is nothing, and the app would call that a refusal. */
+    @Test
+    fun `a profile isn't sent before the band has told its settings again`() {
+        connect()
+        go(Route.SettingsSub(SettingsPage.SENSOR_PROFILES))
+        look(TRAINING)
+        band.disconnect()
+        band.deafTo += "8/8"
+        band.connect()
+        assertTrue("${told()}", await { SettingKind.HEART_RATE in told() && SettingKind.STRESS in told() })
+        settle(600)
+        assertFalse("${told()}", SettingKind.SPO2 in told())
+        assertTrue("it can be sent", SemanticsProperties.Disabled in find("Enviar à pulseira") { SemanticsActions.OnClick in it.config }.config)
+        band.deafTo -= "8/8"
+        tap("Enviar à pulseira")
+        assertTrue("${minutes()}", await { minutes() == 1 })
+    }
+
+    @Test
+    fun `one change goes out at a time`() {
+        connect()
+        band.answerMs = 1_000
+        val first = app.features.sensorProfiles.apply(SensorProfile.ENDURANCE)
+        assertNull(app.features.sensorProfiles.apply(SensorProfile.TRAINING))
+        assertNull(app.features.sensorProfiles.restore())
+        assertEquals(SensorProfileSwitch.End.DONE, runBlocking { first?.await() })
+        assertEquals(30, minutes())
+    }
+
+    @Test
     fun `half of a profile is never sent`() {
         connectWithoutOxygen()
-        val profiles = app.features.sensorProfiles
-        profiles.apply(SensorProfile.ENDURANCE)
-        assertTrue("${profiles.status.value}", await { profiles.status.value == SensorProfileSwitch.Status.FAILED })
+        val end = runBlocking { app.features.sensorProfiles.apply(SensorProfile.ENDURANCE)?.await() }
+        assertEquals(SensorProfileSwitch.End.NOTHING, end)
         assertEquals(10, Message(band.heartRate.value).int(2))
         assertFalse("8/11" in band.commands)
+    }
+
+    private companion object {
+        /** Their places on the page. */
+        const val TRAINING = 1
+        const val ENDURANCE = 2
     }
 }
