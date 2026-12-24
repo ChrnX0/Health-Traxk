@@ -64,7 +64,7 @@ import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
 @Composable
-fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = viewModel(), off: DaysOffViewModel = viewModel()) {
+fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = viewModel(), off: DaysOffViewModel = viewModel(), phone: PhoneAlarmViewModel = viewModel()) {
     val navigator = nav
     val book by vm.book.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
@@ -73,6 +73,7 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
     val daysOff by vm.daysOff.collectAsStateWithLifecycle()
     val daysOffState by off.state.collectAsStateWithLifecycle()
     val daysOffProven by off.proven.collectAsStateWithLifecycle()
+    val settings by phone.settings.collectAsStateWithLifecycle()
     val (phase, retry) = rememberListPhase(link, setupState.isReady, book != null, refused)
     val connect = rememberConnectAction(setup)
     var editing by rememberSaveable { mutableStateOf<BandAlarm?>(null) }
@@ -104,9 +105,17 @@ fun AlarmsScreen(vm: AlarmsViewModel = viewModel(), setup: SetupViewModel = view
                 }
                 if (full) item { Footnote(stringResource(R.string.band_full, max)) }
             }
-            // Also out of the band's reach: the list is kept here, and goes when it is back.
-            if (daysOffState != DaysOffFeed.State.NOT_OFFERED) {
-                item { RowGroup { row { NavRow(stringResource(R.string.daysoff_title), daysOffStatus(off), R.drawable.ic_calendar_today) { navigator.push(Route.DaysOff) } } } }
+            // Also out of the band's reach: both are kept here.
+            item {
+                RowGroup {
+                    if (daysOffState != DaysOffFeed.State.NOT_OFFERED) {
+                        row { NavRow(stringResource(R.string.daysoff_title), daysOffStatus(off), R.drawable.ic_calendar_today) { navigator.push(Route.DaysOff) } }
+                    }
+                    row {
+                        val on = stringResource(if (settings.phoneAlarm) R.string.control_on else R.string.settings_off)
+                        NavRow(stringResource(R.string.phonealarm_title), on, R.drawable.ic_alarm) { navigator.push(Route.PhoneAlarm) }
+                    }
+                }
             }
             if (phase == ListPhase.READY) item { Spacer(Modifier.height(72.dp)) }
         }

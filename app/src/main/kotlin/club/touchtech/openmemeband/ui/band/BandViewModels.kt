@@ -21,13 +21,16 @@ import club.touchtech.openmemeband.features.BandRefusal
 import club.touchtech.openmemeband.features.BundledApp
 import club.touchtech.openmemeband.features.BundledApps
 import club.touchtech.openmemeband.features.City
+import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.ListEdit
+import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.Picture
 import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.TaskBook
 import club.touchtech.openmemeband.features.TaskDuplicates
 import club.touchtech.openmemeband.features.WorldCities
+import club.touchtech.openmemeband.features.WristTry
 import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.AlarmRepeat
@@ -345,6 +348,24 @@ class DaysOffViewModel(application: Application) : BandScreenViewModel(applicati
         .stateIn(viewModelScope, SharingStarted.Eagerly, BandListKeys.DAYS_OFF in hub.settingMemory.records.value.proven)
 
     fun retry() = hub.daysOff.retry()
+}
+
+/** The phone's alarm on the wrist: the setting, and a ring asked for to see it work. */
+class PhoneAlarmViewModel(application: Application) : BandScreenViewModel(application) {
+    val settings: StateFlow<FeatureState> = hub.state
+    val tried: StateFlow<WristTry?> = hub.alarmOnWrist.tried
+
+    /** Whether an alarm of the phone's has ever rung there. */
+    val proven: StateFlow<Boolean> = hub.settingMemory.records.map { PhoneSettings.PHONE_ALARM in it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PhoneSettings.PHONE_ALARM in hub.settingMemory.records.value.proven)
+
+    fun turn(on: Boolean) = hub.update { it.copy(phoneAlarm = on) }
+
+    fun tryNow() = hub.alarmOnWrist.tryNow(System.currentTimeMillis() / 1_000)
+
+    fun stopTrying() = hub.alarmOnWrist.stopTrying()
+
+    fun forgetTry() = hub.alarmOnWrist.forgetTry()
 }
 
 /**

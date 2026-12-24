@@ -9,7 +9,7 @@ import org.junit.Test
 /** Control and settings, screen by screen: nothing is cut, and a screen reader has words for all that can be tapped. */
 class EveryScreenTest : RealApp() {
     private val routes = listOf(
-        Route.LifeModes, Route.Alarms, Route.DaysOff, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
+        Route.LifeModes, Route.Alarms, Route.DaysOff, Route.PhoneAlarm, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
         Route.DisplayLock, Route.BandLayout, Route.BandWidgets, Route.WeatherMusic, Route.Cycle, Route.Alerts, Route.AppPicker, Route.AppRulesList,
         Route.AppRules("com.example.chat"), Route.Automations, Route.QuickReplies, Route.Vibrations, Route.VibrationEditor(), Route.FavouriteContacts, Route.SosContacts,
         Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory,

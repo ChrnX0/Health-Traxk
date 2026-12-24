@@ -600,6 +600,18 @@ class AlarmOnWristTest {
     }
 
     @Test
+    fun `how a try ended is forgotten once it was told, and one that rings goes on`() = runTest {
+        start()
+        tries()
+        wrist.forgetTry()
+        runCurrent()
+        assertEquals(WristTry(SEVEN), wrist.tried.value)
+        wristSays(off = true)
+        wrist.forgetTry()
+        assertEquals(null, wrist.tried.value)
+    }
+
+    @Test
     fun `a band that turns a try down, or says nothing of it`() = runTest {
         start()
         tries()

@@ -114,6 +114,9 @@ class AlarmOnWrist(
 
     fun stopTrying() = _tried.update { last -> last?.takeIf { it.end != null } }
 
+    /** How a try ended has been told. One that still rings goes on. */
+    fun forgetTry() = _tried.update { last -> last?.takeIf { it.end == null } }
+
     /** Cancelled when it is stopped in the app, and when an alarm of the phone's begins: then there is nothing to tell. */
     private suspend fun tryOut(id: Long) {
         if (_tried.value != WristTry(id)) return // asked for while the phone's alarm rang

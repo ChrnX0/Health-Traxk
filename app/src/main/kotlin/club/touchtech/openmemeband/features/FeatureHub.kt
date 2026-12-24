@@ -100,7 +100,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         ours = { find.phoneRinging.value },
         shade = { BandNotificationListener.active?.let { runCatching { it.activeNotifications }.getOrNull()?.toList() } },
     )
-    private val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
+    val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }

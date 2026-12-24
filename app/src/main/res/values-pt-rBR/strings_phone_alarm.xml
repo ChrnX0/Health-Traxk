@@ -2,4 +2,34 @@
 <!-- O despertador do celular tocando também na pulseira. -->
 <resources>
     <string name="phonealarm_title">Despertador do celular no pulso</string>
+
+    <string name="phonealarm_on">Tocar também na pulseira</string>
+    <string name="phonealarm_on_sub">Desligue ou adie no pulso, e o celular obedece</string>
+    <string name="phonealarm_no_access">Sem acesso às notificações, a pulseira toca, mas o botão dela não desliga nem adia o despertador do celular.</string>
+    <string name="phonealarm_note_snooze">Adiar na pulseira usa o tempo de soneca do relógio do celular, mesmo que ela mostre outro.</string>
+    <string name="phonealarm_note_noticed">Um timer do celular também pode tocar no pulso. Um despertador que só vibra pode passar despercebido.</string>
+
+    <!-- O que houve com o último. -->
+    <string name="phonealarm_last">Última vez</string>
+    <string name="phonealarm_last_at">Última vez: %1$s</string>
+    <string name="phonealarm_none_yet">O app ainda não percebeu nenhum despertador tocando</string>
+    <string name="phonealarm_told">A pulseira foi avisada, e o despertador parou no celular</string>
+    <string name="phonealarm_untouched">Tocou no pulso, e ninguém mexeu na pulseira</string>
+    <string name="phonealarm_off">Desligado no pulso, e o celular parou</string>
+    <string name="phonealarm_snoozed">Adiado no pulso, e o celular adiou junto</string>
+    <string name="phonealarm_went_on">Respondido no pulso, mas o celular continuou tocando</string>
+    <string name="phonealarm_no_reply">A pulseira não respondeu. Pode não ter tocado</string>
+    <string name="phonealarm_refused">A pulseira recusou o pedido</string>
+    <string name="phonealarm_out_of_reach">A pulseira estava fora de alcance</string>
+    <string name="phonealarm_own_alarm">Nessa hora havia um alarme da própria pulseira, e o app deixou só ele</string>
+
+    <!-- Um toque pedido na tela, para ver a pulseira tocar. -->
+    <string name="phonealarm_try_sub">A pulseira toca por até 1\u00A0minuto, e o celular fica quieto</string>
+    <string name="phonealarm_try_offline">Conecte a pulseira para testar</string>
+    <string name="phonealarm_try_ringing">A pulseira deve estar tocando. Desligue ou adie nela</string>
+    <string name="phonealarm_try_off">Funcionou: você desligou na pulseira</string>
+    <string name="phonealarm_try_snoozed">Funcionou: você adiou na pulseira</string>
+    <string name="phonealarm_try_untouched">A pulseira tocou por 1\u00A0minuto, e ninguém mexeu nela</string>
+    <string name="phonealarm_try_gone">A pulseira saiu de alcance antes de responder</string>
+    <string name="phonealarm_try_own">Um alarme da própria pulseira toca agora. Teste de novo em 2\u00A0minutos</string>
 </resources>
