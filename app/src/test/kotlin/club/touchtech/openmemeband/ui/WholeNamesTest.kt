@@ -138,6 +138,18 @@ class WholeNamesTest : WholeTexts() {
         wholeAtEverySize(Route.Alarms, "Toca em feriado")
     }
 
+    /** All that another band can tell of it: two people, and what the app only shows. */
+    @Test
+    fun `who another band calls in an emergency is whole, with the window that adds one`() {
+        fun contact(name: String, number: String) = Fields().text(1, name).text(2, number)
+        band.sos = Fields().bool(1, true).message(2, contact("Maria Aparecida do Nascimento", "+55 11 98888-7777")).message(4, contact("João", "11 97777-6666"))
+            .int(5, 1).bool(6, true).int(7, 1).encode()
+        wholeAtEverySize(Route.SosContacts, "Maria Aparecida do Nascimento", model = SimulatedBand.ANOTHER) {
+            tap("Digitar um número")
+            assertSees("Adicionar contato")
+        }
+    }
+
     /** The band apps in this APK, by file. That of the tests may have none: they are built apart. */
     @Suppress("UNCHECKED_CAST")
     private val carried get() = BundledApps::class.java.getDeclaredField("loaded").apply { isAccessible = true }.get(BundledApps) as MutableMap<String, Any>

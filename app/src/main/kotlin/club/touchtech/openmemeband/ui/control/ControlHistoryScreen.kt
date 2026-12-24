@@ -52,6 +52,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
     val live by features.bandSettings.collectAsStateWithLifecycle()
     val misc by band.misc.collectAsStateWithLifecycle()
     val s by features.settings.collectAsStateWithLifecycle()
+    val support by features.bandSupport.collectAsStateWithLifecycle()
     val changes = records.changes.filter { it.moved }
     val undoable = remember(records, live, misc, s) { changes.filter(features::canUndo).map { it.id }.toSet() }
     var clearing by remember { mutableStateOf(false) }
@@ -64,7 +65,9 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
             item {
                 RowGroup {
                     changes.forEach { change ->
-                        row { ChangeRow(change, canUndo = change.id in undoable, offline = link !is LinkState.Connected) { features.undo(change) } }
+                        // What this band is known not to have won't be put back once it is in reach either.
+                        val waits = link !is LinkState.Connected && support[change.key] != false
+                        row { ChangeRow(change, canUndo = change.id in undoable, waits = waits) { features.undo(change) } }
                     }
                 }
             }
@@ -85,7 +88,7 @@ internal fun ControlHistoryScreen(features: FeaturesViewModel = viewModel(), ban
 }
 
 @Composable
-private fun ChangeRow(change: SettingChange, canUndo: Boolean, offline: Boolean, onUndo: () -> Unit) {
+private fun ChangeRow(change: SettingChange, canUndo: Boolean, waits: Boolean, onUndo: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(changeTitle(change)), style = Omb.text.rowTitle, color = Omb.colors.text)
         changeLines(change.key, change.before, change.after).forEach {
@@ -95,7 +98,7 @@ private fun ChangeRow(change: SettingChange, canUndo: Boolean, offline: Boolean,
         when {
             canUndo -> PillButton(stringResource(R.string.band_undo), onUndo, style = PillStyle.TONAL)
             // The band's own settings can only be put back while it listens.
-            offline && change.key !in PhoneSettings.byKey && change.before != null && change.outcome != SettingOutcome.REFUSED ->
+            waits && change.key !in PhoneSettings.byKey && change.before != null && change.outcome != SettingOutcome.REFUSED ->
                 Text(stringResource(R.string.control_undo_connect), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
     }

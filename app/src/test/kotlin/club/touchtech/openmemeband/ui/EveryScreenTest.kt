@@ -17,6 +17,9 @@ class EveryScreenTest : RealApp() {
         Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory, Route.NightRecordings,
     ) + SettingsPage.entries.map(Route::SettingsSub)
 
+    /** Of these, those that have more to show with a band that takes what a Band 10 doesn't. */
+    private val fuller = listOf(Route.DisplayLock, Route.BandLayout, Route.Alerts, Route.FavouriteContacts, Route.SosContacts)
+
     @After
     fun clockBack() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
@@ -25,7 +28,8 @@ class EveryScreenTest : RealApp() {
     // As wide as a Galaxy S25+, and tall enough for every row of a list to be drawn.
     private fun look(fontScale: Float, language: String = "pt-rBR", control: String = "Controle", width: Int = 384, bold: Boolean = false) {
         open(language, height = if (width < 384) 14_000 else 7000, fontScale = fontScale, width = width, bold = bold)
-        SimulatedBand(app).connect()
+        val band = SimulatedBand(app)
+        band.connect()
         settle(1500)
         val found = mutableListOf<String>()
         fun note(where: String) {
@@ -38,6 +42,14 @@ class EveryScreenTest : RealApp() {
         for (route in routes) {
             go(route)
             note("$route")
+            back()
+        }
+        band.disconnect()
+        band.connect(model = SimulatedBand.ANOTHER)
+        settle(1500)
+        for (route in fuller) {
+            go(route)
+            note("$route of another band")
             back()
         }
         assertEquals("", found.joinToString("\n"))

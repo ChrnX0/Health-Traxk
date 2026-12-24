@@ -55,7 +55,7 @@ class BandAnswersTest : RealApp() {
 
     @Test
     fun `apps and workouts changed together both reach the band`() {
-        openConnected()
+        openConnected(model = SimulatedBand.ANOTHER) // a Band 10 always lists the same workouts
         go(Route.BandLayout)
         assertSees("Clima")
         flip(0)
@@ -163,7 +163,7 @@ class BandAnswersTest : RealApp() {
 
     @Test
     fun `a band without emergency contacts says so`() {
-        openConnected()
+        openConnected(model = SimulatedBand.ANOTHER) // a Band 10 isn't even asked
         band.sos = null
         go(Route.SosContacts)
         assertSees("A pulseira não oferece contatos de emergência")

@@ -865,7 +865,7 @@
     <string name="traxk_fwmap_yes">respondeu</string>
     <string name="traxk_fwmap_no">recusou ou não respondeu</string>
     <string name="traxk_fwmap_never">Não perguntado neste modelo</string>
-    <string name="traxk_fwmap_never_note">No firmware 3.2.7 estes foram recusados ou ficaram sem resposta, então o app não pergunta.</string>
+    <string name="traxk_fwmap_never_note">No firmware 3.2.7 a pulseira recusa estes, não responde a eles ou não faz nada com eles, então o app não pergunta.</string>
     <string name="traxk_fwmap_measured">Último registro de cada medida</string>
     <string name="traxk_fwmap_not_measured">Sem registro</string>
     <string name="traxk_fwmap_sos">SOS de emergência</string>

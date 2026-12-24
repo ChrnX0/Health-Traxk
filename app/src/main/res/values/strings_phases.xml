@@ -863,7 +863,7 @@
     <string name="traxk_fwmap_yes">answered</string>
     <string name="traxk_fwmap_no">refused or no answer</string>
     <string name="traxk_fwmap_never">Not asked on this model</string>
-    <string name="traxk_fwmap_never_note">On firmware 3.2.7 these were refused or went unanswered, so the app doesn’t ask.</string>
+    <string name="traxk_fwmap_never_note">On firmware 3.2.7 the band refuses these, doesn’t answer or does nothing with them, so the app doesn’t ask.</string>
     <string name="traxk_fwmap_measured">Last time each thing was recorded</string>
     <string name="traxk_fwmap_not_measured">No record</string>
     <string name="traxk_fwmap_sos">Emergency SOS</string>
