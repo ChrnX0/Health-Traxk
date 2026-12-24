@@ -111,6 +111,9 @@ internal class PretendMyAir(private val now: () -> Instant = Instant::now) : Int
     /** From now on no sign-in made before holds. */
     fun forgetSignIns() = tokens.clear()
 
+    /** From now on it doesn't know the phones that a code was typed on. */
+    fun forgetPhones() = devices.clear()
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         onAsked(request)

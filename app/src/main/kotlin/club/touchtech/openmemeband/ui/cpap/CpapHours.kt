@@ -112,7 +112,7 @@ private fun CpapChart(both: CpapWithSleep, zone: ZoneId) {
             ChartScrub(
                 slots = if (events.isEmpty()) mask.size else events.size,
                 tip = { i ->
-                    if (events.isEmpty()) mask.getOrNull(i)?.let { "$maskName · ${it.text(zone)}" } else events.getOrNull(i)?.let { "${it.title()} · ${it.facts(both.stages, zone)}" }
+                    if (events.isEmpty()) mask.getOrNull(i)?.let { "$maskName\u00A0· ${it.text(zone)}" } else events.getOrNull(i)?.let { "${it.title()}\u00A0· ${it.facts(both.stages, zone)}" }
                 },
                 modifier = Modifier.weight(1f),
                 center = { i -> if (events.isEmpty()) mask[i].let { (at(it.start) + at(it.end ?: hours.end)) / 2 } else at(events[i].time!!) },

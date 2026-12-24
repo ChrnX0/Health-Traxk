@@ -95,7 +95,7 @@ internal fun BreathingEvent.facts(stages: List<SleepSegment>, zone: ZoneId): Str
     time?.let { clock(it, zone) } ?: stringResource(R.string.cpap_no_hour),
     length?.let { secondsText(it) },
     time?.let(stages::at)?.let { stringResource(everyStageLook().getValue(it).label) },
-).joinToString(" · ")
+).joinToString("\u00A0· ")
 
 /** "26 s", "1 min 21 s" or "1h 05m". */
 @Composable
@@ -109,7 +109,7 @@ internal fun secondsText(seconds: Int): String = when {
 @Composable
 internal fun MaskSpan.text(zone: ZoneId): String {
     val off = end ?: return stringResource(R.string.cpap_mask_from, clock(start, zone))
-    return listOf(stringResource(R.string.settings_time_range, clock(start, zone), clock(off, zone)), lengthOf(clockMinutes(start, off))).joinToString(" · ")
+    return listOf(stringResource(R.string.settings_time_range, clock(start, zone), clock(off, zone)), lengthOf(clockMinutes(start, off))).joinToString("\u00A0· ")
 }
 
 /** "23:50 – 07:20": from when the mask first went on to when it last came off. Null when nobody knows. */

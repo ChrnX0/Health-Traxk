@@ -70,7 +70,7 @@
     <string name="cpap_no_night">no night on myAir</string>
     <string name="cpap_nights">Nights</string>
     <string name="cpap_none">This myAir account has no night so far.</string>
-    <string name="cpap_row">%1$s · %2$s an hour</string>
+    <string name="cpap_row">%1$s\u00A0· %2$s an hour</string>
 
     <!-- One night -->
     <string name="cpap_gone">This night of the CPAP isn’t on the phone any more.</string>
@@ -103,12 +103,12 @@
     <!-- The pauses in each stage of the sleep -->
     <string name="cpap_by_stage">In each stage of sleep</string>
     <plurals name="cpap_events">
-        <item quantity="one">%1$d event</item>
-        <item quantity="other">%1$d events</item>
+        <item quantity="one">%1$d\u00A0event</item>
+        <item quantity="other">%1$d\u00A0events</item>
     </plurals>
     <plurals name="cpap_events_in">
-        <item quantity="one">%1$d event in %2$s</item>
-        <item quantity="other">%1$d events in %2$s</item>
+        <item quantity="one">%1$d\u00A0event in %2$s</item>
+        <item quantity="other">%1$d\u00A0events in %2$s</item>
     </plurals>
     <string name="cpap_none_in">none in %1$s</string>
     <string name="cpap_no_events">none</string>

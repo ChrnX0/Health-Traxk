@@ -105,6 +105,20 @@ class CpapScreenTest : RealCpap() {
     }
 
     @Test
+    fun `a space that comes with the email or with the code is not part of it`() {
+        myAir.wantsCode = true
+        page()
+        tap("Entrar na conta do myAir")
+        type("E-mail", " ${myAir.email} \n")
+        assertEquals(myAir.email, held("E-mail"))
+        type("Senha", myAir.password)
+        tap("Entrar")
+        assertOnSheet("Digite o código")
+        type("Código", " 123 456\n")
+        assertEquals("123456", held("Código"))
+    }
+
+    @Test
     fun `an account that wants a code gets in with the last one it sent`() {
         used(ago = 1)
         myAir.wantsCode = true

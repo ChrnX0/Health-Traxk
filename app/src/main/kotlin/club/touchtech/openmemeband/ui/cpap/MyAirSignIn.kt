@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,12 +43,14 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.MyAirEntry
 import club.touchtech.openmemeband.health.MyAirTrouble
 import club.touchtech.openmemeband.ui.components.Indicator
+import club.touchtech.openmemeband.ui.components.NoSpaces
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -186,7 +188,8 @@ private fun AccountStep(signIn: MyAirSignIn) {
         state = signIn.email,
         enabled = !busy,
         label = { Text(stringResource(R.string.qrc_type_email)) },
-        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = LocalTextStyle.current.typed(),
+        inputTransformation = NoSpaces,
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         shape = OmbShapes.small,
         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username + ContentType.EmailAddress },
@@ -226,7 +229,8 @@ private fun CodeStep(signIn: MyAirSignIn) {
         state = signIn.code,
         enabled = !busy,
         label = { Text(stringResource(R.string.traxk_move_code)) },
-        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = LocalTextStyle.current.typed(),
+        inputTransformation = NoSpaces,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
         onKeyboardAction = { if (ready) signIn.confirm() },
         shape = OmbShapes.small,

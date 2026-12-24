@@ -70,7 +70,7 @@
     <string name="cpap_no_night">sem noite no myAir</string>
     <string name="cpap_nights">Noites</string>
     <string name="cpap_none">Esta conta do myAir não tem nenhuma noite por enquanto.</string>
-    <string name="cpap_row">%1$s · %2$s por hora</string>
+    <string name="cpap_row">%1$s\u00A0· %2$s por hora</string>
 
     <!-- Uma noite -->
     <string name="cpap_gone">Esta noite do CPAP não está mais no celular.</string>
@@ -103,14 +103,14 @@
     <!-- As pausas em cada fase do sono -->
     <string name="cpap_by_stage">Em cada fase do sono</string>
     <plurals name="cpap_events">
-        <item quantity="one">%1$d evento</item>
-        <item quantity="many">%1$d eventos</item>
-        <item quantity="other">%1$d eventos</item>
+        <item quantity="one">%1$d\u00A0evento</item>
+        <item quantity="many">%1$d\u00A0eventos</item>
+        <item quantity="other">%1$d\u00A0eventos</item>
     </plurals>
     <plurals name="cpap_events_in">
-        <item quantity="one">%1$d evento em %2$s</item>
-        <item quantity="many">%1$d eventos em %2$s</item>
-        <item quantity="other">%1$d eventos em %2$s</item>
+        <item quantity="one">%1$d\u00A0evento em %2$s</item>
+        <item quantity="many">%1$d\u00A0eventos em %2$s</item>
+        <item quantity="other">%1$d\u00A0eventos em %2$s</item>
     </plurals>
     <string name="cpap_none_in">nenhum em %1$s</string>
     <string name="cpap_no_events">nenhum</string>
