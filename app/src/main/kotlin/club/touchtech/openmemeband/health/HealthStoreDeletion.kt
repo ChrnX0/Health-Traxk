@@ -49,7 +49,7 @@ private fun onlyDeleted(db: SQLiteDatabase, key: String, sessions: List<SleepSes
 fun HealthStore.discardIfDeleted(file: ActivityFile, sleeps: List<SleepSession>): Boolean {
     var discarded = false
     tx { db ->
-        val key = file.id.key()
+        val key = file.key
         discarded = if (file.id.type == TYPE_WORKOUT) isWorkoutDeleted(file.id.timestamp) else onlyDeleted(db, key, sleeps, deletedSleeps(db))
         if (discarded) deleteRaw(db, key)
     }
@@ -96,9 +96,9 @@ fun HealthStore.deleteSleepRange(fromSeconds: Long, toSeconds: Long): Int {
 /** The sessions in each stored sleep file, by file key; files that can't be read are left out. */
 private fun sleepFiles(db: SQLiteDatabase): Map<String, List<SleepSession>> {
     val out = LinkedHashMap<String, List<SleepSession>>()
-    db.rawQuery("SELECT key, bytes FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null).use { c ->
+    db.rawQuery("SELECT key, bytes, band FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null).use { c ->
         while (c.moveToNext()) {
-            val sessions = runCatching { SleepParsers.parse(ActivityFile.parse(c.getBlob(1)))?.value }.getOrNull() ?: continue
+            val sessions = runCatching { SleepParsers.parse(c.activityFile(1))?.value }.getOrNull() ?: continue
             out[c.getString(0)] = sessions
         }
     }

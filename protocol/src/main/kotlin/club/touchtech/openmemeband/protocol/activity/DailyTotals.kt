@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import kotlin.math.roundToInt
+
 /**
  * Reconciles a day's per-minute activity sums, the band's daily summary, and live counters.
  *
@@ -20,6 +22,9 @@ package club.touchtech.openmemeband.protocol.activity
  *    send a transient zero and then resume its real count. Once the band's own counters cover the day's
  *    stored minutes again, banked offsets would count the morning twice, so [resolve] ignores them. The
  *    stored offsets stay: minutes can lag the summary within a sync, and a real reset must survive that.
+ *
+ * A phone can know more than one band, and each counts only what it saw. Their counters are never compared
+ * with one another as if one band had gone back; see [resolveSeveral].
  */
 public object DailyTotals {
     /** Minimum step deficit (alongside a >33% shortfall) to treat a summary/live counter as incomplete. */
@@ -58,7 +63,15 @@ public object DailyTotals {
         val stepsBand: Int? = null,
         val kcalOffset: Int = 0,
         val kcalBand: Int? = null,
-    )
+        /** Which of the phone's bands counted this; the first one is 1. */
+        val band: Int = 1,
+        /** What each of the phone's other bands counted of the same day. */
+        val others: List<SummaryCounters> = emptyList(),
+    ) {
+        /** The band's own count with what it had counted before a reset, leaving out what an import knew. */
+        internal val countedSteps: Int? get() = stepsBand?.plus(stepsOffset)
+        internal val countedKcal: Int? get() = kcalBand?.plus(kcalOffset)
+    }
 
     /** Result of folding a newly synced daily summary into an existing band-sourced day row. */
     public data class MergedCounters(
@@ -83,6 +96,12 @@ public object DailyTotals {
         val stepsBand: Int? = null,
         val kcalOffset: Int = 0,
         val kcalBand: Int? = null,
+        /** Whose counters these are: the band that synced the day last. */
+        val band: Int = 1,
+        /** The steps in [steps] that only the phone's other bands saw. */
+        val stepsElsewhere: Int = 0,
+        /** All the steps those other bands counted, also the ones [band] saw too. */
+        val stepsOthers: Int = 0,
     ) {
         /**
          * Distance only comes minute by minute. True when the day's own count of steps runs well ahead of the
@@ -100,17 +119,25 @@ public object DailyTotals {
          */
         public fun withLive(live: RealtimeStats?): DailyActivity {
             if (live == null) return this
-            val liveReset = isReset(stepsBand, null, live.steps, null)
+            val mergedKcal = activeKcal ?: live.calories
+            val estimated = if (activeKcal == null) live.calories != null else activeKcalEstimated
+            return copy(
+                steps = live.steps?.let { if (live.band == band) stepsWith(it) else stepsWithAnother(it) } ?: steps,
+                activeKcal = mergedKcal,
+                activeKcalEstimated = estimated,
+            )
+        }
+
+        private fun stepsWith(live: Int): Int {
+            val liveReset = isReset(stepsBand, null, live, null)
             // The band's live counter already covers the day's recorded minutes: banked steps are from a
             // reset that never happened (e.g. a transient zero summary just after a reconnect).
-            val liveCoversMinutes = live.steps != null && minuteSteps != null && stepsOffset > 0 &&
-                minuteSteps <= live.steps + maxOf(COVER_STEPS_SLACK, stepsOffset / 2)
-            val liveSteps = live.steps?.let { ls ->
-                when {
-                    liveCoversMinutes -> ls
-                    liveReset -> (stepsOffset + (stepsBand ?: 0)) + ls
-                    else -> stepsOffset + ls
-                }
+            val liveCoversMinutes = minuteSteps != null && stepsOffset > 0 &&
+                minuteSteps - stepsElsewhere <= live + maxOf(COVER_STEPS_SLACK, stepsOffset / 2)
+            val liveSteps = stepsElsewhere + when {
+                liveCoversMinutes -> live
+                liveReset -> (stepsOffset + (stepsBand ?: 0)) + live
+                else -> stepsOffset + live
             }
             val liveIncomplete = isIncomplete(
                 steps = liveSteps,
@@ -119,21 +146,22 @@ public object DailyTotals {
                 minuteKcal = null,
                 minuteKcalFloor = null,
             )
-            val mergedSteps = when {
-                liveSteps == null -> steps
+            return when {
                 liveIncomplete && steps != null && stepsBand != null -> {
-                    val delta = (live.steps - stepsBand).coerceAtLeast(0)
+                    val delta = (live - stepsBand).coerceAtLeast(0)
                     maxOf(steps + delta, liveSteps)
                 }
-                else -> listOfNotNull(steps, liveSteps).maxOrNull()
+                else -> maxOf(steps ?: 0, liveSteps)
             }
-            val mergedKcal = activeKcal ?: live.calories
-            val estimated = if (activeKcal == null) live.calories != null else activeKcalEstimated
-            return copy(
-                steps = mergedSteps,
-                activeKcal = mergedKcal,
-                activeKcalEstimated = estimated,
-            )
+        }
+
+        /**
+         * The band heard now isn't the one that synced last. What is stored of it was as old as its own last sync, so only what it
+         * counted beyond that is new. With nothing stored of it nobody knows how much of its count the other band saw too.
+         */
+        private fun stepsWithAnother(live: Int): Int {
+            val more = if (stepsOthers > 0) (live - stepsOthers).coerceAtLeast(0) else 0
+            return maxOf((steps ?: 0) + more, live)
         }
 
         public companion object {
@@ -274,6 +302,7 @@ public object DailyTotals {
         minuteKcalFloor: Int?,
         summary: SummaryCounters?,
     ): DailyActivity {
+        if (summary != null && summary.others.isNotEmpty()) return resolveSeveral(minuteSteps, minuteKcal, minuteKcalFloor, summary)
         val summary = summary?.withoutFalseOffsets(minuteSteps, minuteKcal, minuteKcalFloor)
         val steps = listOfNotNull(minuteSteps, summary?.steps).maxOrNull()
         val sKcal = summary?.activeKcal
@@ -300,19 +329,62 @@ public object DailyTotals {
             stepsBand = summary?.stepsBand ?: summary?.steps,
             kcalOffset = summary?.kcalOffset ?: 0,
             kcalBand = summary?.kcalBand ?: summary?.activeKcal,
+            band = summary?.band ?: 1,
+        )
+    }
+
+    /**
+     * A day that more than one band counted. One may have lain on a desk, the wearer may have changed from one to the
+     * other, or had both on. Only the minutes tell, since each of them holds the larger count of that minute: so the
+     * steps are theirs, and never less than any one band's. The calories are those of the band with the most steps and,
+     * of each other one, the share of the steps that nobody had counted yet.
+     */
+    private fun resolveSeveral(minuteSteps: Int?, minuteKcal: Int?, minuteKcalFloor: Int?, summary: SummaryCounters): DailyActivity {
+        val all = listOf(summary) + summary.others
+        // A stored total above what each band counted is an import's, which knew more of that day.
+        val importedSteps = summary.steps?.takeIf { total -> all.all { total > (it.countedSteps ?: 0) } }
+        val importedKcal = summary.activeKcal?.takeIf { total -> all.all { total > (it.countedKcal ?: 0) } }
+        // Whether a band's own reset was real shows in the minutes that the other bands don't account for.
+        fun left(sum: Int?, others: Int) = sum?.let { (it - others).coerceAtLeast(0) }
+        val counts = all.map { one ->
+            val steps = all.sumOf { it.stepsBand ?: 0 } - (one.stepsBand ?: 0)
+            val kcal = all.sumOf { it.kcalBand ?: 0 } - (one.kcalBand ?: 0)
+            one.withoutFalseOffsets(left(minuteSteps, steps), left(minuteKcal, kcal), left(minuteKcalFloor, kcal))
+        }
+        val steps = (counts.map { it.countedSteps } + minuteSteps + importedSteps).filterNotNull().maxOrNull()
+        var seen = 0
+        var shares = 0.0
+        for (count in counts.sortedWith(compareByDescending<SummaryCounters> { it.countedSteps ?: 0 }.thenByDescending { it.countedKcal ?: 0 })) {
+            val its = count.countedSteps ?: 0
+            val new = minOf((steps ?: 0) - seen, its)
+            if (new > 0) shares += (count.countedKcal ?: 0) * new.toDouble() / its
+            seen += new
+        }
+        val counted = (counts.map { it.countedKcal } + shares.roundToInt().takeIf { it > 0 } + importedKcal).filterNotNull().maxOrNull()
+        val fromMinutes = minuteKcal?.takeIf {
+            counted == null || (it > counted && isIncomplete(seen, counted, minuteSteps, minuteKcal, minuteKcalFloor))
+        }
+        val own = counts.first()
+        val others = counts.drop(1).sumOf { it.countedSteps ?: 0 }
+        return DailyActivity(
+            steps = steps,
+            activeKcal = fromMinutes ?: counted,
+            activeKcalEstimated = fromMinutes != null,
+            minuteSteps = minuteSteps,
+            minuteKcalFloor = minuteKcalFloor,
+            stepsOffset = own.stepsOffset,
+            stepsBand = own.stepsBand,
+            kcalOffset = own.kcalOffset,
+            kcalBand = own.kcalBand,
+            band = own.band,
+            stepsElsewhere = ((steps ?: 0) - (own.countedSteps ?: 0)).coerceIn(0, others),
+            stepsOthers = others,
         )
     }
 
     private fun SummaryCounters.withoutFalseOffsets(minuteSteps: Int?, minuteKcal: Int?, minuteKcalFloor: Int?): SummaryCounters {
-        val band = stepsBand ?: return this
-        if (!offsetsAreFalse(band, kcalBand, stepsOffset, kcalOffset, minuteSteps, minuteKcal, minuteKcalFloor)) return this
-        return SummaryCounters(
-            steps = band,
-            activeKcal = kcalBand ?: activeKcal,
-            stepsOffset = 0,
-            stepsBand = band,
-            kcalOffset = 0,
-            kcalBand = kcalBand,
-        )
+        val counter = stepsBand ?: return this
+        if (!offsetsAreFalse(counter, kcalBand, stepsOffset, kcalOffset, minuteSteps, minuteKcal, minuteKcalFloor)) return this
+        return copy(steps = counter, activeKcal = kcalBand ?: activeKcal, stepsOffset = 0, kcalOffset = 0)
     }
 }

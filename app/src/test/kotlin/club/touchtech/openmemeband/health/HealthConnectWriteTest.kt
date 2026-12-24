@@ -75,7 +75,8 @@ class HealthConnectWriteTest {
         avgHr = 141, maxHr = 172, minHr = 91, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
     )
 
-    private fun walk(steps: Int, minutes: Int = 10) = store.putMinutes(-10_800, List(minutes) { MinuteSample(hour + it * 60L, steps = steps, heartRate = 100) })
+    private fun walk(steps: Int, minutes: Int = 10, code: Int? = null) =
+        store.putMinutes(-10_800, List(minutes) { MinuteSample(hour + it * 60L, steps = steps, heartRate = 100, intensity = code) })
 
     private fun ids(records: List<Record>) = records.mapNotNull { it.metadata.clientRecordId?.removePrefix("health-traxk-") }.toSet()
 
@@ -94,7 +95,8 @@ class HealthConnectWriteTest {
         export.export()
         assertEquals(ActivityIntensityRecord.ACTIVITY_INTENSITY_TYPE_VIGOROUS, connect.there<ActivityIntensityRecord>().single().activityIntensityType)
 
-        walk(10)
+        // What the band itself says of those minutes comes later: it found no effort in them.
+        walk(140, code = 7)
         export.export()
         assertTrue(connect.there<ActivityIntensityRecord>().isEmpty())
         assertTrue("steps stay", connect.there<StepsRecord>().isNotEmpty())

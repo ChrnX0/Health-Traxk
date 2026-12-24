@@ -98,7 +98,7 @@ internal fun HealthStore.nightIsOver(date: LocalDate, zone: ZoneId): Boolean {
     val night = sleeps(day - 86_400, day + 86_400).byDay(zone).firstOrNull { it.date == date && !it.main.nap } ?: return false
     val over = night.last.end + OVER_AFTER_S
     // A sync that is cut short can bring the whole morning and leave the night as it was at three.
-    val sentAt = sleepRawFile(night.last.start)?.let { receivedAt(it.id) }
+    val sentAt = sleepRawFile(night.last.start)?.let { receivedAt(it.id, it.band) }
     return (sentAt == null || sentAt >= over) && minutes(over, night.last.end + 86_400).isNotEmpty()
 }
 

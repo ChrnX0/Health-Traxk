@@ -39,11 +39,19 @@ private fun setExtras(first: Int) = EXTRA_COLUMNS.withIndex().joinToString { (i,
 
 private fun SQLiteStatement.bindOrNull(index: Int, value: Int?) = if (value == null) bindNull(index) else bindLong(index, value.toLong())
 
+/** What a minute counts. Of two bands, or a band and an import, the one that saw more of the minute is the closer one. */
+private val MINUTE_COUNTS = listOf("steps", "distance", "active_kcal", "total_kcal")
+
+private fun setLarger(column: String, value: Int) = "$column = COALESCE(MAX(?$value, $column), ?$value, $column)"
+
+/** Whether the values bound saw nobody in a minute that already has steps or the band's heart rate: what they call the effort there is no answer. */
+private const val SAW_NOBODY = "?7 IS NULL AND COALESCE(?3, 0) = 0 AND (steps > 0 OR (hr IS NOT NULL AND hr_origin = $ORIGIN_BAND))"
+
 /** ?1 time, ?2 zone, ?3.. the band's values. In an UPDATE the right-hand sides see the row as it was. */
-private val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, steps = COALESCE(?3, steps), distance = COALESCE(?4, distance), " +
-    "active_kcal = COALESCE(?5, active_kcal), total_kcal = COALESCE(?6, total_kcal), " +
+private val MINUTE_UPDATE = "UPDATE minutes SET tz = ?2, ${MINUTE_COUNTS.withIndex().joinToString { (i, column) -> setLarger(column, 3 + i) }}, " +
     "hr = COALESCE(?7, hr), spo2 = COALESCE(?8, spo2), stress = COALESCE(?9, stress), " +
-    "energy = COALESCE(?10, energy), intensity = COALESCE(?11, intensity), abnormal = COALESCE(?12, abnormal), ${setExtras(13)}, " +
+    "energy = COALESCE(?10, energy), intensity = CASE WHEN intensity IS NOT NULL AND $SAW_NOBODY THEN intensity ELSE COALESCE(?11, intensity) END, " +
+    "abnormal = COALESCE(?12, abnormal), ${setExtras(13)}, " +
     "hr_origin = CASE WHEN ?7 IS NULL AND hr IS NOT NULL THEN hr_origin ELSE $ORIGIN_BAND END, " +
     "spo2_origin = CASE WHEN ?8 IS NULL AND spo2 IS NOT NULL THEN spo2_origin ELSE $ORIGIN_BAND END, " +
     "stress_origin = CASE WHEN ?9 IS NULL AND stress IS NOT NULL THEN stress_origin ELSE $ORIGIN_BAND END WHERE ts = ?1"
@@ -55,8 +63,9 @@ private fun readingOrigin(value: Int): ReadingOrigin = when (value) {
 }
 
 /**
- * Stores the band's minutes. A value the band sends replaces what was there; a field it left empty
- * keeps what an import filled in, together with that reading's origin.
+ * Stores a band's minutes. A reading it sends replaces what was there, and of a count the larger one stays: a band that lay on
+ * a desk has zeros for the minutes another one walked. A field it left empty keeps what an import filled in, together with that
+ * reading's origin.
  */
 fun HealthStore.putMinutes(tz: Int, samples: List<MinuteSample>) = tx { db ->
     db.compileStatement("INSERT OR IGNORE INTO minutes (ts, tz) VALUES (?, ?)").use { insert ->
@@ -65,17 +74,39 @@ fun HealthStore.putMinutes(tz: Int, samples: List<MinuteSample>) = tx { db ->
                 insert.bindLong(1, s.time)
                 insert.bindLong(2, tz.toLong())
                 insert.executeInsert()
-                val values = listOf(
-                    s.steps, s.distanceM, s.activeKcal, s.totalKcal, s.heartRate, s.spo2, s.stress, s.bodyEnergy, s.intensity,
-                    s.abnormalHr?.let { if (it) 1 else 0 },
-                ) + s.extras()
-                update.bindLong(1, s.time)
-                update.bindLong(2, tz.toLong())
-                values.forEachIndexed { i, v -> update.bindOrNull(i + 3, v) }
+                update.bind(tz, s)
                 update.executeUpdateDelete()
             }
         }
     }
+}
+
+private fun SQLiteStatement.bind(tz: Int, s: MinuteSample) {
+    val values = listOf(
+        s.steps, s.distanceM, s.activeKcal, s.totalKcal, s.heartRate, s.spo2, s.stress, s.bodyEnergy, s.intensity,
+        s.abnormalHr?.let { if (it) 1 else 0 },
+    ) + s.extras()
+    bindLong(1, s.time)
+    bindLong(2, tz.toLong())
+    values.forEachIndexed { i, v -> bindOrNull(i + 3, v) }
+}
+
+/**
+ * Stores [samples] again where they count more than what is there, and adds no minute. Before schema 13 the zeros of a second
+ * band took the place of what the first had counted. Returns how many minutes that was.
+ */
+internal fun HealthStore.recoverMinutes(tz: Int, samples: List<MinuteSample>): Int {
+    var recovered = 0
+    val more = MINUTE_COUNTS.withIndex().joinToString(" OR ") { (i, column) -> "?${3 + i} > $column" }
+    tx { db ->
+        db.compileStatement("$MINUTE_UPDATE AND ($more)").use { update ->
+            samples.forEach { s ->
+                update.bind(tz, s)
+                recovered += update.executeUpdateDelete()
+            }
+        }
+    }
+    return recovered
 }
 
 /**
@@ -98,69 +129,22 @@ fun HealthStore.backfillMinuteExtras(samples: List<MinuteSample>): Int {
     return filled
 }
 
-private class ExistingSummary(
-    val steps: Int?,
-    val activeKcal: Int?,
-    val totalKcal: Int?,
-    val restingHr: Int?,
-    val maxHr: Int?,
-    val minHr: Int?,
-    val avgHr: Int?,
-    val avgStress: Int?,
-    val maxStress: Int?,
-    val minStress: Int?,
-    val standingMask: Int?,
-    val maxSpo2: Int?,
-    val minSpo2: Int?,
-    val avgSpo2: Int?,
-    val vitalityTotal: Int?,
-    val vitalityToday: Int?,
-    val loadDay: Int?,
-    val loadWeek: Int?,
-    val recoveryHours: Int?,
-    val updatedAt: Long?,
-    val loadLevel: Int?,
-    val vitalityLow: Int?,
-    val vitalityMedium: Int?,
-    val vitalityHigh: Int?,
-    val vitalitySuggestType: Int?,
-    val vitalitySuggestMin: Int?,
-    val fitnessStatus: Int?,
-    val fitnessLevel: Int?,
-    val fatigueLevel: Int?,
-    val trainingStress: Int?,
-    val stepsOffset: Int,
-    val stepsBand: Int?,
-    val kcalOffset: Int,
-    val kcalBand: Int?,
-    val maxHrTime: Long?,
-    val minHrTime: Long?,
-    val maxSpo2Time: Long?,
-    val minSpo2Time: Long?,
+/** A row of `summaries` or `band_summaries` by column. Every one of them holds a whole number. */
+private typealias DayRow = Map<String, Long?>
+
+private fun DayRow.int(column: String): Int? = this[column]?.toInt()
+
+private fun DayRow.counters() = DailyTotals.SummaryCounters(
+    int("steps"), int("active_kcal"), int("steps_offset") ?: 0, int("steps_band"), int("kcal_offset") ?: 0, int("kcal_band"), int("band") ?: 1,
 )
 
-private fun existingSummary(db: SQLiteDatabase, ts: Long): ExistingSummary? = db.rawQuery(
-    "SELECT steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, max_stress, min_stress, " +
-        "standing_mask, max_spo2, min_spo2, avg_spo2, vitality_total, vitality_today, load_day, load_week, " +
-        "recovery_hours, updated_at, load_level, vitality_low, vitality_medium, vitality_high, vitality_suggest_type, " +
-        "vitality_suggest_min, fitness_status, fitness_level, fatigue_level, training_stress, " +
-        "steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, max_spo2_ts, min_spo2_ts FROM summaries WHERE ts = ?",
-    arrayOf(ts.toString()),
-).use { c ->
-    if (!c.moveToFirst()) return@use null
-    ExistingSummary(
-        steps = c.int(0), activeKcal = c.int(1), totalKcal = c.int(2), restingHr = c.int(3),
-        maxHr = c.int(4), minHr = c.int(5), avgHr = c.int(6), avgStress = c.int(7),
-        maxStress = c.int(8), minStress = c.int(9), standingMask = c.int(10), maxSpo2 = c.int(11),
-        minSpo2 = c.int(12), avgSpo2 = c.int(13), vitalityTotal = c.int(14), vitalityToday = c.int(15),
-        loadDay = c.int(16), loadWeek = c.int(17), recoveryHours = c.int(18),
-        updatedAt = c.long(19), loadLevel = c.int(20),
-        vitalityLow = c.int(21), vitalityMedium = c.int(22), vitalityHigh = c.int(23),
-        vitalitySuggestType = c.int(24), vitalitySuggestMin = c.int(25), fitnessStatus = c.int(26),
-        fitnessLevel = c.int(27), fatigueLevel = c.int(28), trainingStress = c.int(29),
-        stepsOffset = c.int(30) ?: 0, stepsBand = c.int(31), kcalOffset = c.int(32) ?: 0, kcalBand = c.int(33),
-        maxHrTime = c.long(34), minHrTime = c.long(35), maxSpo2Time = c.long(36), minSpo2Time = c.long(37),
-    )
+private fun dayRows(db: SQLiteDatabase, table: String, ts: Long): List<DayRow> =
+    db.rawQuery("SELECT * FROM $table WHERE ts = ?", arrayOf(ts.toString())).use { c ->
+        c.map { row -> row.columnNames.withIndex().associate { (i, column) -> column to row.long(i) } }
+    }
+
+private fun putDay(db: SQLiteDatabase, table: String, row: DayRow) {
+    db.insertWithOnConflict(table, null, ContentValues().apply { row.forEach { (column, value) -> putOrNull(column, value) } }, SQLiteDatabase.CONFLICT_REPLACE)
 }
 
 /** When the extreme [kept] happened: as the copy of the day it came from says, the new one first when both have it. */
@@ -171,26 +155,29 @@ private fun timeOf(kept: Int?, new: Int?, newTime: Long?, old: Int?, oldTime: Lo
     else -> null
 }
 
-/** [receivedAt] is when this copy came off the band (Unix s): the time its recovery hours are "as of". */
-fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
-    // An import made in another zone dated this same day at another midnight: the band's row takes it over.
-    summaryRow(db, dayOf(s.time, s.zoneOffsetSeconds))?.takeIf { it.imported && it.ts != s.time }?.let {
-        db.execSQL("UPDATE OR IGNORE summaries SET ts = ?, tz = ? WHERE ts = ?", arrayOf<Any>(s.time, s.zoneOffsetSeconds, it.ts))
-    }
-    val old = existingSummary(db, s.time)
+private fun largest(a: Int?, b: Int?): Int? = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).maxOrNull() ?: b ?: a
+
+private fun smallest(a: Int?, b: Int?): Int? = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).minOrNull() ?: b ?: a
+
+/** Hours on one's feet out of several copies of a day. An import only knows how many, kept as the first ones of the day: adding them to a band's would count twice. */
+private fun hoursOnFeet(masks: List<Int>): Int? {
+    val (counted, seen) = masks.partition(::onlyCounted)
+    return (listOfNotNull(seen.reduceOrNull(Int::or)) + counted).maxByOrNull(Integer::bitCount)
+}
+
+/** What a day's row becomes with the copy [s] that [band] sent now. [old] is the row there was, by the same band or by an import. */
+private fun merged(old: DayRow?, s: DailySummary, receivedAt: Long, band: Int): DayRow {
+    fun was(column: String) = old?.int(column)
     val newSteps = s.steps?.toInt()
     val newKcal = s.activeKcal
-    val merged = if (old?.updatedAt != null) {
-        DailyTotals.mergeSummary(
-            DailyTotals.SummaryCounters(old.steps, old.activeKcal, old.stepsOffset, old.stepsBand, old.kcalOffset, old.kcalBand),
-            newSteps = newSteps,
-            newKcal = newKcal,
-        ).also { if (it.reset) LogBook.i("Summary: band counters dropped, read as a mid-day reset") }
+    val counted = if (old?.get("updated_at") != null) {
+        DailyTotals.mergeSummary(old.counters(), newSteps = newSteps, newKcal = newKcal)
+            .also { if (it.reset) LogBook.i("Summary: band counters dropped, read as a mid-day reset") }
     } else {
         DailyTotals.MergedCounters(
             // Only an import filled this day so far. The band's copy of it can be partial, so the larger count stays.
-            steps = listOfNotNull(newSteps, old?.steps).maxOrNull(),
-            activeKcal = listOfNotNull(newKcal, old?.activeKcal).maxOrNull(),
+            steps = listOfNotNull(newSteps, was("steps")).maxOrNull(),
+            activeKcal = listOfNotNull(newKcal, was("active_kcal")).maxOrNull(),
             stepsOffset = 0,
             stepsBand = newSteps,
             kcalOffset = 0,
@@ -198,71 +185,121 @@ fun HealthStore.putSummary(s: DailySummary, receivedAt: Long) = tx { db ->
             reset = false,
         )
     }
-    val newStandingMask = s.standingMask
-    val standingMask = when {
-        old?.standingMask != null && newStandingMask != null -> when {
-            // An import only knows how many hours, kept as the first ones of the day: adding them to the band's would count twice.
-            onlyCounted(old.standingMask) -> maxOf(newStandingMask, old.standingMask, compareBy(Integer::bitCount))
-            else -> old.standingMask or newStandingMask
-        }
-        else -> newStandingMask ?: old?.standingMask
+    val maxHr = largest(was("max_hr"), s.maxHr)
+    val minHr = smallest(was("min_hr"), s.minHr)
+    val maxSpo2 = largest(was("max_spo2"), s.maxSpo2)
+    val minSpo2 = smallest(was("min_spo2"), s.minSpo2)
+    return mapOf(
+        "ts" to s.time,
+        "tz" to s.zoneOffsetSeconds,
+        "band" to band,
+        "steps" to counted.steps,
+        "active_kcal" to counted.activeKcal,
+        "total_kcal" to if (counted.reset) listOfNotNull(was("total_kcal"), s.totalKcal).maxOrNull() else s.totalKcal ?: was("total_kcal"),
+        "resting_hr" to (s.restingHr?.takeIf { it > 0 } ?: was("resting_hr")),
+        "max_hr" to maxHr,
+        "max_hr_ts" to timeOf(maxHr, s.maxHr, s.maxHrTime, was("max_hr"), old?.get("max_hr_ts")),
+        "min_hr" to minHr,
+        "min_hr_ts" to timeOf(minHr, s.minHr, s.minHrTime, was("min_hr"), old?.get("min_hr_ts")),
+        "avg_hr" to (s.avgHr ?: was("avg_hr")),
+        "avg_stress" to (s.avgStress ?: was("avg_stress")),
+        "max_stress" to largest(was("max_stress"), s.maxStress),
+        "min_stress" to smallest(was("min_stress"), s.minStress),
+        "standing_mask" to hoursOnFeet(listOfNotNull(s.standingMask, was("standing_mask"))),
+        "max_spo2" to maxSpo2,
+        "max_spo2_ts" to timeOf(maxSpo2, s.maxSpo2, s.maxSpo2Time, was("max_spo2"), old?.get("max_spo2_ts")),
+        "min_spo2" to minSpo2,
+        "min_spo2_ts" to timeOf(minSpo2, s.minSpo2, s.minSpo2Time, was("min_spo2"), old?.get("min_spo2_ts")),
+        "avg_spo2" to (s.avgSpo2 ?: was("avg_spo2")),
+        "vitality_total" to (s.vitalityTotal ?: was("vitality_total")),
+        "vitality_today" to (listOfNotNull(s.vitalityLow, s.vitalityMedium, s.vitalityHigh).takeIf { it.isNotEmpty() }?.sum() ?: was("vitality_today")),
+        "load_day" to (s.trainingLoadDay ?: was("load_day")),
+        "load_week" to (s.trainingLoadWeek ?: was("load_week")),
+        "recovery_hours" to (s.recoveryHours ?: was("recovery_hours")),
+        // A past day's copy is final at the end of that day.
+        "updated_at" to minOf(receivedAt, s.time + 86_400),
+        "load_level" to (s.trainingLoadLevel ?: was("load_level")),
+        "vitality_low" to (s.vitalityLow ?: was("vitality_low")),
+        "vitality_medium" to (s.vitalityMedium ?: was("vitality_medium")),
+        "vitality_high" to (s.vitalityHigh ?: was("vitality_high")),
+        "vitality_suggest_type" to (s.vitalitySuggestedType ?: was("vitality_suggest_type")),
+        "vitality_suggest_min" to (s.vitalitySuggestedMin ?: was("vitality_suggest_min")),
+        "fitness_status" to (s.fitnessStatus ?: was("fitness_status")),
+        "fitness_level" to (s.fitnessLevel ?: was("fitness_level")),
+        "fatigue_level" to (s.fatigueLevel ?: was("fatigue_level")),
+        "training_stress" to (s.trainingStress ?: was("training_stress")),
+        "steps_offset" to counted.stepsOffset,
+        "steps_band" to counted.stepsBand,
+        "kcal_offset" to counted.kcalOffset,
+        "kcal_band" to counted.kcalBand,
+    ).mapValues { (_, value) -> value?.toLong() }
+}
+
+/**
+ * Stores the copy of a day that [band] sent. [receivedAt] is when it came (Unix s): the time its recovery hours are "as of".
+ *
+ * A band's counters only say what it saw itself, so a copy is merged with what the same band had said and never with another's:
+ * a smaller number from a second band would look like the first one starting over.
+ */
+fun HealthStore.putSummary(s: DailySummary, receivedAt: Long, band: Int = 1) = tx { db ->
+    // An import made in another zone dated this same day at another midnight: the band's row takes it over.
+    summaryRow(db, dayOf(s.time, s.zoneOffsetSeconds))?.takeIf { it.imported && it.ts != s.time }?.let {
+        db.execSQL("UPDATE OR IGNORE summaries SET ts = ?, tz = ? WHERE ts = ?", arrayOf<Any>(s.time, s.zoneOffsetSeconds, it.ts))
     }
-    fun keepMax(a: Int?, b: Int?) = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).maxOrNull() ?: b ?: a
-    fun keepMin(a: Int?, b: Int?) = listOfNotNull(a?.takeIf { it > 0 }, b?.takeIf { it > 0 }).minOrNull() ?: b ?: a
-    val maxHr = keepMax(old?.maxHr, s.maxHr)
-    val minHr = keepMin(old?.minHr, s.minHr)
-    val maxSpo2 = keepMax(old?.maxSpo2, s.maxSpo2)
-    val minSpo2 = keepMin(old?.minSpo2, s.minSpo2)
-    val totalKcal = if (merged.reset) listOfNotNull(old?.totalKcal, s.totalKcal).maxOrNull() else s.totalKcal ?: old?.totalKcal
-    val today = listOfNotNull(s.vitalityLow, s.vitalityMedium, s.vitalityHigh).takeIf { it.isNotEmpty() }?.sum()
-    db.insertWithOnConflict(
-        "summaries",
-        null,
-        ContentValues().apply {
-            put("ts", s.time)
-            put("tz", s.zoneOffsetSeconds)
-            putOrNull("steps", merged.steps)
-            putOrNull("active_kcal", merged.activeKcal)
-            putOrNull("total_kcal", totalKcal)
-            putOrNull("resting_hr", s.restingHr?.takeIf { it > 0 } ?: old?.restingHr)
-            putOrNull("max_hr", maxHr)
-            putOrNull("max_hr_ts", timeOf(maxHr, s.maxHr, s.maxHrTime, old?.maxHr, old?.maxHrTime))
-            putOrNull("min_hr", minHr)
-            putOrNull("min_hr_ts", timeOf(minHr, s.minHr, s.minHrTime, old?.minHr, old?.minHrTime))
-            putOrNull("avg_hr", s.avgHr ?: old?.avgHr)
-            putOrNull("avg_stress", s.avgStress ?: old?.avgStress)
-            putOrNull("max_stress", keepMax(old?.maxStress, s.maxStress))
-            putOrNull("min_stress", keepMin(old?.minStress, s.minStress))
-            putOrNull("standing_mask", standingMask)
-            putOrNull("max_spo2", maxSpo2)
-            putOrNull("max_spo2_ts", timeOf(maxSpo2, s.maxSpo2, s.maxSpo2Time, old?.maxSpo2, old?.maxSpo2Time))
-            putOrNull("min_spo2", minSpo2)
-            putOrNull("min_spo2_ts", timeOf(minSpo2, s.minSpo2, s.minSpo2Time, old?.minSpo2, old?.minSpo2Time))
-            putOrNull("avg_spo2", s.avgSpo2 ?: old?.avgSpo2)
-            putOrNull("vitality_total", s.vitalityTotal ?: old?.vitalityTotal)
-            putOrNull("vitality_today", today ?: old?.vitalityToday)
-            putOrNull("load_day", s.trainingLoadDay ?: old?.loadDay)
-            putOrNull("load_week", s.trainingLoadWeek ?: old?.loadWeek)
-            putOrNull("recovery_hours", s.recoveryHours ?: old?.recoveryHours)
-            // A past day's copy is final at the end of that day.
-            put("updated_at", minOf(receivedAt, s.time + 86_400))
-            putOrNull("load_level", s.trainingLoadLevel ?: old?.loadLevel)
-            putOrNull("vitality_low", s.vitalityLow ?: old?.vitalityLow)
-            putOrNull("vitality_medium", s.vitalityMedium ?: old?.vitalityMedium)
-            putOrNull("vitality_high", s.vitalityHigh ?: old?.vitalityHigh)
-            putOrNull("vitality_suggest_type", s.vitalitySuggestedType ?: old?.vitalitySuggestType)
-            putOrNull("vitality_suggest_min", s.vitalitySuggestedMin ?: old?.vitalitySuggestMin)
-            putOrNull("fitness_status", s.fitnessStatus ?: old?.fitnessStatus)
-            putOrNull("fitness_level", s.fitnessLevel ?: old?.fitnessLevel)
-            putOrNull("fatigue_level", s.fatigueLevel ?: old?.fatigueLevel)
-            putOrNull("training_stress", s.trainingStress ?: old?.trainingStress)
-            put("steps_offset", merged.stepsOffset)
-            putOrNull("steps_band", merged.stepsBand)
-            put("kcal_offset", merged.kcalOffset)
-            putOrNull("kcal_band", merged.kcalBand)
-        },
-        SQLiteDatabase.CONFLICT_REPLACE,
-    )
+    val day = dayRows(db, "summaries", s.time).firstOrNull()
+    val copies = dayRows(db, "band_summaries", s.time)
+    if (copies.isEmpty() && (day?.get("updated_at") == null || day.int("band") == band)) {
+        putDay(db, "summaries", merged(day, s, receivedAt, band))
+        return@tx
+    }
+    if (copies.isEmpty()) {
+        // The day's second band: from here on what each of them says is kept apart. A row from before schema 4 has only the total.
+        val counters = mapOf("steps_band" to (day!!["steps_band"] ?: day["steps"]), "kcal_band" to (day["kcal_band"] ?: day["active_kcal"]))
+        putDay(db, "band_summaries", day + counters)
+    }
+    putDay(db, "band_summaries", merged(copies.find { it.int("band") == band }, s, receivedAt, band))
+    joinBands(db, s.time, band)
+}
+
+private val VITALITY = listOf(
+    "vitality_total", "vitality_today", "vitality_low", "vitality_medium", "vitality_high", "vitality_suggest_type", "vitality_suggest_min",
+)
+private val LOAD = listOf("load_week", "load_day", "load_level", "fitness_status", "fitness_level", "fatigue_level", "training_stress")
+
+/**
+ * Puts together again the row of a day that several bands saw: from the copy of each and, for what none of them says, from the row
+ * there was, which can hold an import's. In whatever order the bands were read the day comes out the same, except that the
+ * counters are those of [last]; what the others counted is read with them, see [DailyTotals.resolve].
+ */
+internal fun joinBands(db: SQLiteDatabase, ts: Long, last: Int) {
+    val copies = dayRows(db, "band_summaries", ts)
+    val before = dayRows(db, "summaries", ts).first()
+    val all = copies + before
+    val row = (copies.find { it.int("band") == last } ?: copies.last()).toMutableMap()
+    fun join(columns: List<String>, value: (String) -> Long?) = columns.forEach { row[it] = value(it) }
+
+    join(listOf("steps", "active_kcal", "total_kcal")) { column -> all.mapNotNull { it[column] }.maxOrNull() }
+    join(listOf("resting_hr")) { column -> copies.mapNotNull { it[column]?.takeIf { bpm -> bpm > 0 } }.minOrNull() ?: before[column] }
+    // An average is of the time its band was worn. With two of them only the minutes know the day's.
+    join(listOf("avg_hr", "avg_stress", "avg_spo2")) { column ->
+        copies.mapNotNull { it[column] }.let { known -> if (known.isEmpty()) before[column] else known.singleOrNull() }
+    }
+    join(listOf("max_hr", "max_stress", "max_spo2")) { column -> all.map { it.int(column) }.reduce(::largest)?.toLong() }
+    join(listOf("min_hr", "min_stress", "min_spo2")) { column -> all.map { it.int(column) }.reduce(::smallest)?.toLong() }
+    for (column in listOf("max_hr", "min_hr", "max_spo2", "min_spo2")) {
+        row["${column}_ts"] = all.filter { it[column] == row[column] }.firstNotNullOfOrNull { it["${column}_ts"] }
+    }
+    row["standing_mask"] = hoursOnFeet(all.mapNotNull { it.int("standing_mask") })?.toLong()
+    // These go together: a band that wasn't worn all day knows less of them.
+    for (group in listOf(VITALITY, LOAD)) {
+        val fullest = copies.sortedByDescending { it[group.first()] ?: -1 } + before
+        join(group) { column -> fullest.firstNotNullOfOrNull { it[column] } }
+    }
+    // Recovery is counted down from when its copy came, so it is the one that ends last.
+    val rest = copies.filter { it["recovery_hours"] != null }.maxByOrNull { it["updated_at"]!! + it["recovery_hours"]!! * 3600 }
+    row["recovery_hours"] = (rest ?: before)["recovery_hours"]
+    row["updated_at"] = rest?.get("updated_at") ?: copies.maxOf { it["updated_at"]!! }
+    putDay(db, "summaries", row)
 }
 
 /** Only the columns added in schema 2, so a backfill keeps what an import filled in. */
@@ -356,8 +393,8 @@ fun HealthStore.lastReading(): Long? = readableDatabase.rawQuery("SELECT ts FROM
 fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQuery(
     "SELECT ts, tz, steps, active_kcal, total_kcal, resting_hr, max_hr, min_hr, avg_hr, avg_stress, standing_mask, avg_spo2, " +
         "vitality_total, vitality_today, load_day, load_week, load_level, recovery_hours, updated_at, vitality_low, vitality_medium, " +
-        "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, min_spo2, min_spo2_ts, max_stress, min_stress " +
-        "FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1",
+        "vitality_high, steps_offset, steps_band, kcal_offset, kcal_band, max_hr_ts, min_hr_ts, min_spo2, min_spo2_ts, max_stress, min_stress, " +
+        "band, EXISTS (SELECT 1 FROM band_summaries b WHERE b.ts = summaries.ts) FROM summaries WHERE ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1",
     arrayOf(from.toString(), to.toString()),
 ).use { c ->
     c.map {
@@ -367,9 +404,15 @@ fun HealthStore.summary(from: Long, to: Long): Summary? = readableDatabase.rawQu
             if (it.isNull(18)) null else it.getLong(18), it.int(19), it.int(20), it.int(21),
             it.int(22) ?: 0, it.int(23), it.int(24) ?: 0, it.int(25),
             it.long(26), it.long(27), it.int(28), it.long(29), it.int(30), it.int(31), standingMask = it.int(10),
+            band = it.getInt(32),
+            others = if (it.getInt(33) == 0) emptyList() else otherBands(it.getLong(0), it.getInt(32)),
         )
     }.firstOrNull()
 }
+
+/** What the bands other than [band] counted on the day dated [ts]. */
+private fun HealthStore.otherBands(ts: Long, band: Int): List<DailyTotals.SummaryCounters> =
+    dayRows(readableDatabase, "band_summaries", ts).map { it.counters() }.filter { it.band != band }
 
 /** Whether [mask] is the first hours of the day in a row, as an import writes a count of hours. */
 private fun onlyCounted(mask: Int) = mask and (mask + 1) == 0

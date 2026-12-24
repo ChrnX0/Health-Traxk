@@ -60,19 +60,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE raw_files (key TEXT PRIMARY KEY, ts INTEGER, tz INTEGER, version INTEGER, type INTEGER, " +
-                "subtype INTEGER, detail INTEGER, bytes BLOB, received_at INTEGER, parsed INTEGER, note TEXT)",
+                "subtype INTEGER, detail INTEGER, bytes BLOB, received_at INTEGER, parsed INTEGER, note TEXT, $BAND)",
         )
         db.execSQL(
             "CREATE TABLE minutes (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, distance INTEGER, active_kcal INTEGER, " +
                 "total_kcal INTEGER, hr INTEGER, spo2 INTEGER, stress INTEGER, energy INTEGER, intensity INTEGER, abnormal INTEGER, " +
                 "hr_origin INTEGER NOT NULL DEFAULT 0, spo2_origin INTEGER NOT NULL DEFAULT 0, stress_origin INTEGER NOT NULL DEFAULT 0, $MINUTE_V9)",
         )
-        db.execSQL(
-            "CREATE TABLE summaries (ts INTEGER PRIMARY KEY, tz INTEGER, steps INTEGER, active_kcal INTEGER, total_kcal INTEGER, " +
-                "resting_hr INTEGER, max_hr INTEGER, min_hr INTEGER, avg_hr INTEGER, avg_stress INTEGER, max_stress INTEGER, " +
-                "min_stress INTEGER, standing_mask INTEGER, max_spo2 INTEGER, min_spo2 INTEGER, avg_spo2 INTEGER, " +
-                "vitality_total INTEGER, vitality_today INTEGER, load_day INTEGER, load_week INTEGER, $SUMMARY_V2, $SUMMARY_V4, $SUMMARY_V11)",
-        )
+        db.execSQL("CREATE TABLE summaries (ts INTEGER PRIMARY KEY, $SUMMARY_COLUMNS)")
         db.execSQL("CREATE TABLE manual (ts INTEGER, kind INTEGER, value INTEGER, value2 INTEGER, " +
             "origin INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ts, kind))")
         db.execSQL(
@@ -99,6 +94,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(HEALTH_EXPORT_TABLE)
         db.execSQL(DELETED_TABLE)
         EXTERNAL_TABLES.forEach(db::execSQL)
+        BAND_TABLES.forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -164,6 +160,11 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds a table; ActivitySyncer fills it in from raw files.
             db.execSQL(MOTION_TABLE)
         }
+        if (oldVersion < 13) {
+            // Only adds: what is stored already counts as the first band's.
+            listOf("raw_files", "summaries").forEach { db.execSQL("ALTER TABLE $it ADD COLUMN $BAND") }
+            BAND_TABLES.forEach(db::execSQL)
+        }
     }
 
     // --- raw files ---
@@ -209,7 +210,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion").associateWith { t ->
+    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries").associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -297,9 +298,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val minStress: Int? = null,
         /** A bit for each hour on one's feet, midnight's first. An import has only their count, kept as that many first hours. */
         val standingMask: Int? = null,
+        /** The band whose counters are in [stepsBand] and the fields beside it: the one that sent this day last. */
+        val band: Int = 1,
+        /** What the day's other bands counted; almost always none. */
+        val others: List<DailyTotals.SummaryCounters> = emptyList(),
     ) {
         fun toSummaryCounters(): DailyTotals.SummaryCounters =
-            DailyTotals.SummaryCounters(steps, activeKcal, stepsOffset, stepsBand, kcalOffset, kcalBand)
+            DailyTotals.SummaryCounters(steps, activeKcal, stepsOffset, stepsBand, kcalOffset, kcalBand, band, others)
     }
 
     data class Vo2(val time: Long, val value: Int)
@@ -429,7 +434,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 12
+        private const val VERSION = 13
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -492,6 +497,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"
 
+        /** Column added in schema 13: the number of the band a file, or a day's counters, came from. */
+        private const val BAND = "band INTEGER NOT NULL DEFAULT 1"
+
         /** Columns added in schema 9, as the band sends them; what their scales mean is still open (spec-activity-daily.md §2). */
         private const val MINUTE_V9 = "light INTEGER, body_momentum INTEGER, activity_type INTEGER, sport_type INTEGER, " +
             "energy_state INTEGER, energy_change INTEGER, hr_before_abnormal INTEGER"
@@ -499,6 +507,21 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         /** Columns added in schema 11: when the day's extremes happened, each for the value stored beside it. */
         private const val SUMMARY_V11 = "max_hr_ts INTEGER, min_hr_ts INTEGER, max_spo2_ts INTEGER, min_spo2_ts INTEGER"
         private const val SLEEP_V11 = "in_bed INTEGER"
+
+        private const val SUMMARY_COLUMNS = "tz INTEGER, steps INTEGER, active_kcal INTEGER, total_kcal INTEGER, " +
+            "resting_hr INTEGER, max_hr INTEGER, min_hr INTEGER, avg_hr INTEGER, avg_stress INTEGER, max_stress INTEGER, " +
+            "min_stress INTEGER, standing_mask INTEGER, max_spo2 INTEGER, min_spo2 INTEGER, avg_spo2 INTEGER, " +
+            "vitality_total INTEGER, vitality_today INTEGER, load_day INTEGER, load_week INTEGER, $SUMMARY_V2, $SUMMARY_V4, $SUMMARY_V11, $BAND"
+
+        /**
+         * Schema 13. Nothing a band sends says which band it is, so the phone numbers those it meets, from 1. A day that only one
+         * band saw is in `summaries` alone; with a second one, `band_summaries` keeps what each of them said, and `summaries` what
+         * they add up to.
+         */
+        private val BAND_TABLES = listOf(
+            "CREATE TABLE IF NOT EXISTS bands (number INTEGER PRIMARY KEY, address TEXT NOT NULL UNIQUE)",
+            "CREATE TABLE IF NOT EXISTS band_summaries (ts INTEGER NOT NULL, $SUMMARY_COLUMNS, PRIMARY KEY (ts, band))",
+        )
 
         /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in

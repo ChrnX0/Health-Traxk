@@ -117,7 +117,7 @@ class Message(data: ByteArray) {
  * [connect] puts it straight into a logged-in session. [turnOn] only puts it in reach: the app's own service then has to find
  * it and log in, as on a phone.
  */
-class SimulatedBand(private val app: OpenMemeBandApp) {
+class SimulatedBand(private val app: OpenMemeBandApp, private val address: String = ADDRESS) {
     @Volatile var writes = Answers.YES
 
     @Volatile var reads = Answers.YES
@@ -347,7 +347,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     private fun pair(name: String) {
         SoftwareKeyStore.install()
         runBlocking {
-            app.bandManager.settings.saveBand(SavedBand(ADDRESS, name))
+            app.bandManager.settings.saveBand(SavedBand(address, name))
             app.bandManager.settings.saveAuthKey(key)
         }
     }
@@ -374,7 +374,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         field(session, "keys").set(session, keys)
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
-        field(connection, "addressInUse").set(connection, ADDRESS)
+        field(connection, "addressInUse").set(connection, address)
         state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), battery)
         (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis() - batteryAge
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)

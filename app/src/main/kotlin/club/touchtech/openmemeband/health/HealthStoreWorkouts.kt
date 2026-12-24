@@ -28,15 +28,15 @@ private const val WORKOUT_COLUMNS = "start, end_ts, tz, sport, file_subtype, dur
 
 /** The band's summary file for a workout, for fields the workouts table doesn't keep (HR zones). */
 fun HealthStore.workoutSummaryFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT r.bytes FROM workouts w JOIN raw_files r ON r.key = w.file WHERE w.start = ?",
+    "SELECT r.bytes, r.band FROM workouts w JOIN raw_files r ON r.key = w.file WHERE w.start = ?",
     arrayOf(start.toString()),
-).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+).use { c -> if (c.moveToFirst()) runCatching { c.activityFile() }.getOrNull() else null }
 
 /** The band's file with every second of a workout, for what the samples table doesn't keep (calories). */
 fun HealthStore.workoutDetailsFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT r.bytes FROM workouts w JOIN raw_files r ON r.type = 1 AND r.ts = w.start AND r.subtype = w.file_subtype AND r.detail = 0 WHERE w.start = ?",
+    "SELECT r.bytes, r.band FROM workouts w JOIN raw_files r ON r.type = 1 AND r.ts = w.start AND r.subtype = w.file_subtype AND r.detail = 0 WHERE w.start = ?",
     arrayOf(start.toString()),
-).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+).use { c -> if (c.moveToFirst()) runCatching { c.activityFile() }.getOrNull() else null }
 
 /** What is known of a workout moment by moment. [byTheMinute]: its pulse is that of the day's minutes, about one each. */
 class WorkoutReadings(val samples: List<Sample>, val byTheMinute: Boolean) {

@@ -31,7 +31,7 @@ internal fun HealthStore.correctSleepReadings(
     file: ActivityFile,
     sessions: List<SleepSession>,
 ) = tx { db ->
-    val key = file.id.key()
+    val key = file.key
     val current = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use {
         it.moveToFirst() && it.getBlob(0).contentEquals(file.raw)
     }
@@ -52,15 +52,15 @@ internal fun HealthStore.fillInBed(file: ActivityFile, sessions: List<SleepSessi
         "sleep",
         ContentValues().apply { put("in_bed", s.inBed) },
         "file = ? AND start = ? AND end_ts = ? AND in_bed IS NULL",
-        arrayOf(file.id.key(), s.start.toString(), s.end.toString()),
+        arrayOf(file.key, s.start.toString(), s.end.toString()),
     ) > 0
 } > 0
 
 /** The raw file a stored sleep came from, if the band sent it (not a Mi Fitness import). */
 fun HealthStore.sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT r.bytes FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
+    "SELECT r.bytes, r.band FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
     arrayOf(start.toString()),
-).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+).use { c -> if (c.moveToFirst()) runCatching { c.activityFile() }.getOrNull() else null }
 
 private fun overlapSession(start: Long, end: Long, source: Int, stagedMinutes: Int) =
     SleepOverlap.Session(start, end, rank(source), staged = stagedMinutes > 0)
@@ -311,10 +311,10 @@ fun HealthStore.motion(from: Long, to: Long): List<Motion> = readableDatabase.ra
 
 /** How the wrist moved between [start] and [end], oldest first, from the band's files of the nights measured there. Nothing where none tells. */
 fun HealthStore.motionStretches(start: Long, end: Long): List<MotionStretch> = readableDatabase.rawQuery(
-    "SELECT r.bytes FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? GROUP BY r.key ORDER BY MIN(m.start)",
+    "SELECT r.bytes, r.band FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? GROUP BY r.key ORDER BY MIN(m.start)",
     arrayOf(end.toString(), start.toString()),
-).use { c -> c.map { it.getBlob(0) } }
-    .mapNotNull { bytes -> runCatching { SleepParsers.motion(ActivityFile.parse(bytes)) }.getOrNull()?.stretches }
+).use { c -> c.map { runCatching { SleepParsers.motion(it.activityFile()) }.getOrNull()?.stretches } }
+    .filterNotNull()
     // The same second is the same in every file that tells of it.
     .fold(emptyList()) { known, more -> known + more.between(known.lastOrNull()?.end ?: start, end) }
 
@@ -357,19 +357,17 @@ fun HealthStore.breathingFor(start: Long, end: Long): Breathing? =
 
 /** The sleep file the breathing chosen by [breathingFor] was read from, while it is kept. */
 fun HealthStore.breathingRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT m.start, m.end_ts, r.bytes FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? AND m.breaths IS NOT NULL",
+    "SELECT m.start, m.end_ts, r.bytes, r.band FROM sleep_motion m JOIN raw_files r ON r.key = m.file WHERE m.start < ? AND m.end_ts > ? AND m.breaths IS NOT NULL",
     arrayOf(end.toString(), start.toString()),
-).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
-    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
-    ?.third?.let { bytes -> runCatching { ActivityFile.parse(bytes) }.getOrNull() }
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), runCatching { it.activityFile(2) }.getOrNull()) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
 
 /** The source of the same overlapping HRV record selected by [hrvFor]. */
 fun HealthStore.hrvRawFile(start: Long, end: Long): ActivityFile? = readableDatabase.rawQuery(
-    "SELECT h.start, h.end_ts, r.bytes FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
+    "SELECT h.start, h.end_ts, r.bytes, r.band FROM hrv h JOIN raw_files r ON r.key = h.file WHERE h.start < ? AND h.end_ts > ?",
     arrayOf(end.toString(), start.toString()),
-).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), it.getBlob(2)) } }
-    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }
-    ?.third?.let { ActivityFile.parse(it) }
+).use { c -> c.map { Triple(it.getLong(0), it.getLong(1), runCatching { it.activityFile(2) }.getOrNull()) } }
+    .maxByOrNull { (s, e, _) -> minOf(e, end) - maxOf(s, start) }?.third
 
 internal fun rank(source: Int) = when (source) {
     3 -> 3
