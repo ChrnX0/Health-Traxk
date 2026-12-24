@@ -29,12 +29,18 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.AppMessages
+import club.touchtech.openmemeband.ui.LocalOpenSheets
+import club.touchtech.openmemeband.ui.MessagesHost
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** The drag handle at the top of the designs' sheets: 36×4, text-secondary at 40%. */
@@ -50,11 +56,18 @@ fun SheetHandle() {
 /**
  * A modal bottom sheet in the designs' style: surface colour, 32 dp top corners, our handle,
  * 24 dp side padding. Opens fully (no half-open stop); the content scrolls when it is taller than
- * the screen.
+ * the screen. The app's messages show on it while it is in front.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val messages: AppMessages = viewModel()
+    val open = LocalOpenSheets.current
+    val me = remember { Any() }
+    DisposableEffect(open) {
+        open += me
+        onDispose { open -= me }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Below the status bar from the start. Left to itself, the sheet makes room for the bar only once it gets there, which pushes down the
@@ -66,11 +79,15 @@ fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
         contentColor = Omb.colors.text,
         dragHandle = { SheetHandle() },
     ) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+        Box {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                content = content,
+            )
+            // Over the title: it takes no room, so nothing moves under the finger, and what a sheet has to press is mostly at the bottom.
+            if (open.lastOrNull() === me) MessagesHost(messages, Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp))
+        }
     }
 }
 

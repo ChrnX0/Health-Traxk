@@ -147,7 +147,7 @@ class VibrationsScreenTest : RealApp() {
         type("Nome", "Corrida")
         band.writes = Answers.NO
         tap("Salvar na pulseira")
-        assertSees("A pulseira recusou a mudança")
+        assertSees("Vibração por tipo de aviso: a pulseira recusou a mudança")
         assertSees("0,2 s de 10 s")
         band.writes = Answers.YES
         tap("Tentar de novo")

@@ -34,9 +34,9 @@ class BandAnswersTest : RealApp() {
         assertSees("06:30")
         band.writes = Answers.NO
         flip(0)
-        assertSees(REFUSED)
+        assertSees("Alarmes: a pulseira recusou a mudança")
         settle(1_500)
-        assertTrue("the message stays long enough to read", sees(REFUSED))
+        assertTrue("the message stays long enough to read", sees("Alarmes: a pulseira recusou a mudança"))
         assertTrue(band.alarmOn(1))
     }
 
@@ -97,7 +97,7 @@ class BandAnswersTest : RealApp() {
         band.writes = Answers.NO
         type("Já te ligo", "Estou dirigindo")
         tap("Salvar na pulseira")
-        assertSees(REFUSED)
+        assertSees("Respostas rápidas por SMS: a pulseira recusou")
         assertSees("Estou dirigindo")
         assertFalse("Estou dirigindo" in band.replies)
     }
@@ -237,9 +237,5 @@ class BandAnswersTest : RealApp() {
         go(Route.Alerts)
         assertSees("Notificações na pulseira")
         assertTrue(nodes().first { it.config.contains(SemanticsProperties.ToggleableState) }.config[SemanticsProperties.ToggleableState] == ToggleableState.Off)
-    }
-
-    private companion object {
-        const val REFUSED = "A pulseira recusou a mudança"
     }
 }
