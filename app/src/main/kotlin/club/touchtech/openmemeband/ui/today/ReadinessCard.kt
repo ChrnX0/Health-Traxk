@@ -70,6 +70,10 @@ fun ReadinessCard(r: ReadinessDay) {
             Text(text, style = Omb.text.body, color = c.textSecondary)
         } else {
             Text(readinessReason(score.reason), style = Omb.text.body, color = c.text)
+            if (r.hrvNights < Readiness.SETTLED_NIGHTS) {
+                val few = pluralStringResource(R.plurals.readiness_few_nights, r.hrvNights, r.hrvNights, Readiness.SETTLED_NIGHTS)
+                Text(few, style = Omb.text.rowSub, color = c.textSecondary)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 score.parts.forEach { part ->
                     val text = chipText(r, part.factor)

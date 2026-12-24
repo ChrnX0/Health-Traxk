@@ -663,6 +663,10 @@
     <string name="qrc_update_sub">Este app inclui uma versão mais nova dos códigos QR</string>
     <string name="qrc_version">Versão</string>
     <string name="readiness_no_hrv">Sem VFC nesta noite, então não há pontuação.</string>
+    <plurals name="readiness_few_nights">
+        <item quantity="one">Seu normal vem de só %1$d noite com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+        <item quantity="other">Seu normal vem de só %1$d noites com VFC. A pontuação fica mais certa a partir de %2$d.</item>
+    </plurals>
     <plurals name="readiness_pending">
         <item quantity="one">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>
         <item quantity="other">A pontuação aparece após %2$d noites com VFC (%1$d até agora)</item>

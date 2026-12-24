@@ -238,6 +238,10 @@
     <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->
+    <plurals name="readiness_few_nights">
+        <item quantity="one">Your normal comes from only %1$d night with HRV. The score is more certain from %2$d on.</item>
+        <item quantity="other">Your normal comes from only %1$d nights with HRV. The score is more certain from %2$d on.</item>
+    </plurals>
     <plurals name="readiness_pending">
         <item quantity="one">Readiness starts after %2$d nights of HRV (%1$d so far)</item>
         <item quantity="other">Readiness starts after %2$d nights of HRV (%1$d so far)</item>

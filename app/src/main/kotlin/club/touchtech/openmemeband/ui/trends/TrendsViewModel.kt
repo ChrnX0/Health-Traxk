@@ -34,8 +34,8 @@ import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
-import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats

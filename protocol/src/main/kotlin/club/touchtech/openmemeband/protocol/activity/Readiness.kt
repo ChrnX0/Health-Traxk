@@ -35,6 +35,9 @@ public object Readiness {
     public const val READY_FROM: Int = 70
     public const val STEADY_FROM: Int = 50
 
+    /** From this many nights on the score errs as little as it ever will. With 7 it errs a third more: docs/motor-de-descobertas.md. */
+    public const val SETTLED_NIGHTS: Int = 14
+
     /** A part below this can be named as the reason. */
     public const val LOW_PART: Int = 60
 

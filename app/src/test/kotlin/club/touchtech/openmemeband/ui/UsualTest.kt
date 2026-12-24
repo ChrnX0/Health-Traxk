@@ -234,6 +234,23 @@ class UsualTest : InTheMorning() {
     }
 
     @Test
+    fun `a recovery score made of few nights says that it is less certain`() {
+        backFromAnIllness(marked = true)
+        open()
+        tap("Recuperação")
+        assertSees("Seu normal vem de só 12 noites com VFC. A pontuação fica mais certa a partir de 14.")
+    }
+
+    @Test
+    fun `and one made of enough nights doesn't`() {
+        backFromAnIllness(marked = false)
+        open()
+        tap("Recuperação")
+        said("VFC ", "seu normal")
+        assertGone("Seu normal vem de só")
+    }
+
+    @Test
     fun `the discoveries tell how many weeks their ranges are made of`() {
         for (back in 0L..8) night(back, "23:00" to "06:00")
         open()

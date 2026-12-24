@@ -50,7 +50,7 @@ A escolha saiu de anos inventados, em que o normal verdadeiro é conhecido: esta
 | Avisos de 3 dias sem motivo, por ano: repouso e VFC | 1,0 a 1,2 e 1,1 a 1,9 | 1,6 a 1,9 e 2,0 a 2,4 |
 
 - **Por que 42 dias:** com 28 há poucas noites e com 90 o corpo já mudou. O erro foi de 0,39 desvio com 28 dias, 0,38 de 35 a 56 e 0,42 com 90. Seis semanas cheias têm o mesmo número de cada dia da semana.
-- **O preço:** a nota de recuperação agora começa com 7 noites em vez de 14, e nesses dias erra mais: 4,8 pontos com 7 noites e 4,1 com 10. Com 14 já erra menos que a antiga (3,6 contra 3,9). Os avisos de vários dias acham mais doenças e também avisam à toa mais vezes.
+- **O preço:** a nota de recuperação agora começa com 7 noites em vez de 14, e nesses dias erra mais: 4,8 pontos com 7 noites e 4,1 com 10. Com 14 já erra menos que a antiga (3,6 contra 3,9). Até lá, o cartão de recuperação diz de quantas noites o seu normal vem (`Readiness.SETTLED_NIGHTS`). Os avisos de vários dias acham mais doenças e também avisam à toa mais vezes.
 - **A sentinela olha 60 dias, não 42:** um alarme depende das noites mais raras. Com 42 ela achava 74% a 77% das doenças fortes do teste; com 60, 79% a 81%.
 
 ## O que foi medido em simulação
