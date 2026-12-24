@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
@@ -7,6 +8,8 @@ import club.touchtech.openmemeband.health.MyAirClient
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.ui.nav.Navigator
+import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
@@ -82,6 +85,14 @@ abstract class RealCpap : RealRecordings() {
         runBlocking { cpap.signIn(myAir.email, myAir.password) }
         read()
     }
+
+    /** The first [count] things that the page says after [title]. */
+    protected fun under(title: String, count: Int): List<String> {
+        assertSees(title)
+        return texts().dropWhile { it != title }.drop(1).take(count)
+    }
+
+    protected fun pages(): List<Route> = ViewModelProvider(activity)[Navigator::class.java].stack.toList()
 
     /** Waits for the end of a reading. */
     internal fun read() {

@@ -5,7 +5,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.MyAirTrouble
+import club.touchtech.openmemeband.protocol.activity.SleepSegment
+import club.touchtech.openmemeband.protocol.activity.clockMinutes
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
+import club.touchtech.openmemeband.protocol.cpap.BreathingEvent.Kind
+import club.touchtech.openmemeband.protocol.cpap.MaskSpan
+import club.touchtech.openmemeband.protocol.cpap.at
 import club.touchtech.openmemeband.ui.control.momentText
+import club.touchtech.openmemeband.ui.trends.clock
+import club.touchtech.openmemeband.ui.trends.everyStageLook
+import club.touchtech.openmemeband.ui.trends.hm
+import club.touchtech.openmemeband.ui.trends.lengthOf
+import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** What stands in the way of the nights. */
 @get:StringRes
@@ -41,3 +53,66 @@ internal fun MyAirTrouble.why(until: Long?): String = when (this) {
     MyAirTrouble.ANOTHER -> stringResource(R.string.cpap_another_sub)
     MyAirTrouble.NOT_STORED -> stringResource(R.string.cpap_not_stored_sub)
 }
+
+/** The name beside its lane of the chart, which has room for one word. */
+@get:StringRes
+internal val Kind.lane: Int
+    get() = when (this) {
+        Kind.OBSTRUCTIVE -> R.string.cpap_lane_obstructive
+        Kind.CENTRAL -> R.string.cpap_lane_central
+        Kind.APNEA -> R.string.cpap_lane_apnea
+        Kind.HYPOPNEA -> R.string.cpap_hypopnea
+        Kind.RERA -> R.string.cpap_rera
+        Kind.OTHER -> R.string.cpap_lane_other
+    }
+
+/** What happens to the breathing in it. */
+@get:StringRes
+internal val Kind.meaning: Int
+    get() = when (this) {
+        Kind.OBSTRUCTIVE -> R.string.cpap_obstructive_sub
+        Kind.CENTRAL -> R.string.cpap_central_sub
+        Kind.APNEA -> R.string.cpap_apnea_sub
+        Kind.HYPOPNEA -> R.string.cpap_hypopnea_sub
+        Kind.RERA -> R.string.cpap_rera_sub
+        Kind.OTHER -> R.string.cpap_other_sub
+    }
+
+/** The whole name. A word that this version doesn't know stands as it came. */
+@Composable
+internal fun BreathingEvent.title(): String = when (kind) {
+    Kind.OBSTRUCTIVE -> stringResource(R.string.cpap_obstructive)
+    Kind.CENTRAL -> stringResource(R.string.cpap_central)
+    Kind.APNEA -> stringResource(R.string.cpap_apnea)
+    Kind.HYPOPNEA -> stringResource(R.string.cpap_hypopnea)
+    Kind.RERA -> stringResource(R.string.cpap_rera)
+    Kind.OTHER -> name
+}
+
+/** "02:10 · 18 s · Deep": when it began, how long it lasted and in which of these [stages]; what nobody knows isn't there, but for the hour. */
+@Composable
+internal fun BreathingEvent.facts(stages: List<SleepSegment>, zone: ZoneId): String = listOfNotNull(
+    time?.let { clock(it, zone) } ?: stringResource(R.string.cpap_no_hour),
+    length?.let { secondsText(it) },
+    time?.let(stages::at)?.let { stringResource(everyStageLook().getValue(it).label) },
+).joinToString(" · ")
+
+/** "26 s", "1 min 21 s" or "1h 05m". */
+@Composable
+internal fun secondsText(seconds: Int): String = when {
+    seconds < 60 -> stringResource(R.string.move_seconds, seconds)
+    seconds < 3_600 -> stringResource(R.string.cpap_minutes, seconds / 60, seconds % 60)
+    else -> hm((seconds / 60.0).roundToInt())
+}
+
+/** "23:50 – 03:10 · 3h 20m" */
+@Composable
+internal fun MaskSpan.text(zone: ZoneId): String {
+    val off = end ?: return stringResource(R.string.cpap_mask_from, clock(start, zone))
+    return listOf(stringResource(R.string.settings_time_range, clock(start, zone), clock(off, zone)), lengthOf(clockMinutes(start, off))).joinToString(" · ")
+}
+
+/** "23:50 – 07:20": from when the mask first went on to when it last came off. Null when nobody knows. */
+@Composable
+internal fun List<MaskSpan>.text(zone: ZoneId): String? =
+    lastOrNull()?.end?.let { off -> stringResource(R.string.settings_time_range, clock(first().start, zone), clock(off, zone)) }

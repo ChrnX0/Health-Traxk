@@ -13,7 +13,7 @@
 
     <!-- Signing in -->
     <string name="cpap_enter">Sign in to myAir</string>
-    <string name="cpap_enter_sub">The same as in the myAir app. They stay on this phone only, sealed, and go only to ResMed.</string>
+    <string name="cpap_enter_sub">Use the email and password of the myAir app. They stay on this phone only, sealed, and go only to ResMed.</string>
     <string name="cpap_show_password">Show password</string>
     <string name="cpap_hide_password">Hide password</string>
     <string name="cpap_enter_do">Sign in</string>
@@ -71,6 +71,72 @@
     <string name="cpap_nights">Nights</string>
     <string name="cpap_none">This myAir account has no night so far.</string>
     <string name="cpap_row">%1$s · %2$s an hour</string>
+
+    <!-- One night -->
+    <string name="cpap_gone">This night of the CPAP isn’t on the phone any more.</string>
+    <string name="cpap_mask">Mask</string>
+    <string name="cpap_no_index">myAir didn’t give this night’s events an hour.</string>
+    <string name="cpap_chart">Each pause and the mask, hour by hour</string>
+    <string name="cpap_untimed">myAir didn’t tell when this night’s events were, only the summary.</string>
+    <string name="cpap_quiet">The CPAP noted no event on this night.</string>
+    <string name="cpap_see_night">See the CPAP’s night</string>
+
+    <!-- What the CPAP notes: the name beside its lane in the chart, the whole name and what it is -->
+    <string name="cpap_kinds">What the CPAP noted</string>
+    <string name="cpap_lane_obstructive">Obstructive</string>
+    <string name="cpap_lane_central">Central</string>
+    <string name="cpap_lane_apnea">Apnea</string>
+    <string name="cpap_lane_other">Other</string>
+    <string name="cpap_lane_sleep">Sleep</string>
+    <string name="cpap_obstructive">Obstructive apnea</string>
+    <string name="cpap_obstructive_sub">The way for the air closed, or nearly.</string>
+    <string name="cpap_central">Central apnea</string>
+    <string name="cpap_central_sub">The way for the air stayed open, but the breathing stopped.</string>
+    <string name="cpap_apnea">Apnea of no kind</string>
+    <string name="cpap_apnea_sub">The breathing stopped, and the CPAP didn’t say which kind it was.</string>
+    <string name="cpap_hypopnea">Hypopnea</string>
+    <string name="cpap_hypopnea_sub">The breathing grew weaker, without stopping.</string>
+    <string name="cpap_rera">RERA</string>
+    <string name="cpap_rera_sub">A growing effort to breathe that ends in a brief waking. It isn’t part of the events an hour.</string>
+    <string name="cpap_other_sub">The app doesn’t know this name, which came like this from myAir.</string>
+
+    <!-- The pauses in each stage of the sleep -->
+    <string name="cpap_by_stage">In each stage of sleep</string>
+    <plurals name="cpap_events">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+    <plurals name="cpap_events_in">
+        <item quantity="one">%1$d event in %2$s</item>
+        <item quantity="other">%1$d events in %2$s</item>
+    </plurals>
+    <string name="cpap_none_in">none in %1$s</string>
+    <string name="cpap_no_events">none</string>
+    <string name="cpap_mask_off">mask off</string>
+    <string name="cpap_hourless">No time</string>
+    <string name="cpap_outside">Outside the band’s sleep</string>
+    <string name="cpap_no_stages">The band recorded no sleep stages in these hours.</string>
+    <string name="cpap_how_chart">Each bar is an event, at the time it began: the taller it is, the longer it lasted. The tallest is a minute or more.</string>
+    <string name="cpap_how_stage">The time of each stage is how long the mask was on in it. Only the events that the CPAP counts by the hour are in it.</string>
+    <string name="cpap_how_clock">The time of the events is by the CPAP’s clock, and that of the sleep stages by the band’s. If the two don’t agree, an event can show up in the stage next to its own.</string>
+
+    <!-- The numbers of the night -->
+    <string name="cpap_numbers">The CPAP’s numbers</string>
+    <string name="cpap_apneas_hour">Apneas an hour</string>
+    <string name="cpap_hypopneas_hour">Hypopneas an hour</string>
+    <string name="cpap_apnea_time">Time in apnea</string>
+    <string name="cpap_minutes">%1$d\u00A0min %2$d\u00A0s</string>
+    <string name="cpap_leak">Mask leak</string>
+    <string name="cpap_leak_rate">%1$s\u00A0L/min</string>
+    <string name="cpap_mask_times">Mask put on</string>
+    <string name="cpap_mask_from">From %1$s</string>
+    <string name="cpap_score">myAir score</string>
+    <string name="cpap_score_sub">ResMed works it out, not this app.</string>
+    <string name="cpap_score_leak">Mask seal</string>
+    <string name="cpap_score_mask">Mask on and off</string>
+    <string name="cpap_points">%1$d of %2$d points</string>
+    <string name="cpap_each">Each event</string>
+    <string name="cpap_no_hour">no time given</string>
 
     <!-- The account -->
     <string name="cpap_account">myAir account</string>

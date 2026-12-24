@@ -54,12 +54,6 @@ class CpapScreenTest : RealCpap() {
 
     private fun evenings() = app.features.health.store.cpapNights(LocalDate.MIN, LocalDate.MAX).map { it.evening }
 
-    /** What follows [title], until the page has said [count] things. */
-    private fun under(title: String, count: Int): List<String> {
-        assertSees(title)
-        return texts().dropWhile { it != title }.drop(1).take(count)
-    }
-
     // --- getting in ---
 
     @Test
@@ -396,10 +390,16 @@ class CpapScreenTest : RealCpap() {
         signedIn()
         cpap.dropAccount()
         page()
-        app.features.health.store.writableDatabase.execSQL("DROP TABLE cpap_events")
-        tap("Apagar as noites do CPAP")
-        tap("Apagar")
-        assertSees("Não foi possível apagar as noites do CPAP.")
+        // The tests of one process share the database: what this one breaks it also mends.
+        val db = app.features.health.store.writableDatabase
+        db.execSQL("CREATE TRIGGER unerasable BEFORE DELETE ON cpap_events BEGIN SELECT RAISE(ABORT, 'no'); END")
+        try {
+            tap("Apagar as noites do CPAP")
+            tap("Apagar")
+            assertSees("Não foi possível apagar as noites do CPAP.")
+        } finally {
+            db.execSQL("DROP TRIGGER unerasable")
+        }
         assertSees("7h 20m")
         assertEquals(listOf(evening(1)), app.features.health.store.cpapSummaries().map { it.evening })
     }

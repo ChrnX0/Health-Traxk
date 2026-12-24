@@ -40,7 +40,9 @@ internal fun nightName(night: KeptRecording): String =
 internal fun nightName(evening: LocalDate, woke: LocalDate = evening.plusDays(1)): String {
     val locale = uiLocale()
     val day = DateTimeFormatter.ofPattern("EEE", locale)
-    return stringResource(R.string.sleep_night_of_dated, day.format(evening), day.format(woke), ShortDate.DAY.format(locale).format(woke))
+    // The day and its month on one line.
+    val date = ShortDate.DAY.format(locale).format(woke).replace(' ', '\u00A0')
+    return stringResource(R.string.sleep_night_of_dated, day.format(evening), day.format(woke), date)
 }
 
 /** "23:40 – 07:30 · 577 kB" */

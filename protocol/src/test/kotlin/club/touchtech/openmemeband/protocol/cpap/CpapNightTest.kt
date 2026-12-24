@@ -53,6 +53,17 @@ class CpapNightTest {
     fun `a night whose events never came has none to count, not zero of them`() {
         assertEquals(false, CpapNight(evening, ahi = 1.2).timed)
         assertEquals(true, CpapNight(evening, ahi = 0.0, breathing = emptyList()).timed)
+        assertEquals(true, CpapNight(evening, breathing = emptyList()).timed)
+        assertEquals(false, CpapNight(evening, ahi = 2.5, breathing = emptyList()).timed, "an empty list beside 2.5 events an hour isn't the whole list")
+    }
+
+    @Test
+    fun `an event lasted what the CPAP says or, without that, from its start to its end`() {
+        fun length(start: Long?, end: Long?, seconds: Int?) = BreathingEvent("hypopnea", start, end, seconds).length
+        assertEquals(14, length(100, 120, 14))
+        assertEquals(20, length(100, 120, null))
+        assertNull(length(null, 120, null))
+        assertNull(length(100, 100, 0), "a moment has no length")
     }
 
     @Test
@@ -138,6 +149,7 @@ class CpapNightTest {
         )
         val events = listOf(event("hypopnea", "00:30"), event("hypopnea", "01:00"), event("obstructiveApnea", "01:59", 90), event("centralApnea", "02:10"), BreathingEvent("hypopnea", null, null, null))
         assertEquals(mapOf(SleepStage.LIGHT to 1, SleepStage.REM to 2, null to 1), events.byStage(stages))
+        assertEquals(listOf(SleepStage.LIGHT, SleepStage.REM, null, SleepStage.DEEP, null), listOf("00:59", "01:00", "02:00", "02:30", "06:40").map { stages.at(at(it)) })
     }
 
     @Test
@@ -208,6 +220,15 @@ class CpapNightTest {
         assertEquals(at("23:00"), CpapNight(evening, breathing = listOf(event("hypopnea", "00:10")), machine = mask("maskOff" to "06:50", "maskOn" to "23:00")).began)
         assertEquals(at("00:10"), CpapNight(evening, breathing = listOf(BreathingEvent("rera", null, null, null), event("hypopnea", "00:10"))).began)
         assertNull(CpapNight(evening, usageMinutes = 412).began)
+    }
+
+    @Test
+    fun `a night was over with the end of the last thing the CPAP noted`() {
+        assertEquals(at("06:50"), CpapNight(evening, breathing = listOf(event("hypopnea", "00:10")), machine = mask("maskOff" to "06:50", "maskOn" to "23:00")).ended)
+        val last = listOf(event("hypopnea", "05:00", 20), BreathingEvent("apnea", null, null, null), event("rera", "00:10"))
+        assertEquals(at("05:00") + 20, CpapNight(evening, breathing = last).ended)
+        assertEquals(at("05:00"), CpapNight(evening, breathing = listOf(BreathingEvent("apnea", at("05:00"), null, null))).ended)
+        assertNull(CpapNight(evening, usageMinutes = 412).ended)
     }
 
     @Test

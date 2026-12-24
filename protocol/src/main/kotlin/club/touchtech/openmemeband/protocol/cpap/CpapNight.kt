@@ -10,10 +10,10 @@ import java.time.LocalDate
  */
 public data class BreathingEvent(val name: String, val start: Long?, val end: Long?, val seconds: Int?) {
     public enum class Kind(internal val word: String?) {
-        /** The throat closed: the CPAP felt an effort to breathe. */
+        /** The way for the air closed, or nearly. */
         OBSTRUCTIVE("obstructiveApnea"),
 
-        /** The breathing stopped with the way open. */
+        /** The way for the air stayed open, and the breathing stopped. */
         CENTRAL("centralApnea"),
 
         /** An apnea the CPAP gave no kind to. */
@@ -38,6 +38,9 @@ public data class BreathingEvent(val name: String, val start: Long?, val end: Lo
 
     /** When it happened: its start or, when only the end came, that. */
     public val time: Long? get() = start ?: end
+
+    /** For how long, in seconds. Null when nobody knows, as for one marked at a moment alone. */
+    public val length: Int? get() = (seconds ?: if (start != null && end != null) (end - start).toInt() else null)?.takeIf { it > 0 }
 
     internal fun touches(other: BreathingEvent): Boolean {
         val from = time ?: return false
@@ -90,8 +93,11 @@ public data class CpapNight(
     /** The first thing it noted that has an hour. */
     val began: Long? get() = (machine.orEmpty().map { it.time } + breathing.orEmpty().mapNotNull { it.time }).minOrNull()
 
-    /** Whether myAir told the events one by one. Without it, a night with no event in the list isn't a night without events. */
-    val timed: Boolean get() = breathing != null
+    /** The end of the last thing it noted that has an hour. */
+    val ended: Long? get() = (machine.orEmpty().map { it.time } + breathing.orEmpty().mapNotNull { it.end ?: it.start }).maxOrNull()
+
+    /** Whether myAir told the events one by one: an empty list beside events an hour didn't. Without it, a night with no event in the list isn't a night without events. */
+    val timed: Boolean get() = breathing != null && (breathing.isNotEmpty() || (ahi ?: 0.0) <= 0)
 
     /** The [breathing], each thing once: nobody stops breathing twice at the same time, so an apnea with no kind on top of one that has it is the same. */
     val events: List<BreathingEvent> get() = breathing.orEmpty().let { all ->
@@ -124,7 +130,7 @@ public data class CpapNight(
 
     /** How much of it shows between [start] and [end], in seconds; an event alone counts as one. */
     internal fun within(start: Long, end: Long): Long {
-        val last = (machine.orEmpty().map { it.time } + breathing.orEmpty().mapNotNull { it.end ?: it.start }).maxOrNull() ?: return 0
+        val last = ended ?: return 0
         return mask.sumOf { (minOf(it.end ?: last, end) - maxOf(it.start, start)).coerceAtLeast(0) } +
             breathing.orEmpty().count { event -> event.time?.let { it in start..end } == true }
     }
@@ -173,9 +179,12 @@ public fun List<CpapNight>.between(from: Long, to: Long): CpapStretch = CpapStre
     mask = flatMap { it.mask }.filter { it.start < to && (it.end ?: Long.MAX_VALUE) > from }.sortedBy { it.start },
 )
 
+/** The stage of a sleep at [time], Unix seconds. Null when it is in none. */
+public fun List<SleepSegment>.at(time: Long): SleepStage? = firstOrNull { time >= it.start && time < it.end }?.stage
+
 /** How many of these events began in each stage of a sleep. Under null, those that began in none. One without its hour isn't counted. */
 public fun List<BreathingEvent>.byStage(stages: List<SleepSegment>): Map<SleepStage?, Int> =
-    mapNotNull { it.time }.groupingBy { time -> stages.firstOrNull { time >= it.start && time < it.end }?.stage }.eachCount()
+    mapNotNull { it.time }.groupingBy(stages::at).eachCount()
 
 /**
  * For how long, in seconds, the mask was on in each stage of a sleep. A stage without it isn't there, nor is a stretch that never said when it

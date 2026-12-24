@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui.trends
 
+import club.touchtech.openmemeband.health.CpapWithSleep
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.cpapOf
 import club.touchtech.openmemeband.health.breathingRawFile
 import club.touchtech.openmemeband.health.breathing
 import club.touchtech.openmemeband.health.breathingFor
@@ -103,6 +106,8 @@ data class LoadedSleepDay(
     val heart: NightHeart? = null,
     /** When the wrist moved from the first stretch to the last, the time up between them too; empty when no sleep file tells. */
     val motion: List<MotionStretch> = emptyList(),
+    /** The night of the CPAP that goes with it, when the user's myAir account had one. */
+    val cpap: CpapWithSleep? = null,
 )
 
 internal enum class SleepRating { TIRED, OKAY, RESTED }
@@ -237,6 +242,10 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     /** What the band recorded for the apnea study while [day] was slept, the first one first. */
     suspend fun recordings(day: SleepDays.Day<HealthStore.Sleep>): List<KeptRecording> = withContext(Dispatchers.IO) { store.recordingsOf(day, getApplication()) }
 
+    /** Whether the nights of the CPAP are known to be read right; until then their card is in testing. */
+    val cpapProven: StateFlow<Boolean> = application.features.settingMemory.records.map { MyAirSyncer.PROOF in it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, MyAirSyncer.PROOF in application.features.settingMemory.records.value.proven)
+
     /** Loads stages, HRV and score for one sleep day off the main thread. */
     suspend fun loadDay(day: SleepDays.Day<HealthStore.Sleep>): LoadedSleepDay = cachedDay(day) ?: withContext(Dispatchers.IO) {
         val version = store.changes.value
@@ -289,6 +298,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             day.date, mainNight, score, extras, noBeats, readings, hrvReadings, shownSources, minuteReadings, breathing, breathingStretches,
             if (day.main.nap) null else store.nightHeart(night.start, readings.heartRate?.samples.orEmpty()),
             if (day.main.nap || day.main.imported) emptyList() else store.motionStretches(night.start, night.end),
+            store.cpapOf(day.date, SleepNight(night, stages)),
         ).also {
             // Kept only if nothing was synced while it was being read; otherwise it may already be old.
             synchronized(dayCache) { if (version == dayCacheVersion && version == store.changes.value) dayCache[day] = it }
