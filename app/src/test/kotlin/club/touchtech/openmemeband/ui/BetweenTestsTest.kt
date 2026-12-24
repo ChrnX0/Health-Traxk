@@ -44,6 +44,16 @@ class BetweenTestsTest : RealApp() {
         assertSees("Hoje")
     }
 
+    /** What was shared with the app of a later test went to a screen that this one had left open, and the test waited for it in vain. */
+    @Test
+    fun `a screen doesn't outlive the next one`() {
+        open()
+        val first = activity
+        open()
+        assertTrue(first.isDestroyed)
+        assertSees("Hoje")
+    }
+
     /** The app of a test starts before its [startEmpty], and reads what the last one stored. */
     @Test
     fun `what a test stored is gone before the next app starts`() {

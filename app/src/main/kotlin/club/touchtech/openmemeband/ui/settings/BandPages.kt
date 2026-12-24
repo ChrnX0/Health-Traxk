@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -25,7 +24,6 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.features.BandSupport
-import club.touchtech.openmemeband.features.SensorProfileSwitch
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.BatteryLogStore
 import club.touchtech.openmemeband.health.FirmwareAnswersStore
@@ -38,7 +36,6 @@ import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.band.serialTail
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -105,12 +102,11 @@ private data class Pending(val profile: SensorProfile?, val changes: List<Sensor
 internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
-    val messages: AppMessages = viewModel()
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val values by features.bandSettings.collectAsStateWithLifecycle()
     val unknown by features.unknownSettings.collectAsStateWithLifecycle()
-    val status by features.sensorProfiles.status.collectAsStateWithLifecycle()
+    val writing by features.profileOnItsWay.collectAsStateWithLifecycle()
     val saves by SensorProfileStore.changes.collectAsStateWithLifecycle()
     val key = seen.bandKey
     val applied by produceState<SensorProfileStore.Applied?>(null, key, saves) {
@@ -121,13 +117,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     ReadWhileOpen(connected, READ_SETTING_MS) { features.readAgain(*SensorProfiles.kinds.toTypedArray()) }
     // With part of the settings still to come, a profile would show as in use, or go out in part.
     val readable = connected && SensorProfiles.snapshot(values).isNotEmpty() && SensorProfiles.kinds.none { it in unknown }
-    val writing = status == SensorProfileSwitch.Status.WRITING
-    val failed = stringResource(R.string.traxk_sensor_failed)
-    LaunchedEffect(status) {
-        if (status != SensorProfileSwitch.Status.FAILED) return@LaunchedEffect
-        messages.show(failed)
-        features.sensorProfiles.shown()
-    }
 
     PushedScreen(stringResource(R.string.traxk_sensor_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_sensor_intro)) }
@@ -186,12 +175,12 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
                 PillButton(
                     stringResource(R.string.traxk_sensor_send),
                     {
-                        if (p.profile != null) features.sensorProfiles.apply(p.profile) else features.sensorProfiles.restore()
+                        features.useSensorProfile(p.profile)
                         pending = null
                     },
                     Modifier.fillMaxWidth(),
                     large = true,
-                    enabled = connected,
+                    enabled = readable,
                 )
                 PillButton(stringResource(R.string.cancel), { pending = null }, Modifier.fillMaxWidth(), style = PillStyle.TEXT)
             }

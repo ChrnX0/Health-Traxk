@@ -831,7 +831,8 @@
     <string name="traxk_sensor_will_change">This is what changes on the band:</string>
     <string name="traxk_sensor_from_to">%1$s → %2$s</string>
     <string name="traxk_sensor_send">Send to the band</string>
-    <string name="traxk_sensor_failed">The profile wasn’t fully sent. Your earlier settings are still saved.</string>
+    <string name="traxk_sensor_failed">The band didn’t confirm everything. Your earlier settings are still saved.</string>
+    <string name="traxk_sensor_refused">The band refused and stayed as it was.</string>
     <string name="traxk_sensor_note">Heart rate and oxygen alerts keep their limits. The heart rate ones stop when it’s measured every 30 minutes, and the oxygen one with blood oxygen off.</string>
     <string name="traxk_band_state_title">Band condition</string>
     <string name="traxk_band_state_row_sub">Battery life, sync and connection</string>

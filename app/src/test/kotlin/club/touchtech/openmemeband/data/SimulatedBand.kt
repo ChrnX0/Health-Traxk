@@ -138,6 +138,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** Requests, as in [commands], that get lost on the way: the band does nothing and says nothing. */
     val deafTo = CopyOnWriteArraySet<String>()
 
+    /** Writes, as in [commands], that it says no to, whatever it says to the others. */
+    val refuses = CopyOnWriteArraySet<String>()
+
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
     class Setting(
         val type: Int,
@@ -518,7 +521,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, no: (Fields) -> Unit = { it.int(STATUS, 1) }, change: () -> Unit) {
-        when (writes) {
+        when (if ("$type/$subtype" in refuses) Answers.NO else writes) {
             Answers.NO -> return send(type, subtype, no)
             Answers.SILENCE -> return
             Answers.YES -> change()

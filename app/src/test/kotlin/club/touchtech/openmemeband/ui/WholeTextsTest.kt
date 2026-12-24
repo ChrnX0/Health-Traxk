@@ -923,7 +923,7 @@ class WholeTextsTest : RealUse() {
         assertWhole("the questions in AM and PM")
     }
 
-    /** Each kind of message that comes with a button: at the bottom for a few seconds, over whatever is on screen. */
+    /** Each kind of message that comes with a button, and the longest of the others: at the bottom for a few seconds, over whatever is on screen. */
     @Test
     fun `a message at the bottom is whole beside its button`() {
         fun of(list: Int, text: Int, vararg args: Any) = BandMessage(text, args.asList(), action = R.string.band_retry, about = list)
@@ -932,8 +932,14 @@ class WholeTextsTest : RealUse() {
             of(R.string.band_tasks_title, R.string.band_dupes_failed), of(R.string.band_tasks_title, R.string.band_dupes_partial, 12, 30),
             undoable(R.string.day_alarm_moved) {}, undoable(R.string.ready_applied) {}, BandMessage(R.string.restore_not_a_backup),
         )
+        // What is told away from its page: the name of the setting, then how the change ended.
+        fun about(name: Int, end: Int) = BandMessage(R.string.control_value, listOf(activity.getString(name), activity.getString(end)))
         atEverySize {
-            messages.flatMap { message ->
+            val ends = listOf(
+                about(R.string.traxk_sensor_title, R.string.traxk_sensor_failed), about(R.string.traxk_sensor_title, R.string.traxk_sensor_refused),
+                about(R.string.mode_title, R.string.mode_not_confirmed),
+            )
+            (messages + ends).flatMap { message ->
                 val shown = AppMessages().apply { show(message, activity.resources) }.host.currentSnackbarData!!
                 activity.setContent { OpenMemeBandTheme(reduceMotion = true) { Box(Modifier.padding(16.dp)) { OmbSnackbar(shown) } } }
                 settle(300)
