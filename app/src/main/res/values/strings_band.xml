@@ -41,6 +41,7 @@
     <string name="band_weather_on">Weather on</string>
     <string name="band_music_on">music on</string>
     <string name="band_music_off">music off</string>
+    <string name="band_music_not_allowed">music without permission</string>
 
     <plurals name="band_alarms_on">
         <item quantity="one">%d&#160;alarm&#160;on</item>

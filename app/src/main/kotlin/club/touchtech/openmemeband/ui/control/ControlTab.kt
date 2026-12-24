@@ -43,7 +43,9 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.weatherNow
+import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.alerts.SearchField
+import club.touchtech.openmemeband.ui.alerts.rememberDenied
 import club.touchtech.openmemeband.ui.band.AlarmsTile
 import club.touchtech.openmemeband.ui.band.BandTabViewModel
 import club.touchtech.openmemeband.ui.band.CardMode
@@ -153,7 +155,7 @@ fun ControlTab(
     val searching = query.isNotBlank()
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
 
-    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED)
+    val facts = ControlFacts(s, live, misc, records, support, connected, capabilities?.vibrationPatterns == true, daysOffState != DaysOffFeed.State.NOT_OFFERED, rememberDenied())
     val onOpen: (Opens) -> Unit = { opens ->
         when (opens) {
             is Opens.Screen -> navigator.push(opens.route)
@@ -360,7 +362,12 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
         ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
         ControlCatalog.WEATHER -> {
             val last by vm.weather.collectAsStateWithLifecycle()
-            weatherSubtitle(s.weatherOn, s.weatherPlace?.name, s.weatherNow(last, rememberNow().toInstant())?.current?.temperatureC, s.fahrenheit, s.musicOn)
+            val music = when {
+                !s.musicOn -> R.string.band_music_off
+                Access.NOTIFICATIONS in f.denied -> R.string.band_music_not_allowed
+                else -> R.string.band_music_on
+            }
+            weatherSubtitle(s.weatherOn, s.weatherPlace?.name, s.weatherNow(last, rememberNow().toInstant())?.current?.temperatureC, s.fahrenheit, music)
         }
         ControlCatalog.TASKS -> {
             val tasks by vm.tasks.collectAsStateWithLifecycle()
