@@ -366,7 +366,7 @@ class HealthStoreTest {
 
     private val derived = listOf(
         "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-        "sleep_motion",
+        "sleep_motion", "band_summaries",
     )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
@@ -685,8 +685,9 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Without what schemas 7, 9, 10, 11 and 12 added the file is what version 6 wrote.
+        // Without what schemas 7, 9, 10, 11, 12 and 13 added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.before13()
             listOf("deleted_records", "external_records", "external_reads", "health_sent", "workout_fields", "sleep_motion").forEach { t -> it.execSQL("DROP TABLE $t") }
             it.without("minutes", EXTRA_COLUMNS.toSet())
             it.without("summaries", ADDED_IN_11.getValue("summaries"))
@@ -712,24 +713,6 @@ class HealthStoreTest {
         "summaries" to setOf("max_hr_ts", "min_hr_ts", "max_spo2_ts", "min_spo2_ts"),
         "sleep" to setOf("in_bed"),
     )
-
-    /** Leaves [table] as it was before a later version added [columns], rows and all. */
-    private fun SQLiteDatabase.without(table: String, columns: Set<String>) {
-        val kept = rawQuery("PRAGMA table_info($table)", null).use { c ->
-            buildList {
-                while (c.moveToNext()) {
-                    val key = if (c.getInt(5) > 0 && table != "manual") " PRIMARY KEY" else ""
-                    val required = if (c.getInt(3) > 0) " NOT NULL" else ""
-                    add(c.getString(1) to c.getString(2) + key + required + (c.getString(4)?.let { " DEFAULT $it" } ?: ""))
-                }
-            }
-        }.filter { it.first !in columns }
-        execSQL("ALTER TABLE $table RENAME TO newer")
-        val key = if (table == "manual") ", PRIMARY KEY (ts, kind)" else ""
-        execSQL("CREATE TABLE $table (${kept.joinToString { "${it.first} ${it.second}" }}$key)")
-        execSQL("INSERT INTO $table SELECT ${kept.joinToString { it.first }} FROM newer")
-        execSQL("DROP TABLE newer")
-    }
 
     /** Every column of every table as SQLite sees it; the order may differ between an upgraded and a new database. */
     private fun schema(): Map<String, Set<String>> = store.readableDatabase.rawQuery(
@@ -764,6 +747,7 @@ class HealthStoreTest {
             ),
         )
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.before13()
             listOf(
                 "vo2max", "hrv", "breathing", "deleted_records", "health_export_pending", "external_records", "external_reads", "health_sent", "workout_fields",
                 "sleep_motion",
@@ -828,6 +812,7 @@ class HealthStoreTest {
         val path = store.writableDatabase.path
         store.close()
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.before13()
             db.execSQL("DROP TABLE workout_fields")
             db.execSQL("DROP TABLE sleep_motion")
             ADDED_IN_11.forEach { (table, columns) -> db.without(table, columns) }
@@ -852,6 +837,7 @@ class HealthStoreTest {
         val path = store.writableDatabase.path
         store.close()
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.before13()
             db.execSQL("DROP TABLE sleep_motion")
             db.version = 11
         }

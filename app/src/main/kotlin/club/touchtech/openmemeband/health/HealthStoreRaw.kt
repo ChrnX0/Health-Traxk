@@ -17,13 +17,29 @@ import kotlinx.coroutines.flow.update
 // The files as the band sent them, the queue of those still to export, and rebuilding the tables from them.
 // One subject of [HealthStore], which holds the database itself.
 
+/**
+ * The number this phone gave the band at [address]. The first band it met is 1, and so is whichever made what was stored
+ * before the phone told them apart.
+ */
+fun HealthStore.bandNumber(address: String): Int {
+    fun known(db: SQLiteDatabase) = db.rawQuery("SELECT number FROM bands WHERE address = ?", arrayOf(address))
+        .use { c -> if (c.moveToFirst()) c.getInt(0) else null }
+    var number = known(readableDatabase)
+    // Written and read back in one go: something that empties the tables in between would leave a band without a number.
+    if (number == null) tx { db ->
+        db.execSQL("INSERT OR IGNORE INTO bands (number, address) SELECT COALESCE(MAX(number), 0) + 1, ? FROM bands", arrayOf(address))
+        number = known(db)
+    }
+    return checkNotNull(number)
+}
+
 fun HealthStore.putRaw(file: ActivityFile) {
     val id = file.id
     val row = writableDatabase.insertWithOnConflict(
         "raw_files",
         null,
         ContentValues().apply {
-            put("key", id.key())
+            put("key", file.key)
             put("ts", id.timestamp)
             put("tz", id.zoneOffsetSeconds)
             put("version", id.version)
@@ -33,13 +49,14 @@ fun HealthStore.putRaw(file: ActivityFile) {
             put("bytes", file.raw)
             put("received_at", System.currentTimeMillis())
             put("parsed", 0)
+            put("band", file.band)
         },
         SQLiteDatabase.CONFLICT_REPLACE,
     )
-    check(row != -1L) { "Could not save activity file ${id.key()}" }
+    check(row != -1L) { "Could not save activity file ${file.key}" }
 }
 
-fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx { db ->
+fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?, band: Int = 1) = tx { db ->
     db.update(
         "raw_files",
         ContentValues().apply {
@@ -47,14 +64,14 @@ fun HealthStore.markParsed(id: ActivityFileId, ok: Boolean, note: String?) = tx 
             put("note", note)
         },
         "key = ?",
-        arrayOf(id.key()),
+        arrayOf(id.key(band)),
     )
-    if (ok) queueHealthExport(id)
+    if (ok) queueHealthExport(id, band)
 }
 
-private fun HealthStore.queueHealthExport(id: ActivityFileId) = writableDatabase.execSQL(
+private fun HealthStore.queueHealthExport(id: ActivityFileId, band: Int) = writableDatabase.execSQL(
     "INSERT OR REPLACE INTO health_export_pending (file_key, file_time) VALUES (?, ?)",
-    arrayOf<Any>(id.key(), id.timestamp),
+    arrayOf<Any>(id.key(band), id.timestamp),
 )
 
 internal fun HealthStore.pendingHealthFileCount(): Int = readableDatabase.rawQuery(
@@ -81,19 +98,19 @@ internal fun HealthStore.acknowledgeHealthExport(sequence: Long) {
 /** Raw files, oldest first. [onlyUnparsed] for retrying after an upgrade. */
 fun HealthStore.rawFiles(onlyUnparsed: Boolean = false): List<ActivityFile> =
     readableDatabase.rawQuery(
-        "SELECT bytes FROM raw_files ${if (onlyUnparsed) "WHERE parsed != 1" else ""} ORDER BY ts, detail DESC",
+        "SELECT bytes, band FROM raw_files ${if (onlyUnparsed) "WHERE parsed != 1" else ""} ORDER BY ts, detail DESC",
         null,
-    ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+    ).use { c -> c.map { it.activityFile() } }
 
 /** Files committed before an interruption, with parsing still pending. */
 fun HealthStore.pendingRawFiles(): List<ActivityFile> =
-    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
-        .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+    readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
+        .use { c -> c.map { it.activityFile() } }
 
 /** Raw all-day sleep files (the ones with RR intervals), oldest first. */
 fun HealthStore.allDaySleepRawFiles(): List<ActivityFile> =
-    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
-        .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+    readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
+        .use { c -> c.map { it.activityFile() } }
 
 /**
  * Passes every stored sleep file to [ingest] again, oldest first, without emptying anything: nights an earlier version
@@ -106,7 +123,7 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
     for (key in keys) {
         val file = rawFile(key) ?: continue
         ingest(file)
-        queueHealthExport(file.id)
+        queueHealthExport(file.id, file.band)
         files++
     }
     return files
@@ -115,10 +132,10 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
 /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
 fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
     readableDatabase.rawQuery(
-        "SELECT bytes, received_at FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) " +
+        "SELECT bytes, band, received_at FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) " +
             "OR (type = 0 AND subtype = 8) ORDER BY ts",
         null,
-    ).use { c -> c.map { ActivityFile.parse(it.getBlob(0)) to it.getLong(1) / 1000 } }
+    ).use { c -> c.map { it.activityFile() to it.getLong(2) / 1000 } }
 
 /**
  * Fills what earlier versions read from the band's files and dropped: the schema-9 columns of the stored minutes, and
@@ -183,20 +200,31 @@ internal fun HealthStore.fillMotion(): Int {
         val file = rawFile(key) ?: continue
         val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: continue
         val stored = SleepIngest.motion(this, file, sessions.asReversed(), newer = false)
-        if (stored > 0) queueHealthExport(file.id)
+        if (stored > 0) queueHealthExport(file.id, file.band)
         nights += stored
     }
     return nights
 }
 
+/** Reads every stored minute file again for [recoverMinutes]. What it finds goes to Health Connect again. Returns how many minutes. */
+internal fun HealthStore.recoverMinutes(): Int {
+    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype = 0 AND detail = 0 ORDER BY ts", null)
+        .use { c -> c.map { it.getString(0) } }
+    return keys.sumOf { key ->
+        val file = rawFile(key) ?: return@sumOf 0
+        val samples = runCatching { DailyDetailsParser.parse(file) }.getOrNull()?.value ?: return@sumOf 0
+        recoverMinutes(file.id.zoneOffsetSeconds, samples).also { if (it > 0) queueHealthExport(file.id, file.band) }
+    }
+}
+
 /** One stored file, read on its own so years of them don't have to fit in memory; null when it is gone or damaged. */
 private fun HealthStore.rawFile(key: String): ActivityFile? =
-    readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getBlob(0) else null }
-        ?.let { bytes -> runCatching { ActivityFile.parse(bytes) }.getOrNull() }
+    readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE key = ?", arrayOf(key))
+        .use { c -> if (c.moveToFirst()) runCatching { c.activityFile() }.getOrNull() else null }
 
 /** When a raw file arrived (Unix s), or null if it isn't stored. */
-fun HealthStore.receivedAt(id: ActivityFileId): Long? =
-    readableDatabase.rawQuery("SELECT received_at FROM raw_files WHERE key = ?", arrayOf(id.key())).use { c ->
+fun HealthStore.receivedAt(id: ActivityFileId, band: Int = 1): Long? =
+    readableDatabase.rawQuery("SELECT received_at FROM raw_files WHERE key = ?", arrayOf(id.key(band))).use { c ->
         if (c.moveToFirst()) c.getLong(0) / 1000 else null
     }
 
@@ -244,10 +272,10 @@ fun HealthStore.rebuild(ingest: (ActivityFile) -> Unit): Int {
     })
     try {
         HealthRebuild.setAside(db)
-        val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY ts, detail DESC", null).use { c -> c.map { it.getString(0) } }
+        // Of two bands' summaries of a day, the one that came last is read last, as when they were synced.
+        val keys = db.rawQuery("SELECT key FROM raw_files ORDER BY ts, detail DESC, received_at", null).use { c -> c.map { it.getString(0) } }
         for (key in keys) {
-            val bytes = db.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key)).use { if (it.moveToFirst()) it.getBlob(0) else null }
-            ingest(runCatching { ActivityFile.parse(bytes!!) }.getOrNull() ?: continue)
+            ingest(rawFile(key) ?: continue)
             files++
         }
         HealthRebuild.restore(db)

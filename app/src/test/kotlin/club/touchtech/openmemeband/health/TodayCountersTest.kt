@@ -22,7 +22,7 @@ class TodayCountersTest {
 
     private fun TestScope.counters() = TodayCounters(counts, pulses, backgroundScope + UnconfinedTestDispatcher(testScheduler)) { now }
 
-    private suspend fun said(steps: Int, bpm: Int?) = counts.emit(RealtimeStats(steps, 300, bpm, 5))
+    private suspend fun said(steps: Int, bpm: Int?, band: Int = 1) = counts.emit(RealtimeStats(steps, 300, bpm, 5, band))
 
     private fun Counted.bpm() = pulses?.let { listOf(it.lowest.bpm, it.highest.bpm, it.last.bpm) }
 
@@ -107,6 +107,19 @@ class TodayCountersTest {
         now = now.plusMinutes(1)
         said(4, 88)
         assertEquals(4, counters.today!!.stats.steps)
+    }
+
+    @Test
+    fun `another band's smaller count begins no new day`() = runTest {
+        val counters = counters()
+        clockReads(23, 50)
+        said(8_000, 88)
+        clockReads(23, 59)
+        said(12, null, band = 2)
+        assertEquals(12, counters.today!!.stats.steps)
+        now = now.plusMinutes(2)
+        said(8_010, 88)
+        assertNull(counters.today!!.stats.steps, "the first band's clock is behind, and this is yesterday's")
     }
 
     @Test

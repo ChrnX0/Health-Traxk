@@ -369,4 +369,169 @@ class DailyTotalsTest {
             ),
         )
     }
+
+    /** What band [number] counted of a day, without a reset or after one. */
+    private fun counted(number: Int, steps: Int, kcal: Int, stepsBefore: Int = 0, kcalBefore: Int = 0) =
+        DailyTotals.SummaryCounters(stepsBefore + steps, kcalBefore + kcal, stepsBefore, steps, kcalBefore, kcal, band = number)
+
+    /** The day as the store has it: the counters of the band that synced last, the largest total of all, and what the others counted. */
+    private fun day(last: DailyTotals.SummaryCounters, vararg others: DailyTotals.SummaryCounters) = last.copy(
+        steps = (others.toList() + last).maxOf { it.steps!! },
+        activeKcal = (others.toList() + last).maxOf { it.activeKcal!! },
+        others = others.toList(),
+    )
+
+    private fun live(band: Int, steps: Int?, kcal: Int? = null) = RealtimeStats(steps, kcal, heartRate = null, standingHours = null, band = band)
+
+    @Test
+    fun aBandLeftOnTheDeskAddsOnlyWhatItSaw() {
+        val worn = counted(1, 8_000, 400)
+        val desk = counted(2, 12, 0)
+        for (day in listOf(day(desk, worn), day(worn, desk))) {
+            val resolved = DailyTotals.resolve(minuteSteps = 8_012, minuteKcal = 470, minuteKcalFloor = 300, summary = day)
+            assertEquals(8_012, resolved.steps, "last was ${day.band}")
+            assertEquals(400, resolved.activeKcal, "last was ${day.band}")
+            assertFalse(resolved.activeKcalEstimated)
+        }
+    }
+
+    @Test
+    fun bandsWornOneAfterTheOtherAddUp() {
+        val resolved = DailyTotals.resolve(minuteSteps = 8_000, minuteKcal = 470, minuteKcalFloor = 300, summary = day(counted(2, 6_000, 300), counted(1, 2_000, 100)))
+        assertEquals(8_000, resolved.steps)
+        assertEquals(400, resolved.activeKcal)
+    }
+
+    @Test
+    fun bandsWornTogetherAreNotCountedTwice() {
+        // Each minute keeps the larger count, so the minutes hold a little more than either band.
+        val both = DailyTotals.resolve(minuteSteps = 8_050, minuteKcal = 470, minuteKcalFloor = 300, summary = day(counted(2, 7_900, 390), counted(1, 8_000, 400)))
+        assertEquals(8_050, both.steps)
+        assertEquals(402, both.activeKcal)
+        // Both on for half of what each one counted.
+        val partly = DailyTotals.resolve(minuteSteps = 7_500, minuteKcal = 430, minuteKcalFloor = 280, summary = day(counted(2, 5_000, 250), counted(1, 5_000, 250)))
+        assertEquals(7_500, partly.steps)
+        assertEquals(375, partly.activeKcal)
+    }
+
+    @Test
+    fun aDayDoesNotDependOnWhichOfTwoEqualBandsSyncedLast() {
+        val one = counted(1, 5_000, 200)
+        val two = counted(2, 5_000, 300)
+        for (day in listOf(day(one, two), day(two, one))) {
+            val resolved = DailyTotals.resolve(minuteSteps = 7_500, minuteKcal = 430, minuteKcalFloor = 280, summary = day)
+            assertEquals(400, resolved.activeKcal, "last was ${day.band}")
+        }
+    }
+
+    @Test
+    fun aRideWithNoStepsOnTheOtherBandShowsInTheMinutes() {
+        val day = day(counted(1, 6_000, 300), counted(2, 0, 250))
+        val alone = DailyTotals.resolve(minuteSteps = 6_000, minuteKcal = 560, minuteKcalFloor = 470, summary = day)
+        assertEquals(560, alone.activeKcal)
+        assertTrue(alone.activeKcalEstimated)
+        // The same ride on both wrists: the first band's count already has it.
+        val together = DailyTotals.resolve(minuteSteps = 6_000, minuteKcal = 350, minuteKcalFloor = 290, summary = day)
+        assertEquals(300, together.activeKcal)
+        assertFalse(together.activeKcalEstimated)
+    }
+
+    @Test
+    fun aDayHasNoFewerCaloriesThanAnyOneBandCounted() {
+        // Both saw the same walk, and only the second one a ride, which makes hardly any steps.
+        val day = day(counted(1, 6_000, 300), counted(2, 5_900, 500))
+        val resolved = DailyTotals.resolve(minuteSteps = 6_000, minuteKcal = 560, minuteKcalFloor = 470, summary = day)
+        assertEquals(500, resolved.activeKcal)
+        assertFalse(resolved.activeKcalEstimated)
+    }
+
+    @Test
+    fun aTotalThatAnImportKnewStaysAboveEveryBands() {
+        val day = day(counted(2, 12, 0), counted(1, 8_000, 400)).copy(steps = 9_000, activeKcal = 450)
+        val resolved = DailyTotals.resolve(minuteSteps = 8_012, minuteKcal = 470, minuteKcalFloor = 300, summary = day)
+        assertEquals(9_000, resolved.steps)
+        assertEquals(450, resolved.activeKcal)
+    }
+
+    @Test
+    fun aDayWithNoMinutesHasTheCountOfTheBandThatSawMost() {
+        val resolved = DailyTotals.resolve(null, null, null, day(counted(2, 12, 1), counted(1, 8_000, 400)))
+        assertEquals(8_000, resolved.steps)
+        assertEquals(400, resolved.activeKcal)
+    }
+
+    @Test
+    fun liveStepsOfOneBandAddToWhatOnlyTheOtherSaw() {
+        val resolved = DailyTotals.resolve(minuteSteps = 8_012, minuteKcal = 470, minuteKcalFloor = 300, summary = day(counted(2, 12, 0), counted(1, 8_000, 400)))
+        assertEquals(8_040, resolved.withLive(live(2, 40)).steps)
+        assertEquals(400, resolved.withLive(live(2, 40, kcal = 2)).activeKcal)
+        assertEquals(8_012, resolved.withLive(live(2, null)).steps)
+    }
+
+    @Test
+    fun liveStepsOfABandThatHasNotSyncedSinceAddOnlyWhatIsNew() {
+        // The first band is back on the wrist, 100 steps after its last sync; the other one synced in between.
+        val resolved = DailyTotals.resolve(minuteSteps = 8_000, minuteKcal = 470, minuteKcalFloor = 300, summary = day(counted(2, 3_000, 150), counted(1, 5_000, 250)))
+        assertEquals(8_100, resolved.withLive(live(1, 5_100)).steps)
+        // Of a band never read that day nobody knows how much the others saw too.
+        val alone = DailyTotals.resolve(minuteSteps = 3_000, minuteKcal = 170, minuteKcalFloor = 100, summary = counted(1, 3_000, 150))
+        assertEquals(3_000, alone.withLive(live(2, 40)).steps)
+        assertEquals(6_000, alone.withLive(live(2, 6_000)).steps)
+    }
+
+    @Test
+    fun aDayThatOnlyTheSecondBandSawGoesOnWithItsOwnCount() {
+        // It started over at midday, with 5,000 steps counted.
+        val resolved = DailyTotals.resolve(
+            minuteSteps = 7_000, minuteKcal = 410, minuteKcalFloor = 270, summary = counted(2, 2_000, 100, stepsBefore = 5_000, kcalBefore = 250),
+        )
+        assertEquals(7_500, resolved.withLive(live(2, 2_500)).steps)
+    }
+
+    @Test
+    fun stepsThatOnlyTheMinutesHaveAreNotTheOtherBands() {
+        // The first band's total is from before its last 1,000 steps, which its minutes do have.
+        val resolved = DailyTotals.resolve(minuteSteps = 4_000, minuteKcal = 230, minuteKcalFloor = 150, summary = day(counted(1, 2_000, 100), counted(2, 1_000, 50)))
+        assertEquals(4_000, resolved.steps)
+        assertEquals(4_050, resolved.withLive(live(1, 3_050)).steps)
+    }
+
+    @Test
+    fun aResetOfOneBandIsToldFromTheMinutesTheOtherLeaves() {
+        // A zero just after a reconnect had banked the first band's 5,000: its counter then went on from there.
+        val falseReset = counted(1, 5_100, 255, stepsBefore = 5_000, kcalBefore = 250)
+        for (day in listOf(day(falseReset, counted(2, 3_000, 150)), day(counted(2, 3_000, 150), falseReset))) {
+            val resolved = DailyTotals.resolve(minuteSteps = 8_100, minuteKcal = 480, minuteKcalFloor = 300, summary = day)
+            assertEquals(8_100, resolved.steps, "last was ${day.band}")
+            assertEquals(405, resolved.activeKcal, "last was ${day.band}")
+        }
+        val desk = DailyTotals.resolve(minuteSteps = 5_112, minuteKcal = 300, minuteKcalFloor = 190, summary = day(counted(2, 12, 0), falseReset))
+        assertEquals(5_112, desk.steps)
+        assertEquals(255, desk.activeKcal)
+        // This one did start over: what it had counted before is still in the minutes.
+        val real = DailyTotals.resolve(
+            minuteSteps = 9_000, minuteKcal = 530, minuteKcalFloor = 340,
+            summary = day(counted(1, 1_000, 50, stepsBefore = 5_000, kcalBefore = 250), counted(2, 3_000, 150)),
+        )
+        assertEquals(9_000, real.steps)
+        assertEquals(450, real.activeKcal)
+    }
+
+    @Test
+    fun aZeroRightAfterAReconnectTakesNothingFromTheOtherBand() {
+        val zero = counted(1, 0, 0, stepsBefore = 5_000, kcalBefore = 250)
+        val resolved = DailyTotals.resolve(minuteSteps = 8_000, minuteKcal = 470, minuteKcalFloor = 300, summary = day(zero, counted(2, 3_000, 150)))
+        assertEquals(8_000, resolved.steps)
+        assertEquals(400, resolved.activeKcal)
+        assertEquals(8_100, resolved.withLive(live(1, 5_100)).steps)
+    }
+
+    @Test
+    fun threeBandsAreCountedLikeTwo() {
+        val day = day(counted(3, 1_000, 60), counted(1, 5_000, 250), counted(2, 12, 0))
+        val resolved = DailyTotals.resolve(minuteSteps = 6_012, minuteKcal = 370, minuteKcalFloor = 240, summary = day)
+        assertEquals(6_012, resolved.steps)
+        assertEquals(310, resolved.activeKcal)
+        assertEquals(6_032, resolved.withLive(live(3, 1_020)).steps)
+    }
 }

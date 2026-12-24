@@ -30,8 +30,11 @@ public data class ActivityFileId(
         flags.toByte(),
     )
 
-    /** Stable text form for storage and logs (no personal data in it). */
-    public fun key(): String = toBytes().joinToString("") { "%02x".format(it) }
+    /**
+     * Stable text form for storage and logs (no personal data in it). Two bands give the same ID to their files of one day's
+     * summary: what is stored of any [band] but the first carries its number too.
+     */
+    public fun key(band: Int = 1): String = toBytes().joinToString("") { "%02x".format(it) } + if (band == 1) "" else "-$band"
 
     override fun toString(): String = "${kind.label} v$version @$timestamp"
 
@@ -88,8 +91,15 @@ public enum class ActivityKind(public val label: String) {
     }
 }
 
-/** A whole file as reassembled from the band: ID, the reserved byte, then header + body, then CRC-32 (LE). */
-public class ActivityFile(public val id: ActivityFileId, public val raw: ByteArray) {
+/**
+ * A whole file as reassembled from the band: ID, the reserved byte, then header + body, then CRC-32 (LE).
+ *
+ * Nothing in it says which band made it, so the phone numbers the bands it knows, from 1, and keeps that number in [band].
+ */
+public class ActivityFile(public val id: ActivityFileId, public val raw: ByteArray, public val band: Int = 1) {
+    /** Tells this file from every other one the phone has, also from another band's with the same ID. */
+    public val key: String get() = id.key(band)
+
     /** Everything between the reserved byte and the CRC. */
     public val payload: ByteArray get() = raw.copyOfRange(SIZE_PREFIX, raw.size - 4)
 
@@ -99,9 +109,9 @@ public class ActivityFile(public val id: ActivityFileId, public val raw: ByteArr
         /** ID + reserved byte. */
         public const val SIZE_PREFIX: Int = ActivityFileId.SIZE + 1
 
-        public fun parse(raw: ByteArray): ActivityFile {
+        public fun parse(raw: ByteArray, band: Int = 1): ActivityFile {
             require(raw.size >= SIZE_PREFIX + 4) { "File too short (${raw.size} bytes)" }
-            return ActivityFile(ActivityFileId.parse(raw), raw)
+            return ActivityFile(ActivityFileId.parse(raw), raw, band)
         }
 
         public fun checkCrc(raw: ByteArray): Boolean {

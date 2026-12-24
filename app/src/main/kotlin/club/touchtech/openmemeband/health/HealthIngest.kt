@@ -17,7 +17,7 @@ class HealthIngest(private val store: HealthStore) {
             when (id.kind) {
                 ActivityKind.DAILY_DETAILS -> DailyDetailsParser.parse(file)?.also { store.putMinutes(id.zoneOffsetSeconds, it.value) }
                 ActivityKind.DAILY_SUMMARY -> DailySummaryParser.parse(file)?.also {
-                    store.putSummary(it.value, store.receivedAt(id) ?: System.currentTimeMillis() / 1000)
+                    store.putSummary(it.value, store.receivedAt(id, file.band) ?: System.currentTimeMillis() / 1000, file.band)
                 }
                 ActivityKind.MANUAL_SAMPLES -> ManualSamplesParser.parse(file)?.also { store.putManual(it.value) }
                 ActivityKind.SLEEP_DETAILS, ActivityKind.SLEEP_STAGES -> SleepIngest.ingest(store, file)
@@ -26,12 +26,12 @@ class HealthIngest(private val store: HealthStore) {
             }
         }.getOrElse {
             LogBook.w("Activity: parsing ${id.kind.label} v${id.version} failed", it)
-            store.markParsed(id, ok = false, note = "${it.javaClass.simpleName}: ${it.message}")
+            store.markParsed(id, ok = false, note = "${it.javaClass.simpleName}: ${it.message}", file.band)
             return
         }
         if (result == null) {
             LogBook.i("Activity: no parser for ${id.kind.label} v${id.version} (subtype ${id.subtype}); kept raw")
-            store.markParsed(id, ok = false, note = "no parser")
+            store.markParsed(id, ok = false, note = "no parser", file.band)
             return
         }
         if (store.discardIfDeleted(file, (result.value as? List<*>)?.filterIsInstance<SleepSession>().orEmpty())) {
@@ -42,6 +42,6 @@ class HealthIngest(private val store: HealthStore) {
         result.census?.let { LogBook.i("Activity: $it") }
         val count = (result.value as? Collection<*>)?.size
         LogBook.i("Activity: parsed ${id.kind.label} v${id.version}${count?.let { ", $it records" } ?: ""}")
-        store.markParsed(id, ok = true, note = result.notes.joinToString("; ").ifEmpty { null })
+        store.markParsed(id, ok = true, note = result.notes.joinToString("; ").ifEmpty { null }, file.band)
     }
 }

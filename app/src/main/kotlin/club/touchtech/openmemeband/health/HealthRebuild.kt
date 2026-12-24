@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.health
 
 import android.database.sqlite.SQLiteDatabase
-import club.touchtech.openmemeband.protocol.activity.SleepOverlap
 
 /**
  * Rebuilds the derived tables from the raw files without losing what no raw file can bring back:
@@ -13,6 +12,7 @@ internal object HealthRebuild {
     private val REBUILT = mapOf(
         "minutes" to null,
         "summaries" to null,
+        "band_summaries" to null,
         "manual" to null,
         "sleep" to null,
         "sleep_stages" to null,
@@ -40,7 +40,9 @@ internal object HealthRebuild {
 
     fun restore(db: SQLiteDatabase) {
         restoreMinutes(db)
-        restoreSummaries(db)
+        restoreSummaries(db, "summaries", sameRow = "n.ts = o.ts")
+        restoreSummaries(db, "band_summaries", sameRow = "n.ts = o.ts AND n.band = o.band")
+        joinDays(db)
         restoreSleep(db)
         // Readings and samples the raw files didn't bring back.
         listOf("manual", "workout_samples", "route").forEach {
@@ -67,7 +69,7 @@ internal object HealthRebuild {
         db.execSQL("INSERT OR IGNORE INTO minutes SELECT * FROM temp.old_minutes")
     }
 
-    private fun restoreSummaries(db: SQLiteDatabase) {
+    private fun restoreSummaries(db: SQLiteDatabase, table: String, sameRow: String) {
         // Same rules as HealthStore.putSummary: a day's row gathers what every copy of its summary said.
         fun lowest(c: String) = "COALESCE(MIN(NULLIF(n.$c, 0), NULLIF(o.$c, 0)), NULLIF(n.$c, 0), NULLIF(o.$c, 0), n.$c, o.$c)"
         // A total and the counters it was built from move together, or the next sync would misread them as a reset.
@@ -79,7 +81,8 @@ internal object HealthRebuild {
                 band to "CASE WHEN $old THEN COALESCE(o.$band, n.$band) ELSE n.$band END",
             )
         }
-        val columns = linkedMapOf("ts" to "n.ts", "tz" to "n.tz")
+        // A row that only an import had filled in is no band's.
+        val columns = linkedMapOf("ts" to "n.ts", "tz" to "n.tz", "band" to "CASE WHEN o.updated_at IS NULL THEN n.band ELSE o.band END")
         columns += counter("steps", "steps_offset", "steps_band")
         columns += counter("active_kcal", "kcal_offset", "kcal_band")
         listOf("max_hr", "max_stress", "max_spo2").forEach { columns[it] = larger(it) }
@@ -96,10 +99,17 @@ internal object HealthRebuild {
             "WHEN ${hours("n")} >= ${hours("o")} THEN n.standing_mask ELSE o.standing_mask END"
         DAY_FILL.forEach { columns[it] = "COALESCE(n.$it, o.$it)" }
         db.execSQL(
-            "INSERT OR REPLACE INTO summaries (${columns.keys.joinToString()}) SELECT ${columns.values.joinToString()} " +
-                "FROM temp.old_summaries o JOIN summaries n ON n.ts = o.ts",
+            "INSERT OR REPLACE INTO $table (${columns.keys.joinToString()}) SELECT ${columns.values.joinToString()} " +
+                "FROM temp.old_$table o JOIN $table n ON $sameRow",
         )
-        db.execSQL("INSERT OR IGNORE INTO summaries SELECT * FROM temp.old_summaries")
+        db.execSQL("INSERT OR IGNORE INTO $table SELECT * FROM temp.old_$table")
+    }
+
+    /** A day of several bands is put together from their copies, now that those are whole. */
+    private fun joinDays(db: SQLiteDatabase) {
+        db.rawQuery("SELECT ts, band FROM summaries s WHERE EXISTS (SELECT 1 FROM band_summaries b WHERE b.ts = s.ts)", null)
+            .use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+            .forEach { (day, last) -> joinBands(db, day, last) }
     }
 
     private fun unaccounted(row: String) = "NOT EXISTS (SELECT 1 FROM raw_files r WHERE r.key = $row.file AND r.parsed = 1)"
@@ -112,11 +122,8 @@ internal object HealthRebuild {
         // Sessions no raw file accounts for come back, unless a rebuilt one is a better record of that time.
         fun missing(table: String) = "SELECT o.* FROM temp.old_$table o WHERE ${unaccounted("o")} " +
             "AND NOT EXISTS (SELECT 1 FROM $table n WHERE n.start < o.end_ts AND n.end_ts > o.start)"
-        val old = db.rawQuery(
-            "SELECT start, end_ts, source, COALESCE(deep_min, 0) + COALESCE(light_min, 0) + COALESCE(rem_min, 0) " +
-                "FROM temp.old_sleep o WHERE ${unaccounted("o")} ORDER BY start",
-            null,
-        ).use { c -> c.map { SleepOverlap.Session(it.getLong(0), it.getLong(1), rank(it.getInt(2)), it.getInt(3) > 0) } }
+        val old = db.rawQuery("SELECT $SLEEP_FOR_OVERLAP FROM temp.old_sleep s WHERE ${unaccounted("s")} ORDER BY s.start", null)
+            .use { c -> c.map { it.overlapSession() } }
         for (session in old) {
             if (!settleSleep(db, session, newer = false)) continue
             val start = arrayOf(session.start.toString())

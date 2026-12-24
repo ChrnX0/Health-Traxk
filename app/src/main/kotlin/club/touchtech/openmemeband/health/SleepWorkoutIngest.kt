@@ -34,9 +34,9 @@ internal object SleepIngest {
                     inBed = s.inBed,
                 ),
                 s.segments.map { HealthStore.Stage(it.start, it.end, it.stage) },
-                file.id.key(),
+                file.key,
             )
-            if (s.nap) store.dropNightFigures(s.start, file.id.key())
+            if (s.nap) store.dropNightFigures(s.start, file.key)
         }
         hrv(store, file, parsed.value)
         motion(store, file, parsed.value)
@@ -53,7 +53,7 @@ internal object SleepIngest {
             val night = NightlyHrv.compute(rr, s.start, s.end, s.segments)
             LogBook.i("HRV: night beats ${night.beats} of ${rr.size}, clean ${night.clean}; windows ${night.windows} used ${night.used}")
             val value = night.rmssdMs ?: return@count false
-            store.putHrv(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, value, night.windows, night.used), file.id.key())
+            store.putHrv(HealthStore.Hrv(s.start, s.end, s.zoneOffsetSeconds, value, night.windows, night.used), file.key)
             true
         }
     }.getOrElse {
@@ -75,7 +75,7 @@ internal object SleepIngest {
             val night = NightMotion.compute(motion.stretches, s.start, s.end) ?: return@count false
             store.putMotion(
                 HealthStore.Motion(s.start, s.end, s.zoneOffsetSeconds, night, NightBreathing.compute(motion.breathing, s.start, s.end)),
-                file.id.key(), newer,
+                file.key, newer,
             )
         }
     }.getOrElse {
@@ -123,7 +123,7 @@ internal object WorkoutIngest {
         return when (file.id.kind) {
             ActivityKind.WORKOUT_SUMMARY -> WorkoutParsers.summary(file)?.also { (w, _) ->
                 if (deleted) return@also
-                store.putBandWorkout(w.toStore(key), file.id.key())
+                store.putBandWorkout(w.toStore(key), file.key)
                 store.putWorkoutFields(key, w.fields)
                 // A phone-recorded route made while the band ran this workout belongs to it, but
                 // only if it is a GPS sport: a strength workout overlapping a walk gets nothing.

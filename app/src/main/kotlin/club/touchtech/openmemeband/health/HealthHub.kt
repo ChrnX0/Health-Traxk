@@ -86,6 +86,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     /** Those following a workout that take its pulse from 8/47, with or without a screen open. */
     private val pulseFor = ConcurrentHashMap.newKeySet<String>()
 
+    /** The number of each band heard since the app opened, by its address. */
+    private val bandNumbers = ConcurrentHashMap<String, Int>()
+
     /** What runs while a screen watches. */
     private var watching: Job? = null
 
@@ -136,6 +139,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillDroppedOnce()
         syncer.fillSummaryFieldsOnce()
         syncer.fillMotionOnce()
+        syncer.recoverMinutesOnce()
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }
@@ -212,13 +216,14 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             is Incoming.Realtime -> if (!connection.isReady) {
                 return
             } else if (liveWatchers > 0 || pulseFor.isNotEmpty()) {
-                gps.onPulse(event.stats)
-                phone.onPulse(event.stats)
-                heard.tryEmit(event.stats)
+                val stats = event.stats.copy(band = bandInUse())
+                gps.onPulse(stats)
+                phone.onPulse(stats)
+                heard.tryEmit(stats)
                 if (liveWatchers > 0) {
                     liveHeardAt = SystemClock.elapsedRealtime()
-                    _live.value = event.stats
-                    _liveUpdates.tryEmit(event.stats)
+                    _live.value = stats
+                    _liveUpdates.tryEmit(stats)
                 }
             } else {
                 connection.send(ActivitySync.realtime(false), "live stats off (nobody watching)")
@@ -227,6 +232,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
             else -> if (!phone.onBand(event)) gps.onBand(event) else if (phone.state.value.live != null) gps.giveWay()
         }
     }
+
+    /** The number of the band that is talking, see [bandNumber]: what it counts is only its own. */
+    private fun bandInUse(): Int = connection.readyAddress?.let { address -> bandNumbers.getOrPut(address) { store.bandNumber(address) } } ?: 1
 
     /** Screens call this when they show or hide live steps and heart rate. */
     @Synchronized

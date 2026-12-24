@@ -81,7 +81,8 @@ class TodayCounters internal constructor(counts: Flow<RealtimeStats>, pulses: Fl
     private fun isOfToday(count: RealtimeStats, at: ZonedDateTime): Boolean {
         val today = at.toLocalDate()
         val next = at.plus(APART).toLocalDate()
-        val last = _state.value[today]?.stats?.steps ?: _state.value[today.minusDays(1)]?.stats?.steps
+        // Another band's count says nothing about this one's.
+        val last = listOf(today, today.minusDays(1)).firstNotNullOfOrNull { day -> _state.value[day]?.stats?.takeIf { it.band == count.band }?.steps }
         if (last != null && (count.steps ?: last) < last) begun = next
         return if (next != today) begun != next else begun == today || at.minus(APART).toLocalDate() == today
     }

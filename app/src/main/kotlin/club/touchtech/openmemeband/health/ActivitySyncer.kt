@@ -105,11 +105,11 @@ class ActivitySyncer(
 
     private data class Checkpoint(val address: String, val savedAt: Long, val files: Set<ActivityFileId>)
 
-    private fun loadCheckpoint(address: String): Checkpoint? {
+    private fun loadCheckpoint(address: String, band: Int): Checkpoint? {
         val savedAt = prefs.getLong("resume_saved_at", 0L)
         if (!ActivityResume.valid(savedAt, System.currentTimeMillis(), RESUME_WINDOW_MS, prefs.getString("resume_address", null), address)) return null
         val files = ActivityResume.parseKeys(prefs.getStringSet("resume_files", emptySet()).orEmpty())
-            .filterTo(mutableSetOf()) { store.receivedAt(it) != null }
+            .filterTo(mutableSetOf()) { store.receivedAt(it, band) != null }
         return files.takeIf { it.isNotEmpty() }?.let { Checkpoint(address, savedAt, it) }
     }
 
@@ -324,6 +324,18 @@ class ActivitySyncer(
             .onFailure { LogBook.w("Activity: filling the movement of past nights failed", it) }
     }
 
+    /** Once: brings back the minutes that another band's zeros had replaced, see [recoverMinutes]. */
+    fun recoverMinutesOnce() = scope.launch(io) {
+        if (prefs.getBoolean("minutes_recovered", false)) return@launch
+        runCatching { store.recoverMinutes() }
+            .onSuccess {
+                prefs.edit { putBoolean("minutes_recovered", true) }
+                LogBook.i("Activity: recovered $it minutes")
+                if (it > 0) store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: recovering minutes failed", it) }
+    }
+
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }
@@ -336,7 +348,8 @@ class ActivitySyncer(
         var result = "Interrupted"
         // Also true if the process dies before the end below.
         prefs.edit { putBoolean("interrupted", true) }
-        val resume = loadCheckpoint(address)
+        val band = store.bandNumber(address)
+        val resume = loadCheckpoint(address, band)
         val saved = resume?.files.orEmpty()
         val finished = saved.toMutableSet()
         try {
@@ -387,7 +400,7 @@ class ActivitySyncer(
             }
             val missing = mutableListOf<ActivityFileId>()
             for ((i, id) in queue.withIndex()) {
-                val received = fetch(id) { file ->
+                val received = fetch(id, band) { file ->
                     stored++
                     _status.update { it.copy(savedFiles = stored) }
                     if (file in earlier && file !in current && finished.add(file)) {
@@ -479,7 +492,7 @@ class ActivitySyncer(
      * band sends that we didn't ask for (seen: a fresh details file right after acking the old one) are
      * kept too, and the wait goes on. Returns whether the requested file arrived.
      */
-    private suspend fun fetch(id: ActivityFileId, onStored: (ActivityFileId) -> Unit): Boolean {
+    private suspend fun fetch(id: ActivityFileId, band: Int, onStored: (ActivityFileId) -> Unit): Boolean {
         if (!connection.send(ActivitySync.request(listOf(id)), "request ${id.kind.label}")) return false
         while (true) {
             val e = withTimeoutOrNull(FILE_TIMEOUT_MS) { inbox.receive() }
@@ -490,7 +503,7 @@ class ActivitySyncer(
                     return false
                 }
                 is BandEvent.ActivityFileReceived -> {
-                    val file = e.file
+                    val file = ActivityFile(e.file.id, e.file.raw, band)
                     LogBook.i("Activity: got ${file.id.kind.label} v${file.id.version}, ${file.raw.size} bytes")
                     if (file.raw[ActivityFile.SIZE_PREFIX - 1].toInt() != 0) LogBook.w("Activity: reserved byte not zero")
                     keep(file)

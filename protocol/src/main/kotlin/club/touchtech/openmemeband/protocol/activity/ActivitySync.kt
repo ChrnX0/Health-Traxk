@@ -54,8 +54,11 @@ public object ActivitySync {
     }
 }
 
-/** One 8/47 update. [heartRate] is null while the band is still measuring. */
-public data class RealtimeStats(val steps: Int?, val calories: Int?, val heartRate: Int?, val standingHours: Int?)
+/**
+ * One 8/47 update. [heartRate] is null while the band is still measuring. The message doesn't say who sent it: whoever
+ * knows which of the phone's bands is connected fills in [band].
+ */
+public data class RealtimeStats(val steps: Int?, val calories: Int?, val heartRate: Int?, val standingHours: Int?, val band: Int = 1)
 
 /**
  * Joins decrypted channel-5 chunks (`total u16, index u16 (1-based), data`) into whole files and

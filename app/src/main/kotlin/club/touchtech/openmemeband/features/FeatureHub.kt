@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.health.bandKey
+import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.externalRead
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
@@ -319,6 +320,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         phoneAlarm.start(state.map { it.phoneAlarm })
         alarmOnWrist.start(state.map { it.phoneAlarm })
         manager.addReporter(::report)
+        // What was stored before bands were told apart came from the one that is paired now: it gets the first number.
+        scope.launch(Dispatchers.IO) { manager.settings.settings.first().band?.let { health.store.bandNumber(it.address) } }
         health.start()
         screenshots.start()
         calendar.start()

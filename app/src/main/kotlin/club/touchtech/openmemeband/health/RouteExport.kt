@@ -73,7 +73,7 @@ object RouteExport {
             File(sharedDir(context), "health-traxk-activity-files.zip").also { zip ->
                 ZipOutputStream(FileOutputStream(zip)).use { out ->
                     store.rawFiles().forEach { f ->
-                        out.putNextEntry(ZipEntry("${f.id.timestamp}-${f.id.kind.name.lowercase()}-v${f.id.version}-${f.id.key()}.bin"))
+                        out.putNextEntry(ZipEntry("${f.id.timestamp}-${f.id.kind.name.lowercase()}-v${f.id.version}-${f.key}.bin"))
                         out.write(f.raw)
                         out.closeEntry()
                     }
