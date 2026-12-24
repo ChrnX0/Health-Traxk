@@ -129,6 +129,13 @@ internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
     return files
 }
 
+/** Passes the stored files of what the bands noticed to [ingest]: before schema 14 they were kept unread. Returns how many there were. */
+internal fun HealthStore.readAlertFiles(ingest: (ActivityFile) -> Unit): Int {
+    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype = 9 AND detail = 0 ORDER BY ts", null)
+        .use { c -> c.map { it.getString(0) } }
+    return keys.mapNotNull(::rawFile).onEach(ingest).size
+}
+
 /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
 fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
     readableDatabase.rawQuery(

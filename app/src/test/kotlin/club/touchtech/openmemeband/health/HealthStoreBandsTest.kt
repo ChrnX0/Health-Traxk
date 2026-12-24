@@ -589,8 +589,9 @@ class HealthStoreBandsTest {
     }
 }
 
-/** Takes away what schema 13 added, as in a database that an earlier version wrote. */
+/** Takes away what schema 13 and the later ones added, as in a database that an earlier version wrote. */
 internal fun SQLiteDatabase.before13() {
+    before14()
     listOf("bands", "band_summaries").forEach { execSQL("DROP TABLE $it") }
     listOf("raw_files", "summaries").forEach { without(it, setOf("band")) }
 }

@@ -336,6 +336,18 @@ class ActivitySyncer(
             .onFailure { LogBook.w("Activity: recovering minutes failed", it) }
     }
 
+    /** Once after the schema-14 upgrade: see [readAlertFiles]. */
+    fun readAlertsOnce() = scope.launch(io) {
+        if (prefs.getBoolean("alerts_read", false)) return@launch
+        runCatching { store.readAlertFiles(ingest::ingest) }
+            .onSuccess {
+                prefs.edit { putBoolean("alerts_read", true) }
+                LogBook.i("Activity: read $it stored files of occurrences")
+                if (it > 0) store.notifyChanged()
+            }
+            .onFailure { LogBook.w("Activity: reading the stored files of occurrences failed", it) }
+    }
+
     private suspend fun run(background: Boolean, address: String) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0, savedFiles = 0, deferredCount = 0) }

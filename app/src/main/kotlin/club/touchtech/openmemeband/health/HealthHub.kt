@@ -140,6 +140,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         syncer.fillSummaryFieldsOnce()
         syncer.fillMotionOnce()
         syncer.recoverMinutesOnce()
+        syncer.readAlertsOnce()
         gps.start()
         phone.takeUp()
         scope.launch { syncer.completedWithData.collect { gps.onSynced() } }

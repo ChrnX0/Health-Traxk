@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityKind
+import club.touchtech.openmemeband.protocol.activity.BandAlertsParser
 import club.touchtech.openmemeband.protocol.activity.DailyDetailsParser
 import club.touchtech.openmemeband.protocol.activity.DailySummaryParser
 import club.touchtech.openmemeband.protocol.activity.ManualSamplesParser
@@ -22,6 +23,7 @@ class HealthIngest(private val store: HealthStore) {
                 ActivityKind.MANUAL_SAMPLES -> ManualSamplesParser.parse(file)?.also { store.putManual(it.value) }
                 ActivityKind.SLEEP_DETAILS, ActivityKind.SLEEP_STAGES -> SleepIngest.ingest(store, file)
                 ActivityKind.WORKOUT_SUMMARY, ActivityKind.WORKOUT_DETAILS, ActivityKind.WORKOUT_GPS -> WorkoutIngest.ingest(store, file)
+                ActivityKind.ALERTS -> BandAlertsParser.parse(file)?.also { store.putAlerts(it.value, id.zoneOffsetSeconds, file.band) }
                 ActivityKind.OTHER -> null
             }
         }.getOrElse {

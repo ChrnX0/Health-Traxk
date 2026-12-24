@@ -1,12 +1,13 @@
-# Daily activity files: details, summary, manual samples (Band 10)
+# Daily activity files: details, summary, manual samples, occurrences (Band 10)
 
-The binary layout of the three "daily" activity files the band sends over the activity-file channel:
+The binary layout of the four "daily" activity files the band sends over the activity-file channel:
 
 - **Daily details**: one record per minute with steps, calories, distance, HR, SpO₂, stress, body energy and more.
 - **Daily summary**: one record per day with totals, HR, SpO₂ and stress stats, standing hours, training load and Vitality.
 - **Manual samples**: on-demand readings (HR, SpO₂, stress, temperature, blood pressure).
+- **Occurrences**: what the band noticed by itself, such as a high pulse at rest or an irregular rhythm (§9).
 
-Listing, fetching and acknowledging files is in [spec-activity-sync.md](spec-activity-sync.md). Sleep and workout files are in [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md). This document only goes as deep into the file ID as it takes to recognise these three files.
+Listing, fetching and acknowledging files is in [spec-activity-sync.md](spec-activity-sync.md). Sleep and workout files are in [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md). This document only goes as deep into the file ID as it takes to recognise these four files.
 
 Notation: all multi-byte integers are **little-endian** and **unsigned** unless marked. Bit numbers count from the LSB (bit 0) of the little-endian integer. Facts are marked **Confirmed on a Band 10** or **Not yet confirmed on hardware** where it matters.
 
@@ -19,6 +20,7 @@ Notation: all multi-byte integers are **little-endian** and **unsigned** unless 
 | Daily details | `0x00` | 1–4 | v1 4, v2 4, v3 5, v4 6 | **v4** (**Confirmed on a Band 10**) |
 | Daily summary | `0x01` | 1–6 | v1 2, v2 2, v3 3, v4 3, v5 4, v6 5 | **v5** (**Confirmed on a Band 10**). v6 is possible on newer firmware. |
 | Manual samples | `0x18` | 1–2 | v1 1, v2 0 | Not yet confirmed on hardware |
+| Occurrences | `0x24` | 1–2 | 0 | v2, read in its program. No such file seen yet |
 
 A parser must key on the version byte and handle every listed version. On an unknown version, keep the raw bytes and log, and don't guess.
 
@@ -53,11 +55,11 @@ Daily subtypes (type bit 7 = 0):
 | 5 | user profile | No |
 | 6 | manual measurement | **Yes**: detail type 0 |
 | 7 / 8 | sleep / all-day sleep | Sleep spec |
-| 9 | abnormal record | Not covered: abnormal-HR / AFib event lists |
+| 9 | occurrences ("abnormal record") | **Yes**: §9 |
 | 10 | weight record | No |
 | 11 | ECG measurement | No (the Band 10 has no ECG) |
 
-Flags byte check: `(type << 7) | (subtype << 2) | detailType`, so details = `0x00`, summary = `0x01`, manual = `0x18`.
+Flags byte check: `(type << 7) | (subtype << 2) | detailType`, so details = `0x00`, summary = `0x01`, manual = `0x18`, occurrences = `0x24`.
 
 ---
 
@@ -406,3 +408,43 @@ Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `end
 4. Units: distance in metres, what the total calories hold besides the active ones (§2: not resting energy as it is usually worked out), recovery time in hours, suggested activity duration in minutes.
 5. The meaning of G0.A ("include sleep") and the G1.A activity-type codes.
 6. Whether 255 ever shows up as an HR, SpO₂ or body-energy sentinel.
+
+---
+
+## 9. Occurrences the band notices by itself (subtype 9, detail type 0)
+
+What the band writes down when a pulse, the oxygen or the stress stays beyond the limit of its alert, and when its rhythm check finds something. Read in the program of firmware 3.2.7 and, the layout, in the parser of the official app. **Not yet confirmed on hardware**: nobody here has seen such a file.
+
+### 9.1 Layout
+
+No validity header. After the reserved byte come the records, back to back, until the CRC:
+
+| Offset | Size | Type | Meaning |
+|---|---|---|---|
+| 0 | 4 | u32 | Start, Unix seconds (UTC) |
+| 4 | 4 | u32 | End, Unix seconds (UTC) |
+| 8 | 1 | u8 | Kind: 1 high heart rate, 2 low heart rate, 3 low SpO₂, 4 high stress, 5 irregular rhythm |
+| 9 | 1 | u8 | The limit of the alert at that time: bpm, % or stress score. 0 for kind 5. **Version 1 has no such byte.** |
+| 10 | 2 | u16 | Number of readings |
+| 12 | 5·n | | The readings: u32 time, u8 value |
+
+In version 1 the count sits at offset 9 and the readings start at 11. Kind 5 has no readings: the band tells only from when to when. The official app shows no record of the other kinds without a reading, and neither does OpenMemeBand.
+
+### 9.2 One file per day and kind, and it grows
+
+The time in the file ID is **midnight of the day in the band's time plus the kind** (midnight + 1 s for a high heart rate), so all records of one kind and day share one ID. A record is written when it has ended, so the same ID can come again with more in it. If the band deletes a file once it is acknowledged, the next one of that day has only the later records. So keep what was read before, and replace a record only by one of the same kind and start.
+
+### 9.3 When the band keeps one
+
+**Only while that alert is on.** With the alert off there is no limit to compare with, and kind 5 needs its own check to be on (`spec-band-settings-extra.md` §10).
+
+| Kind | What it takes |
+|---|---|
+| High or low heart rate | Only at rest and outside a workout. From the first reading beyond the limit on, the band measures without a break. Ten one-minute averages in a row beyond the limit make a record. Then it pauses for 5 minutes and looks again, so a pulse that stays high for an hour leaves about four records of ten minutes. A movement ends the one in progress without keeping it. |
+| Low SpO₂ | Only while awake. At least 10 minutes, with three or more one-minute averages below the limit. It ends when an average is back at the limit or the person falls asleep, so one record can last hours. |
+| High stress | Only while awake. Three values at or above the limit within 10 minutes make a record, then it begins again. |
+| Irregular rhythm | Only on the wrist and after about 2 minutes without movement. |
+
+The reminder on the wrist is another matter: "don't remind again today" silences it and the record is still kept, and the models sold outside China keep irregular rhythms without telling the wrist.
+
+OpenMemeBand joins records of the same kind and limit that are less than 15 minutes apart (the pause of 5 and the 10 that the next reading can take) and shows them as one occurrence (`AlertEpisodes`).

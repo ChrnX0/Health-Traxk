@@ -95,6 +95,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(DELETED_TABLE)
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
+        db.execSQL(ALERTS_TABLE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -165,6 +166,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             listOf("raw_files", "summaries").forEach { db.execSQL("ALTER TABLE $it ADD COLUMN $BAND") }
             BAND_TABLES.forEach(db::execSQL)
         }
+        if (oldVersion < 14) {
+            // Only adds a table; ActivitySyncer fills it in from raw files.
+            db.execSQL(ALERTS_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -210,7 +215,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries").associateWith { t ->
+    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries", "band_alerts").associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -434,7 +439,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 13
+        private const val VERSION = 14
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -524,6 +529,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         )
 
         /**
+         * Schema 14: what a band noticed by itself, one row for each record in its file, `kind` by its place in BandAlertKind. An irregular
+         * rhythm has no figures. The readings themselves stay in the raw file.
+         */
+        private const val ALERTS_TABLE = "CREATE TABLE IF NOT EXISTS band_alerts (band INTEGER NOT NULL, kind INTEGER NOT NULL, " +
+            "start INTEGER NOT NULL, end_ts INTEGER NOT NULL, tz INTEGER, threshold INTEGER, lowest INTEGER, highest INTEGER, readings INTEGER, " +
+            "PRIMARY KEY (band, kind, start))"
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -546,7 +559,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion",
+            "sleep_motion", "band_alerts",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

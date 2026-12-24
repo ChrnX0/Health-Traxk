@@ -83,7 +83,7 @@ The same 7 bytes identify a file in ID lists, in requests, at the start of every
 | 6 | manual measurement | 0 | On-demand SpO₂, stress, HR and similar readings |
 | 7 | sleep (alternative algorithm) | 0 | Probably not produced by the Band 10 |
 | 8 | all-day sleep | any | HR, SpO₂ and snore series during sleep, plus raw sleep-algorithm packets. **Confirmed on a Band 10** (v5, detail type 1). |
-| 9 | abnormal-event record | 0 | For example HR alerts. Not seen on a test Band 10. |
+| 9 | abnormal-event record | 0 | What the alerts and the check for an irregular rhythm wrote down ([spec-activity-daily.md](spec-activity-daily.md) §9). Not seen on a test Band 10. |
 | 10 | weight record | 0 | For scales |
 | 11 | ECG measurement | 0 | Not a Band 10 feature |
 | 31 | ECG | 0, 1 | Not a Band 10 feature |
