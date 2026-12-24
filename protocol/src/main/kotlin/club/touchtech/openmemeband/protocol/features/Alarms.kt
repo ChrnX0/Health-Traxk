@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.protocol.features
 
 import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -111,6 +112,18 @@ public object Alarms {
     /** [alarms], as the band gave them at [readAt], the way it has them [now]: one for once that rang meanwhile is off. */
     public fun asOf(alarms: List<BandAlarm>, readAt: LocalDateTime?, now: LocalDateTime): List<BandAlarm> =
         if (readAt == null) alarms else alarms.map { if (it.enabled && it.rangSince(readAt, now)) it.copy(enabled = false) else it }
+
+    /**
+     * Whether one of [alarms], as the band gave them at [readAt], rings no more than [seconds] before or after [now]. One that
+     * repeats in a way we don't know may, whatever the day.
+     */
+    public fun mayRingNear(alarms: List<BandAlarm>, readAt: LocalDateTime?, now: LocalDateTime, seconds: Long, calendar: List<HolidayYear>): Boolean =
+        asOf(alarms, readAt, now.minusSeconds(seconds)).any { alarm ->
+            alarm.enabled && (-1L..1L).any { days ->
+                val date = now.toLocalDate().plusDays(days)
+                Duration.between(now, date.atTime(alarm.hour, alarm.minute)).abs().seconds <= seconds && alarm.ringsOn(date, calendar) != false
+            }
+        }
 
     /** 17/0 */
     public fun listRequest(): ByteArray = command(SUB_LIST) {}

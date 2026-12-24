@@ -275,6 +275,18 @@ class SettingMemoryTest {
     }
 
     @Test
+    fun `what the band did by itself can prove something too, for that band only`() = runTest {
+        val memory = memory()
+        memory.proved("phone_alarm")
+        assertEquals(setOf("phone_alarm"), memory.records.value.proven)
+        assertTrue("nobody changed a thing", memory.records.value.changes.isEmpty())
+        assertEquals("kept", setOf("phone_alarm"), memory().records.value.proven)
+        address.value = "CC:DD"
+        runCurrent()
+        assertTrue(memory.records.value.proven.isEmpty())
+    }
+
+    @Test
     fun `how a change ended is told once`() = runTest {
         val memory = memory()
         val told = mutableListOf<SettingAnswer>()
