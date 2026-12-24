@@ -1,3 +1,4 @@
+import java.util.zip.ZipFile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
@@ -126,6 +127,30 @@ val bundleLicenses = tasks.register<Sync>("bundleLicenses") {
 }
 
 tasks.named("preBuild") { dependsOn(bundleLicenses) }
+
+// While Android installs an app it compiles what the APK lists in assets/art-profile/baseline.prof (since the last update of Android 14).
+// Without the list, each new version runs slowly until the phone compiles it, at night. The Android plugin makes the list, from the
+// libraries' own and src/published/baselineProfiles, and leaves it beside the APK, where only an install from a computer finds it.
+abstract class EmbedProfile : DefaultTask() {
+    @get:InputFiles abstract val made: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun embed() {
+        // The plugin writes one list for each version of the format: 0 is the one since Android 12.
+        val metadata = made.asFileTree.single { it.name == ".dm" && it.parentFile.name == "0" }
+        val list = assets.file("art-profile/baseline.prof").get().asFile
+        list.parentFile.mkdirs()
+        ZipFile(metadata).use { zip -> list.writeBytes(zip.getInputStream(zip.getEntry("primary.prof")).readBytes()) }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("published")) { variant ->
+        val embed = tasks.register<EmbedProfile>("embedPublishedProfile") { made.from(tasks.named("compilePublishedArtProfile")) }
+        variant.sources.assets!!.addGeneratedSourceDirectory(embed, EmbedProfile::assets)
+    }
+}
 
 dependencies {
     implementation(project(":protocol"))

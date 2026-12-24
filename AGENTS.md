@@ -18,7 +18,7 @@ bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:testDebugUnitTest :app:assemblePublished :app:assembleDebug
 ```
 
-`published` is what the release offers: the same app as `debug` (package, signature, name), but not debuggable, because Android never compiles a debuggable app and it then opens later and takes twice the processor. Measure speed on `published`; use `debug` when a test needs `run-as`. Either one installs over the other and keeps the data.
+`published` is what the release offers: the same app as `debug` (package, signature, name), but not debuggable, because Android never compiles a debuggable app and it then opens later and takes twice the processor. It also carries the list of what Android compiles while installing (`app/src/published/baselineProfiles/`, put in the APK by `EmbedProfile`), so a new version is fast from the first opening. Measure speed on `published`; use `debug` when a test needs `run-as`. Either one installs over the other and keeps the data.
 
 ## Non-negotiable Conventions
 

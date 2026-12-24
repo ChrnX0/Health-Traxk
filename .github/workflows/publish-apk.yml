@@ -69,6 +69,12 @@ jobs:
             echo "::error::The published APK can be debugged."
             exit 1
           fi
+          # What Android compiles while it installs, in the format it reads (015). Without it the app is slow until the phone's next night.
+          list="$(unzip -p app/build/outputs/apk/published/app-published.apk assets/art-profile/baseline.prof | head -c 8 | tr -d '\0')"
+          if [[ "$list" != "pro015" ]]; then
+            echo "::error::The published APK has no list of what to compile."
+            exit 1
+          fi
       - name: Package APK and checksum
         run: |
           mkdir -p dist
