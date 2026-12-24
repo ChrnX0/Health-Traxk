@@ -43,7 +43,7 @@
     <string name="workouts_today">Today</string>
     <string name="workouts_yesterday">Yesterday</string>
     <string name="workouts_day_at">%1$s, %2$s</string>
-    <string name="workouts_detail_when">%1$s · %2$s–%3$s</string>
+    <string name="workouts_detail_when">%1$s\u00A0· %2$s–%3$s</string>
 
     <!-- Expanded card -->
     <string name="workouts_gpx">GPX</string>
@@ -58,7 +58,7 @@
     <string name="workouts_avg_hr">Avg heart rate</string>
     <string name="workouts_gps_phone">GPS from this phone</string>
     <string name="workouts_gps_band">GPS from the band</string>
-    <string name="workouts_hr_avg_max">avg %1$d · max %2$d</string>
+    <string name="workouts_hr_avg_max">avg\u00A0%1$d\u00A0· max\u00A0%2$d</string>
     <!-- Heart-rate zones, lowest first, named for each zone method. -->
     <string name="workouts_zones_by_max">By %% of max heart rate (%1$d\u00A0bpm)</string>
     <string name="workouts_zones_by_band">As the band counted them</string>
@@ -84,7 +84,7 @@
     <string name="workouts_zone_aerobic_advanced">Aerobic (advanced)</string>
     <string name="workouts_zone_lactate">Lactate threshold</string>
     <string name="workouts_splits">Splits</string>
-    <string name="workouts_fastest_km">Fastest km %1$d · %2$s</string>
+    <string name="workouts_fastest_km">Fastest km %1$d\u00A0· %2$s</string>
     <string name="workouts_stride">Stride</string>
     <string name="workouts_saved_hc">Saved to Health Connect</string>
     <string name="workouts_not_found">This workout is no longer stored on the phone.</string>
@@ -99,7 +99,7 @@
     <string name="workouts_recovery">Recovery time</string>
     <string name="workouts_vitality">Vitality</string>
     <!-- A value and its level: "3.2 · Improving" -->
-    <string name="workouts_value_level">%1$s · %2$s</string>
+    <string name="workouts_value_level">%1$s\u00A0· %2$s</string>
     <string name="workouts_value_hours">%1$d\u00A0h</string>
     <plurals name="workouts_value_points">
         <item quantity="one">+%1$d point</item>

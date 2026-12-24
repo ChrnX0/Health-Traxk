@@ -299,9 +299,7 @@ class WholeNamesTest : WholeTexts() {
     fun `a saved code has its name and its number whole`() {
         app.features.qrCodes.add("Cartão de embarque", "M1SOUZA/ANA E ABC123 GRUBSBJJ 1234 100Y001A0001 100", "AZTEC")
         app.features.qrCodes.add("Clube de compras", "7891234567895", "EAN_13")
-        wholeAtEverySize(Route.QrCodes, "7891234567895") { size ->
-            // The field to type the name in has one line, and there it is shorter than this name.
-            if (size.width == 320 && size.fontScale == 2f) return@wholeAtEverySize
+        wholeAtEverySize(Route.QrCodes, "7891234567895") {
             tap("Cartão de embarque")
             assertSees("Mostrar na pulseira")
         }

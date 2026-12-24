@@ -3,7 +3,7 @@
     <!-- The Traxk band app's phone side (bandapp/traxk). -->
     <string name="traxk_band_title">Traxk na pulseira</string>
     <string name="traxk_band_desc">A noite, seu humor e suas séries, direto no pulso</string>
-    <string name="traxk_band_open">Notas de humor · Gerenciar</string>
+    <string name="traxk_band_open">Notas de humor\u00A0· Gerenciar</string>
     <string name="traxk_band_install_title">Coloque o Traxk na pulseira</string>
     <string name="traxk_band_install_body">Veja a noite sem o celular, anote o humor em dois toques e deixe a pulseira contar o descanso entre as séries.</string>
     <string name="traxk_band_install_missing">Esta versão não traz o app da pulseira. Instale por Mostradores e apps.</string>

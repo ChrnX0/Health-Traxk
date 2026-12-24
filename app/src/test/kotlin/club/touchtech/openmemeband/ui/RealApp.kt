@@ -465,17 +465,28 @@ abstract class RealApp {
     /** Texts where a line may end between a number and its unit, or between an hour and its AM or PM: the space there is one that breaks. */
     protected fun looseUnits(): List<String> = laidOut { LOOSE_UNIT.containsMatchIn(it.layoutInput.text.text) }
 
-    /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit. */
-    protected fun badTexts(): List<String> =
-        cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } + looseUnits().map { "may part a number of '$it'" }
+    /** Texts with a line that starts with the mark between two facts, or between the ends of a range: "· 140 bpm", "– 06:16". */
+    protected fun looseMarks(): List<String> = laidOut { laid ->
+        val text = laid.layoutInput.text.text
+        (1 until laid.lineCount).any { line -> laid.getLineStart(line).let { text[it - 1] != '\n' && LOOSE_MARK.matchesAt(text, it) } }
+    }
+
+    /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit, a mark at the start of a line. */
+    protected fun badTexts(): List<String> = cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } +
+        looseUnits().map { "may part a number of '$it'" } + looseMarks().map { "starts a line of '$it' with its mark" }
 
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
 
+    /** How [text] is laid out on screen. */
+    protected fun laid(text: String): TextLayoutResult {
+        assertSees(text)
+        return layouts().first { (n, _) -> words(n) == text }.second
+    }
+
     /** [text] as it is broken on screen, line by line. */
     protected fun lines(text: String): List<String> {
-        assertSees(text)
-        val laid = layouts().first { (n, _) -> words(n) == text }.second
+        val laid = laid(text)
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
@@ -688,9 +699,17 @@ abstract class RealApp {
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
         const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"
 
+        /** The words for a stretch of time, which stay with their number too: "19 horas", also where Android writes it. */
+        const val TIMES = "segundos?|minutos?|horas?|dias?|noites?|semanas?|mês|meses|anos?|seconds?|minutes?|hours?|days?|nights?|weeks?|months?|years?"
+
         /** A number and what is held to it. A long row of digits with nothing between them is a code. */
         private val NUMBER = Regex("[^\\p{L}\\d\\s]?(?!\\d{8})\\d[\\d.,:/'\"′″]*[\\p{L}%°²/]*(\u00a0[\\d.,:]*[\\p{L}%°²/]*)*[.,;!?)]*")
-        private val LOOSE_UNIT = Regex("\\d\\+? ($UNITS)(?![\\p{L}\\d/])")
+        private val LOOSE_UNIT = Regex("\\d\\+? ($UNITS|$TIMES)(?![\\p{L}\\d/])")
+
+        /** What stands between two facts, or between the ends of a range. */
+        const val MARKS = "·–—→×"
+
+        private val LOOSE_MARK = Regex("[$MARKS/][ \u00a0]")
     }
 }
 

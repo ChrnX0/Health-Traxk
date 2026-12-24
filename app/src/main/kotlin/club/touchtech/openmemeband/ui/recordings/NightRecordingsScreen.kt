@@ -115,8 +115,8 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BandSettingCard(stringResource(R.string.rec_title), SettingKind.NIGHT_RECORDING, features) { raw ->
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.rec_on), stringResource(R.string.rec_on_sub), NightRecordingSettings.read(raw).enabled) {
-                            features.writeSetting(SettingKind.NIGHT_RECORDING, NightRecordingSettings(it).applyTo(raw))
+                        InnerSwitch(stringResource(R.string.rec_on), stringResource(R.string.rec_on_sub), NightRecordingSettings.read(raw).enabled) { on ->
+                            features.changeSetting(SettingKind.NIGHT_RECORDING) { NightRecordingSettings(on).applyTo(it) }
                         }
                     }
                 }

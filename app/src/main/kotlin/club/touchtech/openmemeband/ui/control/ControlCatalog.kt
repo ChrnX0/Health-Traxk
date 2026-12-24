@@ -152,7 +152,7 @@ private fun phoneFlip(key: String): Flip {
 }
 
 private fun bandFlip(kind: SettingKind, read: (ByteArray) -> Boolean?, write: (ByteArray, Boolean) -> ByteArray) =
-    Flip({ f -> f.now(kind)?.let(read) }) { vm, f, on -> f.now(kind)?.let { vm.writeSetting(kind, write(it, on)) } }
+    Flip({ f -> f.now(kind)?.let(read) }) { vm, _, on -> vm.changeSetting(kind) { write(it, on) } }
 
 private fun miscFlip(read: (MiscSettings) -> Boolean?, change: (Boolean) -> MiscSettings) =
     Flip({ f -> read(f.misc)?.takeIf { f.connected } }) { vm, _, on -> vm.writeScreenOptions(change(on)) }
@@ -443,7 +443,7 @@ internal object ControlCatalog {
         ControlItem(
             "vitality", R.string.gaps_vitality_title, ControlGroup.YOU, R.drawable.ic_bolt, R.string.control_words_vitality, page(SettingsPage.PROFILE),
             kind = SettingKind.VITALITY, proof = BandSupport.setting(SettingKind.VITALITY), visible = { it.raw(SettingKind.VITALITY) != null },
-            value = bandValue(SettingKind.VITALITY) { raw -> bandDetails(SettingKind.VITALITY, raw).map { (name, value) -> stringResource(R.string.control_value, name, value) }.joinToString(" · ") },
+            value = bandValue(SettingKind.VITALITY) { raw -> bandDetails(SettingKind.VITALITY, raw).map { (name, value) -> stringResource(R.string.control_value, name, value) }.joinToString("\u00A0· ") },
         ),
         ControlItem(
             "send_goals", R.string.today_goals_send, ControlGroup.YOU, R.drawable.ic_send, R.string.control_words_send_goals, Opens.Goals, listed = false,

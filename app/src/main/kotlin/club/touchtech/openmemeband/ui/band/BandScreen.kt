@@ -132,7 +132,7 @@ internal fun DeviceCard(
     ) {
         Box {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else "– –")
+                BandRender(if (mode == CardMode.Connected) clockText(now.hour, now.minute, is24Hour(), locale()).time else "–\u00A0–")
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusChip(mode)
                     Text(name, style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onPrimaryContainer)
@@ -153,7 +153,7 @@ internal fun DeviceCard(
                             }
                             val ago = if (link == null) lastSeen.batteryAt?.let { ago(it, now.toInstant().toEpochMilli(), short = true) } else null
                             Text(
-                                (battery?.let { stringResource(R.string.conn_battery_value, it) } ?: "– –") + (ago?.let { " · $it" } ?: ""),
+                                (battery?.let { stringResource(R.string.conn_battery_value, it) } ?: "–\u00A0–") + (ago?.let { "\u00A0· $it" } ?: ""),
                                 style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
                                 color = c.onPrimaryContainer,
                                 modifier = Modifier.weight(1f, fill = false),
@@ -167,7 +167,7 @@ internal fun DeviceCard(
                         serialTail(info?.serialNumber) ?: serialTail(lastSeen.serialTail),
                         wearing?.let { stringResource(wornAs(it)) },
                     )
-                    if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = Omb.text.meta, color = c.onPrimaryContainer)
+                    if (meta.isNotEmpty()) Text(meta.joinToString("\u00A0· "), style = Omb.text.meta, color = c.onPrimaryContainer)
                     val doing = bandState?.let(::bandStateText)
                     if (link != null && doing != null) Text(stringResource(doing), style = Omb.text.meta, color = c.onPrimaryContainer)
                 }
@@ -263,8 +263,8 @@ private fun DeviceButton(
     Row(
         modifier
             .heightIn(min = twoLines + 12.dp)
-            .clip(CircleShape)
-            .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), CircleShape) else Modifier.background(container))
+            .clip(OmbShapes.button)
+            .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), OmbShapes.button) else Modifier.background(container))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -376,7 +376,7 @@ internal fun FacesTile(
         listOfNotNull(
             counted(R.plurals.band_faces, faces.size),
             appCount?.let { counted(R.plurals.band_apps, it) },
-        ).joinToString(" · ")
+        ).joinToString("\u00A0· ")
     }
     Column(
         modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(16.dp),
@@ -431,7 +431,7 @@ internal fun alertsSubtitle(on: Boolean, apps: Int, quiet: Boolean, quietStart: 
         val to = clockText(quietEnd / 60, quietEnd % 60, is24, loc).toString()
         parts += stringResource(R.string.band_quiet_range, from, to)
     }
-    return parts.joinToString(" · ")
+    return parts.joinToString("\u00A0· ")
 }
 
 /** "3 open · next Fri 16:00", "All done" or "None set". */
@@ -445,7 +445,7 @@ internal fun tasksSubtitle(book: club.touchtech.openmemeband.features.TaskBook):
     val count = pluralStringResource(R.plurals.band_tasks_open, open.size, open.size)
     if (next == null) return count
     val clock = clockText(next.hour, next.minute, is24Hour(), locale()).toString()
-    return count + " · " + stringResource(R.string.band_next_at, shortDate(next.toLocalDate()) + " " + clock)
+    return count + "\u00A0· " + stringResource(R.string.band_next_at, shortDate(next.toLocalDate()) + " " + clock)
 }
 
 @Composable
@@ -453,7 +453,7 @@ internal fun clocksSubtitle(codes: List<String>, cities: Map<String, club.toucht
     if (codes.isEmpty()) return stringResource(R.string.band_none_yet)
     val is24 = is24Hour()
     val loc = locale()
-    return codes.take(2).joinToString(" · ") { code ->
+    return codes.take(2).joinToString("\u00A0· ") { code ->
         val city = cities[code] ?: return@joinToString code
         val t = now.withZoneSameInstant(city.zone)
         city.name + " " + clockText(t.hour, t.minute, is24, loc)
@@ -471,5 +471,5 @@ internal fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenhei
         place != null -> place
         else -> stringResource(R.string.band_weather_on)
     }
-    return weather + " · " + stringResource(music)
+    return weather + "\u00A0· " + stringResource(music)
 }

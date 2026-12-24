@@ -6,7 +6,6 @@ import club.touchtech.openmemeband.ui.today.wholeHours
 import java.time.LocalTime
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,6 +50,7 @@ import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -130,7 +130,7 @@ private fun ConnectionHistoryRow() {
         val label = if (ev.connected) connectedLabel else disconnectedLabel
         // The app's own notes only repeat the state, in English.
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
-        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()} · $label" + if (note != null) " ($note)" else ""
+        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()}\u00A0· $label" + if (note != null) " ($note)" else ""
     }
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),

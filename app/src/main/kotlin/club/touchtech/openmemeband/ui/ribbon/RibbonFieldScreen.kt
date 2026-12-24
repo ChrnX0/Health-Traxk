@@ -242,5 +242,5 @@ private fun tip(column: RibbonField.Column, format: DateTimeFormatter, language:
         column.hoursBelow > 0 -> stringResource(R.string.field_tip_below, hours(column.hoursBelow))
         else -> stringResource(R.string.field_tip_read, hours(column.hoursRead))
     }
-    return "${column.date.format(format)} · $unusual"
+    return "${column.date.format(format)}\u00A0· $unusual"
 }

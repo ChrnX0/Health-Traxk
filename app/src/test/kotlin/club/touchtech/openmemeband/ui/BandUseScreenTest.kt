@@ -273,7 +273,7 @@ class BandUseScreenTest : RealUse() {
     /** The phone heard 90% six days ago, 70% four days ago and 76% yesterday. The band connects with 72%. */
     private fun battery() {
         listOf(6L to 90, 4L to 70, 1L to 76).forEach { (ago, level) ->
-            BatteryLogStore.record(app, "${SimulatedBand.BAND_10}|…ATED", level, charging = false, now = at(ago, 14, 30) * 1_000)
+            BatteryLogStore.record(app, "${SimulatedBand.BAND_10}|…0001", level, charging = false, now = at(ago, 14, 30) * 1_000)
         }
         open()
         band.connect()

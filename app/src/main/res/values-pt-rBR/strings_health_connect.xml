@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Health Connect: what goes out, what comes in and other apps' data. -->
 <resources>
-    <string name="hcx_counts">Grava %1$d de %2$d tipos · lê %3$d de %4$d</string>
+    <string name="hcx_counts">Grava %1$d de %2$d tipos\u00A0· lê %3$d\u00A0de\u00A0%4$d</string>
     <string name="hcx_off">Nada sai nem entra</string>
     <string name="hcx_on">Em dia com os outros apps</string>
     <string name="hcx_waiting">Esperando a primeira troca</string>
@@ -23,22 +23,22 @@
     <string name="hcx_reads_title">O que este app lê</string>
     <string name="hcx_allowed">%1$d de %2$d permitidos</string>
     <string name="hcx_state_off">Permissão desligada</string>
-    <string name="hcx_state_waiting">Permitido · nada enviado ainda</string>
-    <string name="hcx_state_empty">Permitido · sem registros</string>
+    <string name="hcx_state_waiting">Permitido\u00A0· nada enviado ainda</string>
+    <string name="hcx_state_empty">Permitido\u00A0· sem registros</string>
     <string name="hcx_records">Registros guardados: %1$s</string>
     <string name="hcx_why_twice">Um treino ou uma noite que outro app já gravou não é enviado de novo. Passos, distância e calorias são: a própria Conexão Saúde conta só um app por vez, na ordem que você define lá.</string>
     <string name="hcx_why_intensity" formatted="false">Os minutos ativos usam a intensidade que a pulseira mede a cada minuto. Onde ela não vem, valem os passos, 100 por minuto para moderado e 130 para intenso, e durante um treino o batimento, 64% e 77% do seu máximo.</string>
     <string name="hcx_why_notes">As séries que você anota vão dentro do treino, com repetições e carga. Um treino planejado só vai quando tem duração. Suas anotações e seus sintomas nunca saem do app.</string>
     <string name="hcx_why_apart">O que outros apps gravaram fica separado aqui. Nunca entra nos números, notas ou tendências da pulseira. Só o peso sai daqui: o último medido vai para o seu perfil e para a pulseira, até você digitar outro.</string>
-    <string name="hcx_why_kept">Peso, pressão, sono e treinos ficam guardados por inteiro. Tipos com centenas de leituras por dia, como batimentos, guardam os últimos 90 dias. O que for apagado na Conexão Saúde some daqui também.</string>
+    <string name="hcx_why_kept">Peso, pressão, sono e treinos ficam guardados por inteiro. Tipos com centenas de leituras por dia, como batimentos, guardam os últimos 90\u00A0dias. O que for apagado na Conexão Saúde some daqui também.</string>
     <string name="hcx_empty_off_title">Ligue a Conexão Saúde para ver isto</string>
     <string name="hcx_empty_title">Nenhum outro app gravou nada ainda</string>
     <string name="hcx_empty_body">Assim que outro app gravar na Conexão Saúde, como o de uma balança, aparece aqui.</string>
     <string name="hcx_open_page">Abrir ajustes da Conexão Saúde</string>
     <string name="hcx_still_empty">Ainda sem registros: %1$s</string>
-    <string name="hcx_days_30">30 dias</string>
-    <string name="hcx_days_90">90 dias</string>
-    <string name="hcx_days_365">1 ano</string>
+    <string name="hcx_days_30">30\u00A0dias</string>
+    <string name="hcx_days_90">90\u00A0dias</string>
+    <string name="hcx_days_365">1\u00A0ano</string>
     <string name="hcx_average">Média</string>
     <string name="hcx_average_day">Média por dia</string>
     <string name="hcx_lowest">Menor</string>

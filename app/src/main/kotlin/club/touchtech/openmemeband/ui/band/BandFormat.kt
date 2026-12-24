@@ -214,32 +214,32 @@ internal fun reminderWhen(r: BandTask, longRepeat: Boolean = false): String? {
     val clock = clockText(local.hour, local.minute, is24Hour(), locale()).toString()
     val loc = locale()
     return when (r.repeat) {
-        TaskRepeat.ONCE, TaskRepeat.NO_TIME -> shortDate(local.toLocalDate()) + " · " + clock
-        TaskRepeat.DAILY -> stringResource(R.string.band_every_day) + " · " + clock + startsLater(local.toLocalDate())
+        TaskRepeat.ONCE, TaskRepeat.NO_TIME -> shortDate(local.toLocalDate()) + "\u00A0· " + clock
+        TaskRepeat.DAILY -> stringResource(R.string.band_every_day) + "\u00A0· " + clock + startsLater(local.toLocalDate())
         TaskRepeat.WEEKLY -> {
             val mask = if (r.days and ALL_DAYS == 0) local.dayOfWeek.bit() else r.days
             if (mask and ALL_DAYS == ALL_DAYS) {
-                stringResource(R.string.band_every_day) + " · " + clock + startsLater(local.toLocalDate())
+                stringResource(R.string.band_every_day) + "\u00A0· " + clock + startsLater(local.toLocalDate())
             } else {
                 // Its first day is always one of its weekdays: only a start past this week needs saying.
-                stringResource(R.string.band_weekly) + " · " + daysText(mask, loc) + " · " + clock + startsLater(local.toLocalDate(), after = 7)
+                stringResource(R.string.band_weekly) + "\u00A0· " + daysText(mask, loc) + "\u00A0· " + clock + startsLater(local.toLocalDate(), after = 7)
             }
         }
         TaskRepeat.MONTHLY -> {
             if (longRepeat) {
-                (r.nextFire()?.let { shortDate(it.toLocalDate()) + " · " } ?: "") + clock + " · " +
+                (r.nextFire()?.let { shortDate(it.toLocalDate()) + "\u00A0· " } ?: "") + clock + "\u00A0· " +
                     stringResource(R.string.band_monthly_on_day, local.dayOfMonth)
             } else {
-                stringResource(R.string.band_monthly_on_day_cap, local.dayOfMonth) + " · " + clock
+                stringResource(R.string.band_monthly_on_day_cap, local.dayOfMonth) + "\u00A0· " + clock
             }
         }
-        TaskRepeat.YEARLY -> stringResource(R.string.band_yearly) + " · " +
-            local.toLocalDate().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(loc, "d MMM"), loc)) + " · " + clock
-        TaskRepeat.OTHER -> shortDate(local.toLocalDate()) + " · " + clock
+        TaskRepeat.YEARLY -> stringResource(R.string.band_yearly) + "\u00A0· " +
+            local.toLocalDate().format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(loc, "d MMM"), loc)) + "\u00A0· " + clock
+        TaskRepeat.OTHER -> shortDate(local.toLocalDate()) + "\u00A0· " + clock
     }
 }
 
 /** " · from 3 Jan" for a repeat that only starts more than [after] days from now; nothing otherwise. */
 @Composable
 private fun startsLater(first: LocalDate, after: Long = 0): String =
-    if (first > currentDate().plusDays(after)) " · " + stringResource(R.string.band_from_day, shortDate(first)) else ""
+    if (first > currentDate().plusDays(after)) "\u00A0· " + stringResource(R.string.band_from_day, shortDate(first)) else ""

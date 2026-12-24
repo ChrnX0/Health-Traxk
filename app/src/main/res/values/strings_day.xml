@@ -69,8 +69,8 @@
     <string name="day_set_classic_sub">Goals and cards first, without the ribbon</string>
     <string name="day_alarm_moved">Alarm moved on the band</string>
     <string name="day_alarm_hint">Press and hold the alarm and slide it to change the time. Being tested: check it on the band.</string>
-    <string name="day_alarm_earlier">15 minutes earlier</string>
-    <string name="day_alarm_later">15 minutes later</string>
+    <string name="day_alarm_earlier">15\u00A0minutes earlier</string>
+    <string name="day_alarm_later">15\u00A0minutes later</string>
     <string name="day_alarm_ask">Move the band’s alarm from %1$s to %2$s?</string>
     <string name="day_alarm_ask_repeats">It changes on every day this alarm rings.</string>
     <string name="day_alarm_ask_testing">This is being tested: check the time on the band afterwards.</string>

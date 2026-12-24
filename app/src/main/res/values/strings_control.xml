@@ -28,7 +28,7 @@
     <!-- Values -->
     <string name="control_on">On</string>
     <string name="control_value">%1$s: %2$s</string>
-    <string name="control_from_to">%1$s → %2$s</string>
+    <string name="control_from_to">%1$s\u00A0→ %2$s</string>
     <string name="control_reordered">New order</string>
     <string name="control_list_saved">Saved</string>
     <string name="control_list_deleted">Deleted</string>
@@ -46,22 +46,22 @@
     <!-- Where a value comes from, and how a change ended -->
     <string name="control_on_phone">On this phone</string>
     <string name="control_not_allowed">Needs permission in Android</string>
-    <string name="control_on_band">On the band · read %1$s</string>
-    <string name="control_last_read">Last value read · %1$s</string>
+    <string name="control_on_band">On the band\u00A0· read\u00A0%1$s</string>
+    <string name="control_last_read">Last value read\u00A0· %1$s</string>
     <string name="control_never_read">Not read from the band yet</string>
     <string name="control_not_answered">The band hasn’t answered about this yet</string>
     <string name="control_sending">Sent, waiting for the band</string>
-    <string name="control_confirmed">Confirmed by the band · %1$s</string>
-    <string name="control_refused">The band refused · %1$s. The value went back to what it was.</string>
-    <string name="control_kept_other">The band kept another value · %1$s</string>
-    <string name="control_no_reply">Sent · %1$s, no reply</string>
-    <string name="control_on_phone_at">Changed on this phone · %1$s</string>
-    <string name="control_no_reply_again">Sent · %1$s, no reply. It goes again on the next connection.</string>
-    <string name="control_not_confirmed">Sent · %1$s. The band doesn’t confirm this one.</string>
+    <string name="control_confirmed">Confirmed by the band\u00A0· %1$s</string>
+    <string name="control_refused">The band refused\u00A0· %1$s. The value went back to what it was.</string>
+    <string name="control_kept_other">The band kept another value\u00A0· %1$s</string>
+    <string name="control_no_reply">Sent\u00A0· %1$s, no reply</string>
+    <string name="control_on_phone_at">Changed on this phone\u00A0· %1$s</string>
+    <string name="control_no_reply_again">Sent\u00A0· %1$s, no reply. It goes again on the next connection.</string>
+    <string name="control_not_confirmed">Sent\u00A0· %1$s. The band doesn’t confirm this one.</string>
     <string name="control_never_sent">Not sent yet</string>
     <string name="control_never_on">Never turned on by this app</string>
-    <string name="control_accepted">Sent · %1$s. The band accepted it, but doesn’t send it back.</string>
-    <string name="control_delivery_refused">The band refused · %1$s</string>
+    <string name="control_accepted">Sent\u00A0· %1$s. The band accepted it, but doesn’t send it back.</string>
+    <string name="control_delivery_refused">The band refused\u00A0· %1$s</string>
     <string name="control_testing">being tested</string>
 
     <!-- Why a setting is missing -->
@@ -185,8 +185,8 @@
     <string name="control_words_developer">log diagnosis debug raw</string>
 
     <plurals name="control_shown">
-        <item quantity="one">%1$d shown</item>
-        <item quantity="other">%1$d shown</item>
+        <item quantity="one">%1$d\u00A0shown</item>
+        <item quantity="other">%1$d\u00A0shown</item>
     </plurals>
     <plurals name="control_apps_shown">
         <item quantity="one">%1$d app shown</item>

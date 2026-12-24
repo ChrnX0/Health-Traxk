@@ -76,6 +76,11 @@ class SensorProfileSwitch(
         End.DONE
     }
 
+    /** Waits for the band to tell all that a profile changes, or to turn it down. For seconds after connecting it has told only some of it. */
+    suspend fun awaitReadings() {
+        withTimeoutOrNull(ANSWER_MS) { settings.unknown.first { unknown -> SensorProfiles.kinds.none { it in unknown } } }
+    }
+
     private fun run(change: suspend (key: String) -> End): Deferred<End>? {
         if (!_writing.compareAndSet(expect = false, update = true)) return null
         return scope.async(Dispatchers.IO) {

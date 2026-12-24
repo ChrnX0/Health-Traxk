@@ -330,9 +330,14 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
     private fun write(alarm: BandAlarm, ok: BandMessage, edit: ListEdit) =
         sendAndConfirm(book, ok, edit, Asked(R.string.band_alarm_otherwise) { list -> list.alarms.any(alarm::sameAs) }) { hub.alarms.save(alarm) }
 
-    /** Gives [alarm] another time; the snackbar's Undo sends the old one again. */
-    fun move(alarm: BandAlarm, hour: Int, minute: Int) =
-        write(alarm.copy(hour = hour, minute = minute), undoable(R.string.day_alarm_moved) { save(alarm) }, ListEdit.SAVE)
+    /** Gives [alarm] another time; the snackbar's Undo gives it back the one it had. */
+    fun move(alarm: BandAlarm, hour: Int, minute: Int) {
+        val moved = alarm.copy(hour = hour, minute = minute)
+        write(moved, undoable(R.string.day_alarm_moved) { save(alarm.copy(id = numberOf(moved))) }, ListEdit.SAVE)
+    }
+
+    /** The number that [alarm] has by now: the band gives another one to an alarm that is changed. */
+    private fun numberOf(alarm: BandAlarm): Int? = (book.value?.alarms?.firstOrNull(alarm::sameAs) ?: alarm).id
 
     fun setEnabled(alarm: BandAlarm, enabled: Boolean) =
         switchAndConfirm(hub.alarms.told, holds = { book.value?.alarms?.firstOrNull { it.id == alarm.id }?.enabled != !enabled }) {

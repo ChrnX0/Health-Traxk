@@ -67,7 +67,7 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
                         val inherited = SportZones.inForce(versions, sport, now) != null
                         NavRow(
                             title = zonesTitle(sport),
-                            subtitle = own?.joinToString(" · ")
+                            subtitle = own?.joinToString("\u00A0· ")
                                 ?: stringResource(if (inherited) R.string.traxk_zones_same else R.string.traxk_zones_band),
                         ) { editing = sport }
                     }
@@ -83,7 +83,7 @@ internal fun SportZonesScreen(health: HealthViewModel = viewModel(), vm: Workout
                         row {
                             val from = if (v.from == 0L) stringResource(R.string.traxk_zones_from_all) else stringResource(R.string.traxk_zones_from, whenText(v.from))
                             ListRow(
-                                title = "${zonesTitle(v.sport)}: ${v.limits?.joinToString(" · ") ?: stringResource(R.string.traxk_zones_removed)}",
+                                title = "${zonesTitle(v.sport)}: ${v.limits?.joinToString("\u00A0· ") ?: stringResource(R.string.traxk_zones_removed)}",
                                 subtitle = listOfNotNull(from, basisText(v)).joinToString("\n"),
                             )
                         }

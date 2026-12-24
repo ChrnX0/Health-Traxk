@@ -88,7 +88,7 @@ class NotificationOnAndroid17Test {
     fun `the numbers are metrics and it can be promoted`() {
         val n = posted({ strength(it).copy(kcal = 143) })
         val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
-        assertEquals(listOf("bpm · Z2", "Tempo", "kcal"), style.metrics.map { it.label.toString() })
+        assertEquals(listOf("bpm · Z2", "Tempo", "kcal"), style.metrics.map { it.label.toString().replace('\u00a0', ' ') })
         assertTrue(n.hasPromotableCharacteristics())
     }
 
@@ -96,7 +96,7 @@ class NotificationOnAndroid17Test {
     fun `without calories the battery takes their place, once`() {
         val n = posted(::strength)
         val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
-        assertEquals(listOf("bpm · Z2", "Tempo", "Pulseira"), style.metrics.map { it.label.toString() })
+        assertEquals(listOf("bpm · Z2", "Tempo", "Pulseira"), style.metrics.map { it.label.toString().replace('\u00a0', ' ') })
         assertEquals(null, n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
     }
 
@@ -104,7 +104,7 @@ class NotificationOnAndroid17Test {
     fun `a distance comes before the calories, and the battery keeps its place in the header`() {
         val n = posted({ strength(it).copy(sport = 1, kcal = 143, distanceM = 3_214, active = true) })
         val style = Notification.Builder.recoverBuilder(context, n).style as Notification.MetricStyle
-        assertEquals(listOf("bpm · Z2", "Tempo", "km"), style.metrics.map { it.label.toString() })
+        assertEquals(listOf("bpm · Z2", "Tempo", "km"), style.metrics.map { it.label.toString().replace('\u00a0', ' ') })
         assertEquals("3,21", (style.metrics[2].value as Notification.Metric.FixedText).value.toString())
         assertEquals("55% 🔋", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
         assertTrue(n.hasPromotableCharacteristics())

@@ -6,9 +6,12 @@ import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 
-/** "1 night" or "5 nights": the piece a sentence with more than one count puts in its place. The number stays on its noun's line. [more] fills what comes after the count. */
+/** "1 night" or "5 nights": the piece a sentence with more than one count puts in its place. [more] fills what comes after the count. */
 @Composable
-internal fun counted(@PluralsRes noun: Int, n: Int, vararg more: Any): String = pluralStringResource(noun, countForm(n), n, *more).replaceFirst(' ', '\u00A0')
+internal fun counted(@PluralsRes noun: Int, n: Int, vararg more: Any): String = pluralStringResource(noun, countForm(n), n, *more).holding(n)
+
+/** With the number [n] on the line of the word it counts, wherever it stands: "Mais 3 treinos". */
+internal fun String.holding(n: Int): String = replaceFirst("$n ", "$n\u00A0")
 
 internal fun Resources.counted(@PluralsRes noun: Int, n: Int): String = getQuantityString(noun, countForm(n), n)
 

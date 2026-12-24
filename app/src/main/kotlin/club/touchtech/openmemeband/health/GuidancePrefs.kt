@@ -20,8 +20,10 @@ internal object GuidancePrefs {
     private val file = JsonFile("guidance.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun morning(context: Context): Guidance.Morning {
-        val o = file.read(context).optJSONObject("morning") ?: return Guidance.Morning()
+    fun morning(context: Context): Guidance.Morning = morning(file.read(context))
+
+    private fun morning(root: JSONObject): Guidance.Morning {
+        val o = root.optJSONObject("morning") ?: return Guidance.Morning()
         val default = Guidance.Morning()
         val topics = o.optJSONArray("topics")?.let { a ->
             (0 until a.length()).mapNotNull { i -> named<Guidance.Topic>(a.optString(i)) }.toSet()
@@ -33,7 +35,13 @@ internal object GuidancePrefs {
         )
     }
 
-    fun setMorning(context: Context, value: Guidance.Morning) = file.edit(context) { root ->
+    /**
+     * Changes what the morning notice tells from what it is at this moment, not from what a page drew. One subject always stays:
+     * none at all would be read as all of them, and the switch for the whole notice is the way to have none.
+     */
+    fun changeMorning(context: Context, change: (Guidance.Morning) -> Guidance.Morning) = file.edit(context) { root ->
+        val old = morning(root)
+        val value = change(old).let { if (it.topics.isEmpty()) it.copy(topics = old.topics) else it }
         root.put(
             "morning",
             JSONObject()
@@ -63,13 +71,16 @@ internal object GuidancePrefs {
     }
 
     /** The readiness inputs the user left out (035). HRV can't be: without it there is no score. */
-    fun leftOut(context: Context): Set<Readiness.Factor> {
-        val names = file.read(context).optJSONArray("readinessWithout") ?: return emptySet()
+    fun leftOut(context: Context): Set<Readiness.Factor> = leftOut(file.read(context))
+
+    private fun leftOut(root: JSONObject): Set<Readiness.Factor> {
+        val names = root.optJSONArray("readinessWithout") ?: return emptySet()
         return (0 until names.length()).mapNotNull { named<Readiness.Factor>(names.optString(it)) }.toSet() - Readiness.Factor.HRV
     }
 
-    fun setLeftOut(context: Context, factors: Set<Readiness.Factor>) = file.edit(context) {
-        it.put("readinessWithout", JSONArray((factors - Readiness.Factor.HRV).map(Readiness.Factor::name)))
+    /** Changes them from what they are at this moment, not from what a page drew. */
+    fun changeLeftOut(context: Context, change: (Set<Readiness.Factor>) -> Set<Readiness.Factor>) = file.edit(context) {
+        it.put("readinessWithout", JSONArray((change(leftOut(it)) - Readiness.Factor.HRV).map(Readiness.Factor::name)))
     }
 
     fun forgetChoices(context: Context) = file.edit(context) { it.remove("providers") }

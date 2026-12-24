@@ -95,7 +95,7 @@ class TraxkBandAppTest {
     fun `the last exercises go with their latest set and body weight has no load`() {
         val squat = StrengthLog.Exercise("Squat", listOf(StrengthLog.Entry(8, 60.0, 110), StrengthLog.Entry(6, 62.5, 120)))
         val pull = StrengthLog.Exercise("Pull-up", listOf(StrengthLog.Entry(10, null, 130)))
-        StrengthLogStore.save(context, StrengthLog.Session("100", 100, listOf(squat, pull)))
+        StrengthLogStore.change(context, 100) { it.copy(exercises = listOf(squat, pull)) }
         val list = traxk.config().getJSONArray("x")
         assertEquals("Pull-up", list.getJSONObject(0).getString("n"))
         assertFalse(list.getJSONObject(0).has("w"))
@@ -106,7 +106,7 @@ class TraxkBandAppTest {
     @Test
     fun `a set from the band joins an exercise with a long name`() {
         val name = "Desenvolvimento com halteres sentado no banco inclinado"
-        StrengthLogStore.save(context, StrengthLog.Session("$now", now, listOf(StrengthLog.Exercise(name, listOf(StrengthLog.Entry(8, 20.0, now))))))
+        StrengthLogStore.change(context, now) { StrengthLog.add(it, name, StrengthLog.Entry(8, 20.0, now)) }
         val sent = traxk.config().getJSONArray("x").getJSONObject(0).getString("n")
         TraxkNotes.take(context, JSONArray("""[{"i":"1","k":"set","st":$now,"at":${now + 90},"x":"$sent","r":7}]"""), now + 90)
         assertEquals(2, StrengthLogStore.sessions(context).single().exercises.single().sets.size)
@@ -170,10 +170,19 @@ class TraxkBandAppTest {
         assertEquals(emptyList<StrengthLog.Session>(), StrengthLogStore.sessions(context))
     }
 
+    /** A session goes with its last set, but not what was written about it. */
+    @Test
+    fun `an undo of the only set leaves the note written on the phone`() {
+        TraxkNotes.take(context, JSONArray("""[{"i":"1","k":"set","st":$now,"at":$now,"x":"Row","r":8}]"""), now)
+        StrengthLogStore.change(context, now) { it.copy(note = "ombro bem") }
+        TraxkNotes.take(context, JSONArray("""[{"i":"2","k":"undo","st":$now,"at":$now}]"""), now)
+        assertEquals("ombro bem", StrengthLogStore.sessions(context).single().note)
+    }
+
     @Test
     fun `an undo leaves the sets written on the phone alone`() {
         val mine = StrengthLog.Session(now.toString(), now, listOf(StrengthLog.Exercise("Row", listOf(StrengthLog.Entry(8, 40.0, now + 5)))), "mine")
-        StrengthLogStore.save(context, mine)
+        StrengthLogStore.change(context, now) { mine }
         TraxkNotes.take(context, JSONArray("""[{"i":"1","k":"set","st":$now,"at":${now + 9},"x":"Row","r":7},{"i":"2","k":"undo","st":$now,"at":${now + 9}}]"""), now)
         assertEquals(listOf(mine), StrengthLogStore.sessions(context))
     }

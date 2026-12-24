@@ -14,32 +14,72 @@ public enum class LifeMode { SICK, TRAVEL, SHIFT }
  * ends by itself; what was changed on the band goes back only when the user taps, so until then it is owed.
  */
 public object LifeModes {
-    /** Epoch days, both ends included. [alarms] are the ids switched off on the band; [sensors] says a sensor profile was put on it. */
+    /**
+     * An alarm that a mode switched off: the [id] it had then, and what it has been, the newest first. The band gives another number to an
+     * alarm that is changed, and the one it had to the next that comes, so it is known by what it is. Only one from before this was noted has
+     * nothing in [was], and goes by its number.
+     */
+    public data class Off(val id: Int, val was: List<Was> = emptyList())
+
+    /** What an alarm has been from [since] on. Its id and whether it is on don't count. */
+    public data class Was(val alarm: BandAlarm, val since: LocalDateTime)
+
+    /** Which of the band's alarms to switch [on] again, each by what a mode switched off, and how many of those it no longer has as they were. */
+    public data class Back(val on: Map<Off, BandAlarm>, val gone: Int)
+
+    /** Epoch days, both ends included. [alarms] were switched off on the band; [sensors] says a sensor profile was put on it. */
     public data class Period(
         val id: String,
         val mode: LifeMode,
         val from: Long,
         val to: Long,
         val silence: Boolean = false,
-        val alarms: List<Int> = emptyList(),
+        val alarms: List<Off> = emptyList(),
         val sensors: Boolean = false,
         /** The user was told on the last day that the band still has to be put back. */
         val reminded: Boolean = false,
         /** What the clock showed as it began. Null for one from before this was noted. */
         val since: LocalDateTime? = null,
+        /** The band that was changed, by the name the app has for it. Null for one from before this was noted. */
+        val band: String? = null,
     ) {
         public val owed: Boolean get() = alarms.isNotEmpty() || sensors
 
         public fun covers(day: Long): Boolean = day in from..to
 
         /**
-         * Which of [alarms] the band should have on again [now], given the ones it has ([held]): not one that rings once
-         * and whose time went by meanwhile, which would ring on a day nobody asked for.
+         * How to put [alarms] back [now], on a band that has the ones in [held]: not one that rings once and whose time went by
+         * meanwhile, which would ring on a day nobody asked for.
          */
-        public fun toSwitchOn(held: List<BandAlarm>, now: LocalDateTime): List<Int> {
+        public fun back(held: List<BandAlarm>, now: LocalDateTime): Back {
+            val places = places(held)
+            val on = places.mapNotNull { place -> place.alarm?.takeUnless { it.rangSince(place.since, now) }?.let { place.off to it } }.toMap()
+            return Back(on, gone = places.count { it.alarm == null })
+        }
+
+        /** The same mode once the app has asked for [from], one of those the band has in [held], to be [to]. The band may still not take it. */
+        public fun changed(held: List<BandAlarm>, from: BandAlarm, to: Was): Period {
+            val place = places(held).firstOrNull { it.alarm == from } ?: return this
+            val was = listOf(to) + place.off.was.ifEmpty { listOf(Was(from, place.since)) }
+            return copy(alarms = alarms.map { if (it == place.off) it.copy(was = was) else it })
+        }
+
+        private class Place(val off: Off, val alarm: BandAlarm?, val since: LocalDateTime)
+
+        /** Where each of [alarms] is among the ones in [held], and since when it is like that. */
+        private fun places(held: List<BandAlarm>): List<Place> {
             // Without the hour, only what is sure to have gone by: an alarm still to come must not be left off.
             val start = since ?: LocalDate.ofEpochDay(from).atTime(LocalTime.MAX)
-            return alarms - held.filter { it.rangSince(start, now) }.mapNotNull { it.id }.toSet()
+            val left = held.toMutableList()
+            return alarms.map { off ->
+                val found = if (off.was.isEmpty()) {
+                    left.firstOrNull { it.id == off.id }?.let { it to start }
+                } else {
+                    off.was.firstNotNullOfOrNull { own -> left.firstOrNull { it.copy(enabled = own.alarm.enabled).sameAs(own.alarm) }?.let { it to own.since } }
+                }
+                found?.let { left -= it.first }
+                Place(off, found?.first, found?.second ?: start)
+            }
         }
     }
 

@@ -18,7 +18,7 @@ class StrengthLogTest {
         assertEquals(3, s.setCount)
         assertEquals(1300, s.end)
         assertEquals(mapOf(1200L to 100, 1300L to 100), StrengthLog.rests(s))
-        assertEquals(listOf("squat"), StrengthLog.remove(s, 1, 0).exercises.map { it.name.lowercase() })
+        assertEquals(listOf("Squat"), StrengthLog.remove(s, "Row", Entry(10, 40.0, 1200)).exercises.map { it.name })
     }
 
     @Test
@@ -46,6 +46,16 @@ class StrengthLogTest {
         assertEquals(listOf(10L), StrengthLog.removeAt(s, 20).exercises[0].sets.map { it.at })
         assertEquals(listOf("Squat"), StrengthLog.removeAt(s, 30).exercises.map { it.name })
         assertEquals(s, StrengthLog.removeAt(s, 99))
+    }
+
+    /** Two alike were possible before a set's time was made its own. */
+    @Test
+    fun `a set goes by what it is, one alone`() {
+        val twice = Session("s", 1, listOf(Exercise("Squat", listOf(Entry(5, 50.0, 10), Entry(5, 50.0, 10), Entry(6, 50.0, 10))), Exercise("Row", listOf(Entry(5, 50.0, 10)))))
+        val left = StrengthLog.remove(twice, "Squat", Entry(5, 50.0, 10))
+        assertEquals(listOf(5, 6), left.exercises[0].sets.map { it.reps })
+        assertEquals(1, left.exercises[1].sets.size)
+        assertEquals(twice, StrengthLog.remove(twice, "Squat", Entry(5, 50.0, 11)))
     }
 
     @Test

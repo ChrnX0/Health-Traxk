@@ -29,7 +29,7 @@ class WholePagesTest : WholeTexts() {
         show()
         go(Tab.TRENDS)
         assertEquals(listOf("Tempo de", "recuperação"), lines("Tempo de recuperação"))
-        assertEquals(listOf("VO2 máximo"), lines("VO2 máximo"))
+        assertEquals(listOf("VO₂ máximo"), lines("VO₂ máximo"))
         another()
         show("en-rUS")
         go(Tab.TRENDS)

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -18,20 +19,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.Button
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.FigureWithNotes
 import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import club.touchtech.openmemeband.ui.trends.AnswerText
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** What makes room for whole words, each piece alone in a column that gets narrower. The pages that use them are in [WholeTexts] and [EveryScreenTest]. */
 class RoomForWordsTest : RealApp() {
@@ -211,6 +223,108 @@ class RoomForWordsTest : RealApp() {
         assertTrue(at("Repouso agora")!!.left > at("Respirar")!!.right && at("Respirar")!!.top >= at("7h 20m")!!.bottom)
         assertTrue(at("12:00") != null && at("00:00")!!.top >= at("Respirar")!!.bottom)
         assertTrue(at("8,4 km")!!.left > at("12.480")!!.right && at("12.480")!!.top >= at("00:00")!!.bottom)
+    }
+
+    /** Half as round as it is high, a button with three lines would cut the first letters of the longest ones. */
+    @Test
+    fun `the round corners of a button stay clear of its words however many lines they take`() {
+        val buttons = mapOf<String, @Composable (String) -> Unit>(
+            "text" to { TextButton({}) { Text(it) } },
+            "filled" to { Button({}) { Text(it) } },
+            "pill" to { PillButton(it, {}) },
+            "large pill" to { PillButton(it, {}, large = true) },
+            "large pill with an icon" to { PillButton(it, {}, large = true, icon = R.drawable.ic_add) },
+            "outlined pill" to { PillButton(it, {}, style = PillStyle.OUTLINED) },
+            "choice" to { WideSegmented(listOf(1 to it, 2 to "Sempre"), selected = 1) {} },
+        )
+        // As narrow as its longest words let it be, a button has them from one end to the other: here tall letters at the ends of its first line, tails at those of its last.
+        val labels = listOf("bananaq") + (0..3).map { "bananad" + " banana".repeat(it) + " pananaq" }
+        for (fontScale in listOf(1f, 1.15f, 1.5f, 2f)) {
+            if (fontScale > 1f) dropScreen()
+            var shown by mutableStateOf("" to "")
+            show(fontScale) { Box(Modifier.width(IntrinsicSize.Min)) { buttons[shown.first]?.invoke(shown.second) } }
+            val cut = buttons.keys.associateWith { name ->
+                labels.mapIndexedNotNull { i, label ->
+                    shown = name to label
+                    settle(100)
+                    assertEquals(i + 1, lines(label).size)
+                    if (unreadTexts().isEmpty()) null else i + 1
+                }
+            }
+            assertEquals("cut in so many lines, at $fontScale", buttons.keys.associateWith { emptyList<Int>() }, cut)
+        }
+    }
+
+    @Test
+    fun `screens take their buttons from the app's parts and not from Material`() {
+        val material = Regex("""import androidx\.compose\.material3\.(Text|Outlined|Elevated|FilledTonal)?Button\b""")
+        val takers = File("src/main/kotlin").walk().filter { it.extension == "kt" && material in it.readText() }
+        assertEquals(listOf("Buttons.kt"), takers.map { it.name }.toList())
+    }
+
+    /** Models write in Markdown even when nobody asks for it. */
+    @Test
+    fun `an answer of the assistant is told by its headings and lists, not by the marks for them`() {
+        val answer = """
+            ## Resumo da noite
+            Você dormiu **6h 42m**, 28 min a menos do que o seu usual.
+
+            ### O que ajuda
+            1. **Deitar às 23h** todos os dias, também no fim de semana e nas férias
+               - sem telas na hora antes de dormir, nem para ler as notícias
+
+            | Medida | Noite | Usual |
+            |---|---:|---:|
+            | Sono profundo | 52 min | 1h 10m |
+        """.trimIndent()
+        show(fontScale = 1.5f) { AnswerText(answer) }
+        listOf(328.dp, 240.dp).forEach { room ->
+            within(room)
+            assertEquals("in $room", emptyList<String>(), badTexts() + unreadTexts())
+            val said = texts()
+            assertEquals(
+                listOf(
+                    "Resumo da noite", "Você dormiu 6h 42m, 28 min a menos do que o seu usual.",
+                    "O que ajuda",
+                    "1.  Deitar às 23h todos os dias, também no fim de semana e nas férias",
+                    "•  sem telas na hora antes de dormir, nem para ler as notícias",
+                    "•  Sono profundo · Noite: 52 min · Usual: 1h 10m",
+                ),
+                said,
+            )
+            fun whole(start: String) = said.first { it.startsWith(start) }
+            // A heading is nearer to what it speaks of than to what comes before it.
+            val (before, heading, after) = listOf("Você dormiu", "O que ajuda", "1.  Deitar").map { at(whole(it))!! }
+            assertTrue("in $room", heading.top - before.bottom > after.top - heading.bottom)
+            // An item has its other lines under its first word, and one inside another goes further in.
+            val starts = listOf("1.  Deitar", "•  sem telas").map(::whole).map(::lineStarts)
+            starts.forEach { (mark, word, next) ->
+                assertEquals("in $room", word, next, 1f)
+                assertTrue("in $room", mark < word)
+            }
+            assertTrue("in $room", starts[1].first() > starts[0].first())
+        }
+    }
+
+    /** Where an answer came from was there to be copied, and nothing else. */
+    @Test
+    fun `an address in an answer opens the page`() {
+        show(fontScale = 1.5f) { AnswerText("Dormir **7 h** ou mais [1].\n\n- Veja https://a.example/sono/quantas-horas-um-adulto-precisa-dormir.") }
+        within(240.dp)
+        val said = texts().last()
+        assertTrue("$said is in one line", lines(said).size > 1)
+        val page = nodes().single { it.config.getOrNull(SemanticsActions.OnClick) != null }
+        finger(page, 0f)
+        settle(300)
+        val asked = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, asked?.action)
+        assertEquals("https://a.example/sono/quantas-horas-um-adulto-precisa-dormir", asked?.dataString)
+    }
+
+    /** From the left of the window, in dp: where [text] starts, where its first word does after "1." or "•", and where its second line does. */
+    private fun lineStarts(text: String): List<Float> {
+        val laid = laid(text)
+        return listOf(0, text.indexOf("  ") + 2, laid.getLineStart(1)).map { at(text)!!.left + laid.getHorizontalPosition(it, usePrimaryDirection = true) / 2 }
     }
 
     /** The check that the other tests lean on. A range may go on after its dash, a unit after its slash, and the name of an app anywhere. */

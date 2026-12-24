@@ -223,14 +223,14 @@ internal class WorkoutNotification(private val context: Context, private val sco
 
         val pulse = when {
             shown.lostAt != null -> context.getString(R.string.live_workout_lost_since, clockTime(shown.lostAt))
-            shown.heartRate != null -> listOfNotNull(context.getString(R.string.workouts_value_bpm, shown.heartRate), zone?.second).joinToString(" · ")
+            shown.heartRate != null -> listOfNotNull(context.getString(R.string.workouts_value_bpm, shown.heartRate), zone?.second).joinToString("\u00A0· ")
             shown.lastPulseAt != null -> context.getString(R.string.live_workout_no_pulse_since, clockTime(shown.lastPulseAt))
             else -> context.getString(R.string.live_workout_no_pulse)
         }
         val calories = shown.kcal?.let { context.getString(R.string.workouts_value_kcal, NumberFormat.getIntegerInstance().format(it)) }
         val distance = shown.distanceM?.let { context.getString(R.string.workouts_value_km, km(it, 2)) }
-        val line = listOfNotNull(pulse, distance, calories).joinToString(" · ")
-        val more = listOfNotNull(stopped?.let { context.getString(R.string.live_workout_time, clock(it)) }, battery, gps).joinToString(" · ")
+        val line = listOfNotNull(pulse, distance, calories).joinToString("\u00A0· ")
+        val more = listOfNotNull(stopped?.let { context.getString(R.string.live_workout_time, clock(it)) }, battery, gps).joinToString("\u00A0· ")
 
         val sport = context.getString(shown.sport?.let { SportCodes.byCode(it)?.nameRes } ?: R.string.workouts_live_workout)
         val swiped = PendingIntent.getBroadcast(context, ID, Intent(context, Dismissed::class.java), PendingIntent.FLAG_IMMUTABLE)
