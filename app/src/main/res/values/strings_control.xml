@@ -138,6 +138,7 @@
     <string name="control_words_standing_pause">stand lunch break nap</string>
     <string name="control_words_sleep_mode">bedtime sleep schedule</string>
     <string name="control_words_send_sleep">sleep night sync</string>
+    <string name="control_words_phone_use">sleep bed reading screen using phone fall asleep</string>
     <string name="control_words_briefing">bedtime reminder summary</string>
     <string name="control_words_sensors">battery saving profile accuracy</string>
     <string name="control_words_tasks">to do reminders list</string>

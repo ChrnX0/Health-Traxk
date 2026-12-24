@@ -353,6 +353,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     val training = BandTraining(this)
 
+    /** What it wants to know of the phone while its wearer may be falling asleep. */
+    val bedtime = BandBedtime(this)
+
     /** The workout going on, which the band counts whether the phone listens or not. */
     val exercise: BandTraining.Exercise? get() = training.exercise
 
@@ -467,6 +470,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         for (asked in listOf(year, year + 1)) send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, asked))) }
         weather.askForWeather()
         training.found()
+        bedtime.phoneBack()
     }
 
     /** Takes it too far away: both sides go silent, and the phone notices [noticedAfterMs] later. */
@@ -481,6 +485,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private fun gone() {
         line = null
         miniApps.phoneGone()
+        bedtime.phoneGone()
         counting = false
         training.lost()
     }
@@ -671,6 +676,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "17/18" -> write(type, subtype, ok = { it.message(19, Fields()) }) { remove(tasks, r.message(19)!!.message(17)!!) }
             "21/0" -> read(type, subtype) { out -> sos?.let { out.message(23, Fields().bytes(1, it)) } ?: out.int(STATUS, 1) }
             "21/1" -> write(type, subtype) { sos = r.message(23)!!.bytes(1)!! }
+            // Neither gets an answer.
+            "23/19" -> bedtime.screenIs(r.message(25)?.message(16))
+            "23/22" -> bedtime.moved(r.message(25)?.message(17))
         }
     }
 
