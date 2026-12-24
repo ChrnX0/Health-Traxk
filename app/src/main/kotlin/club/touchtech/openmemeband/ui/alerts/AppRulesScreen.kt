@@ -178,7 +178,7 @@ fun AppRulesScreen(packageName: String) {
                     }
                 }
             }
-            item { BuzzCard(rule, ::edit) }
+            item { BuzzCard(rule) { edit(it) } }
             if (!rule.isDefault) {
                 item {
                     PillButton(

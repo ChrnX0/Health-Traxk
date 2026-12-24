@@ -340,7 +340,7 @@ private fun AlarmEditorSheet(
                 }
                 ChoiceChip(stringResource(R.string.band_custom), repeat == AlarmRepeat.CUSTOM) { pick(AlarmRepeat.CUSTOM) }
             }
-            DayCircles(days, loc, ::toggle)
+            DayCircles(days, loc) { toggle(it) }
             if (repeat == AlarmRepeat.OTHER) Footnote(stringResource(R.string.band_alarm_other_note))
             if (repeat == AlarmRepeat.WORKDAYS || repeat == AlarmRepeat.DAYS_OFF) {
                 val work = repeat == AlarmRepeat.WORKDAYS

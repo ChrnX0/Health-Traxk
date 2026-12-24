@@ -1204,7 +1204,7 @@ private fun StageTimeline(
         if (n.stages.isEmpty()) {
             Text(stringResource(R.string.sleep_no_stages), style = Omb.text.rowSub, color = c.textSecondary)
         } else {
-            SleepStagesPlot(n, clockFormat, ::at, ::colorOf)
+            SleepStagesPlot(n, clockFormat, { at(it) }, { colorOf(it) })
         }
         MotionLane(motion, s, clockFormat)
         if (readings != null && (readings.heartRate != null || readings.oxygen != null)) {
