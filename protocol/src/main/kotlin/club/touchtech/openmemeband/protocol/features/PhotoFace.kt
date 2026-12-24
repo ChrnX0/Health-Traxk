@@ -93,8 +93,9 @@ private class PhotoLook(private val face: PhotoFace, private val letters: FaceLe
     /** Words in a line, [size] points tall and [width] wide. [items] puts them where the left and the top of the line are. */
     private class Line(val size: Int, val width: Int, val clock: Boolean = false, val items: (left: Int, top: Int) -> List<FaceItem>)
 
-    private val dash = listOf("–")
-    private val smallDigits = pictures(DIGITS + dash, SMALL, FaceAlign.CENTRE)
+    private val smallDigits = HashMap<Int, List<FaceImage>>()
+
+    private fun digits(size: Int) = smallDigits.getOrPut(size) { pictures(FIGURES, size, FaceAlign.CENTRE) }
 
     private val lines: List<Line> = buildList {
         if (FaceExtra.DATE in face.extras) add(date())
@@ -155,14 +156,20 @@ private class PhotoLook(private val face: PhotoFace, private val letters: FaceLe
 
     private fun around(size: Int) = if (size > SMALL) size / 20 + 1 else size * 2 / 5
 
+    private fun widest(texts: List<String>, size: Int) = texts.maxOf { letters.width(it, size) }
+
+    /** How tall a line of words is, when [width] says how wide it gets: smaller where the words of a language are long. */
+    private fun size(width: (Int) -> Int): Int = (SMALL downTo 1).first { width(it) <= WIDE }
+
     private fun date(): Line {
-        val weekdays = pictures(words.weekdays, SMALL, FaceAlign.RIGHT)
-        val months = pictures(words.months, SMALL, if (words.monthFirst) FaceAlign.CENTRE else FaceAlign.LEFT)
-        val day = FaceNumber(FaceSource.DAY, smallDigits, 2, if (words.monthFirst) FaceAlign.LEFT else FaceAlign.CENTRE)
-        val gap = letters.width(" ", SMALL)
-        val days = 2 * smallDigits[0].width
-        return Line(SMALL, weekdays[0].width + months[0].width + days + 2 * gap) { left, top ->
-            val y = top - around(SMALL)
+        val size = size { widest(words.weekdays, it) + widest(words.months, it) + 2 * widest(FIGURES, it) + 2 * letters.width(" ", it) }
+        val weekdays = pictures(words.weekdays, size, FaceAlign.RIGHT)
+        val months = pictures(words.months, size, if (words.monthFirst) FaceAlign.CENTRE else FaceAlign.LEFT)
+        val day = FaceNumber(FaceSource.DAY, digits(size), 2, if (words.monthFirst) FaceAlign.LEFT else FaceAlign.CENTRE)
+        val gap = letters.width(" ", size)
+        val days = 2 * digits(size)[0].width
+        return Line(size, weekdays[0].width + months[0].width + days + 2 * gap) { left, top ->
+            val y = top - around(size)
             val second = left + weekdays[0].width + gap
             val weekday = FaceItem(FaceChoice(FaceSource.WEEKDAY, weekdays, from = List(7) { it }), left, y)
             val month = FaceChoice(FaceSource.MONTH, months, from = List(12) { it + 1 })
@@ -175,24 +182,24 @@ private class PhotoLook(private val face: PhotoFace, private val letters: FaceLe
     }
 
     private fun number(source: FaceSource, places: Int, unit: String): Line {
-        val after = pictures(listOf(unit), SMALL, FaceAlign.LEFT).single()
-        val number = FaceNumber(source, smallDigits, places, FaceAlign.CENTRE, unit = after)
-        return Line(SMALL, places * smallDigits[0].width + after.width) { _, top -> listOf(FaceItem(number, FaceDesign.WIDTH / 2, top - around(SMALL))) }
+        val size = size { places * widest(FIGURES, it) + letters.width(unit, it) }
+        val after = pictures(listOf(unit), size, FaceAlign.LEFT).single()
+        val number = FaceNumber(source, digits(size), places, FaceAlign.CENTRE, unit = after)
+        return Line(size, places * digits(size)[0].width + after.width) { _, top -> listOf(FaceItem(number, FaceDesign.WIDTH / 2, top - around(size))) }
     }
 
     private fun clock(): List<Line> {
-        fun wide(size: Int) = DIGITS.maxOf { letters.width(it, size) }
         fun hours(digits: List<FaceImage>) = FaceNumber(FaceSource.HOUR, digits, 2, FaceAlign.LEFT, zeros = true)
         fun minutes(digits: List<FaceImage>) = FaceNumber(FaceSource.MINUTE, digits, 2, FaceAlign.LEFT, zeros = true)
         if (face.clock == FaceClock.BIG) {
-            val size = (TALLEST downTo 1).first { 2 * wide(it) <= WIDEST }
+            val size = (TALLEST downTo 1).first { 2 * widest(DIGITS, it) <= WIDEST }
             val digits = pictures(DIGITS, size, FaceAlign.CENTRE)
             return listOf(hours(digits), minutes(digits)).map { number ->
                 Line(size, 2 * digits[0].width, clock = true) { left, top -> listOf(FaceItem(number, left, top - around(size))) }
             }
         }
-        val (tallest, widest) = if (face.clock == FaceClock.LINE) 72 to 184 else 34 to 130
-        val size = (tallest downTo 1).first { 4 * wide(it) + letters.width(":", it) <= widest }
+        val (tallest, room) = if (face.clock == FaceClock.LINE) 72 to 184 else 34 to 130
+        val size = (tallest downTo 1).first { 4 * widest(DIGITS, it) + letters.width(":", it) <= room }
         val digits = pictures(DIGITS, size, FaceAlign.CENTRE)
         val colon = pictures(listOf(":"), size, FaceAlign.CENTRE).single()
         val two = 2 * digits[0].width
@@ -257,11 +264,17 @@ private class PhotoLook(private val face: PhotoFace, private val letters: FaceLe
 
     private companion object {
         val DIGITS = (0..9).map { "$it" }
+
+        /** With what the band shows for a number that it doesn't know. */
+        val FIGURES = DIGITS + "–"
         val LIGHT = DoubleArray(256) { (it / 255.0).let { part -> if (part <= 0.04045) part / 12.92 else ((part + 0.055) / 1.055).pow(2.4) } }
 
         /** The screen ends in half circles of this radius, and no word comes nearer to the edge than [MARGIN]. */
         const val ROUND = FaceDesign.WIDTH / 2.0
         const val MARGIN = 8
+
+        /** The widest line that fits between the ends. */
+        const val WIDE = FaceDesign.WIDTH - 2 * MARGIN
 
         const val SMALL = 18
         const val TALLEST = 120

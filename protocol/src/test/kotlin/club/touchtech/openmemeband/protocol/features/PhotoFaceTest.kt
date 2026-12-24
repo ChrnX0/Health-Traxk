@@ -92,6 +92,23 @@ class PhotoFaceTest {
         }
     }
 
+    /** A phone may speak a language that writes its days and months in long words. */
+    @Test
+    fun `long words get smaller instead of leaving the screen`() {
+        val long = FaceWords(List(7) { "WEEKDAYNAME" }, List(12) { "MONTHNAME" }, steps = "STEPSOFTODAY", heartRate = "BEATSAMINUTE", monthFirst = false)
+        for (clock in FaceClock.entries) for (place in FacePlace.entries) {
+            val shown = face(clock, place, FaceExtra.entries.toSet()).styles(black, words = long).single().shown
+            assertEquals(8, shown.sources().size)
+            val drawn = FaceDesign.draw(shown, longest)
+            for (y in 0 until 520) for (x in 0 until 212) if (drawn.lit(x, y)) {
+                val far = hypot(x + 0.5 - 106, y + 0.5 - (y + 0.5).coerceIn(106.0, 414.0))
+                assertTrue(far <= 100, "$clock $place: $x, $y")
+            }
+            // Nothing is under the edge either, where it can't be seen.
+            for (item in shown.drop(1)) assertTrue(item.x >= 0, "$clock $place: ${item.x}")
+        }
+    }
+
     @Test
     fun `the clock goes where it's asked to`() {
         for (clock in FaceClock.entries) {
