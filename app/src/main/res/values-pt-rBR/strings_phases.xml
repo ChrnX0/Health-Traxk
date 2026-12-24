@@ -887,8 +887,6 @@
     <string name="traxk_tracks_untimed">Rotas sem horários, que não são treinos: %1$d</string>
     <string name="traxk_tracks_empty">Arquivos sem nenhum treino: %1$d</string>
     <string name="traxk_tracks_more">E mais %1$d, também selecionados quando são novos.</string>
-    <string name="traxk_tracks_minutes">%1$d\u00A0min</string>
-    <string name="traxk_tracks_km">%1$s\u00A0km</string>
     <string name="traxk_tracks_with_route">com rota</string>
     <string name="traxk_tracks_same">já está aqui</string>
     <string name="traxk_tracks_overlaps">divide horário com outro treino</string>

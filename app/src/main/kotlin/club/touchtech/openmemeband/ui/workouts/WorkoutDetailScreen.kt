@@ -133,12 +133,12 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
                 sport = item.sport,
                 durationSeconds = item.seconds(),
                 distanceMeters = item.shownDistance(),
-                avgPaceSecondsPerKm = item.avgPaceS,
+                avgPaceSecondsPerKm = item.shownPace(),
                 avgHr = item.avgHr,
             )
         }
         WorkoutComparison.compareWithPrevious(
-            WorkoutComparison.Entry(w.start, w.sport, w.seconds(), w.shownDistance(), w.avgPaceS, w.avgHr),
+            WorkoutComparison.Entry(w.start, w.sport, w.seconds(), w.shownDistance(), w.shownPace(), w.avgHr),
             history,
         )
     }

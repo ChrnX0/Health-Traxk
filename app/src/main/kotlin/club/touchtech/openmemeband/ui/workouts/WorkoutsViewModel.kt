@@ -22,6 +22,7 @@ import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.restingHrs
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.samples
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
@@ -135,7 +136,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
 
     /** How [w] compares with the user's own last ones like it, with its ribbon and the sets written down during it. */
     internal suspend fun story(w: HealthStore.Workout, extras: WorkoutExtras): WorkoutStoryPage = withContext(Dispatchers.IO) {
-        fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.distanceM, x.avgPaceS, x.avgHr, drop)
+        fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
         val mine = effort(w, extras.recovery?.drop1MinBpm)
         val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
         val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(x, drop(x)) }

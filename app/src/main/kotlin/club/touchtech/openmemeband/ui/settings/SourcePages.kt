@@ -36,8 +36,9 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthConnectSources
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.SportCodes
+import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.TrackImport
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.cycle.Period
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.SourceComparison
@@ -55,6 +56,9 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.workouts.clock
+import club.touchtech.openmemeband.ui.workouts.km
+import club.touchtech.openmemeband.ui.workouts.seconds
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -197,12 +201,12 @@ private fun refusal(reason: TrackFileException.Reason): Int = when (reason) {
 private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> Unit) {
     val context = LocalContext.current
     val a = found.activity
-    val locale = LocalConfiguration.current.locales[0]
-    val name = SportCodes.byCode(a.sport.bandCode)?.nameRes ?: R.string.workouts_live_workout
+    // Its name, time and distance are the ones its page will have: the pauses in the file don't count there.
+    val w = remember(a) { TrackImport.workout(a) }
     val parts = listOfNotNull(
         dateTime(context, a.start * 1000),
-        stringResource(R.string.traxk_tracks_minutes, ((a.end - a.start) / 60.0).roundToInt()),
-        a.distanceM?.let { stringResource(R.string.traxk_tracks_km, NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(it / 1000.0)) },
+        clock(w.seconds()),
+        w.shownDistance()?.let { stringResource(R.string.workouts_value_km, km(it)) },
         if (a.hasRoute) stringResource(R.string.traxk_tracks_with_route) else null,
         when (found.match) {
             SessionOverlap.Match.NEW -> null
@@ -212,7 +216,7 @@ private fun FoundRow(found: TrackImport.Found, chosen: Boolean, onToggle: () -> 
     )
     val new = found.match == SessionOverlap.Match.NEW
     ListRow(
-        stringResource(name),
+        stringResource(Sports.of(w).nameRes),
         parts.joinToString(" · "),
         Modifier.ticked(chosen),
         enabled = new,
