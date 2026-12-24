@@ -56,7 +56,10 @@
     <string name="control_kept_other">A pulseira ficou com outro valor · %1$s</string>
     <string name="control_no_reply">Enviado · %1$s, sem resposta</string>
     <string name="control_on_phone_at">Mudado no celular · %1$s</string>
+    <string name="control_no_reply_again">Enviado · %1$s, sem resposta. Vai de novo na próxima conexão.</string>
+    <string name="control_not_confirmed">Enviado · %1$s. A pulseira não confirma este envio.</string>
     <string name="control_never_sent">Ainda não foi enviado</string>
+    <string name="control_never_on">Nunca ligado por este app</string>
     <string name="control_accepted">Enviado · %1$s. A pulseira aceitou, mas não devolve o valor.</string>
     <string name="control_delivery_refused">A pulseira recusou · %1$s</string>
     <string name="control_testing">em teste</string>
@@ -68,6 +71,7 @@
     <string name="control_no_aod">A Band 10 não aceita a tela sempre ativa pelo celular. Mude na própria pulseira, nas configurações dela.</string>
     <string name="control_no_night">A Band 10 não aceita o modo noturno pelo celular. Procure nas configurações da própria pulseira.</string>
     <string name="control_no_sleep_mode">A Band 10 não aceita o modo de sono pelo celular. Ative na própria pulseira.</string>
+    <string name="control_no_sleep_back">A Band 10 não mostra a noite enviada pelo celular, por isso o app não oferece.</string>
     <string name="control_no_camera">A Band 10 não respondeu ao controle da câmera, por isso o app não oferece.</string>
     <string name="control_no_sos">A Band 10 não respondeu sobre contatos de emergência, por isso o app não oferece.</string>
     <string name="control_no_cycle">Oculto por causa do sexo informado no perfil.</string>

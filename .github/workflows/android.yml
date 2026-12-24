@@ -9,8 +9,16 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request ends the check of the one before. On main each commit has its own.
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,17 +59,10 @@ jobs:
               print('Extra:', sorted(pt - en))
               raise SystemExit(1)
           PY
-      - name: Test protocol, app unit tests, and assemble the APKs
-        run: ./gradlew :protocol:test :app:testDebugUnitTest :app:assemblePublished :app:assembleDebug
+      - name: Assemble the APKs
+        run: ./gradlew :app:assemblePublished :app:assembleDebug
       - name: Android lint
         run: ./gradlew :app:lintDebug
-      - name: Upload rendered screens
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rendered-screens
-          path: app/build/renders/*.png
-          if-no-files-found: ignore
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4
@@ -76,3 +77,28 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/published/*.apk
           if-no-files-found: error
+
+  # The one to look at: green only when all the others are. It always runs, because GitHub takes a skipped job for a green one.
+  build:
+    needs: [tests, apk]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tests-*
+          path: tests
+      - name: Join the rendered screens
+        run: mkdir rendered-screens && find tests -name '*.png' -exec mv -t rendered-screens {} +
+      - name: Upload rendered screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-screens
+          path: rendered-screens/*.png
+          if-no-files-found: ignore
+          overwrite: true
+      - name: Check that every test ran once
+        run: python3 tools/ci/test_parts.py tests
+      - name: Check that the others passed
+        run: test "${{ needs.tests.result }} ${{ needs.apk.result }}" = "success success"

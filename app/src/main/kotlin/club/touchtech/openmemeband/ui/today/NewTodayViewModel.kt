@@ -4,9 +4,11 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.inBedOnly
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DayEffort
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.health.EffortCalc
@@ -74,6 +76,8 @@ internal data class TodayPage(
     /** The band alarm among [ahead]; null when the next one is the phone's. */
     val bandAlarm: BandAlarm?,
     val calendar: Boolean,
+    /** When the band noticed an irregular rhythm. */
+    val rhythm: List<AlertEpisode>,
 ) {
     /** The night's number furthest from its usual, if one is outside it. */
     val odd: Vital? get() = vitals
@@ -200,6 +204,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             pace = history.pace,
             bandAlarm = band?.takeIf { it.second == alarmAt }?.first,
             calendar = hub.calendar.canRead(),
+            rhythm = Occurrences.RHYTHM.of(store.alerts(dayStart, dayEnd)),
         )
     }
 }

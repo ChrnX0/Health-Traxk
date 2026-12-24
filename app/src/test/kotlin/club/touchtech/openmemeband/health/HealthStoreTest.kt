@@ -366,7 +366,7 @@ class HealthStoreTest {
 
     private val derived = listOf(
         "minutes", "summaries", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-        "sleep_motion", "band_summaries",
+        "sleep_motion", "band_summaries", "band_alerts",
     )
 
     private fun day(values: Int) = List<Int?>(13) { values + it }
@@ -685,7 +685,7 @@ class HealthStoreTest {
         val before = tables.associateWith(::rows)
         val path = store.writableDatabase.path
         store.close()
-        // Without what schemas 7, 9, 10, 11, 12 and 13 added the file is what version 6 wrote.
+        // Without what schema 7 and those from 9 on added the file is what version 6 wrote.
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.before13()
             listOf("deleted_records", "external_records", "external_reads", "health_sent", "workout_fields", "sleep_motion").forEach { t -> it.execSQL("DROP TABLE $t") }

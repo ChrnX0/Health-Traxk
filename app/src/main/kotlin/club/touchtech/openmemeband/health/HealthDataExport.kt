@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.database.Cursor
 import android.util.JsonWriter
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -33,8 +34,17 @@ object HealthDataExport {
     /** A column that no table has, worked out for each row. */
     private class Extra(val name: String, val of: (Cursor) -> Any?)
 
-    /** Table, the column holding the row's time, the column holding its zone offset, and what each row gets beside its own columns. */
-    private class Table(val name: String, val time: String, val zone: String?, val extras: (HealthStore) -> List<Extra> = { emptyList() })
+    /**
+     * Table, the column holding the row's time, the column holding its zone offset, what each row gets beside its own columns, and the order
+     * of the rows where that of the table's key isn't by time.
+     */
+    private class Table(
+        val name: String,
+        val time: String,
+        val zone: String?,
+        val extras: (HealthStore) -> List<Extra> = { emptyList() },
+        val order: List<String>? = null,
+    )
 
     /** The readable name of the number stored in [column], in a "<column>_name" column. */
     private fun named(column: String, label: (Int) -> String?): (HealthStore) -> List<Extra> =
@@ -65,6 +75,7 @@ object HealthDataExport {
         Table("hrv", "start", "tz"),
         Table("breathing", "start", "tz"),
         Table("sleep_motion", "start", "tz"),
+        Table("band_alerts", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }, listOf("start", "kind", "band")),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
@@ -93,7 +104,7 @@ object HealthDataExport {
             TABLES.forEach { t ->
                 val extras = t.extras(store)
                 sheet(t.name) {
-                    store.dump(t.name, header = { columns -> line(listOf("local_time") + columns.toList() + extras.map { it.name }) }) { c ->
+                    store.dump(t.name, t.order, header = { columns -> line(listOf("local_time") + columns.toList() + extras.map { it.name }) }) { c ->
                         line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + extras.map { it.of(c)?.toString().orEmpty() })
                     }
                 }
@@ -150,7 +161,7 @@ object HealthDataExport {
             TABLES.forEach { table ->
                 val extras = table.extras(store)
                 json.name(table.name).beginArray()
-                store.dump(table.name, header = {}) { cursor ->
+                store.dump(table.name, table.order, header = {}) { cursor ->
                     each()
                     json.beginObject()
                     json.name("local_time").value(table.localTime(cursor, localZone))

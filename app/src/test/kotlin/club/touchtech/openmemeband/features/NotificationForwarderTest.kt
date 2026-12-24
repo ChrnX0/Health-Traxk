@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.features
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
@@ -332,7 +333,84 @@ class NotificationForwarderTest {
         assertEquals(listOf("7/0", "7/1", "7/0"), link.commands)
     }
 
+    /** One of this app's own, as it puts it in the shade. */
+    private fun notice(text: String): Notification = Notification.Builder(context, "c").setContentTitle("Health Traxk").setContentText(text).build()
+
+    /** What Android says of it to whoever may see the shade. The test's one counts the time from its start. */
+    @Suppress("DEPRECATION") // the only public constructor
+    private fun shown(id: Int, notice: Notification): StatusBarNotification {
+        val system = context.getSystemService(NotificationManager::class.java)
+        system.notify(id, notice)
+        return system.activeNotifications.single { it.id == id }
+            .let { StatusBarNotification(it.packageName, it.opPkg, it.id, it.tag, it.uid, 0, 0, it.notification, it.user, System.currentTimeMillis()) }
+    }
+
+    @Test
+    fun `a notice of the app's own goes to the band whatever apps were chosen, and leaves with the phone's`() = runTest {
+        state = FeatureState(notificationsOn = false)
+        val forwarder = forwarder()
+        val notice = notice("14:02")
+        val shown = shown(OWN, notice)
+        forwarder.tell(OWN, notice)
+        forwarder.onPosted(shown)
+        assertEquals(listOf("7/0"), link.commands)
+        assertEquals("14:02", textOf(link.sent.single()))
+        assertEquals("it isn't an app to pick", emptyList<String>(), forwarder.recentApps.value)
+        forwarder.onRemoved(shown)
+        assertEquals(listOf("7/0", "7/1"), link.commands)
+        assertEquals(listOf(idOf(link.sent[0])), clearedIn(link.sent[1]))
+    }
+
+    @Test
+    fun `told out of reach, it goes once the band is back`() = runTest {
+        state = FeatureState(notificationsOn = false)
+        val forwarder = forwarder()
+        out()
+        forwarder.tell(OWN, notice("14:02"))
+        assertEquals(emptyList<String>(), link.commands)
+        back(forwarder)
+        assertEquals(listOf("14:02"), link.sent.map(::textOf))
+        forwarder.onReady()
+        assertEquals("once is enough", 1, link.sent.size)
+    }
+
+    /** The app has others of its own in the shade, as the one that says it is connected. */
+    @Test
+    fun `after a restart the one that waited goes, and nothing else of the app's own`() = runTest {
+        out()
+        val waited = notice("14:02")
+        forwarder().tell(OWN, waited)
+        val restarted = forwarder()
+        link.isReady = true
+        restarted.catchUp(System.currentTimeMillis() - 60_000) { listOf(shown(1, notice("Conectado")), shown(OWN, waited)) }
+        assertEquals(listOf("14:02"), link.sent.map(::textOf))
+    }
+
+    @Test
+    fun `the user's rules hold back the app's own too`() = runTest {
+        lets = { false }
+        forwarder().tell(OWN, notice("by a rule"))
+        lets = { true }
+        state = state.copy(skipWhenScreenOn = true)
+        forwarder().tell(OWN, notice("with the phone in use"))
+        assertEquals(emptyList<String>(), link.commands)
+    }
+
+    /** The app may have something to tell right after a restart, before it looked at what came without it. */
+    @Test
+    fun `one of the app's own doesn't hide those it never saw`() = runTest {
+        val now = System.currentTimeMillis()
+        val seen = posted("seen", at = now - 3_000)
+        forwarder().onPosted(seen)
+        val restarted = forwarder()
+        val own = notice("14:02")
+        restarted.tell(OWN, own)
+        restarted.catchUp(restarted.sawUntil()) { listOf(seen, posted("unseen", id = 2, at = now - 2_000), shown(OWN, own)) }
+        assertEquals(listOf("seen", "14:02", "unseen"), link.sent.map(::textOf))
+    }
+
     private companion object {
         const val CHAT = "chat.app"
+        const val OWN = 41390
     }
 }

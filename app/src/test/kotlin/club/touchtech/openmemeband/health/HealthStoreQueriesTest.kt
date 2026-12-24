@@ -151,7 +151,7 @@ class HealthStoreQueriesTest {
         store.putRaw(raw(day, 0, 8, 0))
         val queries = store.asked { assertEquals(mapOf("raw_files" to 1, "sleep" to 0), store.counts("raw_files", "sleep")) }
         assertEquals(listOf("SELECT COUNT(*) FROM raw_files", "SELECT COUNT(*) FROM sleep"), queries)
-        assertEquals(13, store.counts().size)
+        assertEquals(14, store.counts().size)
     }
 
     @Test
@@ -764,14 +764,14 @@ class HealthStoreQueriesTest {
     fun `a dump gives the columns even when empty and refuses other tables`() {
         var columns = emptyList<String>()
         val rows = mutableListOf<Long>()
-        store.dump("vo2max", { columns = it.toList() }) { rows += it.getLong(0) }
+        store.dump("vo2max", header = { columns = it.toList() }) { rows += it.getLong(0) }
         assertEquals(listOf("ts", "value", "level"), columns)
         assertTrue(rows.isEmpty())
         store.importBatch { it.vo2(9, 40, null); it.vo2(8, 41, null) }
-        store.dump("vo2max", { }) { rows += it.getLong(0) }
+        store.dump("vo2max", header = { }) { rows += it.getLong(0) }
         assertEquals(listOf(8L, 9L), rows)
-        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", { }) { } }
-        HealthStore.EXPORT_TABLES.forEach { store.dump(it, { }) { } }
+        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", header = { }) { } }
+        HealthStore.EXPORT_TABLES.forEach { store.dump(it, header = { }) { } }
     }
 
     @Test
@@ -782,18 +782,19 @@ class HealthStoreQueriesTest {
         fill("minutes", "ts, tz, steps", "$day + i * 60, -10800, i % 90")
         // Two readings a second, from the band and from the phone, in three workouts.
         fill("route", "workout, ts, source", "$day + i / 4000 * 9000, $day + i / 4000 * 9000 + i / 2, i % 2")
-        listOf("minutes" to "ts", "route" to "workout, ts, source").forEach { (table, key) ->
-            val wanted = store.readableDatabase.rawQuery("SELECT $key FROM $table ORDER BY $key", null).use { c -> c.map { r -> List(c.columnCount) { r.getLong(it) } } }
+        listOf(Triple("minutes", "ts", false), Triple("route", "workout, ts, source", false), Triple("route", "source, ts, workout", true)).forEach { (table, by, asked) ->
+            val wanted = store.readableDatabase.rawQuery("SELECT $by FROM $table ORDER BY $by", null).use { c -> c.map { r -> List(c.columnCount) { r.getLong(it) } } }
             val seen = mutableListOf<List<Long>>()
             var again = 0
-            store.dump(table, { }) { c ->
+            store.dump(table, by.split(", ").takeIf { asked }, header = { }) { c ->
                 if ((c as AbstractWindowedCursor).window.startPosition > 0) again++
-                seen += key.split(", ").map { c.getLong(c.getColumnIndexOrThrow(it)) }
+                seen += by.split(", ").map { c.getLong(c.getColumnIndexOrThrow(it)) }
             }
             assertEquals(table, 12_000, seen.size)
             assertEquals(table, wanted, seen)
             assertEquals("rows of $table that Android read the table again for", 0, again)
         }
+        assertThrows("two rows with the same time could part", IllegalArgumentException::class.java) { store.dump("route", listOf("ts"), header = { }) { } }
     }
 
     @Test

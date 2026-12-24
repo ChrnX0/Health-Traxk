@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the band notices by itself: a pulse, oxygen or stress beyond the limit of its alert, and an irregular rhythm. Portuguese (Brazil). -->
+<resources>
+    <string name="occ_beyond">Fora do limite</string>
+    <string name="occ_high_hr">Frequência alta</string>
+    <string name="occ_low_hr">Frequência baixa</string>
+    <string name="occ_low_spo2">Saturação baixa</string>
+    <string name="occ_high_stress">Estresse alto</string>
+    <string name="occ_rhythm">Ritmo irregular</string>
+    <string name="occ_limit">%1$s · limite\u00A0de\u00A0%2$s</string>
+    <string name="occ_up_to">até %1$s</string>
+    <string name="occ_down_to">até %1$s</string>
+    <string name="occ_times_in_days">%1$s em %2$s</string>
+    <string name="occ_notice_times">Foram %1$s nos últimos 7\u00A0dias.</string>
+    <string name="occ_how_on">A pulseira só guarda isto enquanto o alerta está ligado.</string>
+    <string name="occ_how_pulse">São precisos 10 minutos seguidos além do limite, em repouso e fora de um treino.</string>
+    <string name="occ_how_spo2">São precisos 10 minutos ou mais abaixo do limite, fora do sono.</string>
+    <string name="occ_how_stress">São precisas três medições no limite ou acima dele em 10 minutos, fora do sono.</string>
+    <string name="occ_how_joined">Duas com menos de 15 minutos entre elas aparecem como uma só.</string>
+    <string name="occ_rhythm_note">A pulseira notou isto em repouso. Não é um diagnóstico: converse com um profissional de saúde e, se não se sentir bem, procure ajuda logo.</string>
+    <string name="occ_rhythm_how_check">A pulseira verifica sozinha, só no pulso e depois de uns 2 minutos sem movimento. Ela guarda só quando começou e quando terminou.</string>
+    <string name="occ_rhythm_how_false">Movimento e batidas fora de hora também podem aparecer aqui.</string>
+    <string name="occ_rhythm_how_none">Um dia sem esta parte não quer dizer que o ritmo esteve normal o tempo todo.</string>
+    <string name="occ_check_sub">O app avisa no celular e na pulseira depois de sincronizar. Gasta mais bateria. Não é um diagnóstico.</string>
+    <string name="occ_check_how_battery">Enquanto verifica, ela mede a frequência cardíaca a cada minuto, mesmo com outro intervalo escolhido. Por isso gasta mais bateria.</string>
+    <string name="occ_check_how_hidden">Nos modelos vendidos fora da China, a pulseira não mostra esta opção e não avisa sozinha. Quem avisa é o app, com um som por dia no máximo. No horário silencioso, o aviso fica só no celular, sem som.</string>
+    <string name="occ_check_how_untold">A pulseira não informa se a verificação está ligada. Aqui aparece a última escolha feita neste app.</string>
+    <string name="occ_check_how_false">Movimento e batidas fora de hora podem parecer ritmo irregular. Um dia sem aviso não quer dizer que o ritmo esteve normal o tempo todo. Se não se sentir bem, procure ajuda.</string>
+    <string name="occ_check_allow">Permita notificações para receber este aviso.</string>
+    <string name="occ_report">Ocorrências notadas pela pulseira</string>
+    <string name="occ_report_none">Nenhuma ocorrência guardada neste período.</string>
+    <string name="occ_report_note">A pulseira só guarda isto com o alerta de cada medida ligado. A falta de registro não quer dizer que nada aconteceu.</string>
+</resources>

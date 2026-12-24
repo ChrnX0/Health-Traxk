@@ -93,6 +93,7 @@
     <string name="traxk_sleep_pdf_oxygen">Recorded mean blood oxygen: %1$d%%</string>
     <string name="traxk_sleep_pdf_hrv">Nocturnal RMSSD from pulse intervals: %1$.1f\u00A0ms</string>
     <string name="traxk_quick_replies_saved">Quick replies saved on the band.</string>
+    <string name="traxk_profile_sent">Saved. Your profile and goals are on their way to the band.</string>
     <string name="traxk_profile_waiting">Saved. Your profile and goals will sync when the band connects.</string>
     <string name="traxk_ai_preview_report">Review the export report</string>
     <string name="traxk_integrations_title">Sync automations</string>

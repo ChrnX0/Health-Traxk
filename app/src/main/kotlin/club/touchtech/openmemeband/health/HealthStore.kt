@@ -125,6 +125,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(DELETED_TABLE)
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
+        db.execSQL(ALERTS_TABLE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -195,6 +196,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             listOf("raw_files", "summaries").forEach { db.execSQL("ALTER TABLE $it ADD COLUMN $BAND") }
             BAND_TABLES.forEach(db::execSQL)
         }
+        if (oldVersion < 14) {
+            // Only adds a table; ActivitySyncer fills it in from raw files.
+            db.execSQL(ALERTS_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -202,22 +207,25 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
 
     /**
-     * Every row of a derived table, one by one and in the order of its key, for the exports. [header] runs even when the table is empty.
+     * Every row of a derived table, one by one, for the exports. They come in the order of its key, or in [order], which names every column
+     * of that key. [header] runs even when the table is empty.
      *
      * Android hands an answer over 2 MB at a time, and for each part it reads the table again from the first row. So that years of minutes
      * don't take minutes, the table is asked for in pieces that fit in one part, each from where the last one ended.
      */
-    fun dump(table: String, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
+    fun dump(table: String, order: List<String>? = null, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
         require(table in EXPORT_TABLES)
         val key = readableDatabase.rawQuery("SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk", arrayOf(table))
             .use { c -> c.map { it.getString(0) } }
-        val order = key.joinToString()
+        // By fewer columns than the key's, two rows could tie where a piece ends, and one of them would be left out.
+        require(order == null || order.toSet() == key.toSet())
+        val by = order ?: key
         var after = ""
         do {
-            val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY $order LIMIT $DUMP_ROWS", null).use { c ->
+            val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY ${by.joinToString()} LIMIT $DUMP_ROWS", null).use { c ->
                 if (after.isEmpty()) header(c.columnNames)
                 while (c.moveToNext()) row(c)
-                if (c.moveToLast()) after = "WHERE ($order) > (${key.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
+                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
                 c.count
             }
         } while (rows == DUMP_ROWS)
@@ -483,7 +491,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 13
+        private const val VERSION = 14
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -519,6 +527,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         private val COUNTED = arrayOf(
             "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
+            "band_alerts",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -586,6 +595,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         )
 
         /**
+         * Schema 14: what a band noticed by itself, one row for each record in its file, `kind` by its place in BandAlertKind. An irregular
+         * rhythm has no figures. The readings themselves stay in the raw file.
+         */
+        private const val ALERTS_TABLE = "CREATE TABLE IF NOT EXISTS band_alerts (band INTEGER NOT NULL, kind INTEGER NOT NULL, " +
+            "start INTEGER NOT NULL, end_ts INTEGER NOT NULL, tz INTEGER, threshold INTEGER, lowest INTEGER, highest INTEGER, readings INTEGER, " +
+            "PRIMARY KEY (band, kind, start))"
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -611,7 +628,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion",
+            "sleep_motion", "band_alerts",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

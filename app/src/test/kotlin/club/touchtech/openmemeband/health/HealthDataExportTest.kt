@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.health
 
 import android.content.ContentValues
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
@@ -199,6 +202,28 @@ class HealthDataExportTest {
         assertEquals(97 to 100, told("avg_hr" to 97))
         assertEquals(100 to 131, told("max_hr" to 131))
         assertEquals(97 to 131, told("avg_hr" to 97, "max_hr" to 131))
+    }
+
+    @Test
+    fun `what the band noticed goes out record by record and by time, each kind by its name`() {
+        val at = 1_797_786_125L
+        store.putAlerts(
+            listOf(
+                BandAlert(BandAlertKind.IRREGULAR_RHYTHM, at + 3_600, at + 4_500, null, emptyList()),
+                BandAlert(BandAlertKind.HIGH_HEART_RATE, at + 7_200, at + 7_260, 100, listOf(AlertReading(at + 7_200, 101))),
+                BandAlert(BandAlertKind.HIGH_HEART_RATE, at, at + 660, 100, listOf(AlertReading(at, 104), AlertReading(at + 60, 118))),
+            ),
+            tz = -10_800, band = 2,
+        )
+        assertEquals(
+            listOf(
+                "local_time,band,kind,start,end_ts,tz,threshold,lowest,highest,readings,kind_name",
+                "2026-12-20T14:02:05-03:00,2,0,1797786125,1797786785,-10800,100,104,118,2,high_heart_rate",
+                "2026-12-20T15:02:05-03:00,2,4,1797789725,1797790625,-10800,,,,0,irregular_rhythm",
+                "2026-12-20T16:02:05-03:00,2,0,1797793325,1797793385,-10800,100,101,101,1,high_heart_rate",
+            ),
+            csv().getValue("band_alerts"),
+        )
     }
 
     @Test

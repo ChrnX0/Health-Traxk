@@ -2,16 +2,20 @@ package club.touchtech.openmemeband.ui
 
 import android.content.Context
 import androidx.lifecycle.ViewModelProvider
+import club.touchtech.openmemeband.health.DaysOffStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.WorkWeekStore
+import club.touchtech.openmemeband.health.inTheMiddleOfTheNight
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
+import club.touchtech.openmemeband.protocol.activity.MarkedDays
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.ui.nav.Route
@@ -22,7 +26,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** What is usual for the user is one thing, wherever it is said: how long they sleep, when they go to bed, how much they walk. */
 class UsualTest : InTheMorning() {
@@ -167,6 +173,54 @@ class UsualTest : InTheMorning() {
         PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.SHORT_SLEEP), days = 3))
         PersonalAlertNotifier.check(app, store)
         assertTrue("told: ${told(41340)}", "for 3 nights" in told(41340))
+    }
+
+    /** Whether the clock is in the middle of the user's night at each of [times] of [date]. */
+    private fun middleOfTheNight(date: LocalDate, vararg times: String) =
+        times.map { store.inTheMiddleOfTheNight(app, date.atTime(LocalTime.parse(it)).atZone(ZoneId.systemDefault())) }
+
+    /** A Saturday with no holiday near, so what is a work day doesn't go by when the tests run. */
+    private val saturday = LocalDate.of(2026, 3, 14)
+
+    private fun nightUntil(date: LocalDate, hours: Pair<String, String>) = night(ChronoUnit.DAYS.between(date, today), hours)
+
+    @Test
+    fun `the middle of the night goes by the hours of the last two weeks`() {
+        for (back in 1L..5) night(back, "00:30" to "08:00")
+        for (back in 15L..21) night(back, "21:00" to "04:00")
+        assertEquals(listOf(false, true, true, false), middleOfTheNight(today, "00:29", "00:30", "06:59", "07:00"))
+    }
+
+    @Test
+    fun `until the nights are known it goes from eleven to five`() {
+        for (back in 1L..2) night(back, "03:00" to "11:00")
+        assertEquals(listOf(false, true, true, false), middleOfTheNight(today, "22:59", "23:00", "04:59", "05:00"))
+    }
+
+    @Test
+    fun `a night slept in three stretches goes from the first to the last`() {
+        for (back in 1L..5) night(back, "23:00" to "00:30", "01:00" to "05:00", "05:30" to "07:00")
+        assertEquals(listOf(true, true, false), middleOfTheNight(today, "23:00", "05:59", "06:00"))
+    }
+
+    @Test
+    fun `its middle comes later on the days one sleeps in`() {
+        for (day in 1L..14) saturday.minusDays(day).let { nightUntil(it, if (it.dayOfWeek in WorkWeekStore.WEEKEND) "01:00" to "10:00" else "23:00" to "06:30") }
+        val friday = saturday.minusDays(1)
+        assertEquals("before a work day", listOf(true), middleOfTheNight(friday.minusDays(1), "23:30"))
+        assertEquals("Friday", listOf(false, false), middleOfTheNight(friday, "08:00", "23:30"))
+        assertEquals("Saturday", listOf(true, true, false), middleOfTheNight(saturday, "01:00", "08:00", "09:00"))
+        DaysOffStore.save(app, DaysOffStore.Own("holiday", "", MarkedDays(friday, friday, works = false, everyYear = false)))
+        assertEquals("Friday off", listOf(true), middleOfTheNight(friday, "08:00"))
+    }
+
+    @Test
+    fun `the nights of a trip don't move it`() {
+        for (day in 1L..5) nightUntil(saturday.minusDays(day), "22:00" to "07:00")
+        for (day in 6L..12) nightUntil(saturday.minusDays(day), "02:00" to "06:00")
+        assertEquals("not told of the trip", listOf(false), middleOfTheNight(saturday, "05:30"))
+        LifeModeStore.save(app, LifeModes.Period("trip", LifeMode.TRAVEL, saturday.toEpochDay() - 12, saturday.toEpochDay() - 6))
+        assertEquals("told, and with no other day off to go by", listOf(true), middleOfTheNight(saturday, "05:30"))
     }
 
     /** A day of 8,000 steps by the band's own count, of which the minutes on the phone hold [stored]. */
