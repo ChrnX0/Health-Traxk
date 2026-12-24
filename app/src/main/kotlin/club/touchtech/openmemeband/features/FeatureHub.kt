@@ -345,6 +345,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         manager.addReporter(::report)
         // What was stored before bands were told apart came from the one that is paired now: it gets the first number.
         scope.launch(Dispatchers.IO) { manager.settings.settings.first().band?.let { health.store.bandNumber(it.address) } }
+        health.rhythmOnWrist = { id, notice -> if (support.never(BandSupport.RHYTHM_NOTICE)) notifications.tell(id, notice) }
         health.start()
         scope.launch(Dispatchers.IO) { health.store.changes.collect { runCatching { proveRhythmCheck() }.onFailure { LogBook.w("Looking for a noticed rhythm failed", it) } } }
         screenshots.start()

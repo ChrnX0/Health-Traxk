@@ -148,7 +148,7 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 
 - 1 turns the check on and any other value turns it off. Without the field nothing changes. It comes after the other fields, so a write refused for one of them leaves the check as it was.
 - The answer to 8/10 never has it. What the app knows is the last choice made on this phone, which it keeps apart from the bytes of the band and adds only when it writes (`BandSettingsSync.writeRhythm`). The choice goes again at the next connection while no answer came, and after the band was set up anew.
-- On `miwear.watch.o66gl`, `o66gln`, `o66glt` and `o66glp`, the models sold outside China, the band doesn't show this setting and tells nothing on the wrist. It notes what it finds all the same ([spec-activity-daily.md](spec-activity-daily.md) §9), and the app tells it on the phone after a sync.
+- On `miwear.watch.o66gl`, `o66gln`, `o66glt` and `o66glp`, the models sold outside China, the band doesn't show this setting and tells nothing on the wrist. It notes what it finds all the same ([spec-activity-daily.md](spec-activity-daily.md) §9), and the app tells it after a sync: on the phone, and on the wrist by an ordinary notification (7/0) when the phone's one has a sound (`IrregularRhythmNotice`).
 - It checks only while worn and after about two minutes without moving. While it does, the heart rate is measured every minute, whatever interval was chosen.
 - Its name comes from the program. **Not yet confirmed on hardware:** the app calls the setting "being tested" until the same band writes such an event after it was turned on (`FeatureHub.proveRhythmCheck`).
 

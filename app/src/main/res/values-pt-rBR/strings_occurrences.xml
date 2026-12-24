@@ -21,9 +21,9 @@
     <string name="occ_rhythm_how_check">A pulseira verifica sozinha, só no pulso e depois de uns 2 minutos sem movimento. Ela guarda só quando começou e quando terminou.</string>
     <string name="occ_rhythm_how_false">Movimento e batidas fora de hora também podem aparecer aqui.</string>
     <string name="occ_rhythm_how_none">Um dia sem esta parte não quer dizer que o ritmo esteve normal o tempo todo.</string>
-    <string name="occ_check_sub">O app avisa no celular depois de sincronizar. Gasta mais bateria. Não é um diagnóstico.</string>
+    <string name="occ_check_sub">O app avisa no celular e na pulseira depois de sincronizar. Gasta mais bateria. Não é um diagnóstico.</string>
     <string name="occ_check_how_battery">Enquanto verifica, ela mede a frequência cardíaca a cada minuto, mesmo com outro intervalo escolhido. Por isso gasta mais bateria.</string>
-    <string name="occ_check_how_hidden">Nos modelos vendidos fora da China, a pulseira não mostra esta opção e não avisa no pulso.</string>
+    <string name="occ_check_how_hidden">Nos modelos vendidos fora da China, a pulseira não mostra esta opção e não avisa sozinha. Quem avisa é o app, com um som por dia no máximo. No horário silencioso, o aviso fica só no celular, sem som.</string>
     <string name="occ_check_how_untold">A pulseira não informa se a verificação está ligada. Aqui aparece a última escolha feita neste app.</string>
     <string name="occ_check_how_false">Movimento e batidas fora de hora podem parecer ritmo irregular. Um dia sem aviso não quer dizer que o ritmo esteve normal o tempo todo. Se não se sentir bem, procure ajuda.</string>
     <string name="occ_check_allow">Permita notificações para receber este aviso.</string>

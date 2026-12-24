@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.app.Notification
 import android.content.Context
 import android.os.SystemClock
 import club.touchtech.openmemeband.data.BandLink
@@ -48,6 +49,9 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */
     var maxHeartRate: () -> Int? = { null }
+
+    /** Shows on the wrist a notice that is on the phone under this id, on a band that says nothing by itself. Given by the feature hub. */
+    var rhythmOnWrist: (id: Int, notice: Notification) -> Unit = { _, _ -> }
 
     /** Follows a workout begun on the wrist. */
     val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }) { syncer.sync(background = true) }
@@ -117,7 +121,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 if (healthConnect.enabled) HealthConnectWorker.enqueue(context)
                 club.touchtech.openmemeband.backup.DriveBackup.get(context).enqueueNow()
                 scope.launch(Dispatchers.IO) { runCatching { PersonalAlertNotifier.check(context, store) } }
-                scope.launch(Dispatchers.IO) { runCatching { IrregularRhythmNotice.check(context, store) } }
+                scope.launch(Dispatchers.IO) { runCatching { IrregularRhythmNotice.check(context, store, onWrist = rhythmOnWrist) } }
                 if (SleepBriefing.coversToday(context)) {
                     SleepBriefing.onNewData(context)
                 } else {

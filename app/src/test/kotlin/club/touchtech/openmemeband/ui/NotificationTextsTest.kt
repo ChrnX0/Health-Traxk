@@ -138,7 +138,7 @@ class NotificationTextsTest : InTheMorning() {
         // Many of them, the last one at the widest hours.
         val yesterday = LocalDate.now().minusDays(1).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
         store.putAlerts((0L..11).map { BandAlert(BandAlertKind.IRREGULAR_RHYTHM, yesterday + it * 7_200 + 600, yesterday + it * 7_200 + 2_400, null, emptyList()) }, tz, band = 1)
-        keep("irregular rhythm") { IrregularRhythmNotice.check(app, store) }
+        keep("irregular rhythm") { IrregularRhythmNotice.check(app, store) { _, _ -> } }
         assertEquals(PersonalAlerts.Kind.entries.size, made.getValue("alert").extras.getCharSequence(Notification.EXTRA_TEXT)!!.lines().size)
     }
 

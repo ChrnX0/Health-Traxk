@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,9 +24,9 @@ import java.time.ZonedDateTime
 import org.json.JSONArray
 
 /**
- * Says on the phone that the band noticed an irregular heart rhythm. The bands sold outside China write it down and say nothing on the
- * wrist, so nobody would know before opening the page of that day. It has no switch of its own: the band only checks once the user asks
- * it to, and Android can silence the channel.
+ * Says on the phone, and through it on the wrist, that the band noticed an irregular heart rhythm. The bands sold outside China write it
+ * down and say nothing, so nobody would know before opening the page of that day. It has no switch of its own: the band only checks once
+ * the user asks it to, and Android can silence the channel.
  */
 internal object IrregularRhythmNotice {
     private const val CHANNEL = "irregular_rhythm"
@@ -43,9 +44,12 @@ internal object IrregularRhythmNotice {
     /** Whether Android shows it. */
     fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)
 
-    /** After each change of the [store]: tells what is new of the last days, each episode once. Call off the main thread. */
+    /**
+     * After each change of the [store]: tells what is new of the last days, each episode once. One that makes a sound goes [onWrist]
+     * too, where every one buzzes. Call off the main thread.
+     */
     @Synchronized
-    fun check(context: Context, store: HealthStore, now: ZonedDateTime = ZonedDateTime.now()) {
+    fun check(context: Context, store: HealthStore, now: ZonedDateTime = ZonedDateTime.now(), onWrist: (id: Int, notice: Notification) -> Unit) {
         if (!allowed(context)) return
         val from = now.toLocalDate().minusDays(DAYS - 1).atStartOfDay(now.zone).toEpochSecond()
         val week = store.alerts(from, now.toEpochSecond() + 1).filter { it.kind == BandAlertKind.IRREGULAR_RHYTHM }
@@ -57,15 +61,17 @@ internal object IrregularRhythmNotice {
         val today = now.toLocalDate().toEpochDay()
         // It is never held back, but it wakes nobody, and a day with many of them has one sound.
         val silent = PersonalAlertNotifier.quietFor(context, now.toLocalTime()) != null || marks.optLong(SOUNDED) == today
-        if (!post(context, news.last(), week.size, now.zone, silent)) return
+        val notice = post(context, news.last(), week.size, now.zone, silent) ?: return
         file.edit(context) {
             it.put(TOLD, JSONArray((told + news.map(AlertEpisode::start)).filter { start -> start >= from }))
             if (!silent) it.put(SOUNDED, today)
         }
+        if (!silent) onWrist(ID, notice)
     }
 
-    private fun post(context: Context, last: AlertEpisode, times: Int, zone: ZoneId, silent: Boolean): Boolean {
-        val system = context.getSystemService(NotificationManager::class.java) ?: return false
+    /** What the phone shows now, or null when it can't. */
+    private fun post(context: Context, last: AlertEpisode, times: Int, zone: ZoneId, silent: Boolean): Notification? {
+        val system = context.getSystemService(NotificationManager::class.java) ?: return null
         system.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.occ_rhythm), NotificationManager.IMPORTANCE_DEFAULT))
         val day = Instant.ofEpochSecond(last.start).atZone(zone).toLocalDate()
         val locale = context.resources.configuration.locales[0]
@@ -87,10 +93,10 @@ internal object IrregularRhythmNotice {
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(ID, notification)
-            true
+            notification
         } catch (_: SecurityException) {
             // The permission was taken back since the check.
-            false
+            null
         }
     }
 }

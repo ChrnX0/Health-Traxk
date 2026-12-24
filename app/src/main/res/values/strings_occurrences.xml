@@ -21,9 +21,9 @@
     <string name="occ_rhythm_how_check">The band checks by itself, only on the wrist and after about 2 minutes without movement. It keeps just when it began and ended.</string>
     <string name="occ_rhythm_how_false">Movement and beats out of time can show up here too.</string>
     <string name="occ_rhythm_how_none">A day without this part doesn’t mean the rhythm was normal all along.</string>
-    <string name="occ_check_sub">The app tells you on the phone after it syncs. It uses more battery. It isn’t a diagnosis.</string>
+    <string name="occ_check_sub">The app tells you on the phone and on the band after it syncs. It uses more battery. It isn’t a diagnosis.</string>
     <string name="occ_check_how_battery">While it checks, it measures the heart rate every minute, even with another interval chosen. That is why it uses more battery.</string>
-    <string name="occ_check_how_hidden">On the models sold outside China, the band doesn’t show this option and doesn’t tell you on the wrist.</string>
+    <string name="occ_check_how_hidden">On the models sold outside China, the band doesn’t show this option and doesn’t tell you by itself. The app does, with one sound a day at most. In quiet hours the notice stays on the phone, without sound.</string>
     <string name="occ_check_how_untold">The band doesn’t say whether the check is on. What shows here is the last choice made in this app.</string>
     <string name="occ_check_how_false">Movement and beats out of time can look like an irregular rhythm. A day without a notice doesn’t mean the rhythm was normal all along. If you feel unwell, get help.</string>
     <string name="occ_check_allow">Allow notifications to receive this notice.</string>

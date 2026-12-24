@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.NotificationManager
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.RouteRequest
@@ -83,6 +84,58 @@ class OccurrencesInUseTest : RealUse() {
         sync()
         assertTrue("still ${told()}", await { "14:40 – 14:48" in told().single() })
         assertTrue(told().single(), "Foram 2 vezes nos últimos 7 dias." in told().single())
+    }
+
+    private fun buzzes() = band.commands.count { it == "7/0" }
+
+    /** A Band 10 sold outside China writes it down and says nothing, so the phone tells it on the wrist too. */
+    @Test
+    fun `an irregular rhythm is told on the wrist too, and opens its page on the phone from there`() {
+        useInTheAfternoon()
+        rhythm(at(14, 2), at(14, 20))
+        sync()
+        assertTrue("not on the wrist: ${band.commands}", await { band.notices.size == 1 })
+        val (id, notice) = band.notices.entries.single()
+        assertEquals("Ritmo irregular", notice.title)
+        assertTrue(notice.body, "14:02 – 14:20" in notice.body && "Não é um diagnóstico" in notice.body)
+        while (shadowOf(app).nextStartedActivity != null) Unit
+        band.openOnPhone(id)
+        val opened = mutableListOf<Intent>()
+        assertTrue(await { shadowOf(app).nextStartedActivity?.let(opened::add) == true })
+        RouteRequest.take(opened.single())
+        assertSees("Não é um diagnóstico")
+        assertSees("14:02 – 14:20")
+        // The next one of the day is said on the phone without a sound, and the wrist stays quiet.
+        rhythm(at(14, 40), at(14, 48))
+        sync()
+        assertTrue("still ${told()}", await { "14:40 – 14:48" in told().single() })
+        settle(1_000)
+        assertEquals(1, buzzes())
+    }
+
+    @Test
+    fun `at night the wrist isn't woken`() {
+        atHour(3)
+        for (minute in 0..50) band.memory.add(at(2, minute), BandMinute(heartRate = 60 + minute % 5))
+        use()
+        read(null)
+        rhythm(at(2, 2), at(2, 20))
+        sync()
+        assertTrue("not told: ${shade()}", await { told().size == 1 })
+        settle(1_000)
+        assertEquals(0, buzzes())
+    }
+
+    /** Of another model nobody knows that it keeps quiet: told by both, it would buzz twice. */
+    @Test
+    fun `a band that isn't known to keep quiet is left to tell it by itself`() {
+        band.model = SimulatedBand.ANOTHER
+        useInTheAfternoon()
+        rhythm(at(14, 2), at(14, 20))
+        sync()
+        assertTrue("not told: ${shade()}", await { told().size == 1 })
+        settle(1_000)
+        assertEquals(0, buzzes())
     }
 
     /** Turns the check on in the settings of the heart, which stay open. */

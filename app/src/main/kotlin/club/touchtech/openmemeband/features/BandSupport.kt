@@ -84,12 +84,16 @@ class BandSupport(
         /** Showing the night the phone sends back to it. */
         const val SLEEP_BACK = "sleep_back"
 
+        /** Saying on the wrist that it noticed an irregular rhythm. */
+        const val RHYTHM_NOTICE = "rhythm_notice"
+
         fun setting(kind: SettingKind): String = "setting_" + kind.name.lowercase()
 
         /**
          * Per model, what the band refuses or never answers (Band 10, fw 3.2.7, tested 2026-11-28):
          * always-on display is refused, raise to wake and sleep mode go unanswered, and there's no
-         * SOS or camera remote. Set AOD on the band itself. By its program, it shows nothing of a night the phone sends it.
+         * SOS or camera remote. Set AOD on the band itself. By its program, it shows nothing of a night the phone sends it, nor of
+         * an irregular rhythm it noticed.
          */
         private val NEVER: Map<String, Set<String>> = mapOf(
             "M2459" to setOf(
@@ -99,6 +103,7 @@ class BandSupport(
                 SOS,
                 CAMERA_REMOTE,
                 SLEEP_BACK,
+                RHYTHM_NOTICE,
             ),
         )
 

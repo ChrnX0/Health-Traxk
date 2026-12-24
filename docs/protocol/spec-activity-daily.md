@@ -445,6 +445,6 @@ The time in the file ID is **midnight of the day in the band's time plus the kin
 | High stress | Only while awake. Three values at or above the limit within 10 minutes make a record, then it begins again. |
 | Irregular rhythm | Only on the wrist and after about 2 minutes without movement. |
 
-The reminder on the wrist is another matter: "don't remind again today" silences it and the record is still kept, and the models sold outside China keep irregular rhythms without telling the wrist.
+The reminder on the wrist is another matter: "don't remind again today" silences it and the record is still kept, and the models sold outside China keep irregular rhythms without telling the wrist, so the app does it.
 
 OpenMemeBand joins records of the same kind and limit that are less than 15 minutes apart (the pause of 5 and the 10 that the next reading can take) and shows them as one occurrence (`AlertEpisodes`).

@@ -98,12 +98,13 @@ class IrregularRhythmSettingTest : RealApp() {
     @Test
     fun `it says what comes of it and what it costs, and the rest to who asks`() {
         openPage()
-        assertSees("O app avisa no celular depois de sincronizar. Gasta mais bateria. Não é um diagnóstico.")
+        assertSees("O app avisa no celular e na pulseira depois de sincronizar. Gasta mais bateria. Não é um diagnóstico.")
         assertFalse(sees("a cada minuto"))
         explain("Ritmo irregular", label = "Como funciona")
         assertSees("uns 2 minutos sem movimento")
         assertSees("mede a frequência cardíaca a cada minuto")
-        assertSees("não avisa no pulso")
+        assertSees("não avisa sozinha")
+        assertSees("No horário silencioso, o aviso fica só no celular, sem som.")
         assertSees("A pulseira não informa se a verificação está ligada")
         assertSees("Um dia sem aviso não quer dizer que o ritmo esteve normal")
     }

@@ -216,7 +216,7 @@ private fun IrregularRhythmCard(records: SettingRecords, features: FeaturesViewM
                 features.writeRhythm(it)
                 if (it && !notices.given) notices.ask(false)
             }
-            // The band says nothing on the wrist, so without this nobody would know.
+            // The band says nothing by itself, so without this nobody would know.
             if (on && !notices.given) HintRow(stringResource(R.string.occ_check_allow), stringResource(R.string.alerts_allow)) { notices.ask(true) }
         }
         records.deliveries[key]?.let { AnswerText(deliveryLine(key, it), key, features) }

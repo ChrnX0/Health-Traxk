@@ -59,7 +59,10 @@ class IrregularRhythmNoticeTest {
     private fun rhythm(from: ZonedDateTime, minutes: Long = 10, kind: BandAlertKind = BandAlertKind.IRREGULAR_RHYTHM, band: Int = 1) =
         store.putAlerts(listOf(BandAlert(kind, from.toEpochSecond(), from.plusMinutes(minutes).toEpochSecond(), null, emptyList())), from.offset.totalSeconds, band)
 
-    private fun check(now: ZonedDateTime) = IrregularRhythmNotice.check(app, store, now)
+    /** What the band was given to show, under the id it has on the phone. */
+    private val onWrist = mutableListOf<Pair<Int, Notification>>()
+
+    private fun check(now: ZonedDateTime) = IrregularRhythmNotice.check(app, store, now) { id, notice -> onWrist += id to notice }
 
     private fun notice(): Notification? = system.activeNotifications.singleOrNull()?.notification
     private fun Notification?.says(what: String) = this?.extras?.getCharSequence(what)?.toString()?.replace('\u00a0', ' ')
@@ -206,12 +209,32 @@ class IrregularRhythmNoticeTest {
         assertSound(true)
     }
 
+    /** On the wrist each one buzzes: the band is told of no more than the phone makes a sound for. */
+    @Test
+    fun `the wrist gets the one with a sound, the same as the phone`() {
+        rhythm(at(3))
+        check(at(3, 30))
+        assertEquals(0, onWrist.size)
+        rhythm(at(9))
+        check(at(9, 30))
+        val (id, given) = onWrist.single()
+        assertEquals(system.activeNotifications.single().id, id)
+        assertEquals("ter. 10 mar., 09:00 – 09:10", given.says(Notification.EXTRA_TEXT))
+        rhythm(at(12))
+        check(at(12, 30))
+        assertEquals(1, onWrist.size)
+        rhythm(at(9, on = day.plusDays(1)))
+        check(at(9, 30, day.plusDays(1)))
+        assertEquals("qua. 11 mar., 09:00 – 09:10", onWrist.last().second.says(Notification.EXTRA_TEXT))
+    }
+
     @Test
     fun `what couldn't be shown is told once it can`() {
         rhythm(at(14))
         shadowOf(system).setNotificationsEnabled(false)
         check(at(15))
         assertEquals(null, told())
+        assertEquals(0, onWrist.size)
         shadowOf(system).setNotificationsEnabled(true)
         check(at(16))
         assertEquals("ter. 10 mar., 14:00 – 14:10", told())
