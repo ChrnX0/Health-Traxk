@@ -68,10 +68,12 @@ class PhoneWorkoutByHandTest : RealUse() {
 
     private fun enabled(label: String) = SemanticsProperties.Disabled !in find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config
 
-    /** Presses a button of the notification. */
+    /** Presses a button of the notification, which follows the screen a moment later. */
     private fun press(label: String) {
-        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).getNotification(WorkoutNotification.ID)
-        shown.actions.single { it.title == label }.actionIntent.send()
+        val shade = shadowOf(app.getSystemService(NotificationManager::class.java))
+        fun button() = shade.getNotification(WorkoutNotification.ID)?.actions?.find { it.title == label }
+        assertTrue("the notification has no $label", await { button() != null })
+        button()!!.actionIntent.send()
         shadowOf(Looper.getMainLooper()).idle()
     }
 

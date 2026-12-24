@@ -61,9 +61,10 @@ import kotlinx.coroutines.launch
 
 /**
  * The workout going on, on the phone's lock screen: heart rate and its zone, time, distance, the band's own calories
- * and its battery. One begun on the phone can be paused and ended from there. It asks Android 16 to show it as a live update, and Android 17 to draw the numbers
- * side by side; elsewhere it stays an ordinary silent notification. Swiping it away keeps it away until the next
- * workout. While it is up, [BandService] uses it as its own, so the connection's notification isn't there too.
+ * and its battery. One begun on the phone can be paused and ended from there. It asks Android 16 to show it as a live
+ * update, and Android 17 to draw the numbers side by side; elsewhere it stays an ordinary silent notification. Swiping
+ * it away keeps it away until the next workout. While it is up, [BandService] uses it as its own, so the connection's
+ * notification isn't there too.
  */
 internal class WorkoutNotification(private val context: Context, private val scope: CoroutineScope, private val maxHeartRate: () -> Int?) {
     /** What the notification says; the clock counts by itself, so it needs no update. */
