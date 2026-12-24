@@ -229,6 +229,8 @@
     <string name="set_raise_scheduled">Scheduled</string>
     <string name="set_raise_off">Off</string>
     <string name="set_language">Band language</string>
+    <string name="set_pick_hours">Hours</string>
+    <string name="set_pick_minutes">Minutes</string>
     <string name="set_pick_time">Pick a time</string>
     <string name="ok">OK</string>
 

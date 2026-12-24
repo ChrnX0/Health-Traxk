@@ -692,6 +692,8 @@
     <string name="set_lock">Bloquear ao tirar do pulso</string>
     <string name="set_minutes">%1$d\u00A0min</string>
     <string name="set_percent">%1$d%%</string>
+    <string name="set_pick_hours">Horas</string>
+    <string name="set_pick_minutes">Minutos</string>
     <string name="set_pick_time">Escolha um horário</string>
     <string name="set_raise_always">Sempre</string>
     <string name="set_raise_scheduled">Programado</string>
