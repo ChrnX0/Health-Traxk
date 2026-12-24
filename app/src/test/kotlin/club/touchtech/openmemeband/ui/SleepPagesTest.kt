@@ -54,6 +54,18 @@ class SleepPagesTest : RealApp() {
     }
 
     @Test
+    fun `a night opens though a sleep file of another month is damaged`() {
+        sleep(today.minusDays(1), 23, 0, 452, 440)
+        app.features.health.store.writableDatabase.execSQL(
+            "INSERT INTO raw_files (key, ts, tz, version, type, subtype, detail, bytes, received_at, parsed) VALUES ('damaged', ?, 0, 5, 0, 8, 1, X'00', 0, 1)",
+            arrayOf<Any>(today.minusDays(40).atStartOfDay(zone).toEpochSecond()),
+        )
+        open()
+        go(Route.Sleep())
+        assertSees("Na cama das 23:00 às 06:32")
+    }
+
+    @Test
     fun `corrected times show on the page`() {
         sleep(today.minusDays(1), 23, 40, 420, 420)
         open()

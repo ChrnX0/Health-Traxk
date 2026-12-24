@@ -25,12 +25,13 @@ internal object StandingCalc {
         val from = start(first, zone)
         val to = start(first.plusDays(count.toLong()), zone)
         val readings = store.halfHours(from, to).groupBy { (at, _, _) -> clock(at, zone).toLocalDate() }
+        val summaries = store.summariesByDay(first, first.plusDays(count - 1L))
         val sleeps = store.sleeps(from, to).map { Span(it.start, it.end) }
         val current = clock(now, zone)
         val last = store.lastReading()?.let { clock(it, zone) }
         return List(count) { i ->
             val date = first.plusDays(i.toLong())
-            val summary = store.summary(date)
+            val summary = summaries[date]
             val slots = readings[date].orEmpty()
             // The hour of the newest reading was still going on at the last sync: its mark may have come since.
             val cut = last?.takeIf { it.toLocalDate() == date }?.hour
@@ -57,8 +58,9 @@ internal object StandingCalc {
 
     /** The hours of each day from [first] to [last] with the band on for long enough. */
     fun byDay(store: HealthStore, first: LocalDate, last: LocalDate, zone: ZoneId): Map<LocalDate, Int> {
-        val worn = store.halfHours(start(first, zone), start(last.plusDays(1), zone)).groupingBy { (at, _, _) -> clock(at, zone).toLocalDate() }.eachCount()
-        return worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys.mapNotNull { day -> store.summary(day)?.standingHours?.let { day to it } }.toMap()
+        val worn = store.wornHalfHours(start(first, zone), start(last.plusDays(1), zone)).groupingBy { clock(it, zone).toLocalDate() }.eachCount()
+        val summaries = store.summariesByDay(first, last)
+        return worn.filterValues { it >= ActiveDay.WHOLE_DAY_HOURS * 2 }.keys.mapNotNull { day -> summaries[day]?.standingHours?.let { day to it } }.toMap()
     }
 
     private fun asleep(date: LocalDate, hour: Int, zone: ZoneId, sleeps: List<Span>): Boolean {

@@ -84,7 +84,7 @@ internal class NightStoryViewModel(application: Application) : AndroidViewModel(
                 sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
             ),
         )
-        val normal = RibbonSource.history(store, RibbonSource.anchor(date), zone).normal
+        val normal = RibbonSource.normal(store, RibbonSource.anchor(date), zone)
         val nights = store.sleeps(date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond(), sleep.start).byDay(zone)
         val earlier = nights.map { it.date to it.asOne }
         return NightStory(
