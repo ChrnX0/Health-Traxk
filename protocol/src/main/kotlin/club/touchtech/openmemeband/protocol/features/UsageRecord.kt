@@ -75,7 +75,7 @@ public object UsageRecord {
     private const val STATISTICS = 2
     private const val KIND = 0x83.toByte()
 
-    /** The band keeps at most 128 KB of them. */
+    /** The band ends a file at 128 KB. */
     private const val MAX_BYTES = 1024 * 1024
     private const val EARLIEST = 1_640_995_200L // 2022-01-01
     private const val SHOWN = 5

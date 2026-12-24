@@ -76,7 +76,7 @@ class BandUsageTest {
         assertEquals(listOf(Line(1, "5", t, 7, ""), Line(1, "18", t + 60, 0, "")), kept())
         assertEquals(emptyList<Line>(), kept("11:22:33:44:55:66"))
         // It sends its files one after the other, without being asked again.
-        sends(UsageFiles.of("1,17,${t + 90},0", number = 2))
+        sends(UsageFiles.of("1,17,${t + 90},0"))
         assertEquals(3, kept().size)
     }
 
@@ -88,6 +88,42 @@ class BandUsageTest {
         synced(after = 30 * 60_000)
         assertEquals(1, asked())
         synced(after = 20 * 60_000)
+        assertEquals(2, asked())
+    }
+
+    /** Asked with nothing begun, the band only begins a file: it gives that one the next time (docs/protocol/spec-usage-record.md). */
+    @Test
+    fun `after it has told, the next sync asks once more, so that a file is ready for whoever looks`() = runTest {
+        start()
+        synced()
+        sends(UsageFiles.of("1,5,$t,7"))
+        synced(after = 60_000)
+        assertEquals("nothing can have happened since", 1, asked())
+        synced(after = 10 * 60_000)
+        assertEquals(2, asked())
+        synced(after = 30 * 60_000)
+        assertEquals("it said nothing: the hour goes on", 2, asked())
+        synced(after = 30 * 60_000)
+        assertEquals(3, asked())
+    }
+
+    @Test
+    fun `while a file is coming the band isn't asked for another`() = runTest {
+        val file = UsageFiles.of("1,5,$t,7", "1,18,${t + 60},0", size = 40)
+        start()
+        synced()
+        advanceTimeBy(5 * 60_000)
+        sends(file.take(1))
+        usage.refresh()
+        advanceTimeBy(5_000)
+        assertEquals(1, asked())
+        sends(file.drop(1))
+        assertEquals(2, kept().size)
+        // One that got stuck isn't waited for.
+        sends(file.take(1))
+        advanceTimeBy(60_000)
+        usage.refresh()
+        advanceTimeBy(5_000)
         assertEquals(2, asked())
     }
 

@@ -12,7 +12,7 @@ class UsageRecordTest {
     private val t = 1_766_000_000L
 
     /** A file the way the band wraps it: the length of its path, the path, five zeros, the text and a checksum of it all. */
-    private fun whole(text: String, path: String = "/data/usage_stats/23034_eventdata_1"): ByteArray {
+    private fun whole(text: String, path: String = "/data/usage_stats/23034_eventdata_2026-12-20_08-00-00"): ByteArray {
         val body = byteArrayOf(path.length.toByte()) + path.toByteArray() + ByteArray(5) + text.toByteArray()
         val crc = CRC32().apply { update(body) }.value
         return body + ByteArray(4) { (crc shr (8 * it)).toByte() }
@@ -39,7 +39,7 @@ class UsageRecordTest {
         val files = UsageRecord.assembler()
         val parts = segments(whole(text))
         val done = assertIs<BulkFileAssembler.Result.Complete>(parts.map(files::feed).last())
-        assertEquals("/data/usage_stats/23034_eventdata_1", done.file.name)
+        assertEquals("/data/usage_stats/23034_eventdata_2026-12-20_08-00-00", done.file.name)
         assertEquals(text, done.file.content.decodeToString())
         assertEquals(listOf(Line(1, "5", t, 7, ""), Line(1, "18", t + 60, 0, "")), UsageRecord.read(done.file.content).lines)
     }

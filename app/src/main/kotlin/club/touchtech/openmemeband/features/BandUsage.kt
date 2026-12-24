@@ -44,8 +44,14 @@ class BandUsage(
     /** When that was; null while it owes the rest of a file. */
     @Volatile private var askedAt: Long? = null
 
+    /** It has told something since then. */
+    @Volatile private var told = false
+
     /** A file has begun to come and hasn't ended. */
     @Volatile private var halfway = false
+
+    /** When the last piece of one came. */
+    @Volatile private var pieceAt: Long? = null
 
     /** Since the app started, for the report. */
     private data class Seen(
@@ -67,8 +73,11 @@ class BandUsage(
         scope.launch { link.bulk.collect(::onPiece) }
     }
 
-    /** The band has just been read: what it did since the last time goes along, if that is a while ago. */
-    fun onSynced() = ask(EVERY_MS)
+    /**
+     * The band has just been read: what it did since the last time goes along, if that is a while ago. It only gives a file that it had
+     * begun when it was asked before. So after it has told something it is asked once more, and whoever looks next finds a file ready.
+     */
+    fun onSynced() = ask(if (told) LOOK_MS else EVERY_MS)
 
     /** Someone is looking. */
     fun refresh() = ask(LOOK_MS)
@@ -78,13 +87,16 @@ class BandUsage(
             // The band drops System requests that arrive together, and the end of a sync brings others.
             delay(SPACING_MS)
             val here = link.readyAddress ?: return@launch
-            if (here == band && askedAt?.let { now() - it in 0 until gap } == true) return@launch
-            if (uploading() || capabilities()?.usageRecord == false) return@launch
+            if (here == band && askedAt.isWithin(gap)) return@launch
+            if (uploading() || pieceAt.isWithin(COMING_MS) || capabilities()?.usageRecord == false) return@launch
             if (!link.send(UsageRecord.request(), "usage record request")) return@launch
             band = here
             askedAt = now()
+            told = false
         }
     }
+
+    private fun Long?.isWithin(ms: Long) = this != null && now() - this in 0 until ms
 
     private suspend fun onPiece(piece: ByteArray) {
         val r = assembler.feed(piece)
@@ -98,6 +110,7 @@ class BandUsage(
             }
         }
         halfway = r is BulkFileAssembler.Result.Progress
+        pieceAt = now()
     }
 
     private suspend fun keep(file: BulkFile) {
@@ -114,6 +127,7 @@ class BandUsage(
             shapes = UsageRecord.shapes(seen.shapes + read.unread),
         )
         LogBook.i("Usage record: ${read.lines.size} lines, ${read.unread.size} unread, $new new")
+        told = true
         if (read.lines.isNotEmpty()) proved()
         if (new > 0) _version.update { it + 1 }
     }
@@ -121,6 +135,7 @@ class BandUsage(
     fun onDisconnected() {
         // The band still has the file that it was sending, and will begin it again.
         if (halfway) askedAt = null
+        pieceAt = null
     }
 
     fun report(): List<String> = seen.run {
@@ -135,6 +150,9 @@ class BandUsage(
         const val EVERY_MS = 60 * 60_000L
         const val LOOK_MS = 5 * 60_000L
         const val SPACING_MS = 1_800L
+
+        /** Between two pieces, or two files: longer is a file that got stuck. */
+        const val COMING_MS = 10_000L
         const val SHOWN = 5
     }
 }

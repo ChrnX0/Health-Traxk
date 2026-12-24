@@ -48,16 +48,6 @@ public object BandUse {
         return Screen(seconds.sum(), times.sum(), shares, alwaysOn)
     }
 
-    /** The screen of each day between two of [bounds], oldest first. Null for one that the record doesn't cover whole. */
-    public fun days(lines: List<Line>, bounds: List<Long>): List<Screen?> {
-        val first = lines.minOfOrNull { it.at }
-        val last = lines.maxOfOrNull { it.at }
-        return bounds.zipWithNext { from, to ->
-            val covered = first != null && last != null && first < from && last >= to && lines.any { it.at in from until to }
-            if (covered) screen(lines, from, to) else null
-        }
-    }
-
     /** All of [days] as one. */
     public fun total(days: List<Screen>): Screen {
         val shares = days.flatMap { it.shares }.groupBy { it.cause }.map { (cause, all) -> Share(cause, all.sumOf { it.seconds }, all.sumOf { it.times }) }
@@ -83,10 +73,15 @@ public object BandUse {
      * tell whether the band was being worn when [lines] begin.
      */
     public fun summary(lines: List<Line>, bounds: List<Long>, changes: List<Line> = emptyList()): Summary {
-        val days = days(lines, bounds)
+        val first = lines.minOfOrNull { it.at } ?: Long.MAX_VALUE
+        val last = lines.maxOfOrNull { it.at } ?: Long.MIN_VALUE
         val until = lines.maxOfOrNull { it.at + it.seconds }
-        val first = lines.minOfOrNull { it.at } ?: Long.MIN_VALUE
-        val log = worn(changes.filter { it.at < first } + lines)
+        val log = worn(changes.filter { it.at < first } + lines, wholeFrom = first)
+        val lost = lost(lines, log)
+        val days = bounds.zipWithNext { from, to ->
+            val whole = first < from && last >= to && lines.any { it.at in from until to } && lost.none { it.start < to && it.end > from }
+            if (whole) screen(lines, from, to) else null
+        }
         val off = WearLog.offSpans(log, bounds.first(), until ?: bounds.first()).asReversed()
         return Summary(
             days = days,
@@ -101,14 +96,22 @@ public object BandUse {
     /**
      * When it was put on and taken off, to the second. The band notes only the changes, so how it was before the first one is known from
      * that one: since the record began, or since the band was turned on again. Where it was while turned off nobody knows, nor after the
-     * last line before a change that comes twice: the one between them was lost.
+     * last line before a change that comes twice: the one between them was lost. From [wholeFrom] on, [lines] are everything that the band
+     * noted and not only the changes: a long silence with the band on the wrist also means that some were lost.
      */
-    public fun worn(lines: List<Line>): List<WearLog.Entry> {
+    public fun worn(lines: List<Line>, wholeFrom: Long = Long.MAX_VALUE): List<WearLog.Entry> {
         val log = ArrayList<WearLog.Entry>()
         var known = false
         var since: Long? = null
         val sorted = lines.sortedBy { it.at }
+        val silences = silences(sorted.filter { it.at >= wholeFrom }).associateByTo(HashMap()) { it.end }
         for ((i, line) in sorted.withIndex()) {
+            val silence = silences.remove(line.at)
+            if (silence != null && known && log.last().event == WearLog.Event.ON) {
+                log += WearLog.Entry(silence.start, WearLog.Event.UNKNOWN)
+                known = false
+                since = null
+            }
             if (powerOf(line) != null) {
                 if (known) log += WearLog.Entry(line.at, WearLog.Event.UNKNOWN)
                 known = false
@@ -128,6 +131,29 @@ public object BandUse {
             known = true
         }
         return log
+    }
+
+    /**
+     * Where [lines] that the band noted never came. It lets go of its oldest file when it has too many, and gives each only once: another
+     * phone may have taken it, or a backup may be older than it. Off the wrist or turned off, though, a band has nothing to note.
+     */
+    private fun lost(lines: List<Line>, log: List<WearLog.Entry>): List<WearLog.Span> {
+        val sorted = lines.sortedBy { it.at }
+        return silences(sorted).filterNot { silence ->
+            val last = powerOf(sorted.last { it.at <= silence.start })
+            last == Power.OFF || last == Power.EMPTY || log.lastOrNull { it.at <= silence.start }?.event == WearLog.Event.OFF
+        }
+    }
+
+    /** The stretches in which nothing was noted for so long that a band on a wrist would have lit its screen. */
+    private fun silences(sorted: List<Line>): List<WearLog.Span> {
+        val silences = ArrayList<WearLog.Span>()
+        var noted: Long? = null
+        for (line in sorted) {
+            noted?.let { if (line.at - it >= SILENCE_S) silences += WearLog.Span(it, line.at) }
+            noted = maxOf(noted ?: line.at, line.at + line.seconds)
+        }
+        return silences
     }
 
     /** Oldest first. One that goes on where the last one stopped is the same: the charger holds the band by magnets, and it slips. */
@@ -219,6 +245,9 @@ public object BandUse {
     private const val EVENT = 3
     private const val CHARGE = "3"
     private const val GOT_FULL = 2
+
+    /** Longer than a night with the morning after it. */
+    private const val SILENCE_S = 18 * 3_600L
 
     /** Longer off the charger is a charge of its own. */
     private const val PAUSE_S = 3_600L

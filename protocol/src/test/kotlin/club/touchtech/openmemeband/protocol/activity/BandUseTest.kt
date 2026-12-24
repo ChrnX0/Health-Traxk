@@ -86,16 +86,6 @@ class BandUseTest {
     }
 
     @Test
-    fun `a day counts only when the record covers all of it`() {
-        // It begins at midday of the first day, has nothing of the third, and stops in the fifth.
-        val day = 86_400L
-        val lines = listOf(lit(5, day / 2, 10), lit(5, day + 5, 20), lit(7, 3 * day + 9, 30), lit(5, 4 * day + 60, 40))
-        assertEquals(listOf(null, 20L, null, 30L, null), BandUse.days(lines, (0L..5L).map { t + it * day }).map { it?.seconds })
-        assertEquals(emptyList(), BandUse.days(lines, listOf(t)))
-        assertEquals(listOf(null), BandUse.days(emptyList(), listOf(t, t + day)))
-    }
-
-    @Test
     fun `days add up to one picture of them`() {
         val monday = Screen(30, 3, listOf(Share(Cause.WRIST, 20, 2), Share(Cause.PHONE, 10, 1)), alwaysOn = 100)
         val tuesday = Screen(25, 2, listOf(Share(Cause.PHONE, 25, 2)), alwaysOn = 0)
@@ -107,7 +97,54 @@ class BandUseTest {
 
     private val day = 86_400L
 
-    private fun summary(vararg lines: Line, days: Int = 2) = BandUse.summary(lines.toList(), (0L..days).map { t + it * day })
+    /** Pages opened and left at once, none of them light: what a band notes of everything else, so often that nothing can be missing between them. */
+    private fun notes(from: Long, to: Long) = (from..to step day / 4).map { event(14, it, 0, "2,0,0,0,0,0") }
+
+    private fun bounds(days: Int) = (0L..days).map { t + it * day }
+
+    private fun summary(vararg lines: Line, days: Int = 2) = BandUse.summary(lines.toList() + notes(0, days * day), bounds(days))
+
+    @Test
+    fun `a day counts only when the record covers all of it`() {
+        // It begins at midday of the first day and stops in the fourth.
+        val lines = notes(day / 2, 3 * day + 60) + lit(5, day + 5, 20) + lit(7, 2 * day + 9, 30) + lit(5, 3 * day + 60, 40)
+        assertEquals(listOf(null, 20L, 30L, null), BandUse.summary(lines, bounds(4)).days.map { it?.seconds })
+        assertEquals(emptyList(), BandUse.summary(lines, bounds(0)).days)
+        assertEquals(listOf(null), BandUse.summary(emptyList(), bounds(1)).days)
+    }
+
+    /** The band lets go of its oldest file when it is full, and another phone may have taken one. What is left looks like a band that did nothing. */
+    @Test
+    fun `a day with a silence that long isn't whole, because lines were lost`() {
+        val hour = 3_600L
+        fun seen(silence: Long) = notes(-day, day + 12 * hour) + notes(day + 12 * hour + silence, 4 * day) + notes(4 * day, 4 * day)
+        assertEquals(listOf(true, false, false, true), BandUse.summary(seen(18 * hour), bounds(4)).days.map { it != null })
+        // As long as a night goes on, with a late morning: nothing lit the screen.
+        assertEquals(listOf(true, true, true, true), BandUse.summary(seen(18 * hour - 1), bounds(4)).days.map { it != null })
+        // A light that lasted counts from its end.
+        assertEquals(listOf(true, true, true, true), BandUse.summary(seen(18 * hour) + lit(23, day + 12 * hour, 2 * hour), bounds(4)).days.map { it != null })
+    }
+
+    @Test
+    fun `off the wrist or turned off, a band has nothing to note`() {
+        fun seen(last: Line, next: Line) = BandUse.summary(notes(-day, day / 2) + last + next + notes(day + day / 2, 2 * day), bounds(2)).days.map { it != null }
+        assertEquals(listOf(true, true), seen(lit(18, day / 2, 0), lit(17, day + day / 2, 0)))
+        assertEquals(listOf(true, true), seen(event(15, day / 2, 0, "1,1,0,0,0,0"), event(15, day + day / 2, 0, "2,0,0,0,0,0")))
+        assertEquals(listOf(true, true), seen(event(15, day / 2, 0, "1,2,0,0,0,0"), event(15, day + day / 2, 0, "2,0,0,0,0,0")))
+        // It was put on before the silence.
+        assertEquals(listOf(false, false), seen(lit(17, day / 2, 0), lit(18, day + day / 2, 0)))
+    }
+
+    @Test
+    fun `after lines were lost nobody knows where the band was, until the next change`() {
+        val lines = listOf(lit(17, -100, 0)) + notes(0, day / 2) + notes(day + day / 2, 3 * day) + lit(18, day + 57_600, 0) + lit(17, 2 * day + 60, 0)
+        val s = BandUse.summary(lines, bounds(3))
+        assertEquals(listOf(null, null, day - 60), s.worn)
+        assertEquals(listOf(WearLog.Span(t + day + 57_600, t + 2 * day + 60)), s.off)
+        // Put on some hours after the silence: off since the first thing that it noted again, and before that nobody knows.
+        val off = listOf(lit(18, day / 2 - 600, 0), lit(17, day / 2 - 300, 0)) + notes(0, day / 2) + notes(day + day / 2, 3 * day) + lit(17, day + 57_600, 0)
+        assertEquals(listOf(t + day + day / 2, t + day / 2 - 600), BandUse.summary(off, bounds(3)).off.map { it.start })
+    }
 
     @Test
     fun `whole days and the one that goes on are told apart`() {
@@ -128,12 +165,11 @@ class BandUseTest {
         assertEquals(listOf(null, day), dark.worn)
     }
 
-    /** Lines get lost when the band is without the phone for long: then nobody knows what else happened on that day. */
+    /** In a drawer it has nothing to tell, and such a day would only pull the average down. */
     @Test
-    fun `a day without a line tells nothing of the wrist either`() {
-        val s = summary(lit(17, -100, 0), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
-        assertEquals(listOf(null, 4L), s.days.map { it?.seconds })
-        assertEquals(listOf(null, day), s.worn)
+    fun `a day without a line isn't one of use`() {
+        val lines = notes(-day, day / 2) + lit(18, day / 2, 0) + lit(17, 2 * day + 60, 0) + notes(2 * day + 60, 3 * day) + notes(3 * day, 3 * day)
+        assertEquals(listOf(true, false, true), BandUse.summary(lines, bounds(3)).days.map { it != null })
     }
 
     @Test
@@ -152,8 +188,8 @@ class BandUseTest {
     /** Who only takes it off to charge it has no change for more than a week. */
     @Test
     fun `whether it was being worn when the days began is known from an older change`() {
-        val lines = listOf(lit(5, 60, 4), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30))
-        val bounds = (0L..2).map { t + it * day }
+        val lines = listOf(lit(5, 60, 4), lit(5, day + 9, 4), lit(5, 2 * day + 60, 30)) + notes(300, 2 * day)
+        val bounds = bounds(2)
         val earlier = listOf(lit(18, -21 * day, 0), lit(17, -20 * day, 0))
         assertEquals(listOf(null, null), BandUse.summary(lines, bounds).worn)
         assertEquals(listOf(day, day), BandUse.summary(listOf(lit(5, -100, 4)) + lines, bounds, earlier).worn)
@@ -165,7 +201,7 @@ class BandUseTest {
 
     @Test
     fun `without a line there is nothing to tell`() {
-        val s = summary()
+        val s = BandUse.summary(emptyList(), bounds(2))
         assertEquals(listOf(null, null), s.days)
         assertEquals(null, s.until)
         assertEquals(listOf(null, null), s.worn)
