@@ -49,6 +49,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -102,6 +103,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 fun corners(topStart: Dp, topEnd: Dp, bottomEnd: Dp, bottomStart: Dp): Shape =
     RoundedCornerShape(topStart = topStart, topEnd = topEnd, bottomEnd = bottomEnd, bottomStart = bottomStart)
 
+private val GROUP_CORNER = 16.dp
+
 object OmbShapes {
     /** Big hero cards (goal card, live workout): 36. */
     val hero = RoundedCornerShape(20.dp)
@@ -110,7 +113,7 @@ object OmbShapes {
     val tile = RoundedCornerShape(16.dp)
 
     /** Grouped list sections and state cards: 28. */
-    val group = RoundedCornerShape(16.dp)
+    val group = RoundedCornerShape(GROUP_CORNER)
 
     /** Banners: 24. */
     val banner = RoundedCornerShape(14.dp)
@@ -138,6 +141,8 @@ object OmbShapes {
 fun TabScreen(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    // None where the rows of a group are items of the list: there each [card] brings its own.
+    gap: Dp = CARD_GAP,
     content: LazyListScope.() -> Unit,
 ) {
     KeepPlace(state, content)
@@ -145,10 +150,16 @@ fun TabScreen(
         modifier = modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(gap),
         content = content,
     )
 }
+
+/** The space between the cards of a tab. */
+internal val CARD_GAP = 12.dp
+
+/** A card of a list that has no space between its items, with the one above it. */
+fun LazyListScope.card(key: Any, content: @Composable () -> Unit) = item(key) { Box(Modifier.padding(top = CARD_GAP)) { content() } }
 
 /** The user picked a font size at which side-by-side text no longer fits: any above Android's first step over the usual one. */
 internal val largeText: Boolean
@@ -528,6 +539,21 @@ fun RowGroup(
         scope.rows.forEachIndexed { i, row ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
             row()
+        }
+    }
+}
+
+/**
+ * A [RowGroup] of which each row is an item of the list, made as it comes into sight: made whole, a group of many rows holds the
+ * list up while it scrolls. For a list with no space between its items; [gap] is the one above the group.
+ */
+fun <T> LazyListScope.rowItems(rows: List<T>, key: (T) -> Any, gap: Dp = 0.dp, row: @Composable (T) -> Unit) {
+    itemsIndexed(rows, key = { _, it -> key(it) }, contentType = { _, _ -> "row" }) { i, it ->
+        val top = if (i == 0) GROUP_CORNER else 0.dp
+        val bottom = if (i == rows.lastIndex) GROUP_CORNER else 0.dp
+        Column(Modifier.padding(top = if (i == 0) gap else 0.dp).fillMaxWidth().clip(corners(top, top, bottom, bottom)).background(Omb.colors.surfaceContainer)) {
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Omb.colors.surface))
+            row(it)
         }
     }
 }
