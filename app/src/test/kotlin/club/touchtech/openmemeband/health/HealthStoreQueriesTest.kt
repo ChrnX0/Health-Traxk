@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
 import club.touchtech.openmemeband.protocol.activity.NightMotion
+import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.PulseFalls
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
@@ -1150,5 +1151,18 @@ class HealthStoreQueriesTest {
         store.putWorkout(workout(end + 30), "band")
         assertNull(store.falls(store.workout(day)!!).after)
         assertEquals("what came before it stays", found.rests, store.falls(store.workout(day)!!).rests)
+    }
+
+    @Test
+    fun `what the phone went on hearing after a workout tells its fall to the second`() {
+        val end = day + 1_800
+        store.putWorkout(workout(day, end), "band")
+        store.putSamples(day, List(1_801) { HealthStore.Sample(day + it, 150, null, null) })
+        store.putMinutes(0, listOf(MinuteSample(end, heartRate = 131), MinuteSample(end + 60, heartRate = 117)))
+        store.putSamples(0, List(150) { HealthStore.Sample(end + 1 + it, 150 - (it + 1) / 4, null, null) })
+        val found = store.falls(store.workout(day)!!)
+        assertEquals(HeartRateRecovery(150, HeartRateRecovery.Drop(15, exact = true), HeartRateRecovery.Drop(30, exact = true)), found.after)
+        assertEquals("so it can be held against other workouts", PulseDrop(15, 150, inRests = false), found.drop)
+        assertEquals("the workout's own readings stay as they were", 1_801, store.workoutHeartRates(day, end + 200).size)
     }
 }

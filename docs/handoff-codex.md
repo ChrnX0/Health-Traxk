@@ -239,6 +239,12 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     6. No meio de um treino, deixar o celular e se afastar por 2 min: o cartão diz "Sem contato" e o tempo segue. Na volta, a pulseira recomeça sozinha e as calorias continuam de onde estavam.
     7. Com a tela bloqueada, usar os botões da notificação.
     8. Com um treino começado no pulso, tocar em **Começar** no app: ele diz que já existe um em andamento.
+  - Batimento depois do fim do treino (`health/AfterWorkout.kt`, mensagens 8/45 a 8/47). O app segue ouvindo a pulseira por 2 min e meio, e ninguém viu ainda se ela continua mandando o batimento nessa hora:
+    1. Terminar um treino de força com a última série feita há menos de 1 min, sem pausar antes, e ficar parado, em pé ou sentado, por 3 min com o celular por perto. No treino, **Queda do batimento** precisa dizer o número depois do fim sem "cerca de".
+    2. Repetir pausando uns 20 s antes de encerrar: o número também sai, contado da última leitura antes da pausa.
+    3. Repetir com um treino começado pelo celular.
+    4. Durante os 3 min, olhar o batimento no pulso e anotar o valor no fim, 1 min depois e 2 min depois, para comparar com a tela.
+    5. Exportar o diagnóstico logo depois. A linha `Heart rate after the last workout` diz quantas leituras vieram em 150 s, a maior distância entre duas, por quanto tempo o mesmo número ficou parado e quantas vezes o app pediu. Perto de 150 leituras, a pulseira manda uma por segundo. Poucas leituras e muitos pedidos, ela só fala quando o número muda ou para de falar no fim do treino. O mesmo número por perto de 60 s, ela mede uma vez por minuto e repete, e a tela fica no "cerca de".
   - Treino começado no pulso com o celular longe: ao voltar para perto, o cartão aparece em até 1 min. Um pedal de mais de 2 h: o GPS do celular fica ligado até o fim.
   - Gravação da noite para apneia (**Controle → O que ela mede → Gravação da noite**; `health/RecordingSyncer.kt`, `RecordingStore.kt` e `RecordingExport.kt`, mensagens 8/71 a 8/78 e canal 9). Os comandos e o arquivo foram lidos no programa da 3.2.7 e nenhuma pulseira passou por eles ainda ([spec-night-recording.md](protocol/spec-night-recording.md)). Mudar os ajustes só de dia, e antes anotar como estão **Monitoramento avançado** do sono e **Oxigênio no sangue**:
     1. Ligar **Gravar enquanto durmo**: o app precisa dizer **Confirmado pela pulseira**. Desligar, reconectar e ver que ele continua desligado. Ligar de novo.

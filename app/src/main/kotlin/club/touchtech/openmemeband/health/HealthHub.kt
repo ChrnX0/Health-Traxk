@@ -57,14 +57,21 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     var rhythmOnWrist: (id: Int, notice: Notification) -> Unit = { _, _ -> }
 
     /** Follows a workout begun on the wrist. */
-    val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }) { syncer.sync(background = true) }
+    val gps = PhoneGps(context, connection, scope, store, zones = ::zones, onNeedsPulse = { workoutPulse(WRIST, it) }, onOver = ::followPulse) {
+        syncer.sync(background = true)
+    }
 
     /** Runs one begun here, on the phone. */
-    val phone = PhoneWorkout(context, connection, scope, store, zones = ::zones, gpsEnabled = { gps.enabled }, onNeedsPulse = { workoutPulse(PHONE, it) })
+    val phone = PhoneWorkout(
+        context, connection, scope, store, zones = ::zones, gpsEnabled = { gps.enabled }, onOver = ::followPulse, onNeedsPulse = { workoutPulse(PHONE, it) },
+    )
 
     /** The workout going on, whoever began it. There is only one: the band has room for no more. */
     val workout: StateFlow<PhoneGps.State> = combine(gps.state, phone.state) { wrist, own -> own.live ?: wrist }
         .stateIn(scope, SharingStarted.Eagerly, gps.state.value)
+
+    /** Hears how the heart settles once one is over. */
+    private val after = AfterWorkout(context, scope, store, workout.map { it.running }) { workoutPulse(AFTER, it) }
     val importer = MiFitnessImport(context, store, scope)
 
     private val _live = MutableStateFlow<RealtimeStats?>(null)
@@ -233,6 +240,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
                 val stats = event.stats.copy(band = bandInUse())
                 gps.onPulse(stats)
                 phone.onPulse(stats)
+                after.onPulse(stats)
                 heard.tryEmit(stats)
                 if (liveWatchers > 0) {
                     liveHeardAt = SystemClock.elapsedRealtime()
@@ -310,6 +318,8 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
         }
     }
 
+    private fun followPulse() = after.begin()
+
     /** Whether a workout outdoors may use the phone's location. */
     fun useLocation(on: Boolean) {
         gps.setEnabled(on)
@@ -346,7 +356,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private fun syncAutomatically(minGapMillis: Long = 0L): Boolean =
         syncer.sync(background = true, minGapMillis = minGapMillis)
 
-    fun report(): List<String> = syncer.report() + recordings.report() + gps.report() + phone.report() +
+    fun report(): List<String> = syncer.report() + recordings.report() + gps.report() + phone.report() + after.report() +
         listOf("Health Connect: ${if (healthConnect.enabled) "on" else "off"}, last ${healthConnect.status.value.lastResult ?: "never"}") +
         others.state.value.let { listOf("Health Connect, other apps: ${if (it.lastReadMillis == null) "never read" else "read"}, failed: ${it.failed.ifEmpty { "none" }}") }
 
@@ -355,6 +365,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private companion object {
         const val WRIST = "wrist"
         const val PHONE = "phone"
+        const val AFTER = "after"
         const val SYNC_AFTER_LOGIN_MS = 8_000L
         const val BACKGROUND_SYNC_MS = 60 * 60_000L
         const val SCREEN_SYNC_GAP_MS = 5 * 60_000L
