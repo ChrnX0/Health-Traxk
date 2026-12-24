@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_cities_title">Outras cidades</string>
+    <string name="weather_cities_main">Cidade principal</string>
+    <string name="weather_cities_add">Adicionar cidade</string>
+    <plurals name="weather_cities_room">
+        <item quantity="one">Cabe mais %1$d na pulseira</item>
+        <item quantity="other">Cabem mais %1$d na pulseira</item>
+    </plurals>
+    <string name="weather_cities_full">Cabem %1$d na pulseira, contando a principal</string>
+    <string name="weather_cities_is_main">É a cidade principal agora</string>
+    <string name="weather_cities_not_kept">A pulseira não guardou esta cidade</string>
+    <string name="weather_cities_remove">Remover %1$s</string>
+    <string name="weather_cities_removed">%1$s saiu da lista</string>
+    <string name="weather_cities_listed">Já está na lista</string>
+    <string name="weather_cities_yours">Uma das suas outras cidades</string>
+    <string name="weather_cities_later">A lista vai para a pulseira quando ela conectar.</string>
+    <string name="weather_cities_note">No pulso, toque no nome da cidade, no alto da página do clima, para ver outra. Mostradores, widgets e avisos usam sempre a principal.</string>
+    <string name="weather_cities_none">Só a principal</string>
+    <string name="weather_sky_clear">Céu limpo</string>
+    <string name="weather_sky_clouds">Nuvens</string>
+    <string name="weather_sky_fog">Neblina</string>
+    <string name="weather_sky_rain">Chuva</string>
+    <string name="weather_sky_snow">Neve</string>
+    <string name="weather_sky_thunder">Trovoada</string>
+</resources>

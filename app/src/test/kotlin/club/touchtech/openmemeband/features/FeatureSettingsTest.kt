@@ -30,6 +30,7 @@ class FeatureSettingsTest {
     private val set = FeatureState(
         notificationsOn = true, allowedApps = setOf("com.chat", "com.mail"), skipWhenScreenOn = true, dismissOnPhone = false, answerFromBand = false, callsOn = true,
         findPhoneOn = false, phoneAlarm = true, silentSyncOn = true, musicOn = false, weatherOn = true, weatherPlace = WeatherPlace("Poços; de Caldas", -21.78, -46.56), weatherFollow = true,
+        weatherCities = listOf(WeatherPlace("Santos; São Paulo", -23.96, -46.33), WeatherPlace("Curitiba\nParaná", -25.43, -49.27)),
         fahrenheit = true, navOn = false, navAutoOpen = false,
         profile = UserProfile(181, 80.5f, LocalDate.of(1985, 3, 9), 1, goalSteps = 9_000, goalCalories = 500, goalStandingHours = 10, goalMovingMinutes = 45, maxHeartRateOverride = 182),
         weights = Weights(Weighing(80.5f, 1_766_000_000), Weighing(81.25f, 1_765_000_000, "com.scale")),
@@ -62,5 +63,12 @@ class FeatureSettingsTest {
         assertEquals("left out of this test", emptyList<String>(), kept.filter { it.get(set) == it.get(FeatureState()) }.map { it.name })
         settings.update { set }
         assertEquals(set, settings.current())
+    }
+
+    @Test
+    fun `no city is left once the last of them goes`() = runBlocking {
+        settings.update { set }
+        settings.update { it.copy(weatherCities = emptyList()) }
+        assertEquals(emptyList<WeatherPlace>(), settings.current().weatherCities)
     }
 }

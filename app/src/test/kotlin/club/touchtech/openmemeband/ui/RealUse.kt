@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.WeatherFeed
+import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.WeatherSnapshot
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.health.WorkoutGps
@@ -86,8 +87,8 @@ abstract class RealUse : RealApp() {
         val status = ActivitySyncer::class.java.getDeclaredField("_status").apply { isAccessible = true }.get(syncer) as MutableStateFlow<ActivitySyncer.Status>
         status.update { it.copy(lastSyncMillis = it.lastSyncMillis?.minus(back)) }
         @Suppress("UNCHECKED_CAST")
-        val weather = WeatherFeed::class.java.getDeclaredField("_snapshot").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<WeatherSnapshot?>
-        weather.update { it?.copy(fetchedAt = it.fetchedAt.minusMillis(back)) }
+        val weather = WeatherFeed::class.java.getDeclaredField("_snapshots").apply { isAccessible = true }.get(app.features.weather) as MutableStateFlow<Map<WeatherPlace, WeatherSnapshot>>
+        weather.update { all -> all.mapValues { (_, it) -> it.copy(fetchedAt = it.fetchedAt.minusMillis(back)) } }
     }
 
     /** Opens the app of someone who paired the band long ago and keeps it connected. */

@@ -7,7 +7,10 @@ import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.features.withCity
+import club.touchtech.openmemeband.features.withMainCity
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -20,24 +23,33 @@ import org.robolectric.shadows.ShadowSystemClock
 /** The weather on the wrist, in Controle and on its page: of the place chosen and of now, while the internet and the band come and go. */
 class WeatherInUseTest : RealUse() {
     private val sky = OpenMeteo()
-    private val wrist get() = band.fromPhone
+    private val wrist get() = band.weather
     private val here = WeatherPlace("São Paulo", -23.55, -46.63)
     private val there = WeatherPlace("Curitiba", -25.43, -49.27)
+    private val beach = WeatherPlace("Recife", -8.05, -34.9)
 
     @Before
     fun askNobodyElse() {
         sky.answers(app.features.weather)
         sky[here] = 28
         sky[there] = 14
+        sky[beach] = 31
     }
 
     private fun choose(place: WeatherPlace) = app.features.update { it.copy(weatherOn = true, weatherPlace = place) }
 
     /** Its place first in the list, and the degrees it shows there. */
     private fun assertWrist(place: String?, degrees: Int?) {
-        fun has() = wrist.places.firstOrNull()?.second to wrist.weather?.degrees
+        fun has() = wrist.first?.name to wrist.first?.degrees
         await { has() == place to degrees }
         assertEquals("on the wrist. The app says ${app.bandManager.log.value.takeLast(20)}", place to degrees, has())
+    }
+
+    /** Every city it lists, in its order, and the degrees each shows. */
+    private fun assertCities(vararg cities: Pair<String, Int>) {
+        fun has() = wrist.cards.map { it.name to it.degrees }
+        await { has() == cities.toList() }
+        assertEquals("on the wrist. The app says ${app.bandManager.log.value.takeLast(20)}", cities.toList(), has())
     }
 
     private fun outOfReach() = assertTrue("the phone never noticed", await { app.bandManager.link.value !is LinkState.Connected })
@@ -69,7 +81,7 @@ class WeatherInUseTest : RealUse() {
         sky.down = true
         useAtRest()
         choose(here)
-        assertTrue("never asked", await { app.features.weather.failedFor.value == here })
+        assertTrue("never asked", await { here in app.features.weather.failedFor.value })
         sky.down = false
         settle(3_000)
         assertWrist("São Paulo", null)
@@ -103,6 +115,35 @@ class WeatherInUseTest : RealUse() {
         band.turnOn()
         connected()
         assertWrist(null, null)
+    }
+
+    @Test
+    fun `the other cities follow the main one on the wrist, each with its own weather, as they come, change places and go`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        app.features.update { it.withCity(there).withCity(beach) }
+        assertCities("São Paulo" to 28, "Curitiba" to 14, "Recife" to 31)
+        app.features.update { it.copy(weatherCities = listOf(beach, there)) }
+        assertCities("São Paulo" to 28, "Recife" to 31, "Curitiba" to 14)
+        app.features.update { it.withMainCity(there) }
+        assertCities("Curitiba" to 14, "Recife" to 31, "São Paulo" to 28)
+        app.features.update { it.copy(weatherCities = it.weatherCities - beach) }
+        assertCities("Curitiba" to 14, "São Paulo" to 28)
+        app.features.update { it.copy(weatherOn = false) }
+        assertCities()
+    }
+
+    @Test
+    fun `it is proved to work once the band is seen with two cities, and not before`() {
+        fun proven() = BandListKeys.CITIES in app.features.settingMemory.records.value.proven
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        assertFalse(proven())
+        app.features.update { it.withCity(there) }
+        assertCities("São Paulo" to 28, "Curitiba" to 14)
+        assertTrue(await { proven() })
     }
 
     @Test

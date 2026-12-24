@@ -7,11 +7,9 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
@@ -74,12 +72,6 @@ class PhoneAlarmScreenTest : RealApp() {
             seen += texts()
         }
         return seen
-    }
-
-    private fun colour(text: String): Color {
-        val laid = mutableListOf<TextLayoutResult>()
-        find(text) { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }.config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
-        return laid.single().layoutInput.style.color
     }
 
     private fun button(label: String) = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }

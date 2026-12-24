@@ -8,9 +8,7 @@ import club.touchtech.openmemeband.protocol.features.DailyWeather
 import club.touchtech.openmemeband.protocol.features.HourlyWeather
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Weather
-import club.touchtech.openmemeband.protocol.features.WeatherLocation
 import club.touchtech.openmemeband.protocol.features.WeatherMeta
-import club.touchtech.openmemeband.protocol.features.clip
 import club.touchtech.openmemeband.protocol.rules.Elapsed
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,8 +16,8 @@ import java.net.URLEncoder
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -27,10 +25,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** What we last fetched, in the shape the band wants. */
@@ -47,18 +47,24 @@ data class WeatherSnapshot(
         fetchedAt.atOffset(offset).toLocalDate() == now.atOffset(offset).toLocalDate()
 }
 
-/** Out of [last], what a screen may show as the weather of [now]: of the place that is chosen, and not of hours ago. */
-internal fun FeatureState.weatherNow(last: WeatherSnapshot?, now: Instant): WeatherSnapshot? = last?.takeIf { weatherOn && it.place == weatherPlace && it.holds(SHOWN_MS, now) }
+/**
+ * Out of [last], what a screen may show as the weather of [now] in [place], the main city if it isn't told: none of hours ago.
+ * [now] is when the screen last read the clock, and the weather may have come since.
+ */
+internal fun FeatureState.weatherNow(last: Map<WeatherPlace, WeatherSnapshot>, now: Instant, place: WeatherPlace? = weatherPlace): WeatherSnapshot? =
+    last[place]?.takeIf { weatherOn && it.holds(SHOWN_MS, maxOf(now, minOf(it.fetchedAt, now.plusMillis(SCREEN_CLOCK_MS)))) }
 
-/** [WeatherFeed.failedFor] is the place that is chosen, and not one it was asked for before. */
-internal fun FeatureState.weatherFailed(failedFor: WeatherPlace?): Boolean = weatherOn && failedFor != null && failedFor == weatherPlace
+/** Whether the last request for the weather of [place], the main city if it isn't told, was in vain ([WeatherFeed.failedFor]). */
+internal fun FeatureState.weatherFailed(failedFor: Set<WeatherPlace>, place: WeatherPlace? = weatherPlace): Boolean = weatherOn && place in failedFor
 
 private const val SHOWN_MS = 60 * 60_000L
 
+/** The screens read the clock this often. */
+private const val SCREEN_CLOCK_MS = 15_000L
+
 /**
- * Weather for the band, from Open-Meteo (free, no key): forecast, current conditions and AQI.
- * One location, ours; leftovers from other apps are removed from the band so it stops asking for them.
- * In follow mode that location is wherever the phone was last found (see [follow]).
+ * Weather for the band, from Open-Meteo (free, no key): forecast, current conditions and AQI of each of [citiesOnBand].
+ * In follow mode the main city is wherever the phone was last found (see [follow]).
  */
 class WeatherFeed(
     private val context: Context,
@@ -69,14 +75,19 @@ class WeatherFeed(
     private val web: (String) -> String = Companion::get,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Instant = Instant::now,
+    /** The band has listed several cities of ours. */
+    proved: () -> Unit = {},
 ) {
-    private val _snapshot = MutableStateFlow<WeatherSnapshot?>(null)
-    val snapshot: StateFlow<WeatherSnapshot?> = _snapshot.asStateFlow()
+    private val _snapshots = MutableStateFlow<Map<WeatherPlace, WeatherSnapshot>>(emptyMap())
 
-    private val _failedFor = MutableStateFlow<WeatherPlace?>(null)
+    /** The last weather that came for each city, however old. */
+    val snapshots: StateFlow<Map<WeatherPlace, WeatherSnapshot>> = _snapshots.asStateFlow()
 
-    /** The place whose weather was last asked for in vain. Null once it came, for that place or another. */
-    val failedFor: StateFlow<WeatherPlace?> = _failedFor.asStateFlow()
+    private val _failedFor = MutableStateFlow<Set<WeatherPlace>>(emptySet())
+
+    /** The cities whose weather was last asked for in vain. */
+    val failedFor: StateFlow<Set<WeatherPlace>> = _failedFor.asStateFlow()
+    @Volatile private var failedAt = 0L
     @Volatile private var lastError: String? = null
 
     private val fetchLock = Mutex()
@@ -84,106 +95,93 @@ class WeatherFeed(
     private var requests = 0
     private var moves = 0
 
-    /** The place on the band's list, or null while the weather is off. */
-    private val wanted: WeatherLocation?
-        get() = settings().takeIf { it.weatherOn }?.weatherPlace?.let { WeatherLocation(codeFor(it), it.name.clip(40)) }
+    private val cities = BandCities(connection, { settings().citiesOnBand().map { it.onBand } }, { clock().toEpochMilli() }, proved)
+
+    /** Codes of the cities that the band didn't keep. */
+    val missing: StateFlow<Set<String>> get() = cities.missing
 
     /** Last time a band request made us push, per code; a safety net against request/push loops. */
     private val lastAnswered = ConcurrentHashMap<String, Long>()
 
-    /** Requests for its places that the band hasn't answered on this connection, and how often it was asked again for that. */
-    private val unanswered = AtomicInteger()
-    @Volatile private var repeats = 0
+    /** What went to the band on this connection and is still there, per code, and when it went. */
+    private val sent = ConcurrentHashMap<String, Pair<WeatherSnapshot, Long>>()
 
     /**
-     * After login, and once the switch, the place or the units change: units, then tidy the band's location list (answered in
-     * [onBand]). With the weather off the list is asked for too, as the band may have our place on it.
+     * After login, and once the switch, the cities or the units change: units, then the band's own list of cities (answered in
+     * [onBand]). With the weather off the list is asked for too, as the band may have our cities on it.
      */
     fun onReady() {
-        repeats = 0
-        askForPlaces()
+        tellUnits()
+        cities.onReady()
     }
 
-    private fun askForPlaces() {
-        if (wanted != null) connection.send(Weather.setPrefs(settings().fahrenheit), "weather units")
-        unanswered.incrementAndGet()
-        connection.send(Weather.locationsRequest(), "weather locations request")
+    private fun tellUnits() {
+        val s = settings()
+        if (s.citiesOnBand().isNotEmpty()) connection.send(Weather.setPrefs(s.fahrenheit), "weather units")
     }
 
     /** What was on its way may never have got there. */
     fun onDisconnected() {
-        unanswered.set(0)
+        cities.onDisconnected()
         lastAnswered.clear()
-        lastPushed = null
+        sent.clear()
     }
 
     fun onBand(event: Incoming) {
         when (event) {
-            is Incoming.WeatherLocations -> tidyLocations(event)
-            is Incoming.WeatherRequest -> {
-                requests++
-                val code = event.location.code
-                if (code != wanted?.code) return LogBook.i("Band asked weather for a location that isn't ours")
-                val now = clock().toEpochMilli()
-                if (Elapsed.within(now, lastAnswered[code] ?: 0L, MIN_ANSWER_GAP_MS)) return
-                lastAnswered[code] = now
-                scope.launch { pushFresh() }
-            }
+            is Incoming.WeatherLocations -> onList(event)
+            is Incoming.WeatherRequest -> onRequest(event.location.code)
             else -> Unit
         }
     }
 
-    private fun tidyLocations(event: Incoming.WeatherLocations) {
-        unanswered.updateAndGet { maxOf(0, it - 1) }
-        val ours = wanted
-        if (ours == null) {
-            // As long as the band has the place, it shows the last weather it was sent, however old.
-            val left = event.locations.filter { it.code.startsWith(OURS) }
-            if (left.isNotEmpty()) connection.send(Weather.removeLocations(left), "remove our weather location")
-            return
-        }
-        if (event.status == 1) {
-            LogBook.i("Band keeps a single weather location")
-            add(ours)
-        } else {
-            val others = event.locations.filter { it.code != ours.code }
-            if (others.isNotEmpty()) connection.send(Weather.removeLocations(others), "remove ${others.size} other weather locations")
-            if (event.locations.none { it.code == ours.code }) add(ours)
-            connection.send(Weather.setLocations(listOf(ours)), "weather location order")
-        }
+    private fun onList(list: Incoming.WeatherLocations) {
+        if (!cities.answered()) return
+        // The band has no place of its own for the weather of a city that isn't on its list.
+        sent.keys.retainAll(list.locations.mapTo(HashSet()) { it.code })
+        cities.compare(list)
         scope.launch { pushFresh() }
     }
 
-    private fun add(place: WeatherLocation) {
-        connection.send(Weather.addLocation(place), "weather location add")
-        // The band keeps no weather for a place that wasn't on its list.
-        lastPushed = null
+    /** The band asks for each city on its list as it connects, and every 15 minutes from then on. */
+    private fun onRequest(code: String) {
+        requests++
+        if (settings().citiesOnBand().none { it.onBand.code == code }) return LogBook.i("Band asked weather for a location that isn't ours")
+        val now = clock().toEpochMilli()
+        if (Elapsed.within(now, lastAnswered[code] ?: 0L, MIN_ANSWER_GAP_MS)) return
+        lastAnswered[code] = now
+        scope.launch { pushFresh(asked = code) }
     }
 
-    /** Fetches if what we have is old, then sends current, daily and hourly. */
-    suspend fun pushFresh(force: Boolean = false) {
-        if (!settings().weatherOn) return
-        val moved = follow()
+    /** Fetches what is old, then sends the band what it hasn't got: everything with [force], and that of one city if it [asked] for it. */
+    suspend fun pushFresh(force: Boolean = false, asked: String? = null) {
+        val now = settings()
+        if (!now.weatherOn) return
+        val moved = if (asked == null || asked == now.citiesOnBand().firstOrNull()?.onBand?.code) follow() else null
         if (moved != null) {
             // The place change redoes the band setup (FeatureHub), which pushes this fetch.
-            fetchLock.withLock { fetch(moved) }
+            fetchLock.withLock { fetch(listOf(moved)) }
             return
         }
-        val snap = fetchLock.withLock { fresh().takeUnless { force } ?: fetch(settings().weatherPlace ?: return) } ?: return
-        push(snap, force)
+        fetchLock.withLock {
+            val due = settings().citiesOnBand().map { it.place }.filter { force || fresh(it) == null && !failedJustNow(it) }
+            if (due.isNotEmpty()) fetch(due)
+        }
+        push(force, asked)
     }
 
-    /** What we have, unless it is old or of another place. */
-    private fun fresh(): WeatherSnapshot? = _snapshot.value?.takeIf { it.place == settings().weatherPlace && it.holds(MAX_AGE_MS, clock()) }
+    /** The band asks for every city in one go. What failed for the first isn't tried again for each of the others. */
+    private fun failedJustNow(place: WeatherPlace) = place in _failedFor.value && Elapsed.within(clock().toEpochMilli(), failedAt, RETRY_GAP_MS)
+
+    /** What we have of [place], unless it is old. */
+    private fun fresh(place: WeatherPlace): WeatherSnapshot? = _snapshots.value[place]?.takeIf { it.holds(MAX_AGE_MS, clock()) }
 
     /** Every few minutes, while the band is in reach or the page is open: does again what is due, or what failed. */
     suspend fun keepFresh() {
-        if (unanswered.get() > 0 && repeats < MAX_REPEATS) {
-            repeats++
-            unanswered.set(0)
-            askForPlaces()
-        }
-        if (fresh() == null) pushFresh()
+        if (cities.askAgain()) tellUnits()
+        failedAt = 0
+        val wanted = settings().citiesOnBand()
+        if (wanted.isEmpty() || wanted.any { fresh(it.place) == null }) pushFresh()
     }
 
     /**
@@ -206,51 +204,61 @@ class WeatherFeed(
         return place
     }
 
-    @Volatile private var lastPushed: Pair<WeatherSnapshot, Long>? = null
-
-    private fun push(snap: WeatherSnapshot, force: Boolean) {
-        val ours = wanted ?: return
-        // Another place may have been chosen while this one's weather was being fetched.
-        if (snap.place != settings().weatherPlace || !connection.isReady) return
-        // The band's own request and our location setup both land right after login; send once.
-        val now = clock().toEpochMilli()
-        val last = lastPushed
-        if (!force && last != null && last.first === snap && Elapsed.within(now, last.second, REPEAT_GAP_MS)) return
-        lastPushed = snap to now
-        val meta = WeatherMeta(OffsetDateTime.ofInstant(snap.fetchedAt, snap.offset), ours, isCurrentLocation = settings().weatherFollow)
-        val ok = connection.send(Weather.current(meta, snap.current), "weather now") &&
-            connection.send(Weather.daily(meta, snap.daily), "weather daily (${snap.daily.size})") &&
-            connection.send(Weather.hourly(meta, snap.hourly), "weather hourly (${snap.hourly.size})")
-        if (ok) pushes++
+    /** Goes by the cities of now: others may have been chosen while the weather was being fetched. */
+    @Synchronized
+    private fun push(force: Boolean, asked: String?) {
+        val s = settings()
+        for ((place, city) in s.citiesOnBand()) {
+            if (!connection.isReady) return
+            if (asked != null && asked != city.code || city.code in missing.value) continue
+            val snap = fresh(place) ?: continue
+            val now = clock().toEpochMilli()
+            // The band's own request and our setup both land right after login; send once.
+            val again = sent[city.code]?.takeIf { it.first === snap }?.let { asked == null || Elapsed.within(now, it.second, REPEAT_GAP_MS) } ?: false
+            if (again && !force) continue
+            sent[city.code] = snap to now
+            val meta = WeatherMeta(OffsetDateTime.ofInstant(snap.fetchedAt, snap.offset), city, isCurrentLocation = s.weatherFollow && place == s.weatherPlace)
+            val ok = connection.send(Weather.current(meta, snap.current), "weather now") &&
+                connection.send(Weather.daily(meta, snap.daily), "weather daily (${snap.daily.size})") &&
+                connection.send(Weather.hourly(meta, snap.hourly), "weather hourly (${snap.hourly.size})")
+            if (ok) pushes++
+        }
     }
 
-    private suspend fun fetch(place: WeatherPlace): WeatherSnapshot? = withContext(io) {
-        runCatching {
-            val lat = "%.4f".format(java.util.Locale.ROOT, place.latitude)
-            val lon = "%.4f".format(java.util.Locale.ROOT, place.longitude)
-            val forecast = JSONObject(
+    /** One request for all [places]. One whose answer makes no sense doesn't keep the others from theirs. */
+    private suspend fun fetch(places: List<WeatherPlace>) = withContext(io) {
+        val lat = places.joinToString(",") { "%.4f".format(Locale.ROOT, it.latitude) }
+        val lon = places.joinToString(",") { "%.4f".format(Locale.ROOT, it.longitude) }
+        val forecasts = runCatching {
+            answers(
                 web(
                     "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,uv_index,is_day" +
+                        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index,is_day" +
                         "&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset" +
                         "&timezone=auto&forecast_days=7&wind_speed_unit=ms&timeformat=unixtime",
                 ),
             )
-            val aqi = runCatching {
-                JSONObject(web("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=us_aqi"))
-                    .getJSONObject("current").optDouble("us_aqi").takeIf { !it.isNaN() }?.roundToInt()
-            }.getOrNull()
-            parse(place, forecast, aqi)
-        }.onSuccess {
-            _failedFor.value = null
-            lastError = null
-            LogBook.i("Weather fetched: ${it.daily.size} days, ${it.hourly.size} hours, aqi ${it.current.aqi != null}")
-        }.onFailure {
-            _failedFor.value = place
-            lastError = it.message ?: it.javaClass.simpleName
-            LogBook.w("Weather fetch failed", it)
-        }.getOrNull()?.also { _snapshot.value = it }
+        }
+        val air = if (forecasts.isFailure) null else runCatching { answers(web("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$lat&longitude=$lon&current=us_aqi")) }.getOrNull()
+        val came = places.mapIndexed { i, place ->
+            place to runCatching {
+                val aqi = air?.getOrNull(i)?.optJSONObject("current")?.optDouble("us_aqi")?.takeIf { !it.isNaN() }?.roundToInt()
+                parse(place, forecasts.getOrThrow()[i], aqi)
+            }
+        }.toMap()
+        val wanted = settings().citiesOnBand().map { it.place }.toSet()
+        _snapshots.update { had -> (had + came.mapNotNull { (place, snap) -> snap.getOrNull()?.let { place to it } }).filter { (place, snap) -> place in wanted || snap.holds(MAX_AGE_MS, clock()) } }
+        val failed = came.filterValues { it.isFailure }
+        _failedFor.update { had -> had.intersect(wanted) - came.keys + failed.keys }
+        if (failed.isNotEmpty()) failedAt = clock().toEpochMilli()
+        val error = failed.values.firstOrNull()?.exceptionOrNull()
+        lastError = error?.let { it.message ?: it.javaClass.simpleName }
+        if (error != null) LogBook.w("Weather fetch failed for ${failed.size} of ${places.size} places", error) else LogBook.i("Weather fetched for ${places.size} places")
     }
+
+    /** One place's answer comes alone, those of several in a list, in the order they were asked for. */
+    private fun answers(text: String): List<JSONObject> =
+        if (text.trimStart().startsWith('[')) JSONArray(text).let { list -> List(list.length(), list::getJSONObject) } else listOf(JSONObject(text))
 
     internal fun parse(place: WeatherPlace, json: JSONObject, aqi: Int?): WeatherSnapshot {
         val offset = ZoneOffset.ofTotalSeconds(json.optInt("utc_offset_seconds", 0))
@@ -264,7 +272,7 @@ class WeatherFeed(
             uvIndex = cur.optDouble("uv_index", 0.0).roundToInt(),
             aqi = aqi,
             aqiLabel = Weather.aqiLabel(aqi),
-            pressurePa = cur.optDouble("surface_pressure").takeIf { !it.isNaN() }?.let { (it * 100).toFloat() },
+            pressurePa = cur.optDouble("pressure_msl").takeIf { !it.isNaN() }?.let { (it * 100).toFloat() },
         )
 
         val d = json.getJSONObject("daily")
@@ -297,43 +305,32 @@ class WeatherFeed(
         return WeatherSnapshot(place, clock(), current, daily, hourly, offset)
     }
 
+    /** City search for the settings screen. Returns at most 8 places. */
+    suspend fun search(query: String): List<WeatherPlace> = withContext(io) {
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        val json = JSONObject(web("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=8&language=${Locale.getDefault().language}&format=json"))
+        val results = json.optJSONArray("results") ?: return@withContext emptyList()
+        (0 until results.length()).map { i ->
+            val r = results.getJSONObject(i)
+            val label = listOfNotNull(r.optString("name").takeIf { it.isNotBlank() }, r.optString("admin1").takeIf { it.isNotBlank() }, r.optString("country").takeIf { it.isNotBlank() })
+                .distinct().joinToString(", ")
+            WeatherPlace(label, r.getDouble("latitude"), r.getDouble("longitude"))
+        }
+    }
+
     fun report(): List<String> = listOf(
-        "Weather on: ${settings().weatherOn}, place set: ${settings().weatherPlace != null}, follow: ${settings().weatherFollow} (moves $moves), °F: ${settings().fahrenheit}; " +
-            "band requests: $requests, pushes: $pushes, last fetch: ${_snapshot.value?.fetchedAt ?: "-"}, last error: ${lastError ?: "-"}",
+        "Weather on: ${settings().weatherOn}, place set: ${settings().weatherPlace != null}, follow: ${settings().weatherFollow} (moves $moves), " +
+            "cities on the band: ${settings().citiesOnBand().size} (not kept: ${missing.value.size}), °F: ${settings().fahrenheit}; " +
+            "band requests: $requests, pushes: $pushes, last fetch: ${_snapshots.value.values.maxOfOrNull { it.fetchedAt } ?: "-"}, last error: ${lastError ?: "-"}",
     )
 
     companion object {
         private const val MIN_ANSWER_GAP_MS = 60_000L
         private const val REPEAT_GAP_MS = 30_000L
+        private const val RETRY_GAP_MS = 60_000L
         private const val FOLLOW_FIX_AGE_MS = 2 * 3600_000L
         private const val MOVE_KM = 5f
         private const val MAX_AGE_MS = 30 * 60_000L
-
-        /** A band that doesn't say what places it has is asked so many times more. */
-        private const val MAX_REPEATS = 3
-
-        /** Every code of ours begins like this. */
-        private const val OURS = "omb:"
-
-        /**
-         * A new code per place, so changing city makes the band drop the old entry (and its name)
-         * instead of keeping it under the same key.
-         */
-        fun codeFor(place: WeatherPlace): String =
-            OURS + Integer.toHexString("%.3f,%.3f".format(java.util.Locale.ROOT, place.latitude, place.longitude).hashCode())
-
-        /** City search for the settings screen. Returns at most 8 places. */
-        suspend fun search(query: String): List<WeatherPlace> = withContext(Dispatchers.IO) {
-            val q = URLEncoder.encode(query.trim(), "UTF-8")
-            val json = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=8&language=${java.util.Locale.getDefault().language}&format=json"))
-            val results = json.optJSONArray("results") ?: return@withContext emptyList()
-            (0 until results.length()).map { i ->
-                val r = results.getJSONObject(i)
-                val label = listOfNotNull(r.optString("name").takeIf { it.isNotBlank() }, r.optString("admin1").takeIf { it.isNotBlank() }, r.optString("country").takeIf { it.isNotBlank() })
-                    .distinct().joinToString(", ")
-                WeatherPlace(label, r.getDouble("latitude"), r.getDouble("longitude"))
-            }
-        }
 
         private fun get(url: String): String {
             val conn = URL(url).openConnection() as HttpURLConnection

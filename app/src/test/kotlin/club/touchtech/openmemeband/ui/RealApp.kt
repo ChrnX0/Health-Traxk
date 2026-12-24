@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui
 
-import org.robolectric.shadows.ShadowChoreographer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -18,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsActions
@@ -45,6 +45,12 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -61,12 +67,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
-import java.io.File
-import java.time.Duration
-import java.time.LocalDate
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
-import kotlin.coroutines.ContinuationInterceptor
+import org.robolectric.shadows.ShadowChoreographer
 
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
 @RunWith(RobolectricTestRunner::class)
@@ -332,6 +333,13 @@ abstract class RealApp {
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
+    /** The colour in which [text], or the first one that has it, is written. */
+    protected fun colour(text: String): Color {
+        assertSees(text)
+        val all = layouts()
+        return (all.firstOrNull { (n, _) -> words(n) == text } ?: all.first { (n, _) -> text in words(n) }).second.layoutInput.style.color
+    }
+
     /** As [all], with the texts of a row or a button each on its own. What a screen reader isn't told of stays out: the page behind this one. */
     private fun apart(n: SemanticsNode): List<SemanticsNode> = listOf(n) + if (n.config.isClearingSemantics) emptyList() else n.children.flatMap(::apart)
 
@@ -403,9 +411,14 @@ abstract class RealApp {
         settle(400)
     }
 
-    /** A finger on the node called [label], moved by [dy] dp before it lifts. */
-    protected fun touch(label: String, dy: Float = 0f) {
-        val node = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }
+    /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
+    protected fun touch(label: String, dy: Float = 0f) = drag(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
+
+    /**
+     * A finger on [node], moved by [dy] dp before it lifts. Frames come as time goes by until then: otherwise what draws one after
+     * another for as long as it is held, as a list that scrolls by itself does, would never let the finger go on.
+     */
+    protected fun drag(node: SemanticsNode, dy: Float) {
         val view = node.root as View
         val at = node.boundsInRoot.center
         val down = SystemClock.uptimeMillis()
@@ -414,6 +427,7 @@ abstract class RealApp {
             it.recycle()
         }
         val step = dy * activity.resources.displayMetrics.density / 8
+        ShadowChoreographer.setPaused(true)
         send(MotionEvent.ACTION_DOWN, at.y)
         if (dy != 0f) for (i in 1..8) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
@@ -421,6 +435,7 @@ abstract class RealApp {
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         send(MotionEvent.ACTION_UP, at.y + step * 8)
+        ShadowChoreographer.setPaused(false)
         settle(400)
     }
 

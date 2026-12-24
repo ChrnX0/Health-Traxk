@@ -21,6 +21,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 /** Where the weather comes from. */
 data class WeatherPlace(val name: String, val latitude: Double, val longitude: Double)
@@ -45,6 +46,8 @@ data class FeatureState(
     val weatherPlace: WeatherPlace? = null,
     /** The weather place follows the phone's rough location instead of staying put. */
     val weatherFollow: Boolean = false,
+    /** The other cities whose weather is on the wrist, after [weatherPlace] and in the user's order. */
+    val weatherCities: List<WeatherPlace> = emptyList(),
     val fahrenheit: Boolean = false,
     /** Google Maps directions go to the Navigate band app. */
     val navOn: Boolean = true,
@@ -121,6 +124,7 @@ class FeatureSettings(private val context: Context) {
             p[WEATHER] = new.weatherOn
             if (new.weatherPlace != null) p[PLACE] = encodePlace(new.weatherPlace) else p.remove(PLACE)
             p[WEATHER_FOLLOW] = new.weatherFollow
+            p[WEATHER_CITIES] = JSONArray(new.weatherCities.map(::encodePlace)).toString()
             p[FAHRENHEIT] = new.fahrenheit
             p[NAV_ON] = new.navOn
             p[NAV_AUTO_OPEN] = new.navAutoOpen
@@ -164,6 +168,7 @@ class FeatureSettings(private val context: Context) {
         weatherOn = p[WEATHER] == true,
         weatherPlace = p[PLACE]?.let(::decodePlace),
         weatherFollow = p[WEATHER_FOLLOW] == true,
+        weatherCities = p[WEATHER_CITIES]?.let(::decodePlaces).orEmpty(),
         fahrenheit = p[FAHRENHEIT] == true,
         navOn = p[NAV_ON] != false,
         navAutoOpen = p[NAV_AUTO_OPEN] != false,
@@ -225,6 +230,10 @@ class FeatureSettings(private val context: Context) {
         return WeatherPlace(parts[2], parts[0].toDoubleOrNull() ?: return null, parts[1].toDoubleOrNull() ?: return null)
     }
 
+    private fun decodePlaces(raw: String): List<WeatherPlace> = runCatching {
+        JSONArray(raw).run { (0 until length()).mapNotNull { decodePlace(getString(it)) } }
+    }.getOrDefault(emptyList())
+
     private companion object {
         val NOTIFICATIONS = booleanPreferencesKey("notifications")
         val CALENDAR = booleanPreferencesKey("calendar")
@@ -241,6 +250,7 @@ class FeatureSettings(private val context: Context) {
         val WEATHER = booleanPreferencesKey("weather")
         val PLACE = stringPreferencesKey("weather_place")
         val WEATHER_FOLLOW = booleanPreferencesKey("weather_follow")
+        val WEATHER_CITIES = stringPreferencesKey("weather_cities")
         val FAHRENHEIT = booleanPreferencesKey("fahrenheit")
         val NAV_ON = booleanPreferencesKey("nav_on")
         val NAV_AUTO_OPEN = booleanPreferencesKey("nav_auto_open")
