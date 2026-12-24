@@ -11,7 +11,7 @@
     <string name="traxk_drive_copies">Cópias criptografadas</string>
     <string name="traxk_drive_turn_on">Ativar backup automático</string>
     <string name="traxk_drive_turn_off">Desativar backup automático</string>
-    <string name="traxk_drive_daily">O Android agenda uma tentativa diária quando há internet.</string>
+    <string name="traxk_drive_daily">Uma cópia por dia, pelo Wi-Fi. Depois de dois dias sem Wi-Fi, ela vai pelos dados móveis.</string>
     <string name="traxk_drive_upload">Fazer backup agora</string>
     <string name="traxk_drive_queued">Backup agendado.</string>
     <string name="traxk_drive_restore">Restaurar do Drive</string>

@@ -1,16 +1,10 @@
 package club.touchtech.openmemeband.backup
 
 import java.io.File
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,43 +15,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
 class DriveBackupApiTest {
-    private val drive = linkedMapOf<String, ByteArray>()
-    private var refusal: Pair<Int, String>? = null
-    private val real = DriveBackupApi.http
+    @get:Rule val pretend = PretendDrive()
+    private val drive get() = pretend.files
     private val dir = RuntimeEnvironment.getApplication().cacheDir
-
-    @Before fun pretend() {
-        var next = 0
-        DriveBackupApi.http = OkHttpClient.Builder().addInterceptor { chain ->
-            val q = chain.request()
-            fun answer(body: String, code: Int = 200, location: String? = null) = Response.Builder().request(q)
-                .protocol(Protocol.HTTP_1_1).code(code).message("-").apply { location?.let { header("Location", it) } }
-                .body(body.toResponseBody("application/json".toMediaType())).build()
-            refusal?.let { (code, reason) -> return@addInterceptor answer("""{"error":{"errors":[{"reason":"$reason"}]}}""", code) }
-            when (q.method) {
-                "GET" -> if (q.url.queryParameter("alt") == "media") {
-                    answer(String(drive.getValue(q.url.pathSegments.last())))
-                } else {
-                    answer(drive.entries.reversed().joinToString(",", """{"files":[""", "]}") { (id, bytes) ->
-                        """{"id":"$id","modifiedTime":"2026-12-20T10:00:00.000Z","size":"${bytes.size}"}"""
-                    })
-                }
-                "PUT" -> {
-                    val id = q.url.queryParameter("id")!!
-                    drive[id] = okio.Buffer().also { q.body!!.writeTo(it) }.readByteArray()
-                    answer("""{"id":"$id"}""")
-                }
-                else -> {
-                    val id = if (q.method == "PATCH") q.url.pathSegments.last() else "new${next++}"
-                    answer("", location = "https://www.googleapis.com/upload/drive/v3/files?id=$id")
-                }
-            }
-        }.build()
-    }
-
-    @After fun restore() {
-        DriveBackupApi.http = real
-    }
 
     private fun archive(size: Int) = File(dir, "a.zip").apply { writeBytes(ByteArray(size) { 'x'.code.toByte() }) }
 
@@ -95,7 +55,7 @@ class DriveBackupApiTest {
 
     @Test fun `a full Drive and a rate limit are not a sign-in problem`() {
         fun issue(code: Int, reason: String): DriveBackup.Issue {
-            refusal = code to reason
+            pretend.refusal = code to reason
             return assertThrows(DriveBackupApi.HttpFailure::class.java) { DriveBackupApi.copies("t") }.issue
         }
         assertEquals(DriveBackup.Issue.STORAGE_FULL, issue(403, "storageQuotaExceeded"))

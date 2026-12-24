@@ -316,7 +316,9 @@ object AppBackup {
 
     private const val READY = ".ready"
     private const val ENCRYPTED_PAYLOAD = "health-traxk-backup.zip"
-    private const val RESTORE_LIMIT = 512L * 1024 * 1024
+
+    /** Keeps a crafted file from filling the phone. The database grows by some 55 MB a year, and what was saved must also come back. */
+    private const val RESTORE_LIMIT = 4L * 1024 * 1024 * 1024
     private const val MAX_MANIFEST_BYTES = 256L * 1024
     private const val MAX_FILES = 1_024
     private val DISCARD = object : OutputStream() {

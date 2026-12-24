@@ -11,7 +11,7 @@
     <string name="traxk_drive_copies">Encrypted copies</string>
     <string name="traxk_drive_turn_on">Turn on automatic backup</string>
     <string name="traxk_drive_turn_off">Turn off automatic backup</string>
-    <string name="traxk_drive_daily">The Android system schedules a daily attempt when online.</string>
+    <string name="traxk_drive_daily">One copy a day, over Wi-Fi. After two days without Wi-Fi, it goes over mobile data.</string>
     <string name="traxk_drive_upload">Back up now</string>
     <string name="traxk_drive_queued">Backup scheduled.</string>
     <string name="traxk_drive_restore">Restore from Drive</string>

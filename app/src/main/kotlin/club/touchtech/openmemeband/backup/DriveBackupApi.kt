@@ -22,11 +22,16 @@ internal object DriveBackupApi {
     private val json = "application/json; charset=utf-8".toMediaType()
     private val zip = "application/zip".toMediaType()
 
-    /** Tests put a pretend Drive here. */
+    /**
+     * With no limit for a whole call: the copy grows with the years, and on a slow network a large one would be cut off every time. What
+     * ends a call is a minute in which nothing gets through. Tests put a pretend Drive here.
+     */
     internal var http = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
-        .callTimeout(3, TimeUnit.MINUTES)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(1, TimeUnit.MINUTES)
+        .writeTimeout(1, TimeUnit.MINUTES)
         .build()
 
     /** [reason] is Google's word for what went wrong, such as storageQuotaExceeded. */
