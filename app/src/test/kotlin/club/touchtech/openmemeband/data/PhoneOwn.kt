@@ -42,7 +42,7 @@ abstract class PhoneOwn(private val watched: Uri) : ContentProvider() {
 
 /** The phone's calendar. Times are Unix seconds. */
 class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
-    data class Event(val title: String, val start: Long, val end: Long = start + 3_600, val allDay: Boolean = false, val remindBefore: Int? = null)
+    data class Event(val title: String, val start: Long, val end: Long = start + 3_600, val allDay: Boolean = false, val remindBefore: Int? = null, val place: String = "")
 
     val events = CopyOnWriteArrayList<Event>()
 
@@ -54,6 +54,7 @@ class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
                     when (column) {
                         Instances.EVENT_ID -> id.toLong()
                         Instances.TITLE -> e.title
+                        Instances.EVENT_LOCATION -> e.place
                         Instances.BEGIN -> e.start * 1000
                         Instances.END -> e.end * 1000
                         Instances.ALL_DAY -> if (e.allDay) 1 else 0

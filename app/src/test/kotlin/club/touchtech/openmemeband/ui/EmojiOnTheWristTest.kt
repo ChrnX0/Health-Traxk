@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.ui
 import android.Manifest
 import android.app.Notification
 import android.app.Person
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import club.touchtech.openmemeband.bandManager
@@ -27,7 +29,7 @@ class EmojiOnTheWristTest : RealUse() {
     fun nobodyCalls() = ShadowPhoneCalls.quiet()
 
     private fun together(change: (FeatureState) -> FeatureState = { it }) {
-        use()
+        useAtRest()
         app.features.update { change(it.copy(notificationsOn = true, allowedApps = setOf(CHAT))) }
         assertTrue(await { app.features.state.value.notificationsOn })
     }
@@ -56,6 +58,16 @@ class EmojiOnTheWristTest : RealUse() {
         together()
         arrives(notice("Mãe ❤️🌻", "Parabéns!🎂🎈 👏🏽"))
         assertWrist("Mãe \uA001", "Parabéns! [bolo, balão] \uA035")
+    }
+
+    @Test
+    fun `an app named with an emoji`() {
+        val own = ApplicationInfo().apply { packageName = CHAT; nonLocalizedLabel = "Papo 💬" }
+        shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = CHAT; applicationInfo = own })
+        together()
+        arrives(notice("Mãe", "Oi"))
+        assertWrist("Mãe", "Oi")
+        assertEquals("Papo", band.notices.values.single().appName)
     }
 
     @Test
@@ -90,14 +102,26 @@ class EmojiOnTheWristTest : RealUse() {
     }
 
     @Test
+    fun `whose number it is, when the band asks`() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+        contacts.starred += "Mãe ❤️🌻" to NUMBER
+        together()
+        band.asksWhose(NUMBER)
+        await { band.namedAs != null }
+        assertEquals("Mãe ♥" to NUMBER, band.namedAs)
+    }
+
+    /** Letters only: whether the band draws its emojis on the pages that show these was never seen. */
+    @Test
     fun `events and favourite contacts`() {
         shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CONTACTS)
-        PhoneCalendar.setUp().events += PhoneCalendar.Event("🎂 Ana", System.currentTimeMillis() / 1000 + 7_200)
-        contacts.starred += "Mãe ❤️🌻" to NUMBER
+        val soon = System.currentTimeMillis() / 1000 + 7_200
+        PhoneCalendar.setUp().events += listOf(PhoneCalendar.Event("🎂 Ana", soon, place = "Casa 🏠"), PhoneCalendar.Event("❤️ Bia", soon + 7_200))
+        contacts.starred += listOf("Mãe ❤️🌻" to NUMBER, "🏻" to ANOTHER)
         together { it.copy(calendarOn = true, favouritesOn = true) }
         await { band.fromPhone.events.isNotEmpty() && band.fromPhone.favourites.isNotEmpty() }
-        assertEquals(listOf("[bolo] Ana"), band.fromPhone.events.map { it.title })
-        assertEquals(listOf("Mãe ♥" to NUMBER), band.fromPhone.favourites)
+        assertEquals(listOf("[bolo] Ana" to "Casa [casa]", "♥ Bia" to ""), band.fromPhone.events.map { it.title to it.place })
+        assertEquals("one whose name comes out empty goes by the number", listOf("Mãe ♥" to NUMBER, ANOTHER to ANOTHER), band.fromPhone.favourites)
     }
 
     @Test
@@ -115,10 +139,14 @@ class EmojiOnTheWristTest : RealUse() {
         assertEquals("in the calendar", listOf("Ana"), events())
         arrives(notice("Mãe", "Parabéns!🎂 ❤️"))
         assertWrist("Mãe", "Parabéns! \uA001")
+        arrives(notice("🎂 Bia", "Amanhã", Notification.CATEGORY_EVENT), id = 2)
+        await { band.notices.size == 2 }
+        assertEquals("and in the notice of an event", setOf("Mãe", "Bia"), band.notices.values.map { it.title }.toSet())
     }
 
     private companion object {
         const val CHAT = "chat.app"
         const val NUMBER = "+5511911111111"
+        const val ANOTHER = "+5511922222222"
     }
 }
