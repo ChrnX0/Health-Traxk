@@ -34,6 +34,7 @@
     <string name="rules_people_add">Type a name</string>
     <string name="rules_people_note">The name is looked for in the contact of a call and in the title of a notification. Part of it is enough: Ana also finds Ana Souza.</string>
     <string name="rules_proof_off">Off.</string>
+    <string name="rules_proof_never">The Band 10 never tells the app that it left your wrist, so this rule doesn\'t act.</string>
     <string name="rules_proof_waiting">Hasn\'t been needed yet.</string>
     <string name="rules_proof_until">On now, until %1$s.</string>
     <string name="rules_proof_since">On now. Started: %1$s.</string>
@@ -47,9 +48,11 @@
     <string name="rules_hint_contacts">Without contacts and the call log the app can\'t tell who is calling, so every call goes through.</string>
     <string name="rules_hint_nothing">Notifications and calls to the band are off, so there is nothing to hold.</string>
     <string name="rules_hint_notify">The app can\'t show notifications, so this rule has no way to reach you.</string>
+    <string name="rules_hint_off_wrist">Off your wrist, the band holds notifications and calls back by itself, with “Only while the band is worn” on.</string>
     <string name="rules_hint_open">Open</string>
     <string name="rules_note_held">What a rule holds back stays on the phone. Rules change no setting on the band.</string>
     <string name="rules_note_trial">Sleep and taking the band off only count once this band proves it tells them. Sleep three nights with the phone connected, sync in the morning, and charge the band three times with the phone nearby.</string>
+    <string name="rules_note_trial_sleep">Sleep only counts once this band proves it tells it. Sleep three nights with the phone connected, and sync in the morning.</string>
     <string name="rules_note_meeting">Meetings are calendar events with a time. All-day, cancelled, declined and free ones don\'t count, nor those longer than 8\u00A0hours.</string>
     <string name="rules_note_heart">The heart rule needs live readings, which the band only sends while a screen with live heart rate is open in the app. It is not a medical alert.</string>
     <string name="rules_heart_title">Fast heart rate</string>

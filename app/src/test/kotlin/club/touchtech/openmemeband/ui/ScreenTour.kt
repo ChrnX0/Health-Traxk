@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
+import club.touchtech.openmemeband.data.FaceFiles
+import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import android.content.Context
@@ -30,6 +32,7 @@ import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Metric
@@ -158,6 +161,7 @@ class ScreenTour {
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
                 step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
+                step.startsWith("faces:") -> faces(app, band!!, step.drop(6))
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
@@ -218,6 +222,21 @@ class ScreenTour {
         val start = LocalDate.now().minusDays(ago + 1L).atTime(23, 5 + ago).atZone(ZoneId.systemDefault()).toEpochSecond()
         val night = recording(start, finished = ago > 1, blocks = 48, seen = listOf(571, 520, 473), cut = if (ago == 3) 300_000 else null)
         RecordingStore.keep(app, night, now = System.currentTimeMillis() / 1000)
+    }
+
+    /**
+     * "120917355543=Gravado;365001234=Mãos": the faces of the band, with the first in use and those that come with it as it has them. Any other came in
+     * a file, with two looks.
+     */
+    private fun faces(app: OpenMemeBandApp, band: SimulatedBand, list: String) {
+        band.faces.clear()
+        list.split(';').forEachIndexed { i, face ->
+            val (id, name) = face.split('=')
+            val own = FaceStyles.builtIn(id).map { it.name }
+            val looks = listOf(Look("Vermelho", 0xFFC02020.toInt()), Look("Azul", 0xFF2040C0.toInt()))
+            if (own.isEmpty()) app.features.files.previews.saveFace(id, FaceFiles.make(id, name, *looks.toTypedArray()))
+            band.faces += SimulatedBand.Face(id, name, current = i == 0, removable = true, styles = own.ifEmpty { looks.map { it.name } }, builtIn = own.isNotEmpty())
+        }
     }
 
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]

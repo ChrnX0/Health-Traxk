@@ -340,6 +340,7 @@ Status: not yet confirmed on hardware.
 - The answer to 2/14 is System.35, the same message as 2/15 and 2/42. It always carries the three groups together, whichever one was asked for: `{1: {1: wakeScreen, 2: onlyWhenPhoneLocked, 3: onlyWhenWorn}, 2: {1: 0}, 3: {1: wearing mode}}`.
 - 2/15 changes one group per message. If the message carries group 2, groups 1 and 3 are ignored. If it carries group 3, group 1 is ignored.
 - The wearing mode is refused (status 3) while an app or a workout is open on the band.
+- `onlyWhenWorn` is **on from the factory**. While it is on and the band is off the wrist, the band neither lights up nor vibrates for the phone's notifications, for a call coming in or for a missed one. A few reminders of its own are exempt.
 
 Field 4 of the notification settings isn't a gesture, as this app first took it for: its three values are the 0, 1 and 2 above.
 

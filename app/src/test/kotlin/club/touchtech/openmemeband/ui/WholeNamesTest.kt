@@ -17,6 +17,8 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.FaceFiles
+import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -33,7 +35,11 @@ import club.touchtech.openmemeband.health.putExternal
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.AppRule
+import club.touchtech.openmemeband.protocol.rules.Audience
+import club.touchtech.openmemeband.protocol.rules.AutomationRule
+import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -190,6 +196,7 @@ class WholeNamesTest : WholeTexts() {
         byteArrayOf(0x5A, 0xA5.toByte()).copyInto(face)
         "365001234".toByteArray().copyInto(face, 0x28)
         val name = "mostrador_ponteiros_azuis_2026-12-24_final.bin"
+        band.deafTo += "4/4"
         wholeAtEverySize(Route.FacesApps, "Mostrador (.bin)") {
             // The band never answers: the last one is still waiting for it.
             await { app.features.files.job.value !is FileJob.Working }
@@ -197,6 +204,37 @@ class WholeNamesTest : WholeTexts() {
             choose(name, face)
             assertSees("Instalando $name")
         }
+    }
+
+    /** One of them has as long a name as its file can hold. The other face came with the band, which only numbers its styles. */
+    @Test
+    fun `the styles of a face have their names whole, and so has the way back`() {
+        val long = "Ponteiros com as estações do ano e as batidas do coração"
+        val hands = SimulatedBand.Face("365001234", "Ponteiros", current = true, removable = true, styles = listOf("Dourado", long))
+        val etched = SimulatedBand.Face("120917355543", "Gravado", current = false, removable = true, styles = List(8) { "样式${it + 1}" }, builtIn = true)
+        band.faces.clear()
+        band.faces += listOf(hands, etched)
+        app.features.files.previews.saveFace(hands.id, FaceFiles.make(hands.id, hands.name, Look("Dourado", 0xFFC0A020.toInt()), Look(long, null)))
+        wholeAtEverySize(Route.FacesApps, "De fábrica · 8 estilos") {
+            tap(if (hands.style == 0) long else "Dourado")
+            assertSees(if (hands.style == 0) "Voltar ao estilo Ponteiros com" else "Voltar ao estilo Dourado")
+            assertWhole("the styles, with the way back")
+            tap("Usar")
+            assertSees("Estilo 1 de 8")
+            assertWhole("numbered styles")
+            tap("Usar")
+            assertSees("Dourado")
+            tap("Excluir")
+            assertSees("não consegue trazê-lo de volta")
+        }
+        app.features.files.previews.deleteFace(hands.id)
+    }
+
+    @Test
+    fun `how to choose a style that the app doesn't know is told whole`() {
+        band.faces.clear()
+        band.faces += SimulatedBand.Face("365001234", "Ponteiros", current = true, removable = true, styles = listOf("Dourado", "Azul"))
+        wholeAtEverySize(Route.FacesApps, "na própria pulseira")
     }
 
     @Test
@@ -245,6 +283,16 @@ class WholeNamesTest : WholeTexts() {
         install(CHAT, "Assistente de Configuração do Samsung Galaxy Watch Active")
         app.features.update { it.copy(notificationsOn = true, allowedApps = setOf(CHAT)) }
         wholeAtEverySize(Route.AppRules(CHAT), "Regras de Assistente de Configuração do Samsung Galaxy Watch Active")
+    }
+
+    /** One of each kind, with the one a Band 10 can't serve, which tells what does the same there. */
+    @Test
+    fun `every rule is whole, and why one never acts`() {
+        val rules = listOf(Trigger.TookOff, Trigger.FellAsleep, Trigger.WorkoutStarted, Trigger.BeforeMeeting(10), Trigger.HeartHigh(110, 5))
+            .mapIndexed { i, trigger -> AutomationRule("$i", trigger, Action.LetThrough(Audience.PEOPLE), listOf("Mariana do Consultório", "Francisco")) }
+        await { app.features.automations.view.value != null }
+        app.features.automations.edit { rules }
+        wholeAtEverySize(Route.Automations, "não avisa o app quando sai do pulso") { assertSees("com “Só com a pulseira no corpo” ligado") }
     }
 
     @Test

@@ -74,6 +74,8 @@
     <string name="control_no_sleep_back">The Band 10 shows nothing of a night sent by the phone, so the app doesn’t offer it.</string>
     <string name="control_no_camera">The Band 10 didn’t answer to the camera remote, so the app doesn’t offer it.</string>
     <string name="control_no_sos">The Band 10 didn’t answer about emergency contacts, so the app doesn’t offer them.</string>
+    <string name="control_off_wrist_rule">Rule: when I take the band off</string>
+    <string name="control_no_off_wrist">The Band 10 never tells the app that it left your wrist. Off it, the band holds notifications and calls back by itself, with “Only while the band is worn” on.</string>
     <string name="control_no_favourites">The Band 10 has no list of favourite contacts, so the app doesn’t offer it.</string>
     <string name="control_no_workout_list">The band doesn’t let the phone change its workout list, so the app doesn’t offer it.</string>
     <string name="control_no_screenshots">The Band 10 takes no pictures of its own screen, so the app doesn’t offer it.</string>
@@ -95,7 +97,7 @@
     <string name="control_goals_use_band">Use the profile’s</string>
 
     <!-- Other words for the search, never shown -->
-    <string name="control_words_faces">watch face wallpaper photo background clock apps install</string>
+    <string name="control_words_faces">watch face wallpaper photo background clock style colour apps install</string>
     <string name="control_words_layout">menu order hide apps list arrange</string>
     <string name="control_words_workout_list">sports exercise order hide</string>
     <string name="control_words_widgets">cards shortcuts swipe</string>
@@ -108,12 +110,13 @@
     <string name="control_words_aod">always on display AOD standby</string>
     <string name="control_words_night">night dark brightness</string>
     <string name="control_words_automations">when automatic automation silence sleep asleep meeting workout routine if then</string>
+    <string name="control_words_off_wrist_rule">take off band wrist automatic silence hold notifications</string>
     <string name="control_words_alerts">notifications messages WhatsApp apps calls</string>
     <string name="control_words_alarms">alarm clock wake up</string>
     <string name="control_words_days_off">holiday vacation leave day off carnival christmas work shift weekday alarm</string>
     <string name="control_words_screen_on">light up screen notification wake</string>
     <string name="control_words_only_locked">phone locked in use notifications</string>
-    <string name="control_words_only_worn">wrist wearing notifications</string>
+    <string name="control_words_only_worn">wrist wearing notifications take off</string>
     <string name="control_words_wrist_down">arm lowered hide text privacy summary notifications</string>
     <string name="control_words_vibrations">vibrate buzz haptic pattern intensity strength rhythm create custom</string>
     <string name="control_words_quiet">do not disturb silent night hours</string>

@@ -223,9 +223,30 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
     val clocks = mutableListOf("C173")
 
-    class Face(val id: String, val name: String, var current: Boolean, val removable: Boolean)
+    /** The look of one that has [styles] can be chosen. One that is [builtIn] came with the band, which also says that it can be removed. */
+    class Face(
+        val id: String,
+        val name: String,
+        @Volatile var current: Boolean,
+        val removable: Boolean,
+        val styles: List<String> = emptyList(),
+        val version: Int = 1,
+        val builtIn: Boolean = false,
+        /** Place → what is in it. */
+        val slots: MutableMap<String, String> = mutableMapOf(),
+        val positions: Int = 1,
+    ) {
+        /** Which of [styles] is in use. */
+        @Volatile var style = 0
+        @Volatile var position = 0
+        @Volatile var colour = 0
 
-    val faces = mutableListOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true))
+        /** Deleted, as far as the phone hears. */
+        @Volatile var hidden = false
+    }
+
+    val faces = CopyOnWriteArrayList(listOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true)))
+    private val looks = BandFaces(this)
 
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)
 
@@ -272,8 +293,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     @Volatile var worn = true
         private set
 
-    @Volatile var asleep = false
-        private set
+    /** It takes its wearer for asleep. */
+    val asleep: Boolean get() = bedtime.asleep
 
     /** Put on the charger or taken off it. The band says so by itself, but not how full it is. */
     fun charge(on: Boolean) {
@@ -282,11 +303,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         send(2, 79) { it.message(4, Fields().message(49, Fields().int(1, yesNo(on)).int(2, yesNo(worn)))) }
     }
 
-    /** Falls asleep or wakes up, as the band sees it. */
-    fun sleep(on: Boolean) {
-        asleep = on
-        send(2, 79) { it.message(4, Fields().message(49, Fields().int(3, yesNo(on)))) }
-    }
+    /** Falls asleep or wakes up, as the band sees it. A real one gives no word on that: all it does is ask about the phone. */
+    fun sleep(on: Boolean) = if (on) bedtime.sleep() else bedtime.getUp()
 
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 
@@ -403,6 +421,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 reader.feed(bytes).filter { it.type == FrameType.DATA }.forEach { frame ->
                     session.onBytes(SppV2Frame.ack(frame.sequence).encode())
                     val data = DataPayload.decode(frame.payload)
+                    if (data.channel == DataPayload.CHANNEL_DATA) receivePart(data.body)
                     if (data.channel == DataPayload.CHANNEL_COMMAND) receive(if (data.encrypted) keys.encryptStream(data.body) else data.body)
                 }
             },
@@ -521,6 +540,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         }
     }
 
+    /** One part of a file that the app sends. */
+    internal fun receivePart(bytes: ByteArray) = looks.part(bytes)
+
     internal fun receive(command: ByteArray) {
         val request = Message(command)
         val type = request.int(1) ?: 0
@@ -636,14 +658,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/83" -> read(type, subtype) { it.message(4, Fields().message(53, widgets.list())) }
             "2/84" -> write(type, subtype) { widgets.take(r.message(4)) }
             "2/85" -> read(type, subtype) { it.message(4, Fields().message(54, widgets.all())) }
-            "4/0" -> read(type, subtype) { out ->
-                out.message(6, Fields().message(1, Fields().apply { faces.forEach { message(1, Fields().text(1, it.id).text(2, it.name).bool(3, it.current).bool(4, it.removable)) } }))
+            "4/0" -> read(type, subtype) { it.message(6, looks.list()) }
+            "4/1", "4/2" -> write(type, subtype, ok = { it.message(6, Fields().bool(4, true)) }, no = { it.message(6, Fields().bool(4, false)) }) {
+                r.message(6)?.text(2).let { if (subtype == 1) looks.wear(it) else looks.delete(it) }
             }
-            "4/1", "4/2" -> if (writes != Answers.SILENCE) {
-                val id = r.message(6)?.text(2)
-                if (writes == Answers.YES) if (subtype == 1) faces.forEach { it.current = it.id == id } else faces.removeAll { it.id == id }
-                send(type, subtype) { it.message(6, Fields().bool(4, writes != Answers.NO)) }
+            "4/4" -> send(type, subtype) { it.message(6, Fields().int(5, looks.prepare(r.message(6)?.message(6)))) }
+            "4/11" -> {
+                val asked = r.message(6)?.message(12)
+                fun answer(code: Int): (Fields) -> Unit = { it.message(6, Fields().message(13, Fields().text(1, asked?.text(1).orEmpty()).int(2, code))) }
+                var code = BandFaces.DONE
+                write(type, subtype, ok = { answer(code)(it) }, no = answer(BandFaces.REFUSED)) { code = looks.edit(asked) }
             }
+            "22/0" -> send(type, subtype) { it.message(24, looks.announced(r.message(24)?.message(1))) }
             // Erase everything and unpair: a real band answers by going away.
             "2/0" -> Unit
             "20/0" -> read(type, subtype) { out ->
