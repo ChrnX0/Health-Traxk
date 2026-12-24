@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import android.content.Context
 import android.database.Cursor
 import android.util.JsonWriter
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
@@ -66,6 +67,7 @@ object HealthDataExport {
         Table("hrv", "start", "start", "tz"),
         Table("breathing", "start", "start", "tz"),
         Table("sleep_motion", "start", "start", "tz"),
+        Table("band_alerts", "start, kind", "start", "tz", named("kind") { BandAlertKind.entries.getOrNull(it)?.name?.lowercase() }),
     )
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME

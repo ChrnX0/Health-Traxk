@@ -644,6 +644,12 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
     }
 }
 
+/** A day none of whose readings came: what the band noticed on it all the same, or that there is nothing. */
+private fun LazyListScope.noReadings(d: DayData, vararg what: Occurrences) {
+    if (what.all { it.of(d.alerts).isEmpty() }) item(key = "empty") { NoDataCard() }
+    what.forEach { occurrences(it, d.alerts) }
+}
+
 // ------------------------------------------------------------------ Heart rate
 
 private fun LazyListScope.heartDetail(x: DetailContext) {
@@ -655,7 +661,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
     // Without a single reading, what is left of the day is what the band says of all of it.
     val summaryOnly = unread && listOf(d.avgHr, d.minHr, d.maxHr).any { it != null }
     if (unread && !summaryOnly && manual.isEmpty()) {
-        item(key = "empty") { NoDataCard() }
+        noReadings(d, Occurrences.RHYTHM, Occurrences.PULSE)
     } else {
         item(key = "hero") {
             val c = Omb.colors
@@ -692,10 +698,13 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                 )
             }
         }
+        // The first thing after the numbers: it is rare, and the wrist may not have told it.
+        occurrences(Occurrences.RHYTHM, d.alerts)
         if (d.heartRate.isNotEmpty()) item(key = "day") { HeartDayCard(x) }
         if (summaryOnly) item(key = "summary") {
             SummaryOnlyCard { HighestAndLowest(d.extremes.highestHr, d.extremes.lowestHr, marks = null) { x.moment(it) } }
         }
+        occurrences(Occurrences.PULSE, d.alerts)
         if (manual.isNotEmpty()) {
             item(key = "manual-title") { SectionTitle(stringResource(R.string.h_manual)) }
             item(key = "manual") { ManualGroup(manual) }
@@ -864,7 +873,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
     val spot = d.manual.lastOrNull { it.kind == ManualKind.STRESS }
     val summaryOnly = d.stress.isEmpty() && listOf(d.avgStress, d.extremes.highestStress, d.extremes.lowestStress).any { it != null }
     if (d.stress.isEmpty() && !summaryOnly && spot == null) {
-        item(key = "empty") { NoDataCard() }
+        noReadings(d, Occurrences.STRESS)
     } else {
         item(key = "hero") {
             val c = Omb.colors
@@ -893,6 +902,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
         }
         if (d.stress.isNotEmpty()) item(key = "chart") { StressChartCard(d) }
         if (summaryOnly) item(key = "summary") { SummaryOnlyCard() }
+        occurrences(Occurrences.STRESS, d.alerts)
         if (d.stress.isNotEmpty()) item(key = "zones") { ZonesCard(d.stress.map { it.second }) }
         if (spot != null) {
             item(key = "spot") {
@@ -1074,7 +1084,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
     val lowest = d.extremes.lowestSpo2
     val known = d.avgSpo2 != null || lowest != null
     if (!known && spot == null) {
-        item(key = "empty") { NoDataCard() }
+        noReadings(d, Occurrences.OXYGEN)
     } else {
         if (known) {
             item(key = "hero") {
@@ -1125,6 +1135,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
             if (d.spo2.isNotEmpty()) item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan, night?.session) } else item(key = "summary") { SummaryOnlyCard() }
         }
+        occurrences(Occurrences.OXYGEN, d.alerts)
         if (night != null && sleepSpan != null) {
             val during = d.spo2.filter { it.first in sleepSpan.first until sleepSpan.second }
             val recordedAverage = night.session.avgSpo2

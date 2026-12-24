@@ -8,7 +8,10 @@ import android.database.sqlite.SQLiteDatabase
  * all inside the caller's transaction, so an interruption leaves the tables as they were.
  */
 internal object HealthRebuild {
-    /** The tables [setAside] empties, with the rows it takes. A phone-recorded route (source 1) has no raw file. */
+    /**
+     * The tables [setAside] empties, with the rows it takes. A phone-recorded route (source 1) has no raw file.
+     * `band_alerts` stays as it is: reading a file again only adds to it.
+     */
     private val REBUILT = mapOf(
         "minutes" to null,
         "summaries" to null,

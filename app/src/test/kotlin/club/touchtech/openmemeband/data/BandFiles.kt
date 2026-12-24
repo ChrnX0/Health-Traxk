@@ -34,6 +34,12 @@ data class BandMotion(val moves: List<LongRange>, val breaths: (LongRange) -> In
 data class BandWorkout(val sport: Int, val start: Long, val end: Long, val pulse: List<Int>, val kcal: Int)
 
 /**
+ * What the band wrote down by itself because the alert was on: 1 high pulse, 2 low pulse, 3 low oxygen, 4 high stress, 5 irregular
+ * rhythm. Each has a reading a minute, except an irregular rhythm, which has none.
+ */
+data class BandOccurrence(val kind: Int, val start: Long, val end: Long, val limit: Int = 0, val readings: List<Int> = emptyList())
+
+/**
  * The files a Band 10 with firmware 3.2.7 sends, byte for byte as docs/protocol/spec-activity-daily.md and
  * spec-activity-sleep-workouts.md describe them, so that the app's own parsers read them.
  */
@@ -108,6 +114,16 @@ object BandFiles {
         put(oxygen.average(), 1)
         for (bytes in listOf(2, 2, 1, 1, 1, 1, 2, 1, 1)) put(null, bytes)
         return file(id(midnight(day), version = 5, type = 0, subtype = 0, detail = 1), Body().all(bits(valid)).all(body.out.toByteArray()))
+    }
+
+    /** Occurrences v2, all of one kind: those of the [day] so far. The band dates the file at midnight plus the kind. */
+    fun occurrences(day: LocalDate, kept: List<BandOccurrence>): ActivityFile {
+        val body = Body()
+        for (o in kept) {
+            body.le(o.start, 4).le(o.end, 4).le(o.kind.toLong(), 1).le(o.limit.toLong(), 1).le(o.readings.size.toLong(), 2)
+            o.readings.forEachIndexed { i, value -> body.le(o.start + i * 60L, 4).le(value.toLong(), 1) }
+        }
+        return file(id(midnight(day) + kept.map { it.kind }.distinct().single(), version = 2, type = 0, subtype = 9, detail = 0), body)
     }
 
     /** Bit 0 is the highest one of the first byte. */
