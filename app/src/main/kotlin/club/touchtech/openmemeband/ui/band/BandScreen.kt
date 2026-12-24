@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.heightIn
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -482,7 +483,7 @@ internal fun clocksSubtitle(codes: List<String>, cities: Map<String, club.toucht
 }
 
 @Composable
-internal fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenheit: Boolean, music: Boolean): String {
+internal fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenheit: Boolean, @StringRes music: Int): String {
     val weather = when {
         !on -> stringResource(R.string.band_weather_off)
         place != null && tempC != null -> {
@@ -492,5 +493,5 @@ internal fun weatherSubtitle(on: Boolean, place: String?, tempC: Int?, fahrenhei
         place != null -> place
         else -> stringResource(R.string.band_weather_on)
     }
-    return weather + " · " + stringResource(if (music) R.string.band_music_on else R.string.band_music_off)
+    return weather + " · " + stringResource(music)
 }

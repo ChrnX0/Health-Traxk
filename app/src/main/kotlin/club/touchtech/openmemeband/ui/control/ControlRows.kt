@@ -99,6 +99,7 @@ internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String
 
 @Composable
 private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
+    blocked(f) -> StatusLine(stringResource(R.string.control_not_allowed), problem = true)
     delivery != null -> deliveryLine(f.records.deliveries[delivery])
     onPhone -> StatusLine(stringResource(R.string.control_on_phone))
     key != null -> bandStatus(f.records, f.connected, key, lastChange(f), part)
@@ -188,7 +189,7 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
             if (!offered) {
                 Text(stringResource(item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             } else {
-                val text = value ?: item.value?.invoke(f)
+                val text = if (item.blocked(f)) null else value ?: item.value?.invoke(f)
                 if (!text.isNullOrEmpty()) Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 item.status(f)?.let { StatusText(it) }
             }

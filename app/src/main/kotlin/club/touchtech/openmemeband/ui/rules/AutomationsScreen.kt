@@ -55,6 +55,7 @@ import club.touchtech.openmemeband.protocol.rules.AutomationProof
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
+import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.WordsField
 import club.touchtech.openmemeband.ui.alerts.granted
@@ -234,9 +235,12 @@ private fun RuleHints(rule: AutomationRule, settings: FeatureState, onCalendar: 
         }
         if (action is Action.LetThrough) {
             val names = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG).filterNot(context::granted)
-            if (!settings.notificationsOn && !settings.callsOn) {
+            // What is on without its permission lets nothing through either, and its page shows it as off.
+            val notifications = settings.notificationsOn && Access.NOTIFICATIONS.given(context)
+            val calls = settings.callsOn && Access.CALLS.given(context)
+            if (!notifications && !calls) {
                 HintRow(stringResource(R.string.rules_hint_nothing), stringResource(R.string.rules_hint_open)) { navigator.push(Route.Alerts) }
-            } else if (action.who == Audience.PEOPLE && settings.callsOn && names.isNotEmpty()) {
+            } else if (action.who == Audience.PEOPLE && calls && names.isNotEmpty()) {
                 HintRow(stringResource(R.string.rules_hint_contacts), allow) { ask.launch(names.toTypedArray()) }
             }
         }

@@ -267,6 +267,7 @@
     <string name="band_mon_fri">Seg. a sex.</string>
     <string name="band_monthly_on_day">todo dia %1$d</string>
     <string name="band_monthly_on_day_cap">Todo dia %1$d</string>
+    <string name="band_music_not_allowed">música sem permissão</string>
     <string name="band_music_off">música desativada</string>
     <string name="band_music_on">música ativada</string>
     <string name="band_nav_app_update">Atualização disponível: %1$s</string>
