@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
 import club.touchtech.openmemeband.health.DayCount
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
@@ -295,7 +296,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             inBedMin = slept?.inBedOnly,
             nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
-            readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
+            readiness = ReadinessCalc.days(store, listOf(date), zone, history = DiscoveryHistory.upTo(getApplication(), store, date, zone)).firstOrNull(),
             patterns = DailyPatterns.read(getApplication(), store, date, zone),
             standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
             usualStanding = StandingCalc.usual(store, date, zone),
