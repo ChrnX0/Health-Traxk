@@ -12,7 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class BandTraining(private val band: SimulatedBand) {
     class Exercise(val sport: Int, val telling: Telling, val byPhone: Boolean, internal val from: Counters) {
-        val start = System.currentTimeMillis() / 1000
+        private val at = System.currentTimeMillis()
+        private val began = DelayClock.now()
+        val start = at / 1000
+
+        /** Its end, should that be now. The seconds it counts go by faster than those on the wall, and one it has begun is a whole one. */
+        val end get() = (at + (DelayClock.now() - began) / 1_000_000) / 1000 + 1
 
         /** The pulse of each second that wasn't paused. */
         val pulse = ArrayList<Int>()
@@ -96,7 +101,7 @@ class BandTraining(private val band: SimulatedBand) {
     fun finish(): BandWorkout {
         val e = checkNotNull(exercise)
         exercise = null
-        val done = BandWorkout(e.sport, e.start, System.currentTimeMillis() / 1000, e.pulse.toList(), e.kcal)
+        val done = BandWorkout(e.sport, e.start, e.end, e.pulse.toList(), e.kcal)
         say(e, 3, if (e.byPhone) emptyList() else band.memory.finish(done))
         return done
     }

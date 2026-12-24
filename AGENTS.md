@@ -22,6 +22,8 @@ bash tools/build-band-apps.sh
 
 GitHub divides the app's tests among four machines (`.github/workflows/tests.yml`), for the check of a pull request and for the publication, which is what tests a commit of `main`. `app/test-parts.txt` says where the slowest classes run and the last part has all the others, so a new class needs nothing. The job `build` fails unless each test ran once, and prints the list again with the times of that run: put it in the file when one part takes much longer than the others. `./gradlew :app:testDebugUnitTest -PtestPart=2` runs one part here.
 
+Tests that open the app extend `RealApp`. There a `delay()` in the background, the app's or the simulated band's, goes by `DelayClock`, which moves ahead as soon as nobody works. So a test never waits with `Thread.sleep`: `await { … }` waits for what has to happen, and `pass(time)` lets time go by for what the app does after a while. Only the clock on the wall can't be moved: a test of what compares it with a wait of its own overrides `inRealTime`.
+
 ## Non-negotiable Conventions
 
 1. **Localization (EN + PT-BR parity):** Every new user-visible string MUST be added to both `app/src/main/res/values/` and `app/src/main/res/values-pt-rBR/`. Keep 0 missing keys.
