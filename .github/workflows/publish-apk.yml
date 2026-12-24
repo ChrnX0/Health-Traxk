@@ -17,7 +17,10 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  apk:
+  # Not called "apk", as it was: a job first takes the libraries that one of its own name kept, and the last ones that this one kept are
+  # gone, so that it downloaded all of them each time. With this name it takes the newest of all.
+  package:
+    name: apk
     runs-on: ubuntu-latest
     outputs:
       version-code: ${{ steps.identity.outputs.version-code }}
@@ -114,13 +117,13 @@ jobs:
           overwrite: true
 
   publish:
-    needs: [tests, apk]
+    needs: [tests, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      OMB_VERSION_CODE: ${{ needs.apk.outputs.version-code }}
-      OMB_VERSION_NAME: ${{ needs.apk.outputs.version-name }}
+      OMB_VERSION_CODE: ${{ needs.package.outputs.version-code }}
+      OMB_VERSION_NAME: ${{ needs.package.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
