@@ -35,8 +35,8 @@ public data class ActiveDay(
     public val workouts: Map<Long, ActiveMinutes>,
     /** How many were worked out from steps and heart rate, for want of the band's own measure. */
     public val estimated: Int,
-    /** How much of the day was measured, 0–100. Today is held to the hours it has had so far. */
-    public val coveragePercent: Int,
+    /** How much of the day was measured, 0–100. Today is held to the hours it has had so far, and has no share before the first is over or read. */
+    public val coveragePercent: Int?,
     /** A strength workout was recorded, or its sets written down. */
     public val strength: Boolean,
 ) {
@@ -61,15 +61,17 @@ public data class ActiveDay(
         ): ActiveDay {
             val inside = readings.filterKeys { it in from until to }
             val end = minOf(to, now)
-            val hours = worn.filter { it in from until end }.map { (it - from) / HOUR }.distinct().size
-            val begun = ((end - from + HOUR - 1) / HOUR).toInt()
+            val hours = worn.filter { it in from until end }.map { (it - from) / HOUR }.toSet()
+            // The hour under way isn't missing before its first reading.
+            val over = maxOf(end - from, 0) / HOUR
+            val due = if (over in hours) over + 1 else over
             val byWorkout = inside.entries.groupBy({ (time, _) -> workouts.firstOrNull { time < it.end && time + MINUTE > it.start }?.start }, { it.value })
             return ActiveDay(
                 date = date,
-                minutes = if (hours == 0 && inside.isEmpty()) null else ActiveMinutes.of(inside.values),
+                minutes = if (hours.isEmpty() && inside.isEmpty()) null else ActiveMinutes.of(inside.values),
                 workouts = byWorkout.entries.mapNotNull { (start, some) -> start?.let { it to ActiveMinutes.of(some) } }.toMap(),
                 estimated = inside.values.count { it.estimated },
-                coveragePercent = if (begun <= 0) 0 else (hours * 100 / minOf(begun, WHOLE_DAY_HOURS)).coerceAtMost(100),
+                coveragePercent = if (due == 0L) null else (hours.size * 100 / minOf(due.toInt(), WHOLE_DAY_HOURS)).coerceAtMost(100),
                 strength = strength,
             )
         }
@@ -117,14 +119,14 @@ public data class ActiveWeek(public val days: List<ActiveDay>, public val today:
         else -> Standing.ABOVE
     }
 
-    /** Days so far that nobody measured. With any, the week had at least [minutes]. */
-    public val unread: Int get() = past.count { it.minutes == null }
+    /** Days that are over and that nobody measured. With any, the week had at least [minutes]. */
+    public val unread: Int get() = past.count { it.minutes == null && it.date != today }
 
     public val strengthDays: Int get() = past.count { it.strength }
 
     public val quality: MetricQuality get() {
-        val begun = past
-        return MetricQuality.of(if (begun.isEmpty()) 0 else begun.sumOf { it.coveragePercent } / begun.size, begun.count { it.minutes != null })
+        val shares = past.mapNotNull { it.coveragePercent }
+        return MetricQuality.of(if (shares.isEmpty()) 0 else shares.sum() / shares.size, past.count { it.minutes != null })
     }
 
     /** Measured well enough to be held against other weeks. */
