@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The watch face made of the person's own photos (features/PhotoFaces.kt, ui/band/PhotoFaceScreen.kt). -->
+    <!-- What the band calls it, and each of its styles. -->
+    <string name="photo_face_name">My photos</string>
+    <string name="photo_face_style">Photo %1$d</string>
+    <!-- After the numbers that the face shows. -->
+    <string name="photo_face_steps">steps</string>
+    <string name="photo_face_pulse">bpm</string>
+</resources>

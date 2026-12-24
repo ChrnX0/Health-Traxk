@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_face_name">Minhas fotos</string>
+    <string name="photo_face_style">Foto %1$d</string>
+    <string name="photo_face_steps">passos</string>
+    <string name="photo_face_pulse">bpm</string>
+</resources>
