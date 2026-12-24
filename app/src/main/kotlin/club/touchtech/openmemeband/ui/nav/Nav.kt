@@ -193,6 +193,16 @@ class Navigator(saved: SavedStateHandle? = null) : ViewModel() {
         if (stack.lastOrNull() != route) stack.add(route)
     }
 
+    /** Opens [route], a page that leads to this one too. When it [isIt] just below, that one comes back: going to and fro would pile them up. */
+    fun turnTo(route: Route, isIt: (Route) -> Boolean = { it == route }) {
+        when {
+            // Touched again while the page slides away.
+            stack.lastOrNull()?.let(isIt) == true -> Unit
+            stack.getOrNull(stack.lastIndex - 1)?.let(isIt) == true -> back()
+            else -> push(route)
+        }
+    }
+
     /** Returns false when there was nothing to pop (the system should handle Back). */
     fun back(): Boolean {
         if (stack.isEmpty()) return false

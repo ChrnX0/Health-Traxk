@@ -47,7 +47,7 @@ class HealthHub(private val context: Context, private val connection: BandLink, 
     private val pendingExportLock = Mutex()
 
     /** The nights the band recorded for the study of apnea. */
-    val recordings = RecordingSyncer(context, connection, scope, store::bandNumber)
+    val recordings = RecordingSyncer(context, connection, scope, store::bandNumber, store::isSleepDeleted)
     val syncer = ActivitySyncer(context, connection, scope, store, recordings = recordings)
 
     /** The profile's highest heart rate, given by the feature hub, which holds the profile. */

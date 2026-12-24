@@ -90,7 +90,7 @@ class RecordingSyncerTest {
         files.map { it.id }.chunked(10).ifEmpty { listOf(emptyList()) }.forEach { syncer.onBand(Incoming.StudyFileIds(isToday, it)) }
 
     private fun TestScope.start(band: Int = 1) {
-        syncer = RecordingSyncer(context, link, backgroundScope, bandNumber = { band }) { now }
+        syncer = RecordingSyncer(context, link, backgroundScope, bandNumber = { band }, isSleepDeleted = { false }) { now }
         syncer.start()
         runCurrent()
         syncer.onSwitch(true)
@@ -107,7 +107,7 @@ class RecordingSyncerTest {
     @Test
     fun `nothing is asked of a band that was never told to record`() = runTest {
         earlier = listOf(recording(night))
-        syncer = RecordingSyncer(context, link, backgroundScope, bandNumber = { 1 }) { now }
+        syncer = RecordingSyncer(context, link, backgroundScope, bandNumber = { 1 }, isSleepDeleted = { false }) { now }
         syncer.start()
         runCurrent()
         sync()
@@ -463,6 +463,29 @@ class RecordingSyncerTest {
     }
 
     @Test
+    fun `nights left on a band that was out of reach for weeks still come, with its switch off`() = runTest {
+        start()
+        earlier = listOf(recording(night))
+        syncer.onSwitch(false)
+        now += 30 * 86_400
+        // No answer isn't an empty list: not to the first question, and not to the second.
+        for (silent in listOf("8/71", "8/72")) {
+            link.onSend = { if (FakeBandLink.commandOf(it) != silent) answer(it) }
+            sync()
+        }
+        link.onSend = ::answer
+        sync()
+        assertEquals(listOf(night), stored())
+        assertEquals(1, confirmed(recording(night)))
+        // Only a week after that, once it says that it has nothing.
+        now += 8 * 86_400
+        sync()
+        assertEquals(4, link.count("8/71"))
+        sync()
+        assertEquals("nothing left to ask for", 4, link.count("8/71"))
+    }
+
+    @Test
     fun `the band is asked for a week after the switch was last on, and for as long as it lists a night`() = runTest {
         start()
         sync()
@@ -486,16 +509,18 @@ class RecordingSyncerTest {
         assertEquals(12, link.sent.size)
         now = off + 20 * 86_400
         sync()
-        assertEquals("nothing for a week", 12, link.sent.size)
+        assertEquals("a last time", 14, link.sent.size)
+        sync()
+        assertEquals("nothing for a week", 14, link.sent.size)
 
         // On again: without a new connection it doesn't run out.
         syncer.onSwitch(true)
         now = off + 60 * 86_400
         sync()
-        assertEquals(14, link.sent.size)
+        assertEquals(16, link.sent.size)
         link.address = "11:22:33:44:55:66"
         sync()
-        assertEquals("not the other band", 14, link.sent.size)
+        assertEquals("not the other band", 16, link.sent.size)
     }
 
     @Test

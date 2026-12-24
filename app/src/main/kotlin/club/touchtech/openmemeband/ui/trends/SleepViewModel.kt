@@ -32,15 +32,18 @@ import club.touchtech.openmemeband.health.hrvRawFile
 import club.touchtech.openmemeband.health.sleepRawFile
 import club.touchtech.openmemeband.health.sleepReadingSources
 import club.touchtech.openmemeband.health.NightScore
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
+import club.touchtech.openmemeband.health.recordingsOf
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.whole
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
@@ -224,6 +227,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Counts up whenever the store changes; a day's details are read again when it does. */
     val version: StateFlow<Long> get() = store.changes
+
+    /** Moves when a night recording comes, grows or goes; a day's are read again when it does. */
+    val recordingChanges: StateFlow<Long> get() = RecordingStore.changes
+
+    /** What the band recorded for the apnea study while [day] was slept, the first one first. */
+    suspend fun recordings(day: SleepDays.Day<HealthStore.Sleep>): List<KeptRecording> = withContext(Dispatchers.IO) { store.recordingsOf(day, getApplication()) }
 
     /** Loads stages, HRV and score for one sleep day off the main thread. */
     suspend fun loadDay(day: SleepDays.Day<HealthStore.Sleep>): LoadedSleepDay = cachedDay(day) ?: withContext(Dispatchers.IO) {

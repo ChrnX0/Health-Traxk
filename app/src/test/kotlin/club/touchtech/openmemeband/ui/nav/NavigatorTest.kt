@@ -57,6 +57,31 @@ class NavigatorTest {
     }
 
     @Test
+    fun `two pages that lead to each other take turns instead of piling up`() {
+        val navigator = Navigator()
+        val recording = Route.NightRecording("5f")
+        val day = LocalDate.of(2026, 12, 14)
+        // Opened on the last night, without saying which day that is.
+        navigator.push(Route.Sleep())
+        // Each time tapped twice: the page on its way out can still be touched.
+        repeat(2) { navigator.turnTo(recording) }
+        assertEquals(listOf(Route.Sleep(), recording), navigator.stack.toList())
+        repeat(2) { navigator.turnTo(Route.Sleep(day)) { it is Route.Sleep } }
+        assertEquals(listOf<Route>(Route.Sleep()), navigator.stack.toList())
+    }
+
+    @Test
+    fun `only the page just below comes back, so none in between is lost`() {
+        val navigator = Navigator()
+        val recording = Route.NightRecording("5f")
+        listOf(recording, Route.NightRecordings, Route.Sleep()).forEach(navigator::push)
+        navigator.turnTo(recording)
+        assertEquals(listOf(recording, Route.NightRecordings, Route.Sleep(), recording), navigator.stack.toList())
+        navigator.turnTo(Route.NightRecording("60"))
+        assertEquals(5, navigator.stack.size)
+    }
+
+    @Test
     fun `the app comes back to the screen Android closed`() {
         val navigator = Navigator()
         navigator.start(onSetup = true)

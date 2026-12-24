@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.began
 import club.touchtech.openmemeband.health.zone
 import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -13,9 +14,6 @@ import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-
-/** When the person fell asleep, Unix seconds; when the band didn't say, when the recording began. */
-internal val KeptRecording.began: Long get() = head?.asleep ?: id.timestamp
 
 /** The evening the night began in, by the rule of the sleep page (HealthStore.Sleep.nightDate). */
 private val KeptRecording.evening: LocalDate

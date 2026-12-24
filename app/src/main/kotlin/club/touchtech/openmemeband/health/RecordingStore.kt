@@ -62,14 +62,16 @@ internal object RecordingStore {
     @Synchronized
     fun keep(context: Context, file: StudyFile, now: Long): KeptRecording {
         val target = File(folder(context), file.key + STORED)
-        val before = if (target.exists()) StudyFile.parse(target.readBytes(), file.band) else null
+        val before = file(context, file.key)
         val stays = before != null && (before.raw.contentEquals(file.raw) || !file.isWorth(before))
         if (!stays) write(target, file.raw)
         target.setLastModified(now * 1000)
         if (!stays) _changes.value += 1
-        val head = if (file.raw.size >= WITH_HEAD) RecordingHead.of(file.raw) else null
-        return KeptRecording(file.id, file.band, head, file.raw.size.toLong(), now, again = stays)
+        return KeptRecording(file.id, file.band, head(file), file.raw.size.toLong(), now, again = stays)
     }
+
+    /** What [file] says first. Null when it was cut before the end of that. */
+    fun head(file: StudyFile): RecordingHead? = if (file.raw.size >= WITH_HEAD) RecordingHead.of(file.raw) else null
 
     /** Null when there is none, or when not even its head came. */
     @Synchronized
@@ -94,10 +96,17 @@ internal object RecordingStore {
         return gone.size
     }
 
-    /** The same for the nights in which the person fell asleep from [from] to [to], Unix seconds. */
+    /** Remembers [id] as deleted without its recording having been here. */
+    @Synchronized
+    fun refuse(context: Context, id: StudyFileId, band: Int) {
+        folder(context).mkdirs()
+        runCatching { File(folder(context), id.key(band) + DELETED).createNewFile() }
+    }
+
+    /** [delete] for the nights in which the person fell asleep from [from] to [to], Unix seconds. */
     @Synchronized
     fun deleteRange(context: Context, from: Long, to: Long): Int =
-        delete(context, list(context).filter { (it.head?.asleep ?: it.id.timestamp) in from..to }.map { it.key })
+        delete(context, list(context).filter { it.began in from..to }.map { it.key })
 
     /** What [file] holds, or null when it isn't a recording. */
     private fun stored(file: File): KeptRecording? {
