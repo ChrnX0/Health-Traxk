@@ -49,6 +49,8 @@ import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.features.PhoneLocation
 import club.touchtech.openmemeband.features.WeatherSnapshot
+import club.touchtech.openmemeband.features.weatherFailed
+import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.protocol.features.Weather
 import club.touchtech.openmemeband.ui.alerts.CardSwitch
 import club.touchtech.openmemeband.ui.alerts.Chevron
@@ -59,6 +61,7 @@ import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.alerts.openAppInfo
 import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
+import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -67,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.PermissionSpec
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
@@ -79,6 +83,9 @@ import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
+/** How often the open page looks whether its weather is still that of now. */
+private const val WEATHER_CHECK_MS = 60_000L
+
 /** Weather sent to the band (place, units) and the band's music controls. */
 @Composable
 fun WeatherMusicScreen() {
@@ -86,7 +93,7 @@ fun WeatherMusicScreen() {
     val music: NowPlayingViewModel = viewModel()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val snapshot by viewModel.weather.collectAsStateWithLifecycle()
-    val error by viewModel.weatherError.collectAsStateWithLifecycle()
+    val failedFor by viewModel.weatherFailedFor.collectAsStateWithLifecycle()
     val now by music.now.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
@@ -131,6 +138,7 @@ fun WeatherMusicScreen() {
         }
     }
     LaunchedEffect(Unit) { places.refreshFollowed() }
+    ReadWhileOpen(s.weatherOn && s.weatherPlace != null, everyMillis = WEATHER_CHECK_MS) { places.keepFresh() }
     LaunchedEffect(locate) {
         if (locate == Locate.DONE) {
             placeSheet = false
@@ -146,7 +154,7 @@ fun WeatherMusicScreen() {
     }
 
     PushedScreen(stringResource(R.string.bandsettings_weather_title), onBack = { navigator.back() }) {
-        item { WeatherHero(s, snapshot, error) }
+        item { WeatherHero(s, snapshot, s.weatherFailed(failedFor)) }
         item {
             RowGroup {
                 row {
@@ -217,7 +225,7 @@ fun WeatherMusicScreen() {
                     onClick = viewModel::sendWeatherNow,
                     modifier = Modifier.heightIn(min = 40.dp),
                     style = PillStyle.OUTLINED,
-                    enabled = s.weatherPlace != null,
+                    enabled = s.weatherOn && s.weatherPlace != null,
                     icon = R.drawable.ic_send,
                     content = Omb.colors.primary,
                 )
@@ -310,9 +318,9 @@ private fun FeatureState.shown(celsius: Int): Int = if (fahrenheit) (celsius * 9
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: String?) {
+private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, failed: Boolean) {
     val c = Omb.colors
-    val snap = snapshot?.takeIf { it.place == s.weatherPlace }
+    val snap = s.weatherNow(snapshot, rememberNow().toInstant())
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -339,6 +347,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
                 val humidity = snap?.current?.humidityPercent
                 Text(
                     when {
+                        !s.weatherOn -> stringResource(R.string.band_weather_off)
                         today != null && humidity != null -> stringResource(R.string.bandsettings_weather_range, s.shown(today.maxC), s.shown(today.minC), humidity)
                         today != null -> stringResource(R.string.bandsettings_weather_range_only, s.shown(today.maxC), s.shown(today.minC))
                         humidity != null -> stringResource(R.string.bandsettings_weather_humidity, humidity)
@@ -353,12 +362,12 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, error: Stri
             Icon(painterResource(conditionIcon(snap?.current?.condition)), null, Modifier.size(56.dp), tint = c.sunContainer)
         }
         val aqi = snap?.current?.aqi
-        if (snap != null || error != null) {
+        if (snap != null || failed) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (aqi != null) {
                     HeroChip(stringResource(R.string.bandsettings_weather_aqi, aqi, stringResource(aqiName(aqi))), c.sunContainer, c.onSunContainer, bold = true)
                 }
-                if (error != null) HeroChip(stringResource(R.string.bandsettings_weather_failed), c.roseContainer, c.onRoseContainer, bold = true)
+                if (failed) HeroChip(stringResource(R.string.bandsettings_weather_failed), c.roseContainer, c.onRoseContainer, bold = true)
             }
         }
     }

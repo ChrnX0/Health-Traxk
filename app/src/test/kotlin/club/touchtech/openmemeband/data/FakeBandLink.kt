@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeBandLink : BandLink {
     override val state = MutableStateFlow<LinkState>(LinkState.Connected())
     override var isReady = true
-    override val readyAddress: String? get() = "AA:BB:CC:DD:EE:FF".takeIf { isReady }
+    override val readyAddress: String? get() = address.takeIf { isReady }
+
+    /** Which band it is, of someone who has two. */
+    var address = "AA:BB:CC:DD:EE:FF"
     override val activity = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
 
     /** What was sent, oldest first. */

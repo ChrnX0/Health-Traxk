@@ -55,6 +55,11 @@ class WeatherPlaceViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch { hub.weather.pushFresh() }
     }
 
+    /** While the page is open it has the weather of now, with the band in reach or not. */
+    fun keepFresh() {
+        viewModelScope.launch { hub.weather.keepFresh() }
+    }
+
     fun reset() {
         if (_state.value != Locate.LOCATING) _state.value = Locate.IDLE
     }

@@ -215,6 +215,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         }
     }
 
+    /** The app was opened, the only moment a new permission is noticed. */
+    fun onAppOpened() {
+        health.onAppOpened()
+        calendar.onAppOpened()
+        contacts.onAppOpened()
+    }
+
     /** The clock or the time zone changed: what waits for an hour of the day waits for that hour here. */
     fun onClockChanged() {
         // What a screen worked out from "today" and "at 23:44" was for the old zone.
@@ -226,12 +233,14 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             SleepBriefing.schedule(context, DailyWork.Change.CLOCK)
             BandSyncPlan.schedule(context, DailyWork.Change.CLOCK)
         }.onFailure { LogBook.w("Not rescheduled after a clock change", it) }
+        runCatching { calendar.onClockChanged() }.onFailure { LogBook.w("Calendar sync failed", it) }
     }
 
     /** Sends the phone's language if it differs from what we last sent, or if nothing says how that went. */
     private fun syncLanguage() {
         val code = bandSettings.phoneLanguage()
-        if (code == state.value.bandLanguage && LANGUAGE in settingMemory.records.value.deliveries) return
+        val went = settingMemory.records.value.deliveries[LANGUAGE]?.outcome ?: SettingOutcome.NO_REPLY
+        if (code == state.value.bandLanguage && went != SettingOutcome.NO_REPLY) return
         sendLanguage()
     }
 
@@ -354,6 +363,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     saveAnswers()
                 } else {
                     synchronized(answers) { answers.clear() }
+                    weather.onDisconnected()
                     alarms.onDisconnected()
                     daysOff.onDisconnected()
                     schedule.onDisconnected()
@@ -381,8 +391,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch {
             // Refresh while connected; the band also asks on its own (10/3).
             while (true) {
-                delayWithSleep(WEATHER_REFRESH_MS)
-                if (connection.isReady) weather.pushFresh()
+                delayWithSleep(WEATHER_CHECK_MS)
+                if (connection.isReady) weather.keepFresh()
             }
         }
         scope.launch {
@@ -529,6 +539,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
 
         /** How long [state] may take to follow the store, which is a moment. */
         private const val SETTINGS_MS = 1_000L
-        private const val WEATHER_REFRESH_MS = 30 * 60_000L
+        private const val WEATHER_CHECK_MS = 5 * 60_000L
     }
 }

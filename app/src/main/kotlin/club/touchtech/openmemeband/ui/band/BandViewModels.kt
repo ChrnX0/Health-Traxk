@@ -323,7 +323,7 @@ class AlarmsViewModel(application: Application) : BandScreenViewModel(applicatio
         write(alarm.copy(hour = hour, minute = minute), undoable(R.string.day_alarm_moved) { save(alarm) }, ListEdit.SAVE)
 
     fun setEnabled(alarm: BandAlarm, enabled: Boolean) =
-        switchAndConfirm(hub.alarms.reads, holds = { book.value?.alarms?.firstOrNull { it.id == alarm.id }?.enabled != !enabled }) {
+        switchAndConfirm(hub.alarms.told, holds = { book.value?.alarms?.firstOrNull { it.id == alarm.id }?.enabled != !enabled }) {
             hub.alarms.setEnabled(alarm, enabled)
         }
 

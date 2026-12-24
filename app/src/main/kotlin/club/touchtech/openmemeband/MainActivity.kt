@@ -41,8 +41,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (PairedDevices.hasPermission(this)) bandManager.onAppOpened()
-        applicationContext.features.health.onAppOpened()
         // Android doesn't say when a permission changes, so the app looks each time it opens (082).
+        applicationContext.features.onAppOpened()
         lifecycleScope.launch { runCatching { PermissionHistory.observe(this@MainActivity) } }
         lifecycleScope.launch(Dispatchers.IO) { runCatching { SharedAccess.refresh(applicationContext) } }
     }

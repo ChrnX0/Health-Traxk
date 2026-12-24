@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -131,6 +132,8 @@ abstract class RealApp {
         WorkoutGps.users.value = emptySet()
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
+        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
         wakeCompose()
     }
 

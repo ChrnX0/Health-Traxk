@@ -42,6 +42,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DaysOffFeed
 import club.touchtech.openmemeband.features.SettingChange
+import club.touchtech.openmemeband.features.weatherNow
 import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.band.AlarmsTile
 import club.touchtech.openmemeband.ui.band.BandTabViewModel
@@ -358,8 +359,8 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
         }
         ControlCatalog.ALERTS -> alertsSubtitle(s.notificationsOn, s.allowedApps.size, s.quietHours.enabled, s.quietHours.startMinute, s.quietHours.endMinute)
         ControlCatalog.WEATHER -> {
-            val weather by vm.weather.collectAsStateWithLifecycle()
-            weatherSubtitle(s.weatherOn, weather?.place?.name ?: s.weatherPlace?.name, weather?.current?.temperatureC, s.fahrenheit, s.musicOn)
+            val last by vm.weather.collectAsStateWithLifecycle()
+            weatherSubtitle(s.weatherOn, s.weatherPlace?.name, s.weatherNow(last, rememberNow().toInstant())?.current?.temperatureC, s.fahrenheit, s.musicOn)
         }
         ControlCatalog.TASKS -> {
             val tasks by vm.tasks.collectAsStateWithLifecycle()

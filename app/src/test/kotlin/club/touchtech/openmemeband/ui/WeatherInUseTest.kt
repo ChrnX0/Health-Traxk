@@ -1,0 +1,168 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.OpenMeteo
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.WeatherPlace
+import club.touchtech.openmemeband.ui.nav.Route
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.robolectric.shadows.ShadowSystemClock
+
+/** The weather on the wrist, in Controle and on its page: of the place chosen and of now, while the internet and the band come and go. */
+class WeatherInUseTest : RealUse() {
+    private val sky = OpenMeteo()
+    private val wrist get() = band.fromPhone
+    private val here = WeatherPlace("São Paulo", -23.55, -46.63)
+    private val there = WeatherPlace("Curitiba", -25.43, -49.27)
+
+    @Before
+    fun askNobodyElse() {
+        sky.answers(app.features.weather)
+        sky[here] = 28
+        sky[there] = 14
+    }
+
+    private fun choose(place: WeatherPlace) = app.features.update { it.copy(weatherOn = true, weatherPlace = place) }
+
+    /** Its place first in the list, and the degrees it shows there. */
+    private fun assertWrist(place: String?, degrees: Int?) {
+        fun has() = wrist.places.firstOrNull()?.second to wrist.weather?.degrees
+        await { has() == place to degrees }
+        assertEquals("on the wrist. The app says ${app.bandManager.log.value.takeLast(20)}", place to degrees, has())
+    }
+
+    private fun outOfReach() = assertTrue("the phone never noticed", await { app.bandManager.link.value !is LinkState.Connected })
+
+    private fun openControle() {
+        tap("Controle")
+        if (row(ROW).isEmpty()) tap("O que ela leva")
+    }
+
+    @Test
+    fun `the city left behind is gone from everywhere, with no internet to ask for the new one`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        openControle()
+        assertRow(ROW, "São Paulo 28°")
+        sky.down = true
+        choose(there)
+        assertWrist("Curitiba", null)
+        assertRow(ROW, "Curitiba")
+        assertFalse("degrees of another city: ${row(ROW)}", "28" in row(ROW))
+        go(Route.WeatherMusic)
+        assertSees("Curitiba · agora")
+        assertSees("–°")
+    }
+
+    @Test
+    fun `the weather reaches the wrist soon after the internet is back`() {
+        sky.down = true
+        useAtRest()
+        choose(here)
+        assertTrue("never asked", await { app.features.weather.failedFor.value == here })
+        sky.down = false
+        settle(3_000)
+        assertWrist("São Paulo", null)
+        ShadowSystemClock.simulateDeepSleep(Duration.ofMinutes(6))
+        assertWrist("São Paulo", 28)
+    }
+
+    @Test
+    fun `weather sent as the band goes away is sent again as soon as it is back`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        go(Route.WeatherMusic)
+        sky[here] = 31
+        asItLeaves("weather now") { tap("Enviar agora") }
+        assertWrist("São Paulo", 31)
+    }
+
+    @Test
+    fun `weather that was switched off is gone from the wrist`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        app.features.update { it.copy(weatherOn = false) }
+        assertWrist(null, null)
+        choose(here)
+        assertWrist("São Paulo", 28)
+        band.carryAway()
+        outOfReach()
+        app.features.update { it.copy(weatherOn = false) }
+        band.turnOn()
+        connected()
+        assertWrist(null, null)
+    }
+
+    @Test
+    fun `degrees of hours ago aren't those of now`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        band.carryAway()
+        outOfReach()
+        leave()
+        asleep(10)
+        sky.down = true
+        comeBack()
+        openControle()
+        assertRow(ROW, "São Paulo")
+        assertFalse("of ten hours ago: ${row(ROW)}", "28" in row(ROW))
+        go(Route.WeatherMusic)
+        assertSees("São Paulo · agora")
+        assertGone("28°")
+        // Nobody has to press anything, or bring the band back, for the page to have the weather again.
+        sky[here] = 19
+        sky.down = false
+        leave()
+        comeBack()
+        assertSees("19°")
+    }
+
+    @Test
+    fun `nothing is said to be sent with the weather off`() {
+        use()
+        choose(here)
+        app.features.update { it.copy(weatherOn = false) }
+        go(Route.WeatherMusic)
+        val send = find("Enviar agora") { it.config.getOrNull(SemanticsActions.OnClick) != null }
+        assertTrue("it can be pressed, and would send nothing", send.config.getOrNull(SemanticsProperties.Disabled) != null)
+        assertGone("Buscando o clima")
+    }
+
+    @Test
+    fun `a failure is told of the city it happened with, and of no other`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        go(Route.WeatherMusic)
+        sky.down = true
+        choose(there)
+        assertSees(FAILED)
+        choose(here)
+        assertSees("28°")
+        assertGone(FAILED)
+        choose(there)
+        assertSees(FAILED)
+        app.features.update { it.copy(weatherOn = false) }
+        assertSees("Clima desativado")
+        assertGone(FAILED)
+    }
+
+    private companion object {
+        /** The row of Controle. */
+        const val ROW = "Clima e música"
+        const val FAILED = "A última atualização falhou"
+    }
+}

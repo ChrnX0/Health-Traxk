@@ -406,9 +406,11 @@ class HealthConnectWriteTest {
 
     @Test
     fun `a day's active calories add up to what the app shows`() = runBlocking {
-        val day = java.time.LocalDate.now().minusDays(2).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
-        store.putMinutes(0, List(200) { MinuteSample(day + 36_000 + it * 60L, steps = 60, activeKcal = 3) })
-        store.putSummary(DailySummary(day, 0, steps = 12_000, activeKcal = 480), day + 86_000)
+        val midnight = java.time.LocalDate.now().minusDays(2).atStartOfDay(ZoneId.systemDefault())
+        val day = midnight.toEpochSecond()
+        val offset = midnight.offset.totalSeconds
+        store.putMinutes(offset, List(200) { MinuteSample(day + 36_000 + it * 60L, steps = 60, activeKcal = 3) })
+        store.putSummary(DailySummary(day, offset, steps = 12_000, activeKcal = 480), day + 86_000)
         export.export()
         assertEquals(480.0, connect.there<ActiveCaloriesBurnedRecord>().sumOf { it.energy.inKilocalories }, 0.5)
     }

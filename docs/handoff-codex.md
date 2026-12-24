@@ -145,6 +145,12 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     3. Criar um alarme **Dias de trabalho** e ver na pulseira se a repetição dele é "Dias da sem.". No primeiro feriado, ver se ele ficou quieto; no dia útil seguinte, se tocou.
     4. Marcar um sábado próximo como **Dia de trabalho** e ver se o alarme toca nele.
     5. Desligar o envio: no feriado seguinte o alarme volta a tocar.
+  - Clima, agenda, contatos favoritos e idioma (`features/WeatherFeed.kt`, `CalendarFeed.kt`, `BandContacts.kt`). O caminho foi conferido só com a pulseira simulada (`WeatherInUseTest`, `PhoneOnTheWristTest`, `PhoneInNoOrderTest`):
+    1. Desligar **Clima na pulseira**: a cidade sai do clima dela. Ninguém viu ainda se ela aceita ficar sem nenhum lugar.
+    2. Desligar **Sincronizar contatos favoritos**: a lista dela fica vazia. Também não se sabe se ela aceita uma lista vazia.
+    3. Tirar a permissão da agenda nos ajustes do Android e abrir o app: os eventos saem da pulseira. Devolver e abrir de novo: eles voltam.
+    4. Trocar de cidade com o celular sem internet: a cidade antiga sai na hora, e o clima da nova chega até 5 min depois de a internet voltar.
+    5. Olhar a previsão alguns minutos depois da meia-noite: o primeiro dia precisa ser o de hoje.
   - Reconexão em segundo plano / tela bloqueada e perda de alcance.
   - Som do celular pedido no pulso, com o app fechado. O Android 17 ignora essas mudanças de um app que ninguém abriu depois de reiniciar o celular; a permissão `USE_EXACT_ALARM` deveria liberar (lido no código do Android, não testado num aparelho):
     1. Baixar o volume do alarme do celular até o mínimo, reiniciar o celular e **não** abrir o app. Quando a pulseira conectar, usar **Encontrar o celular** nela: ele precisa tocar alto, e o volume do alarme volta ao mínimo no fim.

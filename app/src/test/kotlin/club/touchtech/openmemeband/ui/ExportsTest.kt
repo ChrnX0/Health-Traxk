@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
+import android.content.Intent
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -38,11 +40,16 @@ class ExportsTest : InTheMorning() {
         return start
     }
 
-    /** The file that was handed to Android to be shared. */
+    /** The file that was handed to Android to be shared. Before that it may still be half written. */
     private fun shared(extension: String): File {
-        fun file() = File(app.cacheDir, "shared").listFiles().orEmpty().firstOrNull { it.extension == extension && it.length() > 0 }
-        assertTrue("no .$extension file: ${texts()}", await { file() != null })
-        return file()!!
+        var file: File? = null
+        assertTrue("no .$extension file: ${texts()}", await {
+            val chooser = generateSequence { shadowOf(app).nextStartedActivity }.firstOrNull { it.action == Intent.ACTION_CHOOSER }
+            val name = chooser?.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)?.getStringExtra(Intent.EXTRA_SUBJECT)
+            file = name?.let { File(app.cacheDir, "shared/$it") }
+            file != null
+        })
+        return file!!.also { assertEquals(extension, it.extension) }
     }
 
     /** What the page says that will be in the file. */

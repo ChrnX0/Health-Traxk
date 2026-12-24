@@ -37,6 +37,14 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     /** Goes up with every list the band sends, also one that says the same as before. */
     val reads: StateFlow<Int> = _reads.asStateFlow()
 
+    private val _told = MutableStateFlow(0)
+
+    /** Goes up with the list that says how a switch ended. One asked for before the switch went out can come as it does, and says nothing of it. */
+    val told: StateFlow<Int> = _told.asStateFlow()
+
+    /** A switch was answered, or no answer came, and the list that says how it is now hasn't come yet. */
+    private var untold = false
+
     val answers = ListAnswers()
 
     /** The list as the band last sent it, with the switches it has said yes to since: what to go back to when it doesn't take one. */
@@ -68,6 +76,7 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
     fun onDisconnected() = synchronized(switches) {
         unconfirmed?.cancel()
         switches.clear()
+        untold = false
         sentByBand?.let { _last.value = it }
         sentByBand = null
         _book.value = null
@@ -88,7 +97,10 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
             unconfirmed = scope.launch {
                 // No answer: ask what the band has, and without that either, show what it last said.
                 delay(ANSWER_MS)
-                synchronized(switches) { switches.clear() }
+                synchronized(switches) {
+                    switches.clear()
+                    untold = true
+                }
                 refresh()
                 delay(ANSWER_MS)
                 synchronized(switches) { show() }
@@ -124,9 +136,12 @@ class BandAlarms(private val connection: BandLink, private val scope: CoroutineS
                 if (switches.isNotEmpty()) return
                 unconfirmed?.cancel()
                 _reads.value++
+                if (untold) _told.value++
+                untold = false
             }
             is Incoming.AlarmsChanged -> synchronized(switches) {
                 val switch = if (event.subtype == Alarms.SUB_TOGGLE) switches.removeFirstOrNull() else null
+                if (event.subtype == Alarms.SUB_TOGGLE) untold = true
                 if (event.status != null && event.status != 0) {
                     LogBook.w("Band answered alarm change 17/${event.subtype} with status ${event.status}")
                     show()

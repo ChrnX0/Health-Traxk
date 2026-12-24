@@ -159,6 +159,8 @@ A band that was used with another companion app may still hold that app's locati
 1. **Adopt them:** geocode the `name` and answer 10/3 with `locationKey = code`.
 2. **Replace them (recommended):** remove them with 10/8, then install your own codes.
 
+While a place is on the list, the band shows the last weather it was sent for it, however old. So with the weather switched off OpenMemeBand still asks for the list (10/5) and removes the places whose code begins with `omb:`, and only those. That the band accepts having no place at all is not yet confirmed.
+
 ### 1.9 Recommended minimal implementation
 
 After login (and after a reconnect):

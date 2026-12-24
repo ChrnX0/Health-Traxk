@@ -63,8 +63,8 @@ class DetailPagesTest : RealApp() {
         app.features.health.store.putWorkoutFields(start, mapOf(WorkoutField.ACTIVE_KCAL.id to 520, WorkoutField.TOTAL_KCAL.id to 610))
         open()
         go(Route.MetricDetail(Metric.CALORIES, today.minusDays(1)))
-        assertTrue("${texts()}", texts().any { it.startsWith("Treino de força") && it.endsWith(" 520") })
-        assertTrue("${texts()}", "80" in texts())
+        assertTrue("${texts()}", await { texts().any { it.startsWith("Treino de força") && it.endsWith(" 520") } })
+        assertTrue("${texts()}", await { "80" in texts() })
     }
 
     @Test

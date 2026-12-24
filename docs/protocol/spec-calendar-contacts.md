@@ -21,7 +21,7 @@ Status: not yet confirmed on hardware, except where marked.
 | 7 | minutesBefore | u32 | Minutes before start for the reminder; use the event's first reminder, 0 when there is none |
 
 - The phone sends the **whole list** each time; there are no ids. The band's maximum is not known. OpenMemeBand sends the next 14 days, at most 50 events.
-- `disabled = true` with no events turns the band's calendar off / clears it.
+- `disabled = true` with no events turns the band's calendar off / clears it. OpenMemeBand sends it once the feature is off or the calendar can't be read any more, and only to a band that holds events of ours.
 - All-day events: Android stores them at UTC midnight. OpenMemeBand sends local midnight. What the band expects is not yet confirmed.
 - Whether the band reminds at `start - minutesBefore`, and what 0 means, is not yet confirmed.
 
@@ -37,7 +37,7 @@ Status: not yet confirmed on hardware, except where marked.
 | 7 | P→B | `4` list | Replace the favourite contacts |
 
 - Limit: up to 10 favourite contacts.
-- OpenMemeBand uses the phone's **starred** contacts (first number, primary first). Turning the feature off doesn't touch the band, which may still hold a list set by another app.
+- OpenMemeBand uses the phone's **starred** contacts (first number, primary first). Turning the feature off, or taking the contacts permission away, sends an empty list, and only to a band that holds a list of ours: another app's list is left alone. That the band accepts an empty list is not yet confirmed.
 - ContactInfo has only a name and a number. There is no per-contact vibration ([spec-vibration.md](spec-vibration.md) §6).
 
 ## 3. Note: Google Calendar and Android's shared calendar
