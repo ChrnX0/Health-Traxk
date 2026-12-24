@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.RouteMarks
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.health.SportZonesStore
@@ -20,8 +21,10 @@ import club.touchtech.openmemeband.health.addConfirmedWorkout
 import club.touchtech.openmemeband.health.falls
 import club.touchtech.openmemeband.health.readings
 import club.touchtech.openmemeband.health.recordedSpans
+import club.touchtech.openmemeband.health.records
 import club.touchtech.openmemeband.health.removeConfirmedWorkout
 import club.touchtech.openmemeband.health.route
+import club.touchtech.openmemeband.health.seconds
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
@@ -180,6 +183,19 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .filter { other -> RouteMatch.same(mine, health.store.route(other.start).map { RouteMatch.Point(it.lat, it.lon) }) }
             .map(health.store::told)
             .toList()
+    }
+
+    // --- records ---
+
+    /** Over [workouts], without the ones that the user left out. */
+    internal suspend fun records(workouts: List<HealthStore.Workout>): Records = withContext(Dispatchers.IO) {
+        val leftOut = RecordsStore.leftOut(getApplication())
+        Records(workouts.records(leftOut), leftOut)
+    }
+
+    /** Whether the workout begun at [start] counts for the records. */
+    fun setCounted(start: Long, counted: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { RecordsStore.setCounted(getApplication(), start, counted) }
     }
 
     // --- suggested workouts (idea 055) ---

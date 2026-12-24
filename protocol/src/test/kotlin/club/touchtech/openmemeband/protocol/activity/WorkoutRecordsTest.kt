@@ -64,8 +64,9 @@ class WorkoutRecordsTest {
     }
 
     @Test
-    fun `the first of all holds the record once another tried and failed`() {
-        assertEquals(emptyList(), WorkoutRecords.of(listOf(run(1, 10.0, 60))).single().takenBy(day))
+    fun `the first of all holds the record for as long as nobody beats it`() {
+        val alone = WorkoutRecords.of(listOf(run(1, 10.0, 60))).single()
+        assertEquals(listOf(Taken(Kind.DISTANCE, 10_000, null, null, 1), Taken(Kind.DURATION, 3_600, null, null, 1)), alone.takenBy(day))
         assertEquals(
             listOf(Taken(Kind.DISTANCE, 10_000, null, null, 2), Taken(Kind.DURATION, 3_600, null, null, 3)),
             WorkoutRecords.of(listOf(run(1, 10.0, 60), run(2, 5.0, 30), run(3, null, 20))).single().takenBy(day),
@@ -93,6 +94,16 @@ class WorkoutRecordsTest {
         assertEquals(listOf(Kind.DURATION), records.map { it.kind })
         assertEquals(emptyList(), WorkoutRecords.of(listOf(run(1, null, 0))).single().records)
         assertEquals(emptyList(), WorkoutRecords.of(emptyList()))
+    }
+
+    @Test
+    fun `what reads as nothing is no record`() {
+        // Half a minute reads "0 min", and 40 m read "0.0 km".
+        val short = listOf(run(1, 0.04, 0), run(2, 0.06, 0)).map { it.copy(seconds = 30) }
+        val running = WorkoutRecords.of(short).single()
+        assertEquals(listOf(Kind.DISTANCE), running.records.map { it.kind })
+        assertEquals(listOf(Mark(60, 2 * day)), running.records.single().marks)
+        assertEquals(1, running.records.single().measured)
     }
 
     @Test

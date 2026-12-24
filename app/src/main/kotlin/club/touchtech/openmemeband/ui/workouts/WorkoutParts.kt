@@ -72,8 +72,6 @@ internal fun HealthStore.Workout.shownPace(): Int? = avgPaceS?.takeIf { it > 0 &
 
 private val locale: Locale get() = Locale.getDefault()
 
-internal fun HealthStore.Workout.seconds(): Int = durationS ?: (end - start).toInt()
-
 /** 28:41, or 1:05:12 past an hour. */
 internal fun clock(seconds: Int): String {
     val h = seconds / 3600

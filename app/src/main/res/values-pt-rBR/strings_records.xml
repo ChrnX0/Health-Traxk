@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Os recordes de cada esporte e os treinos que os fizeram. -->
+<resources>
+    <string name="records_title">Recordes</string>
+    <string name="records_latest">Último recorde</string>
+    <string name="records_distance">Maior distância</string>
+    <string name="records_duration">Maior duração</string>
+    <string name="records_climb">Maior subida</string>
+    <string name="records_before">antes %1$s</string>
+    <string name="records_best_of">melhor de %1$s</string>
+    <string name="records_first">a marca a bater</string>
+    <string name="records_until">valeu até %1$s</string>
+    <string name="records_mark">Recorde</string>
+    <string name="records_leave_out">Não contar nos recordes</string>
+    <string name="records_left_out">Este treino não conta nos recordes.</string>
+    <string name="records_count_again">Contar de novo</string>
+    <string name="records_out_title">Fora dos recordes</string>
+    <string name="records_empty_title">Sem recordes ainda</string>
+    <string name="records_empty">Depois do primeiro treino, a maior distância, a maior duração e a maior subida de cada esporte aparecem aqui.</string>
+    <string name="records_how_same">Distância, duração e subida são as da página de cada treino. Duas marcas que se leem iguais, como 10,1\u00A0km e 10,1\u00A0km, não fazem um recorde novo.</string>
+    <string name="records_how_impossible">Fica de fora a distância ou a subida que ninguém consegue fazer: a pé, mais rápida que o recorde mundial daquela distância; nos outros esportes, acima de 72\u00A0km/h na média do treino inteiro; e subir mais de 42\u00A0m por minuto.</string>
+    <string name="records_how_gps">O GPS também erra: em um teste com 8 relógios esportivos, a distância saiu em média de 3% a 6% diferente da real. Um recorde por pouco pode ser só isso.</string>
+    <string name="records_how_out">Se um treino ficou ligado por engano ou mediu errado, abra a página dele e toque em “Não contar nos recordes”.</string>
+</resources>

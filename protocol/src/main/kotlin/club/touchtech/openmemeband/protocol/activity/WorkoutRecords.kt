@@ -46,17 +46,17 @@ public object WorkoutRecords {
         public val before: Mark? get() = marks.getOrNull(marks.size - 2)
     }
 
-    /** A record of a workout: [value] beat the one [before], and held until the [next]. It was one of [measured] workouts. */
+    /** A record of a workout: [value] beat the one [before], and held until the [next]. It is the best of [measured] workouts, or was. */
     public data class Taken(val kind: Kind, val value: Int, val before: Mark?, val next: Mark?, val measured: Int)
 
     /** The [records] of the sport with this [code], over all its [workouts]. */
     public data class Sport(val code: Int, val workouts: Int, val records: List<Progress>) {
-        /** The records that the workout begun at [start] took. The first workout of all took none, but holds those that others tried and left it. */
+        /** The records that the workout begun at [start] took. The first workout of all took none, but holds each for as long as nobody beats it. */
         public fun takenBy(start: Long): List<Taken> = records.mapNotNull { r ->
             val at = r.marks.indexOfFirst { it.start == start }
             if (at < 0) return@mapNotNull null
             Taken(r.kind, r.marks[at].value, r.marks.getOrNull(at - 1), r.marks.getOrNull(at + 1), r.measured)
-                .takeIf { it.before != null || it.next == null && it.measured > 1 }
+                .takeIf { it.before != null || it.next == null }
         }
     }
 
@@ -83,7 +83,7 @@ public object WorkoutRecords {
         // The seconds are whole ones, so the last of them may not be over.
         Kind.DISTANCE -> e.metres?.takeIf { it > 0 && e.seconds + 1 > quickest(it, e.onFoot) }
         Kind.CLIMB -> e.climbed?.takeIf { it <= e.seconds * STEEPEST }
-    }?.takeIf { it > 0 }
+    }?.takeIf { kind.told(it) > 0 }
 
     /** The least seconds that anyone has needed for [metres]: with less, the distance was measured wrong. */
     private fun quickest(metres: Int, onFoot: Boolean): Double {
