@@ -43,7 +43,7 @@ public object BandUse {
         }
         val shares = Cause.entries.map { Share(it, seconds[it.ordinal], times[it.ordinal]) }
             .filter { it.seconds > 0 || it.times > 0 }
-            .sortedWith(compareByDescending<Share> { it.seconds }.thenByDescending { it.times })
+            .sortedWith(longestFirst)
         val alwaysOn = lines.filter { it.type == SCREEN && it.code == ALWAYS_ON }.sumOf { inside(it.at, it.at + it.seconds, from, to) }
         return Screen(seconds.sum(), times.sum(), shares, alwaysOn)
     }
@@ -58,18 +58,37 @@ public object BandUse {
         }
     }
 
-    /** When it was put on and taken off, to the second. Where a band that was turned off was, nobody knows. */
+    /** All of [days] as one. */
+    public fun total(days: List<Screen>): Screen {
+        val shares = days.flatMap { it.shares }.groupBy { it.cause }.map { (cause, all) -> Share(cause, all.sumOf { it.seconds }, all.sumOf { it.times }) }
+        return Screen(days.sumOf { it.seconds }, days.sumOf { it.times }, shares.sortedWith(longestFirst), days.sumOf { it.alwaysOn })
+    }
+
+    /**
+     * When it was put on and taken off, to the second. The band notes only the changes, so how it was before the first one is known from
+     * that one: since the record began, or since the band was turned on again. Where it was while turned off nobody knows.
+     */
     public fun worn(lines: List<Line>): List<WearLog.Entry> {
         val log = ArrayList<WearLog.Entry>()
+        var known = false
+        var since: Long? = null
         for (line in lines.sortedBy { it.at }) {
-            val event = when {
-                line.type == SCREEN && line.code == PUT_ON -> WearLog.Event.ON
-                line.type == SCREEN && line.code == TAKEN_OFF -> WearLog.Event.OFF
-                powerOf(line).let { it == Power.OFF || it == Power.EMPTY } -> WearLog.Event.UNKNOWN
+            if (powerOf(line) != null) {
+                if (known) log += WearLog.Entry(line.at, WearLog.Event.UNKNOWN)
+                known = false
+                since = null
+                continue
+            }
+            val from = since ?: line.at.also { since = it }
+            val (event, before) = when {
+                line.type != SCREEN -> continue
+                line.code == PUT_ON -> WearLog.Event.ON to WearLog.Event.OFF
+                line.code == TAKEN_OFF -> WearLog.Event.OFF to WearLog.Event.ON
                 else -> continue
             }
-            val before = log.lastOrNull()?.event ?: WearLog.Event.UNKNOWN
-            if (event != before) log += WearLog.Entry(line.at, event)
+            if (!known && from < line.at) log += WearLog.Entry(from, before)
+            if (!known || log.last().event != event) log += WearLog.Entry(line.at, event)
+            known = true
         }
         return log
     }
@@ -136,6 +155,8 @@ public object BandUse {
     private fun numbers(line: Line): List<Int?> = line.rest.split(',').map { it.toIntOrNull() }
 
     private fun inside(start: Long, end: Long, from: Long, to: Long): Long = (minOf(end, to) - maxOf(start, from)).coerceAtLeast(0L)
+
+    private val longestFirst = compareByDescending<Share> { it.seconds }.thenByDescending { it.times }.thenBy { it.cause }
 
     private const val SCREEN = 1
     private const val PUT_ON = "17"

@@ -95,6 +95,14 @@ class BandUseTest {
         assertEquals(listOf(null), BandUse.days(emptyList(), listOf(t, t + day)))
     }
 
+    @Test
+    fun `days add up to one picture of them`() {
+        val monday = Screen(30, 3, listOf(Share(Cause.WRIST, 20, 2), Share(Cause.PHONE, 10, 1)), alwaysOn = 100)
+        val tuesday = Screen(25, 2, listOf(Share(Cause.PHONE, 25, 2)), alwaysOn = 0)
+        assertEquals(Screen(55, 5, listOf(Share(Cause.PHONE, 35, 3), Share(Cause.WRIST, 20, 2)), alwaysOn = 100), BandUse.total(listOf(monday, tuesday)))
+        assertEquals(Screen(0, 0, emptyList(), 0), BandUse.total(emptyList()))
+    }
+
     // --- on the wrist ---
 
     @Test
@@ -112,6 +120,26 @@ class BandUseTest {
         assertEquals(emptyList(), WearLog.offSpans(log, t, t + 2_000))
         // Before the first time it was put on or taken off, a power-off says nothing.
         assertEquals(emptyList(), BandUse.worn(listOf(event(15, 400, 0, "1,1,0,0,0,0"))))
+    }
+
+    @Test
+    fun `the first change also tells how it was before, as far back as the record goes`() {
+        assertEquals(listOf(Entry(t, Event.ON), Entry(t + 500, Event.OFF)), BandUse.worn(listOf(lit(5, 0, 4), lit(7, 90, 4), lit(18, 500, 0))))
+        assertEquals(listOf(Entry(t, Event.OFF), Entry(t + 500, Event.ON)), BandUse.worn(listOf(event(3, 0, 300, "20,2,100,0,0,0"), lit(17, 500, 0))))
+        // A record without a change says nothing.
+        assertEquals(emptyList(), BandUse.worn(listOf(lit(5, 0, 4), lit(7, 90, 4))))
+    }
+
+    @Test
+    fun `a band that starts again tells where it was with its next change`() {
+        assertEquals(
+            listOf(Entry(t, Event.ON), Entry(t + 400, Event.UNKNOWN), Entry(t + 700, Event.OFF), Entry(t + 900, Event.ON)),
+            BandUse.worn(listOf(lit(17, 0, 0), event(15, 400, 0, "1,2,0,0,0,0"), lit(15, 700, 3), lit(17, 900, 0))),
+        )
+        assertEquals(
+            listOf(Entry(t, Event.ON), Entry(t + 400, Event.UNKNOWN), Entry(t + 420, Event.ON), Entry(t + 900, Event.OFF)),
+            BandUse.worn(listOf(lit(17, 0, 0), event(15, 400, 0, "2,0,0,0,0,0"), lit(5, 420, 4), lit(5, 600, 4), lit(18, 900, 0))),
+        )
     }
 
     // --- charges and power ---

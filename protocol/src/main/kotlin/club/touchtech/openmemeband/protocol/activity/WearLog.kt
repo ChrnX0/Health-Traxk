@@ -39,6 +39,10 @@ public object WearLog {
         }
     }
 
+    /** The seconds on the wrist in [from] until [to]; null when the log doesn't tell all of that time. */
+    public fun wornSeconds(log: List<Entry>, from: Long, to: Long): Long? =
+        if (knownSeconds(log, from, to) < to - from) null else to - from - offSpans(log, from, to).sumOf { it.end - it.start }
+
     /** Shorter ones are the band being shifted on the arm. */
     private const val MIN_SECONDS = 60L
 }
