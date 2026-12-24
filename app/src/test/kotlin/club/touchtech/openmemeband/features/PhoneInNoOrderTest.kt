@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.os.Looper
 import club.touchtech.openmemeband.data.BandFromPhone
+import club.touchtech.openmemeband.data.BandWeather
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.data.OpenMeteo
@@ -60,7 +61,8 @@ class PhoneInNoOrderTest {
         private var made = 0
 
         private val link = FakeBandLink().apply { onSend = ::arrived }
-        private val wrist = BandFromPhone { code, name -> answer(Incoming.WeatherRequest(WeatherLocation(code, name))) }
+        private val wrist = BandFromPhone()
+        private val cards = BandWeather { code, name -> answer(Incoming.WeatherRequest(WeatherLocation(code, name))) }.apply { onlyReorders = seed % 4 == 0 }
 
         /** An internet that takes its time. */
         private val slow = object : CoroutineDispatcher() {
@@ -89,6 +91,12 @@ class PhoneInNoOrderTest {
             PLACES.forEach { warm(it) }
             calendar.start()
             contacts.start()
+            test.backgroundScope.launch {
+                while (true) {
+                    delay(15 * 60_000L)
+                    if (link.isReady && !link.gone) cards.askForWeather()
+                }
+            }
             // The part of FeatureHub.
             test.backgroundScope.launch {
                 while (true) {
@@ -106,8 +114,9 @@ class PhoneInNoOrderTest {
 
         private fun arrived(bytes: ByteArray) {
             val command = FakeBandLink.commandOf(bytes)
-            wrist.take(command, Message(bytes))?.invoke()
-            if (command == "10/5") answer(Incoming.WeatherLocations(wrist.places.map { WeatherLocation(it.first, it.second) }, status = 0))
+            val message = Message(bytes)
+            if (!cards.hears(command, message)) (wrist.take(command, message) ?: cards.take(command, message))?.invoke()
+            if (command == "10/5") answer(Incoming.WeatherLocations(cards.places.map { WeatherLocation(it.first, it.second) }, status = 0))
         }
 
         private fun answer(event: Incoming) {
@@ -123,13 +132,14 @@ class PhoneInNoOrderTest {
         private fun set(change: (FeatureState) -> FeatureState) {
             val before = phone
             phone = change(phone)
-            if (link.isReady && listOf(before.weatherOn, before.weatherPlace, before.fahrenheit) != listOf(phone.weatherOn, phone.weatherPlace, phone.fahrenheit)) weather.onReady()
+            fun FeatureState.weather() = listOf(weatherOn, weatherPlace, weatherCities, fahrenheit)
+            if (link.isReady && before.weather() != phone.weather()) weather.onReady()
             if (before.calendarOn != phone.calendarOn) calendar.refresh()
             if (before.favouritesOn != phone.favouritesOn) contacts.refresh()
         }
 
         private fun greeted() {
-            wrist.askForWeather()
+            cards.askForWeather()
             pass(1_500)
             weather.onReady()
             calendar.onReady()
@@ -158,7 +168,7 @@ class PhoneInNoOrderTest {
 
         /** Something on the phone, by its user or not. */
         private fun change() {
-            when (random.nextInt(14)) {
+            when (random.nextInt(18)) {
                 0, 1 -> set { it.copy(weatherOn = !it.weatherOn) }.also { note("weather ${phone.weatherOn}") }
                 2, 3 -> PLACES.random(random).let { place -> set { it.copy(weatherPlace = place) }.also { note("weather of ${place.name}") } }
                 4 -> set { it.copy(fahrenheit = !it.fahrenheit) }.also { note("fahrenheit ${phone.fahrenheit}") }
@@ -184,6 +194,12 @@ class PhoneInNoOrderTest {
                     note("${which.substringAfterLast('.')} ${allowed(which)}")
                 }
                 13 -> test.backgroundScope.launch { weather.pushFresh(force = true) }.also { note("send the weather now") }
+                14, 15 -> PLACES.random(random).let { place ->
+                    set { if (place in it.weatherCities) it.copy(weatherCities = it.weatherCities - place) else it.withCity(place) }
+                    note("cities ${phone.weatherCities.map { it.name }}")
+                }
+                16 -> set { it.copy(weatherCities = it.weatherCities.shuffled(random)) }.also { note("cities ${phone.weatherCities.map { it.name }}") }
+                17 -> PLACES.random(random).let { place -> set { it.withMainCity(place) }.also { note("main city ${place.name}, cities ${phone.weatherCities.map { it.name }}") } }
             }
         }
 
@@ -227,7 +243,7 @@ class PhoneInNoOrderTest {
             silentUntil = 0
             sky.down = false
             pass(LOOK)
-            compare { weather.snapshot.value?.takeIf { snap -> snap.place == it }?.current?.temperatureC ?: "nothing" }
+            compare { weather.snapshots.value[it]?.current?.temperatureC }
             pass(30 * 60_000L)
             compare(degrees::get)
         }
@@ -236,11 +252,14 @@ class PhoneInNoOrderTest {
             // A new day too gets to the wrist with the next look.
             if (clock().atZone(ZoneId.systemDefault()).toLocalTime() < LocalTime.of(0, 7)) pass(LOOK)
             val story = "seed $seed after\n${done.joinToString("\n")}"
-            val place = phone.weatherPlace?.takeIf { phone.weatherOn }
-            assertEquals("places, $story", listOfNotNull(place?.name), wrist.places.filter { place != null || it.first.startsWith("omb:") }.map { it.second })
-            assertEquals("degrees, $story", place?.let(degrees), wrist.weather?.takeIf { place != null }?.degrees)
-            assertEquals("today, $story", place?.let { OpenMeteo.high(clock().atZone(ZoneId.systemDefault()).toLocalDate()) }, wrist.highs.takeIf { place != null }?.firstOrNull())
-            if (place != null) assertEquals("units, $story", phone.fahrenheit, wrist.fahrenheit)
+            val cities = phone.citiesOnBand()
+            if (cities.isEmpty()) {
+                assertEquals("ours are gone, $story", emptyList<Any>(), cards.places.filter { it.first.startsWith("omb:") })
+            } else {
+                assertEquals("cities, $story", cities.map { it.onBand.name to degrees(it.place) }, cards.cards.map { it.name to it.degrees })
+                assertEquals("today, $story", List(cities.size) { OpenMeteo.high(clock().atZone(ZoneId.systemDefault()).toLocalDate()) }, cards.cards.map { it.highs.firstOrNull() })
+                assertEquals("units, $story", phone.fahrenheit, cards.fahrenheit)
+            }
             val events = agenda.events.takeIf { phone.calendarOn && allowed(Manifest.permission.READ_CALENDAR) }.orEmpty().sortedBy { it.start }.map { it.title }
             assertEquals("events, $story", events, wrist.events.map { it.title })
             val favourites = people.starred.takeIf { phone.favouritesOn && allowed(Manifest.permission.READ_CONTACTS) }.orEmpty().sortedBy { it.first }.take(10)
@@ -262,7 +281,10 @@ class PhoneInNoOrderTest {
     private companion object {
         const val SEEDS = 200
         const val LOOK = 7 * 60_000L
-        val PLACES = listOf(WeatherPlace("São Paulo", -23.55, -46.63), WeatherPlace("Curitiba", -25.43, -49.27), WeatherPlace("Recife", -8.05, -34.9))
+        val PLACES = listOf(
+            WeatherPlace("São Paulo", -23.55, -46.63), WeatherPlace("Curitiba", -25.43, -49.27), WeatherPlace("Recife", -8.05, -34.9),
+            WeatherPlace("Santa Maria, Rio Grande do Sul", -29.68, -53.81), WeatherPlace("Santa Maria, Distrito Federal", -16.02, -48.01),
+        )
         val PERMISSIONS = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CONTACTS)
     }
 }

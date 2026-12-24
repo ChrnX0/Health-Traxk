@@ -209,6 +209,54 @@ class SettingMemoryTest {
     }
 
     @Test
+    fun `sent again before the answer came, the first answer is not the second's`() = runTest {
+        val memory = memory()
+        fun outcome() = memory.records.value.deliveries["language"]?.outcome
+        memory.delivered("language") // by the app, at login
+        memory.delivered("language") // by the user, right after
+        memory.acknowledged("language", 0)
+        assertEquals(SettingOutcome.WAITING, outcome())
+        memory.acknowledged("language", 1)
+        assertEquals(SettingOutcome.REFUSED, outcome())
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        assertEquals("the count starts again", SettingOutcome.CONFIRMED, outcome())
+    }
+
+    @Test
+    fun `sent twice and answered once, that answer counts when no other comes`() = runTest {
+        val memory = memory()
+        fun outcome() = memory.records.value.deliveries["language"]?.outcome
+        memory.delivered("language")
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        advanceTimeBy(9_000)
+        assertEquals(SettingOutcome.CONFIRMED, outcome())
+        memory.delivered("language")
+        advanceTimeBy(9_000)
+        assertEquals("an old answer is not kept for later", SettingOutcome.NO_REPLY, outcome())
+    }
+
+    @Test
+    fun `what a lost link left unanswered doesn't hold back the next answer`() = runTest {
+        val memory = memory()
+        fun outcome() = memory.records.value.deliveries["language"]?.outcome
+        memory.delivered("language")
+        memory.onDisconnected()
+        assertEquals(SettingOutcome.NO_REPLY, outcome())
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        assertEquals(SettingOutcome.CONFIRMED, outcome())
+
+        memory.delivered("language")
+        address.value = "CC:DD"
+        runCurrent()
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        assertEquals("another band", SettingOutcome.CONFIRMED, outcome())
+    }
+
+    @Test
     fun `general settings are confirmed, refused or left without an answer`() = runTest {
         val memory = memory()
         val misc = MiscSettingsFeed(link, backgroundScope, memory)

@@ -18,6 +18,7 @@ object BandListKeys {
     const val REPLIES = "list_replies"
     const val SOS = "list_sos"
     const val DAYS_OFF = "list_days_off"
+    const val CITIES = "list_cities"
 }
 
 /** What was done to an entry of a list, and what to say when the band doesn't answer. */

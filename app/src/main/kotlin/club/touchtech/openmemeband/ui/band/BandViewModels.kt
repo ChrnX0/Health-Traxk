@@ -217,7 +217,7 @@ class BandTabViewModel(application: Application) : BandScreenViewModel(applicati
     val phoneRinging = hub.find.phoneRinging
     val misc = hub.misc.values
     val bandState = hub.bandState.state
-    val weather = hub.weather.snapshot
+    val weather = hub.weather.snapshots
 
     fun refreshBandState() = hub.bandState.refresh()
 

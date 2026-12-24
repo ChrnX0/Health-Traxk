@@ -381,6 +381,8 @@ fun ListRow(
     margin: Dp = 16.dp,
     // Beside the title, or under it when there is no room.
     mark: (@Composable () -> Unit)? = null,
+    // The subtitle says what went wrong.
+    problem: Boolean = false,
 ) {
     Row(
         modifier
@@ -403,7 +405,7 @@ fun ListRow(
                     name()
                     mark()
                 }
-                if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
+                if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
         }
     }

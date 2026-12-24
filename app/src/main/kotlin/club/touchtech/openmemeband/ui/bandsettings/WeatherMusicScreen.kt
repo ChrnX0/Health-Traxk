@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,10 +45,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.features.PhoneLocation
+import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.WeatherSnapshot
 import club.touchtech.openmemeband.features.weatherFailed
 import club.touchtech.openmemeband.features.weatherNow
@@ -56,10 +59,10 @@ import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.Perm
 import club.touchtech.openmemeband.ui.alerts.PermissionSheets
-import club.touchtech.openmemeband.ui.alerts.SearchField
 import club.touchtech.openmemeband.ui.alerts.openAppInfo
 import club.touchtech.openmemeband.ui.alerts.rememberPermissionFlow
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
+import club.touchtech.openmemeband.ui.band.CollectBandMessages
 import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -74,9 +77,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
-import club.touchtech.openmemeband.ui.features.PlaceSearch
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.timeFormat
@@ -85,6 +86,7 @@ import kotlin.math.roundToInt
 
 /** How often the open page looks whether its weather is still that of now. */
 private const val WEATHER_CHECK_MS = 60_000L
+private const val CITIES = "cities"
 
 /** Weather sent to the band (place, units) and the band's music controls. */
 @Composable
@@ -92,7 +94,7 @@ fun WeatherMusicScreen() {
     val viewModel: FeaturesViewModel = viewModel()
     val music: NowPlayingViewModel = viewModel()
     val s by viewModel.settings.collectAsStateWithLifecycle()
-    val snapshot by viewModel.weather.collectAsStateWithLifecycle()
+    val snapshots by viewModel.weather.collectAsStateWithLifecycle()
     val failedFor by viewModel.weatherFailedFor.collectAsStateWithLifecycle()
     val now by music.now.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -101,6 +103,9 @@ fun WeatherMusicScreen() {
     val resume = rememberResumeTick()
     val hasAccess = remember(resume) { NotificationForwarder.hasAccess(context) }
     var placeSheet by rememberSaveable { mutableStateOf(false) }
+    val missing by viewModel.weatherMissing.collectAsStateWithLifecycle()
+    val records by viewModel.settingRecords.collectAsStateWithLifecycle()
+    var addSheet by rememberSaveable { mutableStateOf(false) }
     PermissionSheets(perms)
 
     // "Use my location" / "Current location": coarse location, asked through our sheet first.
@@ -137,8 +142,12 @@ fun WeatherMusicScreen() {
             else -> places.locate(follow)
         }
     }
+    CollectBandMessages(places.messages)
     LaunchedEffect(Unit) { places.refreshFollowed() }
-    ReadWhileOpen(s.weatherOn && s.weatherPlace != null, everyMillis = WEATHER_CHECK_MS) { places.keepFresh() }
+    // A city just chosen has no weather yet, and with the band away nothing else would ask for it.
+    key(s.weatherPlace, s.weatherCities) {
+        ReadWhileOpen(s.weatherOn && s.weatherPlace != null, everyMillis = WEATHER_CHECK_MS) { places.keepFresh() }
+    }
     LaunchedEffect(locate) {
         if (locate == Locate.DONE) {
             placeSheet = false
@@ -153,8 +162,10 @@ fun WeatherMusicScreen() {
         onDispose { music.stop() }
     }
 
-    PushedScreen(stringResource(R.string.bandsettings_weather_title), onBack = { navigator.back() }) {
-        item { WeatherHero(s, snapshot, s.weatherFailed(failedFor)) }
+    val list = rememberLazyListState()
+    val reorder = rememberReorderScroll(list, CITIES)
+    PushedScreen(stringResource(R.string.bandsettings_weather_title), onBack = { navigator.back() }, state = list) {
+        item { WeatherHero(s, snapshots, s.weatherFailed(failedFor)) }
         item {
             RowGroup {
                 row {
@@ -169,15 +180,15 @@ fun WeatherMusicScreen() {
                 }
                 row {
                     val place = s.weatherPlace
-                    val snap = snapshot
+                    val snap = snapshots[place]
                     val name = place?.let { if (s.weatherFollow) stringResource(R.string.bandsettings_place_following, it.name) else it.name }
                     ListRow(
-                        title = stringResource(R.string.bandsettings_weather_place),
+                        title = stringResource(if (s.weatherCities.isEmpty()) R.string.bandsettings_weather_place else R.string.weather_cities_main),
                         subtitle = when {
                             locate == Locate.LOCATING -> stringResource(R.string.bandsettings_place_locating)
                             name == null && s.weatherFollow -> stringResource(R.string.bandsettings_place_following_wait)
                             name == null -> stringResource(R.string.feat_weather_no_place)
-                            snap != null && snap.place == place -> stringResource(
+                            snap != null -> stringResource(
                                 R.string.bandsettings_weather_place_sub,
                                 name,
                                 snap.fetchedAt.atZone(ZoneId.systemDefault()).toLocalTime().format(timeFormat()),
@@ -205,6 +216,21 @@ fun WeatherMusicScreen() {
                         iconContainer = Omb.colors.mintContainer,
                         iconContent = Omb.colors.onMintContainer,
                     ) { on -> viewModel.update { it.copy(fahrenheit = on) } }
+                }
+            }
+        }
+        if (s.weatherOn && s.weatherPlace != null) {
+            item(key = CITIES) {
+                Box(reorder.itemModifier) {
+                    WeatherCitiesCard(
+                        s,
+                        CitiesWeather(snapshots, failedFor, missing),
+                        proven = BandListKeys.CITIES in records.proven,
+                        scroll = reorder,
+                        onOrder = places::putInOrder,
+                        onRemove = places::remove,
+                        onAdd = { addSheet = true },
+                    )
                 }
             }
         }
@@ -251,9 +277,15 @@ fun WeatherMusicScreen() {
     }
 
     if (placeSheet) {
-        PlaceSheet(viewModel, s, locate, onLocate = onLocate, onAppInfo = { context.openAppInfo() }) {
+        PlaceSheet(viewModel, s, locate, onLocate = onLocate, onPick = places::setMain, onAppInfo = { context.openAppInfo() }) {
             placeSheet = false
             places.reset()
+            viewModel.clearSearch()
+        }
+    }
+    if (addSheet) {
+        AddCitySheet(viewModel, s, onAdd = places::add) {
+            addSheet = false
             viewModel.clearSearch()
         }
     }
@@ -314,13 +346,13 @@ private fun locationPermissionSpec() = PermissionSpec(
     laterLabel = stringResource(R.string.perm_not_now),
 )
 
-private fun FeatureState.shown(celsius: Int): Int = if (fahrenheit) (celsius * 9 / 5.0 + 32).roundToInt() else celsius
+internal fun FeatureState.shown(celsius: Int): Int = if (fahrenheit) (celsius * 9 / 5.0 + 32).roundToInt() else celsius
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, failed: Boolean) {
+private fun WeatherHero(s: FeatureState, snapshots: Map<WeatherPlace, WeatherSnapshot>, failed: Boolean) {
     val c = Omb.colors
-    val snap = s.weatherNow(snapshot, rememberNow().toInstant())
+    val snap = s.weatherNow(snapshots, rememberNow().toInstant())
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -357,7 +389,8 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, failed: Boo
                     color = c.onPrimary,
                 )
             }
-            Icon(painterResource(conditionIcon(snap?.current?.condition)), null, Modifier.size(56.dp), tint = c.sunContainer)
+            val condition = snap?.current?.condition
+            Icon(painterResource(conditionIcon(condition)), condition?.let { stringResource(conditionName(it)) }, Modifier.size(56.dp), tint = c.sunContainer)
         }
         val aqi = snap?.current?.aqi
         if (snap != null || failed) {
@@ -379,7 +412,7 @@ private fun HeroChip(text: String, container: Color, content: Color, bold: Boole
 }
 
 /** The band's condition codes (from WMO) grouped into a few glyphs. */
-private fun conditionIcon(condition: Int?): Int = when (condition) {
+internal fun conditionIcon(condition: Int?): Int = when (condition) {
     null -> R.drawable.ic_cloud
     0 -> R.drawable.ic_sunny
     4, 5, 6 -> R.drawable.ic_bolt
@@ -387,6 +420,18 @@ private fun conditionIcon(condition: Int?): Int = when (condition) {
     3, in 7..12, 19 -> R.drawable.ic_water_drop
     else -> R.drawable.ic_cloud
 }
+
+/** What [conditionIcon] draws, for who can't see it. */
+@StringRes
+internal fun conditionName(condition: Int): Int = when (conditionIcon(condition)) {
+    R.drawable.ic_sunny -> R.string.weather_sky_clear
+    R.drawable.ic_bolt -> R.string.weather_sky_thunder
+    R.drawable.ic_ac_unit -> R.string.weather_sky_snow
+    R.drawable.ic_water_drop -> R.string.weather_sky_rain
+    else -> if (condition == FOG) R.string.weather_sky_fog else R.string.weather_sky_clouds
+}
+
+private const val FOG = 18
 
 @Composable
 private fun MusicCard(
@@ -481,8 +526,8 @@ private fun MediaButton(icon: Int, description: String, onClick: () -> Unit, gro
 }
 
 /**
- * The band's weather place: the phone's location (following it, or saved once) or a searched city.
- * Only the typed query goes to Open-Meteo's geocoder; the phone's own Geocoder names a location.
+ * The main city of the band's weather: where the phone is (following it, or saved once), one of the others or a searched one.
+ * The phone's own Geocoder names a location.
  */
 @Composable
 private fun PlaceSheet(
@@ -490,15 +535,19 @@ private fun PlaceSheet(
     s: FeatureState,
     locate: Locate,
     onLocate: (follow: Boolean) -> Unit,
+    onPick: (WeatherPlace) -> Unit,
     onAppInfo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val search by viewModel.search.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
     val c = Omb.colors
     val busy = locate == Locate.LOCATING
+    val pick = { place: WeatherPlace ->
+        onPick(place)
+        onDismiss()
+    }
     OmbSheet(onDismiss) {
-        Text(stringResource(R.string.bandsettings_place_sheet_title), style = Omb.text.sheetTitle, color = c.text)
+        // As the row that opens it.
+        Text(stringResource(if (s.weatherCities.isEmpty()) R.string.bandsettings_place_sheet_title else R.string.weather_cities_main), style = Omb.text.sheetTitle, color = c.text)
         RowGroup {
             row {
                 ListRow(
@@ -533,6 +582,17 @@ private fun PlaceSheet(
                     )
                 }
             }
+            s.weatherCities.forEach { city ->
+                row {
+                    ListRow(
+                        title = city.name,
+                        subtitle = stringResource(R.string.weather_cities_yours),
+                        enabled = !busy,
+                        onClick = { pick(city) },
+                        leading = { IconTile(R.drawable.ic_public) },
+                    )
+                }
+            }
         }
         when (locate) {
             Locate.LOCATING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -550,49 +610,7 @@ private fun PlaceSheet(
             Text(stringResource(R.string.bandsettings_place_location_note), style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight), color = c.textSecondary)
         }
         SectionTitle(stringResource(R.string.bandsettings_place_or_search))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) {
-                SearchField(query, { query = it }, placeholder = stringResource(R.string.bandsettings_place_search), onSearch = { viewModel.searchPlaces(query) })
-            }
-            if (!largeText) {
-                PillButton(
-                    stringResource(R.string.feat_weather_search_button),
-                    onClick = { viewModel.searchPlaces(query) },
-                    large = true,
-                    enabled = query.isNotBlank(),
-                )
-            }
-        }
-        if (largeText) {
-            PillButton(
-                stringResource(R.string.feat_weather_search_button),
-                onClick = { viewModel.searchPlaces(query) },
-                Modifier.fillMaxWidth(),
-                large = true,
-                enabled = query.isNotBlank(),
-            )
-        }
-        when (val r = search) {
-            PlaceSearch.Idle -> Unit
-            PlaceSearch.Searching -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = c.primary) }
-            PlaceSearch.Error -> Text(stringResource(R.string.feat_weather_search_failed), style = Omb.text.rowSub, color = c.error)
-            is PlaceSearch.Results -> if (r.places.isEmpty()) {
-                Text(stringResource(R.string.feat_weather_no_results), style = Omb.text.rowSub, color = c.textSecondary)
-            } else {
-                RowGroup {
-                    r.places.forEach { place ->
-                        row {
-                            ListRow(title = place.name, onClick = {
-                                // A searched city is a fixed place: following stops.
-                                LogBook.i("Weather place chosen")
-                                viewModel.update { it.copy(weatherPlace = place, weatherOn = true, weatherFollow = false) }
-                                onDismiss()
-                            })
-                        }
-                    }
-                }
-            }
-        }
+        CitySearch(viewModel, onPick = pick)
     }
 }
 

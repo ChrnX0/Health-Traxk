@@ -137,6 +137,7 @@
     <string name="control_words_tasks">lembretes afazeres lista</string>
     <string name="control_words_clocks">fuso horário cidade viagem relógio</string>
     <string name="control_words_weather">previsão temperatura clima chuva cidade</string>
+    <string name="control_words_weather_cities">várias lugares clima previsão viagem</string>
     <string name="control_words_fahrenheit">celsius graus temperatura unidade</string>
     <string name="control_words_music">tocar canção volume Spotify</string>
     <string name="control_words_navigation">mapa direções rota caminho GPS Google</string>

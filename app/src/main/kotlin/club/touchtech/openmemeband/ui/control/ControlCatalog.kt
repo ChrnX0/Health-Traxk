@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.ui.alerts.Access
+import club.touchtech.openmemeband.ui.bandsettings.otherCities
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -365,6 +366,10 @@ internal object ControlCatalog {
         ControlItem(TASKS, R.string.band_tasks_title, ControlGroup.CARRIES, R.drawable.ic_check_circle, R.string.control_words_tasks, Opens.Screen(Route.Tasks)),
         ControlItem(CLOCKS, R.string.wc_title, ControlGroup.CARRIES, R.drawable.ic_public, R.string.control_words_clocks, Opens.Screen(Route.WorldClocks)),
         ControlItem(WEATHER, R.string.band_row_weather, ControlGroup.CARRIES, R.drawable.ic_cloud, R.string.control_words_weather, Opens.Screen(Route.WeatherMusic)),
+        ControlItem(
+            "weather_cities", R.string.weather_cities_title, ControlGroup.CARRIES, R.drawable.ic_public, R.string.control_words_weather_cities, Opens.Screen(Route.WeatherMusic), listed = false,
+            proof = BandListKeys.CITIES, value = { otherCities(it.s) },
+        ),
         phoneSwitch("fahrenheit", R.string.bandsettings_weather_f, ControlGroup.CARRIES, R.drawable.ic_thermostat, R.string.control_words_fahrenheit, PhoneSettings.FAHRENHEIT, Route.WeatherMusic),
         phoneValue("music", R.string.bandsettings_music_title, ControlGroup.CARRIES, R.drawable.ic_music_note, R.string.control_words_music, PhoneSettings.MUSIC, Route.WeatherMusic, blocked = without(Access.NOTIFICATIONS) { it.musicOn }),
         ControlItem(

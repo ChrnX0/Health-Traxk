@@ -4,6 +4,9 @@ import android.content.Intent
 import android.os.SystemClock
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.protocol.features.DeviceSettings
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -62,5 +65,13 @@ class BackInReachTest : RealUse() {
         tap("O que ela leva")
         assertRow("Tarefas", "1 pendente")
         assertRow("Relógios mundiais", "Lisboa")
+    }
+
+    /** The log keeps its last 200 lines, those of the tests before included. */
+    @Test
+    fun `what is sent as the band leaves is told from what was sent before`() {
+        use()
+        repeat(200) { LogBook.i("Sent the same") }
+        asItLeaves("the same") { app.bandManager.connection.send(DeviceSettings.request(SettingKind.GOAL_ALERT), "the same") }
     }
 }

@@ -95,6 +95,11 @@ class SettingMemory(
     private var band: String? = null
     private val timers = mutableMapOf<String, Job>()
 
+    /** How many of one thing went out and have no answer yet, and the last answer that came while others were still on their way. */
+    private class InAir(var left: Int = 0, var heard: Int? = null)
+
+    private val inAir = mutableMapOf<String, InAir>()
+
     init {
         scope.launch { address.distinctUntilChanged().collect(::open) }
     }
@@ -103,6 +108,7 @@ class SettingMemory(
     private fun open(address: String?) {
         timers.values.forEach { it.cancel() }
         timers.clear()
+        inAir.clear()
         band = address?.uppercase()
         val own = band?.let { load(it) } ?: SettingRecords()
         // The app closed with a change in the air: nobody heard the answer.
@@ -206,6 +212,7 @@ class SettingMemory(
     @Synchronized
     fun delivered(key: String) {
         change { r -> r.copy(deliveries = r.deliveries + (key to Delivery(clock(), SettingOutcome.WAITING))) }
+        inAir.getOrPut(key, ::InAir).left++
         timers.remove(key)?.cancel()
         timers[key] = scope.launch {
             delay(ACK_MS)
@@ -213,16 +220,27 @@ class SettingMemory(
         }
     }
 
-    /** The answer to [delivered]: [status] 0 is a yes, null is silence. */
+    /**
+     * The answer to [delivered]: [status] 0 is a yes, null is silence. An answer doesn't say which one it is for, and they
+     * come in order: with two in the air the first is for the older one, and counts only if no other comes.
+     */
     @Synchronized
-    fun acknowledged(key: String, status: Int?) = change { r ->
-        val d = r.deliveries[key]?.takeIf { it.outcome == SettingOutcome.WAITING } ?: return@change r
-        val outcome = when (status) {
+    fun acknowledged(key: String, status: Int?) {
+        val air = inAir[key]
+        if (status != null && air != null && --air.left > 0) {
+            air.heard = status
+            return
+        }
+        inAir.remove(key)
+        val outcome = when (status ?: air?.heard) {
             null -> SettingOutcome.NO_REPLY
             0 -> SettingOutcome.CONFIRMED
             else -> SettingOutcome.REFUSED
         }
-        r.copy(deliveries = r.deliveries + (key to d.copy(outcome = outcome, endedAt = clock())))
+        change { r ->
+            val d = r.deliveries[key]?.takeIf { it.outcome == SettingOutcome.WAITING } ?: return@change r
+            r.copy(deliveries = r.deliveries + (key to d.copy(outcome = outcome, endedAt = clock())))
+        }
     }
 
     /** The link dropped: whatever was in the air has no answer. */
@@ -230,6 +248,7 @@ class SettingMemory(
     fun onDisconnected() {
         timers.values.forEach { it.cancel() }
         timers.clear()
+        inAir.clear()
         change { r ->
             r.copy(
                 changes = r.changes.map(::unheard),

@@ -89,8 +89,8 @@ private class DragState {
 /**
  * [items] as one rounded group with dividers, like RowGroup. [move] returns the list with the row
  * at `from` moved to `to` (a neighbour), or null when that isn't allowed; every accepted move is
- * passed to [onChange] right away. Rows for which [canDrag] is false (a section label) stay put
- * but can be passed by others.
+ * passed to [onChange] right away, and what came of them to [onEnd] once the row is let go. Rows
+ * for which [canDrag] is false (a section label) stay put but can be passed by others.
  */
 @Composable
 internal fun <T> ReorderColumn(
@@ -103,6 +103,7 @@ internal fun <T> ReorderColumn(
     container: Color = Omb.colors.surfaceContainer,
     divider: Color = Omb.colors.surface,
     shape: Shape = OmbShapes.group,
+    onEnd: (List<T>) -> Unit = {},
     row: @Composable (item: T, r: ReorderRow) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -114,6 +115,7 @@ internal fun <T> ReorderColumn(
     val latestKey by rememberUpdatedState(key)
     val latestMove by rememberUpdatedState(move)
     val latestChange by rememberUpdatedState(onChange)
+    val latestEnd by rememberUpdatedState(onEnd)
 
     @Suppress("UNCHECKED_CAST")
     fun working(): List<T> = drag.working as List<T>
@@ -169,6 +171,7 @@ internal fun <T> ReorderColumn(
     fun end() {
         drag.key = null
         drag.offset = 0f
+        latestEnd(working())
     }
 
     /** One-step move for accessibility actions. */
@@ -176,7 +179,10 @@ internal fun <T> ReorderColumn(
         val list = latestItems
         if (to !in list.indices || !canDrag(list[i])) return null
         val moved = move(list, i, to) ?: return null
-        return { onChange(moved) }
+        return {
+            onChange(moved)
+            onEnd(moved)
+        }
     }
 
     // Scroll while the row is held near the top or bottom edge.
