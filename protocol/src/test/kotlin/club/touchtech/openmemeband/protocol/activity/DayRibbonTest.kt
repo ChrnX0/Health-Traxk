@@ -102,6 +102,58 @@ class DayRibbonTest {
         assertEquals(1.0, DayRibbon.normal(rows, emptyList(), workouts, zone).compare(140.0, 18, false)!!)
     }
 
+    /** The normal said the plain way: every reading looked up among the workouts and naps, and every ten minutes with a list of their own. */
+    private fun plainly(history: List<DayRibbon.Reading>, nights: List<DayRibbon.Night>, workouts: List<DayRibbon.Span>, zone: ZoneId): (Int, Boolean) -> Pair<Double, Double>? {
+        class Sample(val hour: Int, val day: LocalDate, val hr: Double, val asleep: Boolean)
+        val left = workouts + nights.filter { it.nap }.map { DayRibbon.Span(it.start, it.end) }
+        val samples = history.filter { r -> (r.hr ?: 0) > 0 && left.none { r.time in it.start..it.end } }.groupBy { it.time / 600 }.map { (slot, rows) ->
+            val time = slot * 600 + 300
+            val local = java.time.Instant.ofEpochSecond(time).atZone(zone)
+            Sample(local.hour, local.toLocalDate(), DayRibbon.median(rows.map { it.hr!!.toDouble() }), nights.any { !it.nap && it.start <= time && it.end > time })
+        }
+        fun stat(rows: List<Sample>): Pair<Double, Double>? {
+            if (rows.map { it.day }.toSet().size < 5 || rows.size < 20) return null
+            val median = DayRibbon.median(rows.map { it.hr })
+            return median to maxOf(4.0, 1.4826 * DayRibbon.median(rows.map { kotlin.math.abs(it.hr - median) }))
+        }
+        return { hour, asleep ->
+            val state = samples.filter { it.asleep == asleep }
+            stat(state.filter { it.hour in listOf((hour + 23) % 24, hour, (hour + 1) % 24) }) ?: stat(state)
+        }
+    }
+
+    @Test
+    fun `the normal of any weeks is that of each reading looked at on its own`() {
+        val zones = listOf("America/Sao_Paulo", "America/New_York", "Asia/Kathmandu", "Australia/Lord_Howe").map(ZoneId::of)
+        for (seed in 1..40) {
+            val r = Random(seed)
+            val zone = zones[seed % zones.size]
+            // The clocks change in New York and on Lord Howe in these weeks.
+            val first = LocalDate.of(2026, 10, 1).plusDays(r.nextLong(20))
+            val days = List(r.nextInt(3, 30)) { first.plusDays(it.toLong()) }.filter { r.nextInt(8) > 0 }
+            fun of(day: LocalDate, minute: Int) = day.atStartOfDay(zone).toEpochSecond() + minute * 60L
+            val every = listOf(1, 5, 10, 30)[r.nextInt(4)]
+            val rows = days.flatMap { day ->
+                readings(day, every, hr = { if (r.nextInt(12) == 0) null else if (r.nextInt(30) == 0) 0 else r.nextInt(48, 150) })
+                    .map { it.copy(time = it.time - day.atStartOfDay(this.zone).toEpochSecond() + of(day, 0) + r.nextInt(60)) }
+            }
+            val nights = days.filter { r.nextInt(6) > 0 }.map { DayRibbon.Night(of(it, r.nextInt(-90, 60)), of(it, r.nextInt(300, 520)), false, emptyList()) } +
+                days.filter { r.nextInt(4) == 0 }.map { d -> of(d, r.nextInt(780, 900)).let { DayRibbon.Night(it, it + r.nextInt(20, 90) * 60, true, emptyList()) } }
+            // Two at once, and one inside another, as a phone and a band recording the same.
+            val workouts = days.flatMap { d -> List(r.nextInt(3)) { of(d, r.nextInt(500, 1300)).let { DayRibbon.Span(it, it + r.nextInt(5, 120) * 60) } } }
+            val expected = plainly(rows, nights, workouts, zone)
+            for (given in listOf(rows, rows.shuffled(r))) {
+                val normal = DayRibbon.normal(given, nights.shuffled(r), workouts, zone)
+                for (hour in 0..23) for (asleep in listOf(true, false)) {
+                    val usual = expected(hour, asleep)
+                    for (hr in listOf(50.0, 71.5, 90.0)) {
+                        assertEquals(usual?.let { (median, spread) -> ((hr - median) / (2 * spread)).coerceIn(-1.0, 1.0) }, normal.compare(hr, hour, asleep), "seed $seed, $hour h, asleep $asleep")
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun `it breaks where nothing was read, even when the band reported zero steps`() {
         val day = build(readings(date, 10, hr = { m -> if (m in 600..780) null else 60 }))
