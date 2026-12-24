@@ -86,17 +86,30 @@ class ExportsTest : InTheMorning() {
         assertFalse(said, "distância" in said)
     }
 
-    @Test
-    fun `the report for the doctor says no distance that the workout's page leaves out`() {
-        imported("distance_m" to 350L)
-        open()
+    /** The report for the doctor, as it is read before it is shared. */
+    private fun report(): String {
         tap("Todas")
         tap("Relatório de saúde em PDF")
         tap("Revisar relatório")
         assertSees("Revise antes de compartilhar")
-        val report = texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        return texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+    }
+
+    @Test
+    fun `the report for the doctor says no distance that the workout's page leaves out`() {
+        imported("distance_m" to 350L)
+        open()
+        val report = report()
         assertTrue(report, "240" in report)
         assertFalse(report, "0,35" in report)
+    }
+
+    @Test
+    fun `the report for the doctor has the pulse that the workout's page gives it`() {
+        imported()
+        open()
+        val report = report()
+        assertTrue(report, "média de 135 bpm · máxima de 150 bpm" in report)
     }
 
     /** That time of the last night as a spreadsheet writes it. */

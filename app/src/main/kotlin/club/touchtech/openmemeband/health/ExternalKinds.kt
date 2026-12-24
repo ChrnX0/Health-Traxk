@@ -90,6 +90,9 @@ internal class ExternalKind(
 
     val permission: String = HealthPermission.getReadPermission(type)
 
+    /** Counted from midnight to midnight, so today's number is still half of it. A night or a workout is over once it is here. */
+    val allDay: Boolean get() = day == ExternalDays.Rule.TOTAL && (group == Group.ACTIVITY || group == Group.FOOD)
+
     /** Null for a record with nothing to show, such as a meal without energy or nutrients. */
     fun row(record: Record): ExternalRow? {
         val r = convert(record)?.takeIf { it.value.isFinite() } ?: return null

@@ -57,9 +57,12 @@ internal data class DayShown(
     }
 }
 
-/** Every day up to [today] with anything recorded, oldest first. [counted] is what the band has said since the last sync. */
-internal fun HealthStore.daysShown(zone: ZoneId, counted: Map<LocalDate, Counted> = emptyMap(), today: LocalDate = LocalDate.now(zone)): Sequence<DayShown> {
-    val first = earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: return emptySequence()
+/** Every day up to [today] with anything recorded, oldest first, or those since [from]. [counted] is what the band has said since the last sync. */
+internal fun HealthStore.daysShown(
+    zone: ZoneId, counted: Map<LocalDate, Counted> = emptyMap(), today: LocalDate = LocalDate.now(zone), from: LocalDate? = null,
+): Sequence<DayShown> {
+    val earliest = earliest()?.let { Instant.ofEpochSecond(it).atZone(zone).toLocalDate() } ?: return emptySequence()
+    val first = if (from != null && from > earliest) from else earliest
     val sleeps = sleeps(0, Long.MAX_VALUE)
     val nights = sleeps.byDay(zone).associateBy { it.date }
     val hrv = hrv(0, Long.MAX_VALUE).byMorning(zone)

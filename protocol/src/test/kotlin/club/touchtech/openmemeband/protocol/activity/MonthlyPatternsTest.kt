@@ -42,6 +42,16 @@ class MonthlyPatternsTest {
     }
 
     @Test
+    fun `a week's average waits for today to end, unless today is all there is`() {
+        val week = listOf(8_000, 15_000, 8_000, 8_000, 8_000, 8_000, 8_000)
+        val steps = week + 8_000 + 1_000
+        assertEquals(listOf(9_000, 4_500), MonthlyPatterns.weekly(steps))
+        assertEquals(listOf(9_000, 8_000), MonthlyPatterns.weekly(steps, open = 8))
+        assertEquals(listOf(9_000, 4_500), MonthlyPatterns.weekly(steps, open = -1), "today isn't one of these days")
+        assertEquals(listOf(9_000, 1_000), MonthlyPatterns.weekly(week + 1_000, open = 7))
+    }
+
+    @Test
     fun `a change names the days behind it`() {
         val before = (0L until 6L).map { MonthlyPatterns.Day(weekend = false, steps = 5_000, date = it) }
         val now = (6L until 12L).map { MonthlyPatterns.Day(weekend = false, steps = if (it == 7L) null else 9_000, date = it) }

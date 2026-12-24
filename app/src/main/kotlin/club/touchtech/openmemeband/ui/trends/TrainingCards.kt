@@ -193,7 +193,8 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
     val c = Omb.colors
     val locale = uiLocale()
     val week = t.roomy
-    val max = (t.bars(days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+    val bars = t.dailyBars(days)
+    val max = (bars.filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val chip: @Composable () -> Unit = {
         loadLevelLabel(load.level)?.let { LevelChip(stringResource(it), c.primaryContainer, c.onPrimaryContainer) }
     }
@@ -204,15 +205,15 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
         }
         if (days.any { it != null }) {
             DayBars(
-                values = t.bars(days),
+                values = bars,
                 height = 48.dp,
                 gap = if (week) 6.dp else 2.dp,
                 corner = if (week) 6.dp else 2.dp,
                 scale = { it / max },
                 color = { c.primary },
                 stub = c.primary.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
-            Meta(stringResource(R.string.trends_load_bars), c.textSecondary)
+            ) { i -> barTip(t, i, bars.getOrNull(i)?.toString()) }
+            Meta(stringResource(if (t.range == TrendRange.QUARTER) R.string.trends_load_bars_week else R.string.trends_load_bars), c.textSecondary)
         }
         load.day?.let { Meta(stringResource(R.string.trends_load_day, dayWord(load.date, locale), it), c.textSecondary) }
     }
@@ -347,7 +348,7 @@ private fun VitalityCard(t: Trends, days: List<Int?>, v: VitalitySnapshot, onInf
                 color = { if (it >= 100) on else on.copy(alpha = 0.55f) },
                 stub = on.copy(alpha = 0.15f),
             ) { i -> barTip(t, i, t.bars(days).getOrNull(i)?.toString()) }
-            Meta(stringResource(R.string.trends_vitality_bars), c.textSecondary)
+            Meta(stringResource(if (t.range == TrendRange.QUARTER) R.string.trends_vitality_bars_week else R.string.trends_vitality_bars), c.textSecondary)
         }
         v.today?.let { Meta(pluralStringResource(R.plurals.trends_vitality_day, countForm(it), dayWord(v.date, locale), it), c.textSecondary) }
         if (v.low != null || v.medium != null || v.high != null) {

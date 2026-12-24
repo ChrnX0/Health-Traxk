@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -161,7 +162,9 @@ class HeartAlertTest : RealApp() {
         settle(1500)
         tap("Controle")
         tap("O que ela mede")
-        tap("Lembretes para levantar")
+        // The row, which opens the times. The switch in it has the same name, and is there as soon as the band has told how it is.
+        find("Lembretes para levantar") { SemanticsActions.OnClick in it.config && SemanticsProperties.ToggleableState !in it.config }
+            .config[SemanticsActions.OnClick].action?.invoke()
         assertSees("Lembrar de me mexer")
         band.writes = Answers.YES_BUT_KEEPS
         val before = nodes().count { KEPT in words(it) }

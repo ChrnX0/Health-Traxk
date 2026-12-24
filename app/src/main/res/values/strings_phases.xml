@@ -1042,6 +1042,7 @@
     <string name="traxk_report_max_hr">max %1$d\u00A0bpm</string>
     <string name="traxk_report_reading_none">%1$s: no readings in this period.</string>
     <string name="traxk_report_reading_average">%1$s: average %2$d, from %3$d to %4$d, on %5$d of %6$s.</string>
+    <string name="traxk_report_steps_today">The steps leave out today, which isn\'t over yet.</string>
     <string name="traxk_report_reading_note">Heart rate in bpm, oxygen in %. Wrist readings are estimates.</string>
     <string name="traxk_file_switching">Switching face</string>
     <string name="traxk_file_face_set">Face set</string>
@@ -1099,7 +1100,9 @@
     <string name="traxk_pause_already">These days are already paused.</string>
     <string name="trends_spo2_same">%1$d%% every day</string>
     <string name="trends_load_bars">Bars: the load of each day</string>
+    <string name="trends_load_bars_week">Bars: each week\'s average a day</string>
     <string name="trends_vitality_bars">Bars: the 7-day total on each day</string>
+    <string name="trends_vitality_bars_week">Bars: the 7-day total, averaged over each week</string>
     <string name="cycle_past_added">Added, until %1$s</string>
     <plurals name="sleep_compare_weeks_before">
         <item quantity="one">%1$d week before</item>

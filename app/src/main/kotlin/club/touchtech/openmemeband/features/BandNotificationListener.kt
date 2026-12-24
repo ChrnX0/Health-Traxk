@@ -15,7 +15,8 @@ class BandNotificationListener : NotificationListenerService() {
         active = this
         LogBook.i("Notification access connected")
         features.music.onListenerConnected()
-        features.onShade { runCatching { activeNotifications }.getOrNull()?.toList() }
+        // Asked only once the settings are read. Android may have let go of this listener by then, and what it last saw is no longer what is there.
+        features.onShade { if (active === this) runCatching { activeNotifications }.getOrNull()?.toList() else null }
     }
 
     override fun onListenerDisconnected() {

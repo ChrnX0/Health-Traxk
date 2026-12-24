@@ -380,7 +380,8 @@ private fun tabValue(id: String, f: ControlFacts, mode: CardMode, vm: BandTabVie
         }
         ControlCatalog.CONNECTION -> bandConnectionSummary(setup)
         ControlCatalog.DATA -> {
-            val counts by produceState<Map<String, Int>?>(null) { value = health.counts() }
+            val changes by health.changes.collectAsStateWithLifecycle()
+            val counts by produceState<Map<String, Int>?>(null, changes) { value = health.counts() }
             counts?.let { stringResource(R.string.settings_data_summary, it["raw_files"] ?: 0, it["sleep"] ?: 0, it["workouts"] ?: 0) }
                 ?: stringResource(R.string.settings_data_hub_sub_fallback)
         }

@@ -59,6 +59,8 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
+import club.touchtech.openmemeband.ui.today.currentDate
+import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.wholeHours
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -143,8 +145,8 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     val navigator = nav
     val kind = ExternalKinds.byKey(key) ?: return
     val others by health.others.collectAsStateWithLifecycle()
-    val zone = remember { ZoneId.systemDefault() }
-    val today = LocalDate.now(zone)
+    val zone = currentZone()
+    val today = currentDate()
     // Planned workouts are ahead of today; the chart ends with the last of them.
     val ahead = key == "planned"
     var reach by rememberSaveable { mutableStateOf(Reach.MONTH) }
@@ -152,7 +154,7 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
     var shown by rememberSaveable { mutableIntStateOf(PAGE) }
     val newest by produceState<ExternalRow?>(null, others.version) { value = health.otherAppsNewest()[key] }
     val until = if (ahead) today.plusDays(PLANS_AHEAD) else today
-    val rows by produceState<List<ExternalRow>?>(null, others.version, reach) {
+    val rows by produceState<List<ExternalRow>?>(null, others.version, reach, until) {
         // A night began the day before the one it counts for.
         val from = until.minusDays(reach.days.toLong()).atStartOfDay(zone).toEpochSecond()
         value = health.otherAppsRows(key, from, until.plusDays(1).atStartOfDay(zone).toEpochSecond())
@@ -164,7 +166,9 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
         val apps = ExternalDays.apps(readings.values.toList())
         val app = chosen?.takeIf { it in apps } ?: apps.firstOrNull()
         val mine = all.filter { it.app == app }
-        val points = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.count, reach.step, kind.day)
+        val open = today.toEpochDay().takeIf { kind.allDay }
+        val days = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.days, 1, kind.day)
+        val points = ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.count, reach.step, kind.day, open)
         item { Segmented(Reach.entries.map { it to stringResource(it.label) }, reach, { reach = it }) }
         if (apps.size > 1 && app != null) item { AppChoice(apps, app) { chosen = it } }
         if (app == null) {
@@ -176,10 +180,8 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
             return@PushedScreen
         }
         // A single record says little about a day that is added up; its last total does.
-        val lastDay = if (kind.day != ExternalDays.Rule.TOTAL) null else {
-            ExternalDays.points(mine.map(readings::getValue), until.toEpochDay(), reach.days, 1, kind.day).lastOrNull { it != null }
-        }
-        item { HistoryCard(kind, mine.first(), lastDay, points, reach, zone, showNewest = !ahead) }
+        val lastDay = if (kind.day == ExternalDays.Rule.TOTAL) days.lastOrNull { it != null } else null
+        item { HistoryCard(kind, mine.first(), lastDay, points, days.filterNotNull(), open, reach, zone, showNewest = !ahead) }
         // Kinds with many records a day are listed by day; one of their records alone says nothing.
         val byDay = if (kind.keepDays != null) points.filterNotNull().reversed() else null
         item { SectionTitle(stringResource(if (byDay == null) R.string.hcx_readings else if (reach.step == 1) R.string.hcx_by_day else R.string.hcx_by_week)) }
@@ -226,10 +228,13 @@ private fun AppChoice(apps: List<String>, app: String, onPick: (String) -> Unit)
     ChoicePills(apps.map { it to otherAppName(it) }, app, onSelect = onPick)
 }
 
+/** In a year the chart has a point a week; the figures under it always go by the [days], or a year would hide its highest one. */
 @Composable
-private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: ExternalDays.Point?, points: List<ExternalDays.Point?>, reach: Reach, zone: ZoneId, showNewest: Boolean) {
+private fun HistoryCard(
+    kind: ExternalKind, newest: ExternalRow, value: ExternalDays.Point?, points: List<ExternalDays.Point?>, days: List<ExternalDays.Point>, open: Long?,
+    reach: Reach, zone: ZoneId, showNewest: Boolean,
+) {
     val c = Omb.colors
-    val known = points.filterNotNull()
     val total = kind.day == ExternalDays.Rule.TOTAL
     SettingsCard(null) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -241,23 +246,25 @@ private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: External
                 Text(otherAppName(newest.app), style = Omb.text.cardTitle, color = c.text)
             }
         }
-        if (known.isEmpty()) return@SettingsCard
+        if (days.isEmpty()) return@SettingsCard
         ExternalChart(kind, points)
-        val average = known.map { it.value }.average()
-        val second = known.mapNotNull { it.second }.takeIf { it.isNotEmpty() }?.average()
-        val low = known.minBy { it.value }
-        val high = known.maxBy { it.value }
+        val over = days.filter { it.to != open }.ifEmpty { days }
+        val average = over.map { it.value }.average()
+        val second = over.mapNotNull { it.second }.takeIf { it.isNotEmpty() }?.average()
+        val low = over.minBy { it.value }
+        val high = days.maxBy { it.value }
         Figures(
             stringResource(if (total) R.string.hcx_average_day else R.string.hcx_average) to externalText(kind.key, average, second),
             stringResource(R.string.hcx_lowest) to externalText(kind.key, low.value, low.second),
             stringResource(R.string.hcx_highest) to externalText(kind.key, high.value, high.second),
         )
-        if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && known.size >= 2) {
-            val change = known.last().value - known.first().value
+        if (over.size < days.size) BodyNote(stringResource(R.string.hcx_today_open))
+        if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && days.size >= 2) {
+            val change = days.last().value - days.first().value
             val sign = if (change < 0) "−" else "+"
-            Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayText(known.first().from)), style = Omb.text.body, color = c.text)
+            Text(stringResource(R.string.hcx_change, sign + externalText(kind.key, abs(change), null), dayText(days.first().from)), style = Omb.text.body, color = c.text)
         }
-        if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, known.size, counted(R.plurals.count_days, reach.count)))
+        if (reach.step == 1) BodyNote(stringResource(R.string.hcx_days_with, days.size, counted(R.plurals.count_days, reach.count)))
     }
 }
 

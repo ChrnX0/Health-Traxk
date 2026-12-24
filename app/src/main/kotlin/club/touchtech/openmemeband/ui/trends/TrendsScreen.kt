@@ -640,7 +640,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
     val locale = uiLocale()
     val numbers = NumberFormat.getIntegerInstance(locale)
     val week = t.roomy
-    val bars = t.bars(t.days.map { it.steps })
+    val bars = t.dailyBars(t.days.map { it.steps })
     val max = maxOf(goal, bars.filterNotNull().maxOrNull() ?: 0).toFloat()
     Tile(modifier, onClick) {
         TileTitle(R.drawable.ic_directions_walk, stringResource(R.string.trends_steps), c.water, c.text)

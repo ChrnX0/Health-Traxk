@@ -33,6 +33,7 @@ import club.touchtech.openmemeband.health.pendingHealthFileCount
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.unparsedRawCount
 import club.touchtech.openmemeband.health.workouts
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
@@ -207,7 +208,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         }
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val workouts: StateFlow<List<HealthStore.Workout>?> = store.changes.map { store.workouts() }
+    val workouts: StateFlow<List<HealthStore.Workout>?> = store.changes.map { store.workouts().map(store::told) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -267,7 +268,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
     internal suspend fun otherAppsNewest(): Map<String, ExternalRow> = withContext(Dispatchers.IO) {
         hub.store.newestExternal(System.currentTimeMillis() / 1000).mapValues { (key, row) ->
             val kind = ExternalKinds.byKey(key)
-            if (kind?.day != ExternalDays.Rule.TOTAL || kind.group !in setOf(ExternalKind.Group.ACTIVITY, ExternalKind.Group.FOOD)) return@mapValues row
+            if (kind?.allDay != true) return@mapValues row
             val day = Instant.ofEpochSecond(row.start).atZone(ZoneId.systemDefault()).toLocalDate()
             fun at(d: LocalDate) = d.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
             row.copy(value = hub.store.external(key, at(day), at(day.plusDays(1))).filter { it.app == row.app }.sumOf { it.value })

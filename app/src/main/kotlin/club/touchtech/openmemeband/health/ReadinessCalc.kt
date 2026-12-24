@@ -143,7 +143,7 @@ object ReadinessCalc {
             val summary = store.summary(date.minusDays(back)) ?: continue
             val hours = summary.recoveryHours ?: continue
             val at = summary.updatedAt ?: continue
-            return (hours - (now.epochSecond - at) / 3600.0).coerceAtLeast(0.0)
+            return Readiness.recoveryLeft(hours, at, now.epochSecond)
         }
         return null
     }

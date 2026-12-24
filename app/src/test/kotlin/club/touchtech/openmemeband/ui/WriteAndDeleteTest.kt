@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
@@ -242,9 +243,7 @@ class WriteAndDeleteTest : RealApp() {
         openConnected()
         go(Route.LifeModes)
         // Nothing is chosen for the person: without a reason there is nothing to turn on.
-        tap("Ligar até")
-        settle(300)
-        assertGone("Encerrar agora")
+        assertTrue(texts().toString(), SemanticsProperties.Disabled in find("Ligar até") { SemanticsActions.OnClick in it.config }.config)
         tap("Viagem")
         assertSees("Desligar os despertadores")
         val before = Message(band.heartRate.value).int(2)

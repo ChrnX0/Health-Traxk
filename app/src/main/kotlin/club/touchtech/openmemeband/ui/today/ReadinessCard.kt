@@ -98,7 +98,7 @@ private fun chipText(r: ReadinessDay, factor: Readiness.Factor): String? = when 
         if (rhr != null && base != null) stringResource(R.string.readiness_chip_resting_hr, rhr, base.mean.roundToInt()) else null
     }
     Readiness.Factor.LOAD -> r.formZone?.let { stringResource(R.string.readiness_chip_form, stringResource(formZoneLabel(it))) }
-        ?: r.recoveryHours?.let { stringResource(R.string.readiness_chip_recovery, it.roundToInt()) }
+        ?: r.recoveryHours?.let(Readiness::recoveryShown)?.let { stringResource(R.string.readiness_chip_recovery, it) }
 }
 
 @StringRes
