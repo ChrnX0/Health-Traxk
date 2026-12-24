@@ -87,7 +87,7 @@ class NewMetricsTest {
     fun `the night's low is set against the lows of the nights before`() {
         val before = (1..20L).map { today.minusDays(it) to night(today.minusDays(it), 50) }
         pulse(at(today.minusDays(1), 8), at(today.minusDays(1), 23)) { 80 }
-        val low = store.nightLow(today, night(today, 56), before)!!
+        val low = store.nightLow(today, night(today, 56), before, emptySet())!!
 
         assertEquals(56, low.heart.lowest)
         assertTrue("within those 40 minutes", low.heart.lowestAt in at(today, 4)..at(today, 4) + 2_400)
@@ -98,14 +98,26 @@ class NewMetricsTest {
     }
 
     @Test
+    fun `what is usual for the low is of the six weeks before, without the nights the user marked`() {
+        val feverish = (1..3L).map { today.minusDays(it) }
+        val before = (feverish.map { it to 58 } + listOf(4L, 5, 6, 7, 8, 9, 42).map { today.minusDays(it) to 50 } + (today.minusDays(43) to 40))
+            .map { (day, lowest) -> day to night(day, lowest) }
+        val low = store.nightLow(today, night(today, 56), before, feverish.map { it.toEpochDay() }.toSet())!!
+        assertEquals(7, low.usual!!.typical.nights)
+        assertEquals(50.0, low.usual.typical.value, 0.01)
+        assertEquals(PersonalRange.Position.ABOVE, low.position)
+        assertEquals("the chart has them all", listOf(50, 58, 58, 58, 56), low.recent.takeLast(5))
+    }
+
+    @Test
     fun `few nights give a low without a usual, and none gives nothing`() {
         val before = listOf(today.minusDays(3) to night(today.minusDays(3), 50))
         val tonight = night(today, 52)
-        val low = store.nightLow(today, tonight, before)!!
+        val low = store.nightLow(today, tonight, before, emptySet())!!
         assertNull(low.usual)
         assertNull(low.position)
         assertEquals(listOf(50, null, null, 52), low.recent.takeLast(4))
-        assertNull("the readings of another month", store.nightLow(today.plusDays(30), tonight.copy(start = at(today, 1) + 30 * 86_400L, end = at(today, 7) + 30 * 86_400L), before))
+        assertNull("the readings of another month", store.nightLow(today.plusDays(30), tonight.copy(start = at(today, 1) + 30 * 86_400L, end = at(today, 7) + 30 * 86_400L), before, emptySet()))
     }
 
     @Test

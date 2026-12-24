@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
-import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -41,7 +41,7 @@ import kotlin.math.roundToInt
 
 /**
  * The morning's readiness: score, level, the reason it isn't higher, and a chip per input (rose when
- * that input is low). Until the HRV baseline is there, a line saying how far it has got. The caller
+ * that input is low). Until it is known what HRV is usual, a line saying how far that has got. The caller
  * hides it when there's no HRV at all ([ReadinessDay.hasHrv]).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -60,10 +60,10 @@ fun ReadinessCard(r: ReadinessDay) {
             if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
         }
         if (score == null) {
-            val text = if (r.hrvBaseline == null) {
-                // Last night counts towards the baseline the next score is measured against.
+            val text = if (r.hrvUsual == null) {
+                // Last night counts towards what the next one is measured against.
                 val nights = r.hrvNights + if (r.hrvMs != null) 1 else 0
-                pluralStringResource(R.plurals.readiness_pending, nights, nights, NightlyHrv.MIN_BASELINE_NIGHTS)
+                pluralStringResource(R.plurals.readiness_pending, nights, nights, PersonalRange.MIN_NIGHTS)
             } else {
                 stringResource(R.string.readiness_no_hrv)
             }
@@ -88,14 +88,14 @@ fun ReadinessCard(r: ReadinessDay) {
 private fun chipText(r: ReadinessDay, factor: Readiness.Factor): String? = when (factor) {
     Readiness.Factor.HRV -> {
         val hrv = r.hrvMs
-        val base = r.hrvBaseline
-        if (hrv != null && base != null) stringResource(R.string.readiness_chip_hrv, hrv.roundToInt(), base.typical.roundToInt()) else null
+        val usual = r.hrvUsual
+        if (hrv != null && usual != null) stringResource(R.string.readiness_chip_hrv, hrv.roundToInt(), usual.low.roundToInt(), usual.high.roundToInt()) else null
     }
     Readiness.Factor.SLEEP -> r.sleepScore?.let { stringResource(R.string.readiness_chip_sleep, it) }
     Readiness.Factor.RESTING_HR -> {
         val rhr = r.restingHr
-        val base = r.restingBaseline
-        if (rhr != null && base != null) stringResource(R.string.readiness_chip_resting_hr, rhr, base.mean.roundToInt()) else null
+        val usual = r.restingUsual
+        if (rhr != null && usual != null) stringResource(R.string.readiness_chip_resting_hr, rhr, usual.low.roundToInt(), usual.high.roundToInt()) else null
     }
     Readiness.Factor.LOAD -> r.formZone?.let { stringResource(R.string.readiness_chip_form, stringResource(formZoneLabel(it))) }
         ?: r.recoveryHours?.let(Readiness::recoveryShown)?.let { stringResource(R.string.readiness_chip_recovery, it) }

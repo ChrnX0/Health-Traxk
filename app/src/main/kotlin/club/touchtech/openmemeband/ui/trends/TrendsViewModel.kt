@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.byDay
-import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.health.stretches
 import club.touchtech.openmemeband.protocol.activity.SleepDays
@@ -10,7 +9,6 @@ import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import club.touchtech.openmemeband.protocol.activity.TrendWindow
 import club.touchtech.openmemeband.health.aggregate
-import club.touchtech.openmemeband.health.hrv
 import club.touchtech.openmemeband.health.latestVo2
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
@@ -24,10 +22,13 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
+import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
@@ -42,7 +43,6 @@ import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
-import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -257,7 +257,9 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
     fun page(range: TrendRange, back: Int, today: LocalDate): StateFlow<TrendPage?> = synchronized(pages) {
         val key = PageKey(range, back, today, firstDayOfWeek())
         pages.getOrPut(key) {
-            combine(store.changes.map { load(key) }, hub.health.counters.state) { page, counted -> page.with(counted) }
+            // A night marked as unusual changes what is usual, and the recovery of the days after it.
+            val stored = combine(store.changes, SleepDiaryStore.changes, LifeModeStore.changes) { _, _, _ -> }.map { load(key) }
+            combine(stored, hub.health.counters.state) { page, counted -> page.with(counted) }
                 .flowOn(Dispatchers.IO)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         }
@@ -316,7 +318,7 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         val loads = ReadinessCalc.dailyLoads(store, zone)
         val readiness = ReadinessCalc.days(store, past, zone, loads, sleepScores = days.zip(scores).toMap())
         val training = training(days, summaries, to, zone)
-            .copy(hrv = hrv(days, to, zone), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
+            .copy(hrv = hrv(days, zone), fitness = fitness(days, loads), readiness = readinessSnapshot(days, readiness))
         return TrendPage(
             trends = Trends(range, end, trendDays, today),
             workouts = days.map { perDayWorkouts[it] ?: 0 },
@@ -420,21 +422,20 @@ class TrendsViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    private fun hrv(days: List<LocalDate>, to: Long, zone: ZoneId): HrvSnapshot? {
-        val first = days.first()
-        val since = first.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond()
-        val byDay = store.hrv(since, to).byMorning(zone)
+    private fun hrv(days: List<LocalDate>, zone: ZoneId): HrvSnapshot? {
+        val history = DiscoveryHistory.read(getApplication(), store, days.first().minusDays(PersonalRange.WINDOW_DAYS + 1L), days.last(), zone)
+        val byDay = history.readings[NightMetric.HRV].orEmpty().associate { LocalDate.ofEpochDay(it.day) to it.value }
         val date = days.lastOrNull { it in byDay } ?: return null
         val last = byDay.getValue(date)
         val week = byDay.filterKeys { it in date.minusDays(6)..date }.values
-        val usual = PersonalRange.before(NightMetric.HRV, byDay.map { (day, ms) -> Reading(day.toEpochDay(), ms) }, date.toEpochDay())
+        val usual = history.usual(NightMetric.HRV, date.toEpochDay())
         return HrvSnapshot(
             date = date,
             last = Math.round(last).toInt(),
             weekAvg = week.takeIf { it.size >= HRV_WEEK_MIN }?.average()?.let { Math.round(it).toInt() },
             usual = usual,
             position = usual?.position(last),
-            nightsBefore = byDay.keys.count { it >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) && it < date },
+            nightsBefore = history.counted(NightMetric.HRV, date.toEpochDay()).size,
             days = days.map { d -> byDay[d]?.let { Math.round(it).toInt() } },
         )
     }

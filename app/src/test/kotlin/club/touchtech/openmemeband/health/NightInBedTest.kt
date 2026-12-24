@@ -42,25 +42,39 @@ class NightInBedTest {
     private fun before(vararg daysAgo: Long, without: Long? = null) =
         daysAgo.map { it to date.minusDays(it) }.map { (ago, day) -> day to night(day, stages = ago != without) }
 
+    /** Nights with these minutes awake before sleep, the first one being the last before [date]. */
+    private fun waiting(vararg waits: Int) = waits.mapIndexed { i, wait -> date.minusDays(i + 1L).let { it to night(it, wait) } }
+
+    private fun inBed(before: List<Pair<LocalDate, HealthStore.Sleep>>, night: HealthStore.Sleep = night(), unusual: Set<Long> = emptySet()) =
+        store.nightInBed(date, night, before, unusual)
+
     @Test
     fun `what is usual is the middle one of the nights before`() {
-        val waits = listOf(5, 35, 10, 30, 15, 25, 20)
-        val found = store.nightInBed(date, night(wait = 90), waits.mapIndexed { i, wait -> date.minusDays(i + 1L).let { it to night(it, wait) } })!!
+        val found = inBed(waiting(5, 35, 10, 30, 15, 25, 20), night(wait = 90))!!
         assertEquals(90, found.night.untilAsleep)
         assertEquals(20, found.usualUntilAsleep)
         assertEquals("(480 - 20 - 12) / 480", 93, found.usualEfficiency)
     }
 
     @Test
-    fun `only the 28 days before the night count`() {
-        assertEquals(20, store.nightInBed(date, night(), before(1, 2, 3, 4, 5, 6, 28))!!.usualUntilAsleep)
-        assertNull("a night of another month", store.nightInBed(date, night(), before(1, 2, 3, 4, 5, 6, 29))!!.usualUntilAsleep)
-        assertNull("the night itself", store.nightInBed(date, night(), before(0, 1, 2, 3, 4, 5, 6))!!.usualUntilAsleep)
+    fun `only the six weeks before the night count`() {
+        assertEquals(20, inBed(before(1, 2, 3, 4, 5, 6, 42))!!.usualUntilAsleep)
+        assertNull("a night of another time", inBed(before(1, 2, 3, 4, 5, 6, 43))!!.usualUntilAsleep)
+        assertNull("the night itself", inBed(before(0, 1, 2, 3, 4, 5, 6))!!.usualUntilAsleep)
+    }
+
+    @Test
+    fun `a night marked as unusual says nothing of what is usual`() {
+        val nights = waiting(120, 120, 120, 5, 35, 10, 30, 15, 25, 20)
+        assertEquals("with the three nights away", 30 to 92, inBed(nights)!!.let { it.usualUntilAsleep to it.usualEfficiency })
+        val away = (1L..3L).map { date.toEpochDay() - it }.toSet()
+        assertEquals("without them", 20 to 93, inBed(nights, unusual = away)!!.let { it.usualUntilAsleep to it.usualEfficiency })
+        assertNull("six are left", inBed(nights, unusual = away + (date.toEpochDay() - 4))!!.usualUntilAsleep)
     }
 
     @Test
     fun `a night without stages counts only for the time to fall asleep`() {
-        val found = store.nightInBed(date, night(), before(1, 2, 3, 4, 5, 6, 7, without = 3))!!
+        val found = inBed(before(1, 2, 3, 4, 5, 6, 7, without = 3))!!
         assertEquals(20, found.usualUntilAsleep)
         assertNull(found.usualEfficiency)
     }
@@ -70,18 +84,18 @@ class NightInBedTest {
         // Lay awake from 23:00 to 3:00, and the readings begin with the sleep.
         val night = night(wait = 240)
         store.putMinutes(0, (0 until 24).map { MinuteSample(night.start + it * 600L, heartRate = 55) })
-        assertEquals(MetricQuality(Grade.FAIR, used = 24, coveragePercent = 50), store.nightInBed(date, night, emptyList())!!.quality)
+        assertEquals(MetricQuality(Grade.FAIR, used = 24, coveragePercent = 50), inBed(emptyList(), night)!!.quality)
     }
 
     @Test
     fun `without readings the times are still the band's`() {
-        val found = store.nightInBed(date, night(), emptyList())!!
+        val found = inBed(emptyList())!!
         assertEquals(20, found.night.untilAsleep)
         assertNull(found.quality)
     }
 
     @Test
     fun `there is nothing to say of a night nobody knows the beginning of`() {
-        assertNull(store.nightInBed(date, night().copy(inBed = null), before(1, 2, 3, 4, 5, 6, 7)))
+        assertNull(inBed(before(1, 2, 3, 4, 5, 6, 7), night().copy(inBed = null)))
     }
 }

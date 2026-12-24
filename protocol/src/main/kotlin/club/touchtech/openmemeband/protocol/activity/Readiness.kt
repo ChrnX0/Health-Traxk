@@ -1,18 +1,17 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import kotlin.math.ceil
-import kotlin.math.ln
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * A morning readiness score, 0–100: how recovered you look today compared with your own usual.
  * Written for this app from published ideas, not from any other app's formula:
  *
- * - **HRV against a personal baseline.** Last night's RMSSD on the log scale, as a z-score against
- *   the 30 nights before it; a drop below the usual range is the signal HRV-guided training acts on
- *   (Kiviniemi et al. 2007, Eur J Appl Physiol 101:743; Plews et al. 2013, Sports Med 43:773).
- *   It carries the most weight and is required: no baseline, no score.
+ * - **HRV against your own usual.** How many spreads last night's RMSSD is from the middle of your
+ *   [PersonalRange], on the log scale; a drop below the usual range is the signal HRV-guided training
+ *   acts on (Kiviniemi et al. 2007, Eur J Appl Physiol 101:743; Plews et al. 2013, Sports Med 43:773).
+ *   It carries the most weight and is required: no usual, no score.
  * - **Resting heart rate up** on your usual is a long-used, if noisier, marker of fatigue,
  *   illness or overreaching (Buchheit 2014, "Monitoring training status with HR measures",
  *   Front Physiol 5:73), so it weighs less.
@@ -39,32 +38,22 @@ public object Readiness {
     /** A part below this can be named as the reason. */
     public const val LOW_PART: Int = 60
 
-    /** Days of resting heart rate needed for its baseline (the 30 days before the morning). */
-    public const val MIN_RESTING_DAYS: Int = 14
-
-    /** Floors for the baselines' spread, so a run of near-identical days can't blow up a z-score. */
-    public const val MIN_LOG_SD: Double = 0.03
-    public const val MIN_RESTING_SD: Double = 1.0
-
     public enum class Factor { HRV, SLEEP, RESTING_HR, LOAD }
 
     public enum class Level { READY, STEADY, TAKE_IT_EASY }
 
-    /** Resting heart rate's usual: mean and sample SD (bpm) over [days] days. */
-    public data class RestingBaseline(val mean: Double, val sd: Double, val days: Int)
-
     /**
-     * One morning's inputs. [hrvMs] is last night's RMSSD and [hrvBaseline] the usual from the
-     * nights before ([NightlyHrv.baseline]); both are needed. [formShare] is form ÷ fitness at the
-     * end of yesterday, only once [FitnessFatigue.zone] gives a zone; [recoveryHours] is the band's
-     * recovery time still left, used only without [formShare].
+     * One morning's inputs. [hrvMs] is last night's RMSSD and [hrvUsual] what was usual on that morning;
+     * both are needed. [formShare] is form ÷ fitness at the end of yesterday, only once
+     * [FitnessFatigue.zone] gives a zone; [recoveryHours] is the band's recovery time still left, used
+     * only without [formShare].
      */
     public data class Inputs(
         val hrvMs: Double?,
-        val hrvBaseline: NightlyHrv.Baseline?,
+        val hrvUsual: PersonalRange?,
         val sleepScore: Int? = null,
         val restingHr: Int? = null,
-        val restingBaseline: RestingBaseline? = null,
+        val restingUsual: PersonalRange? = null,
         val formShare: Double? = null,
         val recoveryHours: Double? = null,
     ) {
@@ -88,16 +77,16 @@ public object Readiness {
         Factor.HRV to WEIGHT_HRV, Factor.SLEEP to WEIGHT_SLEEP, Factor.RESTING_HR to WEIGHT_RESTING_HR, Factor.LOAD to WEIGHT_LOAD,
     )
 
-    /** Null without last night's HRV and its baseline. */
+    /** Null without last night's HRV and its usual. */
     public fun score(inputs: Inputs, weights: Map<Factor, Int> = DEFAULT_WEIGHTS): Score? {
         val hrv = inputs.hrvMs?.takeIf { it > 0 } ?: return null
-        val baseline = inputs.hrvBaseline ?: return null
+        val hrvUsual = inputs.hrvUsual ?: return null
         val parts = buildList {
-            add(Part(Factor.HRV, hrvPart(hrv, baseline), weights.getValue(Factor.HRV)))
+            add(Part(Factor.HRV, hrvPart(hrv, hrvUsual), weights.getValue(Factor.HRV)))
             inputs.sleepScore?.let { add(Part(Factor.SLEEP, sleepPart(it), weights.getValue(Factor.SLEEP))) }
-            val rhr = inputs.restingHr
-            val rb = inputs.restingBaseline
-            if (rhr != null && rb != null) add(Part(Factor.RESTING_HR, restingPart(rhr, rb), weights.getValue(Factor.RESTING_HR)))
+            val resting = inputs.restingHr
+            val restingUsual = inputs.restingUsual
+            if (resting != null && restingUsual != null) add(Part(Factor.RESTING_HR, restingPart(resting, restingUsual), weights.getValue(Factor.RESTING_HR)))
             val load = inputs.formShare?.let(::formPart) ?: inputs.recoveryHours?.let(::recoveryPart)
             load?.let { add(Part(Factor.LOAD, it, weights.getValue(Factor.LOAD))) }
         }
@@ -116,23 +105,13 @@ public object Readiness {
         else -> Level.TAKE_IT_EASY
     }
 
-    /**
-     * How far [value] sits from the baseline's mean on the log scale, in SDs. [NightlyHrv.Baseline]
-     * keeps exp(mean) and exp(mean + SD), so both come straight back.
-     */
-    public fun hrvZ(value: Double, baseline: NightlyHrv.Baseline): Double {
-        val sd = (ln(baseline.high) - ln(baseline.typical)).coerceAtLeast(MIN_LOG_SD)
-        return (ln(value) - ln(baseline.typical)) / sd
-    }
-
-    /** 75 at your usual, 25 points per SD: 50 at the bottom of the usual range, 0 three SDs under. */
-    public fun hrvPart(value: Double, baseline: NightlyHrv.Baseline): Int = zPart(hrvZ(value, baseline))
+    /** 75 at your usual and 25 points for each spread: 50 one spread under it, 34 at the bottom of the usual range, 0 three spreads under. */
+    public fun hrvPart(value: Double, usual: PersonalRange): Int = part(usual.deviation(value))
 
     /** The same as [hrvPart] with the sign turned round: a higher resting heart rate is worse. */
-    public fun restingPart(restingHr: Int, baseline: RestingBaseline): Int =
-        zPart(-(restingHr - baseline.mean) / baseline.sd.coerceAtLeast(MIN_RESTING_SD))
+    public fun restingPart(restingHr: Int, usual: PersonalRange): Int = part(-usual.deviation(restingHr.toDouble()))
 
-    private fun zPart(z: Double): Int = (75 + 25 * z).roundToInt().coerceIn(0, 100)
+    private fun part(deviation: Double): Int = (75 + 25 * deviation).roundToInt().coerceIn(0, 100)
 
     public fun sleepPart(sleepScore: Int): Int = sleepScore.coerceIn(0, 100)
 
@@ -155,13 +134,4 @@ public object Readiness {
 
     /** 100 with nothing left, 0 with three days or more to go. */
     public fun recoveryPart(hoursLeft: Double): Int = (100 - hoursLeft.coerceAtLeast(0.0) / 72 * 100).roundToInt().coerceIn(0, 100)
-
-    /** Mean and SD of resting heart rates, or null with fewer than [MIN_RESTING_DAYS]. */
-    public fun restingBaseline(days: List<Int>): RestingBaseline? {
-        val values = days.filter { it > 0 }
-        if (values.size < MIN_RESTING_DAYS) return null
-        val mean = values.average()
-        val sd = sqrt(values.sumOf { (it - mean) * (it - mean) } / (values.size - 1))
-        return RestingBaseline(mean, sd, values.size)
-    }
 }

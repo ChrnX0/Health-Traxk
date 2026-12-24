@@ -1,6 +1,8 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Generates up to three deterministic, locally computed morning observations with explicit
@@ -25,6 +27,8 @@ public object MorningSummary {
         val measuredMinutes: Int = 0,
         val primaryMinutes: Int = 0,
         val referenceMinutes: Int = 0,
+        /** Minutes asleep that are usual, for the kinds about the duration. */
+        val usualRange: IntRange = IntRange.EMPTY,
         val coveragePercent: Int = 0,
         val gapCount: Int = 0,
         val missingMinutes: Int = 0,
@@ -33,7 +37,7 @@ public object MorningSummary {
 
     public fun build(
         recordedSleepMinutes: Int?,
-        sleepBaseline: SleepBaseline?,
+        usualSleep: PersonalRange?,
         sleepStartEpochSeconds: Long,
         tzOffsetSeconds: Int,
         timing: SleepTiming?,
@@ -41,21 +45,21 @@ public object MorningSummary {
     ): List<Observation> {
         val out = mutableListOf<Observation>()
 
-        // 1. Duration vs personal 14-day median
+        // 1. Duration vs what is usual for this person
         when {
             recordedSleepMinutes == null || recordedSleepMinutes <= 0 -> out += Observation(kind = Kind.SLEEP_MISSING)
-            sleepBaseline != null -> {
-                val delta = recordedSleepMinutes - sleepBaseline.medianMinutes
-                val kind = when {
-                    delta <= -30 -> Kind.SLEEP_SHORT
-                    delta >= 30 -> Kind.SLEEP_LONG
-                    else -> Kind.SLEEP_ON_TARGET
-                }
+            usualSleep != null -> {
+                val typical = usualSleep.typical.value.roundToInt()
                 out += Observation(
-                    kind = kind,
-                    primaryMinutes = abs(delta),
-                    referenceMinutes = sleepBaseline.medianMinutes,
-                    sampleCount = sleepBaseline.nights,
+                    kind = when (usualSleep.position(recordedSleepMinutes.toDouble())) {
+                        PersonalRange.Position.BELOW -> Kind.SLEEP_SHORT
+                        PersonalRange.Position.WITHIN -> Kind.SLEEP_ON_TARGET
+                        PersonalRange.Position.ABOVE -> Kind.SLEEP_LONG
+                    },
+                    primaryMinutes = abs(recordedSleepMinutes - typical),
+                    referenceMinutes = typical,
+                    usualRange = usualSleep.low.roundToInt()..usualSleep.high.roundToInt(),
+                    sampleCount = usualSleep.typical.nights,
                     measuredMinutes = recordedSleepMinutes,
                 )
             }

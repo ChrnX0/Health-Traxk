@@ -108,9 +108,13 @@ internal fun nearest(from: Long, time: LocalTime, zone: ZoneId): Long {
     return (-1L..1L).map { day.plusDays(it).atTime(time).atZone(zone).toEpochSecond() }.minBy { abs(it - from) }
 }
 
-/** One HRV a morning: the longest sleep's. A second sleep the same morning is another, shorter measure. */
-internal fun List<HealthStore.Hrv>.byMorning(zone: ZoneId): Map<LocalDate, Double> =
-    groupBy { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() }.mapValues { (_, all) -> all.maxBy { it.end - it.start }.rmssd }
+/** The HRV of each of [nights], by the morning it ended on. One measured over a nap or a second sleep is no night's. */
+internal fun List<HealthStore.Hrv>.byMorning(nights: List<SleepDays.Day<HealthStore.Sleep>>): Map<LocalDate, Double> = buildMap {
+    for (night in nights) {
+        if (night.main.nap) continue
+        SleepDays.during(night.main.start, night.main.end, this@byMorning, { it.start }, { it.end })?.let { put(night.date, it.rmssd) }
+    }
+}
 
 /** The stages between [start] and [end], cut where they cross. */
 internal fun List<HealthStore.Stage>.within(start: Long, end: Long): List<HealthStore.Stage> =

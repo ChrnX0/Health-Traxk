@@ -226,18 +226,18 @@
     <string name="readiness_ready">High</string>
     <string name="readiness_steady">Typical</string>
     <string name="readiness_take_it_easy">Lower</string>
-    <string name="readiness_reason_hrv">Overnight HRV was below your recent average</string>
+    <string name="readiness_reason_hrv">Overnight HRV was lower than on most of your nights</string>
     <string name="readiness_reason_sleep">Sleep score was low</string>
-    <string name="readiness_reason_resting_hr">Resting heart rate was slightly higher</string>
+    <string name="readiness_reason_resting_hr">Resting heart rate was higher than on most of your days</string>
     <string name="readiness_reason_load">Recent training load has been higher</string>
-    <string name="readiness_reason_none">Inputs are near your recent baseline</string>
-    <!-- Input chips: "HRV 48 ms · usual 52", "Resting HR 58 · usual 55" -->
-    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms · usual over 30 days %2$d</string>
+    <string name="readiness_reason_none">Nothing lowered your score much</string>
+    <!-- Input chips: "HRV 48 ms · your usual 45 to 62", "Resting HR 58 · your usual 50 to 57" -->
+    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms · your usual %2$d to %3$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
-    <string name="readiness_chip_resting_hr">Resting HR %1$d · usual over 30 days %2$d</string>
+    <string name="readiness_chip_resting_hr">Resting HR %1$d · your usual %2$d to %3$d</string>
     <string name="readiness_chip_form">Form the day before: %1$s</string>
     <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
-    <!-- "Readiness starts after 14 nights of HRV (9 so far)" -->
+    <!-- "Readiness starts after 7 nights of HRV (4 so far)" -->
     <plurals name="readiness_pending">
         <item quantity="one">Readiness starts after %2$d nights of HRV (%1$d so far)</item>
         <item quantity="other">Readiness starts after %2$d nights of HRV (%1$d so far)</item>

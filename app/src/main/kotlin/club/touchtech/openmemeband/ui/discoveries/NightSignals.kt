@@ -43,7 +43,7 @@ private fun DiscoveryReport.Usual.position(): PersonalRange.Position? = range?.p
 /** Oxygen can't go past 100, whatever the spread says. */
 private fun PersonalRange.top(metric: NightMetric): Double = if (metric == NightMetric.SPO2) high.coerceAtMost(100.0) else high
 
-/** The answer first (what last night had out of the ordinary), then every signal with its last two months drawn. */
+/** The answer first (what last night had out of the ordinary), then every signal with its last six weeks drawn. */
 @Composable
 internal fun UsualCard(report: DiscoveryReport, readings: Map<NightMetric, List<Reading>>) {
     val lastNight = report.usual.filter { it.newest.day == report.lastNight && it.range != null }
@@ -55,7 +55,7 @@ internal fun UsualCard(report: DiscoveryReport, readings: Map<NightMetric, List<
     }
     SettingsCard(title) {
         report.usual.forEach { SignalLine(it, readings[it.metric].orEmpty(), old = it.newest.day != report.lastNight) }
-        Explain(stringResource(R.string.disc_usual_intro, PersonalRange.WINDOW_DAYS))
+        Explain(stringResource(R.string.disc_usual_intro, PersonalRange.WINDOW_DAYS / 7))
     }
 }
 
@@ -95,7 +95,7 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
     val c = Omb.colors
     val byDay = remember(readings, newest) { readings.filter { it.day in newest.day - NIGHTS_DRAWN + 1..newest.day }.associate { it.day to it.value } }
     if (byDay.size < 2) return
-    // A short history fills the width instead of huddling at the end of two empty months.
+    // A short history fills the width instead of huddling at the end of six empty weeks.
     val first = minOf(byDay.keys.min(), newest.day - FEWEST_DRAWN + 1)
     val nights = (newest.day - first + 1).toInt()
     val low = minOf(byDay.values.min(), range?.low ?: Double.MAX_VALUE)

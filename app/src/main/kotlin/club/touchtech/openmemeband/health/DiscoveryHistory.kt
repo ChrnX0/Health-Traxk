@@ -9,7 +9,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Reads what the discoveries need from the store and the diary. Changes nothing. Call off the main thread. */
+/** Reads the signals of each night from the store and what the diary says of it, for the discoveries and for whatever tells what is usual. Changes nothing. Call off the main thread. */
 internal object DiscoveryHistory {
     const val BAND = "band"
 
@@ -45,6 +45,6 @@ internal object DiscoveryHistory {
             }.filterKeys { it in first.toEpochDay()..last.toEpochDay() },
             versionsLastSeen = FirmwareAnswersStore.list(context).mapNotNull { f -> f.answers.maxOfOrNull { it.at }?.let { dayOf(it / 1000) } },
             zone = zone,
-        )
+        ).copy(unusual = unusualDays(context))
     }
 }

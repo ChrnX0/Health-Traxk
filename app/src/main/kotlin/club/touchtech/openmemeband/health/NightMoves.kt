@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.stillest
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.protocol.discovery.Reading
 import kotlin.math.roundToInt
 
 /** How much the wrist moved in a night, beside the nights before it. */
@@ -33,15 +34,15 @@ internal data class NightMoves(
 /** Movements an hour, as every screen shows them. */
 internal val NightMotion.anHour: Int get() = perHour.roundToInt()
 
-/** [NightMoves] for the night of [day] against each of the days [before] it. Null when too little of it is on record. Call off the main thread. */
-internal fun HealthStore.nightMoves(day: SleepDays.Day<HealthStore.Sleep>, before: List<SleepDays.Day<HealthStore.Sleep>>): NightMoves? {
+/** [NightMoves] for the night of [day] against each of the days [before] it but for the [unusual] ones. Null when too little of it is on record. Call off the main thread. */
+internal fun HealthStore.nightMoves(day: SleepDays.Day<HealthStore.Sleep>, before: List<SleepDays.Day<HealthStore.Sleep>>, unusual: Set<Long>): NightMoves? {
     val (night, quality) = nightMotion(day) ?: return null
     val hourly = before.filter { it.date < day.date && it.date >= day.date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) }
         .mapNotNull { earlier -> nightMotion(earlier)?.let { (motion, _) -> earlier.date to motion } }.toMap()
     return NightMoves(
         night,
         quality,
-        PersonalRange.ofWhole(hourly.values.map { it.perHour }),
+        PersonalRange.wholeBefore(hourly.map { (date, motion) -> Reading(date.toEpochDay(), motion.perHour) }, day.date.toEpochDay(), unusual),
         (NightLow.SHOWN_NIGHTS - 1 downTo 1).map { hourly[day.date.minusDays(it.toLong())]?.anHour } + night.anHour,
         day.stretches.mapNotNull { motionStretches(it.start, it.end).stillest(it.start, it.end) }.maxByOrNull { it.seconds },
     )

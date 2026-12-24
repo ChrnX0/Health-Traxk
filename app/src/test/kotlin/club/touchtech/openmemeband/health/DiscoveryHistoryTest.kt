@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
@@ -103,6 +105,31 @@ class DiscoveryHistoryTest {
         SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(3, 3))
         SleepDiaryStore.save(context, day - 40, SleepDiaryStore.Entry(3, 3))
         assertEquals(mapOf(day to setOf("alcohol"), day - 1 to emptySet()), read().tags)
+    }
+
+    @Test
+    fun `a day told as out of the ordinary is known as one, by the diary or by a mode that was on`() {
+        SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
+        SleepDiaryStore.save(context, day - 2, SleepDiaryStore.Entry(3, 3, setOf(SleepDiaryStore.Factor.ALCOHOL.key)))
+        LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day - 5, day - 4))
+        assertEquals(setOf(day - 1, day - 4, day - 5), read().unusual)
+    }
+
+    @Test
+    fun `the pages of a night and the discoveries have the same usual sleep`() {
+        for (back in 0L..45) {
+            val s = sleep(date.minusDays(back))
+            // Another length each night, so that one night more or less shows.
+            store.putSleep(s.copy(lightMin = 200 + (back * 37 % 11).toInt() * 15), emptyList(), "night$back")
+        }
+        // A second stretch, a nap, and a week away from home.
+        midnight(date.minusDays(3)).let { store.putSleep(HealthStore.Sleep(it + 28_800, it + 34_200, -10_800, 10, 60, 10, 5, 80, 55, 96, false), emptyList(), "again") }
+        midnight(date.minusDays(4)).let { store.putSleep(HealthStore.Sleep(it + 50_400, it + 57_600, -10_800, 10, 90, 10, 5, 80, 55, 96, true), emptyList(), "nap") }
+        for (back in 8L..14) SleepDiaryStore.save(context, day - back, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.TRAVEL.key)))
+        val history = DiscoveryHistory.read(context, store, date.minusDays(60), date, zone).usual(NightMetric.SLEEP_MINUTES, day)!!
+        val pages = store.sleeps(0, Long.MAX_VALUE).byDay(zone).usualSleep(date, unusualDays(context))!!
+        assertEquals("42 days but for the seven away", 35, history.typical.nights)
+        assertEquals(Triple(history.typical, history.low, history.high), Triple(pages.typical, pages.low, pages.high))
     }
 
     @Test

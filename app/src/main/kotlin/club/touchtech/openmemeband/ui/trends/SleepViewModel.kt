@@ -408,8 +408,9 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val fromSec = first.minusDays(2).atStartOfDay(zone).toEpochSecond()
         val toSec = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val rawSleeps = store.sleeps(fromSec, toSec)
-        val grouped = rawSleeps.byDay(zone).associateBy { it.date }
-        val hrvByDay = store.hrv(fromSec, toSec).byMorning(zone).mapValues { Math.round(it.value).toInt() }
+        val nights = rawSleeps.byDay(zone)
+        val grouped = nights.associateBy { it.date }
+        val hrvByDay = store.hrv(fromSec, toSec).byMorning(nights).mapValues { Math.round(it.value).toInt() }
 
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())

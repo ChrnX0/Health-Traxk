@@ -118,7 +118,7 @@ class NightMotionScreenTest : RealApp() {
         assertSees("Bem medido: 100% coberto")
         assertSees("Seu braço se mexeu por 3 min ao todo.")
         assertSees("O maior tempo parado foi de 15 min, das 00:35 às 00:50.")
-        assertSees("Seu normal aparece depois de 14 noites medidas.")
+        assertSees("Seu normal aparece depois de 7 noites medidas.")
         assertFalse("a single night has nothing beside it", sees("As noites anteriores foram"))
         explain(title)
         assertSees("A pulseira anota, segundo a segundo, se o seu braço se mexe")
@@ -150,10 +150,10 @@ class NightMotionScreenTest : RealApp() {
         before(8, 9, 10, 8, 9, 10, 8, 9, 10, 8, 9, 10, 8, 9, 10)
         night(moves = restless(9))
         show()
-        assertSees("No seu normal dos últimos 60 dias, de 7 a 11.")
+        assertSees("No seu normal das últimas 6 semanas, de 7 a 11.")
         assertSees("As noites anteriores foram de 8 a 10 vezes por hora")
         explain(title)
-        assertSees("Seu normal é onde caem cerca de nove em cada dez noites suas dos últimos 60 dias.")
+        assertSees("Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6 semanas, sem as que você marcou como atípicas.")
     }
 
     @Test
@@ -161,9 +161,9 @@ class NightMotionScreenTest : RealApp() {
         before(2, 8, 9, 10, 8, 9, 10, 8, 9, 10, 8, 9, 10, 8, 9, 10)
         night(moves = restless(18))
         show()
-        assertSees("Acima do seu normal dos últimos 60 dias, de 7 a 11.")
+        assertSees("Acima do seu normal das últimas 6 semanas, de 7 a 11.")
         go(Route.Sleep(day.minusDays(1)))
-        assertSees("Abaixo do seu normal dos últimos 60 dias, de 7 a 11.")
+        assertSees("Abaixo do seu normal das últimas 6 semanas, de 7 a 11.")
     }
 
     @Test

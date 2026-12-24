@@ -41,6 +41,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
@@ -64,7 +65,7 @@ internal data class TodayPage(
     val date: LocalDate,
     val facts: TodayStory.Facts,
     val vitals: List<Vital>,
-    /** Nights with a length before this one, towards the [PersonalRange.MIN_NIGHTS] a normal needs. */
+    /** Nights before this one that say how long is normal, towards the [PersonalRange.MIN_NIGHTS] it needs. */
     val nights: Int,
     val ribbon: DayRibbon.Day,
     /** Sport code by start, of recorded workouts. */
@@ -94,14 +95,17 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             merge(
                 store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1),
-                // A night marked as unusual changes when the user usually goes to bed.
+                // A night marked as unusual changes what is usual, and when the user usually goes to bed.
                 SleepDiaryStore.changes.drop(1), LifeModeStore.changes.drop(1),
                 application.nextPhoneAlarmChanges(),
             ).collect { refresh() }
         }
         viewModelScope.launch {
-            merge(store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1))
-                .collect { effortVersion.update { it + 1 } }
+            merge(
+                store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1),
+                // The effort to aim for goes by the recovery, and that by what is usual.
+                SleepDiaryStore.changes.drop(1), LifeModeStore.changes.drop(1),
+            ).collect { effortVersion.update { it + 1 } }
         }
     }
 
@@ -161,8 +165,7 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
         val day = date.toEpochDay()
         val nightHistory = DiscoveryHistory.read(context, store, date.minusDays(PersonalRange.WINDOW_DAYS + 1L), date, zone)
         val vitals = NightMetric.entries.mapNotNull { metric ->
-            val readings = nightHistory.readings[metric].orEmpty()
-            readings.lastOrNull { it.day == day }?.let { Vital(metric, it.value, PersonalRange.before(metric, readings, day, it.source), store.nightQuality(metric, date, zone)) }
+            nightHistory.reading(metric, day)?.let { Vital(metric, it.value, nightHistory.usual(metric, day), store.nightQuality(metric, date, zone)) }
         }
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
         // For the night to come, the same usual hours as on the Sleep page.
@@ -207,10 +210,10 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,
                 bedtimeMinute = bedtime,
-                usualSleepMinutes = usual?.baseline?.medianMinutes,
+                usualSleepMinutes = usual?.usual?.typical?.value?.roundToInt(),
             ),
             vitals = vitals,
-            nights = nightHistory.readings[NightMetric.SLEEP_MINUTES].orEmpty().count { it.day < day },
+            nights = nightHistory.counted(NightMetric.SLEEP_MINUTES, day).size,
             ribbon = whole,
             sports = workouts.associate { it.start to it.sport },
             ahead = ahead,

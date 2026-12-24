@@ -16,16 +16,17 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -89,20 +90,20 @@ internal object SleepBriefing {
         val day = now.toLocalDate()
         val store = HealthStore.get(context)
         // Grouped together: a stretch that ended before midnight can be the start of this night.
-        val nights = store.sleeps(day.minusDays(SleepReferences.DAYS + 1).atStartOfDay(now.zone).toEpochSecond(), now.toEpochSecond())
+        val nights = store.sleeps(day.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(now.zone).toEpochSecond(), now.toEpochSecond())
             .filter { it.end <= now.toEpochSecond() }.byDay(now.zone)
         val night = nights.lastOrNull { it.date == day && !it.main.imported } ?: return
         val minutes = night.sleptMinutes ?: return
         val (whole, stages) = night.whole { store.stages(it) }
-        val reference = SleepBaseline.from(nights.usualBefore(day, unusualDays(context)).map { it.sleptMinutes })
+        val usual = nights.usualSleep(day, unusualDays(context))
         val lines = buildList {
             add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             if (stages.isNotEmpty()) {
                 val evidence = SleepEvidence.of(whole.start, whole.end, stages.map { SleepSegment(it.start, it.end, it.stage) }, null)
                 add(context.getString(R.string.traxk_sleep_evidence_stages, evidence.stagedPercent))
             }
-            if (reference != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
-                formatMinutes(reference.medianMinutes), context.counted(R.plurals.count_nights, reference.nights)))
+            if (usual != null) add(context.getString(R.string.traxk_sleep_briefing_reference,
+                formatMinutes(usual.low.roundToInt()), formatMinutes(usual.high.roundToInt()), context.counted(R.plurals.count_nights, usual.typical.nights)))
         }
         val text = lines.joinToString("\n")
         val told = prefs.getLong("delivered_day", Long.MIN_VALUE) == day.toEpochDay()

@@ -149,7 +149,7 @@ class DetailPagesTest : RealApp() {
         assertSees("1 noite até agora")
     }
 
-    /** Every page holds a night against the 60 before it. The history used 30 and a narrower range, and read one night in five otherwise. */
+    /** Every page holds a night against the same nights before it. The history once had an account of its own, and read one night in five otherwise. */
     @Test
     fun `a night's variability is as usual in the history as everywhere else`() {
         for (i in 1L..40L) {

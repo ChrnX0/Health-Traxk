@@ -526,7 +526,7 @@ internal fun RangeRow(title: String, figure: String, value: Double, low: Double?
         }
         if (low != null && high != null && high > low) RangeBar(value, low, high, c.primary, inside)
         Text(
-            if (usual != null) stringResource(R.string.day_normal, usual) else stringResource(R.string.day_normal_unknown),
+            if (usual != null) stringResource(R.string.day_normal, usual) else stringResource(R.string.low_learning, PersonalRange.MIN_NIGHTS),
             style = Omb.text.rowSub, color = c.textSecondary,
         )
     }

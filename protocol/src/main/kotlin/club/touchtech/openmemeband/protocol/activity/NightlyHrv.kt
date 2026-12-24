@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.sqrt
 
 /**
@@ -119,26 +117,5 @@ public object NightlyHrv {
         val s = values.sorted()
         val m = s.size / 2
         return if (s.size % 2 == 1) s[m] else (s[m - 1] + s[m]) / 2
-    }
-
-    // --- baseline ---
-
-    /** The usual range, as RMSSD in ms: [low] and [high] are one SD either side of [typical]. */
-    public data class Baseline(val typical: Double, val low: Double, val high: Double, val nights: Int)
-
-    public const val MIN_BASELINE_NIGHTS: Int = 14
-
-    /**
-     * Mean ± 1 SD of the nights' values, taken on ln(RMSSD) and turned back into ms. RMSSD is
-     * right-skewed between nights, so the log scale is the usual choice for a personal "normal
-     * range" (Plews et al. 2013, Sports Med 43:773); the band in ms comes out a little lopsided.
-     * Null with fewer than [MIN_BASELINE_NIGHTS] nights.
-     */
-    public fun baseline(nights: List<Double>): Baseline? {
-        val logs = nights.filter { it > 0 }.map { ln(it) }
-        if (logs.size < MIN_BASELINE_NIGHTS) return null
-        val mean = logs.average()
-        val sd = sqrt(logs.sumOf { (it - mean) * (it - mean) } / (logs.size - 1))
-        return Baseline(exp(mean), exp(mean - sd), exp(mean + sd), logs.size)
     }
 }

@@ -1,22 +1,23 @@
 package club.touchtech.openmemeband.health
 
 import android.content.Context
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** The minutes slept in a day's night, beside what was usual for the user until then. */
 data class DailyPatterns(
     val sleepMinutes: Int?,
-    val sleepBaseline: SleepBaseline?,
+    val usualSleep: PersonalRange?,
 ) {
     companion object {
         fun read(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): DailyPatterns {
-            val from = date.minusDays(SleepReferences.DAYS + 1).atStartOfDay(zone).toEpochSecond()
+            val from = date.minusDays(PersonalRange.WINDOW_DAYS + 1L).atStartOfDay(zone).toEpochSecond()
             val to = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
             val nights = store.sleeps(from, to).byDay(zone)
             return DailyPatterns(
                 sleepMinutes = nights.firstOrNull { it.date == date && !it.main.nap }?.sleptMinutes,
-                sleepBaseline = SleepBaseline.from(nights.usualBefore(date, unusualDays(context)).map { it.sleptMinutes }),
+                usualSleep = nights.usualSleep(date, unusualDays(context)),
             )
         }
     }

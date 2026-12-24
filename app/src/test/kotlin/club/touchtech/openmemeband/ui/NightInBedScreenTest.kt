@@ -74,7 +74,7 @@ class NightInBedScreenTest : RealApp() {
             listOf("Acordado · 23:00 – 23:22 · 22 min", "Dormindo · 23:22 – 02:30 · 3h 08m", "Acordado · 02:30 – 02:36 · 6 min", "Dormindo · 02:36 – 07:00 · 4h 24m"),
             tips("Do deitar ao acordar"),
         )
-        assertFalse("one night has no usual yet", sees("Seu normal nos últimos 28 dias"))
+        assertFalse("one night has no usual yet", sees("Seu normal nas últimas 6 semanas"))
         assertFalse("nothing to judge it by", sees("Bem medido"))
         tap("Como é calculado")
         assertSees("As horas de deitar, dormir e acordar vêm da pulseira.")
@@ -96,11 +96,11 @@ class NightInBedScreenTest : RealApp() {
         night(wait = 90 * 60)
         show()
         assertSees("Você se deitou às 23:00 e dormiu às 00:30.")
-        assertSees("Seu normal nos últimos 28 dias: 20 min")
+        assertSees("Seu normal nas últimas 6 semanas: 20 min")
         assertSees("80% do tempo na cama foi sono")
-        assertSees("Seu normal nos últimos 28 dias: 94%")
+        assertSees("Seu normal nas últimas 6 semanas: 94%")
         tap("Como é calculado")
-        assertSees("Seu normal é o valor do meio das noites dos 28 dias anteriores")
+        assertSees("Seu normal é o valor do meio das noites das 6 semanas anteriores, sem as que você marcou como atípicas")
     }
 
     @Test
