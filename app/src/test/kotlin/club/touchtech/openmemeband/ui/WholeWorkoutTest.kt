@@ -1,13 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
-import android.content.Context
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.KeptWorkout
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.rules.Action
@@ -227,7 +227,8 @@ class WholeWorkoutTest : RealUse() {
         assertSees("151")
         // What it has counted is written down every half minute.
         ShadowSystemClock.advanceBy(Duration.ofSeconds(31))
-        assertTrue("never written down", await { "151" in app.getSharedPreferences("live_workout", Context.MODE_PRIVATE).all.toString() })
+        // The pulse itself: the digits alone may also be in one of the times that are written down from the first second.
+        assertTrue("never written down", await { KeptWorkout.read(app)?.session?.maxHeartRate == 151 })
         val before = seconds()
 
         closedByAndroid(away = 20)

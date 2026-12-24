@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.ui.components.counted
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +38,7 @@ import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.band.serialTail
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -107,7 +105,7 @@ private data class Pending(val profile: SensorProfile?, val changes: List<Sensor
 internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
     val context = LocalContext.current
-    val snackbar = LocalSnackbar.current
+    val messages: AppMessages = viewModel()
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val values by features.bandSettings.collectAsStateWithLifecycle()
@@ -125,10 +123,9 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
     val readable = connected && SensorProfiles.snapshot(values).isNotEmpty() && SensorProfiles.kinds.none { it in unknown }
     val writing = status == SensorProfileSwitch.Status.WRITING
     val failed = stringResource(R.string.traxk_sensor_failed)
-    val scope = rememberCoroutineScope()
     LaunchedEffect(status) {
         if (status != SensorProfileSwitch.Status.FAILED) return@LaunchedEffect
-        scope.launch { snackbar.showSnackbar(failed) }
+        messages.show(failed)
         features.sensorProfiles.shown()
     }
 

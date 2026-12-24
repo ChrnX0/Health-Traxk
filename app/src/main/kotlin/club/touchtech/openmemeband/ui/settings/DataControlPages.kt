@@ -30,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.backup.PreferencesTransfer
 import club.touchtech.openmemeband.data.PermissionHistory
@@ -59,7 +61,7 @@ import club.touchtech.openmemeband.protocol.data.PermissionLog.Level
 import club.touchtech.openmemeband.protocol.data.Retention
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.features.DayTime
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -68,6 +70,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
+import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -363,8 +366,7 @@ internal fun GuidancePage() {
     }
 
     var resetting by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val snackbar = LocalSnackbar.current
+    val messages: AppMessages = viewModel()
     val resetDone = stringResource(R.string.traxk_guide_reset_done)
 
     PushedScreen(stringResource(R.string.traxk_guide_title), onBack = { navigator.back() }) {
@@ -474,7 +476,7 @@ internal fun GuidancePage() {
             onConfirm = {
                 resetting = false
                 GuidancePrefs.resetGuidance(context)
-                scope.launch { snackbar.showSnackbar(resetDone) }
+                messages.show(resetDone)
             },
             onDismiss = { resetting = false },
         )
@@ -564,17 +566,16 @@ private fun PersonalAlertsCard() {
 // ------------------------------------------------------------------ Settings on their own (072)
 
 @Composable
-internal fun PreferencesExportRow() {
-    val context = LocalContext.current
+internal fun PreferencesExportRow(health: HealthViewModel = viewModel()) {
+    val context = LocalContext.current.applicationContext
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
-    val scope = rememberCoroutineScope()
     val guard = rememberSensitiveExport()
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        // Not of this row, as in [BackupRow].
+        health.viewModelScope.launch {
             val files = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.export(context, uri) }.getOrNull() }
-            snackbar.showSnackbar(resources.getString(if (files != null) R.string.traxk_prefs_saved else R.string.backup_failed))
+            health.tell(resources.getString(if (files != null) R.string.traxk_prefs_saved else R.string.backup_failed))
         }
     }
     SettingsNavRow(
@@ -588,14 +589,14 @@ internal fun PreferencesExportRow() {
 internal fun PreferencesImportRow() {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val snackbar = LocalSnackbar.current
+    val messages: AppMessages = viewModel()
     val scope = rememberCoroutineScope()
     var staged by remember { mutableStateOf<PreferencesTransfer.Summary?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val summary = withContext(Dispatchers.IO) { runCatching { PreferencesTransfer.stage(context, uri) }.getOrNull() }
-            if (summary != null) staged = summary else snackbar.showSnackbar(resources.getString(R.string.traxk_prefs_invalid))
+            if (summary != null) staged = summary else messages.show(resources.getString(R.string.traxk_prefs_invalid))
         }
     }
     SettingsNavRow(

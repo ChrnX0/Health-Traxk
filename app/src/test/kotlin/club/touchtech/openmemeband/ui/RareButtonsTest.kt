@@ -162,6 +162,15 @@ class RareButtonsTest : RealApp() {
         assertTrue(Readiness.DEFAULT_WEIGHTS != ReadinessFeedbackStore.weights(app))
         tap(s(R.string.band_undo))
         assertTrue(await { Readiness.DEFAULT_WEIGHTS == ReadinessFeedbackStore.weights(app) })
+        // Taken once more, and the sheet closed: it can still be undone, now from the page.
+        ReadinessFeedbackStore.setWeights(app, null, 0)
+        assertSees(s(R.string.ready_offer, 8, 8))
+        tap(s(R.string.ready_apply))
+        tap(s(R.string.sheet_handle))
+        assertGone(s(R.string.sheet_handle))
+        assertTrue(Readiness.DEFAULT_WEIGHTS != ReadinessFeedbackStore.weights(app))
+        tap(s(R.string.band_undo))
+        assertTrue(await { Readiness.DEFAULT_WEIGHTS == ReadinessFeedbackStore.weights(app) })
     }
 
     @Test

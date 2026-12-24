@@ -40,6 +40,7 @@ import club.touchtech.openmemeband.protocol.features.BandTask
 import club.touchtech.openmemeband.protocol.features.TaskDraft
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.protocol.features.WorldClocks
+import club.touchtech.openmemeband.ui.control.changeTitle
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
@@ -68,7 +69,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A one-off message for the snackbar, with an optional action. With [quantity], [text] is a plurals
- * resource. [long] keeps it up longer, for an Undo.
+ * resource. [long] keeps it up longer, for an Undo. [about] names what it speaks of, for one that comes
+ * after a wait and may be read on another page.
  */
 class BandMessage(
     val text: Int,
@@ -76,6 +78,7 @@ class BandMessage(
     @StringRes val action: Int? = null,
     val quantity: Int? = null,
     val long: Boolean = false,
+    @StringRes val about: Int? = null,
     val onAction: (() -> Unit)? = null,
 )
 
@@ -103,6 +106,10 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     }
 
     protected fun say(@StringRes text: Int) = say(BandMessage(text))
+
+    /** What came of a change to this screen's list, [retry] being a way to try again. */
+    protected fun sayOfList(@StringRes text: Int, vararg args: Any, retry: (() -> Unit)? = null) =
+        say(BandMessage(text, args.asList(), action = R.string.band_retry.takeIf { retry != null }, about = listKey?.let(::changeTitle), onAction = retry))
 
     /**
      * Runs [send]; if it went out, waits for [watch] to change (the band re-sends its list after
@@ -146,7 +153,7 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
                 sent != Sent.CHANGED -> explain(sent, R.string.band_save_no_answer) { switchAndConfirm(watch, holds, send) }
                 // The first list may have been asked for before the switch went out.
                 holds() || withTimeoutOrNull(SETTLE_MS) { watch.first { holds() } } != null -> Unit
-                else -> say(R.string.band_change_kept)
+                else -> sayOfList(R.string.band_change_kept)
             }
         }
     }
@@ -166,9 +173,9 @@ abstract class BandScreenViewModel(application: Application) : AndroidViewModel(
     private fun explain(sent: Sent, @StringRes failed: Int, retry: () -> Unit) = when (sent) {
         Sent.CHANGED -> Unit
         Sent.OFFLINE -> say(R.string.band_not_connected)
-        Sent.FULL -> say(R.string.band_change_full)
-        Sent.REFUSED -> say(BandMessage(R.string.band_change_refused, action = R.string.band_retry, onAction = retry))
-        Sent.NO_ANSWER -> say(BandMessage(failed, action = R.string.band_retry, onAction = retry))
+        Sent.FULL -> sayOfList(R.string.band_change_full)
+        Sent.REFUSED -> sayOfList(R.string.band_change_refused, retry = retry)
+        Sent.NO_ANSWER -> sayOfList(failed, retry = retry)
     }
 
     protected companion object {
@@ -445,10 +452,10 @@ class TasksViewModel(application: Application) : BandScreenViewModel(application
                 if (removed > 0) hub.settingMemory.noted(listKey, ListEdit.DELETE, SettingOutcome.CONFIRMED)
                 LogBook.i("Duplicate tasks: asked to delete ${ids.size}, $removed gone")
                 when {
-                    after == null -> say(BandMessage(R.string.band_dupes_failed, action = R.string.band_retry, onAction = ::removeDuplicates))
+                    after == null -> sayOfList(R.string.band_dupes_failed, retry = ::removeDuplicates)
                     left == 0 -> say(BandMessage(R.plurals.band_dupes_removed, listOf(removed), quantity = removed))
-                    removed > 0 -> say(BandMessage(R.string.band_dupes_partial, listOf(removed, ids.size), action = R.string.band_retry, onAction = ::removeDuplicates))
-                    else -> say(BandMessage(R.string.band_dupes_failed, action = R.string.band_retry, onAction = ::removeDuplicates))
+                    removed > 0 -> sayOfList(R.string.band_dupes_partial, removed, ids.size, retry = ::removeDuplicates)
+                    else -> sayOfList(R.string.band_dupes_failed, retry = ::removeDuplicates)
                 }
             } finally {
                 _cleaning.value = false

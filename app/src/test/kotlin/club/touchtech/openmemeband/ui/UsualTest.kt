@@ -73,6 +73,7 @@ class UsualTest : InTheMorning() {
         open()
         tap("Ver medições e referências")
         val hoje = listOf(said("Seu normal", " – "), said("nas 6 semanas anteriores"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
+        tap("Alça do painel")
         go(Route.Discoveries)
         val discoveries = said("Sono: ", "No seu normal")
         go(Route.Sleep())
