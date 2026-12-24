@@ -7,7 +7,6 @@ import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.byMorning
 import club.touchtech.openmemeband.health.lengthMinutes
 import club.touchtech.openmemeband.health.sleptMinutes
-import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.BreathingStretch
 import club.touchtech.openmemeband.protocol.activity.MinuteSleepReadings
 import club.touchtech.openmemeband.protocol.activity.MotionStretch
@@ -221,14 +220,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         dayCache[day]
     }
 
-    private var sleepFiles: Pair<Long, List<ActivityFile>>? = null
-    private val sleepFilesLock = Any()
-
-    /** Every sleep file, read once for each [version] of the store and not again for each day swiped to. */
-    private fun sleepFiles(version: Long): List<ActivityFile> = synchronized(sleepFilesLock) {
-        sleepFiles?.takeIf { it.first == version }?.second ?: store.allDaySleepRawFiles().also { sleepFiles = version to it }
-    }
-
     /** Counts up whenever the store changes; a day's details are read again when it does. */
     val version: StateFlow<Long> get() = store.changes
 
@@ -241,7 +232,7 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val extras = day.extras.map { s -> SleepNight(s, store.stages(s), null) }
         val (night, stages) = day.whole { s -> if (s === day.main) mainStages else extras.first { it.session === s }.stages }
         val score = SleepScores.of(store, night, stages)
-        val readingFiles = if (day.main.imported) emptyList() else sleepFiles(version)
+        val readingFiles = if (day.main.imported) emptyList() else store.allDaySleepRawFiles(night.start, night.end).toList()
         val readingSources = store.sleepReadingSources(night, readingFiles)
         val readingFileId = readingSources.heartRate?.file ?: readingSources.oxygen?.file
         val source = store.hrvRawFile(day.main.start, day.main.end)

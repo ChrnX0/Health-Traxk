@@ -131,11 +131,22 @@ class HealthStoreQueriesTest {
         (others + workout + summary + allDay + nap).forEach(store::putRaw)
         store.writableDatabase.execSQL("UPDATE raw_files SET received_at = ts * 1000 + 5999")
 
-        assertEquals(listOf(nap.id, allDay.id), store.allDaySleepRawFiles().map { it.id })
+        assertEquals(listOf(nap.id, allDay.id), store.allDaySleepRawFiles().map { it.id }.toList())
         assertEquals(
             listOf(allDay.id to day + 6, summary.id to day + 7, workout.id to day + 8),
             store.trainingRawFiles().map { (file, received) -> file.id to received },
         )
+    }
+
+    @Test
+    fun `the sleep files of a night are those named up to three days from it`() {
+        val far = 3 * 86_400L
+        val (before, first, last, after) = listOf(day - far - 1, day - far, day + 28_800 + far, day + 28_801 + far).map { raw(it, 0, 8, 0) }
+        listOf(after, last, first, before).forEach(store::putRaw)
+        store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', $day, 0, 8, 0, X'00', 1)")
+
+        assertEquals(listOf(first.id, last.id), store.allDaySleepRawFiles(day, day + 28_800).map { it.id }.toList())
+        assertEquals(listOf(before.id, first.id, last.id, after.id), store.allDaySleepRawFiles().map { it.id }.toList())
     }
 
     @Test

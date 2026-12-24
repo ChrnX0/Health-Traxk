@@ -107,10 +107,15 @@ fun HealthStore.pendingRawFiles(): List<ActivityFile> =
     readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
         .use { c -> c.map { it.activityFile() } }
 
-/** Raw all-day sleep files (the ones with RR intervals), oldest first. */
-fun HealthStore.allDaySleepRawFiles(): List<ActivityFile> =
-    readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts", null)
-        .use { c -> c.map { it.activityFile() } }
+/**
+ * The all-day sleep files (the ones with RR intervals), oldest first: all of them, or those near enough to [start] to [end] to hold a
+ * sleep of then. Each is read as it is asked for, so years of them don't have to fit in memory; a damaged one is left out.
+ */
+fun HealthStore.allDaySleepRawFiles(start: Long = 0L, end: Long = Long.MAX_VALUE / 2): Sequence<ActivityFile> =
+    readableDatabase.rawQuery(
+        "SELECT key FROM raw_files WHERE type = 0 AND subtype IN (7, 8) AND ts >= ? AND ts <= ? ORDER BY ts",
+        arrayOf((start - SleepParsers.NEAR_FILE_S).toString(), (end + SleepParsers.NEAR_FILE_S).toString()),
+    ).use { c -> c.map { it.getString(0) } }.asSequence().mapNotNull(::rawFile)
 
 /**
  * Passes every stored sleep file to [ingest] again, oldest first, without emptying anything: nights an earlier version
