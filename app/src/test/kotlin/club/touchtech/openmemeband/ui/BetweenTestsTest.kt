@@ -1,6 +1,9 @@
 package club.touchtech.openmemeband.ui
 
 import android.view.Choreographer
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.FeatureSettings
+import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.putManual
 import club.touchtech.openmemeband.protocol.activity.ManualKind
@@ -11,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +39,15 @@ class BetweenTestsTest : RealApp() {
         assertEquals(1, store.manual(0, Long.MAX_VALUE).size)
         close()
         assertEquals(0, store.manual(0, Long.MAX_VALUE).size)
+    }
+
+    /** Found only once the next app runs, they would be put back before its eyes: a change nobody made, in its history of changes. */
+    @Test
+    fun `what a test chose is gone before the next app starts`() {
+        app.features.update { it.copy(phoneAlarm = true) }
+        assertTrue(await { app.features.state.value.phoneAlarm })
+        close()
+        assertEquals(FeatureState(), runBlocking { FeatureSettings(app).current() })
     }
 
     /** Between two tests there is no Android for a moment. A reader caught there fails, and the next test hears that the app would have closed. */

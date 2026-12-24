@@ -125,17 +125,21 @@ abstract class RealApp {
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        leaveNothing()
+        // The view models are made by one factory per process, which would keep handing them the app of the first test.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
+        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
+        wakeCompose()
+    }
+
+    private fun leaveNothing() {
         runBlocking { FeatureSettings(app).update { FeatureState() } }
         emptyDatabase()
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
-        // The view models are made by one factory per process, which would keep handing them the app of the first test.
-        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
-        // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
-        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
-        wakeCompose()
     }
 
     private fun emptyDatabase() {
@@ -173,8 +177,9 @@ abstract class RealApp {
         // This part doesn't end with the screen, and would go on into the next test.
         app.features.scope.cancel()
         await { app.features.scope.coroutineContext.job.isCompleted }
-        // The next test's app starts before its startEmpty: it would read the band's files left here, and write its rows after it.
-        emptyDatabase()
+        // The next test's app starts before its startEmpty. It would read the band's files left here and write its rows after it, and
+        // see the settings go back before its eyes, as a change of the user's.
+        leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
         assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
