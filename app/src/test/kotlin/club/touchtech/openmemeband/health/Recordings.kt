@@ -13,7 +13,8 @@ internal fun recordingId(start: Long) =
 
 /**
  * A night asleep from ten minutes after [start] to [awake], with [blocks] of ten minutes in which every light saw a beat a second and the arm
- * lay still. [cut]: only the first bytes the band wrote, with the CRC of what there is.
+ * lay still. [seen]: for how many seconds of each block the green, the red and the infrared light had the pulse. [cut]: only the first bytes
+ * the band wrote, with the CRC of what there is.
  */
 internal fun recording(
     start: Long,
@@ -21,6 +22,7 @@ internal fun recording(
     awake: Long = start + 8 * 3_600,
     blocks: Int = 1,
     band: Int = 1,
+    seen: List<Int> = listOf(600, 600, 600),
     cut: Int? = null,
 ): StudyFile {
     val asleep = start + 600
@@ -31,7 +33,7 @@ internal fun recording(
         packet(0x65, start * 1000, byteArrayOf(0x02, 0, 0, 1))
         packet(4, start * 1000)
         packet(1, asleep * 1000)
-        repeat(blocks) { packet(0, (start + 8 + it * 600L) * 1000, block()) }
+        repeat(blocks) { packet(0, (start + 8 + it * 600L) * 1000, block(seen)) }
         packet(2, awake * 1000)
     }.toByteArray()
     require(cut == null || cut < content.size) { "nothing to cut" }
@@ -46,8 +48,10 @@ private fun ByteArrayOutputStream.packet(type: Int, ms: Long, data: ByteArray = 
     write(byteArrayOf(-5, -6, -4, -1, 0x11)); le(ms, 8); write(1); write(type); write(data.size shr 8); write(data.size and 0xFF); write(data)
 }
 
-/** 600 rows, each with a beat of every light 25 readings after the one before and a second of the arm at 90 degrees. */
-private fun block(): ByteArray {
+/** 600 rows, each with a beat of every light [seen] to have one 25 readings after the one before, and a second of the arm at 90 degrees. */
+private fun block(seen: List<Int>): ByteArray {
     val row = byteArrayOf(25, 6, 0, 40, 25, 0, 30, 0, 12, 0, 90, 25, 0, 35, 0, 14, 0, 95, 90, 0)
-    return ByteArray(600 * row.size) { row[it % row.size] }
+    // The light each column is about; the last two are the arm's.
+    val light = List(4) { 0 } + List(7) { 1 } + List(7) { 2 }
+    return ByteArray(600 * row.size) { i -> if (light.getOrNull(i % row.size)?.let { i / row.size >= seen[it] } == true) 0 else row[i % row.size] }
 }
