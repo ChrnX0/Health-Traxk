@@ -22,8 +22,6 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
-import club.touchtech.openmemeband.ui.band.is24Hour
-import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
@@ -34,10 +32,10 @@ import club.touchtech.openmemeband.ui.today.VitalRow
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import club.touchtech.openmemeband.ui.today.headlineText
 import club.touchtech.openmemeband.ui.today.text
+import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.today.title
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 /** The night's heart and movement as a ribbon lying down. Nothing when too little was read. */
@@ -81,7 +79,7 @@ private fun NightRibbon(night: DayRibbon.Day, zone: ZoneId) {
     val c = Omb.colors
     val colors = ribbonColors()
     val about = stringResource(R.string.night_ribbon_about)
-    val clock = DateTimeFormatter.ofPattern(if (is24Hour()) "HH:mm" else "h:mm a", locale())
+    val clock = timeFormat()
     val span = (night.end - night.start).coerceAtLeast(1L)
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),

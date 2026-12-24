@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -17,7 +18,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -188,10 +188,11 @@ internal fun NewTodayTab(
                         extras, steps, vm.target(GoalKind.STEPS), onSleep = { navigator.push(Route.Sleep(day)) },
                         onRecovery = { sheet = TodaySheet.RECOVERY }, onSteps = { navigator.push(Route.MetricDetail(Metric.STEPS, day)) },
                     )
-                    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.day_section), Modifier.weight(1f), style = Omb.text.cardTitle, color = Omb.colors.text)
-                        if (!settings.todayList) TextButton(onClick = { legend = true }) { Text(stringResource(R.string.ribbon_legend_title)) }
-                    }
+                    BothEnds(
+                        Modifier.heightIn(min = 48.dp),
+                        start = { Text(stringResource(R.string.day_section), style = Omb.text.cardTitle, color = Omb.colors.text) },
+                        end = { if (!settings.todayList) TextButton(onClick = { legend = true }) { Text(stringResource(R.string.ribbon_legend_title)) } },
+                    )
                     if (settings.todayList) {
                         LivingList(shown, p.sports, p.ahead.filter { it.start > now }, now.takeIf { isToday }, nowText, onOpen = open)
                     } else if (whole) {

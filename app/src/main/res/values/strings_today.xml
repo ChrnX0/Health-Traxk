@@ -6,8 +6,8 @@
     <string name="today_last_synced_on">Last synced %1$s, %2$s</string>
     <string name="today_synced_now">Synced just now</string>
     <plurals name="today_synced_min_ago">
-        <item quantity="one">Synced %d min ago</item>
-        <item quantity="other">Synced %d min ago</item>
+        <item quantity="one">Synced %d\u00A0min ago</item>
+        <item quantity="other">Synced %d\u00A0min ago</item>
     </plurals>
     <string name="today_synced_at">Synced at %1$s</string>
     <string name="today_band_button">Band</string>
@@ -34,14 +34,14 @@
     <string name="today_unit_steps">Steps a day</string>
     <string name="today_unit_standing">Hours with some standing</string>
     <string name="today_unit_distance">Kilometres</string>
-    <string name="today_of_kcal">of %1$s kcal</string>
-    <string name="today_of_hours">of %1$d h</string>
+    <string name="today_of_kcal">of %1$s\u00A0kcal</string>
+    <string name="today_of_hours">of %1$d\u00A0h</string>
     <plurals name="today_of_sessions">
         <item quantity="one">of %d session</item>
         <item quantity="other">of %d sessions</item>
     </plurals>
     <string name="today_of_steps">of %1$s steps</string>
-    <string name="today_of_km">of %1$d km</string>
+    <string name="today_of_km">of %1$d\u00A0km</string>
     <string name="today_headline_no_goals">Pick up to three daily goals to fill this card.</string>
     <string name="today_headline_nothing_yet">Nothing counted yet today. Your band will fill this in.</string>
     <string name="today_headline_no_data">Nothing was recorded this day.</string>
@@ -53,7 +53,7 @@
     <string name="today_done_steps">Steps done.</string>
     <string name="today_done_standing">Stood enough.</string>
     <string name="today_done_distance">Distance covered.</string>
-    <string name="today_left_calories">%1$s kcal left to burn.</string>
+    <string name="today_left_calories">%1$s\u00A0kcal left to burn.</string>
     <string name="today_left_sleep">%1$s short on sleep.</string>
     <string name="today_left_workout_none">No workout yet.</string>
     <plurals name="today_left_workouts">
@@ -65,7 +65,7 @@
         <item quantity="one">%d more hour of standing.</item>
         <item quantity="other">%d more hours of standing.</item>
     </plurals>
-    <string name="today_left_distance">%1$s km to go.</string>
+    <string name="today_left_distance">%1$s\u00A0km to go.</string>
 
     <!-- Tiles -->
     <string name="today_heart">Heart</string>
@@ -73,15 +73,15 @@
     <string name="today_last_reading">Last reading %1$s</string>
     <string name="today_heart_meta">Resting %1$d · %2$d–%3$d</string>
     <string name="today_resting">Resting %1$d</string>
-    <string name="today_range">%1$d–%2$d bpm</string>
+    <string name="today_range">%1$d–%2$d\u00A0bpm</string>
     <string name="today_no_readings">No readings</string>
     <string name="today_stress_range_meta">%1$s · %2$d–%3$d</string>
     <string name="today_stress_relaxed">relaxed</string>
     <string name="today_stress_normal">normal</string>
     <string name="today_stress_medium">medium</string>
     <string name="today_stress_high">high</string>
-    <string name="today_km">%1$s km</string>
-    <string name="today_stood">%1$d of %2$d h stood</string>
+    <string name="today_km">%1$s\u00A0km</string>
+    <string name="today_stood">%1$d of %2$d\u00A0h stood</string>
     <string name="today_no_sleep">No sleep recorded</string>
     <string name="today_sleep_meta">Score %1$d · %2$s–%3$s</string>
     <string name="today_time_range">%1$s–%2$s</string>
@@ -127,7 +127,7 @@
     <string name="today_peak_at">Peak %1$s at %2$s</string>
     <string name="today_peak_hour">Peak %1$s</string>
     <string name="today_active_calories">Active calories</string>
-    <string name="today_kcal">%1$s kcal</string>
+    <string name="today_kcal">%1$s\u00A0kcal</string>
     <string name="today_vitality_week">Vitality over 7 days</string>
     <string name="today_this_week">This week</string>
     <string name="today_goal_met_days">Goal met %1$d of %2$s</string>
@@ -136,17 +136,17 @@
     <string name="today_live">LIVE</string>
     <string name="today_through_day">Through the day</string>
     <string name="today_max_at">Max %1$d at %2$s</string>
-    <string name="today_resting_label">resting %1$d</string>
+    <string name="today_resting_label">Resting %1$d</string>
     <string name="today_nothing_recorded">nothing recorded</string>
-    <string name="today_bpm_value">%1$d bpm</string>
-    <string name="today_celsius">%1$s °C</string>
+    <string name="today_bpm_value">%1$d\u00A0bpm</string>
+    <string name="today_celsius">%1$s\u00A0°C</string>
     <string name="today_hr_settings">Measuring and alerts</string>
     <string name="today_settings_generic">Measuring and alerts on the band</string>
     <string name="today_hr_off">Off</string>
     <string name="today_hr_smart">Smart measuring</string>
     <plurals name="today_hr_every">
         <item quantity="one">Every minute</item>
-        <item quantity="other">Every %d min</item>
+        <item quantity="other">Every %d\u00A0min</item>
     </plurals>
     <string name="today_alert_both">alert above %1$d or below %2$d</string>
     <string name="today_alert_above">alert above %1$d</string>
@@ -204,7 +204,7 @@
     <string name="today_goal_met">Goal met</string>
     <string name="today_days_of">%1$d of %2$s</string>
     <string name="today_goal_value">Goal %1$s</string>
-    <string name="today_goal_kcal">Goal %1$s kcal</string>
+    <string name="today_goal_kcal">Goal %1$s\u00A0kcal</string>
     <string name="today_best_day">Best day · %1$s</string>
     <string name="today_steps_lower">steps</string>
     <string name="today_steps_per_day">Steps per day</string>
@@ -231,11 +231,11 @@
     <string name="readiness_reason_load">Recent training load has been higher</string>
     <string name="readiness_reason_none">Inputs are near your recent baseline</string>
     <!-- Input chips: "HRV 48 ms · usual 52", "Resting HR 58 · usual 55" -->
-    <string name="readiness_chip_hrv">HRV %1$d ms · usual over 30 days %2$d</string>
+    <string name="readiness_chip_hrv">HRV %1$d\u00A0ms · usual over 30 days %2$d</string>
     <string name="readiness_chip_sleep">Sleep score %1$d</string>
     <string name="readiness_chip_resting_hr">Resting HR %1$d · usual over 30 days %2$d</string>
     <string name="readiness_chip_form">Form the day before: %1$s</string>
-    <string name="readiness_chip_recovery">Recovery %1$d h left</string>
+    <string name="readiness_chip_recovery">Recovery %1$d\u00A0h left</string>
     <!-- "Readiness starts after 14 nights of HRV (9 so far)" -->
     <plurals name="readiness_pending">
         <item quantity="one">Readiness starts after %2$d nights of HRV (%1$d so far)</item>

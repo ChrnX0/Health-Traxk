@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.Tab
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -248,6 +249,11 @@ abstract class RealApp {
         settle(1500)
     }
 
+    protected fun go(tab: Tab) {
+        ViewModelProvider(activity)[Navigator::class.java].select(tab)
+        settle(1500)
+    }
+
     /** Lets the readers finish (real threads) and then the screen (the paused main looper). */
     protected fun settle(ms: Long) {
         val looper = shadowOf(Looper.getMainLooper())
@@ -296,22 +302,44 @@ abstract class RealApp {
      */
     protected fun cutTexts(): List<String> = laidOut { it.multiParagraph.height > it.size.height + 1 || it.multiParagraph.didExceedMaxLines }
 
-    /** Words too wide for their column, which go on in the next line without a hyphen: "recuperaçã" and "o". */
+    /** Words too wide for their column, which go on in the next line, with a hyphen or without: "recupera-" and "ção". A name such as com.example.app isn't one. */
     protected fun brokenWords(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
-        (0 until laid.lineCount - 1).map(laid::getLineEnd).any { it in 1 until text.length && text[it - 1].isLetter() && text[it].isLetter() }
+        (0 until laid.lineCount - 1).any { line ->
+            val end = laid.getLineEnd(line)
+            val before = text.take(end).takeLastWhile { !it.isWhitespace() }
+            val after = text.drop(end).takeWhile { !it.isWhitespace() }
+            before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true
+        }
+    }
+
+    /** Texts where a line may end between a number and its unit, or between an hour and its AM or PM: the space there is one that breaks. */
+    protected fun looseUnits(): List<String> = laidOut { LOOSE_UNIT.containsMatchIn(it.layoutInput.text.text) }
+
+    /** What is wrong with the texts on screen: one that is cut, a word torn in two, a number that a line may part from its unit. */
+    protected fun badTexts(): List<String> =
+        cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } + looseUnits().map { "may part a number of '$it'" }
+
+    /** [text] as it is broken on screen, line by line. */
+    protected fun lines(text: String): List<String> {
+        assertSees(text)
+        val laid = layouts().first { (n, _) -> words(n) == text }.second
+        return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
     /** As [all], with the texts of a row or a button each on its own. What a screen reader isn't told of stays out: the page behind this one. */
     private fun apart(n: SemanticsNode): List<SemanticsNode> = listOf(n) + if (n.config.isClearingSemantics) emptyList() else n.children.flatMap(::apart)
 
-    /** The texts that are drawn as [how]. Of those read together, [nodes] only has the layout of the first. */
-    private fun laidOut(how: (TextLayoutResult) -> Boolean): List<String> =
-        windows().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }.filter { n ->
+    /** Every text with its layout. Of those read together, [nodes] only has the layout of the first. */
+    private fun layouts(): List<Pair<SemanticsNode, TextLayoutResult>> =
+        windows().flatMap(::found).flatMap { apart(it.semanticsOwner.unmergedRootSemanticsNode) }.mapNotNull { n ->
             val results = mutableListOf<TextLayoutResult>()
             n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-            results.firstOrNull()?.let(how) == true
-        }.map(::words).distinct()
+            results.firstOrNull()?.let { n to it }
+        }
+
+    /** The texts that are drawn as [how]. */
+    private fun laidOut(how: (TextLayoutResult) -> Boolean): List<String> = layouts().filter { how(it.second) }.map { words(it.first) }.distinct()
 
     /** Things that can be tapped and that a screen reader has no words for. */
     protected fun unnamed(): List<String> = nodes().filter {
@@ -399,12 +427,16 @@ abstract class RealApp {
         settle(600)
     }
 
+    /** The chart called [name]: the part of the page that answers to a finger. */
+    protected fun chart(name: String): SemanticsNode {
+        assertSees(name)
+        return nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(it).any { inside -> words(inside) == name } }
+    }
+
     /** What the chart called [name] says when it is touched [part] of the way across. */
     protected fun touched(name: String, part: Float): String? {
-        assertSees(name)
-        fun plot() = nodes().last { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty().isNotEmpty() && all(it).any { inside -> words(inside) == name } }
-        val at = plot().boundsInRoot
-        val view = plot().root as View
+        val at = chart(name).boundsInRoot
+        val view = chart(name).root as View
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             val now = SystemClock.uptimeMillis()
             MotionEvent.obtain(now, now, action, at.left + at.width * part, at.center.y, 0).let {
@@ -413,7 +445,7 @@ abstract class RealApp {
             }
         }
         settle(240)
-        return plot().config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
+        return chart(name).config.getOrNull(SemanticsProperties.StateDescription)?.replace('\u00a0', ' ')
     }
 
     /** The chart called [name] as it is drawn. */
@@ -450,6 +482,10 @@ abstract class RealApp {
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
+
+        /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
+        const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"
+        private val LOOSE_UNIT = Regex("\\d ($UNITS)(?![\\p{L}\\d/])")
     }
 }
 

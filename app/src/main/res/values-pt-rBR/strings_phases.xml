@@ -48,8 +48,8 @@
     <string name="traxk_adjust_body">Ajuste início e fim se a pulseira confundiu tempo deitado acordado com sono. O registro original sincronizado continua intacto. Os novos horários valem em todo lugar: Hoje, Histórico, widget, médias e relatórios. Se o envio à Conexão Saúde estiver ligado, eles substituem os enviados antes.</string>
     <string name="traxk_adjust_start">Início do sono</string>
     <string name="traxk_adjust_end">Despertar</string>
-    <string name="traxk_adjust_minus">−%1$d min</string>
-    <string name="traxk_adjust_plus">+%1$d min</string>
+    <string name="traxk_adjust_minus">−%1$d\u00A0min</string>
+    <string name="traxk_adjust_plus">+%1$d\u00A0min</string>
     <string name="traxk_adjust_original">Original da pulseira: %1$s → %2$s</string>
     <string name="traxk_adjust_save">Salvar ajuste</string>
     <string name="traxk_adjust_restore">Restaurar original</string>
@@ -72,7 +72,7 @@
     <string name="traxk_morning_evidence">Ver evidências</string>
     <string name="traxk_morning_evidence_sleep">Dormindo %1$s · mediana %2$s · noites comparadas: %3$d</string>
     <string name="traxk_morning_evidence_bedtime">Dormiu às %1$s · horário habitual %2$s · noites comparadas: %3$d</string>
-    <string name="traxk_morning_evidence_coverage">Noite com estágios: %1$d%% · sem estágios: %2$d min</string>
+    <string name="traxk_morning_evidence_coverage">Noite com estágios: %1$d%% · sem estágios: %2$d\u00A0min</string>
     <string name="traxk_morning_hide_evidence">Ocultar evidências</string>
     <string name="traxk_morning_local_note">Gerado localmente sem chave de API a partir das suas leituras sincronizadas.</string>
     <string name="traxk_morning_sleep_short">Você dormiu %1$s a menos que sua mediana dos últimos 14 dias (%2$s).</string>
@@ -84,18 +84,18 @@
     <string name="traxk_morning_bedtime_close">O sono começou perto do seu horário habitual.</string>
     <string name="traxk_morning_coverage_good">A linha do tempo cobre %1$d%% da noite. Lacunas: %2$d.</string>
     <string name="traxk_morning_coverage_low">A linha do tempo cobre apenas %1$d%% da noite. Lacunas: %2$d.</string>
-    <string name="traxk_morning_rest_high">A FC em repouso (%1$d bpm) está acima da sua média recente (%2$d bpm).</string>
-    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d ms) está abaixo da sua faixa dos últimos 30 dias (%2$d–%3$d ms).</string>
+    <string name="traxk_morning_rest_high">A FC em repouso (%1$d\u00A0bpm) está acima da sua média recente (%2$d\u00A0bpm).</string>
+    <string name="traxk_morning_hrv_low">A VFC noturna (%1$d\u00A0ms) está abaixo da sua faixa dos últimos 30 dias (%2$d–%3$d\u00A0ms).</string>
 
     <!-- Phase 4: HR by sleep stage (031) & weekly regularity (024) -->
 
 
     <!-- Phase 5: Route privacy toggle (061), HR recovery (032), 24h sleep (021), period comparison (027), AI cost (048), morning notif (081) -->
-    <string name="traxk_route_privacy_toggle">Ocultar 250 m no início e no fim</string>
+    <string name="traxk_route_privacy_toggle">Ocultar 250\u00A0m no início e no fim</string>
     <string name="traxk_route_privacy_note">Vale apenas para o arquivo GPX, TCX ou FIT exportado. A rota salva continua intacta.</string>
     <string name="traxk_hr_recovery_title">Recuperação da frequência cardíaca</string>
-    <string name="traxk_hr_recovery_1m">1 min após o fim: −%1$d bpm</string>
-    <string name="traxk_hr_recovery_2m">2 min após o fim: −%1$d bpm</string>
+    <string name="traxk_hr_recovery_1m">1\u00A0min após o fim: −%1$d\u00A0bpm</string>
+    <string name="traxk_hr_recovery_2m">2\u00A0min após o fim: −%1$d\u00A0bpm</string>
     <string name="traxk_sleep_cmp_title">Comparação de 4 semanas</string>
     <string name="traxk_sleep_cmp_duration">Variação da duração mediana: %1$s</string>
     <string name="traxk_sleep_cmp_quality">Variação da qualidade percebida: %1$s</string>
@@ -122,11 +122,11 @@
 
     <string name="traxk_route_privacy_title">Ocultar início e fim</string>
     <string name="traxk_route_privacy_off">Desligado</string>
-    <string name="traxk_route_privacy_250">250 m</string>
-    <string name="traxk_route_privacy_500">500 m</string>
-    <string name="traxk_route_privacy_1000">1 km</string>
+    <string name="traxk_route_privacy_250">250\u00A0m</string>
+    <string name="traxk_route_privacy_500">500\u00A0m</string>
+    <string name="traxk_route_privacy_1000">1\u00A0km</string>
     <string name="traxk_route_zones_apply">Aplicar zonas salvas (%1$d)</string>
-    <string name="traxk_route_zone_item">%1$s · raio de %2$d m</string>
+    <string name="traxk_route_zone_item">%1$s · raio de %2$d\u00A0m</string>
     <string name="traxk_route_zone_remove">Remover</string>
     <string name="traxk_route_zone_start_label">Área inicial</string>
     <string name="traxk_route_zone_end_label">Área final</string>
@@ -163,9 +163,9 @@
     <string name="traxk_diary_factor_atypical">Noite atípica</string>
 
     <string name="traxk_interruptions_title">Resumo de interrupções</string>
-    <string name="traxk_interruptions_awake">Despertares estimados: %1$d (%2$d min)</string>
-    <string name="traxk_interruptions_off_wrist">Fora do pulso / cama: %1$d (%2$d min)</string>
-    <string name="traxk_interruptions_gaps">Lacunas sem amostras: %1$d (%2$d min)</string>
+    <string name="traxk_interruptions_awake">Despertares estimados: %1$d (%2$d\u00A0min)</string>
+    <string name="traxk_interruptions_off_wrist">Fora do pulso / cama: %1$d (%2$d\u00A0min)</string>
+    <string name="traxk_interruptions_gaps">Lacunas sem amostras: %1$d (%2$d\u00A0min)</string>
     <string name="traxk_interruptions_note">Os despertares são estimados pela pulseira e ficam separados das lacunas de dados.</string>
 
 
@@ -254,11 +254,11 @@
     <string name="phase9_rest_start">Começar</string>
     <string name="phase9_rest_cancel">Cancelar sessão</string>
     <string name="phase9_rest_no_data">Nenhuma atualização de frequência cardíaca foi recebida. Tente novamente com a pulseira conectada.</string>
-    <string name="phase9_rest_result">Mediana das atualizações recebidas %1$d bpm · faixa %2$d–%3$d bpm</string>
+    <string name="phase9_rest_result">Mediana das atualizações recebidas %1$d\u00A0bpm · faixa %2$d–%3$d\u00A0bpm</string>
     <string name="phase9_rest_span">Tempo entre a primeira e a última atualização: %1$d segundos. Isso não mede cobertura contínua.</string>
     <string name="phase9_rest_save">Salvar observação</string>
     <string name="phase9_rest_retry">Recomeçar</string>
-    <string name="phase9_rest_last">Última salva: %1$s · %2$s · %3$d segundos com atualizações · mediana %4$d bpm · faixa %5$d–%6$d bpm</string>
+    <string name="phase9_rest_last">Última salva: %1$s · %2$s · %3$d segundos com atualizações · mediana %4$d\u00A0bpm · faixa %5$d–%6$d\u00A0bpm</string>
     <string name="phase9_routine_title">Rotina de desaceleração</string>
     <string name="phase9_routine_explain">Escolha um horário discreto antes de dormir. O Android pode atrasar ou pular o lembrete para economizar bateria. Salvar ativa o lembrete.</string>
     <string name="phase9_routine_channel">Lembrete para dormir</string>
@@ -307,8 +307,8 @@
     <string name="phase9_report_no_nights">Não há noites registradas neste período.</string>
     <string name="phase9_report_omitted">Omitida por escolha</string>
     <string name="phase9_routine_same">O início habitual não mudou.</string>
-    <string name="phase9_routine_later">O início habitual foi %1$d min mais tarde.</string>
-    <string name="phase9_routine_earlier">O início habitual foi %1$d min mais cedo.</string>
+    <string name="phase9_routine_later">O início habitual foi %1$d\u00A0min mais tarde.</string>
+    <string name="phase9_routine_earlier">O início habitual foi %1$d\u00A0min mais cedo.</string>
 
     <!-- Fase 10: bloqueio de dados sensíveis (085) e comparação opcional de provedores de IA (053). -->
     <string name="phase10_lock_title">Bloquear dados de saúde</string>
@@ -415,12 +415,12 @@
     <string name="vib_pause">Pausa</string>
     <string name="vib_remove_last">Apagar o último</string>
     <string name="vib_start_over">Recomeçar</string>
-    <string name="vib_add">acrescentar %1$s s</string>
+    <string name="vib_add">acrescentar %1$s\u00A0s</string>
     <string name="vib_test_band">Testar na pulseira</string>
     <string name="vib_stop">Parar</string>
     <string name="vib_empty">O ritmo aparece aqui</string>
-    <string name="vib_length">%1$s s de %2$d s</string>
-    <string name="vib_stretch">%1$s %2$s s</string>
+    <string name="vib_length">%1$s\u00A0s de %2$d\u00A0s</string>
+    <string name="vib_stretch">%1$s %2$s\u00A0s</string>
     <string name="vib_rhythm">Ritmo: %1$s</string>
     <string name="vib_battery">Ritmos com mais de 2 segundos gastam mais bateria da pulseira.</string>
     <string name="vib_saved">Ritmo salvo na pulseira</string>
@@ -474,9 +474,9 @@
     <string name="traxk_save">Salvar</string>
     <string name="traxk_sport_pick">Qual esporte?</string>
     <string name="traxk_suggest_title">Isto foi um treino?</string>
-    <string name="traxk_suggest_when">%1$s, das %2$s às %3$s (%4$d min)</string>
+    <string name="traxk_suggest_when">%1$s, das %2$s às %3$s (%4$d\u00A0min)</string>
     <string name="traxk_suggest_why_steps">Em %1$d destes %2$d minutos você deu pelo menos %3$d passos. O ritmo típico foi de %4$d passos por minuto.</string>
-    <string name="traxk_suggest_why_heart">Seus batimentos ficaram altos: média de %1$d bpm em %2$s, com poucos passos.</string>
+    <string name="traxk_suggest_why_heart">Seus batimentos ficaram altos: média de %1$d\u00A0bpm em %2$s, com poucos passos.</string>
     <string name="traxk_suggest_add">Adicionar treino</string>
     <string name="traxk_suggest_dismiss">Não foi</string>
     <string name="traxk_suggest_origin">Você confirmou este treino. Os números vêm das leituras diárias da pulseira, menos detalhadas que as de um treino gravado.</string>
@@ -491,8 +491,8 @@
     <string name="traxk_zones_from">Vale para treinos a partir de: %1$s</string>
     <string name="traxk_zones_from_all">Vale para todos os treinos, inclusive os anteriores</string>
     <string name="traxk_zones_removed">removidas</string>
-    <string name="traxk_zones_basis_max">Calculadas com máxima de %1$d bpm</string>
-    <string name="traxk_zones_basis_reserve">Calculadas com máxima de %1$d e repouso de %2$d bpm</string>
+    <string name="traxk_zones_basis_max">Calculadas com máxima de %1$d\u00A0bpm</string>
+    <string name="traxk_zones_basis_reserve">Calculadas com máxima de %1$d e repouso de %2$d\u00A0bpm</string>
     <string name="traxk_zones_basis_custom">Definidas à mão</string>
     <string name="traxk_zones_by_max">Máxima</string>
     <string name="traxk_zones_by_reserve">Reserva</string>
@@ -507,7 +507,7 @@
     <string name="traxk_plan_prev">Semana anterior</string>
     <string name="traxk_plan_next">Próxima semana</string>
     <string name="traxk_plan_week">%1$s a %2$s</string>
-    <string name="traxk_plan_min">%1$d min</string>
+    <string name="traxk_plan_min">%1$d\u00A0min</string>
     <string name="traxk_plan_volume">%1$s registrados</string>
     <string name="traxk_plan_goal_min">Sua meta: %1$s por semana</string>
     <string name="traxk_plan_usual">Média das 4 semanas anteriores: %1$s</string>
@@ -544,8 +544,8 @@
     <string name="traxk_strength_start">Nova sessão</string>
     <string name="traxk_strength_session">Sessão de força</string>
     <string name="traxk_strength_sets">Séries: %1$d</string>
-    <string name="traxk_strength_volume">%1$s kg no total</string>
-    <string name="traxk_strength_set">%1$d × %2$s kg</string>
+    <string name="traxk_strength_volume">%1$s\u00A0kg no total</string>
+    <string name="traxk_strength_set">%1$d × %2$s\u00A0kg</string>
     <string name="traxk_strength_set_body">%1$d × peso do corpo</string>
     <string name="traxk_strength_note">Anote aqui exercícios, séries e cargas. A pulseira só sabe que foi um treino de força.</string>
     <string name="traxk_strength_exercise">Exercício</string>
@@ -634,7 +634,7 @@
     <string name="traxk_breath_past">Sessões anteriores</string>
     <string name="traxk_breath_delete">Apagar sessão</string>
     <string name="traxk_breath_change">tensão %1$d → %2$d</string>
-    <string name="traxk_breath_bpm">%1$d → %2$d bpm</string>
+    <string name="traxk_breath_bpm">%1$d → %2$d\u00A0bpm</string>
     <string name="traxk_breath_note">Respire de forma confortável e pare se sentir tontura. A frequência cardíaca só aparece quando a pulseira envia leituras ao vivo.</string>
     <string name="traxk_control_section">Privacidade e armazenamento</string>
     <string name="traxk_perm_title">O que o app pode acessar</string>
@@ -801,7 +801,7 @@
     <string name="traxk_alert_sub">O app compara cada dia com o seu próprio habitual e avisa só quando um padrão se repete, uma vez por sequência de dias. Tudo é calculado no celular. Não é diagnóstico.</string>
     <string name="traxk_alert_resting">Frequência em repouso acima da sua média recente</string>
     <string name="traxk_alert_hrv">VFC abaixo da sua média recente</string>
-    <string name="traxk_alert_sleep">Noites pelo menos 1 h mais curtas que o habitual</string>
+    <string name="traxk_alert_sleep">Noites pelo menos 1\u00A0h mais curtas que o habitual</string>
     <string name="traxk_alert_days">Avisar depois de</string>
     <string name="traxk_alert_days_n">%1$d dias</string>
     <string name="traxk_alert_quiet">Horário silencioso</string>
@@ -811,7 +811,7 @@
     <string name="traxk_alert_notification">Um padrão diferente do seu habitual</string>
     <string name="traxk_alert_resting_body">Frequência em repouso acima da sua média recente há %1$d dias.</string>
     <string name="traxk_alert_hrv_body">VFC noturna abaixo da sua média recente há %1$d dias.</string>
-    <string name="traxk_alert_sleep_body">Sono pelo menos 1 h abaixo da sua mediana recente há %1$d noites.</string>
+    <string name="traxk_alert_sleep_body">Sono pelo menos 1\u00A0h abaixo da sua mediana recente há %1$d noites.</string>
     <string name="traxk_alert_note">Comparado só com os seus próprios registros. Noites tardias, álcool, calor, treino e doença podem causar isso.</string>
     <string name="traxk_sensor_title">Perfis de sensores</string>
     <string name="traxk_sensor_row_sub">Sono, treino ou autonomia</string>
@@ -883,12 +883,12 @@
     <string name="traxk_tracks_note">Um treino que divide horário com outro já registrado não é importado, então nada é substituído. Os treinos importados não vão para a Conexão Saúde.</string>
     <string name="traxk_tracks_unknown">Arquivos em outro formato: %1$d</string>
     <string name="traxk_tracks_damaged">Arquivos que não puderam ser lidos: %1$d</string>
-    <string name="traxk_tracks_large">Arquivos com mais de 64 MB: %1$d</string>
+    <string name="traxk_tracks_large">Arquivos com mais de 64\u00A0MB: %1$d</string>
     <string name="traxk_tracks_untimed">Rotas sem horários, que não são treinos: %1$d</string>
     <string name="traxk_tracks_empty">Arquivos sem nenhum treino: %1$d</string>
     <string name="traxk_tracks_more">E mais %1$d, também selecionados quando são novos.</string>
-    <string name="traxk_tracks_minutes">%1$d min</string>
-    <string name="traxk_tracks_km">%1$s km</string>
+    <string name="traxk_tracks_minutes">%1$d\u00A0min</string>
+    <string name="traxk_tracks_km">%1$s\u00A0km</string>
     <string name="traxk_tracks_with_route">com rota</string>
     <string name="traxk_tracks_same">já está aqui</string>
     <string name="traxk_tracks_overlaps">divide horário com outro treino</string>
@@ -909,8 +909,8 @@
     <string name="traxk_sources_cover">Horas com as duas: %1$d. Só %2$s: %3$d. Só %4$s: %5$d.</string>
     <string name="traxk_sources_neither_right">Uma diferença não diz qual está certa. Uma hora sem dados não é zero.</string>
     <string name="traxk_sources_none">sem dados</string>
-    <string name="traxk_sources_bpm">%1$s bpm</string>
-    <string name="traxk_sources_min">%1$s min</string>
+    <string name="traxk_sources_bpm">%1$s\u00A0bpm</string>
+    <string name="traxk_sources_min">%1$s\u00A0min</string>
     <string name="traxk_shared_title">Não repetir treinos e noites</string>
     <string name="traxk_shared_sub">Deixa de fora o que outro app já gravou na Conexão Saúde</string>
     <string name="traxk_cycle_import">Importar da Conexão Saúde</string>
@@ -989,13 +989,13 @@
     <string name="traxk_share_copy">Copiar a chave</string>
     <string name="traxk_share_copied">Chave copiada</string>
     <string name="traxk_share_key_done">Pronto</string>
-    <string name="traxk_splits_kmh">%1$s km/h</string>
-    <string name="traxk_splits_climb">+%1$d m</string>
+    <string name="traxk_splits_kmh">%1$s\u00A0km/h</string>
+    <string name="traxk_splits_climb">+%1$d\u00A0m</string>
     <string name="traxk_splits_note">Frequência cardíaca e cadência são as médias entre o início e o fim de cada parcial. Uma parcial com leituras em menos da metade fica sem esses valores.</string>
     <string name="traxk_same_route_title">No mesmo percurso</string>
     <string name="traxk_same_route_pick">Escolha o treino para comparar</string>
     <string name="traxk_same_route_max_hr">FC máxima</string>
-    <string name="traxk_same_route_note">Os percursos coincidem quando pelo menos 85% de cada um passa a até 60 m do outro, em qualquer sentido. Clima, paradas e erro do GPS não entram na conta.</string>
+    <string name="traxk_same_route_note">Os percursos coincidem quando pelo menos 85% de cada um passa a até 60\u00A0m do outro, em qualquer sentido. Clima, paradas e erro do GPS não entram na conta.</string>
     <string name="traxk_evidence_show">Ver os dias usados</string>
     <string name="traxk_evidence_hide">Ocultar os dias</string>
     <string name="traxk_evidence_show_nights">Ver as noites usadas</string>
@@ -1043,10 +1043,10 @@
     <string name="traxk_report_diary">Diário: como foi a noite e os fatores</string>
     <string name="traxk_report_diary_none">Não há registros do diário neste período.</string>
     <string name="traxk_report_quality">qualidade %1$d/5</string>
-    <string name="traxk_report_minutes">%1$d min</string>
-    <string name="traxk_report_km">%1$s km</string>
-    <string name="traxk_report_avg_hr">média de %1$d bpm</string>
-    <string name="traxk_report_max_hr">máxima de %1$d bpm</string>
+    <string name="traxk_report_minutes">%1$d\u00A0min</string>
+    <string name="traxk_report_km">%1$s\u00A0km</string>
+    <string name="traxk_report_avg_hr">média de %1$d\u00A0bpm</string>
+    <string name="traxk_report_max_hr">máxima de %1$d\u00A0bpm</string>
     <string name="traxk_report_reading_none">%1$s: sem leituras neste período.</string>
     <string name="traxk_report_reading_average">%1$s: média %2$d, de %3$d a %4$d, em %5$d de %6$s.</string>
     <string name="traxk_report_reading_note">Frequência cardíaca em bpm, oxigênio em %. As leituras no pulso são estimativas.</string>
@@ -1210,7 +1210,7 @@
     <string name="aqi_unhealthy">ruim</string>
     <string name="aqi_very">muito ruim</string>
     <string name="aqi_hazardous">perigosa</string>
-    <string name="today_km_at_least">pelo menos %1$s km</string>
+    <string name="today_km_at_least">pelo menos %1$s\u00A0km</string>
     <string name="ux_vital_reference">Comparados com os seus últimos 60 dias</string>
     <string name="explore_on_day">%1$s (%2$s)</string>
 </resources>

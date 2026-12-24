@@ -2,7 +2,6 @@ package club.touchtech.openmemeband.ui.settings
 
 import android.app.Application
 import android.net.Uri
-import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -55,6 +54,7 @@ import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -369,10 +369,7 @@ private fun sourceName(source: String): String =
     if (source == HealthConnectSources.OWN) stringResource(R.string.app_name) else otherAppName(source)
 
 @Composable
-private fun hourName(start: Long): String {
-    val context = LocalContext.current
-    return DateFormat.getTimeFormat(context).format(java.util.Date.from(Instant.ofEpochSecond(start)))
-}
+private fun hourName(start: Long): String = Instant.ofEpochSecond(start).atZone(ZoneId.systemDefault()).format(timeFormat())
 
 // ------------------------------------------------------------------ Repeated workouts (067)
 

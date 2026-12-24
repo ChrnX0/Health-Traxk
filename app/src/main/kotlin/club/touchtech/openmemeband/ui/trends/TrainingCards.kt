@@ -430,7 +430,7 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
                 scale = { it / max },
                 color = { c.heart },
                 stub = c.heart.copy(alpha = 0.15f),
-            ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it " + stringResource(R.string.trends_hrv_unit) }) }
+            ) { i -> barTip(t, i, t.bars(h.days).getOrNull(i)?.let { "$it\u00A0" + stringResource(R.string.trends_hrv_unit) }) }
         }
         val night = if (h.date == currentDate()) {
             stringResource(R.string.sleep_last_night)
@@ -461,11 +461,12 @@ private fun RecoveryTile(r: RecoverySnapshot, modifier: Modifier, onInfo: () -> 
         modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text)
+        // Beside the figure: beside the title it takes the room that its longest word needs.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_battery_charging, title, c.move, c.text) }
+            Text(stringResource(R.string.trends_hours, r.hours), Modifier.weight(1f), style = tileFigure, color = c.text)
             InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
         }
-        Text(stringResource(R.string.trends_hours, r.hours), style = tileFigure, color = c.text)
         Spacer(Modifier.weight(1f))
         r.asOf?.let { at ->
             val date = Instant.ofEpochSecond(at).atZone(currentZone()).toLocalDate()
@@ -488,18 +489,18 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
         modifier.fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text) }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+                Text(
+                    stringResource(R.string.trends_vo2_unit),
+                    style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
+                    color = c.textSecondary,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
             InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
-            Text(
-                stringResource(R.string.trends_vo2_unit),
-                style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
-                color = c.textSecondary,
-                modifier = Modifier.alignByBaseline(),
-            )
         }
         Spacer(Modifier.weight(1f))
         v.rating?.let { Meta(stringResource(R.string.trends_vo2_rating, stringResource(it.label())), c.text) }

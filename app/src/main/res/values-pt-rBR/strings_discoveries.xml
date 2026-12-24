@@ -13,8 +13,8 @@
     <string name="disc_metric_spo2">SpO₂</string>
     <string name="disc_metric_breathing">Respiração</string>
     <string name="disc_metric_sleep">Sono</string>
-    <string name="disc_unit_bpm">%1$s bpm</string>
-    <string name="disc_unit_ms">%1$s ms</string>
+    <string name="disc_unit_bpm">%1$s\u00A0bpm</string>
+    <string name="disc_unit_ms">%1$s\u00A0ms</string>
     <string name="disc_unit_percent">%1$s%%</string>
     <string name="disc_unit_breaths">%1$s resp./min</string>
     <string name="disc_coverage_title">Dias com leitura: %1$d</string>

@@ -121,7 +121,8 @@ class ScreenTour {
         val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-$theme-xhdpi")
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if ("ampm" in qualifiers) "12" else "24")
-        RuntimeEnvironment.setFontScale(if (qualifiers.contains("big")) 1.5f else 1f)
+        val size = Regex("\\bx([\\d.]+)").find(qualifiers)?.groupValues?.get(1)?.toFloat()
+        RuntimeEnvironment.setFontScale(size ?: if ("huge" in qualifiers) 2f else if ("big" in qualifiers) 1.5f else 1f)
         runBlocking { FeatureSettings(app).let { s -> s.update { it.copy(themeMode = ThemeMode.SYSTEM, reduceMotion = true) } } }
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         // A loading circle that never stops would keep the clock of the test busy.
@@ -145,6 +146,7 @@ class ScreenTour {
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
                 step.startsWith("type:") -> type(step.drop(5).substringBefore('='), step.substringAfter('='))
+                step.startsWith("pick:") -> pick(step.drop(5))
                 else -> tap(step)
             }
             settle(if (step.startsWith("tab:") || step.startsWith("route:")) 4000 else 900)
@@ -188,6 +190,7 @@ class ScreenTour {
             "Workout" -> Route.Workout(arg.toLong())
             "ActiveMinutes" -> Route.ActiveMinutes()
             "OtherApp" -> Route.OtherAppMetric(arg)
+            "AppRules" -> Route.AppRules(arg)
             else -> Class.forName("club.touchtech.openmemeband.ui.nav.Route\$$kind").getField("INSTANCE").get(null) as Route
         }
     }
@@ -240,6 +243,12 @@ class ScreenTour {
     private fun type(label: String, text: String) {
         val field = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null && label in words(it) }
         if (field == null) println("TOUR no field '$label'") else field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+    }
+
+    /** The next value of the chart on the card that has [label], as a screen reader asks for it. */
+    private fun pick(label: String) {
+        val chart = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.lastOrNull { n -> !n.config.getOrNull(SemanticsActions.CustomActions).isNullOrEmpty() && all(n).any { label in words(it) } }
+        if (chart == null) println("TOUR no chart '$label'") else chart.config[SemanticsActions.CustomActions].first().action()
     }
 
     private fun scroll(dp: Float) {

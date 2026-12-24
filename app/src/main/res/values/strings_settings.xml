@@ -17,24 +17,24 @@
     <string name="settings_daily_goals">Daily goals</string>
     <string name="settings_goals_none">None set</string>
     <string name="settings_goal_calories">calories %1$d</string>
-    <string name="settings_goal_sleep">sleep %1$d h</string>
+    <string name="settings_goal_sleep">sleep %1$d\u00A0h</string>
     <plurals name="settings_goal_workouts">
         <item quantity="one">%1$d workout</item>
         <item quantity="other">%1$d workouts</item>
     </plurals>
     <string name="settings_goal_steps">%1$s steps</string>
-    <string name="settings_goal_standing">%1$d h standing</string>
-    <string name="settings_goal_distance">%1$d km</string>
+    <string name="settings_goal_standing">%1$d\u00A0h standing</string>
+    <string name="settings_goal_distance">%1$d\u00A0km</string>
     <string name="settings_profile">Profile</string>
-    <string name="settings_profile_summary">%1$d cm · %2$s kg · stays on phone and band</string>
+    <string name="settings_profile_summary">%1$d\u00A0cm · %2$s\u00A0kg · stays on phone and band</string>
     <string name="settings_profile_none">Not set · stays on phone and band</string>
     <string name="settings_profile_you">You</string>
     <string name="settings_profile_where">On phone and band</string>
     <string name="settings_profile_height">Height</string>
     <string name="settings_profile_weight">Weight</string>
     <string name="settings_profile_sex">Sex</string>
-    <string name="settings_cm">%1$d cm</string>
-    <string name="settings_kg">%1$s kg</string>
+    <string name="settings_cm">%1$d\u00A0cm</string>
+    <string name="settings_kg">%1$s\u00A0kg</string>
     <string name="settings_profile_band_goals">Goals on the band</string>
     <string name="settings_goal_alert_title">Goal reached</string>
 
@@ -47,9 +47,9 @@
     <string name="settings_state_no_answer">The band didn’t answer</string>
     <string name="settings_state_no_answer_sub">It may not let the phone change this</string>
     <string name="settings_state_not_offered_sub">The band’s own Settings show what it has</string>
-    <string name="settings_hr_every">Every %1$d min</string>
+    <string name="settings_hr_every">Every %1$d\u00A0min</string>
     <string name="settings_hr_smart_summary">Smart interval</string>
-    <string name="settings_hr_summary_alert">%1$s · alert above %2$d bpm</string>
+    <string name="settings_hr_summary_alert">%1$s · alert above %2$d\u00A0bpm</string>
     <string name="settings_hr_alerts">Alerts</string>
     <string name="settings_sleep_advanced_short">Advanced</string>
     <string name="settings_sleep_standard_short">Standard</string>

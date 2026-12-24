@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.settings
 
 import club.touchtech.openmemeband.health.BandSyncPlan
 import club.touchtech.openmemeband.ui.today.timeFormat
+import club.touchtech.openmemeband.ui.today.wholeHours
 import java.time.LocalTime
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -130,7 +131,7 @@ private fun ConnectionHistoryRow() {
         val label = if (ev.connected) connectedLabel else disconnectedLabel
         // The app's own notes only repeat the state, in English.
         val note = ev.note.takeUnless { it.isBlank() || it in ConnectionHistoryStore.PLAIN_NOTES }
-        return "${fmt.format(java.util.Date(ev.timestampMillis))} · $label" + if (note != null) " ($note)" else ""
+        return "${fmt.format(java.util.Date(ev.timestampMillis)).wholeHours()} · $label" + if (note != null) " ($note)" else ""
     }
     SettingsNavRow(
         stringResource(R.string.settings_conn_history_row),

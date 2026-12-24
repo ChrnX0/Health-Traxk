@@ -139,11 +139,26 @@ class TodayStoryTest {
 
     @Test
     fun `labels never overlap and stay beside the ribbon`() {
-        assertEquals(listOf(10f, 30f, 80f), RibbonLabels.place(listOf(10f, 12f, 90f), 20f, 100f))
-        assertEquals(listOf(40f, 60f, 80f), RibbonLabels.place(listOf(95f, 96f, 97f), 20f, 100f))
+        fun place(wanted: List<Float>, length: Float) = RibbonLabels.place(wanted, wanted.map { 20f }, length)
+        assertEquals(listOf(10f, 30f, 80f), place(listOf(10f, 12f, 90f), 100f))
+        assertEquals(listOf(40f, 60f, 80f), place(listOf(95f, 96f, 97f), 100f))
         // More than fit: they go on past the end rather than on top of each other.
-        assertEquals(listOf(0f, 20f, 40f), RibbonLabels.place(listOf(0f, 0f, 0f), 20f, 30f))
-        assertEquals(listOf(0, 2), RibbonLabels.keep(listOf(1, 3, 0), 2))
+        assertEquals(listOf(0f, 20f, 40f), place(listOf(0f, 0f, 0f), 30f))
+    }
+
+    @Test
+    fun `a label takes the room of its own lines`() {
+        assertEquals(listOf(10f, 30f, 90f), RibbonLabels.place(listOf(10f, 12f, 14f), listOf(20f, 60f, 20f), 200f))
+        assertEquals(listOf(0f, 20f, 80f), RibbonLabels.place(listOf(95f, 96f, 97f), listOf(20f, 60f, 20f), 100f))
+    }
+
+    @Test
+    fun `when not every label fits the more important ones stay`() {
+        assertEquals(listOf(0, 2), RibbonLabels.keep(listOf(1, 3, 0), listOf(20f, 20f, 20f), 40f))
+        // One too tall for what is left gives its place to a smaller one.
+        assertEquals(listOf(0, 2, 3), RibbonLabels.keep(listOf(0, 2, 1, 3), listOf(20f, 60f, 20f, 20f), 70f))
+        // However short the ribbon, one is told.
+        assertEquals(listOf(1), RibbonLabels.keep(listOf(1, 0), listOf(20f, 20f), 5f))
     }
 
     @Test

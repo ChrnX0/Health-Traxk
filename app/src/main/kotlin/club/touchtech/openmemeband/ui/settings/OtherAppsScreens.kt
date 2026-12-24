@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,11 +38,12 @@ import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.SportCodes
 import club.touchtech.openmemeband.protocol.data.ExternalDays
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
-import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
@@ -49,6 +51,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.dimmedUnless
+import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -56,6 +59,7 @@ import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.ago
+import club.touchtech.openmemeband.ui.today.wholeHours
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
 import java.text.NumberFormat
@@ -103,12 +107,12 @@ internal fun OtherAppsPage(health: HealthViewModel = viewModel()) {
                             kinds.forEach { kind ->
                                 row {
                                     val row = rows.getValue(kind.key)
-                                    ListRow(
+                                    FigureRow(
                                         externalName(kind.key),
                                         stringResource(R.string.today_sub, otherAppName(row.app), ago(row.start * 1000)),
+                                        externalText(kind.key, row.value, row.value2),
                                         onClick = { navigator.push(Route.OtherAppMetric(kind.key)) },
                                         leading = { ExternalTile(kind) },
-                                        trailing = { Text(externalText(kind.key, row.value, row.value2), style = Omb.text.figureS, color = Omb.colors.text) },
                                     )
                                 }
                             }
@@ -183,18 +187,18 @@ internal fun OtherAppMetricScreen(key: String, health: HealthViewModel = viewMod
                 byDay?.take(shown)?.forEach { p ->
                     row {
                         val vigorous = p.second?.takeIf { key == "intensity" && it >= 1 }
-                        ListRow(
+                        FigureRow(
                             if (p.from == p.to) dayText(p.to) else "${dayText(p.from)} – ${dayText(p.to)}", vigorous?.let { stringResource(R.string.hcx_vigorous, hm(it.roundToInt())) },
-                            trailing = { Text(externalText(key, p.value, p.second), style = Omb.text.rowTitle, color = Omb.colors.text) },
+                            externalText(key, p.value, p.second), Omb.text.rowTitle,
                         )
                     }
                 }
                 if (byDay == null) mine.take(shown).forEach { r ->
                     row {
                         val name = r.detail ?: sportName(key, r)
-                        ListRow(
+                        FigureRow(
                             name ?: dateText(r.start, zone), listOfNotNull(if (name != null) dateText(r.start, zone) else null, rowNote(key, r)).joinToString(" · ").ifEmpty { null },
-                            trailing = { Text(externalText(key, r.value, r.value2), style = Omb.text.rowTitle, color = Omb.colors.text) },
+                            externalText(key, r.value, r.value2), Omb.text.rowTitle,
                         )
                     }
                 }
@@ -240,13 +244,13 @@ private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: External
         ExternalChart(kind, points)
         val average = known.map { it.value }.average()
         val second = known.mapNotNull { it.second }.takeIf { it.isNotEmpty() }?.average()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val low = known.minBy { it.value }
-            val high = known.maxBy { it.value }
-            Figure(stringResource(if (total) R.string.hcx_average_day else R.string.hcx_average), externalText(kind.key, average, second), Modifier.weight(1f))
-            Figure(stringResource(R.string.hcx_lowest), externalText(kind.key, low.value, low.second), Modifier.weight(1f))
-            Figure(stringResource(R.string.hcx_highest), externalText(kind.key, high.value, high.second), Modifier.weight(1f))
-        }
+        val low = known.minBy { it.value }
+        val high = known.maxBy { it.value }
+        Figures(
+            stringResource(if (total) R.string.hcx_average_day else R.string.hcx_average) to externalText(kind.key, average, second),
+            stringResource(R.string.hcx_lowest) to externalText(kind.key, low.value, low.second),
+            stringResource(R.string.hcx_highest) to externalText(kind.key, high.value, high.second),
+        )
         if (kind.day == ExternalDays.Rule.LATEST && kind.key != "pressure" && known.size >= 2) {
             val change = known.last().value - known.first().value
             val sign = if (change < 0) "−" else "+"
@@ -256,10 +260,26 @@ private fun HistoryCard(kind: ExternalKind, newest: ExternalRow, value: External
     }
 }
 
+/** Each name over its value, side by side; one a line when a value is wider than its share: "121/78 mmHg", or any with large text. */
 @Composable
-private fun Figure(label: String, value: String, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
-    Text(value, style = Omb.text.rowTitle, color = Omb.colors.text)
+private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val gap = 12.dp
+    val name = @Composable { text: String -> Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary) }
+    val value = @Composable { text: String -> Text(text, style = Omb.text.rowTitle, color = Omb.colors.text) }
+    if (fitSideBySide(figures.map { it.second }, Omb.text.rowTitle, maxWidth, gap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+            figures.forEach { (label, figure) ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    name(label)
+                    value(figure)
+                }
+            }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            figures.forEach { (label, figure) -> BothEnds(start = { name(label) }, end = { value(figure) }) }
+        }
+    }
 }
 
 /** Bars from zero for what adds up in a day; dots joined by a line for what is measured; a stroke from low to high for a pair. */
@@ -337,7 +357,7 @@ private fun dayText(day: Long): String {
 @Composable
 private fun dateText(seconds: Long, zone: ZoneId): String {
     val locale = uiLocale()
-    return remember(seconds, locale) { Instant.ofEpochSecond(seconds).atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)) }
+    return remember(seconds, locale) { Instant.ofEpochSecond(seconds).atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale)).wholeHours() }
 }
 
 /** Android counts steps by itself and signs them with a made-up package: "android", or a long code after this prefix. */

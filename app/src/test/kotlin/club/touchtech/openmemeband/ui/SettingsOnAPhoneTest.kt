@@ -41,9 +41,9 @@ class SettingsOnAPhoneTest : RealApp() {
     fun `the difference between two clocks isn't an hour of the day`() {
         val at = Instant.parse("2026-12-23T12:00:00Z")
         val home = ZoneId.of("America/Sao_Paulo")
-        assertEquals("3 h" to true, zoneDifference(ZoneId.of("UTC"), home, at))
-        assertEquals("8 h 30 min" to true, zoneDifference(ZoneId.of("Asia/Kolkata"), home, at))
-        assertEquals("2 h" to false, zoneDifference(ZoneId.of("America/Chicago"), ZoneId.of("America/Halifax"), at))
+        assertEquals("3\u00A0h" to true, zoneDifference(ZoneId.of("UTC"), home, at))
+        assertEquals("8\u00A0h 30\u00A0min" to true, zoneDifference(ZoneId.of("Asia/Kolkata"), home, at))
+        assertEquals("2\u00A0h" to false, zoneDifference(ZoneId.of("America/Chicago"), ZoneId.of("America/Halifax"), at))
         assertEquals(null, zoneDifference(home, home, at))
     }
 

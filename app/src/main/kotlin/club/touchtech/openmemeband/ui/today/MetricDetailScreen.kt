@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.RestingBurn
@@ -7,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.Shares
 import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.protocol.activity.BodyEnergy
@@ -32,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -87,7 +88,7 @@ import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StressSettings
-import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -95,6 +96,7 @@ import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.VitalReading
@@ -739,33 +741,33 @@ private fun LivePill() {
     }
 }
 
-/** Label-over-figure blocks side by side on a coloured hero; with large text, one line each so no word breaks. */
+/** Label-over-figure blocks side by side on a coloured hero; one line each with large text or a figure wider than its block, so nothing breaks. */
 @Composable
-internal fun HeroStats(color: Color, vararg stats: Pair<String, String?>) {
-    if (largeText) {
+internal fun HeroStats(
+    color: Color, vararg stats: Pair<String, String?>, container: Color = Omb.colors.surface.copy(alpha = 0.7f),
+) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    if (largeText || !fitSideBySide(stats.map { it.second.orEmpty() }, OmbType.figureM, maxWidth, gap = 8.dp, inset = 24.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stats.forEach { (label, value) ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Omb.colors.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                TextWithSide(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(container).padding(horizontal = 12.dp, vertical = 8.dp),
+                    gap = 8.dp,
+                    side = { Text(value ?: "—", style = OmbType.figureM, color = color) },
                 ) {
-                    Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.weight(1f))
-                    Text(value ?: "—", style = OmbType.figureM, color = color)
+                    Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color)
                 }
             }
         }
     } else {
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            stats.forEach { (label, value) -> HeroStat(label, value, color, Modifier.weight(1f)) }
+            stats.forEach { (label, value) -> HeroStat(label, value, color, container, Modifier.weight(1f)) }
         }
     }
 }
 
 @Composable
-private fun HeroStat(label: String, value: String?, color: Color, modifier: Modifier) {
-    val c = Omb.colors
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.surface.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+private fun HeroStat(label: String, value: String?, color: Color, container: Color, modifier: Modifier) {
+    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(container).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
         Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 2)
     }
@@ -778,6 +780,7 @@ private fun HeartDayCard(x: DetailContext) {
     val clock = rememberClock()
     val highest = d.extremes.highestHr
     val lowest = d.extremes.lowestHr
+    val resting = c.onRoseContainer.copy(alpha = 0.5f)
     // Whole twenties, so the scale beside the line reads in round numbers.
     val lo = ((listOfNotNull(lowest?.value, d.restingHr).minOrNull() ?: 40) - 4) / 20 * 20f
     val hi = ((highest?.value ?: 120) + 4 + 19) / 20 * 20f
@@ -785,31 +788,20 @@ private fun HeartDayCard(x: DetailContext) {
     DetailCard {
         CardHeader(stringResource(R.string.today_through_day))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ScoreAxis(listOf(hi, (hi + lo) / 2, lo).map { it.toInt().toString() })
-        ChartWithAxis(c.textSecondary, Modifier.weight(1f)) {
-            Box {
+            ScoreAxis(listOf(hi, (hi + lo) / 2, lo).map { it.toInt().toString() })
+            ChartWithAxis(c.textSecondary, Modifier.weight(1f)) {
                 DayLine(
                     listOf(LineSeries(d.heartRate, c.heart, fill = c.roseContainer.copy(alpha = 0.7f), gap = readingGap(d.heartRate), range = c.heart.copy(alpha = 0.3f))),
                     lo, hi, 140.dp, stringResource(R.string.h_heart_rate),
                     reference = d.restingHr?.toFloat(),
-                    referenceColor = c.onRoseContainer.copy(alpha = 0.25f),
+                    referenceColor = resting,
                     grid = c.textSecondary.copy(alpha = 0.2f),
                     marks = listOfNotNull(mark(highest, filled = true), mark(lowest, filled = false)),
                 ) { second, bpm -> stringResource(R.string.today_sub, clock.ofDay(d.date, second), stringResource(R.string.today_bpm_value, bpm)) }
-                if (d.restingHr != null) {
-                    val y = 140f * (1 - (d.restingHr - lo) / (hi - lo)) - 20f
-                    Text(
-                        stringResource(R.string.today_resting_label, d.restingHr),
-                        style = Omb.text.meta,
-                        color = c.onRoseContainer.copy(alpha = 0.7f),
-                        // On its own patch of card colour: late in the day the line runs behind it.
-                        modifier = Modifier.align(Alignment.TopEnd).offset(y = y.coerceIn(0f, 120f).dp)
-                            .clip(RoundedCornerShape(6.dp)).background(c.surfaceContainer.copy(alpha = 0.85f)).padding(horizontal = 4.dp),
-                    )
-                }
             }
         }
-        }
+        // Named here, never beside the line itself: the readings run through there, late in the day most of all.
+        d.restingHr?.let { LegendItem(resting, stringResource(R.string.today_resting_label, it), line = true) }
         HighestAndLowest(highest, lowest, marks = c.heart) { x.moment(it) }
         Explain(stringResource(R.string.dayx_how_source), stringResource(R.string.dayx_how_line))
     }
@@ -832,12 +824,7 @@ private fun ManualGroup(manual: List<club.touchtech.openmemeband.health.HealthSt
     RowGroup {
         rows.forEach { (icon, text, value) ->
             row {
-                ListRow(
-                    title = text.first,
-                    subtitle = text.second,
-                    leading = { Disc(icon, c.roseContainer, c.onRoseContainer) },
-                    trailing = { Text(value, style = OmbType.figureM.copy(fontSize = 18.sp), color = c.text) },
-                )
+                FigureRow(text.first, text.second, value, OmbType.figureM.copy(fontSize = 18.sp), leading = { Disc(icon, c.roseContainer, c.onRoseContainer) })
             }
         }
     }
@@ -956,7 +943,7 @@ internal fun HeroTile(bg: Color, fg: Color, icon: Int, label: String, value: Str
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(painterResource(icon), null, Modifier.size(18.dp), tint = fg)
-            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 2)
+            Text(label, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = fg)
         }
         Text(value, style = OmbType.figureHero, color = fg, maxLines = 1)
         Spacer(Modifier.weight(1f))
@@ -1297,23 +1284,14 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
             val now = rememberMillis(60_000L)
             val gone = if (x.isToday) ((now / 1000 - x.dayStart) / 86_400.0).coerceIn(0.0, 1.0) else 1.0
             val rest = (RestingBurn.perDay(profile, x.day) * gone).roundToInt()
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InverseStat(stringResource(R.string.today_total_burned), stringResource(R.string.today_kcal, formatInt(active + rest)), Modifier.weight(1f))
-                InverseStat(stringResource(R.string.today_resting_estimated), stringResource(R.string.today_kcal, formatInt(rest)), Modifier.weight(1f))
-            }
+            HeroStats(
+                c.onMintContainer,
+                stringResource(R.string.today_total_burned) to stringResource(R.string.today_kcal, formatInt(active + rest)),
+                stringResource(R.string.today_resting_estimated) to stringResource(R.string.today_kcal, formatInt(rest)),
+                container = c.onMintContainer.copy(alpha = 0.12f),
+            )
             Text(stringResource(R.string.today_resting_how), style = Omb.text.rowSub, color = c.onMintContainer.copy(alpha = 0.85f))
         }
-    }
-}
-
-@Composable
-internal fun InverseStat(label: String, value: String, modifier: Modifier) {
-    val c = Omb.colors
-    Column(
-        modifier.fillMaxHeight().clip(RoundedCornerShape(20.dp)).background(c.onMintContainer.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.onMintContainer.copy(alpha = 0.85f), maxLines = 2)
-        Text(value, style = OmbType.figureM, color = c.onMintContainer, maxLines = 2)
     }
 }
 

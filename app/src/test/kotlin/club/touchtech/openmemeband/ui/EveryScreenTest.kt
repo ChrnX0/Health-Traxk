@@ -1,12 +1,14 @@
 package club.touchtech.openmemeband.ui
 
+import android.provider.Settings
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Control and settings, screen by screen: nothing is cut, and a screen reader has words for all that can be tapped. */
+/** Control and settings, screen by screen: nothing is cut or torn, and a screen reader has words for all that can be tapped. */
 class EveryScreenTest : RealApp() {
     private val routes = listOf(
         Route.LifeModes, Route.Alarms, Route.DaysOff, Route.PhoneAlarm, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
@@ -15,18 +17,24 @@ class EveryScreenTest : RealApp() {
         Route.GoalPauses, Route.WristQuestions, Route.Setup, Route.ControlHistory,
     ) + SettingsPage.entries.map(Route::SettingsSub)
 
-    private fun look(fontScale: Float) {
-        open(fontScale = fontScale)
+    @After
+    fun clockBack() {
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
+    }
+
+    private fun look(fontScale: Float, language: String = "pt-rBR", control: String = "Controle") {
+        // As wide as a Galaxy S25+, and tall enough for every row of a list to be drawn.
+        open(language, height = 7000, fontScale = fontScale, width = 384)
         SimulatedBand(app).connect()
         settle(1500)
         val found = mutableListOf<String>()
         fun note(where: String) {
-            cutTexts().forEach { found += "$where cuts '$it'" }
+            badTexts().forEach { found += "$where $it" }
             unnamed().forEach { found += "$where has no name for $it" }
         }
-        tap("Controle")
+        tap(control)
         settle(1000)
-        note("Controle")
+        note(control)
         for (route in routes) {
             go(route)
             note("$route")
@@ -40,4 +48,13 @@ class EveryScreenTest : RealApp() {
 
     @Test
     fun `with large text`() = look(1.5f)
+
+    @Test
+    fun `with the largest text`() = look(2f)
+
+    @Test
+    fun `in English with the largest text and the hours in AM and PM`() {
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
+        look(2f, "en-rUS", "Control")
+    }
 }

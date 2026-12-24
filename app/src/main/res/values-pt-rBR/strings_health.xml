@@ -19,10 +19,10 @@
     <string name="today_unit_steps">Passos por dia</string>
     <string name="today_unit_standing">Horas em que ficou em pé</string>
     <string name="today_unit_distance">Quilômetros</string>
-    <string name="today_of_kcal">de %1$s kcal</string>
-    <string name="today_of_hours">de %1$d h</string>
+    <string name="today_of_kcal">de %1$s\u00A0kcal</string>
+    <string name="today_of_hours">de %1$d\u00A0h</string>
     <string name="today_of_steps">de %1$s passos</string>
-    <string name="today_of_km">de %1$d km</string>
+    <string name="today_of_km">de %1$d\u00A0km</string>
     <string name="today_headline_no_goals">Escolha até três metas diárias.</string>
     <string name="today_headline_nothing_yet">Aguardando as medições da pulseira.</string>
     <string name="today_headline_no_data">Sem dados neste dia.</string>
@@ -34,11 +34,11 @@
     <string name="today_done_steps">Meta de passos atingida.</string>
     <string name="today_done_standing">Meta de tempo em pé atingida.</string>
     <string name="today_done_distance">Meta de distância atingida.</string>
-    <string name="today_left_calories">Faltam %1$s kcal.</string>
+    <string name="today_left_calories">Faltam %1$s\u00A0kcal.</string>
     <string name="today_left_sleep">Faltam %1$s de sono.</string>
     <string name="today_left_workout_none">Sem treino hoje.</string>
     <string name="today_left_steps">Faltam %1$s passos.</string>
-    <string name="today_left_distance">Faltam %1$s km.</string>
+    <string name="today_left_distance">Faltam %1$s\u00A0km.</string>
     <string name="today_heart">Coração</string>
     <string name="today_last_reading">Última leitura às %1$s</string>
     <string name="today_heart_meta">Repouso %1$d · %2$d–%3$d</string>
@@ -52,7 +52,7 @@
     <string name="today_stress_normal_cap">Normal</string>
     <string name="today_stress_medium_cap">Moderado</string>
     <string name="today_stress_high_cap">Alto</string>
-    <string name="today_stood">Em pé por %1$d de %2$d h</string>
+    <string name="today_stood">Em pé por %1$d de %2$d\u00A0h</string>
     <string name="today_no_sleep">Sem registro de sono</string>
     <string name="today_sleep_meta">Pontuação %1$d · %2$s–%3$s</string>
     <string name="today_spo2">SpO₂</string>
@@ -135,8 +135,8 @@
     <string name="sleep_total_with_naps">Total com cochilos: %1$s</string>
     <string name="workouts_syncing">Sincronizando…</string>
     <string name="workouts_synced_now">Sincronizado agora</string>
-    <string name="workouts_synced_min">Sincronizado há %1$d min</string>
-    <string name="workouts_synced_hours">Sincronizado há %1$d h</string>
+    <string name="workouts_synced_min">Sincronizado há %1$d\u00A0min</string>
+    <string name="workouts_synced_hours">Sincronizado há %1$d\u00A0h</string>
     <string name="workouts_synced_on">Sincronizado em %1$s</string>
     <string name="workouts_filter_all">Todos os tipos</string>
     <string name="workouts_filter_title">Tipo de treino</string>
@@ -179,8 +179,8 @@
     <string name="band_erase_button">Apagar pulseira</string>
     <string name="share_logs">Compartilhar registros</string>
     <plurals name="today_synced_min_ago">
-        <item quantity="one">Sincronizado há %d min</item>
-        <item quantity="other">Sincronizado há %d min</item>
+        <item quantity="one">Sincronizado há %d\u00A0min</item>
+        <item quantity="other">Sincronizado há %d\u00A0min</item>
     </plurals>
     <plurals name="today_of_sessions">
         <item quantity="one">de %d sessão</item>
@@ -237,7 +237,7 @@
     <string name="today_kcal_short">Faltam %1$s para a meta</string>
     <string name="today_everyday_movement">Movimento diário</string>
     <string name="today_everyday_movement_sub">Caminhada, escadas e tempo em pé</string>
-    <string name="today_calorie_goal">Meta de calorias · %1$s kcal ativas</string>
+    <string name="today_calorie_goal">Meta de calorias · %1$s\u00A0kcal ativas</string>
     <string name="today_calorie_goal_sub">Altere em Metas diárias</string>
     <string name="today_no_data_week">Sem registros nesta semana</string>
     <string name="today_no_data_month">Sem registros neste mês</string>
@@ -246,7 +246,7 @@
     <string name="today_avg_a_day">Média por dia</string>
     <string name="today_days_of">%1$d de %2$s</string>
     <string name="today_goal_value">Meta de %1$s</string>
-    <string name="today_goal_kcal">Meta de %1$s kcal</string>
+    <string name="today_goal_kcal">Meta de %1$s\u00A0kcal</string>
     <string name="today_best_day">Melhor dia · %1$s</string>
     <string name="today_steps_lower">passos</string>
     <string name="today_steps_per_day">Passos por dia</string>
@@ -265,11 +265,11 @@
     <string name="readiness_reason_resting_hr">A frequência cardíaca em repouso subiu um pouco.</string>
     <string name="readiness_reason_load">A carga de treino recente aumentou.</string>
     <string name="readiness_reason_none">Os dados estão próximos do seu padrão recente.</string>
-    <string name="readiness_chip_hrv">VFC %1$d ms · habitual em 30 dias %2$d</string>
+    <string name="readiness_chip_hrv">VFC %1$d\u00A0ms · habitual em 30 dias %2$d</string>
     <string name="readiness_chip_sleep">Pontuação do sono %1$d</string>
     <string name="readiness_chip_resting_hr">FC em repouso %1$d · habitual em 30 dias %2$d</string>
     <string name="readiness_chip_form">Forma física na véspera: %1$s</string>
-    <string name="readiness_chip_recovery">Faltam %1$d h de recuperação</string>
+    <string name="readiness_chip_recovery">Faltam %1$d\u00A0h de recuperação</string>
     <string name="trends_all_on_track">Metas em dia</string>
     <string name="trends_no_goal_data">Acompanhe as metas após a sincronização.</string>
     <string name="trends_sleep_avg">Sono · média por noite</string>
@@ -298,8 +298,8 @@
     <string name="trends_hrv_within">Dentro do habitual</string>
     <string name="trends_hrv_below">Abaixo do habitual</string>
     <string name="trends_hrv_above">Acima do habitual</string>
-    <string name="trends_hrv_week">Média de 7 dias: %1$d ms</string>
-    <string name="trends_hrv_range">Sua faixa dos últimos 60 dias é %1$d–%2$d ms</string>
+    <string name="trends_hrv_week">Média de 7 dias: %1$d\u00A0ms</string>
+    <string name="trends_hrv_range">Sua faixa dos últimos 60 dias é %1$d–%2$d\u00A0ms</string>
     <string name="info_about">Sobre %1$s</string>
     <string name="info_heading_what">O que é</string>
     <string name="info_heading_how">Como interpretar</string>
@@ -315,7 +315,7 @@
     <string name="sleep_nap">Cochilo</string>
     <string name="sleep_extra">Sono adicional</string>
     <string name="sleep_nap_on">Cochilo · %1$s</string>
-    <string name="sleep_nap_hr">Média de %1$d bpm</string>
+    <string name="sleep_nap_hr">Média de %1$d\u00A0bpm</string>
     <string name="sleep_avg_per_night">Média por noite</string>
     <string name="sleep_avg_score">Pontuação média</string>
     <string name="sleep_goal_label">Meta de %1$d\u00A0h</string>

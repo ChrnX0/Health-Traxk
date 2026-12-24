@@ -39,6 +39,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -160,7 +161,7 @@ internal fun DriveBackupPage() {
             SettingsCard(null) {
                 Text(stringResource(R.string.traxk_drive_scope), style = Omb.text.body, color = Omb.colors.text)
                 status.lastUpload?.let {
-                    val whenSaved = DateUtils.formatDateTime(context, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+                    val whenSaved = dateTimeText(context, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
                     BodyNote(stringResource(R.string.traxk_drive_last, whenSaved))
                 }
                 if (status.busy || working) BodyNote(stringResource(R.string.traxk_drive_working))
@@ -201,7 +202,7 @@ internal fun DriveBackupPage() {
             BodyNote(stringResource(R.string.traxk_drive_choose_help))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 copies.forEach { copy ->
-                    val made = DateUtils.formatDateTime(
+                    val made = dateTimeText(
                         context, copy.modifiedAt,
                         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
                     )
@@ -221,7 +222,7 @@ internal fun DriveBackupPage() {
         }
         OmbSheet(onDismiss = cancel) {
             Text(stringResource(R.string.restore_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            val made = DateUtils.formatDateTime(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
+            val made = dateTimeText(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
             BodyNote(stringResource(R.string.restore_confirm_from, made, summary.versionName))
             BodyNote(stringResource(R.string.restore_confirm_body))
             PillButton(stringResource(R.string.restore_confirm_button), { AppBackup.confirmAndRestart(context) }, Modifier.fillMaxWidth(), large = true)

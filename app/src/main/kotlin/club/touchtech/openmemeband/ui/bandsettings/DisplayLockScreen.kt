@@ -1,21 +1,14 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -47,9 +40,8 @@ import club.touchtech.openmemeband.protocol.features.MiscSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.RaiseToWakeSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.alerts.TimeField
+import club.touchtech.openmemeband.ui.alerts.TimeFields
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
-import club.touchtech.openmemeband.ui.alerts.clockText
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
@@ -60,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandStatus
@@ -231,33 +224,9 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
             Text(stringResource(R.string.bandsettings_raise_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
         val options = listOf(0 to R.string.set_raise_always, 1 to R.string.set_raise_scheduled, 2 to R.string.set_raise_off)
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
-            options.forEach { (mode, label) ->
-                val on = mode == wake.mode
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(if (on) c.primary else c.surface)
-                        .selectable(selected = on, role = Role.RadioButton) { if (!on) onSave(wake.copy(mode = mode)) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(label),
-                        style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
-                        color = if (on) c.onPrimary else c.onPrimaryContainer,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-                    )
-                }
-            }
-        }
+        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, wake.mode, track = c.surface) { onSave(wake.copy(mode = it)) }
         if (wake.mode == 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeField(stringResource(R.string.set_from), clockText(wake.start.hour * 60 + wake.start.minute), Modifier.weight(1f)) { onPick(true) }
-                TimeField(stringResource(R.string.set_until), clockText(wake.end.hour * 60 + wake.end.minute), Modifier.weight(1f)) { onPick(false) }
-            }
+            TimeFields(wake.start.hour * 60 + wake.start.minute, wake.end.hour * 60 + wake.end.minute, onPick)
         }
     }
 }

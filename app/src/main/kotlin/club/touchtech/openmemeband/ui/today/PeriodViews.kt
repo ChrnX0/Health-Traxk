@@ -47,7 +47,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.ui.components.ChartScrub
-import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
@@ -388,14 +388,12 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
                 }
                 Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
             }
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InverseStat(
-                    stringResource(x.averageLabel { it.activeKcal }),
-                    x.dailyAverage { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) } ?: DASH,
-                    Modifier.weight(1f),
-                )
-                InverseStat(stringResource(R.string.today_goal_met), stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)), Modifier.weight(1f))
-            }
+            HeroStats(
+                c.onMintContainer,
+                stringResource(x.averageLabel { it.activeKcal }) to x.dailyAverage { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) },
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
+                container = c.onMintContainer.copy(alpha = 0.12f),
+            )
         }
     }
     item(key = "chart") {
@@ -438,11 +436,9 @@ private fun LazyListScope.dayList(x: PeriodContext, line: @Composable (PeriodDay
             days.forEach { d ->
                 row {
                     val l = line(d)
-                    ListRow(
-                        title = dayName(d.date),
-                        subtitle = l.sub,
+                    FigureRow(
+                        dayName(d.date), l.sub, l.figure ?: DASH, OmbType.figureM.copy(fontSize = 18.sp), if (l.figure != null) c.text else c.textSecondary,
                         onClick = { x.openDay(d.date) },
-                        trailing = { Text(l.figure ?: DASH, style = OmbType.figureM.copy(fontSize = 18.sp), color = if (l.figure != null) c.text else c.textSecondary) },
                     )
                 }
             }

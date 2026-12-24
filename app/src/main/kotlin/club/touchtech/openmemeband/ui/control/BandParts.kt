@@ -56,7 +56,7 @@ internal fun BandParts(onPick: (ControlGroup) -> Unit) {
 @Composable
 private fun Part(label: Int, modifier: Modifier, onClick: () -> Unit, draw: DrawScope.() -> Unit) {
     Column(
-        modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 6.dp),
+        modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -16,7 +16,7 @@
     <string name="wstory_usual">Um treino como os seus outros</string>
     <string name="wstory_too_few">Ainda não há com o que comparar</string>
     <string name="wstory_too_few_why">São precisos %1$d treinos anteriores deste esporte e deste tamanho. Há %2$d.</string>
-    <string name="wstory_drop">%1$d bpm a menos em 1 min</string>
+    <string name="wstory_drop">%1$d\u00A0bpm a menos em 1\u00A0min</string>
     <string name="wstory_usual_is">Seu normal: %1$s (treinos comparados: %2$d)</string>
     <string name="wstory_next">Próximo: pela conta da pulseira, você estará recuperado %1$s às %2$s.</string>
     <string name="wstory_ribbon">O treino em fita</string>
@@ -26,5 +26,5 @@
     <string name="wstory_knots">Cada nó é uma série que você anotou.</string>
     <string name="wstory_lifts">Séries</string>
     <string name="wstory_lift_before">Da vez anterior: %1$s</string>
-    <string name="wstory_set">%1$d × %2$s kg</string>
+    <string name="wstory_set">%1$d × %2$s\u00A0kg</string>
 </resources>

@@ -170,14 +170,14 @@ abstract class RealUse : RealApp() {
     /** Title and text of every notification in the shade, as they read once pulled open. */
     protected fun shade(): List<String> = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { n ->
         val said = if (n.extras.containsKey(Notification.EXTRA_BIG_TEXT)) Notification.EXTRA_BIG_TEXT else Notification.EXTRA_TEXT
-        listOf(Notification.EXTRA_TITLE, said, Notification.EXTRA_SUB_TEXT).mapNotNull { n.extras.getCharSequence(it) }.joinToString(" | ")
+        listOf(Notification.EXTRA_TITLE, said, Notification.EXTRA_SUB_TEXT).mapNotNull { n.extras.getCharSequence(it) }.joinToString(" | ").replace('\u00a0', ' ')
     }
 
     /** What the battery widget on the home screen says. */
     protected fun widget(): String = said(shadowOf(AppWidgetManager.getInstance(app)).getViewFor(widget)).joinToString(" | ")
 
     private fun said(view: View): List<String> = when (view) {
-        is TextView -> listOf(view.text.toString())
+        is TextView -> listOf(view.text.toString().replace('\u00a0', ' '))
         is ViewGroup -> (0 until view.childCount).flatMap { said(view.getChildAt(it)) }
         else -> emptyList()
     }

@@ -202,12 +202,12 @@ private fun PickRow(app: AppEntry, checked: Boolean, onToggle: () -> Unit, onRul
             .fillMaxWidth()
             .heightIn(min = 60.dp)
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         AppIcon(app.packageName, 36.dp, RoundedCornerShape(12.dp))
-        Text(app.label, style = Omb.text.rowTitle, color = c.text, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(app.label, style = Omb.text.rowTitle, color = c.text, modifier = Modifier.weight(1f))
         if (checked) {
             Box(
                 Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRules),

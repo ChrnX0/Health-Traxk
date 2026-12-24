@@ -15,7 +15,7 @@
     <string name="begin_gps_precise">Falta permitir a localização exata</string>
     <string name="begin_gps_phone_off">A localização do celular está desligada. Toque para ligar</string>
     <string name="begin_gps_looking">Procurando o sinal…</string>
-    <string name="begin_gps_ready">Pronto, com precisão de %1$d m</string>
+    <string name="begin_gps_ready">Pronto, com precisão de %1$d\u00A0m</string>
     <string name="begin_gps_failed">O celular não deu a localização</string>
 
     <!-- Why it didn't start. -->

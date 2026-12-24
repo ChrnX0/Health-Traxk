@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -240,7 +241,12 @@ private fun style(size: Int, weight: Int, lineHeight: TextUnit = TextUnit.Unspec
         fontWeight = FontWeight(weight),
         lineHeight = lineHeight,
         letterSpacing = if (tracking == 0f) TextUnit.Unspecified else (tracking / size).em,
+        // Only for a word wider than its whole line, which else goes on in the next one as if it were two.
+        hyphens = Hyphens.Auto,
     )
+
+/** This style for a key, a code or an address: a hyphen of ours at the end of a line would be read as part of it. */
+fun TextStyle.code(): TextStyle = copy(fontFamily = FontFamily.Monospace, hyphens = Hyphens.None)
 
 /**
  * The text styles the designs use, by role. Sizes and weights come from the design file

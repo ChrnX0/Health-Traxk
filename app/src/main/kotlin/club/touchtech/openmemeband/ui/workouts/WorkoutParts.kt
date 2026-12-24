@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.workouts
 
-import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +50,7 @@ import club.touchtech.openmemeband.ui.theme.Bricolage
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.currentZone
+import club.touchtech.openmemeband.ui.today.timeFormat
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -94,9 +93,6 @@ internal fun twoDecimals(v: Double): String = String.format(locale, "%.2f", v)
 
 // ---------------------------------------------------------------- Dates
 
-private fun timeFormat(context: Context): DateTimeFormatter =
-    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (DateFormat.is24HourFormat(context)) "Hm" else "hm"))
-
 private fun at(epoch: Long, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime = Instant.ofEpochSecond(epoch).atZone(zone)
 
 /** "Today", "Yesterday" or "Wed 25 Nov" (with the year when it isn't this one). */
@@ -117,7 +113,7 @@ internal fun dayName(epoch: Long, zone: ZoneId = currentZone()): String {
 }
 
 @Composable
-internal fun timeOfDay(epoch: Long, zone: ZoneId = currentZone()): String = timeFormat(LocalContext.current).format(at(epoch, zone))
+internal fun timeOfDay(epoch: Long, zone: ZoneId = currentZone()): String = timeFormat().format(at(epoch, zone))
 
 /** "Today, 13:10" */
 @Composable

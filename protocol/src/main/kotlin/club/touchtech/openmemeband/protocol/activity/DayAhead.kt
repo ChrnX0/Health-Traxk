@@ -82,26 +82,34 @@ public class RibbonScale(
 /** Puts labels beside a ribbon without overlaps, each as close to its own moment as the others allow. */
 public object RibbonLabels {
     /**
-     * [wanted] are the tops the labels would like, in order; each takes [size]. The result keeps the order and stays
-     * within [length] whenever they fit in it.
+     * [wanted] are the tops the labels would like, in order; each takes its own of [sizes]. The result keeps the order and
+     * stays within [length] whenever they fit in it.
      */
-    public fun place(wanted: List<Float>, size: Float, length: Float): List<Float> {
+    public fun place(wanted: List<Float>, sizes: List<Float>, length: Float): List<Float> {
         val tops = FloatArray(wanted.size)
         var free = 0f
         wanted.forEachIndexed { i, top ->
             tops[i] = maxOf(top, free)
-            free = tops[i] + size
+            free = tops[i] + sizes[i]
         }
         // What ran past the end is pushed back up, and pushes the ones above it.
-        var limit = maxOf(length, size * wanted.size)
+        var limit = maxOf(length, sizes.sum())
         for (i in tops.indices.reversed()) {
-            tops[i] = minOf(tops[i], limit - size)
+            tops[i] = minOf(tops[i], limit - sizes[i])
             limit = tops[i]
         }
         return tops.toList()
     }
 
-    /** The indices to keep, in order, when only [room] of them fit: lower [rank] first, then the earlier one. */
-    public fun keep(ranks: List<Int>, room: Int): List<Int> =
-        ranks.indices.sortedWith(compareBy({ ranks[it] }, { it })).take(maxOf(0, room)).sorted()
+    /**
+     * The indices to keep, in order, of labels that take [sizes] beside a ribbon of [length]: lower [ranks] first, then the
+     * earlier one, and always one.
+     */
+    public fun keep(ranks: List<Int>, sizes: List<Float>, length: Float): List<Int> {
+        val kept = mutableListOf<Int>()
+        for (i in ranks.indices.sortedWith(compareBy({ ranks[it] }, { it }))) {
+            if (kept.isEmpty() || kept.sumOf { sizes[it].toDouble() } + sizes[i] <= length) kept += i
+        }
+        return kept.sorted()
+    }
 }

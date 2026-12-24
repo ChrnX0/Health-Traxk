@@ -237,6 +237,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** What the band's own face shows. The app hears of a change only when it asks. */
     @Volatile var battery = BatteryStatus(72, false)
 
+    /** How many milliseconds before [connect] it told its [battery]. */
+    @Volatile var batteryAge = 0L
+
     @Volatile var worn = true
         private set
 
@@ -370,7 +373,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         field(connection, "session").set(connection, session)
         field(connection, "addressInUse").set(connection, ADDRESS)
         state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), battery)
-        (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis()
+        (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis() - batteryAge
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
         training.found()

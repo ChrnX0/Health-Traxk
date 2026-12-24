@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.LineHeightStyle
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
 import club.touchtech.openmemeband.health.WellbeingStore
 import android.text.format.DateUtils
@@ -563,7 +565,7 @@ private fun healthConnectLine(enabled: Boolean, status: HealthConnectExport.Stat
         status.issue == HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> stringResource(R.string.h_hc_missing)
         status.lastResult?.startsWith("Failed:") == true -> stringResource(R.string.traxk_hc_failed)
         last == null -> stringResource(R.string.traxk_hc_waiting)
-        else -> stringResource(R.string.traxk_hc_last, DateUtils.formatDateTime(LocalContext.current, last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
+        else -> stringResource(R.string.traxk_hc_last, dateTimeText(LocalContext.current, last, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH))
     }
 }
 
@@ -622,6 +624,8 @@ private fun syncLine(sync: ActivitySyncer.Status, connected: Boolean): String {
 internal fun BandButton(battery: Int?, connected: Boolean, onClick: () -> Unit) {
     val c = Omb.colors
     val description = if (battery != null) stringResource(R.string.today_band_button_battery, battery) else stringResource(R.string.today_band_button)
+    // Large digits would cover the watch: it goes up a little, and they go down.
+    val apart = if (largeText) 4.dp else 0.dp
     Box(Modifier.size(48.dp)) {
         Box(
             Modifier
@@ -632,20 +636,22 @@ internal fun BandButton(battery: Int?, connected: Boolean, onClick: () -> Unit) 
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.size(24.dp), tint = c.onPrimaryContainer)
+            Icon(painterResource(R.drawable.ic_nav_band), null, Modifier.offset(y = -apart).size(24.dp), tint = c.onPrimaryContainer)
         }
         if (battery != null) {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 6.dp, y = 6.dp)
-                    .height(20.dp)
+                    .offset(x = 6.dp + apart, y = 6.dp + apart * 2)
+                    .heightIn(min = 20.dp)
                     .clip(CircleShape)
                     .background(if (connected) c.primary else c.textSecondary)
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(battery.toString(), style = Omb.text.meta, color = if (connected) c.onPrimary else c.surface)
+                // No taller than its digits, for the same reason.
+                val digits = Omb.text.meta.copy(lineHeight = 1.em, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+                Text(battery.toString(), style = digits, color = if (connected) c.onPrimary else c.surface)
             }
         }
     }

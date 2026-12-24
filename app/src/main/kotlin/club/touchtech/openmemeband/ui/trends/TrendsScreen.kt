@@ -528,6 +528,9 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
     }
 }
 
+/** How tall a line of an axis is, in times its letters. */
+private const val AXIS_LINE = 4 / 3f
+
 /** Bars per night against a dashed goal line; nights that met the goal are in full colour. */
 @Composable
 private fun NightlyChart(t: Trends, goalHours: Int) {
@@ -541,13 +544,14 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
     val nights = t.bars(t.days.map { it.sleepMin })
     val scaleMin = maxOf(goalMin / 0.8f, (nights.filterNotNull().maxOrNull() ?: 0).toFloat())
     val goalH = barMax * (goalMin / scaleMin)
-    val labelStyle = Omb.text.meta.copy(lineHeight = 16.sp)
+    val labelStyle = Omb.text.meta.copy(lineHeight = AXIS_LINE.em)
     val dim = c.sleep.copy(alpha = 0.45f)
     val goalText = stringResource(R.string.trends_goal_hours, goalHours)
     val goalStyle = labelStyle.copy(fontWeight = FontWeight.Bold)
     val goalWidth = (labelWidth(listOf(goalText), goalStyle) + 6.dp).coerceAtLeast(28.dp)
-    // The day letters grow with the font size, so everything above them moves up.
-    val labels = 4.dp + with(LocalDensity.current) { 16.sp.toDp() }
+    // The day letters grow with the font size, so everything above them moves up. Taken from the letters: a height in sp grows less than they do.
+    val line = with(LocalDensity.current) { labelStyle.fontSize.toDp() } * AXIS_LINE
+    val labels = 4.dp + line
     Box(Modifier.fillMaxWidth().height(barMax + labels + 4.dp)) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
@@ -575,7 +579,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
             goalText,
             style = goalStyle,
             color = on,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - 7.dp).coerceAtLeast(0.dp)),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = (labels + goalH - line / 2).coerceAtLeast(0.dp)),
         )
     }
 }

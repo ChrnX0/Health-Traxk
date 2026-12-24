@@ -59,6 +59,7 @@ import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.WatchFace
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -68,6 +69,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
@@ -292,10 +294,11 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
 
 @Composable
 private fun ListHeading(title: String, count: String?) {
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), style = Omb.text.eyebrow, color = Omb.colors.primary, modifier = Modifier.weight(1f))
-        if (count != null) Text(count, style = Omb.text.meta, color = Omb.colors.textSecondary)
-    }
+    BothEnds(
+        Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+        start = { Text(title.uppercase(), style = Omb.text.eyebrow, color = Omb.colors.primary) },
+        end = { if (count != null) Text(count, style = Omb.text.meta, color = Omb.colors.textSecondary) },
+    )
 }
 
 /**
@@ -427,31 +430,37 @@ private fun FaceRow(
             swatch = swatch,
             contentDescription = stringResource(R.string.band_preview_of, name),
         )
-        Column(Modifier.weight(1f)) {
-            Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val sub = when {
-                face.current -> stringResource(R.string.band_current_face)
-                face.name.isBlank() -> stringResource(R.string.band_face_no_name)
-                !face.canRemove -> stringResource(R.string.band_built_in)
-                else -> null
+        val buttons = @Composable {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (face.current) {
+                    Row(
+                        Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = c.onPrimary)
+                        Text(stringResource(R.string.band_in_use), style = Omb.text.chip, color = c.onPrimary)
+                    }
+                } else {
+                    PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
+                    if (face.canRemove) {
+                        TrashButton(stringResource(R.string.alarms_delete), enabled, onDelete)
+                    } else if (reserveDelete) {
+                        Spacer(Modifier.size(44.dp))
+                    }
+                }
             }
-            if (sub != null) Text(sub, style = Omb.text.rowSub, color = c.textSecondary)
         }
-        if (face.current) {
-            Row(
-                Modifier.heightIn(min = 32.dp).clip(CircleShape).background(c.primary).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = c.onPrimary)
-                Text(stringResource(R.string.band_in_use), style = Omb.text.chip, color = c.onPrimary)
-            }
-        } else {
-            PillButton(stringResource(R.string.fa_use), onUse, Modifier.heightIn(min = 32.dp), style = PillStyle.OUTLINED, enabled = enabled, content = c.primary)
-            if (face.canRemove) {
-                TrashButton(stringResource(R.string.alarms_delete), enabled, onDelete)
-            } else if (reserveDelete) {
-                Spacer(Modifier.size(44.dp))
+        TextWithSide(Modifier.weight(1f), gap = 14.dp, side = buttons) {
+            Column {
+                Text(name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val sub = when {
+                    face.current -> stringResource(R.string.band_current_face)
+                    face.name.isBlank() -> stringResource(R.string.band_face_no_name)
+                    !face.canRemove -> stringResource(R.string.band_built_in)
+                    else -> null
+                }
+                if (sub != null) Text(sub, style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
     }

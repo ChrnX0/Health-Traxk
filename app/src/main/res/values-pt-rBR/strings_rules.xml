@@ -17,7 +17,7 @@
     <string name="rules_when_off">tirar a pulseira</string>
     <string name="rules_when_workout">começar um treino</string>
     <string name="rules_minutes">%1$d minutos</string>
-    <string name="rules_bpm">%1$d bpm</string>
+    <string name="rules_bpm">%1$d\u00A0bpm</string>
     <string name="rules_do_calls">deixe passar só chamadas</string>
     <string name="rules_do_nobody">não deixe passar nada</string>
     <string name="rules_do_people">deixe passar só %1$s</string>
@@ -53,8 +53,8 @@
     <string name="rules_note_meeting">Reunião é um evento da agenda com hora marcada. Não contam os de dia inteiro, cancelados, recusados, marcados como livre ou com mais de 8 horas.</string>
     <string name="rules_note_heart">A regra do coração precisa de leituras ao vivo, que a pulseira só envia com uma tela de batimentos ao vivo aberta no app. Não é um alerta médico.</string>
     <string name="rules_heart_title">Seu coração está rápido com você parado</string>
-    <string name="rules_heart_body">Acima de %1$d bpm por %2$d minutos. Toque para ver os batimentos.</string>
-    <string name="rules_heart_breathe_body">Acima de %1$d bpm por %2$d minutos. Toque para respirar um pouco.</string>
+    <string name="rules_heart_body">Acima de %1$d\u00A0bpm por %2$d minutos. Toque para ver os batimentos.</string>
+    <string name="rules_heart_breathe_body">Acima de %1$d\u00A0bpm por %2$d minutos. Toque para respirar um pouco.</string>
     <plurals name="rules_row_on">
         <item quantity="one">%1$d ligada</item>
         <item quantity="many">%1$d de regras ligadas</item>

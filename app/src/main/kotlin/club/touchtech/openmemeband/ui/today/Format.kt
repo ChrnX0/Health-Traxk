@@ -31,10 +31,18 @@ fun formatMinutes(minutes: Int): String = if (minutes >= 60) "%dh\u00A0%02dm".fo
 
 /** A time of day the way the phone is set: 24 hours or AM/PM, whatever the language would choose. */
 fun timeFormat(context: Context, locale: Locale): DateTimeFormatter =
-    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", locale)
+    DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm\u00A0a", locale)
 
 @Composable
 fun timeFormat(): DateTimeFormatter = timeFormat(LocalContext.current, LocalConfiguration.current.locales[0])
+
+/** A date, an hour or both, as Android writes them for this phone; [show] is what goes in, in Android's own FORMAT_SHOW flags. */
+fun dateTimeText(context: Context, millis: Long, show: Int): String = DateUtils.formatDateTime(context, millis, show).wholeHours()
+
+/** What Android wrote, with a space before AM or PM that doesn't break: a line never ends in "2:15" with the "PM" on the next. */
+fun String.wholeHours(): String = replace(BEFORE_AM_PM, "\u00A0")
+
+private val BEFORE_AM_PM = Regex("(?<=:\\d\\d) (?=\\p{L})")
 
 /** The short dates of lists and charts, with the month first where the language puts it first ("Dec 21", "21 dez."). */
 enum class ShortDate(private val dayFirst: String, private val monthFirst: String) {
@@ -50,13 +58,16 @@ enum class ShortDate(private val dayFirst: String, private val monthFirst: Strin
     }
 }
 
-/** How long ago, to sit inside a sentence: "4 min ago", "há 4 min", "agora". */
+/** How long ago, to sit inside a sentence: "4 minutes ago", "há 4 minutos", "agora", or [short], "4 min. ago", "há 4 min.". */
 @Composable
 fun ago(millis: Long, now: Long = System.currentTimeMillis(), short: Boolean = false): String {
     if (now - millis < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.day_now)
     val flags = if (short) DateUtils.FORMAT_ABBREV_RELATIVE else 0
-    return DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS, flags).toString().replaceFirstChar { it.lowercase() }
+    val said = DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS, flags).toString().replaceFirstChar { it.lowercase() }
+    return if (short) said.replace(BEFORE_UNIT, "\u00A0") else said
 }
+
+private val BEFORE_UNIT = Regex("(?<=\\d) (?=\\p{L})")
 
 /** Metres as kilometres with one decimal: "6.1". */
 fun formatKm(metres: Int): String = "%.1f".format(Locale.getDefault(), metres / 1000.0)

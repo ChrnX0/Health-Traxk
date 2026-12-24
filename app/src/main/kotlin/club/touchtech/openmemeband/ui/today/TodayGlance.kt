@@ -259,9 +259,7 @@ internal fun DayStrip(day: DayRibbon.Day, sports: Map<Long, Int>, ahead: List<Da
             }
             if (now != null && now < end) drawLine(c.primary, Offset(x(now), 0f), Offset(x(now), size.height), 2.dp.toPx(), StrokeCap.Round)
         }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.SpaceBetween) {
-            for (hour in listOf(0, 6, 12, 18, 24)) Text(clock.hour(hour % 24), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
-        }
+        HourAxis(c.textSecondary, Modifier.clearAndSetSemantics {})
     }
 }
 

@@ -39,13 +39,13 @@
     <string name="day_metric_hrv">Heart rate variability</string>
     <string name="day_metric_breathing">Breathing asleep</string>
     <string name="day_metric_oxygen">Oxygen asleep</string>
-    <string name="day_unit_bpm">%1$d bpm</string>
-    <string name="day_unit_ms">%1$d ms</string>
+    <string name="day_unit_bpm">%1$d\u00A0bpm</string>
+    <string name="day_unit_ms">%1$d\u00A0ms</string>
     <string name="day_unit_percent">%1$d%%</string>
     <string name="day_unit_breaths">%1$s per min</string>
     <string name="day_section">Your day</string>
     <string name="day_now">now</string>
-    <string name="day_now_pulse">now, %1$d bpm</string>
+    <string name="day_now_pulse">now, %1$d\u00A0bpm</string>
     <string name="day_label_asleep">Asleep</string>
     <string name="day_label_awake">Awake</string>
     <string name="day_label_pulse">High heart rate</string>

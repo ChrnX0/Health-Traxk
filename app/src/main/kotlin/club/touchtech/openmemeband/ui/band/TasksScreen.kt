@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -69,6 +68,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
@@ -480,34 +480,3 @@ private fun TaskEditorSheet(
 
 /** A new task's first ring: the next full hour. */
 private fun nextHour() = ZonedDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0).toInstant()
-
-/** The editor's full-width segmented choice (Once / Weekly / Monthly / Yearly). */
-@Composable
-private fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val c = Omb.colors
-    // Two per line with large text, so no name is cut.
-    val lines = options.chunked(if (largeText) 2 else options.size)
-    Column(
-        Modifier.fillMaxWidth().clip(if (largeText) RoundedCornerShape(28.dp) else CircleShape).background(c.surfaceContainer).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        lines.forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                line.forEach { (value, label) ->
-                    val on = value == selected
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .heightIn(min = 36.dp)
-                            .clip(CircleShape)
-                            .background(if (on) c.primary else Color.Transparent)
-                            .selectable(selected = on, role = Role.Tab) { onSelect(value) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
