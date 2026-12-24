@@ -27,4 +27,7 @@
     <string name="occ_check_how_untold">A pulseira não informa se a verificação está ligada. Aqui aparece a última escolha feita neste app.</string>
     <string name="occ_check_how_false">Movimento e batidas fora de hora podem parecer ritmo irregular. Um dia sem aviso não quer dizer que o ritmo esteve normal o tempo todo. Se não se sentir bem, procure ajuda.</string>
     <string name="occ_check_allow">Permita notificações para receber este aviso.</string>
+    <string name="occ_report">Ocorrências notadas pela pulseira</string>
+    <string name="occ_report_none">Nenhuma ocorrência guardada neste período.</string>
+    <string name="occ_report_note">A pulseira só guarda isto com o alerta de cada medida ligado. A falta de registro não quer dizer que nada aconteceu.</string>
 </resources>

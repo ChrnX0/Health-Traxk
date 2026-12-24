@@ -27,4 +27,7 @@
     <string name="occ_check_how_untold">The band doesn’t say whether the check is on. What shows here is the last choice made in this app.</string>
     <string name="occ_check_how_false">Movement and beats out of time can look like an irregular rhythm. A day without a notice doesn’t mean the rhythm was normal all along. If you feel unwell, get help.</string>
     <string name="occ_check_allow">Allow notifications to receive this notice.</string>
+    <string name="occ_report">Events noticed by the band</string>
+    <string name="occ_report_none">No event was kept in this period.</string>
+    <string name="occ_report_note">The band only keeps these with the alert of each measurement on. No record doesn\'t mean that nothing happened.</string>
 </resources>

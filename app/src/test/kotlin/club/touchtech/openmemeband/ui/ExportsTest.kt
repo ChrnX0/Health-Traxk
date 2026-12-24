@@ -2,11 +2,17 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
+import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.ui.nav.Route
@@ -21,6 +27,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import java.util.zip.ZipFile
 
 /** What leaves the app in a file is what its pages show: the same day, the same night and the same workout. */
@@ -86,10 +94,11 @@ class ExportsTest : InTheMorning() {
         assertFalse(said, "distância" in said)
     }
 
-    /** The report for the doctor, as it is read before it is shared. */
-    private fun report(): String {
+    /** The report for the doctor as it is read before it is shared, after a tap on each of the [choices]. */
+    private fun report(vararg choices: String): String {
         tap("Todas")
         tap("Relatório de saúde em PDF")
+        choices.forEach(::tap)
         tap("Revisar relatório")
         assertSees("Revise antes de compartilhar")
         return texts().single { it.startsWith("Relatório de saúde em PDF\n") }
@@ -110,6 +119,87 @@ class ExportsTest : InTheMorning() {
         open()
         val report = report()
         assertTrue(report, "média de 135 bpm · máxima de 150 bpm" in report)
+    }
+
+    /** An irregular rhythm on the first day of the report's week and a high pulse on two others, today being one. The low oxygen was before it. */
+    private fun noticed() {
+        fun alert(kind: BandAlertKind, from: String, to: String, back: Long, limit: Int?, vararg values: Int) =
+            BandAlert(kind, at(from, back), at(to, back), limit, values.mapIndexed { i, v -> AlertReading(at(from, back) + i * 60, v) })
+        store.putAlerts(
+            listOf(
+                alert(BandAlertKind.LOW_SPO2, "07:30", "07:45", 7, 90, 88),
+                alert(BandAlertKind.IRREGULAR_RHYTHM, "05:30", "05:45", 6, null),
+                alert(BandAlertKind.HIGH_HEART_RATE, "06:02", "06:12", 2, 100, 104),
+                alert(BandAlertKind.HIGH_HEART_RATE, "07:15", "07:25", 2, 100, 128),
+                alert(BandAlertKind.HIGH_HEART_RATE, "07:00", "07:10", 0, 100, 109),
+            ),
+            offset, band = 1,
+        )
+        store.notifyChanged()
+    }
+
+    private fun day(back: Long) = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(back))
+
+    /** The lines under that title, up to the next part. */
+    private fun part(report: String, title: String) = report.substringAfter("\n$title\n", "no $title in $report").substringBefore("\n\n").lines()
+
+    @Test
+    fun `the report for the doctor has what the band noticed, as its pages tell it`() {
+        noticed()
+        open()
+        assertEquals(
+            listOf(
+                "Frequência alta: 3 vezes em 2 dias · até 128 bpm",
+                "Ritmo irregular: 1 vez em 1 dia",
+                "${day(6)}: Ritmo irregular · 05:30 – 05:45",
+                "${day(2)}: Frequência alta · 06:02 – 06:12 · limite de 100 bpm · até 104 bpm",
+                "${day(2)}: Frequência alta · 07:15 – 07:25 · limite de 100 bpm · até 128 bpm",
+                "${day(0)}: Frequência alta · 07:00 – 07:10 · limite de 100 bpm · até 109 bpm",
+                "A pulseira só guarda isto com o alerta de cada medida ligado. A falta de registro não quer dizer que nada aconteceu.",
+                "A pulseira verifica sozinha, só no pulso e depois de uns 2 minutos sem movimento. Ela guarda só quando começou e quando terminou.",
+                "Movimento e batidas fora de hora também podem aparecer aqui.",
+            ),
+            part(report("Ocorrências notadas pela pulseira"), "Ocorrências notadas pela pulseira"),
+        )
+    }
+
+    @Test
+    fun `the report can be only of what the band noticed, and of the kinds chosen`() {
+        noticed()
+        open()
+        val part = part(report("Sono", "Treinos", "Ocorrências notadas pela pulseira", "Ritmo irregular"), "Ocorrências notadas pela pulseira")
+        assertEquals("Frequência alta: 3 vezes em 2 dias · até 128 bpm", part.first())
+        assertFalse("$part", part.any { "Ritmo" in it || "batidas" in it })
+    }
+
+    @Test
+    fun `with nothing noticed the report says what that doesn't mean`() {
+        open()
+        assertEquals(
+            listOf(
+                "Nenhuma ocorrência guardada neste período.",
+                "A pulseira só guarda isto com o alerta de cada medida ligado. A falta de registro não quer dizer que nada aconteceu.",
+            ),
+            part(report("Ocorrências notadas pela pulseira"), "Ocorrências notadas pela pulseira"),
+        )
+    }
+
+    /** With no reading chosen each day was told as one with nothing recorded, which a doctor would believe. */
+    @Test
+    fun `a part with nothing chosen in it stays out of the report`() {
+        noticed()
+        store.putMinutes(offset, listOf(MinuteSample(at("08:00", 1), steps = 8_000)))
+        open()
+        val report = report(
+            "Leituras diárias", "FC em repouso", "SpO₂", "Estresse", "Passos",
+            "Ocorrências notadas pela pulseira", "Frequência alta", "Frequência baixa", "Saturação baixa", "Estresse alto", "Ritmo irregular",
+        )
+        assertFalse(report, "Leituras diárias" in report || "Nada registrado" in report)
+        assertFalse(report, "Ocorrências" in report || "ocorrência" in report)
+        tap("Editar")
+        tap("Sono")
+        tap("Treinos")
+        assertTrue("a report of nothing: ${texts()}", find("Revisar relatório") { it.config.contains(SemanticsActions.OnClick) }.config.contains(SemanticsProperties.Disabled))
     }
 
     /** That time of the last night as a spreadsheet writes it. */

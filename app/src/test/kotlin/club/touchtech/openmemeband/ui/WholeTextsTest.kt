@@ -896,6 +896,23 @@ class WholeTextsTest : RealUse() {
         }
     }
 
+    /** With every part in it: while it is chosen, and as it is read before it is shared. */
+    @Test
+    fun `the report for the doctor is whole with all that can go in it`() {
+        aDay()
+        noticed()
+        wholeAtEverySize(Tab.TODAY, "Todas") {
+            tap("Todas")
+            tap("Relatório de saúde em PDF")
+            listOf("Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
+            assertSees("Saturação baixa")
+            assertWhole("the choices of the report")
+            tap("Revisar relatório")
+            assertSees("Frequência alta · 10:10 – 12:50 · limite de 100 bpm · até 128 bpm")
+            assertWhole("the report")
+        }
+    }
+
     @Test
     fun `the hour of a question on the wrist is whole`() {
         WristQuestionStore.save(app, WristQuestions.Question("q1", "Tomou café depois das 14:00?", 22 * 60))
