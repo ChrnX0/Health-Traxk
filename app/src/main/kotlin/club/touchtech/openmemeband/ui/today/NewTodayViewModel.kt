@@ -18,14 +18,15 @@ import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.SleepReferences
 import club.touchtech.openmemeband.health.TrainingPlanStore
-import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.activity.DayAhead
 import club.touchtech.openmemeband.protocol.activity.DayPace
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
-import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.activity.TodayStory
 import club.touchtech.openmemeband.protocol.activity.TrainingPlan
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -89,7 +90,11 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
 
     init {
         viewModelScope.launch {
-            merge(store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1)).collect { refresh() }
+            merge(
+                store.changes.drop(1), hub.alarms.last.drop(1), hub.daysOff.held.drop(1), TrainingPlanStore.changes.drop(1),
+                // A night marked as unusual changes when the user usually goes to bed.
+                SleepDiaryStore.changes.drop(1), LifeModeStore.changes.drop(1),
+            ).collect { refresh() }
         }
         viewModelScope.launch {
             merge(store.changes.drop(1), SportZonesStore.changes.drop(1), hub.state.map { it.profile?.maxHeartRate }.distinctUntilChanged().drop(1))
@@ -157,9 +162,9 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             readings.lastOrNull { it.day == day }?.let { Vital(metric, it.value, PersonalRange.before(metric, readings, day, it.source), store.nightQuality(metric, date, zone)) }
         }
         val slept = vitals.firstOrNull { it.metric == NightMetric.SLEEP_MINUTES }
-        val lengths = nightHistory.readings[NightMetric.SLEEP_MINUTES].orEmpty()
-        // At night the question is about the night to come, so the usual one may include last night.
-        val usualSleep = slept?.range ?: PersonalRange.before(NightMetric.SLEEP_MINUTES, lengths, day + 1, lengths.lastOrNull()?.source)
+        // For the night to come, the same usual hours as on the Sleep page.
+        val usual = if (isToday) SleepReferences.latest(context, store, now.toEpochSecond()) else null
+        val bedtime = usual?.timing?.typicalMinute
 
         val (dayStart, dayEnd) = LocalDayWindow.bounds(date, zone)
         val from = dayStart - 86_400
@@ -179,9 +184,6 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
                 .map { s -> s to date.atStartOfDay(zone).plusMinutes(s.minuteOfDay!!.toLong()).toEpochSecond() }
                 .filter { it.second > now.toEpochSecond() }.sortedBy { it.second }
         }
-        val nights = store.sleeps(dayStart - (PersonalRange.WINDOW_DAYS + 1L) * 86_400, dayEnd).byDay(zone)
-        val bedtime = SleepTiming.from(nights.filter { !it.main.nap }.takeLast(BEDTIME_NIGHTS).map { SleepTiming.localMinute(it.first.start, it.first.tz) })
-            ?.typicalMinute
         val end = if (isToday) DayAhead.end(now, alarmAt) else dayEnd
         val ahead = if (!isToday) {
             emptyList()
@@ -197,14 +199,15 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             date = date,
             facts = TodayStory.Facts(
                 sleptMinutes = slept?.value?.toInt(),
-                inBedMinutes = nights.firstOrNull { it.date == date }?.inBedOnly,
-                sleepNormal = usualSleep?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
+                inBedMinutes = store.sleeps(from, dayEnd).byDay(zone).firstOrNull { it.date == date }?.inBedOnly,
+                sleepNormal = slept?.range?.let { TodayStory.Normal(it.low, it.typical.value, it.high) },
                 workoutAt = planned.firstOrNull()?.second,
                 alarmAt = alarmAt,
                 bedtimeMinute = bedtime,
+                usualSleepMinutes = usual?.baseline?.medianMinutes,
             ),
             vitals = vitals,
-            nights = lengths.count { it.day < day },
+            nights = nightHistory.readings[NightMetric.SLEEP_MINUTES].orEmpty().count { it.day < day },
             ribbon = whole,
             sports = workouts.associate { it.start to it.sport },
             ahead = ahead,
@@ -212,9 +215,5 @@ internal class NewTodayViewModel(application: Application) : AndroidViewModel(ap
             bandAlarm = band?.takeIf { it.second == alarmAt }?.first,
             calendar = hub.calendar.canRead(),
         )
-    }
-
-    private companion object {
-        const val BEDTIME_NIGHTS = 14
     }
 }

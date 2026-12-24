@@ -208,6 +208,8 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
             }
             Stage.RUNNING -> item(key = "run") {
                 val step = pattern.at(elapsedMs)
+                // Not the last of [beats], which would stay on the screen after the band was left behind or taken off.
+                val live by health.live.collectAsStateWithLifecycle()
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
                         // With animations turned off on the phone, the circle stays still and the words lead.
@@ -229,7 +231,7 @@ internal fun BreathingScreen(health: HealthViewModel = viewModel(), today: Today
                         }
                     }
                     Text(clock(total - (elapsedMs / 1000).toInt()), style = Omb.text.cardTitle, color = Omb.colors.text)
-                    beats.lastOrNull()?.let { Text(stringResource(R.string.workouts_value_bpm, it.second), style = Omb.text.body, color = Omb.colors.textSecondary) }
+                    live?.heartRate?.takeIf { it > 0 }?.let { Text(stringResource(R.string.workouts_value_bpm, it), style = Omb.text.body, color = Omb.colors.textSecondary) }
                     PillButton(stringResource(R.string.traxk_breath_stop), { if (elapsedMs >= 30_000) stage = Stage.RATING else reset() }, style = PillStyle.TONAL)
                 }
             }

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.ribbon
 
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
@@ -39,7 +40,9 @@ internal object RibbonSource {
         val from = LocalDayWindow.bounds(anchor.minusDays(HISTORY_DAYS), zone).first
         val to = LocalDayWindow.bounds(anchor, zone).first
         val readings = readings(store, from, to)
-        return History(DayRibbon.normal(readings, nights(store, from, to), workouts(store, from, to), zone), DayPace.of(readings, zone))
+        val days = (1..HISTORY_DAYS).map { anchor.minusDays(it) }
+        val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap()
+        return History(DayRibbon.normal(readings, nights(store, from, to), workouts(store, from, to), zone), DayPace.of(readings, zone, steps))
     }
 
     fun day(store: HealthStore, date: LocalDate, zone: ZoneId, normal: DayRibbon.Normal): DayRibbon.Day {

@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.protocol.discovery.ChangeDay
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
@@ -49,7 +50,7 @@ class DiscoveriesViewModel(application: Application) : AndroidViewModel(applicat
         .map { s -> minOf(yearAgo(), s.trials.minOfOrNull { t -> t.plan.nights.minOf { it.day } } ?: Long.MAX_VALUE) }
         .distinctUntilChanged()
 
-    private val findings: Flow<Findings> = combine(firstDay, store.changes, SleepDiaryStore.changes, PhoneDay.current) { first, _, _, _ ->
+    private val findings: Flow<Findings> = combine(firstDay, store.changes, SleepDiaryStore.changes, LifeModeStore.changes, PhoneDay.current) { first, _, _, _, _ ->
         DiscoveryHistory.read(getApplication(), store, LocalDate.ofEpochDay(first), LocalDate.now(zone), zone)
     }
         .distinctUntilChanged()

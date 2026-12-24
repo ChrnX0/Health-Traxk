@@ -57,7 +57,7 @@
     <string name="mode_working">Talking to the band…</string>
     <string name="mode_confirmed">The band confirmed.</string>
     <string name="mode_not_confirmed">The band did not confirm everything. Check the alarms and what is measured.</string>
-    <string name="mode_about">Goals and notifications go back to normal by themselves after the last day. Alarms and measuring live on the band, so they go back when you tap: the app reminds you at 7 p.m. on the last day. The nights are marked for the discoveries.</string>
+    <string name="mode_about">Goals and notifications go back to normal by themselves after the last day. Alarms and measuring live on the band, so they go back when you tap: the app reminds you at 7 p.m. on the last day. The nights are marked for the discoveries and left out of your usual sleep.</string>
     <string name="mode_ends_title">%1$s: last day today</string>
     <string name="mode_ends_alarms">Your band alarms are still off. Tap to turn them back on.</string>
     <string name="mode_ends_sensors">What the band measures is still changed. Tap to put it back.</string>

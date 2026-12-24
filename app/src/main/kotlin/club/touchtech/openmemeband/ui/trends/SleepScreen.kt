@@ -117,6 +117,12 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.InfoButton
 import androidx.compose.ui.platform.LocalContext
 import club.touchtech.openmemeband.health.SleepDiaryStore
+import club.touchtech.openmemeband.health.LifeModeStore
+import club.touchtech.openmemeband.health.timing
+import club.touchtech.openmemeband.health.usualBefore
+import club.touchtech.openmemeband.features.LifeModeSwitch
+import club.touchtech.openmemeband.protocol.activity.LifeMode
+import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
@@ -217,6 +223,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
     val hidden by sleepVm.hidden.collectAsStateWithLifecycle()
     LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) showHidden = false }
     val diaryVersion by SleepDiaryStore.changes.collectAsStateWithLifecycle()
+    val modesVersion by LifeModeStore.changes.collectAsStateWithLifecycle()
     var compareOpen by rememberSaveable { mutableStateOf(false) }
     var readingsOpen by rememberSaveable { mutableStateOf(false) }
     var excludeAtypical by rememberSaveable { mutableStateOf(false) }
@@ -290,8 +297,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val version by sleepVm.version.collectAsStateWithLifecycle()
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
-                val story by produceState<NightStory?>(null, day, version, diaryVersion) {
-                    value = if (day.main.nap) null else stories.load(day, version * 31 + diaryVersion)
+                val story by produceState<NightStory?>(null, day, version, diaryVersion, modesVersion) {
+                    value = if (day.main.nap) null else stories.load(day, (version * 31 + diaryVersion) * 31 + modesVersion)
                 }
                 val mainNight = remember(loaded, day) { loaded?.main ?: SleepNight(day.main, emptyList(), null) }
                 val extras = loaded?.extras ?: day.extras.map { SleepNight(it, emptyList(), null) }
@@ -300,20 +307,12 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val night = remember(shown, mainNight, extras) {
                     shown.whole { s -> if (s === shown.main) mainNight.stages else extras.firstOrNull { it.session == s }?.stages.orEmpty() }.copy(hrv = mainNight.hrv)
                 }
-                val previousDays = remember(allDays, page) {
-                    val start = day.date.minusDays(14)
-                    allDays.take(page).filter { it.date >= start && !it.main.nap }
-                }
-                val diaryRevision by sleepVm.diaryRevision.collectAsStateWithLifecycle()
+                val unusual by sleepVm.unusual.collectAsStateWithLifecycle()
                 // All the night's stretches: a night broken in two is as long as both.
                 val slept = remember(shown) { shown.sleptMinutes }
-                val previous by produceState<List<SleepDays.Day<HealthStore.Sleep>>>(emptyList(), previousDays, diaryRevision) {
-                    value = sleepVm.habitualDays(previousDays)
-                }
+                val previous = remember(allDays, day, unusual) { unusual?.let { allDays.usualBefore(day.date, it) }.orEmpty() }
                 val baseline = remember(previous) { SleepBaseline.from(previous.map { it.sleptMinutes }) }
-                val timing = remember(previous) {
-                    SleepTiming.from(previous.map { SleepTiming.localMinute(it.first.start, it.first.tz) })
-                }
+                val timing = remember(previous) { previous.timing() }
                 val weekPattern = remember(previous) {
                     SleepWeekPattern.from(previous.map { SleepTimingSample(it.first.start, it.last.end, it.first.tz) })
                 }
@@ -411,17 +410,17 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             )
                         }
                 }
-                val hasAtypicalInWindow = remember(allDays, page, allDiary) {
+                val hasAtypicalInWindow = remember(allDays, page, unusual) {
                     val prevStart = day.date.minusDays(55)
                     allDays.take(page + 1)
                         .filter { !it.main.nap && !it.date.isBefore(prevStart) && !it.date.isAfter(day.date) }
-                        .any { allDiary[it.date.toEpochDay()]?.isAtypicalContext() == true }
+                        .any { it.date.toEpochDay() in unusual.orEmpty() }
                 }
-                val periodComparison = remember(allDays, page, allDiary, excludeAtypical) {
+                val periodComparison = remember(allDays, page, allDiary, unusual, excludeAtypical) {
                     val curStart = day.date.minusDays(27)
                     val prevStart = day.date.minusDays(55)
                     fun keep(date: LocalDate): Boolean =
-                        !excludeAtypical || allDiary[date.toEpochDay()]?.isAtypicalContext() != true
+                        !excludeAtypical || date.toEpochDay() !in unusual.orEmpty()
                     val currentNights = allDays.take(page + 1)
                         .filter { !it.main.nap && !it.date.isBefore(curStart) && !it.date.isAfter(day.date) && keep(it.date) }
                         .map {
@@ -504,7 +503,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         }
                     }
                     if (!mainNight.session.nap) item(key = "quickDiary") {
-                        SleepDiaryCard(sleepVm, day.date, previousDays, diaryEntry) { diaryDay = day.date.toEpochDay() }
+                        val mode = remember(context, day.date, modesVersion) { LifeModes.active(LifeModeStore.periods(context), day.date.toEpochDay())?.mode }
+                        SleepDiaryCard(sleepVm, day.date, previous, diaryEntry, mode) { diaryDay = day.date.toEpochDay() }
                     }
                     if (!mainNight.session.nap) item(key = "compare") {
                         FoldGroup(
@@ -712,14 +712,17 @@ private val QUICK_FACTORS = setOf(
 private fun SleepDiaryCard(
     vm: SleepViewModel,
     date: LocalDate,
-    previous: List<SleepDays.Day<HealthStore.Sleep>>,
+    /** The nights before that say what is usual. */
+    usual: List<SleepDays.Day<HealthStore.Sleep>>,
     /** The longer morning diary, kept beside the quick answers. */
     full: SleepDiaryStore.Entry?,
+    /** The life mode that was on this day, which makes the night an unusual one by itself. */
+    mode: LifeMode?,
     onFull: () -> Unit,
 ) {
     val revision by vm.diaryRevision.collectAsStateWithLifecycle()
-    val entry by produceState<SleepDiaryEntry?>(null, date, previous, revision) {
-        value = vm.diary(date, previous)
+    val entry by produceState<SleepDiaryEntry?>(null, date, usual, revision) {
+        value = vm.diary(date, usual)
     }
     val c = Omb.colors
     val record = entry
@@ -777,16 +780,18 @@ private fun SleepDiaryCard(
             TextButton(onClick = { editTag = true }, enabled = record.tags.size < 8) {
                 Text(stringResource(R.string.traxk_diary_add_tag))
             }
-            val unusual = full?.isAtypicalContext() == true
+            val said = full?.isAtypicalContext() == true
+            val unusual = said || mode != null
             val marked = SleepDiaryStore.Factor.ATYPICAL.key in factors
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val name = stringResource(R.string.traxk_diary_unusual)
                 Text(name, modifier = Modifier.weight(1f), style = Omb.text.body)
-                // Travel, illness or a shift change already make it one; those are taken back above.
+                // Travel, illness or a shift change already make it one; those are taken back above, and a life mode where it was turned on.
                 Switch(checked = unusual, modifier = Modifier.semantics { contentDescription = name }, enabled = marked || !unusual, onCheckedChange = { vm.setFactor(date, SleepDiaryStore.Factor.ATYPICAL, it) })
             }
             if (unusual) Text(
-                stringResource(R.string.traxk_diary_unusual_note),
+                if (said || mode == null) stringResource(R.string.traxk_diary_unusual_note)
+                else stringResource(R.string.traxk_diary_unusual_mode, stringResource(LifeModeSwitch.name(mode))),
                 style = Omb.text.rowSub, color = c.textSecondary,
             )
         }

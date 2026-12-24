@@ -35,7 +35,8 @@
     <string name="traxk_diary_add_tag">Adicionar etiqueta no diário</string>
     <string name="traxk_diary_tag_label">Nome da etiqueta</string>
     <string name="traxk_diary_unusual">Marcar esta noite como atípica</string>
-    <string name="traxk_diary_unusual_note">A noite permanece no histórico. A tela Sono usa as outras noites para calcular as referências habituais e comparar o diário.</string>
+    <string name="traxk_diary_unusual_note">A noite continua no histórico e na faixa “Seu normal”. O tempo de sono e o horário habituais vêm das outras noites em todas as telas, nos avisos e na pulseira, assim como a comparação do diário.</string>
+    <string name="traxk_diary_unusual_mode">O modo %1$s estava ligado neste dia, então a noite já conta como atípica. O tempo de sono e o horário habituais vêm das outras noites.</string>
     <string name="traxk_ai_vault_save">Guardar chave neste celular</string>
     <string name="traxk_ai_vault_update">Atualizar chave guardada</string>
     <string name="traxk_ai_vault_remove">Remover chave guardada</string>

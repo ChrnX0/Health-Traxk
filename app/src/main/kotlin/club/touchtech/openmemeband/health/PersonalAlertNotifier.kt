@@ -65,7 +65,7 @@ internal object PersonalAlertNotifier {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val told = file.read(context).optJSONObject("told")
-        val history = history(store, today, zone, choices.kinds, choices.days + 4)
+        val history = history(context, store, today, zone, choices.kinds, choices.days + 4)
         val due = history.filter { (kind, days) ->
             PersonalAlerts.due(days, choices.days, told?.longOrNull(kind.name), today.toEpochDay())
         }.mapValues { PersonalAlerts.run(it.value) }
@@ -89,7 +89,7 @@ internal object PersonalAlertNotifier {
     fun quietFor(context: Context, now: LocalTime): Int? = choices(context).let { PersonalAlerts.quietFor(now.hour * 60 + now.minute, it.quietFrom, it.quietUntil) }
 
     /** For each kind, whether each of the last [count] days was unusual, oldest first. Today's night isn't known until it is over. */
-    private fun history(store: HealthStore, today: LocalDate, zone: ZoneId, kinds: Set<Kind>, count: Int): Map<Kind, List<Boolean?>> {
+    private fun history(context: Context, store: HealthStore, today: LocalDate, zone: ZoneId, kinds: Set<Kind>, count: Int): Map<Kind, List<Boolean?>> {
         val days = (count - 1 downTo 0).map { today.minusDays(it.toLong()) }
         val result = LinkedHashMap<Kind, List<Boolean?>>()
         val over by lazy { store.nightIsOver(today, zone) }
@@ -100,12 +100,14 @@ internal object PersonalAlertNotifier {
             if (Kind.HRV_DOWN in kinds) result[Kind.HRV_DOWN] = readiness.map { if (it.date == today && !over) null else PersonalAlerts.hrvDown(it.hrvMs, it.hrvBaseline) }
         }
         if (Kind.SHORT_SLEEP in kinds) {
-            val from = days.first().minusDays(16).atStartOfDay(zone).toEpochSecond()
+            val from = days.first().minusDays(SleepReferences.DAYS + 1).atStartOfDay(zone).toEpochSecond()
             val to = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
-            val nights = store.sleeps(from, to).byDay(zone).filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
+            val nights = store.sleeps(from, to).byDay(zone)
+            val slept = nights.filter { !it.main.nap }.associate { it.date to it.sleptMinutes }
+            val unusual = unusualDays(context)
             result[Kind.SHORT_SLEEP] = days.map { day ->
-                val usual = SleepBaseline.from(nights.filterKeys { it >= day.minusDays(14) && it < day }.values.toList())
-                if (day == today && !over) null else PersonalAlerts.shortSleep(nights[day], usual?.medianMinutes)
+                val usual = SleepBaseline.from(nights.usualBefore(day, unusual).map { it.sleptMinutes })
+                if (day == today && !over) null else PersonalAlerts.shortSleep(slept[day], usual?.medianMinutes)
             }
         }
         return result

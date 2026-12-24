@@ -7,6 +7,7 @@ import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -15,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowSystemClock
 
 /** What the band says once a second while a screen watches: when it stops, when it never starts, and at midnight. */
@@ -72,6 +74,21 @@ class LiveStreamTest : RealUse() {
         }
         settle(300)
         assertTrue("${texts()}", live())
+    }
+
+    /** Up to ten minutes with the eyes on one number. */
+    @Test
+    fun `a breathing session shows no pulse from before the band was left behind`() {
+        loggedIn()
+        go(Route.Breathing)
+        tap("10 min")
+        // Otherwise each frame drawn moves the phone's clock by itself, and the session is over as soon as it begins.
+        ShadowChoreographer.setPaused(true)
+        tap("Começar")
+        assertSees("88 bpm")
+        band.carryAway()
+        assertTrue("still there: ${texts()}", await { !sees("88 bpm") })
+        assertSees("Parar")
     }
 
     @Test

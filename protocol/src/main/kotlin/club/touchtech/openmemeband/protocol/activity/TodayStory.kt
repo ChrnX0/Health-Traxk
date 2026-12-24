@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** What Today opens with: one conclusion for this hour, the number behind it and the user's own normal beside it. */
@@ -44,6 +45,7 @@ public object TodayStory {
 
     public data class Facts(
         val sleptMinutes: Int? = null,
+        /** What [sleptMinutes] is held against: the range of the user's own nights. */
         val sleepNormal: Normal? = null,
         /** Known when [sleptMinutes] isn't, for a night without stages. */
         val inBedMinutes: Int? = null,
@@ -53,7 +55,9 @@ public object TodayStory {
         val stepsNormal: Normal? = null,
         val workoutAt: Long? = null,
         val alarmAt: Long? = null,
+        /** When the user usually goes to bed and how long they usually sleep, for what is said of the night to come. */
         val bedtimeMinute: Int? = null,
+        val usualSleepMinutes: Int? = null,
     )
 
     /** A workout this close is what matters most, whatever the hour. */
@@ -72,8 +76,8 @@ public object TodayStory {
             Phase.NIGHT -> {
                 val alarm = facts.alarmAt?.takeIf { it - now in 1..ALARM_NIGHT_SECONDS }
                 when {
-                    alarm != null -> Headline(Kind.SLEEP_LEFT, ((alarm - now) / 60).toInt(), facts.sleepNormal)
-                    facts.bedtimeMinute != null -> Headline(Kind.BEDTIME, facts.bedtimeMinute, facts.sleepNormal)
+                    alarm != null -> Headline(Kind.SLEEP_LEFT, ((alarm - now) / 60).toInt())
+                    facts.bedtimeMinute != null -> Headline(Kind.BEDTIME, facts.bedtimeMinute)
                     else -> movement(facts) ?: Headline(Kind.NOTHING)
                 }
             }
@@ -105,12 +109,12 @@ public object TodayStory {
 }
 
 /** How far into their steps the user usually is at each time of day. */
-public class DayPace private constructor(private val days: List<IntArray>) {
+public class DayPace private constructor(private val days: List<IntArray>, private val totals: List<Int>) {
     /** The middle half of the user's days, or null with too few of them. [minute] is counted from midnight; 1440 is the whole day. */
     public fun usual(minute: Int): TodayStory.Normal? {
-        if (days.size < MIN_DAYS) return null
         val slot = (minute / SLOT_MINUTES).coerceIn(0, SLOTS)
-        val sorted = days.map { it[slot].toDouble() }.sorted()
+        val sorted = (if (slot == SLOTS) totals else days.map { it[slot] }).map { it.toDouble() }.sorted()
+        if (sorted.size < MIN_DAYS) return null
         fun at(share: Double): Double {
             val place = share * (sorted.size - 1)
             val low = place.toInt()
@@ -127,17 +131,26 @@ public class DayPace private constructor(private val days: List<IntArray>) {
         /** With fewer steps in a whole day the band was most likely not worn. */
         private const val WORN_STEPS = 500
 
-        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId): DayPace {
-            val byDay = HashMap<Long, IntArray>()
+        /**
+         * [totals] are each day's steps as its own page tells them. The band keeps only some days of minutes, so its
+         * count of a day can come with a few of them: when the rest was walked isn't known, and such a day says nothing
+         * of the hours.
+         */
+        public fun of(readings: List<DayRibbon.Reading>, zone: ZoneId, totals: Map<LocalDate, Int> = emptyMap()): DayPace {
+            val byDay = HashMap<LocalDate, IntArray>()
             readings.forEach { r ->
                 val steps = r.steps?.takeIf { it > 0 } ?: return@forEach
                 val at = Instant.ofEpochSecond(r.time).atZone(zone)
-                val slots = byDay.getOrPut(at.toLocalDate().toEpochDay()) { IntArray(SLOTS + 1) }
+                val slots = byDay.getOrPut(at.toLocalDate()) { IntArray(SLOTS + 1) }
                 slots[(at.hour * 60 + at.minute) / SLOT_MINUTES + 1] += steps
             }
             // Slot n holds everything walked before n × 10 minutes.
             byDay.values.forEach { for (i in 1..SLOTS) it[i] += it[i - 1] }
-            return DayPace(byDay.values.filter { it[SLOTS] >= WORN_STEPS })
+            val whole = byDay.mapValues { it.value[SLOTS] } + totals
+            return DayPace(
+                byDay.filter { (day, slots) -> slots[SLOTS] >= WORN_STEPS && slots[SLOTS] * 5L >= whole.getValue(day) * 4L }.values.toList(),
+                whole.values.filter { it >= WORN_STEPS },
+            )
         }
     }
 }

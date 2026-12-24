@@ -1,7 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
 import club.touchtech.openmemeband.health.SleepDiaryStore
-import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
 import club.touchtech.openmemeband.health.breathingRawFile
 import club.touchtech.openmemeband.health.breathingFor
 import club.touchtech.openmemeband.health.byDay
@@ -23,6 +22,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.allDaySleepRawFiles
 import club.touchtech.openmemeband.health.hiddenSleeps
 import club.touchtech.openmemeband.health.hrv
@@ -38,6 +38,7 @@ import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.unusualDays
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.NightHeart
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
@@ -294,19 +295,24 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     private val _diaryRevision = MutableStateFlow(0L)
     private val diaryWrites = Mutex()
 
-    /** Moves with any answer about a morning, in the quick card or in the diary. */
-    val diaryRevision: StateFlow<Long> = combine(_diaryRevision, SleepDiaryStore.changes) { quick, diary -> quick + diary }
+    /** Moves with anything said about a morning: in the quick card, in the diary or by a life mode. */
+    val diaryRevision: StateFlow<Long> = combine(_diaryRevision, SleepDiaryStore.changes, LifeModeStore.changes) { quick, diary, modes -> quick + diary + modes }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
+    /** The mornings that say nothing of what is usual; null until they have been read, so no page counts one of them at first. */
+    internal val unusual: StateFlow<Set<Long>?> = combine(SleepDiaryStore.changes, LifeModeStore.changes) { _, _ -> unusualDays(application) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The answers of [date], and how long the user slept on [usual] nights that left them rested or tired. */
     internal suspend fun diary(
         date: LocalDate,
-        previous: List<SleepDays.Day<HealthStore.Sleep>>,
+        usual: List<SleepDays.Day<HealthStore.Sleep>>,
     ): SleepDiaryEntry = withContext(Dispatchers.IO) {
         fun rating(day: LocalDate) = notes.getString("rating_${day.toEpochDay()}", null)?.let { saved ->
             SleepRating.entries.firstOrNull { it.name == saved }
         }
-        val unusual = unusualDays()
-        val groups = previous.filterNot { it.date.toEpochDay() in unusual }.groupBy { rating(it.date) }
+        val groups = usual.groupBy { rating(it.date) }
         fun reference(key: SleepRating) = SleepBaseline.from(
             groups[key].orEmpty().map { it.sleptMinutes },
         )
@@ -316,10 +322,8 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private fun unusualDays(): Set<Long> = SleepDiaryStore.all(getApplication()).filterValues { it.isAtypicalContext() }.keys
-
     internal suspend fun comparison(days: List<SleepPeriodDay>): SleepComparison = withContext(Dispatchers.IO) {
-        val unusual = unusualDays()
+        val unusual = unusualDays(getApplication())
         val regular = days.filterNot { it.date.toEpochDay() in unusual }
         val ratings = regular.mapNotNull { notes.getString("rating_${it.date.toEpochDay()}", null) }
         SleepComparison(
@@ -329,9 +333,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
             rated = ratings.size,
         )
     }
-
-    internal suspend fun habitualDays(previous: List<SleepDays.Day<HealthStore.Sleep>>): List<SleepDays.Day<HealthStore.Sleep>> =
-        withContext(Dispatchers.IO) { unusualDays().let { unusual -> previous.filterNot { it.date.toEpochDay() in unusual } } }
 
     internal fun rateNight(date: LocalDate, rating: SleepRating?) {
         updateDiary { notes.edit().putString("rating_${date.toEpochDay()}", rating?.name).apply() }
