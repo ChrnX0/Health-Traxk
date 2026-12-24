@@ -368,8 +368,11 @@ class ActivitySyncer(
             val current = linkedSetOf<ActivityFileId>()
             val earlier = linkedSetOf<ActivityFileId>()
             var missingList = false
+            // To the band, someone who asks for the files is up, and it ends the night it is recording.
+            val asleep = !background && store.inTheMiddleOfTheNight(appContext)
+            if (asleep) LogBook.i("Activity: asked for in the middle of the night, so the band isn't told")
             for (today in listOf(true, false)) {
-                val sent = connection.send(if (today) ActivitySync.todayIds(background) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
+                val sent = connection.send(if (today) ActivitySync.todayIds(background || asleep) else ActivitySync.pastIds(), if (today) "today's file list" else "earlier file list")
                 if (!sent) return
                 val list = awaitList(today)
                 if (list == null) {

@@ -145,7 +145,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         },
         onAsleep = { asleep ->
             note(SleepSignalStore, asleep)
-            if (asleep != null) automations.on(Signal.Band(asleep = asleep, worn = null))
+            if (asleep != null) {
+                automations.on(Signal.Band(asleep = asleep, worn = null))
+                health.onAsleep(asleep)
+            }
         },
     )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)

@@ -554,7 +554,11 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
             "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, "SIMULATED/0001").text(2, "3.2.7").text(3, "").text(4, model))) }
             "2/78" -> read(type, subtype) { it.message(4, Fields().message(48, Fields().bool(1, battery.charging == true).int(2, battery.levelPercent).bool(3, worn).bool(4, asleep))) }
-            "8/1", "8/2" -> send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
+            "8/1", "8/2" -> {
+                // Someone who asks for the day's files is up: the night it is recording ends there (docs/protocol/spec-activity-sync.md §4.1).
+                if (subtype == 1 && asleep && r.message(10)?.message(5)?.int(1) == 0) sleep(false)
+                send(type, subtype) { out -> out.message(10, Fields().bytes(2, memory.listed(subtype == 1).fold(ByteArray(0)) { all, file -> all + file.id.toBytes() })) }
+            }
             // The answer is the file itself. The band says nothing about one it no longer has.
             "8/3" -> r.message(10)?.bytes(2)?.let(memory::file)?.let(::sendFile)
             "8/5" -> r.message(10)?.bytes(3)?.let { id ->

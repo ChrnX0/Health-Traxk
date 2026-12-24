@@ -107,7 +107,7 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 
 In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer.
 
-Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). **Not yet confirmed on hardware.**
+Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). When 2/79 says that a wearer who slept is awake, the app syncs 10 s later, so the night arrives with nobody opening the app (`HealthHub.onAsleep`). **Not yet confirmed on hardware.**
 
 ## 9. Smaller health settings
 
