@@ -33,7 +33,8 @@
     <string name="traxk_diary_add_tag">Add a diary tag</string>
     <string name="traxk_diary_tag_label">Tag name</string>
     <string name="traxk_diary_unusual">Mark this night as unusual</string>
-    <string name="traxk_diary_unusual_note">The record stays in the history. The sleep screen leaves this night out of habitual references and diary comparisons.</string>
+    <string name="traxk_diary_unusual_note">The night stays in the history and in the “Your normal” range. How long you usually sleep and when you usually fall asleep come from the other nights, on every screen, in notifications and on the band, and so does the diary comparison.</string>
+    <string name="traxk_diary_unusual_mode">The %1$s mode was on for this day, so the night already counts as unusual. How long you usually sleep and when you usually fall asleep come from the other nights.</string>
     <string name="traxk_ai_vault_save">Save key on this phone</string>
     <string name="traxk_ai_vault_update">Update saved key</string>
     <string name="traxk_ai_vault_remove">Remove saved key</string>

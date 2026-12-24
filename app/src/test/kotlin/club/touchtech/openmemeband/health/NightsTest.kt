@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
+import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.TimeInBed
 import club.touchtech.openmemeband.protocol.data.Span
@@ -96,6 +97,19 @@ class NightsTest {
         assertEquals(370, day.sleptMinutes)
         assertEquals(40, day.napMinutes)
         assertEquals(2, day.stretches.size)
+    }
+
+    @Test
+    fun `what is usual comes from the ordinary nights of the two weeks before`() {
+        val day = LocalDate.of(2026, 12, 22)
+        fun night(back: Long, asleep: Int?, nap: Boolean = false) = day.minusDays(back + 1).atTime(23, 0).let { sleep("$it", "${it.plusHours(8)}", asleep, nap) }
+        val nights = listOf(
+            night(0, 100), night(1, 420), night(2, 460), night(3, 500), night(4, 60, nap = true), night(5, null), night(6, 100), night(14, 460), night(15, 100),
+        ).byDay(utc)
+        val before = nights.usualBefore(day, unusual = setOf(day.minusDays(6).toEpochDay()))
+        assertEquals(setOf(1L, 2L, 3L, 5L, 14L), before.map { day.toEpochDay() - it.date.toEpochDay() }.toSet())
+        assertEquals("the night nobody knows the length of doesn't count", SleepBaseline(460, 4), SleepBaseline.from(before.map { it.sleptMinutes }))
+        assertEquals("but its start does", 5, before.timing()?.nights)
     }
 
     @Test

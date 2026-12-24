@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.content.Context
 import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import java.time.LocalDate
 import java.time.ZoneId
@@ -9,15 +10,13 @@ data class DailyPatterns(
     val sleepBaseline: SleepBaseline?,
 ) {
     companion object {
-        fun read(store: HealthStore, date: LocalDate, zone: ZoneId): DailyPatterns {
-            val previous = date.minusDays(14)
-            val from = previous.minusDays(1).atStartOfDay(zone).toEpochSecond()
+        fun read(context: Context, store: HealthStore, date: LocalDate, zone: ZoneId): DailyPatterns {
+            val from = date.minusDays(SleepReferences.DAYS + 1).atStartOfDay(zone).toEpochSecond()
             val to = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
-            val nights = store.sleeps(from, to).byDay(zone).filter { !it.main.nap }
-            val earlier = nights.filter { !it.date.isBefore(previous) && it.date.isBefore(date) }
+            val nights = store.sleeps(from, to).byDay(zone)
             return DailyPatterns(
-                sleepMinutes = nights.firstOrNull { it.date == date }?.sleptMinutes,
-                sleepBaseline = SleepBaseline.from(earlier.map { it.sleptMinutes }),
+                sleepMinutes = nights.firstOrNull { it.date == date && !it.main.nap }?.sleptMinutes,
+                sleepBaseline = SleepBaseline.from(nights.usualBefore(date, unusualDays(context)).map { it.sleptMinutes }),
             )
         }
     }

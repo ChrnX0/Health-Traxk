@@ -16,10 +16,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
-import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
+import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
-import club.touchtech.openmemeband.protocol.activity.SleepMorningNight
-import club.touchtech.openmemeband.protocol.activity.SleepMorningReference
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
 import club.touchtech.openmemeband.ui.components.counted
@@ -90,15 +88,12 @@ internal object SleepBriefing {
         val day = now.toLocalDate()
         val store = HealthStore.get(context)
         // Grouped together: a stretch that ended before midnight can be the start of this night.
-        val nights = store.sleeps(day.minusDays(14).atStartOfDay(now.zone).toEpochSecond(), now.toEpochSecond())
+        val nights = store.sleeps(day.minusDays(SleepReferences.DAYS + 1).atStartOfDay(now.zone).toEpochSecond(), now.toEpochSecond())
             .filter { it.end <= now.toEpochSecond() }.byDay(now.zone)
         val night = nights.lastOrNull { it.date == day && !it.main.imported } ?: return
         val minutes = night.sleptMinutes ?: return
         val (whole, stages) = night.whole { store.stages(it) }
-        val diary = SleepDiaryStore.all(context)
-        val past = nights.filter { it.date < day && it.sleptMinutes != null }
-            .map { SleepMorningNight(it.date, it.sleptMinutes, diary[it.date.toEpochDay()]?.isAtypicalContext() == true) }
-        val reference = SleepMorningReference.from(day, past)
+        val reference = SleepBaseline.from(nights.usualBefore(day, unusualDays(context)).map { it.sleptMinutes })
         val lines = buildList {
             add(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
             if (stages.isNotEmpty()) {

@@ -35,9 +35,7 @@ abstract class InTheMorning : RealApp() {
 
     @Before
     fun morning() {
-        val ahead = 9 - Instant.now().atOffset(ZoneOffset.UTC).hour
-        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(if (ahead < -12) ahead + 24 else ahead)))
-        app.features.onClockChanged()
+        clockReads(9)
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         notices.cancelAll()
         for (name in listOf("morning_notification", "sleep_briefing")) app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
@@ -46,6 +44,13 @@ abstract class InTheMorning : RealApp() {
     @After
     fun home() {
         TimeZone.setDefault(usual)
+        app.features.onClockChanged()
+    }
+
+    /** Puts the phone where the clock reads [hour] and some minutes. */
+    protected fun clockReads(hour: Int) {
+        val ahead = hour - Instant.now().atOffset(ZoneOffset.UTC).hour
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofHours(if (ahead < -12) ahead + 24 else if (ahead > 12) ahead - 24 else ahead)))
         app.features.onClockChanged()
     }
 

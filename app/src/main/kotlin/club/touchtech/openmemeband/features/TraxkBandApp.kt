@@ -124,7 +124,7 @@ class TraxkBandApp(
     /** The night as the band keeps it. A value or a usual that isn't known is left out, never guessed. */
     internal fun night(now: Long, zone: ZoneId = ZoneId.systemDefault()): Pair<LocalDate?, JSONObject> {
         val message = JSONObject().put("t", "night")
-        val latest = SleepReferences.latest(store, now) ?: return null to message
+        val latest = SleepReferences.latest(context, store, now) ?: return null to message
         val (sleep, stages) = latest.night.whole { store.stages(it) }
         val minutes = latest.sleptMinutes?.takeIf { it > 0 } ?: return null to message
         val time = DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm")

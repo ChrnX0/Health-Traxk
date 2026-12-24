@@ -296,7 +296,7 @@ internal fun NewTodayTab(
 private fun sleepLeft(page: TodayPage, ring: Long, now: Long, short: Boolean = false): String? {
     val minutes = AlarmDrag.sleep(ring, page.facts.bedtimeMinute, now, ZoneId.systemDefault()) ?: return null
     val length = formatMinutes(minutes)
-    val apart = page.facts.sleepNormal?.let { minutes - it.typical.roundToInt() } ?: return stringResource(R.string.day_alarm_sleep, length)
+    val apart = page.facts.usualSleepMinutes?.let { minutes - it } ?: return stringResource(R.string.day_alarm_sleep, length)
     val gap = formatMinutes(abs(apart))
     return when {
         abs(apart) < SAME_MINUTES -> if (short) stringResource(R.string.day_alarm_short_usual) else stringResource(R.string.day_alarm_sleep_usual, length)
@@ -421,7 +421,7 @@ internal fun StoryCard(page: TodayPage, extras: DayExtras?, steps: Int?, stepsCo
     ) {
         Text(headlineText(headline, now != null), style = Omb.text.sheetTitle, color = ink)
         if (figure != null) Text(figure, style = Omb.text.figureL, color = ink)
-        normalText(headline, page)?.let { Text(it, style = Omb.text.body, color = ink) }
+        normalText(headline, page, now != null)?.let { Text(it, style = Omb.text.body, color = ink) }
         whyText(headline, page, extras, steps)?.let { Text(it, style = Omb.text.body, color = ink) }
     }
 }
@@ -447,14 +447,14 @@ internal fun headlineText(h: TodayStory.Headline, today: Boolean): String = stri
 )
 
 @Composable
-private fun normalText(h: TodayStory.Headline, page: TodayPage): String? {
+private fun normalText(h: TodayStory.Headline, page: TodayPage, today: Boolean): String? {
     val n = h.normal
     return when (h.kind) {
         TodayStory.Kind.SLEPT_LESS, TodayStory.Kind.SLEPT_USUAL, TodayStory.Kind.SLEPT_MORE ->
             n?.let { stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())} – ${formatMinutes(it.high.roundToInt())}") }
-        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> n?.let { stringResource(R.string.day_normal_sleep, formatMinutes(it.typical.roundToInt())) }
+        TodayStory.Kind.SLEEP_LEFT, TodayStory.Kind.BEDTIME -> page.facts.usualSleepMinutes?.let { stringResource(R.string.day_normal_sleep, formatMinutes(it)) }
         TodayStory.Kind.MOVED_LESS, TodayStory.Kind.MOVED_USUAL, TodayStory.Kind.MOVED_MORE ->
-            n?.let { stringResource(R.string.day_normal_steps, "${formatInt(it.low.roundToInt())} – ${formatInt(it.high.roundToInt())}") }
+            n?.let { stringResource(if (today) R.string.day_normal_steps else R.string.day_normal, "${formatInt(it.low.roundToInt())} – ${formatInt(it.high.roundToInt())}") }
         TodayStory.Kind.SLEPT -> (PersonalRange.MIN_NIGHTS - page.nights).takeIf { it > 0 }?.let { pluralStringResource(R.plurals.day_nights_missing, it, it) }
         else -> null
     }

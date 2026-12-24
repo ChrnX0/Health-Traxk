@@ -337,7 +337,7 @@ internal fun GuidancePage() {
             val store = HealthStore.get(context)
             val zone = ZoneId.systemDefault()
             Learned(
-                SleepReferences.latest(store),
+                SleepReferences.latest(context, store),
                 ReadinessCalc.days(store, listOf(LocalDate.now(zone)), zone).firstOrNull(),
                 SportZonesStore.all(context).map { it.sport }.distinct().size,
                 SleepAdjustmentsStore.count(context),

@@ -12,8 +12,10 @@ import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.DailyPatterns
+import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.StandingCalc
 import club.touchtech.openmemeband.health.aggregate
 import club.touchtech.openmemeband.health.byDay
@@ -131,7 +133,12 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val extrasByDay = DayCache(store.changes, ::loadExtras)
+    /** A night marked as unusual changes what is usual, so the extras follow the diary and the life modes as well as the store. */
+    private val extrasByDay = DayCache(
+        combine(store.changes, SleepDiaryStore.changes, LifeModeStore.changes) { stored, diary, modes -> stored + diary + modes }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, store.changes.value + SleepDiaryStore.changes.value + LifeModeStore.changes.value),
+        ::loadExtras,
+    )
 
     /** What's already known about [date]'s extras, to show before [extras] has loaded them afresh. */
     fun cachedExtras(date: LocalDate): DayExtras? = extrasByDay.cached(date)
@@ -299,7 +306,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
             nightScore = night?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
             week = week,
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
-            patterns = DailyPatterns.read(store, date, zone),
+            patterns = DailyPatterns.read(getApplication(), store, date, zone),
             standing = StandingCalc.days(store, date, 1, zone, Instant.now().epochSecond).single().hours,
             usualStanding = StandingCalc.usual(store, date, zone),
             sleeps = sleeps,

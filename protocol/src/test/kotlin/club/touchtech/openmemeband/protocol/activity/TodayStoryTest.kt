@@ -41,7 +41,7 @@ class TodayStoryTest {
     @Test
     fun `the night counts the sleep left until the alarm`() {
         val facts = Facts(sleepNormal = sleep, alarmAt = sec("2026-12-23T05:24"), bedtimeMinute = 1400)
-        assertEquals(TodayStory.Headline(Kind.SLEEP_LEFT, 384, sleep), TodayStory.now(facts, sec("2026-12-22T23:00"), zone))
+        assertEquals(TodayStory.Headline(Kind.SLEEP_LEFT, 384), TodayStory.now(facts, sec("2026-12-22T23:00"), zone))
         // Past midnight it is still the same night.
         assertEquals(264, TodayStory.now(facts, sec("2026-12-23T01:00"), zone).value)
         assertEquals(Kind.BEDTIME, TodayStory.now(facts.copy(alarmAt = sec("2026-12-24T05:24")), sec("2026-12-22T23:00"), zone).kind)
@@ -60,6 +60,21 @@ class TodayStoryTest {
         assertEquals(1000.0, pace.usual(12 * 60)?.typical)
         assertEquals(7500.0, pace.usual(1440)?.typical)
         assertNull(DayPace.of(readings.take(10), zone).usual(1440))
+    }
+
+    @Test
+    fun `a day the phone has only part of counts whole, but not towards the hours`() {
+        val day = LocalDate.parse("2026-12-01")
+        fun walked(back: Long, steps: Int) = DayRibbon.Reading(day.minusDays(back).atTime(17, 0).atZone(zone).toEpochSecond(), null, steps, null)
+        val whole = (0L until 10).map { walked(it, 8_000) }
+        val totals = (0L until 30).associate { day.minusDays(it) to 8_000 }
+        val pace = DayPace.of(whole + (10L until 30).map { walked(it, 2_000) }, zone, totals)
+        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(20 * 60))
+        assertEquals(Normal(8_000.0, 8_000.0, 8_000.0), pace.usual(1440))
+        // Of too few days are the hours known: only the whole day can be told.
+        val few = DayPace.of(whole.drop(1) + walked(12, 2_000), zone, totals)
+        assertNull(few.usual(20 * 60))
+        assertEquals(8_000.0, few.usual(1440)?.typical)
     }
 
     private fun alarm(repeat: AlarmRepeat, days: Int = 0, on: Boolean = true) = BandAlarm(1, 6, 0, repeat, days, on, false)
