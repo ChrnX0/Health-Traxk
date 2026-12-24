@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.protocol.features
 
 import java.io.ByteArrayOutputStream
+import java.util.IdentityHashMap
 
 /**
  * Writes pictures the way the faces of the band hold them: up to 256 colours of their own, then one byte for each point
@@ -19,8 +20,11 @@ internal object PictureBlock {
         require(images.size in 1..255) { "A list has 1 to 255 pictures" }
         val first = images[0]
         require(images.all { it.width == first.width && it.height == first.height }) { "The pictures of a list have one size" }
-        val raw = images.map { Indexed.of(it).bytes() }
-        val packed = raw.map(::pack)
+        // A photo that takes turns is in the list more than once, and finding its colours is the slow part.
+        val made = IdentityHashMap<FaceImage, Pair<ByteArray, ByteArray>>()
+        val both = images.map { image -> made.getOrPut(image) { Indexed.of(image).bytes().let { it to pack(it) } } }
+        val raw = both.map { it.first }
+        val packed = both.map { it.second }
         return if (worth(packed.sumOf { it.size + 4 }, raw.sumOf { it.size })) {
             val lengths = packed.flatMap { le32(it.size).asList() }.toByteArray()
             header(images.size, PACKED, first, lengths.size + packed.sumOf { it.size }) + lengths + packed.joined()
