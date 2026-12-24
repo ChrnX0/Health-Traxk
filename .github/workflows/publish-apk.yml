@@ -6,15 +6,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: publish-apk
   cancel-in-progress: true
 
 jobs:
-  publish:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  apk:
     runs-on: ubuntu-latest
+    outputs:
+      version-code: ${{ steps.identity.outputs.version-code }}
+      version-name: ${{ steps.identity.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -43,13 +49,17 @@ jobs:
       - name: Bundle navigation and QR apps
         run: bash tools/build-band-apps.sh
       - name: Set Android build identity
+        id: identity
         run: |
           # Keep published version codes above historical local builds. Reruns retain their code.
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
-          echo "OMB_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
-          echo "OMB_VERSION_NAME=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-      - name: Test protocol, app unit tests, and assemble APK
-        run: ./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
+          echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Assemble APK
+        env:
+          OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
+          OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
+        run: ./gradlew :app:assembleDebug
       - name: Verify APK signing certificate
         run: |
           expected="a930e33bca6ea3ce3fade68780b88aca6195c050b9ee675511e7f9cc66fc66d7"
@@ -66,6 +76,27 @@ jobs:
           (cd dist && sha256sum Health-Traxk-debug.apk omb-nav.rpk omb-qr.rpk omb-traxk.rpk > SHA256SUMS-release.txt)
           (cd dist && sha256sum Health-Traxk-debug.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: [tests, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      OMB_VERSION_CODE: ${{ needs.apk.outputs.version-code }}
+      OMB_VERSION_NAME: ${{ needs.apk.outputs.version-name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
       - name: Archive build by commit
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

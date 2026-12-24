@@ -15,17 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,6 +36,7 @@ import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** A line about where a value comes from, or how the last change to it ended. [problem] lines stand out. */
@@ -148,22 +143,9 @@ internal fun StatusText(line: StatusLine, modifier: Modifier = Modifier) {
     WholeText(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary, modifier = modifier)
 }
 
-/**
- * [line] as the place where the end of a change to [key] is told (null: it isn't about a change). While it is in sight the message at the bottom of the
- * screen stays away: it would say the same again, over the options being tried.
- */
+/** [line] as the place where the end of a change to [key] is told (null: it isn't about a change). */
 @Composable
-internal fun AnswerText(line: StatusLine, key: String?, vm: FeaturesViewModel) {
-    var inSight by remember { mutableStateOf(false) }
-    if (inSight && key != null) {
-        DisposableEffect(vm, key) {
-            vm.answerInSight(key, true)
-            onDispose { vm.answerInSight(key, false) }
-        }
-    }
-    // boundsInWindow leaves out what is scrolled away, so a line half out of the screen doesn't count.
-    StatusText(line, Modifier.onGloballyPositioned { inSight = it.boundsInWindow().height >= it.size.height - 1 })
-}
+internal fun AnswerText(line: StatusLine, key: String?, vm: FeaturesViewModel) = StatusText(line, Modifier.tellsEndOf(key, vm))
 
 /**
  * One setting: its value, where it lives and how the last change went, with the switch when it is

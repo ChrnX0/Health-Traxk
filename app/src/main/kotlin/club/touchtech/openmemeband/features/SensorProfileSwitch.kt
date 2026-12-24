@@ -6,83 +6,112 @@ import club.touchtech.openmemeband.health.SensorProfileStore
 import club.touchtech.openmemeband.protocol.features.SensorField
 import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
+import club.touchtech.openmemeband.protocol.features.SettingKind
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Puts a [SensorProfile] on the band and takes it off again (idea 092). The values it replaces are
  * saved before the first write, so an interrupted change can still be undone. Changing from one profile to
- * another keeps the values from before the first one.
+ * another keeps the values from before the first one. How it ended is what the band has after it, never what went out.
  */
 class SensorProfileSwitch(
     private val context: Context,
     private val scope: CoroutineScope,
     private val settings: BandSettingsSync,
+    private val memory: SettingMemory,
     private val band: () -> String?,
 ) {
-    enum class Status { IDLE, WRITING, FAILED }
+    enum class End {
+        /** The band has all of it. */
+        DONE,
 
-    private val _status = MutableStateFlow(Status.IDLE)
-    val status: StateFlow<Status> = _status.asStateFlow()
-    private var job: Job? = null
+        /** It took a part, or didn't say: there may be something to go back from. */
+        PARTLY,
 
-    /** The failure was told: coming back to the screen doesn't tell it again. */
-    fun shown() {
-        _status.compareAndSet(Status.FAILED, Status.IDLE)
+        /** It has what it had before. */
+        NOTHING,
     }
 
-    fun apply(profile: SensorProfile) = run { key ->
+    private val _writing = MutableStateFlow(false)
+    val writing: StateFlow<Boolean> = _writing.asStateFlow()
+
+    /** Null while another change is on its way. */
+    fun apply(profile: SensorProfile): Deferred<End>? = run { key ->
         // Right after connecting only part of the settings is known, and only that part would be saved and changed.
-        if (SensorProfiles.kinds.any { it in settings.unknown.value }) return@run false
+        if (SensorProfiles.kinds.any { it in settings.unknown.value }) return@run End.NOTHING
         val saved = SensorProfileStore.read(context, key)
+        val start = SensorProfiles.snapshot(settings.values.value)
         // A field the band only reported later is added to what was saved, never replaced.
-        val before = SensorProfiles.snapshot(settings.values.value) + saved?.before.orEmpty()
-        if (before.isEmpty()) return@run false
+        val before = start + saved?.before.orEmpty()
+        if (before.isEmpty()) return@run End.NOTHING
         SensorProfileStore.save(context, key, SensorProfileStore.Applied(profile, before, System.currentTimeMillis()))
-        write(profile.targets)
-    }
-
-    /** Puts back the values from before the profile, and forgets them only once every write went out. */
-    fun restore() = run { key ->
-        val saved = SensorProfileStore.read(context, key) ?: return@run true
-        // Before every setting is read there is nothing to compare with, and "no change" would look like "done".
-        if (SensorProfiles.unread(saved.before, settings.values.value).isNotEmpty()) return@run false
-        // Checked again after: a link that dropped midway takes the readings with it.
-        val sent = write(saved.before) && SensorProfiles.unread(saved.before, settings.values.value).isEmpty()
-        if (sent) SensorProfileStore.save(context, key, null)
-        sent
-    }
-
-    private fun run(change: suspend (key: String) -> Boolean) {
-        if (job?.isActive == true) return
-        job = scope.launch(Dispatchers.IO) {
-            _status.value = Status.WRITING
-            val ok = runCatching { band()?.let { change(it) } ?: false }
-                .onFailure { LogBook.w("Sensor profile failed", it) }.getOrDefault(false)
-            _status.value = if (ok) Status.IDLE else Status.FAILED
+        val answered = write(profile.targets)
+        when {
+            answered && has(profile.targets, start) -> End.DONE
+            answered && has(start, start) -> {
+                // Nothing to go back from, so what is saved is what was there before this.
+                SensorProfileStore.save(context, key, saved)
+                End.NOTHING
+            }
+            else -> End.PARTLY
         }
     }
 
-    /** One setting at a time, each patched into the newest bytes the band sent. */
+    /** Puts back the values from before the profile, and forgets them only once the band has them all. Null while another change is on its way. */
+    fun restore(): Deferred<End>? = run { key ->
+        val saved = SensorProfileStore.read(context, key) ?: return@run End.DONE
+        // Before every setting is read there is nothing to compare with, and "no change" would look like "done".
+        if (SensorProfiles.unread(saved.before, settings.values.value).isNotEmpty()) return@run End.PARTLY
+        if (!write(saved.before) || !has(saved.before, saved.before)) return@run End.PARTLY
+        SensorProfileStore.save(context, key, null)
+        End.DONE
+    }
+
+    private fun run(change: suspend (key: String) -> End): Deferred<End>? {
+        if (!_writing.compareAndSet(expect = false, update = true)) return null
+        return scope.async(Dispatchers.IO) {
+            val end = runCatching { band()?.let { change(it) } ?: End.NOTHING }
+                .onFailure { LogBook.w("Sensor profile failed", it) }.getOrDefault(End.PARTLY)
+            _writing.value = false
+            end
+        }
+    }
+
+    /** Whether the band has [wanted] now. The link can drop midway and take the readings with it: every field of [told] has to be there still. */
+    private fun has(wanted: Map<SensorField, Int>, told: Map<SensorField, Int>): Boolean {
+        val now = settings.values.value
+        return SensorProfiles.unread(told, now).isEmpty() && SensorProfiles.changes(wanted, now).isEmpty()
+    }
+
+    /** One setting at a time, each patched into the newest bytes the band sent. False when one didn't go out or had no answer; a no is an answer. */
     private suspend fun write(targets: Map<SensorField, Int>): Boolean {
         val kinds = SensorProfiles.changes(targets, settings.values.value).map { it.field.kind }.distinct()
         for (kind in kinds) {
             val current = settings.values.value
             val raw = SensorProfiles.writes(SensorProfiles.changes(targets, current).filter { it.field.kind == kind }, current)[kind] ?: continue
-            if (!settings.write(kind, raw)) return false
-            delay(WRITE_SPACING_MS)
+            if (!settings.write(kind, raw) || !answered(kind)) return false
         }
         return true
     }
 
+    /** Waits until the band settles what was just written to [kind]. */
+    private suspend fun answered(kind: SettingKind): Boolean {
+        val ends = memory.records.map { it.lastChange(BandSupport.setting(kind))?.outcome }
+        val end = withTimeoutOrNull(ANSWER_MS) { ends.first { it != SettingOutcome.WAITING } }
+        return end != null && end != SettingOutcome.NO_REPLY
+    }
+
     private companion object {
-        /** Each write is read back; the band drops requests sent in a burst. */
-        const val WRITE_SPACING_MS = 1_200L
+        /** More than it takes [BandSettingsSync] to give up on an answer. */
+        const val ANSWER_MS = 20_000L
     }
 }

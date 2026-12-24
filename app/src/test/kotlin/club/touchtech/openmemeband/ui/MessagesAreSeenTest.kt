@@ -169,16 +169,18 @@ class MessagesAreSeenTest : RealApp() {
 
     /** An import and an export can both end while the person is in another app. */
     @Test
-    fun `two messages told while the app is away are both read, in turn`() {
+    fun `messages told while the app is away are all read, in turn`() {
         open()
         leave()
         tell("Importação pronta")
         tell("Exportação pronta")
+        tell("Cópia pronta")
         aWhile()
         comeBack()
         assertInFront("Importação pronta")
         assertInFront("Exportação pronta")
         assertGone("Importação pronta")
+        assertInFront("Cópia pronta")
     }
 
     /** Coming back to a locked app, it takes a while to put a finger on the reader. */
@@ -438,6 +440,27 @@ class MessagesAreSeenTest : RealApp() {
         assertInFront("Mostradores e apps: a pulseira não apagou o mostrador")
     }
 
+    /** What is left of the card in sight isn't what tells it. */
+    @Test
+    fun `a face the band won't delete says so to who sees only half of its card`() {
+        open(height = 640, width = 384)
+        // With only a few faces the page fits whole in the window, and doesn't scroll.
+        repeat(12) { band.faces += SimulatedBand.Face("91$it", "Mostrador $it", current = false, removable = false) }
+        band.connect()
+        settle(1500)
+        band.writes = Answers.NO
+        band.answerMs = 4_000
+        deleteTheFace()
+        assertInFront("Apagando o mostrador")
+        val page = nodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config && SemanticsActions.ScrollBy in it.config }
+        val title = find("Apagando o mostrador") { true }.boundsInRoot
+        page.config[SemanticsActions.ScrollBy].action?.invoke(0f, title.center.y - page.boundsInRoot.top)
+        settle(300)
+        val left = find("Apagando o mostrador") { true }.boundsInRoot
+        assertTrue("its title isn't cut: $title, $left", left.height > 0 && left.height < title.height)
+        assertInFront("Mostradores e apps: a pulseira não apagou o mostrador")
+    }
+
     /** Sent, and off to another app while it goes: what it came to is there on the way back, however long that takes. */
     @Test
     fun `a face the band won't delete says so to who comes back to the app later`() {
@@ -462,6 +485,20 @@ class MessagesAreSeenTest : RealApp() {
         assertInFront("Mostrador apagado")
         settle(1_000)
         assertEquals("times it is said", 1, texts().count { "Mostrador apagado" in it })
+        assertNull("it is the page that tells", said())
+    }
+
+    /** It is over before the page has drawn the card that tells it. */
+    @Test
+    fun `a file that is no face is told once, by the page`() {
+        openConnected()
+        go(Route.FacesApps)
+        assertSees("Montanha azul")
+        val file = Uri.parse("content://files/3")
+        shadowOf(app.contentResolver).registerInputStream(file, "not a face".byteInputStream())
+        files().installFace(file, Route.FacesApps)
+        assertInFront("Não foi possível instalar")
+        settle(1_000)
         assertNull("it is the page that tells", said())
     }
 

@@ -407,14 +407,15 @@ class BandSettingsSync(
                 // an alert that is off, tells that as well as any other.
                 if (write != null && !write.answered && SettingValues.changed(write.after, event.raw).isNotEmpty()) return
                 if (write != null && pending.remove(event.kind, write)) write.timer?.cancel()
-                remember(event.kind, event.raw)
                 val change = held[event.kind]
+                val first = event.kind !in _values.value
+                // Before the answer is told: who waits for it looks here for what the band has. The same array while nothing
+                // changed, so that what is being edited on an open page stays as it is.
+                if (change == null) _values.update { if (it[event.kind].contentEquals(event.raw)) it else it + (event.kind to event.raw) }
+                remember(event.kind, event.raw)
                 if (change != null) {
                     release(event.kind, change, now = event.raw)
                 } else {
-                    val first = event.kind !in _values.value
-                    // The same array while nothing changed, so that what is being edited on an open page stays as it is.
-                    _values.update { if (it[event.kind].contentEquals(event.raw)) it else it + (event.kind to event.raw) }
                     if (leftHalfOn(event.kind, event.raw)) write(event.kind, event.raw)
                     // Once for each connection.
                     if (first && event.kind == SettingKind.HEART_RATE) sendOwedRhythm(event.raw)
@@ -477,7 +478,7 @@ class BandSettingsSync(
         private const val READ_SPACING_MS = 400L
         private const val ASK_GAP_MS = 2_000L
 
-        /** The band answers in about half a second. Less than the time between the writes of a sensor profile. */
+        /** The band answers in about half a second. */
         private const val ASK_FIRST_MS = 1_000L
 
         /** Nobody changes something on the wrist and then something here in less than this. */

@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -78,6 +75,7 @@ import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -344,17 +342,11 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
     // Ran out while you were elsewhere: it's going, so don't flash it.
     if (timed && remaining <= 0) return
     val features: FeaturesViewModel = viewModel()
-    var whole by remember { mutableStateOf(false) }
-    // Not scrolled away, not under a sheet, and with someone there.
-    if (whole && LocalOpenSheets.current.isEmpty() && appIsSeen()) {
-        DisposableEffect(features) {
-            features.answerInSight(FeaturesViewModel.FILES_JOB, true)
-            onDispose { features.answerInSight(FeaturesViewModel.FILES_JOB, false) }
-        }
-    }
+    // It goes away by itself, so it tells only with someone there and no sheet over it.
+    val seen = LocalOpenSheets.current.isEmpty() && appIsSeen()
     Column(
         Modifier
-            .onGloballyPositioned { whole = it.boundsInWindow().height >= it.size.height - 1 }
+            .tellsEndOf(FeaturesViewModel.FILES_JOB, features, seen)
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .drawBehind {
