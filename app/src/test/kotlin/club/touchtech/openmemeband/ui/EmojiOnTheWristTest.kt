@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.data.ShadowPhoneCalls
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.ui.nav.Route
+import java.time.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,6 +70,13 @@ class EmojiOnTheWristTest : RealUse() {
         together()
         arrives(notice("🎂 Ana", "Amanhã", Notification.CATEGORY_EVENT))
         assertWrist("[bolo] Ana", "Amanhã")
+    }
+
+    @Test
+    fun `a daily question`() {
+        together()
+        app.features.notifications.ask("remedy", LocalDate.now().toEpochDay(), "Tomou o remédio? 💊", "Bom dia ☀️")
+        assertWrist("Tomou o remédio?", "Bom dia \uA050")
     }
 
     @Test
