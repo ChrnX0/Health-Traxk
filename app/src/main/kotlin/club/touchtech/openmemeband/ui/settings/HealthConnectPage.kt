@@ -30,7 +30,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalKinds
 import club.touchtech.openmemeband.health.HealthConnectExport
-import club.touchtech.openmemeband.health.localizedHealthExport
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
 import club.touchtech.openmemeband.ui.components.Explain
@@ -170,7 +169,7 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
         }
         item {
             Explain(
-                stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
+                stringResource(R.string.hcx_why_month), stringResource(R.string.hcx_why_twice), stringResource(R.string.hcx_why_intensity),
                 stringResource(R.string.hcx_why_notes), stringResource(R.string.hcx_why_apart),
             )
         }
@@ -191,7 +190,6 @@ internal fun HealthConnectPage(health: HealthViewModel = viewModel()) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: Set<String>, writes: List<String>, reads: List<String>) {
-    val context = LocalContext.current
     val status by health.healthConnect.collectAsStateWithLifecycle()
     val others by health.others.collectAsStateWithLifecycle()
     val pending by health.pendingHealthFiles.collectAsStateWithLifecycle()
@@ -200,6 +198,7 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
         stringResource(
             when {
                 !on -> R.string.hcx_off
+                status.issue != null || status.failed || others.failed.isNotEmpty() -> R.string.hcx_failed
                 status.lastExportMillis == null || lastRead == null -> R.string.hcx_waiting
                 else -> R.string.hcx_on
             },
@@ -213,7 +212,7 @@ private fun HealthConnectSummary(health: HealthViewModel, on: Boolean, granted: 
         when (status.issue) {
             HealthConnectExport.Issue.NO_WRITE_PERMISSION -> BodyNote(stringResource(R.string.traxk_hc_permissions), error = true)
             HealthConnectExport.Issue.PROVIDER_UNAVAILABLE -> BodyNote(stringResource(R.string.h_hc_missing), error = true)
-            null -> status.lastResult?.takeIf { it.startsWith("Failed:") }?.let { BodyNote(localizedHealthExport(context, it), error = true) }
+            null -> if (status.failed) BodyNote(stringResource(R.string.traxk_hc_failed), error = true)
         }
         if (others.failed.isNotEmpty()) BodyNote(stringResource(R.string.hcx_read_failed, others.failed.map { externalName(it) }.joinToString()), error = true)
         pending?.takeIf { it > 0 && on }?.let { BodyNote(pluralStringResource(R.plurals.traxk_hc_pending_files, it, it)) }

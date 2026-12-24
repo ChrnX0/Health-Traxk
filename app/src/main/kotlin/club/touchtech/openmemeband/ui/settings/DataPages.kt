@@ -83,15 +83,17 @@ internal fun BodyNote(text: String, modifier: Modifier = Modifier, error: Boolea
     Text(text, modifier, style = Omb.text.rowSub, color = if (error) Omb.colors.error else Omb.colors.textSecondary)
 }
 
-/** "Last export 4 min ago", or that nothing went out yet. */
+/** "Last export 4 min ago", or that nothing went out yet or the last try failed. */
 @Composable
-internal fun lastExportLine(lastMillis: Long?): String =
-    if (lastMillis == null) {
+internal fun lastExportLine(status: HealthConnectExport.Status): String =
+    if (status.failed) {
+        stringResource(R.string.settings_hc_last_failed)
+    } else if (status.lastExportMillis == null) {
         stringResource(R.string.settings_hc_never)
     } else {
         stringResource(
             R.string.settings_hc_last,
-            ago(lastMillis),
+            ago(status.lastExportMillis),
         )
     }
 
@@ -430,7 +432,10 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
                         else counted(R.plurals.h_import_progress, state.records),
                     )
                 } else {
-                    state.result?.let { Text(it, style = Omb.text.rowTitle, color = Omb.colors.text) }
+                    state.result?.let {
+                        Text(it, style = Omb.text.rowTitle, color = Omb.colors.text)
+                        SendImportedRow(health)
+                    }
                     state.error?.let { BodyNote(it, error = true) }
                     PillButton(
                         stringResource(R.string.h_import_choose),
@@ -454,6 +459,16 @@ internal fun ImportMiFitnessPage(health: HealthViewModel = viewModel()) {
             onDismiss = { picked = emptyList() },
         )
     }
+}
+
+/** An import holds years, and only the last month of it goes to Health Connect by itself. */
+@Composable
+private fun SendImportedRow(health: HealthViewModel) {
+    val enabled by health.healthConnectEnabledFlow.collectAsStateWithLifecycle()
+    val status by health.healthConnect.collectAsStateWithLifecycle()
+    if (!enabled) return
+    BodyNote(stringResource(R.string.h_import_hc))
+    PillButton(stringResource(R.string.h_hc_export_all), health::exportAllHistory, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !status.running)
 }
 
 @Composable

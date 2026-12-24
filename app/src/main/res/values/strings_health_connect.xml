@@ -5,6 +5,7 @@
     <string name="hcx_off">Nothing goes out or comes in</string>
     <string name="hcx_on">Up to date with your other apps</string>
     <string name="hcx_waiting">Waiting for the first exchange</string>
+    <string name="hcx_failed">The last exchange didn\'t finish</string>
     <string name="hcx_read_last">Last read: %1$s</string>
     <string name="hcx_read_never">Nothing read yet</string>
     <string name="hcx_read_failed">Couldn\'t be read this time: %1$s. The app tries again on its own.</string>
@@ -25,6 +26,7 @@
     <string name="hcx_state_waiting">Allowed · nothing sent yet</string>
     <string name="hcx_state_empty">Allowed · no records</string>
     <string name="hcx_records">Records kept: %1$s</string>
+    <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30 days do, and so it is with a kind you allow later. Send all history sends the rest.</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>

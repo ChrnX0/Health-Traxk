@@ -64,6 +64,7 @@
     <string name="settings_hc_unavailable">Health Connect isn’t on this phone</string>
     <string name="settings_hc_last">Last export: %1$s</string>
     <string name="settings_hc_never">Nothing exported yet</string>
+    <string name="settings_hc_last_failed">The last export failed</string>
     <string name="settings_gps_off">Off</string>
     <string name="settings_gps_always">Location allowed all the time</string>
     <string name="settings_gps_in_use">Allowed while in use · tap to allow all the time</string>

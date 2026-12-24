@@ -106,6 +106,7 @@
     <string name="settings_dev_section_protocol">Protocolo</string>
     <string name="settings_hc_last">Último envio: %1$s</string>
     <string name="settings_hc_never">Nenhum envio ainda</string>
+    <string name="settings_hc_last_failed">O último envio falhou</string>
     <string name="settings_conn_section_pairing">Pareamento</string>
     <string name="settings_conn_section_background">Segundo plano</string>
     <string name="settings_data_section_phone">Dados no celular</string>
@@ -268,6 +269,7 @@
     <string name="h_data_csv">Exportar CSV</string>
     <string name="h_import_title">Importar do Mi Fitness</string>
     <string name="h_import_choose">Selecionar os arquivos</string>
+    <string name="h_import_hc">Vão sozinhos para a Conexão Saúde só os últimos 30 dias. Toque abaixo para enviar todo o histórico.</string>
     <string name="h_import_start">Importar</string>
     <string name="h_import_password">Senha</string>
     <string name="chart_next_value">Próximo valor</string>
