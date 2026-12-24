@@ -27,10 +27,10 @@ import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
  * Always-on display: Off / Smart / Scheduled, and the window when scheduled. Each change is
- * written at once through [onSave] (the band's value with only that change patched in).
+ * written at once through [onChange], on top of what the band has then.
  */
 @Composable
-internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
+internal fun AodCard(aod: AodSettings, onChange: ((AodSettings) -> AodSettings) -> Unit) {
     val c = Omb.colors
     var picking by remember { mutableStateOf<Boolean?>(null) }
     Column(
@@ -46,7 +46,7 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
             AodSettings.SMART to R.string.bandsettings_aod_smart,
             AodSettings.SCHEDULED to R.string.bandsettings_aod_scheduled,
         )
-        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, aod.mode, track = c.surface) { onSave(aod.copy(mode = it)) }
+        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, aod.mode, track = c.surface) { mode -> onChange { it.copy(mode = mode) } }
         when (aod.mode) {
             AodSettings.SCHEDULED -> TimeFields(aod.start.hour * 60 + aod.start.minute, aod.end.hour * 60 + aod.end.minute) { picking = it }
             AodSettings.SMART -> Text(stringResource(R.string.bandsettings_aod_smart_note), style = Omb.text.rowSub, color = c.onPrimaryContainer)
@@ -62,7 +62,7 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
         onPick = { m ->
             picking = null
             val picked = DayTime(m / 60, m % 60)
-            if (picked != t) onSave(if (start) aod.withStart(picked) else aod.withEnd(picked))
+            if (picked != t) onChange { if (start) it.withStart(picked) else it.withEnd(picked) }
         },
         onDismiss = { picking = null },
     )

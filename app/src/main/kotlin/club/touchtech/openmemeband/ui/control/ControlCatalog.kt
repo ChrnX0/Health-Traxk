@@ -152,7 +152,7 @@ private fun phoneFlip(key: String): Flip {
 }
 
 private fun bandFlip(kind: SettingKind, read: (ByteArray) -> Boolean?, write: (ByteArray, Boolean) -> ByteArray) =
-    Flip({ f -> f.now(kind)?.let(read) }) { vm, f, on -> f.now(kind)?.let { vm.writeSetting(kind, write(it, on)) } }
+    Flip({ f -> f.now(kind)?.let(read) }) { vm, _, on -> vm.changeSetting(kind) { write(it, on) } }
 
 private fun miscFlip(read: (MiscSettings) -> Boolean?, change: (Boolean) -> MiscSettings) =
     Flip({ f -> read(f.misc)?.takeIf { f.connected } }) { vm, _, on -> vm.writeScreenOptions(change(on)) }

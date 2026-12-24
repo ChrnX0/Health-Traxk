@@ -254,18 +254,21 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     fun readQuickReplies() = hub.calls.readQuickReplies()
 
-    /** [raw] is the band's setting with the user's change patched in. */
-    fun writeSetting(kind: SettingKind, raw: ByteArray) = ask(BandSupport.setting(kind)) { hub.bandSettings.write(kind, raw) }
+    /** Makes [change] to one of the band's settings, from its message as it is at this moment and not as the page drew it: see [BandSettingsSync.change]. */
+    fun changeSetting(kind: SettingKind, change: (ByteArray) -> ByteArray) = ask(BandSupport.setting(kind)) { hub.bandSettings.change(kind, change) }
 
     /** Turns the irregular rhythm check on or off on a band that never says whether it is on. */
     fun writeRhythm(on: Boolean) = ask(BandSettingsSync.IRREGULAR_RHYTHM) { hub.bandSettings.writeRhythm(on) }
 
-    /** Writes [changes] one at a time: the band drops the second of two requests sent together to the same service. */
+    /**
+     * Writes whole messages, for a list put in order on the page and saved with a button; a switch or a choice goes by [changeSetting].
+     * One at a time: the band drops the second of two requests sent together to the same service.
+     */
     fun writeSettings(changes: List<Pair<SettingKind, ByteArray>>) {
         viewModelScope.launch {
             changes.forEachIndexed { i, (kind, raw) ->
                 if (i > 0) delay(WRITE_SPACING_MS)
-                writeSetting(kind, raw)
+                ask(BandSupport.setting(kind)) { hub.bandSettings.write(kind, raw) }
             }
         }
     }

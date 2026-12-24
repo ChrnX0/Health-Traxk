@@ -73,7 +73,7 @@ class DaysOffStoreTest {
 
     @Test
     fun `who works when is the week, the holidays and the days marked`() {
-        WorkWeekStore.setFree(context, setOf(DayOfWeek.SUNDAY))
+        WorkWeekStore.change(context) { setOf(DayOfWeek.SUNDAY) }
         DaysOffStore.setHoliday(context, BrazilHoliday.CHRISTMAS, off = false)
         DaysOffStore.save(context, vacation)
         val kept = BrazilHoliday.entries.filter { it.national && it != BrazilHoliday.CHRISTMAS }.toSet()

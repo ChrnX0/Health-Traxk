@@ -118,7 +118,7 @@ class DaysOffScreenTest : RealApp() {
 
     @Test
     fun `the days shown for such an alarm are those of one's own week, and touching one makes it an alarm for certain days`() {
-        WorkWeekStore.setFree(app, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY))
+        WorkWeekStore.change(app) { setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY) }
         openWithBand()
         go(Route.Alarms)
         tap("06:30 Todos os dias")

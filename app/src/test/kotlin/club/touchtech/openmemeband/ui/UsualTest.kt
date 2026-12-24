@@ -179,7 +179,7 @@ class UsualTest : InTheMorning() {
         }
         // The band has gone on counting since: the night is over.
         store.putMinutes(0, List(60) { MinuteSample(at("07:30") + it * 60L, heartRate = 60) })
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.SHORT_SLEEP), days = 3))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.SHORT_SLEEP), days = 3) }
         PersonalAlertNotifier.check(app, store)
         assertTrue("told: ${told(41340)}", "for 3 nights" in told(41340))
     }

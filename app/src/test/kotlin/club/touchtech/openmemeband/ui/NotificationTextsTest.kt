@@ -132,7 +132,7 @@ class NotificationTextsTest : InTheMorning() {
         keep("sleep") { SleepBriefing.deliver(app) }
         SentinelMorning.setEnabled(app, true)
         keep("far from the usual") { SentinelMorning.check(app, store) }
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2) }
         twoBadDays()
         keep("alert") { PersonalAlertNotifier.check(app, store) }
         // Many of them, the last one at the widest hours.

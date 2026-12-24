@@ -157,7 +157,7 @@ fun AlertsScreen() {
                 row {
                     BandScreenRow(R.string.gaps_screen_on, R.string.gaps_screen_on_sub, screenOn, connected) { on ->
                         if (screenRaw != null) {
-                            viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(screenRaw))
+                            viewModel.changeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS) { ScreenOnSettings(on).applyTo(it) }
                         } else {
                             viewModel.writeScreenOptions(MiscSettings(wakeScreen = on))
                         }

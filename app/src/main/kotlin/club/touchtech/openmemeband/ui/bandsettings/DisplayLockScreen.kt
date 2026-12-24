@@ -107,7 +107,7 @@ fun DisplayLockScreen() {
             if (connected && raw != null) {
                 RaiseCard(
                     wake = RaiseToWakeSettings.read(raw),
-                    onSave = { viewModel.writeSetting(SettingKind.RAISE_TO_WAKE, it.applyTo(raw)) },
+                    onMode = { mode -> viewModel.changeSetting(SettingKind.RAISE_TO_WAKE) { RaiseToWakeSettings.read(it).copy(mode = mode).applyTo(it) } },
                     onPick = { picking = it },
                 )
             } else {
@@ -118,7 +118,7 @@ fun DisplayLockScreen() {
         if (SettingKind.ALWAYS_ON_DISPLAY !in unsupported) item {
             val raw = values[SettingKind.ALWAYS_ON_DISPLAY]
             if (connected && raw != null) {
-                AodCard(AodSettings.read(raw)) { viewModel.writeSetting(SettingKind.ALWAYS_ON_DISPLAY, it.applyTo(raw)) }
+                AodCard(AodSettings.read(raw)) { change -> viewModel.changeSetting(SettingKind.ALWAYS_ON_DISPLAY) { change(AodSettings.read(it)).applyTo(it) } }
             } else {
                 BandCard(stringResource(R.string.bandsettings_aod_title)) { StateRow(SettingKind.ALWAYS_ON_DISPLAY) }
             }
@@ -153,7 +153,7 @@ fun DisplayLockScreen() {
         if (SettingKind.OFF_WRIST_LOCK !in unsupported) item {
             val raw = values[SettingKind.OFF_WRIST_LOCK]
             if (connected && raw != null) {
-                LockCard(OffWristLock.read(raw)) { on -> viewModel.writeSetting(SettingKind.OFF_WRIST_LOCK, OffWristLock.read(raw).withEnabled(on)) }
+                LockCard(OffWristLock.read(raw)) { on -> viewModel.changeSetting(SettingKind.OFF_WRIST_LOCK) { OffWristLock.read(it).withEnabled(on) } }
             } else {
                 BandCard(stringResource(R.string.set_lock)) { StateRow(SettingKind.OFF_WRIST_LOCK) }
             }
@@ -197,8 +197,9 @@ fun DisplayLockScreen() {
                 picking = null
                 val picked = DayTime(m / 60, m % 60)
                 if (picked != t) {
-                    val next = if (start) wake.copy(start = picked) else wake.copy(end = picked)
-                    viewModel.writeSetting(SettingKind.RAISE_TO_WAKE, next.applyTo(raw))
+                    viewModel.changeSetting(SettingKind.RAISE_TO_WAKE) { now ->
+                        RaiseToWakeSettings.read(now).let { if (start) it.copy(start = picked) else it.copy(end = picked) }.applyTo(now)
+                    }
                 }
             },
             onDismiss = { picking = null },
@@ -213,7 +214,7 @@ private fun wearingLabel(mode: Int): Int = when (mode) {
 }
 
 @Composable
-private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -> Unit, onPick: (Boolean) -> Unit) {
+private fun RaiseCard(wake: RaiseToWakeSettings, onMode: (Int) -> Unit, onPick: (Boolean) -> Unit) {
     val c = Omb.colors
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(c.primaryContainer).padding(18.dp),
@@ -224,7 +225,7 @@ private fun RaiseCard(wake: RaiseToWakeSettings, onSave: (RaiseToWakeSettings) -
             Text(stringResource(R.string.bandsettings_raise_sub), style = Omb.text.rowSub, color = c.onPrimaryContainer)
         }
         val options = listOf(0 to R.string.set_raise_always, 1 to R.string.set_raise_scheduled, 2 to R.string.set_raise_off)
-        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, wake.mode, track = c.surface) { onSave(wake.copy(mode = it)) }
+        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, wake.mode, track = c.surface) { onMode(it) }
         if (wake.mode == 1) {
             TimeFields(wake.start.hour * 60 + wake.start.minute, wake.end.hour * 60 + wake.end.minute, onPick)
         }
