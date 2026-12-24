@@ -92,7 +92,7 @@
     <string name="control_goals_use_band">Usar as do perfil</string>
 
     <!-- Other words for the search, never shown -->
-    <string name="control_words_faces">mostrador papel de parede foto fundo relógio aplicativos instalar tela inicial</string>
+    <string name="control_words_faces">mostrador papel de parede foto fundo relógio estilo cor aplicativos instalar tela inicial</string>
     <string name="control_words_layout">menu ordem ocultar aplicativos lista organizar arrumar</string>
     <string name="control_words_workout_list">esportes exercícios treinos ordem ocultar</string>
     <string name="control_words_widgets">cartões atalhos deslizar</string>

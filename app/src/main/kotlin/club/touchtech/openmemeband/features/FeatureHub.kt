@@ -113,7 +113,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings, settingMemory) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
-    val files = BandFiles(context, connection, scope) { icons.busy }
+    val files = BandFiles(context, connection, scope, styleProved = { settingMemory.proved(BandListKeys.FACE_STYLE) }) { icons.busy }
     val bandApps = BandAppLink(connection, scope, files.apps)
     val navigation = MapsNavigation(context, bandApps, scope, current)
     val qrCodes = QrCodes(context, bandApps, scope)
@@ -552,7 +552,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 bandApps.onBand(event)
                 navigation.onBandInReach()
             }
-            is Incoming.AppPrepared, is Incoming.AppChanged -> files.onBand(event)
+            is Incoming.FaceEdited, is Incoming.AppPrepared, is Incoming.AppChanged -> files.onBand(event)
             is Incoming.AppStatusRequest, is Incoming.AppMessage -> bandApps.onBand(event)
             Incoming.RejectCall, Incoming.MuteCall, is Incoming.SmsReply, is Incoming.CannedReplies -> calls.onBand(event)
             Incoming.BandFound, is Incoming.FindPhone, Incoming.SilentModeQuery, is Incoming.SilentModeSet ->

@@ -17,6 +17,8 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import club.touchtech.openmemeband.data.FaceFiles
+import club.touchtech.openmemeband.data.FaceFiles.Look
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
@@ -178,6 +180,7 @@ class WholeNamesTest : WholeTexts() {
         byteArrayOf(0x5A, 0xA5.toByte()).copyInto(face)
         "365001234".toByteArray().copyInto(face, 0x28)
         val name = "mostrador_ponteiros_azuis_2026-12-24_final.bin"
+        band.deafTo += "4/4"
         wholeAtEverySize(Route.FacesApps, "Mostrador (.bin)") {
             // The band never answers: the last one is still waiting for it.
             await { app.features.files.job.value !is FileJob.Working }
@@ -185,6 +188,37 @@ class WholeNamesTest : WholeTexts() {
             choose(name, face)
             assertSees("Instalando $name")
         }
+    }
+
+    /** One of them has as long a name as its file can hold. The other face came with the band, which only numbers its styles. */
+    @Test
+    fun `the styles of a face have their names whole, and so has the way back`() {
+        val long = "Ponteiros com as estações do ano e as batidas do coração"
+        val hands = SimulatedBand.Face("365001234", "Ponteiros", current = true, removable = true, styles = listOf("Dourado", long))
+        val etched = SimulatedBand.Face("120917355543", "Gravado", current = false, removable = true, styles = List(8) { "样式${it + 1}" }, builtIn = true)
+        band.faces.clear()
+        band.faces += listOf(hands, etched)
+        app.features.files.previews.saveFace(hands.id, FaceFiles.make(hands.id, hands.name, Look("Dourado", 0xFFC0A020.toInt()), Look(long, null)))
+        wholeAtEverySize(Route.FacesApps, "De fábrica · 8 estilos") {
+            tap(if (hands.style == 0) long else "Dourado")
+            assertSees(if (hands.style == 0) "Voltar ao estilo Ponteiros com" else "Voltar ao estilo Dourado")
+            assertWhole("the styles, with the way back")
+            tap("Usar")
+            assertSees("Estilo 1 de 8")
+            assertWhole("numbered styles")
+            tap("Usar")
+            assertSees("Dourado")
+            tap("Excluir")
+            assertSees("não consegue trazê-lo de volta")
+        }
+        app.features.files.previews.deleteFace(hands.id)
+    }
+
+    @Test
+    fun `how to choose a style that the app doesn't know is told whole`() {
+        band.faces.clear()
+        band.faces += SimulatedBand.Face("365001234", "Ponteiros", current = true, removable = true, styles = listOf("Dourado", "Azul"))
+        wholeAtEverySize(Route.FacesApps, "na própria pulseira")
     }
 
     @Test

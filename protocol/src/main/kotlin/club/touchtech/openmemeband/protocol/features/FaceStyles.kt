@@ -17,8 +17,9 @@ public data class FaceLook(
 /**
  * One of the looks inside a face. The band finds it by [name], letter by letter. [preview] is where its
  * picture starts in the file, for [FacePreview.decodeBlock], or 0. [colours] are the ones it can be painted with.
+ * [tones] are what it looks like where there is no picture of it: the background as 0xRRGGBB, then what stands out.
  */
-public data class FaceStyle(val name: String, val preview: Int = 0, val colours: List<Int> = emptyList()) {
+public data class FaceStyle(val name: String, val preview: Int = 0, val colours: List<Int> = emptyList(), val tones: List<Int> = emptyList()) {
     /** The name its author gave it, or null when it's only a number, as in the faces the band comes with. */
     val ownName: String? get() = name.trim().takeIf { it.isNotEmpty() && !NUMBERED.matches(it) }
 
@@ -58,11 +59,17 @@ public object FaceStyles {
     }.getOrDefault(emptyList())
 
     /** The styles of a face that comes with the band, which has no file to read them from. Empty for any other face. */
-    public fun builtIn(id: String): List<FaceStyle> = List(BUILT_IN[id] ?: 0) { FaceStyle("样式${it + 1}") }
+    public fun builtIn(id: String): List<FaceStyle> = BUILT_IN[id].orEmpty().mapIndexed { i, tones -> FaceStyle("样式${i + 1}", tones = tones) }
+
+    /** What [face] looks like now, as [FaceStyle.tones], when it's one that comes with the band. */
+    public fun tones(face: WatchFace): List<Int> {
+        val all = builtIn(face.id)
+        return (all.firstOrNull { it.name == face.look.style } ?: all.singleOrNull())?.tones.orEmpty()
+    }
 
     /**
-     * Whether a face came with the band. To delete one only hides it there, and nothing that a phone sends shows it again
-     * (docs/protocol/spec-watchfaces-apps.md §1.4).
+     * Whether a face came with the band. To delete one only hides it there. It comes back when a file with its id and its version is installed,
+     * which nobody has made yet (docs/protocol/spec-watchfaces-apps.md §1.4).
      */
     public fun isBuiltIn(id: String): Boolean = id in BUILT_IN
 
@@ -75,18 +82,34 @@ public object FaceStyles {
 
     private fun le32(d: ByteArray, at: Int): Int = byte(d, at) or (byte(d, at + 1) shl 8) or (byte(d, at + 2) shl 16) or (byte(d, at + 3) shl 24)
 
-    /** Face id → how many styles it has, in firmware 3.2.7. */
+    /** Face id → its styles in firmware 3.2.7, each by its [FaceStyle.tones]. They were measured in the pictures that the band has of them. */
     private val BUILT_IN = mapOf(
-        "120917353403" to 3,
-        "120917353507" to 5,
-        "120917353510" to 6,
-        "120917355454" to 1,
-        "120917355543" to 8,
-        "120917355544" to 2,
-        "120917355545" to 4,
-        "120917355829" to 2,
-        "120917367690" to 1,
+        "120917353403" to listOf(rgb(0x4C852A, 0xD6E56A), rgb(0x000000, 0xFBD84A, 0xB3DD3D), rgb(0x000000, 0xE2E2E2, 0xC9E866)),
+        "120917353507" to listOf(
+            rgb(0xEAE9E9, 0xAFAEAD, 0x282828),
+            rgb(0xFBF6FC, 0xD7C0DB, 0xB87FC1),
+            rgb(0xF1EFE8, 0xCFBEA8, 0xB08F6C),
+            rgb(0xE6E5E5, 0x040404),
+            rgb(0xE3E3E3, 0x878581),
+        ),
+        "120917353510" to listOf(
+            rgb(0x000000, 0x79A8F2, 0xFE7A39),
+            rgb(0x000000, 0x8F96E4, 0xE2E8A7),
+            rgb(0x000000, 0x999DDA, 0xD6A3A1),
+            rgb(0xC794D5, 0x593162),
+            rgb(0xF37A77, 0xAD0C04),
+            rgb(0x000000, 0xCDDE73, 0xFF8D23),
+        ),
+        "120917355454" to listOf(rgb(0xEFD8F4, 0xCCE9F5, 0xDEFADB)),
+        // The dial of the last four is that of the first four, turned to lie on its side.
+        "120917355543" to List(2) { listOf(rgb(0x173E1F, 0x2A764E), rgb(0x2B1D2C, 0xA56655), rgb(0x1D1D1D, 0x8A8A8A), rgb(0xABABAB, 0xE3E3E3)) }.flatten(),
+        "120917355544" to listOf(rgb(0xD5D5D5), rgb(0x2B2B2B)),
+        "120917355545" to listOf(rgb(0xE5D6C2, 0xA57F63), rgb(0xD9DEE4, 0x8FB0D8), rgb(0xD1D1D1, 0x7E7D7E), rgb(0xDDE1D9, 0xADB99D)),
+        "120917355829" to listOf(rgb(0x9C8F86), rgb(0x282828)),
+        "120917367690" to listOf(rgb(0x000000, 0x5A4A40)),
     )
+
+    private fun rgb(vararg tones: Int): List<Int> = tones.toList()
 
     private const val HEADER = 0xA8
     private const val NAME_BLOCK = 0x48

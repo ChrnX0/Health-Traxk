@@ -25,7 +25,11 @@ class EveryScreenTest : RealApp() {
     // As wide as a Galaxy S25+, and tall enough for every row of a list to be drawn.
     private fun look(fontScale: Float, language: String = "pt-rBR", control: String = "Controle", width: Int = 384, bold: Boolean = false) {
         open(language, height = if (width < 384) 14_000 else 7000, fontScale = fontScale, width = width, bold = bold)
-        SimulatedBand(app).connect()
+        val band = SimulatedBand(app)
+        // A face that can be given other styles from here.
+        band.faces.forEach { it.current = false }
+        band.faces += SimulatedBand.Face("120917355543", "Gravado", current = true, removable = true, styles = List(8) { "样式${it + 1}" }, builtIn = true)
+        band.connect()
         settle(1500)
         val found = mutableListOf<String>()
         fun note(where: String) {

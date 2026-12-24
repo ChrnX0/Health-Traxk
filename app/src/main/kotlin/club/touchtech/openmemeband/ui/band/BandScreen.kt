@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.AlarmBook
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceState
+import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.HolidayYear
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.counted
@@ -363,6 +364,7 @@ internal fun FacesTile(
     val c = Omb.colors
     val current = faces?.firstOrNull { it.current }
     val preview = current?.let { previews[it.id] }
+    val tones = current?.let(FaceStyles::tones).orEmpty()
     val figure = when {
         faces == null -> ""
         current == null -> "–"
@@ -396,8 +398,8 @@ internal fun FacesTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (current != null && preview != null) {
-                FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp)
+            if (preview != null || tones.isNotEmpty()) {
+                FaceThumb(picture = preview, current = false, swatch = c.surface, screenWidth = 24.dp, tones = tones)
             }
             if (figure.isNotEmpty()) Text(
                 figure,

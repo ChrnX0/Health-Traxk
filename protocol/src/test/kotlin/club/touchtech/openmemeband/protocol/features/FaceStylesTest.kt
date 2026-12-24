@@ -4,6 +4,7 @@ import club.touchtech.openmemeband.protocol.wire.ProtoMessage
 import club.touchtech.openmemeband.protocol.wire.ProtoWriter
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -161,6 +162,26 @@ class FaceStylesTest {
         assertFalse(FaceStyles.isBuiltIn("365001234"))
     }
 
+    @Test
+    fun `the styles of the band's own faces have colours to tell them by`() {
+        assertEquals(listOf(0x000000, 0x79A8F2, 0xFE7A39), FaceStyles.builtIn("120917353510").first().tones)
+        for (id in listOf("120917353403", "120917353507", "120917353510", "120917355454", "120917355543", "120917355544", "120917355545", "120917355829", "120917367690")) {
+            val tones = FaceStyles.builtIn(id).map { it.tones }
+            assertTrue(tones.all { it.size in 1..3 }, "$id: $tones")
+            // The second half of this one is the first with the dial turned.
+            assertEquals(if (id == "120917355543") tones.size / 2 else tones.size, tones.toSet().size, "$id: two look the same")
+        }
+    }
+
+    @Test
+    fun `a face of the band looks like the style it has on`() {
+        fun now(id: String, style: String?) = FaceStyles.tones(WatchFace(id, "", current = true, canRemove = true, FaceLook(editable = true, style)))
+        assertEquals(listOf(0x2B2B2B), now("120917355544", "样式2"))
+        assertEquals(emptyList(), now("120917355544", "look2"), "a style that this app doesn't know")
+        assertEquals(0x000000, now("120917367690", null).firstOrNull(), "it has only one, named by the band or not")
+        assertEquals(emptyList(), now("365001234", "样式1"), "not one of the band's own")
+    }
+
     /** The faces inside a firmware image, unpacked as `<id>/resource.bin`: read in place, never copied here. */
     @Test
     fun `the list by heart is what the firmware has`() {
@@ -168,10 +189,18 @@ class FaceStylesTest {
         val faces = dir.listFiles().orEmpty().filter { File(it, "resource.bin").isFile && it.name.length == 12 }
         assumeTrue(faces.isNotEmpty(), "no firmware faces on this machine")
         for (f in faces) {
-            val read = FaceStyles.read(File(f, "resource.bin").readBytes()).map { it.name }
-            assertEquals(read, FaceStyles.builtIn(f.name).map { it.name }, f.name)
+            val bytes = File(f, "resource.bin").readBytes()
+            val read = FaceStyles.read(bytes)
+            val byHeart = FaceStyles.builtIn(f.name)
+            assertEquals(read.map { it.name }, byHeart.map { it.name }, f.name)
+            for ((style, known) in read.zip(byHeart)) {
+                val seen = FacePreview.decodeBlock(bytes, style.preview)!!.argb.filter { it ushr 24 > 128 }
+                for (tone in known.tones) assertTrue(seen.count { near(it, tone) } > seen.size / 125, "${f.name} ${style.name}: little of ${"%06X".format(tone)}")
+            }
         }
     }
+
+    private fun near(a: Int, b: Int) = listOf(0, 8, 16).all { abs((a shr it and 0xFF) - (b shr it and 0xFF)) <= 28 }
 
     @Test
     fun `a name that is only a number isn't one`() {

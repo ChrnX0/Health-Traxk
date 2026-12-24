@@ -1055,6 +1055,8 @@
     <string name="traxk_file_switching">Trocando o mostrador</string>
     <string name="traxk_file_face_set">Mostrador definido</string>
     <string name="traxk_file_no_switch">A pulseira não trocou o mostrador</string>
+    <string name="traxk_file_styling">Trocando o estilo</string>
+    <string name="traxk_file_no_style">A pulseira não trocou o estilo</string>
     <string name="traxk_file_deleting">Apagando o mostrador</string>
     <string name="traxk_file_face_locked">Este mostrador não pode ser apagado</string>
     <string name="traxk_file_no_delete">A pulseira não apagou o mostrador</string>
