@@ -69,7 +69,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -266,20 +266,20 @@ fun ChartScrub(
             // Sits just above the chart, centred on the slot and kept inside the chart's width.
             Box(
                 Modifier.matchParentSize().layout { measurable, constraints ->
-                    // No wider than the chart: a longer text is cut short rather than cut off by the card.
+                    // No wider than the chart, or the card would cut it off: a longer text goes on in the next line.
                     val bubble = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
-                    val x = (constraints.maxWidth * at - bubble.width / 2f).roundToInt()
-                        .coerceIn(0, (constraints.maxWidth - bubble.width).coerceAtLeast(0))
-                    layout(constraints.maxWidth, constraints.maxHeight) { bubble.place(x, -bubble.height - BUBBLE_GAP.roundToPx()) }
+                    // Cards of one height side by side ask how tall each is with no limit given, and there is no such size: the bubble takes no room.
+                    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+                    val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+                    val x = (width * at - bubble.width / 2f).roundToInt().coerceIn(0, (width - bubble.width).coerceAtLeast(0))
+                    layout(width, height) { bubble.place(x, -bubble.height - BUBBLE_GAP.roundToPx()) }
                 },
             ) {
                 Text(
                     text,
                     style = bubbleText,
                     color = Omb.colors.surface,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         // Before the padding, so it is the whole pill that is measured.
                         .onGloballyPositioned {
