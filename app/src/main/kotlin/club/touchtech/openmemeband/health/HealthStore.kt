@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.NightBreathing
@@ -57,6 +58,13 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         }
     }
 
+    /** The indexes are apart from the schema and its version: they hold no data of their own, and an earlier version of the app opens the file as well. */
+    override fun onOpen(db: SQLiteDatabase) {
+        if (db.isReadOnly) return
+        // Without them everything still works, only slower: a phone with no room left opens the app all the same.
+        runCatching { INDEXES.forEach(db::execSQL) }.onFailure { LogBook.w("Health store: no index", it) }
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE raw_files (key TEXT PRIMARY KEY, ts INTEGER, tz INTEGER, version INTEGER, type INTEGER, " +
@@ -95,6 +103,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         db.execSQL(DELETED_TABLE)
         EXTERNAL_TABLES.forEach(db::execSQL)
         BAND_TABLES.forEach(db::execSQL)
+        db.execSQL(ALERTS_TABLE)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -165,6 +174,10 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             listOf("raw_files", "summaries").forEach { db.execSQL("ALTER TABLE $it ADD COLUMN $BAND") }
             BAND_TABLES.forEach(db::execSQL)
         }
+        if (oldVersion < 14) {
+            // Only adds a table; ActivitySyncer fills it in from raw files.
+            db.execSQL(ALERTS_TABLE)
+        }
     }
 
     // --- raw files ---
@@ -210,7 +223,8 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         ).mapNotNull { (k, v) -> v?.let { k to it } }.toMap()
     }
 
-    fun counts(): Map<String, Int> = listOf("raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries").associateWith { t ->
+    /** How many rows each of [tables] has. The minutes take the longest: with years of them, the database reads them all to count them. */
+    fun counts(vararg tables: String = COUNTED): Map<String, Int> = tables.associateWith { t ->
         readableDatabase.rawQuery("SELECT COUNT(*) FROM $t", null).use { it.moveToFirst(); it.getInt(0) }
     }
 
@@ -311,7 +325,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     data class Manual(val time: Long, val kind: ManualKind, val value: Int, val value2: Int?, val origin: ReadingOrigin)
 
-    /** Totals and averages over the per-minute data in [from, to); null fields where nothing was recorded. */
+    /** Totals, averages and extremes over the per-minute data in [from, to); null fields where nothing was recorded. */
     data class Aggregate(
         val steps: Int?,
         val activeKcal: Int?,
@@ -320,6 +334,11 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         val avgHr: Int?,
         val avgStress: Int?,
         val avgSpo2: Int?,
+        val minHr: Int? = null,
+        val maxHr: Int? = null,
+        val minSpo2: Int? = null,
+        val minEnergy: Int? = null,
+        val maxEnergy: Int? = null,
     )
 
     // --- sleep ---
@@ -434,7 +453,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 13
+        private const val VERSION = 14
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -457,6 +476,20 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
                 "history INTEGER NOT NULL, read_at INTEGER NOT NULL)",
             "CREATE TABLE IF NOT EXISTS health_sent (kind TEXT NOT NULL, id TEXT NOT NULL, start INTEGER NOT NULL, hash INTEGER NOT NULL, " +
                 "uid TEXT, install TEXT NOT NULL, PRIMARY KEY (kind, id))",
+        )
+
+        /**
+         * The files still to be read, and those of a kind by time. What a query asks of a file is stored after its bytes, so without
+         * these the database reads every file whole to find a few. The first is only used by a query that says `parsed != 1` too.
+         */
+        private val INDEXES = listOf(
+            "CREATE INDEX IF NOT EXISTS raw_files_waiting ON raw_files (parsed, ts) WHERE parsed != 1",
+            "CREATE INDEX IF NOT EXISTS raw_files_kind ON raw_files (type, subtype, ts)",
+        )
+
+        private val COUNTED = arrayOf(
+            "raw_files", "minutes", "summaries", "manual", "sleep", "workouts", "route", "vo2max", "hrv", "breathing", "sleep_motion", "bands", "band_summaries",
+            "band_alerts",
         )
 
         private const val HEALTH_EXPORT_TABLE = "CREATE TABLE health_export_pending " +
@@ -524,6 +557,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         )
 
         /**
+         * Schema 14: what a band noticed by itself, one row for each record in its file, `kind` by its place in BandAlertKind. An irregular
+         * rhythm has no figures. The readings themselves stay in the raw file.
+         */
+        private const val ALERTS_TABLE = "CREATE TABLE IF NOT EXISTS band_alerts (band INTEGER NOT NULL, kind INTEGER NOT NULL, " +
+            "start INTEGER NOT NULL, end_ts INTEGER NOT NULL, tz INTEGER, threshold INTEGER, lowest INTEGER, highest INTEGER, readings INTEGER, " +
+            "PRIMARY KEY (band, kind, start))"
+
+        /**
          * Schema 11: every field the band filled in for a workout, by its own number for it, those with a column in
          * `workouts` included: there a total can stand in for the band's figure, or an import can. NUMERIC keeps a whole number whole.
          */
@@ -546,7 +587,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
-            "sleep_motion",
+            "sleep_motion", "band_alerts",
         )
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {

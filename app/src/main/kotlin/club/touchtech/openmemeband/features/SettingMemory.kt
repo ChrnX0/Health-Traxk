@@ -53,8 +53,11 @@ data class SettingChange(
     val endedAt: Long? = null,
 )
 
-/** The last time something the band has no read for was sent. */
-data class Delivery(val sentAt: Long, val outcome: SettingOutcome, val endedAt: Long? = null)
+/**
+ * The last time something the band has no read for was sent. [what] was sent, for a choice that nothing but the app remembers
+ * (see [SettingMemory.chose]).
+ */
+data class Delivery(val sentAt: Long, val outcome: SettingOutcome, val endedAt: Long? = null, val what: String? = null)
 
 /** How the band settled what was sent for [key]. */
 data class SettingAnswer(val key: String, val outcome: SettingOutcome)
@@ -69,6 +72,12 @@ data class SettingRecords(
     val changes: List<SettingChange> = emptyList(),
 ) {
     fun lastChange(key: String): SettingChange? = changes.firstOrNull { it.key == key }
+
+    /** The last choice for something the band takes and never tells. One it turned down gives way to the last it took. */
+    fun chosen(key: String): String? = deliveries[key]?.takeIf { it.outcome != SettingOutcome.REFUSED }?.what ?: values[key]?.value
+
+    /** That choice, while nothing says that the band got it: it has to go out again. */
+    fun owed(key: String): String? = deliveries[key]?.takeIf { it.outcome == SettingOutcome.NO_REPLY }?.what
 }
 
 /**
@@ -186,9 +195,18 @@ class SettingMemory(
         )
     }
 
-    /** The band did what [key] is for, and that showed. */
+    /** The band did what [key] is for, and that showed. With [band], only when that is the one in use. */
     @Synchronized
-    fun proved(key: String) = change { r -> r.copy(proven = r.proven + key) }
+    fun proved(key: String, band: String? = null) {
+        if (band == null || band == this.band) change { r -> r.copy(proven = r.proven + key) }
+    }
+
+    /** The choice for [key] that the band took, and which band that is: only what that one does can prove that it works. */
+    @Synchronized
+    fun takenBy(key: String): Pair<String, Delivery>? {
+        val choice = _records.value.deliveries[key]?.takeIf { it.outcome == SettingOutcome.CONFIRMED } ?: return null
+        return band?.let { it to choice }
+    }
 
     private fun SettingRecords.with(key: String, before: String?, after: String, outcome: SettingOutcome): List<SettingChange> {
         val now = clock()
@@ -211,13 +229,62 @@ class SettingMemory(
     /** Something the band has no read for went out; waits a while for its acknowledgement. */
     @Synchronized
     fun delivered(key: String) {
-        change { r -> r.copy(deliveries = r.deliveries + (key to Delivery(clock(), SettingOutcome.WAITING))) }
         inAir.getOrPut(key, ::InAir).left++
+        goesOut(key, what = null) { it.changes }
+    }
+
+    /**
+     * [value] was chosen, in the place of [before], for something the band takes and never tells. It goes in a message with other
+     * things, and the answer is about all of them: [taken] and [turnedDown] say how it ended.
+     */
+    @Synchronized
+    fun chose(key: String, before: String, value: String) = goesOut(key, value) { it.with(key, before, value, SettingOutcome.WAITING) }
+
+    /** The choice for [key] that the band is owed goes out once more. It is still the same change. */
+    @Synchronized
+    fun sentAgain(key: String) {
+        _records.value.owed(key)?.let { choice -> goesOut(key, choice) { it.changes } }
+    }
+
+    private fun goesOut(key: String, what: String?, changes: (SettingRecords) -> List<SettingChange>) {
+        change { r -> r.copy(deliveries = r.deliveries + (key to Delivery(clock(), SettingOutcome.WAITING, what = what)), changes = changes(r)) }
         timers.remove(key)?.cancel()
         timers[key] = scope.launch {
             delay(ACK_MS)
             acknowledged(key, null)
         }
+    }
+
+    /** The band said yes to a message with the choice [value] for [key] in it, however late. */
+    @Synchronized
+    fun taken(key: String, value: String) = change { r ->
+        r.answered(key, value, SettingOutcome.CONFIRMED).copy(values = r.values + (key to RememberedValue(value, clock())))
+    }
+
+    /** The band said no to a message with the choice [value] for [key] in it. To one it took before, that no was about something else in there. */
+    @Synchronized
+    fun turnedDown(key: String, value: String) = change { r -> r.answered(key, value, SettingOutcome.REFUSED) }
+
+    /** With the choice for [key], and its line in the history, ended by [outcome]; when it is still [value] and had no answer. */
+    private fun SettingRecords.answered(key: String, value: String, outcome: SettingOutcome): SettingRecords {
+        fun open(o: SettingOutcome) = o == SettingOutcome.WAITING || o == SettingOutcome.NO_REPLY
+        val choice = deliveries[key]?.takeIf { it.what == value && open(it.outcome) } ?: return this
+        val now = clock()
+        return copy(
+            deliveries = deliveries + (key to choice.copy(outcome = outcome, endedAt = now)),
+            changes = changes.map { if (it.id == lastChange(key)?.id && open(it.outcome)) it.copy(outcome = outcome, endedAt = now) else it },
+        )
+    }
+
+    /** The band was erased, or set up anew. It has nothing of what it was sent and never tells: all that it took has to go out again. */
+    @Synchronized
+    fun startedOver() = change { r ->
+        val owed = r.deliveries.mapValues { (key, d) ->
+            val choice = r.chosen(key)
+            // What it turned down it would turn down again.
+            if (d.outcome == SettingOutcome.REFUSED && choice == null) d else d.copy(outcome = SettingOutcome.NO_REPLY, what = choice)
+        }
+        r.copy(values = r.values - r.deliveries.filterValues { it.what != null }.keys, deliveries = owed)
     }
 
     /**
@@ -239,7 +306,11 @@ class SettingMemory(
         }
         change { r ->
             val d = r.deliveries[key]?.takeIf { it.outcome == SettingOutcome.WAITING } ?: return@change r
-            r.copy(deliveries = r.deliveries + (key to d.copy(outcome = outcome, endedAt = clock())))
+            r.copy(
+                deliveries = r.deliveries + (key to d.copy(outcome = outcome, endedAt = clock())),
+                // A choice has its line in the history too.
+                changes = r.changes.map { if (it.key == key && it.outcome == SettingOutcome.WAITING) it.copy(outcome = outcome, endedAt = clock()) else it },
+            )
         }
     }
 
@@ -291,7 +362,9 @@ class SettingMemory(
         .put("values", JSONObject().apply { r.values.forEach { (k, v) -> put(k, JSONObject().put("value", v.value).put("at", v.readAt)) } })
         .put(
             "deliveries",
-            JSONObject().apply { r.deliveries.forEach { (k, d) -> put(k, JSONObject().put("at", d.sentAt).put("outcome", d.outcome.name).put("ended", d.endedAt)) } },
+            JSONObject().apply {
+                r.deliveries.forEach { (k, d) -> put(k, JSONObject().put("at", d.sentAt).put("outcome", d.outcome.name).put("ended", d.endedAt).put("what", d.what)) }
+            },
         )
         .put("proven", JSONArray(r.proven.toList()))
         .put(
@@ -317,7 +390,9 @@ class SettingMemory(
         return SettingRecords(
             values = values.keys().asSequence().associateWith { k -> values.getJSONObject(k).let { RememberedValue(it.getString("value"), it.getLong("at")) } },
             deliveries = deliveries.keys().asSequence().associateWith { k ->
-                deliveries.getJSONObject(k).let { Delivery(it.getLong("at"), SettingOutcome.valueOf(it.getString("outcome")), it.time("ended")) }
+                deliveries.getJSONObject(k).let {
+                    Delivery(it.getLong("at"), SettingOutcome.valueOf(it.getString("outcome")), it.time("ended"), if (it.isNull("what")) null else it.getString("what"))
+                }
             },
             proven = (0 until proven.length()).map(proven::getString).toSet(),
             changes = (0 until changes.length()).map { i ->

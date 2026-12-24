@@ -51,6 +51,7 @@
     <string name="ux_coverage_more">Sobre estas leituras</string>
     <string name="ux_needs_band">Precisa da pulseira</string>
     <string name="ux_explain">Como é calculado</string>
+    <string name="ux_how_it_works">Como funciona</string>
     <string name="ux_disc_all_usual">Sua última noite foi normal para você</string>
     <string name="ux_disc_some_out">%1$d de %2$d sinais fora do seu normal na última noite</string>
     <string name="ux_disc_within">No seu normal: %1$s a %2$s</string>

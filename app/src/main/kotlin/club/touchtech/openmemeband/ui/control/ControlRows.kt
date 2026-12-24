@@ -24,7 +24,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.Delivery
+import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.SettingRecords
@@ -53,15 +55,26 @@ internal fun outcomeLine(outcome: SettingOutcome, at: Long): StatusLine = when (
 
 @Composable
 internal fun changeLine(change: SettingChange): StatusLine =
-    // "No reply" is told by when it was sent; the rest by when the answer came.
-    outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else change.endedAt ?: change.at)
+    if (change.key == BandSettingsSync.IRREGULAR_RHYTHM && change.outcome == SettingOutcome.CONFIRMED) {
+        // Its yes says that it was understood, not that it is on: the band never tells that.
+        StatusLine(stringResource(R.string.control_accepted, momentText(change.at)))
+    } else {
+        // "No reply" is told by when it was sent; the rest by when the answer came.
+        outcomeLine(change.outcome, if (change.outcome == SettingOutcome.NO_REPLY) change.at else change.endedAt ?: change.at)
+    }
 
-/** For what the band acknowledges but never sends back. */
+/** For what the band never sends back: with no reply it goes again at the next connection. */
 @Composable
-internal fun deliveryLine(d: Delivery?): StatusLine = when (d?.outcome) {
+internal fun deliveryLine(key: String, d: Delivery?): StatusLine = when (d?.outcome) {
     null -> StatusLine(stringResource(R.string.control_never_sent))
     SettingOutcome.CONFIRMED -> StatusLine(stringResource(R.string.control_accepted, momentText(d.sentAt)))
     SettingOutcome.REFUSED -> StatusLine(stringResource(R.string.control_delivery_refused, momentText(d.sentAt)), problem = true)
+    SettingOutcome.NO_REPLY ->
+        if (key in FeatureHub.UNCONFIRMED) {
+            StatusLine(stringResource(R.string.control_not_confirmed, momentText(d.sentAt)))
+        } else {
+            StatusLine(stringResource(R.string.control_no_reply_again, momentText(d.sentAt)), problem = true)
+        }
     else -> outcomeLine(d.outcome, d.sentAt)
 }
 
@@ -95,7 +108,9 @@ internal fun bandStatus(records: SettingRecords, connected: Boolean, key: String
 @Composable
 private fun ControlItem.status(f: ControlFacts): StatusLine? = when {
     blocked(f) -> StatusLine(stringResource(R.string.control_not_allowed), problem = true)
-    delivery != null -> deliveryLine(f.records.deliveries[delivery])
+    // Its value already says that nothing was ever chosen.
+    delivery != null && delivery == key && delivery !in f.records.deliveries -> null
+    delivery != null -> deliveryLine(delivery, f.records.deliveries[delivery])
     onPhone -> StatusLine(stringResource(R.string.control_on_phone))
     key != null -> bandStatus(f.records, f.connected, key, lastChange(f), part)
     else -> null

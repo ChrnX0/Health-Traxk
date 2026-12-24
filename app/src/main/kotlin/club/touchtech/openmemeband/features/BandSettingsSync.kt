@@ -59,8 +59,8 @@ class BandSettingsSync(
     /** Reads still waiting for an answer, each with its give-up timer. */
     private val waiting = ConcurrentHashMap<SettingKind, Job>()
 
-    /** A write the band hasn't settled yet. [before] is what to go back to if it says no. */
-    private class Pending(val before: ByteArray?, val after: ByteArray) {
+    /** A write the band hasn't settled yet. [before] is what to go back to if it says no. [rhythm] as in [unanswered]. */
+    private class Pending(val before: ByteArray?, val after: ByteArray, val rhythm: Boolean?) {
         /** The band acknowledged it (or had its time to): what it sends from now on is newer than the write. */
         @Volatile var answered = false
         @Volatile var timer: Job? = null
@@ -69,10 +69,11 @@ class BandSettingsSync(
     private val pending = ConcurrentHashMap<SettingKind, Pending>()
 
     /**
-     * How many writes of each setting the band hasn't answered yet. An answer doesn't say which one it means: taken in the
-     * order the writes went out, only the last answer is about the last write.
+     * The writes of each setting that the band hasn't answered yet, oldest first. An answer doesn't say which one it means: taken
+     * in the order the writes went out, only the last answer is about the last write. Of each is kept the choice about the irregular
+     * rhythm that went with it, if any: see [writeRhythm].
      */
-    private val unanswered = ConcurrentHashMap<SettingKind, Int>()
+    private val unanswered = ConcurrentHashMap<SettingKind, List<Boolean?>>()
 
     /** A change made here to the [touched] fields, kept while the band is asked what it has by now. [shown] is what it was made on, as last read. */
     private class Held(val shown: ByteArray, val asked: ByteArray, val touched: Set<Int>) {
@@ -234,13 +235,49 @@ class BandSettingsSync(
     fun write(kind: SettingKind, raw: ByteArray): Boolean {
         synchronized(held) {
             val shown = _values.value[kind]
-            // What the change was made on, when the band has to be asked first.
-            val old = held[kind]?.shown ?: shown?.takeUnless { pending.containsKey(kind) || justSaid(kind) }
+            val old = madeOn(kind, shown)
             val out = if (old != null) hold(kind, old, raw) else send(kind, shown, raw)
             if (out) memory?.sent(BandSupport.setting(kind), shown?.toHexString(), raw.toHexString())
             return out
         }
     }
+
+    /**
+     * Turns the check for an irregular heart rhythm on or off, on a band that takes it and never tells whether it is on. It has no
+     * message of its own: it goes with the other heart rate settings, as the band has them, and from then on with every change of
+     * theirs. What is shown of them stays as the band tells it; the choice is only in [memory]. False when the band is out of reach,
+     * or hasn't told those settings yet.
+     */
+    fun writeRhythm(on: Boolean): Boolean {
+        val kind = SettingKind.HEART_RATE
+        val memory = memory ?: return false
+        synchronized(held) {
+            val shown = _values.value[kind] ?: return false
+            val old = madeOn(kind, shown)
+            val out = if (old != null) hold(kind, old, shown) else send(kind, shown, shown, rhythm = on)
+            if (out) memory.chose(IRREGULAR_RHYTHM, before = (rhythm ?: false).toString(), on.toString())
+            return out
+        }
+    }
+
+    /** The last choice about the irregular rhythm, or null when nobody made one. */
+    private val rhythm: Boolean? get() = memory?.records?.value?.chosen(IRREGULAR_RHYTHM)?.toBoolean()
+
+    /** [raw] as it goes to the band, with [rhythm] in it when the band doesn't tell that itself. */
+    private fun outgoing(kind: SettingKind, raw: ByteArray, rhythm: Boolean?): Pair<ByteArray, Boolean?> {
+        val own = rhythm?.takeIf { kind == SettingKind.HEART_RATE && IrregularRhythmSettings.read(raw) == null }
+        return (if (own != null) IrregularRhythmSettings(own).applyTo(raw) else raw) to own
+    }
+
+    /** A choice about the irregular rhythm that nobody answered goes out again, on top of what the band has now. */
+    private fun sendOwedRhythm(raw: ByteArray) {
+        if (IrregularRhythmSettings.read(raw) != null || memory?.records?.value?.owed(IRREGULAR_RHYTHM) == null) return
+        if (send(SettingKind.HEART_RATE, raw, raw)) memory.sentAgain(IRREGULAR_RHYTHM)
+    }
+
+    /** What a change was made on, when the band has to be asked first what it has. */
+    private fun madeOn(kind: SettingKind, shown: ByteArray?): ByteArray? =
+        held[kind]?.shown ?: shown?.takeUnless { pending.containsKey(kind) || justSaid(kind) }
 
     private fun justSaid(kind: SettingKind): Boolean = saidAt[kind]?.let { SystemClock.elapsedRealtime() - it < FRESH_MS } == true
 
@@ -270,11 +307,12 @@ class BandSettingsSync(
         }
     }
 
-    private fun send(kind: SettingKind, shown: ByteArray?, raw: ByteArray): Boolean {
-        if (!connection.send(DeviceSettings.write(kind, raw), "write ${kind.name.lowercase()}")) return false
-        unanswered.merge(kind, 1, Int::plus)
+    private fun send(kind: SettingKind, shown: ByteArray?, raw: ByteArray, rhythm: Boolean? = this.rhythm): Boolean {
+        val (out, own) = outgoing(kind, raw, rhythm)
+        if (!connection.send(DeviceSettings.write(kind, out), "write ${kind.name.lowercase()}")) return false
+        unanswered.merge(kind, listOf(own), List<Boolean?>::plus)
         val earlier = pending[kind]
-        val write = Pending(before = if (earlier != null) earlier.before else shown, after = raw)
+        val write = Pending(before = if (earlier != null) earlier.before else shown, after = raw, rhythm = own)
         pending[kind] = write
         earlier?.timer?.cancel()
         _values.update { it + (kind to raw) }
@@ -302,7 +340,8 @@ class BandSettingsSync(
      * what it went through, though it doesn't go by it. All of [old] again puts that right, whatever it says to it.
      */
     private fun putBack(kind: SettingKind, old: ByteArray) {
-        if (connection.send(DeviceSettings.write(kind, old), "write ${kind.name.lowercase()} as it was")) unanswered.merge(kind, 1, Int::plus)
+        val (out, own) = outgoing(kind, old, rhythm)
+        if (connection.send(DeviceSettings.write(kind, out), "write ${kind.name.lowercase()} as it was")) unanswered.merge(kind, listOf(own), List<Boolean?>::plus)
     }
 
     /**
@@ -369,14 +408,17 @@ class BandSettingsSync(
                 if (write != null && !write.answered && SettingValues.changed(write.after, event.raw).isNotEmpty()) return
                 if (write != null && pending.remove(event.kind, write)) write.timer?.cancel()
                 val change = held[event.kind]
+                val first = event.kind !in _values.value
                 // Before the answer is told: who waits for it looks here for what the band has. The same array while nothing
                 // changed, so that what is being edited on an open page stays as it is.
                 if (change == null) _values.update { if (it[event.kind].contentEquals(event.raw)) it else it + (event.kind to event.raw) }
                 remember(event.kind, event.raw)
                 if (change != null) {
                     release(event.kind, change, now = event.raw)
-                } else if (leftHalfOn(event.kind, event.raw)) {
-                    write(event.kind, event.raw)
+                } else {
+                    if (leftHalfOn(event.kind, event.raw)) write(event.kind, event.raw)
+                    // Once for each connection.
+                    if (first && event.kind == SettingKind.HEART_RATE) sendOwedRhythm(event.raw)
                 }
                 refused.update { it - event.kind }
                 silent.update { it - event.kind }
@@ -385,13 +427,22 @@ class BandSettingsSync(
             is Incoming.Ack -> synchronized(held) {
                 val get = SettingKind.forSet(event.type, event.subtype)
                 if (get != null) {
-                    if (event.status != null && event.status != 0) LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
-                    // One more change is on its way, and it has the earlier ones in it: its answer counts for all.
-                    if (unanswered.merge(get, -1, Int::plus)!! > 0) return
-                    unanswered -= get
+                    val no = event.status != null && event.status != 0
+                    if (no) LogBook.w("Band refused ${get.name.lowercase()} (status ${event.status})")
+                    val flying = unanswered[get].orEmpty()
                     val write = pending[get]
+                    // One that comes late is about the last write.
+                    (if (flying.isEmpty()) write?.rhythm else flying.first())?.toString()?.let { choice ->
+                        if (no) memory?.turnedDown(IRREGULAR_RHYTHM, choice) else memory?.taken(IRREGULAR_RHYTHM, choice)
+                    }
+                    // One more change is on its way, and it has the earlier ones in it: its answer counts for all.
+                    if (flying.size > 1) {
+                        unanswered[get] = flying.drop(1)
+                        return
+                    }
+                    unanswered -= get
                     write?.answered = true
-                    if (event.status != null && event.status != 0) {
+                    if (no) {
                         if (write != null && pending.remove(get, write)) {
                             write.timer?.cancel()
                             write.before?.let { old ->
@@ -436,10 +487,14 @@ class BandSettingsSync(
         private const val PROBE_SPACING_MS = 12_000L
     }
 
-    fun report(): List<String> = listOf(
+    fun report(): List<String> = listOfNotNull(
         "Settings read: ${_values.value.keys.joinToString { it.name.lowercase() }.ifEmpty { "none" }}; " +
             "refused: ${refused.value.joinToString { it.name.lowercase() }.ifEmpty { "none" }}; " +
             "no answer: ${silent.value.joinToString { it.name.lowercase() }.ifEmpty { "none" }}; " +
             "hidden: ${unsupported.value.joinToString { it.name.lowercase() }.ifEmpty { "none" }}",
+        rhythm?.let { on ->
+            val outcome = memory?.records?.value?.deliveries?.get(IRREGULAR_RHYTHM)?.outcome
+            "Irregular rhythm check, which the band never tells: ${if (on) "on" else "off"}, last one sent ${outcome?.name?.lowercase()}"
+        },
     )
 }

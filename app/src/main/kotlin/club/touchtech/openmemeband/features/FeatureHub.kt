@@ -31,8 +31,10 @@ import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.externalRead
+import club.touchtech.openmemeband.health.noticed
 import club.touchtech.openmemeband.health.weighings
 import club.touchtech.openmemeband.lastSeen
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
@@ -143,7 +145,10 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         },
         onAsleep = { asleep ->
             note(SleepSignalStore, asleep)
-            if (asleep != null) automations.on(Signal.Band(asleep = asleep, worn = null))
+            if (asleep != null) {
+                automations.on(Signal.Band(asleep = asleep, worn = null))
+                health.onAsleep(asleep)
+            }
         },
     )
     val misc = MiscSettingsFeed(connection, scope, settingMemory)
@@ -281,11 +286,20 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         return connection.send(DeviceSettings.userInfo(profile), "profile and goals").also { if (it) settingMemory.delivered(PROFILE) }
     }
 
+    /** Sends last night to the band, when the user wants it and this band has a use for it. */
+    private suspend fun sendNight() {
+        if (state.value.sendSleepToBand && !support.never(BandSupport.SLEEP_BACK)) sleepToBand.send()
+    }
+
     /** Whether [change] can be taken back: it replaced a known value, and nothing has changed it since. */
     fun canUndo(change: SettingChange): Boolean {
         val before = change.before ?: return false
         if (before == change.after || change.outcome == SettingOutcome.WAITING || change.outcome == SettingOutcome.REFUSED) return false
         PhoneSettings.byKey[change.key]?.let { return it.get(state.value) == change.after }
+        if (change.key == BandSettingsSync.IRREGULAR_RHYTHM) {
+            // The band doesn't tell it, so it is the last choice that counts. It goes out with the settings the band has now.
+            return SettingKind.HEART_RATE in bandSettings.values.value && settingMemory.records.value.chosen(change.key) == change.after
+        }
         SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { kind ->
             val now = bandSettings.values.value[kind] ?: return false
             return SettingValues.same(kind, now, change.after.hexToByteArray())
@@ -302,8 +316,20 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             if (change.key == PhoneSettings.ANSWER) calls.syncAnswerEntry(before.toBoolean(), force = true)
             return true
         }
+        if (change.key == BandSettingsSync.IRREGULAR_RHYTHM) return bandSettings.writeRhythm(before.toBoolean())
         SettingKind.entries.firstOrNull { BandSupport.setting(it) == change.key }?.let { return bandSettings.write(it, before.hexToByteArray()) }
         return misc.write(change.key, before)
+    }
+
+    /**
+     * The band never says whether it checks for an irregular rhythm, and its yes to being asked is no proof. One that it noticed
+     * afterwards is.
+     */
+    private fun proveRhythmCheck() {
+        val key = BandSettingsSync.IRREGULAR_RHYTHM
+        if (key in settingMemory.records.value.proven) return
+        val (band, choice) = settingMemory.takenBy(key)?.takeIf { (_, choice) -> choice.what.toBoolean() } ?: return
+        if (health.store.noticed(BandAlertKind.IRREGULAR_RHYTHM, health.store.bandNumber(band), choice.sentAt / 1000)) settingMemory.proved(key, band)
     }
 
     fun start() {
@@ -322,7 +348,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         manager.addReporter(::report)
         // What was stored before bands were told apart came from the one that is paired now: it gets the first number.
         scope.launch(Dispatchers.IO) { manager.settings.settings.first().band?.let { health.store.bandNumber(it.address) } }
+        health.rhythmOnWrist = { id, notice -> if (support.never(BandSupport.RHYTHM_NOTICE)) notifications.tell(id, notice) }
         health.start()
+        scope.launch(Dispatchers.IO) { health.store.changes.collect { runCatching { proveRhythmCheck() }.onFailure { LogBook.w("Looking for a noticed rhythm failed", it) } } }
         screenshots.start()
         calendar.start()
         contacts.start()
@@ -455,15 +483,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             state.distinctUntilChangedBy { it.favouritesOn }.drop(1).collect { contacts.refresh() }
         }
         scope.launch {
-            health.syncer.completedWithData.collect { if (state.value.sendSleepToBand) sleepToBand.send() }
+            health.syncer.completedWithData.collect { sendNight() }
         }
         scope.launch {
             // Last night may be the one the user just corrected.
-            merge(SleepAdjustmentsStore.changes.drop(1), SleepMarksStore.changes.drop(1)).collect { if (state.value.sendSleepToBand) sleepToBand.send() }
+            merge(SleepAdjustmentsStore.changes.drop(1), SleepMarksStore.changes.drop(1)).collect { sendNight() }
         }
         scope.launch { health.syncer.completedWithData.collect { screenshots.request() } }
         scope.launch {
-            state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { if (it.sendSleepToBand) sleepToBand.send() }
+            state.distinctUntilChangedBy { it.sendSleepToBand }.drop(1).collect { sendNight() }
         }
         scope.launch(Dispatchers.IO) {
             // Someone stepped on a scale whose app writes to Health Connect: that is their weight now, in the profile and so on the band.
@@ -566,6 +594,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         /** What the band has no read for, in [SettingRecords.deliveries]. */
         const val PROFILE = "profile"
         const val LANGUAGE = "language"
+
+        /** A Band 10 takes these without a word (docs/protocol/spec-band-settings-extra.md §10), so its silence is no problem. */
+        val UNCONFIRMED = setOf(PROFILE, LANGUAGE)
 
         /** Cycle tracking shows and sends unless the saved profile says male (1). */
         fun cycleAllowed(state: FeatureState): Boolean = state.profile?.sex != MALE

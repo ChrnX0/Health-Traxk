@@ -12,10 +12,12 @@ import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.today.Period
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -131,7 +133,8 @@ class CorrectedNightTest : InTheMorning() {
     fun `a correction reaches the open app and the band at once, and so does taking it back`() {
         night(0, "23:00" to "06:30")
         open()
-        band.connect()
+        // One of which nothing says that it ignores the night.
+        band.connect(model = SimulatedBand.ANOTHER)
         runBlocking { app.features.update { it.copy(sendSleepToBand = true) } }
         assertTrue(await { "8/41" in band.commands })
         assertSees("7h 30m")
@@ -153,5 +156,27 @@ class CorrectedNightTest : InTheMorning() {
         back()
         assertSees("7h 30m")
         assertGone("7h 00m")
+    }
+
+    /** By its program it takes nothing of the night that it would show (docs/protocol/spec-activity-sync.md §9). */
+    @Test
+    fun `a Band 10 has no use for the night, so the app neither sends nor offers it`() {
+        night(0, "23:00" to "06:30")
+        // On since before the app knew.
+        runBlocking { app.features.update { it.copy(sendSleepToBand = true) } }
+        open()
+        band.connect()
+        assertSees("7h 30m")
+        correct()
+        assertSees("6h 30m")
+        settle(1_500)
+        assertFalse("${band.commands}", "8/41" in band.commands)
+        go(Route.SettingsSub(SettingsPage.SLEEP_TRACKING))
+        assertSees("Resumo matinal do sono")
+        assertFalse("${texts()}", sees("Enviar a última noite à pulseira"))
+        back()
+        tap("Controle")
+        type("Buscar qualquer ajuste", "última noite")
+        assertSees("A Band 10 não mostra a noite enviada pelo celular")
     }
 }

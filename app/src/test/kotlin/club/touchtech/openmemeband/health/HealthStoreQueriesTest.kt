@@ -87,10 +87,10 @@ class HealthStoreQueriesTest {
         store.markParsed(summary.id, ok = true, note = null)
         store.markParsed(failed.id, ok = false, note = "no parser")
 
-        assertEquals(listOf(summary.id, details.id, failed.id), store.rawFiles().map { it.id })
+        assertEquals(listOf(summary.id, details.id, failed.id), store.rawFiles().map { it.id }.toList())
         assertArrayEquals(summary.raw, store.rawFiles().first().raw)
-        assertEquals(listOf(details.id, failed.id), store.rawFiles(onlyUnparsed = true).map { it.id })
-        assertEquals(listOf(details.id), store.pendingRawFiles().map { it.id })
+        assertEquals(listOf(details.id, failed.id), store.rawFiles(onlyUnparsed = true).map { it.id }.toList())
+        assertEquals(listOf(details.id), store.pendingRawFiles().map { it.id }.toList())
         assertEquals(2, store.unparsedRawCount())
         assertEquals("no parser", text("SELECT note FROM raw_files WHERE key = '${failed.id.key()}'"))
         assertTrue(System.currentTimeMillis() / 1000 - store.receivedAt(details.id)!! in 0..600)
@@ -101,8 +101,54 @@ class HealthStoreQueriesTest {
     fun `at the same time the finer detail type comes first`() {
         val files = listOf(raw(day, 1, 22, 0), raw(day, 1, 22, 2), raw(day, 1, 22, 1))
         files.forEach(store::putRaw)
-        assertEquals(listOf(2, 1, 0), store.rawFiles().map { it.id.detailType })
-        assertEquals(listOf(2, 1, 0), store.pendingRawFiles().map { it.id.detailType })
+        assertEquals(listOf(2, 1, 0), store.rawFiles().map { it.id.detailType }.toList())
+        assertEquals(listOf(2, 1, 0), store.pendingRawFiles().map { it.id.detailType }.toList())
+    }
+
+    @Test
+    fun `a damaged file is left out, and the others still come`() {
+        val good = listOf(raw(day, 0, 8, 0), raw(day + 2, 0, 8, 0)).onEach(store::putRaw).map { it.id }
+        store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', ${day + 1}, 0, 8, 0, X'00', 0)")
+        assertEquals(good, store.rawFiles().map { it.id }.toList())
+        assertEquals(good, store.pendingRawFiles().map { it.id }.toList())
+        assertEquals(good, store.trainingRawFiles().map { it.first.id }.toList())
+    }
+
+    /** Whether the database goes straight to the files that wait and to those of a night, or reads every stored file to find them. */
+    private fun goesStraight(): Boolean {
+        val queries = store.asked {
+            store.pendingRawFiles().count()
+            store.unparsedRawCount()
+            store.allDaySleepRawFiles(day, day).count()
+        }.filter { "FROM raw_files" in it }
+        assertEquals(queries.toString(), 3, queries.count { "bytes" !in it })
+        return queries.flatMap(store::plan).filter { "raw_files" in it }.all { "INDEX" in it }
+    }
+
+    @Test
+    fun `finding a few files doesn't read them all, also in a database from before the indexes`() {
+        assertTrue(goesStraight())
+        store.writableDatabase.run { listOf("raw_files_waiting", "raw_files_kind").forEach { execSQL("DROP INDEX $it") } }
+        assertFalse(goesStraight())
+        store.close()
+        assertTrue(goesStraight())
+    }
+
+    @Test
+    fun `the database opens and answers though an index can't be made`() {
+        store.putRaw(raw(day, 0, 8, 0))
+        store.writableDatabase.run { execSQL("DROP INDEX raw_files_waiting"); execSQL("CREATE TABLE raw_files_waiting (x)") }
+        store.close()
+        assertEquals(1, store.pendingRawFiles().count())
+        assertEquals(1, store.unparsedRawCount())
+    }
+
+    @Test
+    fun `only the tables asked for are counted`() {
+        store.putRaw(raw(day, 0, 8, 0))
+        val queries = store.asked { assertEquals(mapOf("raw_files" to 1, "sleep" to 0), store.counts("raw_files", "sleep")) }
+        assertEquals(listOf("SELECT COUNT(*) FROM raw_files", "SELECT COUNT(*) FROM sleep"), queries)
+        assertEquals(14, store.counts().size)
     }
 
     @Test
@@ -131,11 +177,22 @@ class HealthStoreQueriesTest {
         (others + workout + summary + allDay + nap).forEach(store::putRaw)
         store.writableDatabase.execSQL("UPDATE raw_files SET received_at = ts * 1000 + 5999")
 
-        assertEquals(listOf(nap.id, allDay.id), store.allDaySleepRawFiles().map { it.id })
+        assertEquals(listOf(nap.id, allDay.id), store.allDaySleepRawFiles().map { it.id }.toList())
         assertEquals(
             listOf(allDay.id to day + 6, summary.id to day + 7, workout.id to day + 8),
-            store.trainingRawFiles().map { (file, received) -> file.id to received },
+            store.trainingRawFiles().map { (file, received) -> file.id to received }.toList(),
         )
+    }
+
+    @Test
+    fun `the sleep files of a night are those named up to three days from it`() {
+        val far = 3 * 86_400L
+        val (before, first, last, after) = listOf(day - far - 1, day - far, day + 28_800 + far, day + 28_801 + far).map { raw(it, 0, 8, 0) }
+        listOf(after, last, first, before).forEach(store::putRaw)
+        store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', $day, 0, 8, 0, X'00', 1)")
+
+        assertEquals(listOf(first.id, last.id), store.allDaySleepRawFiles(day, day + 28_800).map { it.id }.toList())
+        assertEquals(listOf(before.id, first.id, last.id, after.id), store.allDaySleepRawFiles().map { it.id }.toList())
     }
 
     @Test
@@ -394,7 +451,7 @@ class HealthStoreQueriesTest {
                 MinuteSample(day + 600, steps = 500, heartRate = 180),
             ),
         )
-        assertEquals(HealthStore.Aggregate(10, 4, 2, 7, 61, 20, 97), store.aggregate(day, day + 600))
+        assertEquals(HealthStore.Aggregate(10, 4, 2, 7, 61, 20, 97, minHr = 60, maxHr = 61, minSpo2 = 97), store.aggregate(day, day + 600))
     }
 
     @Test
@@ -429,7 +486,7 @@ class HealthStoreQueriesTest {
                 ManualSample(day + 600, ManualKind.SPO2, 80),
             ),
         )
-        assertEquals(HealthStore.Aggregate(10, null, null, null, 68, 31, 96), store.aggregate(day, day + 600))
+        assertEquals(HealthStore.Aggregate(10, null, null, null, 68, 31, 96, minHr = 60, maxHr = 80, minSpo2 = 94), store.aggregate(day, day + 600))
     }
 
     @Test

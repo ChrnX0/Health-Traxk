@@ -391,7 +391,7 @@ class HealthStoreBandsTest {
         val desk = Band(2).lies(0, 1)
         worn.read()
         desk.read()
-        val files = store.rawFiles()
+        val files = store.rawFiles().toList()
         assertEquals(listOf(1, 2, 1, 2), files.map { it.band })
         assertEquals("the ids are the same", 2, files.distinctBy { it.id }.size)
         assertEquals("both go to Health Connect", 4, store.pendingHealthExportCount())
@@ -589,8 +589,9 @@ class HealthStoreBandsTest {
     }
 }
 
-/** Takes away what schema 13 added, as in a database that an earlier version wrote. */
+/** Takes away what schema 13 and the later ones added, as in a database that an earlier version wrote. */
 internal fun SQLiteDatabase.before13() {
+    before14()
     listOf("bands", "band_summaries").forEach { execSQL("DROP TABLE $it") }
     listOf("raw_files", "summaries").forEach { without(it, setOf("band")) }
 }

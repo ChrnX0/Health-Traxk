@@ -80,6 +80,7 @@ import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
@@ -176,7 +177,7 @@ internal fun TodayDayCards(
     date: LocalDate,
     today: LocalDate,
     modifier: Modifier = Modifier,
-    /** False on the new Today, which already shows recovery and the goals further up. */
+    /** False on the new Today, which already shows the rhythm, recovery and the goals further up. */
     alone: Boolean = true,
     open: (TodaySheet) -> Unit,
 ) {
@@ -215,6 +216,9 @@ internal fun TodayDayCards(
     val inputs = if (isToday) stored.withLive(dayLive) else stored
     val progress = inputs.progress(settings.dailyGoals)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        d?.let { Occurrences.RHYTHM.of(it.alerts) }?.takeIf { alone && it.isNotEmpty() }?.let { rhythm ->
+            RhythmRow(rhythm) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, date)) }
+        }
         when {
             d == null -> Unit
             !d.hasData && dayLive == null && dayExtras?.night == null -> EmptyDay()

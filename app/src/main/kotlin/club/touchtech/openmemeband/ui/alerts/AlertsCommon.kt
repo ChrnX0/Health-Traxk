@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.LruCache
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -41,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,6 +119,40 @@ fun Context.openSafely(intent: Intent) {
 
 fun Context.openAppInfo() =
     openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+/** Where Android lets the user choose what the app may notify. */
+fun Context.openNotificationSettings() =
+    openSafely(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+
+/** Whether Android shows a notification of the app ([given]), and [ask], which asks the user for that. */
+internal class NoticeAccess(val given: Boolean, val ask: (insist: Boolean) -> Unit)
+
+/**
+ * [allowed] says whether Android shows it, and is read again after an answer or a visit to the settings. Asking opens Android's own
+ * question; its settings, where the question no longer comes or isn't what is missing, open only for who insists.
+ */
+@Composable
+internal fun rememberNoticeAccess(allowed: (Context) -> Boolean): NoticeAccess {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val resumes = rememberResumeTick()
+    var answers by remember { mutableIntStateOf(0) }
+    var insisting by rememberSaveable { mutableStateOf(false) }
+    val given = remember(resumes, answers) { allowed(context) }
+    val question = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        answers++
+        // Android stops asking after a second no.
+        if (!yes && insisting && activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == false) context.openNotificationSettings()
+    }
+    return NoticeAccess(given) { insist ->
+        insisting = insist
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !context.granted(Manifest.permission.POST_NOTIFICATIONS) ->
+                question.launch(Manifest.permission.POST_NOTIFICATIONS)
+            insist -> context.openNotificationSettings()
+        }
+    }
+}
 
 /** The listener's own settings page where the system has one, else the list of listeners. */
 fun Context.openListenerSettings() {

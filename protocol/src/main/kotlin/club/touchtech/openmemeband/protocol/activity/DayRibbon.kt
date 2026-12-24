@@ -139,23 +139,43 @@ public object DayRibbon {
      */
     public fun normal(history: List<Reading>, nights: List<Night>, workouts: List<Span>, zone: ZoneId): Normal {
         val spans = nights.filter { !it.nap }.map { Span(it.start, it.end) }.sortedBy { it.start }
-        val left = workouts + nights.filter { it.nap }.map { Span(it.start, it.end) }
+        val left = (workouts + nights.filter { it.nap }.map { Span(it.start, it.end) }).sortedBy { it.start }
         class Sample(val hour: Int, val day: Long, val hr: Double, val asleep: Boolean)
-        var next = 0
-        val slots = history.filter { r -> (r.hr ?: 0) > 0 && left.none { r.time in it.start..it.end } }
-            .groupBy { it.time / SLOT_SECONDS }.toSortedMap()
-        val samples = slots.map { (slot, rows) ->
+        val samples = ArrayList<Sample>()
+        // Weeks of a reading a minute are tens of thousands: they are gone through once, in order, with one array for the ten minutes at hand.
+        var rates = IntArray(16)
+        var count = 0
+        var slot = 0L
+        var night = 0
+        fun close() {
+            if (count == 0) return
             val time = slot * SLOT_SECONDS + SLOT_SECONDS / 2
-            while (next < spans.size && spans[next].end <= time) next++
+            while (night < spans.size && spans[night].end <= time) night++
             val local = Instant.ofEpochSecond(time).atZone(zone)
-            Sample(local.hour, local.toLocalDate().toEpochDay(), median(rows.map { it.hr!!.toDouble() }), next < spans.size && spans[next].start <= time)
+            val hr = median(DoubleArray(count) { rates[it].toDouble() })
+            samples += Sample(local.hour, local.toLocalDate().toEpochDay(), hr, night < spans.size && spans[night].start <= time)
+            count = 0
         }
+        var begun = 0
+        var leftUntil = Long.MIN_VALUE
+        history.inOrder().forEach { r ->
+            val hr = r.hr?.takeIf { it > 0 } ?: return@forEach
+            while (begun < left.size && left[begun].start <= r.time) leftUntil = maxOf(leftUntil, left[begun++].end)
+            if (r.time <= leftUntil) return@forEach
+            if (r.time / SLOT_SECONDS != slot) {
+                close()
+                slot = r.time / SLOT_SECONDS
+            }
+            if (count == rates.size) rates = rates.copyOf(2 * count)
+            rates[count++] = hr
+        }
+        close()
         fun table(asleep: Boolean): Array<Pair<Double, Double>?> {
             val state = samples.filter { it.asleep == asleep }
             fun stat(rows: List<Sample>): Pair<Double, Double>? {
-                if (rows.distinctBy { it.day }.size < MIN_DAYS || rows.size < MIN_SAMPLES) return null
-                val median = median(rows.map { it.hr })
-                return median to max(MIN_SPREAD, 1.4826 * median(rows.map { abs(it.hr - median) }))
+                if (rows.size < MIN_SAMPLES || rows.asSequence().distinctBy { it.day }.take(MIN_DAYS).count() < MIN_DAYS) return null
+                val median = median(DoubleArray(rows.size) { rows[it].hr })
+                return median to max(MIN_SPREAD, 1.4826 * median(DoubleArray(rows.size) { abs(rows[it].hr - median) }))
             }
             val whole = stat(state)
             val byHour = state.groupBy { it.hour }
@@ -163,6 +183,9 @@ public object DayRibbon {
         }
         return Normal(table(asleep = true), table(asleep = false))
     }
+
+    /** Oldest first, as the database already gives them. */
+    private fun List<Reading>.inOrder(): List<Reading> = if ((1 until size).all { this[it - 1].time <= this[it].time }) this else sortedBy { it.time }
 
     // --- one day ---
 
@@ -286,10 +309,13 @@ public object DayRibbon {
         return result.sortedWith(compareBy({ it.start }, { it.kind }))
     }
 
-    internal fun median(values: List<Double>): Double {
-        val sorted = values.sorted()
-        val mid = sorted.size / 2
-        return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
+    internal fun median(values: List<Double>): Double = median(values.toDoubleArray())
+
+    /** Puts [values] in order to find it. */
+    private fun median(values: DoubleArray): Double {
+        values.sort()
+        val mid = values.size / 2
+        return if (values.size % 2 == 1) values[mid] else (values[mid - 1] + values[mid]) / 2
     }
 
     private const val EFFORT_SLOTS = 90

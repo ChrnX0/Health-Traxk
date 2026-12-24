@@ -228,6 +228,19 @@ class SettingMemoryTest {
     }
 
     @Test
+    fun `sent again, it has as long for its answer as the first time`() = runTest {
+        val memory = memory()
+        fun outcome() = memory.records.value.deliveries["language"]?.outcome
+        memory.delivered("language")
+        advanceTimeBy(5_000)
+        memory.delivered("language")
+        advanceTimeBy(5_000)
+        assertEquals("the time of the first is up", SettingOutcome.WAITING, outcome())
+        advanceTimeBy(4_000)
+        assertEquals(SettingOutcome.NO_REPLY, outcome())
+    }
+
+    @Test
     fun `sent twice and answered once, that answer counts when no other comes`() = runTest {
         val memory = memory()
         fun outcome() = memory.records.value.deliveries["language"]?.outcome
@@ -258,6 +271,190 @@ class SettingMemoryTest {
         memory.delivered("language")
         memory.acknowledged("language", 0)
         assertEquals("another band", SettingOutcome.CONFIRMED, outcome())
+    }
+
+    /** What the band takes and never tells: whether it checks for an irregular heart rhythm. Only the app knows what was chosen. */
+    private val check = BandSettingsSync.IRREGULAR_RHYTHM
+
+    private fun SettingMemory.sending() = records.value.deliveries[check]?.outcome
+
+    @Test
+    fun `a choice the band takes and never tells is kept, with how it went`() = runTest {
+        val memory = memory()
+        assertNull("nobody chose yet", memory.records.value.chosen(check))
+        memory.chose(check, before = "false", value = "true")
+        assertEquals("true", memory.records.value.chosen(check))
+        assertEquals(SettingOutcome.WAITING, memory.sending())
+        assertEquals(SettingOutcome.WAITING, memory.outcome(check))
+
+        memory.taken(check, "true")
+        advanceTimeBy(9_000)
+        assertEquals(SettingOutcome.CONFIRMED, memory.sending())
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(check))
+        val change = memory.records.value.changes.single()
+        assertEquals("false" to "true", change.before to change.after)
+        assertFalse("the band only said that it took it", check in memory.records.value.proven)
+
+        val again = memory().records.value
+        assertEquals("true", again.chosen(check))
+        assertNull(again.owed(check))
+        memory.clearChanges()
+        assertEquals("the history is another matter", "true", memory().records.value.chosen(check))
+    }
+
+    @Test
+    fun `a choice nobody answered stays, and the band is owed it`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        assertNull("still on its way", memory.records.value.owed(check))
+        advanceTimeBy(9_000)
+        assertEquals(SettingOutcome.NO_REPLY, memory.sending())
+        assertEquals(SettingOutcome.NO_REPLY, memory.outcome(check))
+        assertEquals("true", memory.records.value.chosen(check))
+        assertEquals("true", memory.records.value.owed(check))
+
+        memory.taken(check, "true") // it went with the next change of another setting
+        assertEquals(SettingOutcome.CONFIRMED, memory.sending())
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(check))
+        assertNull(memory.records.value.owed(check))
+    }
+
+    @Test
+    fun `a choice on its way as the link falls or the app closes is owed too`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        assertEquals("the app closed", "true", memory().records.value.owed(check))
+        memory.onDisconnected()
+        assertEquals("true", memory.records.value.owed(check))
+        address.value = "CC:DD"
+        runCurrent()
+        assertNull("another band is owed nothing", memory.records.value.owed(check))
+        assertNull(memory.records.value.chosen(check))
+    }
+
+    @Test
+    fun `sent again it is still the same change`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.onDisconnected()
+        memory.sentAgain(check)
+        assertEquals(SettingOutcome.WAITING, memory.sending())
+        assertNull(memory.records.value.owed(check))
+        advanceTimeBy(9_000)
+        assertEquals("nobody answered this time either", "true", memory.records.value.owed(check))
+        memory.sentAgain(check)
+        memory.taken(check, "true")
+        assertEquals(SettingOutcome.CONFIRMED, memory.sending())
+        assertEquals(listOf(SettingOutcome.CONFIRMED), memory.records.value.changes.map { it.outcome })
+    }
+
+    @Test
+    fun `a choice the band turned down gives way to the last one it took`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.turnedDown(check, "true")
+        assertEquals(SettingOutcome.REFUSED, memory.sending())
+        assertEquals(SettingOutcome.REFUSED, memory.outcome(check))
+        assertNull("it had taken none", memory.records.value.chosen(check))
+        assertNull(memory.records.value.owed(check))
+
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        memory.chose(check, "true", "false")
+        assertEquals("false", memory.records.value.chosen(check))
+        memory.turnedDown(check, "false")
+        assertEquals("true", memory.records.value.chosen(check))
+        assertEquals("true", memory().records.value.chosen(check))
+    }
+
+    @Test
+    fun `an answer about one choice says nothing of another`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.chose(check, "true", "false")
+        memory.taken(check, "true")
+        assertEquals("the second is still on its way", SettingOutcome.WAITING, memory.sending())
+        assertEquals("false", memory.records.value.chosen(check))
+        memory.turnedDown(check, "false")
+        assertEquals("the band has the first", "true", memory.records.value.chosen(check))
+
+        memory.chose(check, "true", "false")
+        memory.taken(check, "false")
+        memory.turnedDown(check, "false") // a later change of something else, which took this one along
+        assertEquals(SettingOutcome.CONFIRMED, memory.sending())
+        assertEquals("false", memory.records.value.chosen(check))
+        memory.turnedDown(check, "true") // an old one
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(check))
+    }
+
+    @Test
+    fun `an answer about a choice leaves the other changes as they are`() = runTest {
+        val memory = memory()
+        memory.sent(stress, "00", "01")
+        memory.chose(check, "false", "true")
+        memory.onDisconnected()
+        now += 60_000
+        memory.sent("setting_spo2", "00", "01")
+        memory.chose(check, "true", "false")
+        memory.taken(check, "false")
+        assertEquals(SettingOutcome.CONFIRMED, memory.outcome(check))
+        assertEquals("nobody answered that one", SettingOutcome.NO_REPLY, memory.outcome(stress))
+        assertEquals("on its way", SettingOutcome.WAITING, memory.outcome("setting_spo2"))
+        assertEquals("nor the first time", SettingOutcome.NO_REPLY, memory.records.value.changes.last { it.key == check }.outcome)
+    }
+
+    @Test
+    fun `a band that started over is owed the choice again`() = runTest {
+        val memory = memory()
+        memory.startedOver()
+        assertNull("nobody chose anything", memory.records.value.chosen(check))
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        memory.delivered("language")
+        memory.acknowledged("language", 0)
+        memory.read(stress, "01")
+        memory.startedOver()
+        assertEquals("what was read, and when, stays", "01", memory.records.value.values[stress]?.value)
+        assertEquals("true", memory.records.value.chosen(check))
+        assertEquals("true", memory.records.value.owed(check))
+        assertEquals("its language is gone as well", SettingOutcome.NO_REPLY, memory.records.value.deliveries["language"]?.outcome)
+        assertEquals("the change did happen", SettingOutcome.CONFIRMED, memory.outcome(check))
+        memory.sentAgain(check)
+        memory.turnedDown(check, "true")
+        assertNull("what it took before doesn't count", memory.records.value.chosen(check))
+    }
+
+    @Test
+    fun `a band that started over isn't asked again for what it turned down`() = runTest {
+        val memory = memory()
+        memory.chose(check, "false", "true")
+        memory.turnedDown(check, "true")
+        memory.startedOver()
+        assertNull("it would turn it down again", memory.records.value.owed(check))
+        assertEquals("and that is still how it went", SettingOutcome.REFUSED, memory.sending())
+
+        memory.chose(check, "false", "true")
+        memory.taken(check, "true")
+        memory.chose(check, "true", "false")
+        memory.turnedDown(check, "false")
+        memory.startedOver()
+        assertEquals("what it had taken before that", "true", memory.records.value.owed(check))
+        assertEquals("true", memory.records.value.chosen(check))
+    }
+
+    @Test
+    fun `how a choice ended is told once`() = runTest {
+        val memory = memory()
+        val told = mutableListOf<SettingAnswer>()
+        backgroundScope.launch { memory.answers.collect { told += it } }
+        runCurrent()
+        memory.chose(check, "false", "true")
+        advanceTimeBy(9_000)
+        memory.taken(check, "true")
+        memory.chose(check, "true", "false")
+        memory.taken(check, "false")
+        advanceTimeBy(9_000)
+        assertEquals(listOf(SettingAnswer(check, SettingOutcome.NO_REPLY), SettingAnswer(check, SettingOutcome.CONFIRMED)), told)
     }
 
     @Test
@@ -336,6 +533,29 @@ class SettingMemoryTest {
         address.value = "CC:DD"
         runCurrent()
         assertTrue(memory.records.value.proven.isEmpty())
+    }
+
+    @Test
+    fun `only the band that took a choice can prove it`() = runTest {
+        val memory = memory()
+        val key = BandSettingsSync.IRREGULAR_RHYTHM
+        fun takenBy() = memory.takenBy(key)?.let { (band, choice) -> Triple(band, choice.what, choice.sentAt) }
+        assertNull(takenBy())
+        memory.chose(key, before = "false", "true")
+        now += 5_000
+        assertNull("it may still say no", takenBy())
+        memory.taken(key, "true")
+        assertEquals(Triple("AA:BB", "true", 1_000_000L), takenBy())
+
+        address.value = "CC:DD"
+        runCurrent()
+        assertNull("nobody asked this one", takenBy())
+        memory.proved(key, band = "AA:BB")
+        assertTrue("it says nothing about this one", memory.records.value.proven.isEmpty())
+        address.value = "AA:BB"
+        runCurrent()
+        memory.proved(key, band = "AA:BB")
+        assertEquals(setOf(key), memory.records.value.proven)
     }
 
     @Test

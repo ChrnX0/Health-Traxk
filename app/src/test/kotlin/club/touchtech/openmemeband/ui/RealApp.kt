@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.WorkoutGps
+import club.touchtech.openmemeband.health.operations
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -459,6 +460,20 @@ abstract class RealApp {
             settle(180)
         }
         return done()
+    }
+
+    /** Waits until nothing has been asked of the health database for a second: from there on a test can count what is. */
+    protected fun waitForReaders() {
+        val store = app.features.health.store
+        var last = store.operations()
+        var since = System.nanoTime()
+        assertTrue("the database is never left alone", await {
+            if (store.operations() != last) {
+                last = store.operations()
+                since = System.nanoTime()
+            }
+            System.nanoTime() - since > Duration.ofSeconds(1).toNanos()
+        })
     }
 
     protected fun assertGone(text: String) {

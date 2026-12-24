@@ -56,9 +56,9 @@ import org.robolectric.shadows.ShadowSystemClock
 class MessagesAreSeenTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
-    private fun openConnected() {
+    private fun openConnected(model: String = SimulatedBand.BAND_10) {
         open()
-        band.connect()
+        band.connect(model = model)
         settle(1500)
     }
 
@@ -129,7 +129,7 @@ class MessagesAreSeenTest : RealApp() {
     /** What the band answers comes when it comes: by then the person may be on another page, with a sheet over it. */
     @Test
     fun `a change the band refuses is told on the sheet open by then, and goes on below when it closes`() {
-        openConnected()
+        openConnected(model = SimulatedBand.ANOTHER) // a Band 10 doesn't answer to the language
         go(Route.DisplayLock)
         band.writes = Answers.NO
         band.answerMs = 3_000

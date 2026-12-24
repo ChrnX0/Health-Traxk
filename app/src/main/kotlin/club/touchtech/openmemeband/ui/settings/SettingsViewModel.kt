@@ -11,10 +11,12 @@ import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.BandSettings
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.service.BandService
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -48,9 +50,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun saveKey(input: String, connect: Boolean, onFailed: () -> Unit, onSaved: () -> Unit) {
         val key = (AuthKey.parse(input) as? AuthKey.ParseResult.Valid)?.key ?: return
         viewModelScope.launch {
+            val before = manager.settings.settings.first().authKey
             val saved = runCatching { manager.settings.saveAuthKey(key) }
                 .onFailure { LogBook.w("Saving the auth key failed", it) }.isSuccess
             if (!saved) return@launch onFailed()
+            // Another key is another pairing. The band was erased before it, and has nothing of what it was sent.
+            if (key != before) getApplication<Application>().features.settingMemory.startedOver()
             if (connect) manager.setKeepConnected(true)
             onSaved()
         }

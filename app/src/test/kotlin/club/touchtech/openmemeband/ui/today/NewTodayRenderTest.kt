@@ -60,7 +60,7 @@ class NewTodayRenderTest {
                 DayAhead.Item(DayAhead.Kind.BEDTIME, at(date, 23, 20)),
                 DayAhead.Item(DayAhead.Kind.ALARM, at(date.plusDays(1), 6)),
             ),
-            DayPace.of(days, zone), null, false,
+            DayPace.of(days, zone), null, false, emptyList(),
         )
     }
 
