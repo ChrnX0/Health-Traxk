@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -58,11 +58,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.KeepFirst
+import club.touchtech.openmemeband.ui.components.NoLineBreaks
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.OwnWindow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.typed
 import club.touchtech.openmemeband.ui.components.wholeFrom
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.uiLocale
@@ -73,7 +75,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The designs' filled text field (as in the reminder editor): container colour, rounded top, underline. */
+/** The designs' filled text field (as in the reminder editor): container colour, rounded top, underline. It grows with what is typed, or the end of a long name would be out of sight. */
 @Composable
 internal fun FilledField(
     label: String,
@@ -101,9 +103,8 @@ internal fun FilledField(
         Text(label, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = if (focused) c.primary else c.textSecondary)
         BasicTextField(
             state = rememberHoistedTextFieldState(value, onValue),
-            inputTransformation = KeepFirst(max),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text),
+            inputTransformation = NoLineBreaks.then(KeepFirst(max)),
+            textStyle = Omb.text.body.copy(fontSize = 17.sp, fontWeight = Omb.text.rowTitle.fontWeight, color = c.text).typed(),
             cursorBrush = SolidColor(c.primary),
             keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = ImeAction.Done),
             modifier = Modifier

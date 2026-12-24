@@ -127,6 +127,9 @@ object OmbShapes {
     /** Labels: round ends, as a pill's. Those of a circle would cut the first and the last letters of a label with two lines. */
     val label = RoundedCornerShape(16.dp)
 
+    /** Buttons: a pill while the label has one line, at any text size. Half circles would cut the letters of a taller one, as in [label]. */
+    val button = RoundedCornerShape(28.dp)
+
     /** Bottom sheets: 32 on top. */
     val sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 }
@@ -732,10 +735,10 @@ fun PillButton(
     Row(
         modifier
             .heightIn(min = if (large) 52.dp else 36.dp)
-            .clip(CircleShape)
+            .clip(OmbShapes.button)
             // Off, it takes the text colour's tint: the button's own colours faded into each other in the dark theme.
             .background(if (enabled || bg == Color.Transparent) bg else c.text.copy(alpha = 0.12f))
-            .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, if (enabled) fg else fg.copy(alpha = 0.3f)), CircleShape) else Modifier)
+            .then(if (style == PillStyle.OUTLINED) Modifier.border(BorderStroke(1.5.dp, if (enabled) fg else fg.copy(alpha = 0.3f)), OmbShapes.button) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // An icon already gives the label air: narrower sides keep two large buttons on one line each.
             .padding(horizontal = if (!large) 14.dp else if (icon != null) 16.dp else 24.dp, vertical = 6.dp),
@@ -810,9 +813,11 @@ internal fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, trac
             Box(
                 Modifier
                     .heightIn(min = 36.dp)
-                    .clip(CircleShape)
+                    .clip(OmbShapes.inner)
                     .background(if (on) c.primary else Color.Transparent)
-                    .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) },
+                    .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) }
+                    // Keeps a label as wide as its option clear of the round corners, also at the ends of its first and last lines.
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, textAlign = TextAlign.Center)

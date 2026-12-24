@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.protocol.features.clipWords
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.net.URI
@@ -74,14 +75,19 @@ internal fun codeDetail(type: CodeType, text: String): String? = when (type) {
     CodeType.EMAIL -> text.drop(7).substringBefore('?')
     CodeType.PHONE -> text.drop(4)
     CodeType.CONTACT -> null
-    CodeType.BARCODE -> text.trim().take(60)
-    CodeType.TEXT -> text.lineSequence().firstOrNull()?.take(60)
+    CodeType.BARCODE -> firstWords(text.trim())
+    CodeType.TEXT -> text.lineSequence().firstOrNull()?.let(::firstWords)
 }
+
+private fun firstWords(text: String): String = if (text.length > DETAIL_MAX) text.clipWords(DETAIL_MAX - 1) + "…" else text
+
+/** A row says what the code is about; all of it is in the code. */
+private const val DETAIL_MAX = 60
 
 /** A name to start from: the payee, the network, the site, the app, or the start of the text. */
 internal fun suggestedName(text: String, format: String): String {
     val type = CodeType.of(text, format)
-    return (codeDetail(type, text) ?: text).trim().take(BandCodes.NAME_MAX)
+    return (codeDetail(type, text) ?: text).trim().clipWords(BandCodes.NAME_MAX)
 }
 
 /** The payee's name in a UPI payment link (`pn=`). */

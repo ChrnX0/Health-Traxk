@@ -262,8 +262,8 @@ private fun DeviceButton(
     Row(
         modifier
             .heightIn(min = twoLines + 12.dp)
-            .clip(CircleShape)
-            .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), CircleShape) else Modifier.background(container))
+            .clip(OmbShapes.button)
+            .then(if (outlined) Modifier.border(BorderStroke(1.5.dp, content), OmbShapes.button) else Modifier.background(container))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

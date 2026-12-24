@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,6 +39,7 @@ import club.touchtech.openmemeband.health.daysShown
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleptMinutes
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Counted
@@ -51,6 +51,8 @@ import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
+import club.touchtech.openmemeband.ui.components.KeepFirst
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -269,7 +271,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
             if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
             if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
-            OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(rememberHoistedTextFieldState(note) { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.phase9_report_context)) }, inputTransformation = KeepFirst(500))
             Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(
                 stringResource(R.string.phase9_report_review),
@@ -351,9 +353,9 @@ private fun <T> FieldChips(title: String, options: List<T>, chosen: Set<T>, labe
             options.forEach { option ->
                 val on = option in chosen
                 Row(
-                    Modifier.heightIn(min = 36.dp).clip(CircleShape)
+                    Modifier.heightIn(min = 36.dp).clip(OmbShapes.button)
                         .background(if (on) c.primary else c.surface)
-                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), CircleShape))
+                        .then(if (on) Modifier else Modifier.border(1.dp, c.textSecondary.copy(alpha = 0.4f), OmbShapes.button))
                         .toggleable(value = on, role = Role.Checkbox) { onChange(if (on) chosen - option else chosen + option) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
