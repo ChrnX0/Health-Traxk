@@ -99,4 +99,8 @@ public object SleepDays {
             night += left.removeAt(next)
         }
     }
+
+    /** Of [measures], each worked out over a stretch of time, the one of the sleep from [start] to [end]: the one that shares the most time with it. */
+    public fun <T> during(start: Long, end: Long, measures: List<T>, from: (T) -> Long, to: (T) -> Long): T? =
+        measures.filter { from(it) < end && to(it) > start }.maxByOrNull { minOf(to(it), end) - maxOf(from(it), start) }
 }

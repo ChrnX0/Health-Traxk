@@ -50,10 +50,9 @@ public data class DiscoveryReport(
                 usual = readings.mapNotNull { (metric, all) ->
                     // Resting heart rate also comes on days without a night. Beside last night's signals goes that morning's.
                     val newest = all.lastOrNull { last == null || it.day <= last } ?: return@mapNotNull null
-                    val before = all.count { it.day < newest.day && it.day >= newest.day - PersonalRange.WINDOW_DAYS && it.source == newest.source }
-                    Usual(metric, newest, PersonalRange.before(metric, all, newest.day, newest.source), before)
+                    Usual(metric, newest, history.usual(metric, newest.day), history.counted(metric, newest.day).size)
                 },
-                sentinel = NightSentinel.replay(readings),
+                sentinel = NightSentinel.replay(readings, unusual = history.unusual),
                 alike = nights.firstOrNull { it.day == last }?.let { NightSignature.of(it, nights) },
                 lastSignals = signals.size,
                 comparable = nights.count { it.day != last },

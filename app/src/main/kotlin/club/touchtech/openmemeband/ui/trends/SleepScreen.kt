@@ -115,6 +115,7 @@ import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.timing
 import club.touchtech.openmemeband.health.usualBefore
+import club.touchtech.openmemeband.health.usualSleep
 import club.touchtech.openmemeband.features.LifeModeSwitch
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -134,7 +135,6 @@ import club.touchtech.openmemeband.ui.today.currentZone
 import club.touchtech.openmemeband.ui.today.ShortDate
 import club.touchtech.openmemeband.ui.today.timeFormat
 import java.time.DayOfWeek
-import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.health.recordedSleepMinutes
 import club.touchtech.openmemeband.health.whole
 import androidx.compose.material3.TextButton
@@ -152,6 +152,7 @@ import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -178,6 +179,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -307,7 +309,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 // All the night's stretches: a night broken in two is as long as both.
                 val slept = remember(shown) { shown.sleptMinutes }
                 val previous = remember(allDays, day, unusual) { unusual?.let { allDays.usualBefore(day.date, it) }.orEmpty() }
-                val baseline = remember(previous) { SleepBaseline.from(previous.map { it.sleptMinutes }) }
+                val usual = remember(allDays, day, unusual) { unusual?.let { allDays.usualSleep(day.date, it) } }
                 val timing = remember(previous) { previous.timing() }
                 val weekPattern = remember(previous) {
                     SleepWeekPattern.from(previous.map { SleepTimingSample(it.first.start, it.last.end, it.first.tz) })
@@ -324,11 +326,11 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                         spo2Samples = loaded?.readings?.oxygen?.samples?.size ?: 0,
                     )
                 }
-                val morningObservations = remember(night.session, baseline, timing, confidence) {
+                val morningObservations = remember(night.session, slept, usual, timing, confidence) {
                     if (night.session.nap) emptyList()
                     else MorningSummary.build(
                         recordedSleepMinutes = slept,
-                        sleepBaseline = baseline,
+                        usualSleep = usual,
                         sleepStartEpochSeconds = night.session.start,
                         tzOffsetSeconds = night.session.tz,
                         timing = timing,
@@ -508,7 +510,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                             compareOpen, { compareOpen = !compareOpen },
                         ) {
                             if (morningObservations.isNotEmpty()) MorningSummaryCard(morningObservations)
-                            SleepPatternCard(night.session, slept, baseline, timing, weekPattern)
+                            SleepPatternCard(night.session, slept, usual, timing, weekPattern)
                             if (hasAtypicalInWindow || (periodComparison.current.nights >= 3 && periodComparison.previous.nights >= 3)) {
                                 SleepPeriodComparisonCard(
                                     comparison = periodComparison,
@@ -826,25 +828,31 @@ private fun SleepDiaryCard(
 }
 
 @Composable
-private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, baseline: SleepBaseline?, timing: SleepTiming?, weekPattern: SleepWeekPattern?) {
+private fun SleepPatternCard(sleep: HealthStore.Sleep, measured: Int?, usual: PersonalRange?, timing: SleepTiming?, weekPattern: SleepWeekPattern?) {
     val c = Omb.colors
     val guidance = when {
         measured == null -> stringResource(R.string.traxk_sleep_pattern_unknown)
-        baseline == null -> stringResource(R.string.traxk_sleep_pattern_building)
-        measured <= baseline.medianMinutes - 30 ->
-            stringResource(R.string.traxk_sleep_pattern_short, hm(baseline.medianMinutes - measured))
-        measured >= baseline.medianMinutes + 30 ->
-            stringResource(R.string.traxk_sleep_pattern_long, hm(measured - baseline.medianMinutes))
-        else -> stringResource(R.string.traxk_sleep_pattern_similar)
+        usual == null -> stringResource(R.string.traxk_sleep_pattern_building, PersonalRange.MIN_NIGHTS)
+        else -> {
+            val more = measured - usual.typical.value.roundToInt()
+            when (usual.position(measured.toDouble())) {
+                PersonalRange.Position.BELOW -> stringResource(R.string.traxk_sleep_pattern_short, hm(-more))
+                PersonalRange.Position.ABOVE -> stringResource(R.string.traxk_sleep_pattern_long, hm(more))
+                PersonalRange.Position.WITHIN -> stringResource(R.string.traxk_sleep_pattern_similar)
+            }
+        }
     }
     Column(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.traxk_sleep_pattern), style = Omb.text.cardTitle, color = c.text)
-        if (baseline != null) {
+        if (usual != null) {
             Text(
-                stringResource(R.string.traxk_sleep_pattern_history, hm(baseline.medianMinutes), counted(R.plurals.count_nights_earlier, baseline.nights)),
+                stringResource(
+                    R.string.traxk_pattern_sleep_reference, hm(usual.low.roundToInt()), hm(usual.high.roundToInt()),
+                    counted(R.plurals.count_nights, usual.typical.nights),
+                ),
                 style = Omb.text.rowSub, color = c.textSecondary,
             )
         }

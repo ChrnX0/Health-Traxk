@@ -89,6 +89,25 @@ class ActiveMinutesTest {
     }
 
     @Test
+    fun `the hour that has just begun is not missing before its first reading`() {
+        val now = from + 6 * 3_600 + 300
+        assertEquals(100, day(worn = hours(0, 1, 2, 3, 4, 5), now = now).coveragePercent)
+        assertEquals(100, day(worn = hours(0, 1, 2, 3, 4, 5, 6), now = now).coveragePercent)
+        assertEquals(83, day(worn = hours(0, 1, 2, 3, 4), now = now).coveragePercent)
+    }
+
+    @Test
+    fun `a day that has just begun takes nothing from the week`() {
+        val midnight = day(worn = emptyList(), now = from + 300)
+        assertNull(midnight.coveragePercent, "no hour of it is over")
+        val before = List(2) { i -> ActiveDay(date.minusDays(2L - i), ActiveMinutes(10, 0), emptyMap(), 0, 100, false) }
+        assertEquals(100, ActiveWeek(before + midnight, date).quality.coveragePercent)
+        assertEquals(0, ActiveWeek(before + midnight, date).unread, "today may still be read")
+        assertEquals(1, ActiveWeek(before + midnight, date.plusDays(1)).unread)
+        assertFalse(ActiveWeek(listOf(midnight), date).quality.usable)
+    }
+
+    @Test
     fun `the week says what is left of the minimum and where it stands`() {
         val short = week(ActiveMinutes(40, 10), ActiveMinutes(0, 0), ActiveMinutes(20, 8))
         assertEquals(ActiveMinutes(60, 18), short.minutes)

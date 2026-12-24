@@ -31,6 +31,14 @@ class TodayStoryTest {
     }
 
     @Test
+    fun `a night as long as the limit the page writes is not beyond it`() {
+        // Written "6h 40m – 7h 20m".
+        val normal = Normal(400.4, 420.0, 439.6)
+        fun kind(min: Int) = TodayStory.past(Facts(sleptMinutes = min, sleepNormal = normal)).kind
+        assertEquals(listOf(Kind.SLEPT_LESS, Kind.SLEPT_USUAL, Kind.SLEPT_USUAL, Kind.SLEPT_MORE), listOf(399, 400, 440, 441).map(::kind))
+    }
+
+    @Test
     fun `the day tells the movement and a workout close by comes first`() {
         val facts = Facts(sleptMinutes = 400, steps = 2000, stepsNormal = steps, workoutAt = sec("2026-12-22T19:00"))
         assertEquals(Kind.MOVED_LESS, TodayStory.now(facts, sec("2026-12-22T15:00"), zone).kind)

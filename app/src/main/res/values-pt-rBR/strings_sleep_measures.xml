@@ -3,12 +3,12 @@
 <resources>
     <string name="bed_title">Tempo para adormecer</string>
     <string name="bed_under_a_minute">menos de 1\u00A0min</string>
-    <string name="bed_usual">Seu normal nos últimos 28 dias: %1$s</string>
+    <string name="bed_usual">Seu normal nas últimas 6 semanas: %1$s</string>
     <string name="bed_times">Você se deitou às %1$s e dormiu às %2$s.</string>
     <string name="bed_chart">Do deitar ao acordar</string>
     <string name="bed_slept">%1$d%% do tempo na cama foi sono</string>
     <string name="bed_slept_of">Foram %1$s de sono em %2$s na cama.</string>
-    <string name="bed_slept_usual">Seu normal nos últimos 28 dias: %1$d%%</string>
+    <string name="bed_slept_usual">Seu normal nas últimas 6 semanas: %1$d%%</string>
     <string name="bed_slept_unknown">Faltam as fases de sono desta noite, ou de parte dela: não dá para dizer quanto do tempo na cama foi sono.</string>
     <string name="bed_nights">Tempo para adormecer, noite a noite</string>
     <string name="bed_key_good">Referência: até %1$s</string>
@@ -20,7 +20,7 @@
     <string name="bed_how_seal">O selo diz quanto do tempo na cama tem leituras de batimentos.</string>
     <string name="bed_how_slept">A parcela de sono é a soma das fases dormindo dividida pelo tempo entre deitar e acordar. Outros apps podem usar outra conta.</string>
     <string name="bed_how_good">Para a National Sleep Foundation, dos Estados Unidos, adormecer em até 30 minutos e dormir pelo menos 85% do tempo na cama são sinais de um sono de boa qualidade.</string>
-    <string name="bed_how_usual">Seu normal é o valor do meio das noites dos 28 dias anteriores, quando há pelo menos 7.</string>
+    <string name="bed_how_usual">Seu normal é o valor do meio das noites das 6 semanas anteriores, sem as que você marcou como atípicas, quando há pelo menos 7.</string>
     <string name="bed_how_limits">Em 24 estudos que compararam pulseiras e relógios com o exame de sono em laboratório, a diferença média foi de 3 minutos no tempo para adormecer e de 5 pontos na parcela de sono. Numa noite só, ela pode ser maior.</string>
     <string name="move_title">Movimento no sono</string>
     <string name="move_lane">Movimento</string>
@@ -30,9 +30,9 @@
         <item quantity="other">%1$d vezes por hora</item>
     </plurals>
     <string name="move_under_one">menos de 1\u00A0vez por hora</string>
-    <string name="move_within">No seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
-    <string name="move_above">Acima do seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
-    <string name="move_below">Abaixo do seu normal dos últimos 60 dias, de %1$d a %2$d.</string>
+    <string name="move_within">No seu normal das últimas 6 semanas, de %1$d a %2$d.</string>
+    <string name="move_above">Acima do seu normal das últimas 6 semanas, de %1$d a %2$d.</string>
+    <string name="move_below">Abaixo do seu normal das últimas 6 semanas, de %1$d a %2$d.</string>
     <string name="move_dots">As noites anteriores foram de %1$d a %2$d vezes por hora</string>
     <string name="move_total">Seu braço se mexeu por %1$s ao todo.</string>
     <string name="move_still">O maior tempo parado foi de %1$s, das %2$s às %3$s.</string>

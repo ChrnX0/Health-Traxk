@@ -103,7 +103,7 @@ private fun Hour.word(): Int? = when (this) {
 internal fun LazyListScope.standingPeriod(x: PeriodContext) {
     val count: (PeriodDay) -> Int? = { d -> d.standingHours?.takeIf { (d.standing?.measured ?: 0) >= ActiveDay.WHOLE_DAY_HOURS } }
     val days = x.past.filter { count(it) != null }
-    val quality = MetricQuality.ofDays(days.size, x.past.size, StandingDay.MIN_DAYS)
+    val quality = MetricQuality.ofDays(days.size, x.daysDue { count(it) != null }, StandingDay.MIN_DAYS)
     if (!quality.usable) return
     item(key = "standing") {
         val c = Omb.colors

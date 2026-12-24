@@ -25,11 +25,11 @@ internal data class NightLow(
 }
 
 /**
- * [NightLow] for the night [sleep] that ended on [date], against the main sleep of each day [before] it. Every night is read from the all-day minutes, tonight too:
+ * [NightLow] for the night [sleep] that ended on [date], against the main sleep of each day [before] it but for the [unusual] days. Every night is read from the all-day minutes, tonight too:
  * a sleep file measures more often and finds a lower low, so mixing the two would look like a change in the body.
  * Null when the minutes hold too little of the night. Call off the main thread.
  */
-internal fun HealthStore.nightLow(date: LocalDate, sleep: HealthStore.Sleep, before: List<Pair<LocalDate, HealthStore.Sleep>>): NightLow? {
+internal fun HealthStore.nightLow(date: LocalDate, sleep: HealthStore.Sleep, before: List<Pair<LocalDate, HealthStore.Sleep>>, unusual: Set<Long>): NightLow? {
     val tonight = minutesOf(sleep)
     val heart = nightHeart(sleep.start, tonight) ?: return null
     val lows = before.filter { (day, s) -> !s.nap && day < date && day >= date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) }
@@ -37,7 +37,7 @@ internal fun HealthStore.nightLow(date: LocalDate, sleep: HealthStore.Sleep, bef
     return NightLow(
         heart,
         MetricQuality.ofReadings(tonight.map { it.time }, sleep.start, sleep.end),
-        PersonalRange.of(NightMetric.RESTING_HR, lows.map { (day, low) -> Reading(day.toEpochDay(), low.toDouble()) }),
+        PersonalRange.before(NightMetric.RESTING_HR, lows.map { (day, low) -> Reading(day.toEpochDay(), low.toDouble()) }, date.toEpochDay(), unusual = unusual),
         (NightLow.SHOWN_NIGHTS - 1 downTo 1).map { lows[date.minusDays(it.toLong())] } + heart.lowest,
     )
 }
