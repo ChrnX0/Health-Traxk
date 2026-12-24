@@ -47,6 +47,7 @@ import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -523,8 +524,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         return true
     }
 
+    /** The change is in line to be saved before this returns, so two asked one right after the other are saved in that order. */
     fun update(change: (FeatureState) -> FeatureState) {
-        scope.launch { store.update(change) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
     }
 
     private fun dispatch(event: Incoming) {
