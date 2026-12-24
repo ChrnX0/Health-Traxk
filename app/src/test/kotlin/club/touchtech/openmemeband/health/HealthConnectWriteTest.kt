@@ -17,6 +17,7 @@ import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.testing.stubs.Stub
@@ -442,19 +443,39 @@ class HealthConnectWriteTest {
 
     @Test
     fun `a confirmed workout gives way there too, to the band's own record and to the phone's`() = runBlocking {
-        val (byBand, byPhone) = listOf(hour - 9 * 86_400, hour - 5 * 86_400)
-        store.addConfirmedWorkout(workout(byBand))
-        store.addConfirmedWorkout(workout(byPhone))
+        val (byBand, byPhone, inLonger) = listOf(hour - 9 * 86_400, hour - 5 * 86_400, hour - 3 * 86_400)
+        listOf(byBand, byPhone, inLonger).forEach { store.addConfirmedWorkout(workout(it)) }
         export.exportAutomatically(hasPending = true)
-        assertEquals(setOf("workout-$byBand", "workout-$byPhone"), workoutsThere())
+        assertEquals(setOf("workout-$byBand", "workout-$byPhone", "workout-$inLonger"), workoutsThere())
 
         // The band's file comes late, with the times it measured. The phone's is kept only once the app is opened again.
         val file = ActivityFileId(byBand + 40, -12, 4, 1, 1, 1)
         store.putBandWorkout(workout(byBand + 40), file.key())
         store.markParsed(file, ok = true, note = null)
         store.putPhoneWorkout(workout(byPhone + 25))
+        // Five times as long: nothing in Health Connect itself says that the short one was a part of it.
+        store.putPhoneWorkout(workout(inLonger - 3_600, inLonger + 5_400))
         export.exportAutomatically(hasPending = true)
-        assertEquals(setOf("workout-${byBand + 40}", "workout-${byPhone + 25}"), workoutsThere())
+        assertEquals(setOf("workout-${byBand + 40}", "workout-${byPhone + 25}", "workout-${inLonger - 3_600}"), workoutsThere())
+    }
+
+    @Test
+    fun `a workout that another app has too is left to it, but not the VO2 max, which only the band has`() = runBlocking {
+        store.putWorkout(workout(hour).copy(vo2max = 47), "band")
+        export.export()
+        assertEquals(setOf("workout-$hour"), workoutsThere())
+        ranWithAnotherApp(hour)
+        export.export()
+        assertEquals(emptySet<String>(), workoutsThere())
+        assertEquals(setOf("vo2-$hour"), ids(connect.there<Vo2MaxRecord>()))
+    }
+
+    @Test
+    fun `a first sending that failed is told of after the app is opened again`() = runBlocking {
+        walk(100)
+        connect.fake.overrides.insertRecords = Stub { throw IllegalStateException("quota") }
+        assertEquals(HealthConnectExport.AutomaticResult.RETRY, export.exportAutomatically(hasPending = true))
+        assertTrue(HealthConnectExport(app, store, connect) { 180 }.status.value.failed)
     }
 
     @Test
