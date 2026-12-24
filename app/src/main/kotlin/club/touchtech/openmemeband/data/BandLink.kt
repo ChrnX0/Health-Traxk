@@ -21,6 +21,9 @@ interface BandLink {
     /** Activity-file traffic from channel 5: whole files, chunk progress and dropped files. */
     val activity: SharedFlow<BandEvent>
 
+    /** The same for the files of a study, like the recording of a night, from channel 9. */
+    val studies: SharedFlow<BandEvent>
+
     /**
      * Sends an encoded command built by a feature. [label] goes in the log, so it must never
      * contain message text. Returns false when not logged in. [quiet] skips the "Sent" log line,

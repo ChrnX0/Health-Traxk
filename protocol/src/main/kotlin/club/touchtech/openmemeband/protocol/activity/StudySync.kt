@@ -14,6 +14,9 @@ public object StudySync {
     public const val SUB_REQUEST: Int = 73
     public const val SUB_ACK: Int = 75
 
+    /** The most IDs that come in one reply. After one with as many, another may follow. */
+    public const val IDS_A_MESSAGE: Int = 10
+
     /** 8/71: today's files, always as a sync that nobody asked for: the band takes one that somebody did as the end of the night's sleep. */
     public fun todayIds(): ByteArray = health(SUB_TODAY, ProtoWriter().message(5, ProtoWriter().uint(1, 1)))
 
@@ -30,7 +33,7 @@ public object StudySync {
         ProtoWriter().uint(1, TYPE).uint(2, subtype).message(ActivitySync.F_HEALTH, body).toByteArray()
 
     /**
-     * The IDs in an 8/71 or 8/72 reply, up to 10; more come in further replies. Null when the list is malformed (not a multiple of 11
+     * The IDs in an 8/71 or 8/72 reply, up to [IDS_A_MESSAGE]; more come in further replies. Null when the list is malformed (not a multiple of 11
      * bytes). All-zero IDs are dropped.
      */
     internal fun parseIds(cmd: ProtoMessage): List<StudyFileId>? {

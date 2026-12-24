@@ -45,6 +45,8 @@ class ActivitySyncer(
     private val scope: CoroutineScope,
     private val store: HealthStore,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    /** What brings the night recordings once everything else is here. */
+    private val recordings: RecordingSyncer? = null,
 ) {
     data class Status(
         val running: Boolean = false,
@@ -91,6 +93,7 @@ class ActivitySyncer(
     private var job: Job? = null
 
     /** Someone asked while a pass was running. Its file lists are older than that, so one more pass follows. */
+    @Volatile
     private var again = false
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
@@ -160,6 +163,7 @@ class ActivitySyncer(
         val pass = scope.launch(io) {
             recoverSavedFiles.join()
             if (connection.readyAddress == address) run(background, address)
+            if (connection.readyAddress == address) bringRecordings(address)
         }
         job = pass
         // Cancelled means the link dropped: the next connection syncs by itself.
@@ -452,6 +456,21 @@ class ActivitySyncer(
                 )
             }
             if (passed && news) _completedWithData.tryEmit(now)
+        }
+    }
+
+    /**
+     * The last part of a pass. A recording takes a minute or more, and only who keeps the phone awake waits for it: what the rest brought
+     * is in use already. The screens count it as the sync going on.
+     */
+    private suspend fun bringRecordings(address: String) {
+        if (recordings == null || status.value.batterySavingActive) return
+        try {
+            recordings.run(address, giveWay = { again }) { done, total ->
+                _status.update { it.copy(running = true, step = "Night recordings", done = done, total = total) }
+            }
+        } finally {
+            _status.update { it.copy(running = false, step = null) }
         }
     }
 

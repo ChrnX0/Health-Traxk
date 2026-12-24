@@ -551,7 +551,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
-            is Incoming.ActivityFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
+            is Incoming.ActivityFileIds, is Incoming.StudyFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
             is Incoming.ContactLookup -> contacts.onBand(event)
             is Incoming.CameraRemoteState -> camera.onBand(event)
         }

@@ -14,6 +14,7 @@ class FakeBandLink : BandLink {
     /** Which band it is, of someone who has two. */
     var address = "AA:BB:CC:DD:EE:FF"
     override val activity = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
+    override val studies = MutableSharedFlow<BandEvent>(extraBufferCapacity = 256)
 
     /** What was sent, oldest first. */
     val sent = mutableListOf<ByteArray>()
