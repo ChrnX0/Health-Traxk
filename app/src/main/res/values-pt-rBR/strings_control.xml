@@ -136,6 +136,7 @@
     <string name="control_words_standing_pause">levantar almoço intervalo cochilo descanso</string>
     <string name="control_words_sleep_mode">dormir hora de dormir horário</string>
     <string name="control_words_send_sleep">dormir noite sincronizar</string>
+    <string name="control_words_phone_use">deitar cama ler leitura tela uso adormecer sono</string>
     <string name="control_words_briefing">dormir lembrete resumo</string>
     <string name="control_words_sensors">bateria economia economizar perfil precisão</string>
     <string name="control_words_tasks">lembretes afazeres lista</string>

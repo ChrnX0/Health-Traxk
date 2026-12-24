@@ -161,6 +161,7 @@ internal fun SettingsSwitchRow(
     enabled: Boolean = true,
     switchEnabled: Boolean = enabled,
     onRowClick: (() -> Unit)? = null,
+    mark: (@Composable () -> Unit)? = null,
     onChange: (Boolean) -> Unit,
 ) {
     ListRow(
@@ -170,6 +171,7 @@ internal fun SettingsSwitchRow(
         onClick = onRowClick ?: { onChange(!checked) },
         leading = icon?.let { { IconTile(it, container = iconContainer, content = iconContent) } },
         trailing = { OmbSwitch(title, checked, onChange, switchEnabled) },
+        mark = mark,
     )
 }
 

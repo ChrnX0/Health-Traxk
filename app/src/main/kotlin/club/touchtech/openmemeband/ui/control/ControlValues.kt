@@ -200,6 +200,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.GOALS -> R.string.settings_daily_goals
     PhoneSettings.SEND_GOALS -> R.string.today_goals_send
     PhoneSettings.SEND_SLEEP -> R.string.sleep_to_band_title
+    PhoneSettings.PHONE_USE -> R.string.phone_use_title
     PhoneSettings.SCREENSHOTS -> R.string.band_shots_title
     PhoneSettings.THEME -> R.string.settings_theme
     PhoneSettings.CONTRAST -> R.string.traxk_contrast

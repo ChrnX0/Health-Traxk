@@ -239,15 +239,15 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 | 1 | Alarms list | 17/0 reply |
 | 2 | AlarmDetails [createAlarm] | 17/1 |
 | 3 | AlarmInfo [editAlarm] | 17/2, 17/5 |
-| 4 | u32 ackId | Reply to a create: new id |
+| 4 | u32 ackId | Reply to a create or an edit: the new id. In 17/3: the alarm to delete |
 | 5 | `{1 repeated u32 id}` [deleteAlarm] | 17/4 |
 | 6 | bool | unknown |
 | 7 | **HolidayCalendar** | 17/7 (B→P), 17/6 (P→B) |
 | 8 | enum u32 (default 1) | unknown |
 | 9 | SleepMode | 17/8 reply, 17/9 |
 | 10 | Reminders list | 17/14 reply |
-| 11 | WorldClocks `{1 repeated string}` | 17/10 reply, 17/11 |
-| 12 | string | unknown |
+| 11 | WorldClocks `{1 repeated string}` | 17/10 reply, 17/11, 17/13 |
+| 12 | string | 17/12: the city to delete |
 | 13 | u32 worldClockStatus | 0 on create/edit |
 | 14 | ReminderDetails [createReminder] | 17/15 |
 | 15 | ReminderInfo [editReminder] | 17/17 |
@@ -315,12 +315,12 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 |---|---|---|---|
 | 0 | P→B, reply | none / 1 | List alarms |
 | 1 | P→B | 2 AlarmDetails | Create. The reply carries `Schedule.4 ackId` with the new id. Re-read with 17/0 afterwards. |
-| 2 | P→B | 3 AlarmInfo | Edit by id. Firmware 3.2.7 takes the alarm out and puts it back in the first free place, so **its id can change**. The reply carries the new one in `Schedule.4`. |
+| 2 | P→B | 3 AlarmInfo | Edit by id. Firmware 3.2.7 takes the alarm out and puts it back in the first free place, so **its id can change**. The reply carries the new one in `Schedule.4`. It carries 3 there when the band has no alarm with that id, so go by the list, not by the reply. |
 | 4 | P→B | 5 `{ids}` | Delete one or more |
-| 5 | P→B | 3 AlarmInfo | **Enable/disable** toggle. Send the full alarm with the new `enabled`. The id stays. |
+| 5 | P→B | 3 AlarmInfo | **Enable/disable** toggle. Send the full alarm with the new `enabled`. The id stays. By the program of firmware 3.2.7 the reply has an empty `Schedule` when it is done, and an AlarmInfo of zeros when the band has no alarm with that id. |
 | 7 | B→P | 7 `{1: year}` | The band asks for the calendar of days off (§3.2). |
 | 6 | P→B | 7 | The calendar of a year (§3.2). |
-| 3 | ? | ? | Meaning not known. The alarm app of firmware 3.2.7 takes it from the phone. |
+| 3 | P→B | 4 u32 id | Delete one alarm, with the replies of 17/5. Read in the program of firmware 3.2.7 and not tried: the app uses 17/4. |
 | 16 | both | 16 | An alarm of the phone's that rings on the band too (§3.5). |
 
 ### 3.4 Other schedule subtypes
@@ -328,7 +328,7 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 | Feature | Get | Set/other | Body |
 |---|---|---|---|
 | Sleep mode | 17/8 | 17/9 | `9 {1 enabled (bool/u32) *req*, 2 schedule {1 start HM, 2 end HM, 3 u32 = 0}}`. A test Band 10 never answers 17/8. |
-| World clocks | 17/10 | 17/11 set (full list); 17/13 possibly delete/status (not confirmed) | `11 {1 repeated string city code}`. The codes are Xiaomi's own, e.g. `C173` = Europe/Lisbon, `C151` = Australia/Sydney. See [spec-worldclock-reminders.md](spec-worldclock-reminders.md). |
+| World clocks | 17/10 | 17/11 adds, 17/13 deletes | `11 {1 repeated string city code}`. The codes are Xiaomi's own, e.g. `C173` = Europe/Lisbon, `C151` = Australia/Sydney. See [spec-worldclock-reminders.md](spec-worldclock-reminders.md). |
 | Reminders | 17/14 (reply `10 {1 repeated ReminderInfo, 2 max u32}`) | 17/15 create (`14`), 17/17 edit (`15`), 17/18 delete (`17 {ids}`) | below |
 | To-do sync | — | 17/19 | See [spec-sos-todo-cycle.md](spec-sos-todo-cycle.md) |
 
@@ -425,5 +425,4 @@ For every set, read back with the matching get. The band answers a set with the 
 3. Does the Band 10 show the air pressure, or a height worked out from it?
 4. What do Music field 3 and MediaKey key 2 mean?
 5. Does an alarm for working days stay quiet on a holiday that a 17/6 gave the band?
-6. What does 17/3 mean?
-7. Where are distance units and the band's own DND schedule set?
+6. Where are distance units and the band's own DND schedule set?

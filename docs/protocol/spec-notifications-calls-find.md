@@ -33,13 +33,15 @@ Notation:
 | 7 | SCREEN_ON_ON_NOTIFICATIONS_SET | phone → band | 7 (bool) |
 | 8 | OPEN_ON_PHONE | band → phone | 2 (`NotificationId`) |
 | 9 | CANNED_MESSAGES_GET | phone → band (request); band → phone (answer) | 8 (request flag), 9 (`ReplyMsg`) |
+| 10 | adds quick replies | phone → band | 9 (`ReplyMsg`); the answer has field 11: 0 = done, 1 = one of them couldn't be added, 2 = no `ReplyMsg` in it |
+| 11 | deletes quick replies | phone → band | 10 `{1: uint32, not known, 2: repeated uint32 position, from 1}`; the answer has field 11 = 0 |
 | 12 | CANNED_MESSAGES_SET | phone → band | 9 (`ReplyMsg`) |
 | 13 | CALL_REPLY_SEND (SMS quick reply) | band → phone | 12 (`NotificationReply`) |
 | 14 | CALL_REPLY_ACK | phone → band | 13 (uint32 status) |
 | 15 | NOTIFICATION_ICON_REQUEST | both (see 1.4) | 14 phone → band, 15 band → phone |
 | 16 | NOTIFICATION_ICON_QUERY | band → phone | 16 (`NotificationIconPackage`) |
 
-Subtypes 3, 4, 10 and 11 have no known use. Whether one of them is "accept call" or a notification action is not known.
+What 10 and 11 do was read in the program of firmware 3.2.7 and never tried: the app writes the whole list with 12. That firmware lets 3 and 4 in too and has no function for them, so nothing answers.
 
 ### 1.2 Message `Notification` (Command field 9)
 
@@ -370,6 +372,5 @@ Answers to the phone's own requests (7/6, 7/9, any `status`-only acks) should ju
 - Text length limits for title, body and app name, and how the band truncates them (§1.3).
 - The `pixelFormat` and `size` the Band 10 uses in 7/15, and whether it confirms the upload (§1.4).
 - Whether the band acks 7/0, and the band's own timeouts for find band and find phone (§1.3, §3, §4).
-- Subtypes 7/3, 7/4, 7/10 and 7/11 (§1.1).
 - The DND subtype, 2/23 or 2/34, and its direction (§5.2).
 - Navigation notifications use a separate path and are out of scope here.

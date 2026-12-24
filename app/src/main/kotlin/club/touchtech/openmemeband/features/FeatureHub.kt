@@ -106,6 +106,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         shade = { BandNotificationListener.active?.let { runCatching { it.activeNotifications }.getOrNull()?.toList() } },
     )
     val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
+    val phoneUse = PhoneUseAnswers(context, connection, scope, proved = { settingMemory.proved(PhoneSettings.PHONE_USE) })
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
@@ -345,6 +346,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         ContextCompat.registerReceiver(context, localeReceiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
         phoneAlarm.start(state.map { it.phoneAlarm })
         alarmOnWrist.start(state.map { it.phoneAlarm })
+        phoneUse.start(state.map { it.phoneUseAtBedtime })
         manager.addReporter(::report)
         // What was stored before bands were told apart came from the one that is paired now: it gets the first number.
         scope.launch(Dispatchers.IO) { manager.settings.settings.first().band?.let { health.store.bandNumber(it.address) } }
@@ -428,6 +430,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                     icons.reset()
                     health.onDisconnected()
                     sleepToBand.onDisconnected()
+                    phoneUse.onDisconnected()
                     calendar.onDisconnected()
                     contacts.onDisconnected()
                     sos.onDisconnected()
@@ -576,6 +579,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
             is Incoming.HolidayCalendarRequest -> daysOff.onBand(event)
             is Incoming.PhoneAlarmAnswer -> alarmOnWrist.onBand(event)
+            is Incoming.PhoneUseAsked -> phoneUse.onBand(event.ask)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
@@ -586,7 +590,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + phoneUse.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
