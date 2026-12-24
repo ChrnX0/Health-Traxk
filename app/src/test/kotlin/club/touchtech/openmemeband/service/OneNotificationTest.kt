@@ -4,35 +4,25 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.os.Looper
-import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.ui.RealApp
 import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import org.robolectric.annotation.SQLiteMode
 
 /** The app has one lasting notification at a time: the workout's stands in for the connection's. */
-@RunWith(RobolectricTestRunner::class)
-// The same modes as RealApp, so both run in one sandbox: the made-up key store is registered once per process.
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [35], application = OpenMemeBandApp::class, qualifiers = "pt-rBR")
-class OneNotificationTest {
-    private val app get() = RuntimeEnvironment.getApplication() as OpenMemeBandApp
+@Config(qualifiers = "pt-rBR")
+class OneNotificationTest : RealApp() {
     private val shade get() = shadowOf(app.getSystemService(NotificationManager::class.java))
 
     /** The app's own scopes run on other threads, so this waits for them. */
