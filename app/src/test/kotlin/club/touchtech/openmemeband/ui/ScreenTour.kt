@@ -25,7 +25,9 @@ import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.HealthConnectAccess
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.fillMotion
+import club.touchtech.openmemeband.health.recording
 import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.protocol.activity.WorkoutMessage
 import club.touchtech.openmemeband.protocol.features.Incoming
@@ -54,6 +56,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Walks the real app, with a database made by tools/tour/seed.py, and keeps a picture of every stop. It only runs
@@ -125,7 +128,7 @@ class ScreenTour {
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
         phone = if ("lying" in qualifiers) Phone.LYING else if ("typing" in qualifiers) Phone.TYPING else null
         val height = phone?.height ?: if ("tall" in qualifiers) 3600 else 891
-        val width = phone?.width ?: if ("narrow" in qualifiers) 384 else 411
+        val width = phone?.width ?: if ("zoomed" in qualifiers) 320 else if ("narrow" in qualifiers) 384 else 411
         val theme = if ("night" in qualifiers) "night" else "notnight"
         val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-$theme-xhdpi")
@@ -150,6 +153,7 @@ class ScreenTour {
                 step.startsWith("shot:") -> shot("$name-${step.drop(5)}")
                 step == "live" -> run(app)
                 step == "lost" -> app.features.health.gps.onDisconnected()
+                step == "nights" -> nights(app)
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
                 step.startsWith("cities:") -> cities(app, step.drop(7))
@@ -207,6 +211,13 @@ class ScreenTour {
     private fun cities(app: OpenMemeBandApp, list: String) {
         val places = list.split(';').mapIndexed { i, city -> WeatherPlace(city.substringBefore('='), 10.0 + i, 20.0 + i).also { sky[it] = city.substringAfter('=').toInt() } }
         app.features.update { it.copy(weatherOn = true, weatherPlace = places.first(), weatherFollow = false, weatherCities = places.drop(1)) }
+    }
+
+    /** Nights that the band recorded: the last one, which it hasn't closed yet, one that is cut, and others that are whole. */
+    private fun nights(app: OpenMemeBandApp) = listOf(1, 2, 3, 40, 41).forEach { ago ->
+        val start = LocalDate.now().minusDays(ago + 1L).atTime(23, 5 + ago).atZone(ZoneId.systemDefault()).toEpochSecond()
+        val night = recording(start, finished = ago > 1, blocks = 48, seen = listOf(571, 520, 473), cut = if (ago == 3) 300_000 else null)
+        RecordingStore.keep(app, night, now = System.currentTimeMillis() / 1000)
     }
 
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]

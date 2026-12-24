@@ -5,7 +5,7 @@ package club.touchtech.openmemeband.data
  * favourite contacts, the language, and the profile with its goals. The weather is in [BandWeather].
  */
 class BandFromPhone {
-    data class Event(val title: String, val start: Long, val end: Long, val allDay: Boolean, val remindBefore: Int)
+    data class Event(val title: String, val start: Long, val end: Long, val allDay: Boolean, val remindBefore: Int, val place: String)
 
     /** Empty also once it was told to show none. */
     @Volatile var events = emptyList<Event>()
@@ -38,6 +38,6 @@ class BandFromPhone {
     }
 
     private fun calendar(list: Message): List<Event> = if (list.int(2) == 1) emptyList() else list.all(1).map(::Message).map {
-        Event(it.text(1).orEmpty(), (it.int(4) ?: 0).toLong(), (it.int(5) ?: 0).toLong(), it.int(6) == 1, it.int(7) ?: 0)
+        Event(it.text(1).orEmpty(), (it.int(4) ?: 0).toLong(), (it.int(5) ?: 0).toLong(), it.int(6) == 1, it.int(7) ?: 0, it.text(3).orEmpty())
     }
 }

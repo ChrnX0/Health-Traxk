@@ -2,6 +2,8 @@ package club.touchtech.openmemeband.protocol.session
 
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileAssembler
+import club.touchtech.openmemeband.protocol.activity.StudyFile
+import club.touchtech.openmemeband.protocol.activity.StudyFileAssembler
 import club.touchtech.openmemeband.protocol.auth.AuthKey
 import club.touchtech.openmemeband.protocol.auth.SessionKeys
 import club.touchtech.openmemeband.protocol.messages.BatteryStatus
@@ -80,6 +82,15 @@ public sealed interface BandEvent {
     /** An activity file was dropped: bad CRC, broken chunk order or too short. */
     public data class ActivityFileError(val reason: String) : BandEvent
 
+    /** The same three for the file of a study, on channel 9. */
+    public class StudyFileReceived(public val file: StudyFile) : BandEvent {
+        override fun toString(): String = "StudyFile(${file.key}, ${file.raw.size} bytes)"
+    }
+
+    public data class StudyChunk(val index: Int, val total: Int) : BandEvent
+
+    public data class StudyFileError(val reason: String) : BandEvent
+
     /** Data the band pushed on the bulk channel, one segment at a time (screenshots). */
     public class Bulk(public val segment: ByteArray) : BandEvent {
         override fun toString(): String = "Bulk(${segment.size} bytes)"
@@ -123,6 +134,7 @@ public class BandSession(
     private val unacked = ArrayDeque<Unacked>()
     private var lastReceivedSequence = -1
     private val activityFiles = ActivityFileAssembler()
+    private val studyFiles = StudyFileAssembler()
 
     @Synchronized
     public fun start() {
@@ -255,16 +267,19 @@ public class BandSession(
     }
 
     private fun onData(data: DataPayload) {
-        if (data.channel != DataPayload.CHANNEL_COMMAND && data.channel != DataPayload.CHANNEL_ACTIVITY && data.channel != DataPayload.CHANNEL_DATA) return
+        if (data.channel !in CHANNELS) return
         if (data.channel == DataPayload.CHANNEL_DATA && stage != Stage.READY) return
         val body = if (data.encrypted) {
             (keys ?: throw FrameException("Encrypted data before login")).decryptStream(data.body)
         } else {
             data.body
         }
-        if (data.channel == DataPayload.CHANNEL_ACTIVITY) return onActivityChunk(body)
-        if (data.channel == DataPayload.CHANNEL_DATA) return onEvent(BandEvent.Bulk(body))
-        onCommand(Command.parse(body), body)
+        when (data.channel) {
+            DataPayload.CHANNEL_ACTIVITY -> onActivityChunk(body)
+            DataPayload.CHANNEL_STUDY -> onStudyChunk(body)
+            DataPayload.CHANNEL_DATA -> onEvent(BandEvent.Bulk(body))
+            else -> onCommand(Command.parse(body), body)
+        }
     }
 
     private fun onActivityChunk(body: ByteArray) {
@@ -272,6 +287,14 @@ public class BandSession(
             is ActivityFileAssembler.Result.Progress -> onEvent(BandEvent.ActivityChunk(result.index, result.total))
             is ActivityFileAssembler.Result.Complete -> onEvent(BandEvent.ActivityFileReceived(result.file))
             is ActivityFileAssembler.Result.Error -> onEvent(BandEvent.ActivityFileError(result.reason))
+        }
+    }
+
+    private fun onStudyChunk(body: ByteArray) {
+        when (val result = studyFiles.feed(body)) {
+            is StudyFileAssembler.Result.Progress -> onEvent(BandEvent.StudyChunk(result.index, result.total))
+            is StudyFileAssembler.Result.Complete -> onEvent(BandEvent.StudyFileReceived(result.file))
+            is StudyFileAssembler.Result.Error -> onEvent(BandEvent.StudyFileError(result.reason))
         }
     }
 
@@ -354,5 +377,8 @@ public class BandSession(
     private companion object {
         const val MAX_UNACKED = 128
         const val STATUS_NOT_BOUND = 4
+
+        /** The channels we know what to do with. */
+        val CHANNELS = setOf(DataPayload.CHANNEL_COMMAND, DataPayload.CHANNEL_DATA, DataPayload.CHANNEL_ACTIVITY, DataPayload.CHANNEL_STUDY)
     }
 }

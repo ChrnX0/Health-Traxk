@@ -27,6 +27,10 @@
     <string name="alerts_follow_dnd">Follow Do Not Disturb</string>
     <string name="alerts_follow_dnd_sub">Priority apps still get through</string>
     <string name="alerts_app_rules">App rules</string>
+    <string name="alerts_on_screen">On the band’s screen</string>
+    <string name="alerts_emoji_names">Emojis by name</string>
+    <string name="alerts_emoji_names_sub">The band has a drawing for only 100 emojis. The others go as [cake]</string>
+    <string name="alerts_emoji_names_off_sub">The band has a drawing for only 100 emojis. The others are left out</string>
     <string name="alerts_calls">Calls</string>
     <string name="alerts_calls_on">Show incoming calls</string>
     <string name="alerts_calls_on_sub">Caller on the band, with reject and mute</string>

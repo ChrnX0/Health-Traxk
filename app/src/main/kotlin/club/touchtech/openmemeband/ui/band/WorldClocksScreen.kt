@@ -5,17 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -117,7 +116,7 @@ fun WorldClocksScreen(vm: WorldClocksViewModel = viewModel(), setup: SetupViewMo
                 stringResource(R.string.wc_add),
                 R.drawable.ic_add,
                 onClick = { if (full) vm.full() else if (cities.isNotEmpty()) adding = true },
-                modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 16.dp, bottom = 24.dp),
+                modifier = Modifier.align(Alignment.BottomEnd),
                 dimmed = full || cities.isEmpty(),
             )
         }
@@ -142,26 +141,29 @@ private fun HomeClock(now: ZonedDateTime) {
     val c = Omb.colors
     val zone = ZoneId.systemDefault()
     val clock = clockText(now.hour, now.minute, is24Hour(), locale())
-    Row(
+    TextWithSide(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(36.dp))
             .background(c.primary)
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
-        verticalAlignment = Alignment.Bottom,
+        beside = Alignment.Bottom,
+        side = {
+            Box(
+                Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
+            }
+        },
     ) {
-        Column(Modifier.weight(1f)) {
+        Column {
             Text(stringResource(R.string.band_here, zoneCity(zone, locale())), style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
-            Row(verticalAlignment = Alignment.Bottom) {
+            // The hour and its AM or PM ask for the room of both, as one word.
+            Row(Modifier.width(IntrinsicSize.Max), verticalAlignment = Alignment.Bottom) {
                 Text(clock.time, style = BandType.homeTime, color = c.onPrimary)
                 if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.figureM, color = c.onPrimary, modifier = Modifier.padding(bottom = 8.dp))
             }
-        }
-        Box(
-            Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
         }
     }
 }

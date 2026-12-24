@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -56,6 +55,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.SheetButtons
 import club.touchtech.openmemeband.ui.theme.Omb
 
 internal val QR = com.google.zxing.BarcodeFormat.QR_CODE.name
@@ -189,8 +189,7 @@ internal fun AddCodeSheet(initial: String?, vm: QrCodesViewModel, onPicture: () 
             capitalization = KeyboardCapitalization.Sentences,
             max = BandCodes.NAME_MAX,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Spacer(Modifier.weight(1f))
+        SheetButtons {
             PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)
             PillButton(
                 stringResource(R.string.qrc_save),

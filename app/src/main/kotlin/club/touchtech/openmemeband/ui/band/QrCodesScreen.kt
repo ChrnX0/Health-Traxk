@@ -15,17 +15,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -177,7 +174,7 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
             stringResource(R.string.qrc_add),
             R.drawable.ic_add,
             onClick = { if (vm.full) vm.sayFull() else adding = true },
-            modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 16.dp, bottom = 24.dp),
+            modifier = Modifier.align(Alignment.BottomEnd),
             dimmed = codes.size >= BandCodes.MAX_CODES,
         )
     }
@@ -478,8 +475,7 @@ private fun FoundSheet(draft: CodeDraft, vm: QrCodesViewModel, onDone: () -> Uni
         PreviewToggle(showPreview) { showPreview = it }
         preview?.let { PreviewPanel(it) }
         CodeField(stringResource(R.string.qrc_field_name), name, { name = it }, capitalization = KeyboardCapitalization.Sentences, max = BandCodes.NAME_MAX)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Spacer(Modifier.weight(1f))
+        SheetButtons {
             PillButton(stringResource(R.string.cancel), onDone, large = true, style = PillStyle.TEXT)
             PillButton(stringResource(R.string.qrc_save), { if (vm.save(draft.copy(name = name))) onDone() }, large = true)
         }

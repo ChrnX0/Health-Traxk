@@ -116,6 +116,7 @@
     <string name="control_words_quiet">do not disturb silent night hours</string>
     <string name="control_words_screen_off">notifications phone in use</string>
     <string name="control_words_dismiss">clear remove delete notification</string>
+    <string name="control_words_emoji">emoji names pictures drawings symbols square rectangle messages</string>
     <string name="control_words_dnd">do not disturb silent focus</string>
     <string name="control_words_find_phone">lost phone ring locate</string>
     <string name="control_words_phone_alarm">alarm clock wake up ring snooze dismiss timer</string>
@@ -129,6 +130,7 @@
     <string name="control_words_heart">pulse bpm beats heart rate monitoring high low</string>
     <string name="control_words_rhythm">arrhythmia atrial fibrillation heart</string>
     <string name="control_words_sleep">sleep breathing apnea REM advanced</string>
+    <string name="control_words_night_recording">apnea snoring record sleep pulse study oxygen</string>
     <string name="control_words_spo2">SpO2 oxygen saturation blood</string>
     <string name="control_words_spo2_frequency">SpO2 interval minutes saturation</string>
     <string name="control_words_stress">relax tension calm</string>

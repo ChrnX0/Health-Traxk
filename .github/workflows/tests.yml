@@ -1,5 +1,5 @@
-# The tests, divided among machines that run at the same time. The check of a pull request and the publication both call this,
-# and then see with tools/ci/test_parts.py that each test ran once.
+# The tests of the app, divided among machines that run at the same time. The check of a pull request and the publication both call this.
+# Each lists every test in its job "apk", and in the end sees with tools/ci/test_parts.py that all of them ran once.
 name: Tests
 
 on:
@@ -9,7 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  part:
+  # Not called "part", as it was: a job first takes the libraries that one of its own name kept, and the last ones that "part" kept lack
+  # those of the tests. With this name it takes the newest of all.
+  share:
+    name: part (${{ matrix.part }})
     runs-on: ubuntu-latest
     strategy:
       # When a part fails, the others still say what else does.
@@ -25,8 +28,8 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          # The parts download the same files: one of them keeps those, on main, and the others only read.
-          cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.part != 1 }}
+          # The job "apk" of android.yml keeps the libraries, those of the tests included.
+          cache-read-only: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -37,20 +40,26 @@ jobs:
         run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
       - name: Bundle navigation and QR apps
         run: bash tools/build-band-apps.sh
-      - name: Test protocol, and list every test of the app without running it
-        if: matrix.part == 1
-        run: |
-          ./gradlew :protocol:test :app:testDebugUnitTest --test-dry-run
-          mv app/build/test-results/testDebugUnitTest listed
-      - name: Keep the list
-        if: matrix.part == 1
-        uses: actions/upload-artifact@v4
+      - name: Find the version of Robolectric
+        id: robolectric
+        run: sed -n 's/^robolectric = "\(.*\)"/version=\1/p' gradle/libs.versions.toml >> "$GITHUB_OUTPUT"
+      # Robolectric itself downloads each Android that a test runs on, 150 to 200 MB, and Gradle keeps none of them. Maven Central refuses
+      # a machine that asks for too much.
+      - name: Restore the Androids of Robolectric
+        id: androids
+        uses: actions/cache/restore@v4
         with:
-          name: tests-all
-          path: listed/*.xml
-          overwrite: true
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.robolectric.outputs.version }}
       - name: Test this part of the app
         run: ./gradlew :app:testDebugUnitTest -PtestPart=${{ matrix.part }}
+      - name: Keep the Androids of Robolectric
+        # From the last part, which has the quick tests, and with them those of the Androids that only one class runs on.
+        if: github.ref == 'refs/heads/main' && matrix.part == 4 && steps.androids.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.androids.outputs.cache-primary-key }}
       - name: Keep the results and the rendered screens
         if: always()
         uses: actions/upload-artifact@v4

@@ -290,6 +290,7 @@ private fun answerName(key: String): Int? = when (key) {
         SettingKind.VITALITY -> R.string.gaps_vitality_title
         SettingKind.GOALS_SHOWN -> R.string.gaps_goal_shown_title
         SettingKind.SCREEN_ON_NOTIFICATIONS -> R.string.traxk_fwmap_screen_on
+        SettingKind.NIGHT_RECORDING -> R.string.rec_title
         null -> null
     }
 }

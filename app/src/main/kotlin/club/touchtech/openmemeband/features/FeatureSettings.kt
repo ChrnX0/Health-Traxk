@@ -33,6 +33,8 @@ data class FeatureState(
     val skipWhenScreenOn: Boolean = false,
     /** Clearing a notification on the band also clears it on the phone. */
     val dismissOnPhone: Boolean = true,
+    /** An emoji that the band can't draw goes by its name. */
+    val emojiNames: Boolean = true,
     /** An "Answer call" entry in the band's call quick replies; picking it answers the call. */
     val answerFromBand: Boolean = true,
     val callsOn: Boolean = false,
@@ -115,6 +117,7 @@ class FeatureSettings(private val context: Context) {
             p[ALLOWED] = new.allowedApps
             p[SKIP_SCREEN_ON] = new.skipWhenScreenOn
             p[DISMISS_ON_PHONE] = new.dismissOnPhone
+            p[EMOJI_NAMES] = new.emojiNames
             p[ANSWER_FROM_BAND] = new.answerFromBand
             p[CALLS] = new.callsOn
             p[FIND_PHONE] = new.findPhoneOn
@@ -159,6 +162,7 @@ class FeatureSettings(private val context: Context) {
         allowedApps = p[ALLOWED].orEmpty(),
         skipWhenScreenOn = p[SKIP_SCREEN_ON] == true,
         dismissOnPhone = p[DISMISS_ON_PHONE] != false,
+        emojiNames = p[EMOJI_NAMES] != false,
         answerFromBand = p[ANSWER_FROM_BAND] != false,
         callsOn = p[CALLS] == true,
         findPhoneOn = p[FIND_PHONE] != false,
@@ -241,6 +245,7 @@ class FeatureSettings(private val context: Context) {
         val ALLOWED = stringSetPreferencesKey("allowed_apps")
         val SKIP_SCREEN_ON = booleanPreferencesKey("skip_screen_on")
         val DISMISS_ON_PHONE = booleanPreferencesKey("dismiss_on_phone")
+        val EMOJI_NAMES = booleanPreferencesKey("emoji_names")
         val ANSWER_FROM_BAND = booleanPreferencesKey("answer_from_band")
         val CALLS = booleanPreferencesKey("calls")
         val FIND_PHONE = booleanPreferencesKey("find_phone")

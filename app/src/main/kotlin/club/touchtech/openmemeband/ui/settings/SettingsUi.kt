@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +67,8 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandDetails
@@ -197,24 +198,22 @@ internal fun InnerDivider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(LocalInnerDivider.current ?: Omb.colors.surfaceContainer))
 }
 
+/** [texts] in the middle of a row of an [InnerGroup], which [modifier] makes as tall as it has to be, and [side] at their right or under them. */
+@Composable
+private fun InnerRow(modifier: Modifier, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
+    Box(modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+        TextWithSide(Modifier.fillMaxWidth(), side = side, texts = texts)
+    }
+
 /** A compact switch row for inside a card's [InnerGroup]. */
 @Composable
 internal fun InnerSwitch(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 60.dp)
-            .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
+    InnerRow(Modifier.heightIn(min = 60.dp).clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }, side = { OmbSwitch(title, checked, onChange, enabled) }) {
+        Column {
             val alpha = if (enabled) 1f else 0.5f
-            Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
+            WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))
+            if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
         }
-        OmbSwitch(title, checked, onChange, enabled)
     }
 }
 
@@ -223,6 +222,9 @@ internal fun InnerSwitch(title: String, subtitle: String?, checked: Boolean, ena
 internal fun ChoiceLabel(text: String) {
     Text(text, style = Omb.text.chip, color = Omb.colors.text, modifier = Modifier.padding(horizontal = 4.dp))
 }
+
+/** Round ends for a choice of one line. Those of a circle would cut the letters of a second one. */
+private val ChoiceShape = RoundedCornerShape(18.dp)
 
 /** A wrapping row of pill choices: the selected one filled in primary. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -234,10 +236,10 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
             Box(
                 Modifier
                     .heightIn(min = 36.dp)
-                    .clip(CircleShape)
+                    .clip(ChoiceShape)
                     .background(if (on) Omb.colors.primary else Omb.colors.surface)
                     // On the page itself the surface colour can't be seen.
-                    .then(if (on) Modifier else Modifier.border(1.dp, Omb.colors.textSecondary.copy(alpha = 0.4f), CircleShape))
+                    .then(if (on) Modifier else Modifier.border(1.dp, Omb.colors.textSecondary.copy(alpha = 0.4f), ChoiceShape))
                     .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { if (!on) onSelect(value) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -253,17 +255,12 @@ internal fun <T> ChoicePills(options: List<Pair<T, String>>, selected: T, enable
 @Composable
 internal fun TimePickRow(label: String, time: DayTime, enabled: Boolean = true, onChange: (DayTime) -> Unit) {
     var picking by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(enabled = enabled) { picking = true }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val alpha = if (enabled) 1f else 0.5f
+    InnerRow(
+        Modifier.heightIn(min = 56.dp).clickable(enabled = enabled) { picking = true },
+        side = { Text(formatDayTime(time), style = Omb.text.figureS, color = Omb.colors.primary.copy(alpha = alpha)) },
     ) {
-        val alpha = if (enabled) 1f else 0.5f
-        Text(label, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha), modifier = Modifier.weight(1f))
-        Text(formatDayTime(time), style = Omb.text.figureS, color = Omb.colors.primary.copy(alpha = alpha))
+        WholeText(label, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha))
     }
     if (picking) {
         OmbTimePickerDialog(

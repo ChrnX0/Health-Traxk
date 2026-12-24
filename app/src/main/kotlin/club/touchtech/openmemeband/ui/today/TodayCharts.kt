@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,6 +37,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.sleepTimeline
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
@@ -106,11 +106,7 @@ private fun BarsCanvas(bars: List<Bar>, height: Dp, description: String, modifie
 
 /** The hours under a day-long chart. */
 @Composable
-fun HourAxis(color: Color, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        axisHours().forEach { Text(it, style = Omb.text.meta, color = color) }
-    }
-}
+fun HourAxis(color: Color, modifier: Modifier = Modifier) = LabelsAlong(axisHours(), Omb.text.meta, color, modifier)
 
 /**
  * A small line of a day's readings, averaged into half-hour buckets and stretched over the time

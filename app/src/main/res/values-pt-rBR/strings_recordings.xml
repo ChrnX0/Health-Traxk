@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_title">Gravação da noite</string>
+    <string name="rec_on">Gravar enquanto durmo</string>
+    <string name="rec_on_sub">Gasta mais bateria; quanto, ainda não foi medido.</string>
+    <string name="rec_intro">Enquanto você dorme, a pulseira registra cada batida vista pelas luzes verde, vermelha e infravermelha e os movimentos do braço. É a gravação usada em estudos de apneia do sono. O app guarda e exporta, mas não faz diagnóstico.</string>
+    <string name="rec_needs_advanced">Falta o monitoramento avançado do sono</string>
+    <string name="rec_needs_oxygen">Falta medir o oxigênio no sangue</string>
+    <string name="rec_needs_sub">Sem isso, a pulseira não grava a noite.</string>
+    <string name="rec_receiving">Recebendo a gravação da noite</string>
+    <string name="rec_receiving_sub">%1$d%% dela já está no celular.</string>
+    <string name="rec_no_answer">A pulseira não disse quais noites gravou</string>
+    <string name="rec_no_answer_sub">O app pergunta de novo na próxima sincronização.</string>
+    <string name="rec_no_space">Não foi possível guardar uma gravação</string>
+    <string name="rec_no_space_sub">Ela continua na pulseira. Veja quanto espaço livre há no celular e sincronize de novo.</string>
+    <string name="rec_late">Nenhuma noite chegou até agora</string>
+    <string name="rec_late_sub">Ligada desde %1$s. Talvez a versão da sua pulseira não grave.</string>
+    <string name="rec_nights">Noites gravadas</string>
+    <string name="rec_none">Nenhuma noite por enquanto. A gravação chega na primeira sincronização depois de acordar e fica completa cerca de uma hora mais tarde.</string>
+    <string name="rec_row_open">pode faltar o fim</string>
+    <string name="rec_export_all">Exportar todas as noites</string>
+    <string name="rec_recorded">Tempo gravado</string>
+    <string name="rec_open">Pode faltar o fim da noite</string>
+    <string name="rec_open_sub">A pulseira espera cerca de uma hora depois que você acorda antes de fechar a gravação. Se houver mais, vem na próxima sincronização.</string>
+    <string name="rec_left_open_sub">Um dia depois de você acordar, a pulseira ainda não tinha fechado esta gravação.</string>
+    <string name="rec_cut">Gravação cortada antes do fim</string>
+    <string name="rec_cut_sub">O arquivo da pulseira para no meio, ou tem partes que o app não soube ler.</string>
+    <string name="rec_lights">Quanto do tempo cada luz viu o pulso</string>
+    <string name="rec_green">Verde</string>
+    <string name="rec_red">Vermelha</string>
+    <string name="rec_infrared">Infravermelha</string>
+    <string name="rec_no_beats">A pulseira não gravou nenhuma batida nesta noite.</string>
+    <string name="rec_see_sleep">Ver o sono desta noite</string>
+    <string name="rec_export_one">Exportar esta noite</string>
+    <string name="rec_delete">Excluir esta gravação</string>
+    <string name="rec_delete_question">Excluir a gravação desta noite? Ela não volta, nem da pulseira.</string>
+    <string name="rec_deleted">Gravação excluída.</string>
+    <string name="rec_delete_failed">Não foi possível excluir a gravação.</string>
+    <string name="rec_gone">Esta gravação não está mais no celular.</string>
+    <string name="rec_note_lights">A pulseira acende as três luzes enquanto você dorme. Uma luz perde o pulso quando o braço se mexe ou quando a pulseira está frouxa.</string>
+    <string name="rec_note_needs">A pulseira só grava com o monitoramento avançado do sono e a medição de oxigênio no sangue ligados. No modo de economia de bateria, é provável que não grave.</string>
+    <string name="rec_note_unseen">O app aprendeu este formato lendo o programa 3.2.7 da pulseira. Nenhuma noite de verdade provou ainda que ele lê certo.</string>
+    <string name="rec_note_room">Cada noite ocupa até 1,2\u00A0MB, só neste celular: não entra nos backups nem na troca de celular. Para levar as noites com você, exporte.</string>
+    <string name="rec_note_file">O arquivo exportado é um ZIP com uma pasta para cada noite: a gravação como a pulseira mandou e tabelas com as batidas, os movimentos e os horários.</string>
+    <string name="rec_note_doctor">Isto não é um exame. Ronco alto, pausas na respiração e sono durante o dia são motivo para procurar um médico, com ou sem gravação.</string>
+</resources>

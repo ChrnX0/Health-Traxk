@@ -119,6 +119,7 @@ public class DataPayload(public val channel: Int, public val encrypted: Boolean,
         public const val CHANNEL_COMMAND: Int = 1
         public const val CHANNEL_DATA: Int = 2
         public const val CHANNEL_ACTIVITY: Int = 5
+        public const val CHANNEL_STUDY: Int = 9
 
         public fun decode(bytes: ByteArray): DataPayload {
             if (bytes.size < 2) throw FrameException("Data payload too short")

@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -282,7 +283,7 @@ private fun Pad(
                 verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
             ) {
                 RhythmBar(listOf(VibrationSegment(2, strength), VibrationSegment(1, null), VibrationSegment(2, strength)), Modifier.size(28.dp, 36.dp), color = content)
-                Text(if (strengths.size == 1) stringResource(R.string.vib_hold) else strengthName(strength), style = Omb.text.button, color = content)
+                WholeText(if (strengths.size == 1) stringResource(R.string.vib_hold) else strengthName(strength), Omb.text.button, content, Modifier.padding(horizontal = 6.dp))
             }
         }
     }

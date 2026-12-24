@@ -10,6 +10,7 @@ import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.PhoneLookup
 import java.util.concurrent.CopyOnWriteArrayList
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -41,7 +42,7 @@ abstract class PhoneOwn(private val watched: Uri) : ContentProvider() {
 
 /** The phone's calendar. Times are Unix seconds. */
 class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
-    data class Event(val title: String, val start: Long, val end: Long = start + 3_600, val allDay: Boolean = false, val remindBefore: Int? = null)
+    data class Event(val title: String, val start: Long, val end: Long = start + 3_600, val allDay: Boolean = false, val remindBefore: Int? = null, val place: String = "")
 
     val events = CopyOnWriteArrayList<Event>()
 
@@ -53,6 +54,7 @@ class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
                     when (column) {
                         Instances.EVENT_ID -> id.toLong()
                         Instances.TITLE -> e.title
+                        Instances.EVENT_LOCATION -> e.place
                         Instances.BEGIN -> e.start * 1000
                         Instances.END -> e.end * 1000
                         Instances.ALL_DAY -> if (e.allDay) 1 else 0
@@ -82,12 +84,16 @@ class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
     }
 }
 
-/** The phone's contacts, of which only the starred ones are of any use here. */
+/** The phone's contacts, all of them starred. */
 class PhoneContacts : PhoneOwn(ContactsContract.Contacts.CONTENT_URI) {
     /** Name and number. */
     val starred = CopyOnWriteArrayList<Pair<String, String>>()
 
-    override fun rows(uri: Uri): List<(String) -> Any?> = if (uri != Phone.CONTENT_URI) emptyList() else starred.sortedBy { it.first }.map { (name, number) ->
+    override fun rows(uri: Uri): List<(String) -> Any?> = when {
+        uri == Phone.CONTENT_URI -> starred.sortedBy { it.first }
+        uri.toString().startsWith(PhoneLookup.CONTENT_FILTER_URI.toString()) -> starred.filter { it.second == uri.lastPathSegment }
+        else -> emptyList()
+    }.map { (name, number) ->
         { column: String ->
             when (column) {
                 Phone.CONTACT_ID -> name.hashCode().toLong()

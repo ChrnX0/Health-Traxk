@@ -14,12 +14,14 @@ import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingRecords
+import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.protocol.features.BandMenu
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
 import club.touchtech.openmemeband.protocol.features.GoalsShown
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.MiscSettings
+import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.OffWristLock
 import club.touchtech.openmemeband.protocol.features.ScreenOnSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -35,6 +37,7 @@ import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.recordings.RecordingNeed
 import club.touchtech.openmemeband.ui.settings.heartRateSummary
 import club.touchtech.openmemeband.ui.settings.profileSummary
 import club.touchtech.openmemeband.ui.settings.sleepTrackingSummary
@@ -297,6 +300,7 @@ internal object ControlCatalog {
         ),
         phoneSwitch("screen_off", R.string.alerts_screen_off, ControlGroup.ALERTS, R.drawable.ic_visibility_off, R.string.control_words_screen_off, PhoneSettings.SKIP_SCREEN_ON, Route.Alerts),
         phoneSwitch("dismiss", R.string.alerts_clear_phone, ControlGroup.ALERTS, R.drawable.ic_check_circle, R.string.control_words_dismiss, PhoneSettings.DISMISS, Route.Alerts),
+        phoneSwitch("emoji_names", R.string.alerts_emoji_names, ControlGroup.ALERTS, R.drawable.ic_mood, R.string.control_words_emoji, PhoneSettings.EMOJI_NAMES, Route.Alerts),
         phoneSwitch("follow_dnd", R.string.alerts_follow_dnd, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_dnd, PhoneSettings.FOLLOW_DND, Route.Alerts),
         phoneSwitch("find_phone", R.string.alerts_find_phone, ControlGroup.ALERTS, R.drawable.ic_phone_android, R.string.control_words_find_phone, PhoneSettings.FIND_PHONE, Route.Alerts),
         // These need an Android permission, which their own screen asks for.
@@ -334,6 +338,17 @@ internal object ControlCatalog {
         ControlItem(
             "sleep", R.string.set_sleep_tracking_title, ControlGroup.MEASURES, R.drawable.ic_bedtime, R.string.control_words_sleep, page(SettingsPage.SLEEP_TRACKING),
             kind = SettingKind.HEART_RATE, part = { SleepTrackingSettings.read(it) }, value = bandValue(SettingKind.HEART_RATE) { sleepTrackingSummary(it) },
+        ),
+        // Without a switch: its page says what it costs, and what else has to be on.
+        ControlItem(
+            "night_recording", R.string.rec_title, ControlGroup.MEASURES, R.drawable.ic_waves, R.string.control_words_night_recording, Opens.Screen(Route.NightRecordings),
+            kind = SettingKind.NIGHT_RECORDING, proof = RecordingSyncer.PROOF, visible = offers(SettingKind.NIGHT_RECORDING),
+            value = { f ->
+                f.raw(SettingKind.NIGHT_RECORDING)?.let { raw ->
+                    val on = NightRecordingSettings.read(raw).enabled
+                    RecordingNeed.entries.firstOrNull { on && it.missing(f::raw) }?.let { stringResource(it.title) } ?: onOff(on)
+                }
+            },
         ),
         ControlItem(
             "spo2", R.string.set_spo2_title, ControlGroup.MEASURES, R.drawable.ic_water_drop, R.string.control_words_spo2, page(SettingsPage.BLOOD_OXYGEN),

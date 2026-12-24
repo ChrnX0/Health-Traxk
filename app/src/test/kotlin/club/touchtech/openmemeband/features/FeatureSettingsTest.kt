@@ -28,7 +28,7 @@ class FeatureSettingsTest {
 
     /** Each one other than a new phone has it: one with a name of its own in the file, or none, would come back as it was. */
     private val set = FeatureState(
-        notificationsOn = true, allowedApps = setOf("com.chat", "com.mail"), skipWhenScreenOn = true, dismissOnPhone = false, answerFromBand = false, callsOn = true,
+        notificationsOn = true, allowedApps = setOf("com.chat", "com.mail"), skipWhenScreenOn = true, dismissOnPhone = false, emojiNames = false, answerFromBand = false, callsOn = true,
         findPhoneOn = false, phoneAlarm = true, silentSyncOn = true, musicOn = false, weatherOn = true, weatherPlace = WeatherPlace("Poços; de Caldas", -21.78, -46.56), weatherFollow = true,
         weatherCities = listOf(WeatherPlace("Santos; São Paulo", -23.96, -46.33), WeatherPlace("Curitiba\nParaná", -25.43, -49.27)),
         fahrenheit = true, navOn = false, navAutoOpen = false,

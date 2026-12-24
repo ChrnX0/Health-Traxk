@@ -220,6 +220,8 @@ class CalendarFeed(
             CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         )
         val out = ArrayList<Pair<Long, CalendarEntry>>()
+        val wrist = context.wristText
+        val names = state().emojiNames
         context.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
             while (c.moveToNext()) {
                 if (c.getInt(6) == 0) continue
@@ -232,12 +234,12 @@ class CalendarFeed(
                 val (start, stop) = if (allDay) localMidnight(begin) to localMidnight(end) else begin / 1000 to end / 1000
                 if (stop * 1000 < now) continue
                 out += c.getLong(0) to CalendarEntry(
-                    title = c.getString(1).orEmpty().ifBlank { context.getString(R.string.calendar_no_title) },
+                    title = wrist.note(c.getString(1).orEmpty(), names).ifBlank { context.getString(R.string.calendar_no_title) },
                     start = start,
                     end = stop,
                     allDay = allDay,
                     notifyMinutesBefore = 0,
-                    location = c.getString(2).orEmpty(),
+                    location = wrist.note(c.getString(2).orEmpty(), names),
                 )
             }
         }

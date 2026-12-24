@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
+import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -39,6 +40,7 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
@@ -47,6 +49,7 @@ import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -372,6 +375,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
+        scope.launch {
+            // Null while out of reach: the band is heard again each time it comes back.
+            bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
+                .distinctUntilChanged().filterNotNull().collect(health.recordings::onSwitch)
+        }
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
         }
@@ -477,7 +486,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
         }
         scope.launch {
-            state.distinctUntilChangedBy { it.calendarOn }.drop(1).collect { calendar.refresh() }
+            state.distinctUntilChangedBy { it.calendarOn to it.emojiNames }.drop(1).collect { calendar.refresh() }
         }
         scope.launch {
             state.distinctUntilChangedBy { it.favouritesOn }.drop(1).collect { contacts.refresh() }
@@ -523,8 +532,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         return true
     }
 
+    /** The change is in line to be saved before this returns, so two asked one right after the other are saved in that order. */
     fun update(change: (FeatureState) -> FeatureState) {
-        scope.launch { store.update(change) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { store.update(change) }
     }
 
     private fun dispatch(event: Incoming) {
@@ -579,7 +589,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
-            is Incoming.ActivityFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
+            is Incoming.ActivityFileIds, is Incoming.StudyFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
             is Incoming.ContactLookup -> contacts.onBand(event)
             is Incoming.CameraRemoteState -> camera.onBand(event)
         }

@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # On main this job keeps the libraries for all the others, which only read them.
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-node@v4
         with:
@@ -64,8 +65,8 @@ jobs:
           PY
       - name: Assemble the APKs
         run: ./gradlew :app:assemblePublished :app:assembleDebug
-      - name: Android lint
-        run: ./gradlew :app:lintDebug
+      - name: Android lint, the tests of the protocol, and a list of every test of the app
+        run: ./gradlew :app:lintDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,6 +74,14 @@ jobs:
           name: android-lint-report
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
+      - name: Upload the list of tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-all
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+          overwrite: true
       - uses: actions/upload-artifact@v4
         with:
           name: health-traxk-debug

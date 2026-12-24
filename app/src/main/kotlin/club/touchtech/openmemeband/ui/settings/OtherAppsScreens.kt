@@ -43,6 +43,7 @@ import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -274,7 +275,7 @@ private fun Figures(vararg figures: Pair<String, String>) = BoxWithConstraints(M
     val gap = 12.dp
     val name = @Composable { text: String -> Text(text, style = Omb.text.meta, color = Omb.colors.textSecondary) }
     val value = @Composable { text: String -> Text(text, style = Omb.text.rowTitle, color = Omb.colors.text) }
-    if (fitSideBySide(figures.map { it.second }, Omb.text.rowTitle, maxWidth, gap)) {
+    if (fitSideBySide(figures.map { it.second }, Omb.text.rowTitle, maxWidth, gap, labels = figures.map { it.first })) {
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             figures.forEach { (label, figure) ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -338,9 +339,7 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     val first = points.indexOfFirst { it != null }
     val step = known.first().let { it.to - it.from + 1 }
     val start = known.first().from - first * step
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(start, start + points.size * step / 2, start + points.size * step - 1).forEach { Text(dayText(it), style = Omb.text.meta, color = c.textSecondary) }
-    }
+    LabelsAlong(listOf(start, start + points.size * step / 2, start + points.size * step - 1).map { dayText(it) }, Omb.text.meta, c.textSecondary)
 }
 
 // ------------------------------------------------------------------ Names, units and colours
