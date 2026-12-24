@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
@@ -26,6 +27,10 @@ import org.robolectric.shadows.ShadowSystemClock
 abstract class PhoneAlarmUse(private val kind: PhoneClockApp.Kind) : RealUse() {
     protected val clock by lazy { PhoneClockApp(app, kind) }
     protected val page get() = band.alarmPage
+
+    /** A new simulated band has an alarm at 06:30, and about that time the app leaves the wrist to it. These tests run at any hour. */
+    @Before
+    fun noAlarmsOfItsOwn() = band.alarms.clear()
 
     @After
     fun over() {
@@ -61,6 +66,15 @@ abstract class PhoneAlarmUse(private val kind: PhoneClockApp.Kind) : RealUse() {
     }
 
     protected val proven get() = PhoneSettings.PHONE_ALARM in app.features.settingMemory.records.value.proven
+
+    /** From 06:29 on, the app would leave the wrist to an alarm of 06:30 for longer than [await] waits. A run at that hour stopped a version. */
+    @Test
+    fun `at any hour of the day the wrist is free to ring`() {
+        atHour(6, 29)
+        ready()
+        assertTrue("the app doesn't know the band's own alarms", await { app.features.alarms.last.value != null })
+        rings()
+    }
 
     @Test
     fun `it rings on the wrist until it is stopped on the phone`() {

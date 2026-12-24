@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -56,6 +57,9 @@ fun SheetHandle() {
 fun OmbSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Below the status bar from the start. Left to itself, the sheet makes room for the bar only once it gets there, which pushes down the
+        // field being written in. With Android's animations off, nothing brings it back above the keyboard.
+        modifier = Modifier.statusBarsPadding(),
         sheetState = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = OmbShapes.sheet,
         containerColor = Omb.colors.surface,
