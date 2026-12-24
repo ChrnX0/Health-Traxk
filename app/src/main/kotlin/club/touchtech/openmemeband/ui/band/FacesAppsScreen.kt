@@ -78,6 +78,7 @@ import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -159,6 +160,8 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                     retry()
                 }
             }
+            // It is made on the phone, with or without the band.
+            item(key = "photo-face") { PhotoFaceRow { navigator.push(Route.PhotoFace) } }
             return@PushedScreen
         }
 
@@ -193,6 +196,8 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
                 }
             }
         }
+
+        item(key = "photo-face") { PhotoFaceRow { navigator.push(Route.PhotoFace) } }
 
         item(key = "apps-head") { ListHeading(stringResource(R.string.band_apps_title), null) }
         item(key = "apps") {
@@ -322,6 +327,12 @@ fun FacesAppsScreen(vm: FacesAppsViewModel = viewModel(), setup: SetupViewModel 
             onDismiss = { confirmApp = null },
         )
     }
+}
+
+/** The way to the face that the person makes of their own photos. */
+@Composable
+private fun PhotoFaceRow(onOpen: () -> Unit) = RowGroup {
+    row { NavRow(stringResource(R.string.photo_face_row), stringResource(R.string.photo_face_row_sub), icon = R.drawable.ic_image, onClick = onOpen) }
 }
 
 @Composable

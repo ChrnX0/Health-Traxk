@@ -14,4 +14,84 @@
     <string name="photo_face_readings_missing">Not everything the band has kept reached the phone, so nothing was installed. Sync with both batteries charged and try again.</string>
     <string name="photo_face_no_photos">None of the photos could be read. Choose others.</string>
     <string name="photo_face_not_replaced">The band didn’t take the new version in place of the old one. Delete “%1$s” from the band and try again.</string>
+
+    <!-- The page: its photos -->
+    <string name="photo_face_title">Watch face with your photos</string>
+    <string name="photo_face_row">Make one with my photos</string>
+    <string name="photo_face_row_sub">Up to 10\u00A0photos, with the time on top</string>
+    <string name="photo_face_empty">Up to 10\u00A0photos, with the time on top.</string>
+    <string name="photo_face_choose">Choose photos</string>
+    <string name="photo_face_count">%1$d\u00A0of\u00A0%2$d</string>
+    <string name="photo_face_add">Add photos</string>
+    <!-- For screen readers -->
+    <string name="photo_face_tile">Photo %1$d of %2$d</string>
+    <string name="photo_face_preview">Preview of photo %1$d of %2$d</string>
+    <string name="photo_face_preview_empty">Preview of the watch face, with no photo yet</string>
+    <string name="photo_face_see_left">See more of the left</string>
+    <string name="photo_face_see_right">See more of the right</string>
+    <string name="photo_face_see_top">See more of the top</string>
+    <string name="photo_face_see_bottom">See more of the bottom</string>
+    <string name="photo_face_closer">Zoom in</string>
+    <string name="photo_face_further">Zoom out</string>
+    <string name="photo_face_earlier">Move earlier</string>
+    <string name="photo_face_later">Move later</string>
+    <!-- Between two round buttons -->
+    <string name="photo_face_zoom">Zoom</string>
+    <string name="photo_face_order">Order</string>
+    <string name="photo_face_remove">Remove this photo</string>
+    <plurals name="photo_face_left_out">
+        <item quantity="one">%d\u00A0photo was left out: it couldn’t be opened.</item>
+        <item quantity="other">%d\u00A0photos were left out: they couldn’t be opened.</item>
+    </plurals>
+    <string name="photo_face_full">A watch face takes 10\u00A0photos. The last ones were left out.</string>
+
+    <!-- What goes on them -->
+    <string name="photo_face_tab_clock">Time</string>
+    <string name="photo_face_tab_data">Data</string>
+    <string name="photo_face_tab_turns">Slideshow</string>
+    <string name="photo_face_size">Size</string>
+    <string name="photo_face_size_big">Big</string>
+    <string name="photo_face_size_line">Medium</string>
+    <string name="photo_face_size_small">Small</string>
+    <string name="photo_face_place">Position</string>
+    <string name="photo_face_place_top">Top</string>
+    <string name="photo_face_place_middle">Middle</string>
+    <string name="photo_face_place_bottom">Bottom</string>
+    <string name="photo_face_colour">Colour</string>
+    <string name="photo_face_white">White</string>
+    <string name="photo_face_yellow">Yellow</string>
+    <string name="photo_face_orange">Orange</string>
+    <string name="photo_face_pink">Pink</string>
+    <string name="photo_face_blue">Blue</string>
+    <string name="photo_face_green">Green</string>
+    <string name="photo_face_asleep">Time on the always-on display</string>
+    <string name="photo_face_asleep_sub">Only the outline of the numbers, on black. It shows if the always-on display is on, in the band’s own settings.</string>
+    <string name="photo_face_date">Date</string>
+    <string name="photo_face_heart">Heart rate</string>
+    <string name="photo_face_data_note">The numbers in the preview are examples.</string>
+    <string name="photo_face_turns_one">With two photos or more, they can take turns on the watch face.</string>
+    <string name="photo_face_turns_minute">Every minute</string>
+    <string name="photo_face_turns_minute_sub">Another photo nearly every time you look.</string>
+    <string name="photo_face_turns_day">Through the day</string>
+    <string name="photo_face_turns_day_sub">In the order of the photos, from morning to night. The last one stays until dawn.</string>
+    <string name="photo_face_turns_daily">One a day</string>
+    <string name="photo_face_turns_daily_sub">It changes from one day to the next.</string>
+    <string name="photo_face_turns_hand">Only when I change it</string>
+    <string name="photo_face_turns_hand_sub">Each photo becomes a style: change it on the band or in Faces &amp; apps.</string>
+
+    <!-- To the band -->
+    <string name="photo_face_install">Put on band</string>
+    <string name="photo_face_connect">What you made is kept. Connect the band to install it.</string>
+    <string name="photo_face_first">Install the first one?</string>
+    <string name="photo_face_first_none">No real band has had a watch face made by this app yet.</string>
+    <string name="photo_face_first_risk">If it freezes with one, an emergency screen may open: choose restart. At worst the band only comes back with a factory reset, which erases everything on it and undoes the pairing. That’s why the app first brings over what the band has kept.</string>
+    <string name="photo_face_first_spare">If you have a spare band, start with that one.</string>
+    <string name="photo_face_right">Does the watch face look right on the band?</string>
+    <string name="photo_face_right_sub">Check the photo, the time and the data on your wrist.</string>
+    <string name="photo_face_wrong_back">No, bring back the one before</string>
+    <string name="photo_face_wrong_other">No, choose another</string>
+    <string name="photo_face_back">Go back to the watch face “%1$s”</string>
+    <string name="photo_face_note_photos">The photos stay on this phone and on the band, made smaller and without the place where they were taken. If you make a backup of the app, they go into it.</string>
+    <string name="photo_face_note_again">A new one takes the place of the one you made before. The other watch faces stay as they are.</string>
+    <string name="photo_face_note_format">The format was read in the program of the band’s version 3.2.7. No real band has had one yet.</string>
 </resources>

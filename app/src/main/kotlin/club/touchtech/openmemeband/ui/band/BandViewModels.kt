@@ -623,6 +623,11 @@ class FacesAppsViewModel(application: Application) : BandScreenViewModel(applica
         if (start(from, displayName(uri))) hub.files.installApp(uri)
     }
 
+    /** The face made of the person's photos. */
+    fun installPhotoFace(from: Route) {
+        if (start(from, getApplication<Application>().getString(R.string.photo_face_name))) hub.installPhotoFace()
+    }
+
     fun setFace(face: WatchFace, from: Route) {
         if (start(from, null)) hub.files.setCurrentFace(face)
     }
