@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
@@ -130,74 +128,72 @@ fun RhythmEditorScreen(event: Int?) {
     val saving = status == VibrationStatus.SAVING
     val taken = !saving && wanted.isNotEmpty() && vm.taken(wanted, rhythm = rhythm)
 
-    Box(Modifier.fillMaxSize().background(Omb.colors.surface).imePadding()) {
-        PushedScreen(stringResource(R.string.vib_new), onBack = { navigator.back() }, subtitle = event?.let { stringResource(R.string.vib_for, eventName(it)) }) {
-            item(key = "how") {
-                Footnote(listOfNotNull(stringResource(R.string.vib_how), if (strengths) stringResource(R.string.vib_how_strength) else null).joinToString(" "))
-            }
-            item(key = "rhythm") {
-                Column(
-                    Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Timeline(rhythm)
-                    Pad(
-                        strengths = if (strengths) VibrationStrength.entries else listOf(VibrationStrength.STRONG),
-                        held = draft.held,
-                        full = draft.held == null && draft.full,
-                        onPress = { strength, at ->
-                            val before = draft.held
-                            draft = draft.press(strength, at)
-                            if (draft.held != before) draft.held?.let { motor.buzz(it, Vibration.MAX_TOTAL_MS - draft.totalMs) } ?: motor.still()
-                        },
-                        onRelease = { at ->
-                            draft = draft.release(at)
-                            motor.still()
-                        },
-                        onAdd = { strength, ms -> draft = draft.add(ms, strength) },
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val some = rhythm.isNotEmpty()
-                        PillButton(stringResource(R.string.vib_pause), { draft = draft.add(PAUSE_MS, null) }, style = PillStyle.TONAL, enabled = some && !draft.full, icon = R.drawable.ic_pause)
-                        PillButton(stringResource(R.string.vib_remove_last), { draft = draft.withoutLast() }, style = PillStyle.TONAL, enabled = some)
-                        PillButton(stringResource(R.string.vib_start_over), { draft = RhythmDraft() }, style = PillStyle.TONAL, enabled = some, icon = R.drawable.ic_refresh)
-                    }
-                }
-            }
-            item(key = "test") {
-                PillButton(
-                    stringResource(if (playing) R.string.vib_stop else R.string.vib_test_band),
-                    {
-                        if (playing) vm.stop()
-                        playing = !playing && vm.play(rhythm)
-                    },
-                    Modifier.fillMaxWidth(),
-                    style = PillStyle.OUTLINED,
-                    large = true,
-                    enabled = rhythm.isNotEmpty(),
-                    icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow,
-                )
-            }
-            item(key = "name") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilledField(stringResource(R.string.sos_name), name, { name = it }, max = VIBRATION_NAME_MAX)
-                    if (taken) Text(stringResource(R.string.vib_name_taken), Modifier.padding(horizontal = 4.dp), style = Omb.text.rowSub, color = Omb.colors.error)
-                }
-            }
-            item(key = "save") {
-                PillButton(
-                    stringResource(if (saving) R.string.vib_saving else R.string.band_save_to_band),
-                    {
-                        focus.clearFocus()
-                        vm.create(wanted, rhythm, event)
-                    },
-                    Modifier.fillMaxWidth(),
-                    large = true,
-                    enabled = rhythm.isNotEmpty() && wanted.isNotEmpty() && !taken && !saving && !saved,
-                )
-            }
-            item(key = "battery") { Footnote(stringResource(R.string.vib_battery)) }
+    PushedScreen(stringResource(R.string.vib_new), onBack = { navigator.back() }, subtitle = event?.let { stringResource(R.string.vib_for, eventName(it)) }) {
+        item(key = "how") {
+            Footnote(listOfNotNull(stringResource(R.string.vib_how), if (strengths) stringResource(R.string.vib_how_strength) else null).joinToString(" "))
         }
+        item(key = "rhythm") {
+            Column(
+                Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Timeline(rhythm)
+                Pad(
+                    strengths = if (strengths) VibrationStrength.entries else listOf(VibrationStrength.STRONG),
+                    held = draft.held,
+                    full = draft.held == null && draft.full,
+                    onPress = { strength, at ->
+                        val before = draft.held
+                        draft = draft.press(strength, at)
+                        if (draft.held != before) draft.held?.let { motor.buzz(it, Vibration.MAX_TOTAL_MS - draft.totalMs) } ?: motor.still()
+                    },
+                    onRelease = { at ->
+                        draft = draft.release(at)
+                        motor.still()
+                    },
+                    onAdd = { strength, ms -> draft = draft.add(ms, strength) },
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val some = rhythm.isNotEmpty()
+                    PillButton(stringResource(R.string.vib_pause), { draft = draft.add(PAUSE_MS, null) }, style = PillStyle.TONAL, enabled = some && !draft.full, icon = R.drawable.ic_pause)
+                    PillButton(stringResource(R.string.vib_remove_last), { draft = draft.withoutLast() }, style = PillStyle.TONAL, enabled = some)
+                    PillButton(stringResource(R.string.vib_start_over), { draft = RhythmDraft() }, style = PillStyle.TONAL, enabled = some, icon = R.drawable.ic_refresh)
+                }
+            }
+        }
+        item(key = "test") {
+            PillButton(
+                stringResource(if (playing) R.string.vib_stop else R.string.vib_test_band),
+                {
+                    if (playing) vm.stop()
+                    playing = !playing && vm.play(rhythm)
+                },
+                Modifier.fillMaxWidth(),
+                style = PillStyle.OUTLINED,
+                large = true,
+                enabled = rhythm.isNotEmpty(),
+                icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow,
+            )
+        }
+        item(key = "name") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilledField(stringResource(R.string.sos_name), name, { name = it }, max = VIBRATION_NAME_MAX)
+                if (taken) Text(stringResource(R.string.vib_name_taken), Modifier.padding(horizontal = 4.dp), style = Omb.text.rowSub, color = Omb.colors.error)
+            }
+        }
+        item(key = "save") {
+            PillButton(
+                stringResource(if (saving) R.string.vib_saving else R.string.band_save_to_band),
+                {
+                    focus.clearFocus()
+                    vm.create(wanted, rhythm, event)
+                },
+                Modifier.fillMaxWidth(),
+                large = true,
+                enabled = rhythm.isNotEmpty() && wanted.isNotEmpty() && !taken && !saving && !saved,
+            )
+        }
+        item(key = "battery") { Footnote(stringResource(R.string.vib_battery)) }
     }
 }
 

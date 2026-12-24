@@ -29,6 +29,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.content.FileProvider
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
@@ -74,6 +78,27 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowChoreographer
 
+/**
+ * Puts over [window] what a phone does, in dp: its [bars], its [camera], and its [keyboard], which comes from the bottom. Robolectric has
+ * neither camera nor keyboard, and never puts the buttons at a side.
+ */
+internal fun cover(window: View, bars: Insets, camera: Insets = Insets.NONE, keyboard: Int = 0) {
+    val dp = window.resources.displayMetrics.density.toInt()
+    fun px(left: Int, top: Int, right: Int, bottom: Int) = Insets.of(left * dp, top * dp, right * dp, bottom * dp)
+    ViewCompat.setOnApplyWindowInsetsListener(window) { view, own ->
+        val covered = WindowInsetsCompat.Builder(own)
+            .setInsets(Type.statusBars(), px(0, bars.top, 0, 0))
+            .setInsets(Type.navigationBars(), px(bars.left, 0, bars.right, bars.bottom))
+            .setInsets(Type.displayCutout(), px(camera.left, camera.top, camera.right, camera.bottom))
+            .setInsets(Type.ime(), px(0, 0, 0, keyboard))
+            .setVisible(Type.ime(), keyboard > 0)
+            .build()
+        ViewCompat.onApplyWindowInsets(view, covered)
+        covered
+    }
+    ViewCompat.requestApplyInsets(window)
+}
+
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -95,11 +120,11 @@ abstract class RealApp {
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
     }
 
-    /** [bold] is Android's own choice of heavier letters, which are also wider. */
+    /** [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. */
     protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411, bold: Boolean = false) {
         app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
-        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-notnight-xhdpi")
+        RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-notnight-xhdpi")
         readOnePicture(app.cacheDir)
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", !setup).commit()
         runBlocking {
@@ -308,6 +333,12 @@ abstract class RealApp {
                 view.draw(scratch)
             }
         }
+    }
+
+    /** Puts over each window what a phone does, in dp. A window that opens later has to be told again. */
+    protected fun cover(bars: Insets, camera: Insets = Insets.NONE, keyboard: Int = 0) {
+        windows().forEach { cover(it, bars, camera, keyboard) }
+        settle(600)
     }
 
     private fun windows(): List<View> {
@@ -526,6 +557,9 @@ abstract class RealApp {
         return Bitmap.createBitmap(at.width.toInt(), at.height.toInt(), Bitmap.Config.ARGB_8888)
             .also { (chart.root as View).draw(Canvas(it).apply { translate(-at.left, -at.top) }) }
     }
+
+    /** The window at the front as it is drawn. */
+    protected fun screen(): Bitmap = windows().last().let { front -> Bitmap.createBitmap(front.width, front.height, Bitmap.Config.ARGB_8888).also { front.draw(Canvas(it)) } }
 
     /** What the chart called [name] says at each of its values, as a screen reader steps through them; the empty places it passes over. */
     protected fun tips(name: String): List<String> {
