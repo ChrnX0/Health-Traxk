@@ -26,12 +26,12 @@
         <item quantity="one">%1$s\u00A0time a day</item>
         <item quantity="other">%1$s\u00A0times a day</item>
     </plurals>
-    <string name="band_use_days">Screen on, in each of the 7 days before today</string>
-    <string name="band_use_day_tip">%1$s · %2$s · %3$s</string>
+    <string name="band_use_days">Screen on, in each of the 7\u00A0days before today</string>
+    <string name="band_use_day_tip">%1$s\u00A0· %2$s\u00A0· %3$s</string>
     <string name="band_use_day_missing">notes missing</string>
-    <string name="band_use_today">Today, until %1$s · %2$s · %3$s</string>
+    <string name="band_use_today">Today, until %1$s\u00A0· %2$s\u00A0· %3$s</string>
     <string name="band_use_until">today, until %1$s</string>
-    <string name="band_use_last">Last note · %1$s</string>
+    <string name="band_use_last">Last note\u00A0· %1$s</string>
     <string name="band_use_first_day">The daily average comes after the first whole day.</string>
 
     <!-- What lit it -->
@@ -59,7 +59,7 @@
     <string name="band_use_never_off">Not taken off once.</string>
     <string name="band_use_off">Off the wrist</string>
     <string name="band_use_off_since">%1$s, since %2$s</string>
-    <string name="band_use_off_still">Still off at the last note · %1$s</string>
+    <string name="band_use_off_still">Still off at the last note\u00A0· %1$s</string>
     <string name="band_use_more">Show %1$d more</string>
 
     <!-- The battery -->

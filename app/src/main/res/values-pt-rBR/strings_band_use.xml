@@ -29,12 +29,12 @@
         <item quantity="many">%1$s\u00A0vezes por dia</item>
         <item quantity="other">%1$s\u00A0vezes por dia</item>
     </plurals>
-    <string name="band_use_days">Tela acesa em cada um dos 7 dias antes de hoje</string>
-    <string name="band_use_day_tip">%1$s · %2$s · %3$s</string>
+    <string name="band_use_days">Tela acesa em cada um dos 7\u00A0dias antes de hoje</string>
+    <string name="band_use_day_tip">%1$s\u00A0· %2$s\u00A0· %3$s</string>
     <string name="band_use_day_missing">faltam anotações</string>
-    <string name="band_use_today">Hoje, até %1$s · %2$s · %3$s</string>
+    <string name="band_use_today">Hoje, até %1$s\u00A0· %2$s\u00A0· %3$s</string>
     <string name="band_use_until">hoje, até %1$s</string>
-    <string name="band_use_last">Última anotação · %1$s</string>
+    <string name="band_use_last">Última anotação\u00A0· %1$s</string>
     <string name="band_use_first_day">A média por dia aparece depois do primeiro dia inteiro.</string>
 
     <!-- O que a acendeu -->
@@ -63,7 +63,7 @@
     <string name="band_use_never_off">Não saiu do pulso nenhuma vez.</string>
     <string name="band_use_off">Fora do pulso</string>
     <string name="band_use_off_since">%1$s, desde %2$s</string>
-    <string name="band_use_off_still">Ainda fora na última anotação · %1$s</string>
+    <string name="band_use_off_still">Ainda fora na última anotação\u00A0· %1$s</string>
     <string name="band_use_more">Mostrar mais %1$d</string>
 
     <!-- A bateria -->
