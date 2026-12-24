@@ -161,7 +161,7 @@ class OneNumberTest : RealApp() {
         live()
         band.disconnect()
         settle(1500)
-        assertTrue(sees("8.100"))
+        assertSees("8.100")
         TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT-13"))
         app.features.onClockChanged()
         ViewModelProvider(activity)[HealthViewModel::class.java].followDate()

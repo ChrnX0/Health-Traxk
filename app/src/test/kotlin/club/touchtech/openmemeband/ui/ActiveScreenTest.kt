@@ -232,7 +232,7 @@ class ActiveScreenTest : RealApp() {
         open(language, height = 5200, fontScale = fontScale)
         go(Route.ActiveMinutes(last))
         settle(900)
-        assertTrue(texts().any { it == "96 de 150 min" || it == "96 of 150 min" })
+        assertTrue("${texts()}", await { texts().any { it == "96 de 150 min" || it == "96 of 150 min" } })
         assertEquals(emptyList<String>(), cutTexts())
         assertEquals(emptyList<String>(), unnamed())
     }
