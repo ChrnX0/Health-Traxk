@@ -71,10 +71,10 @@ fun ago(millis: Long, now: Long = System.currentTimeMillis(), short: Boolean = f
     if (now - millis < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.day_now)
     val flags = if (short) DateUtils.FORMAT_ABBREV_RELATIVE else 0
     val said = DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS, flags).toString().replaceFirstChar { it.lowercase() }
-    return if (short) said.replace(BEFORE_UNIT, "\u00A0") else said
+    return said.replace(AFTER_NUMBER, "\u00A0")
 }
 
-private val BEFORE_UNIT = Regex("(?<=\\d) (?=\\p{L})")
+private val AFTER_NUMBER = Regex("(?<=\\d) (?=\\p{L})")
 
 /** Metres as kilometres with one decimal: "6.1". */
 fun formatKm(metres: Int): String = "%.1f".format(Locale.getDefault(), metres / 1000.0)

@@ -13,7 +13,7 @@
     <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
     <string name="traxk_sleep_compare_missing">Fewer than three nights with known sleep duration.</string>
-    <string name="traxk_sleep_compare_regularity">Typical bedtime variation · %1$d\u00A0min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Typical bedtime variation\u00A0· %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Rested on %1$d of %2$d rated morning</item>
         <item quantity="other">Rested on %1$d of %2$d rated mornings</item>
@@ -24,7 +24,7 @@
     <string name="traxk_band_low_battery_sync_sub" formatted="false">At 20% or less, automatic sync prioritizes the last two days. You can still request a full sync.</string>
     <string name="traxk_band_morning_sync">Sync near wake-up time</string>
     <string name="traxk_band_morning_off">Schedule one extra sync for a connected band.</string>
-    <string name="traxk_band_morning_time">Around %1$s · tap to change the time</string>
+    <string name="traxk_band_morning_time">Around\u00A0%1$s\u00A0· tap to change the time</string>
     <plurals name="traxk_band_deferred_files">
         <item quantity="one">%1$d older file deferred to preserve band battery</item>
         <item quantity="other">%1$d older files deferred to preserve band battery</item>
@@ -46,7 +46,7 @@
     <string name="traxk_ai_history_question">Question only</string>
     <string name="traxk_ai_history_sleep">Sleep report with relative times</string>
     <string name="traxk_ai_history_dated">Sleep report with dates</string>
-    <string name="traxk_ai_history_row">%1$s · %2$s / %3$s · %4$s</string>
+    <string name="traxk_ai_history_row">%1$s\u00A0· %2$s\u00A0/ %3$s\u00A0· %4$s</string>
     <string name="traxk_ai_history_clear">Clear local request history</string>
     <string name="traxk_ai_history_clear_note">To manage any copies held by the provider, use that service’s privacy settings.</string>
     <string name="traxk_hc_show_access">Show access by category</string>
@@ -55,7 +55,7 @@
     <string name="traxk_hc_write_denied">Write access required</string>
     <string name="traxk_hc_read_allowed">Read access granted</string>
     <string name="traxk_hc_write_allowed">Write access granted</string>
-    <string name="traxk_hc_type_nothing">Write access granted · none in the last export</string>
+    <string name="traxk_hc_type_nothing">Write access granted\u00A0· none in the last export</string>
     <string name="traxk_hc_active_calories">Active calories</string>
     <string name="traxk_hc_total_calories">Total calories</string>
     <string name="traxk_hc_resting_hr">Resting heart rate</string>
@@ -75,12 +75,12 @@
     </plurals>
     <string name="traxk_sleep_evidence">Nightly data coverage</string>
     <string name="traxk_sleep_evidence_stages">%1$d%% of the session has stage information.</string>
-    <string name="traxk_sleep_evidence_interruptions">Estimated awake periods: %1$d · out-of-bed periods: %2$d</string>
-    <string name="traxk_sleep_evidence_samples">%1$s · %2$s across %3$d%% of sampling intervals</string>
+    <string name="traxk_sleep_evidence_interruptions">Estimated awake periods: %1$d\u00A0· out-of-bed periods: %2$d</string>
+    <string name="traxk_sleep_evidence_samples">%1$s\u00A0· %2$s across %3$d%% of sampling intervals</string>
     <string name="traxk_sleep_evidence_oxygen_bands">Blood oxygen distribution</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
     <string name="traxk_sleep_evidence_heart_by_stage">Median heart rate by stage</string>
-    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f\u00A0bpm · %3$s</string>
+    <string name="traxk_sleep_evidence_stage_row">%1$s\u00A0· %2$.1f\u00A0bpm\u00A0· %3$s</string>
     <string name="traxk_sleep_pdf_export">Share sleep PDF</string>
     <string name="traxk_sleep_pdf_title">Health-Traxk | Sleep report</string>
     <string name="traxk_sleep_pdf_range">%1$s to %2$s</string>
@@ -116,7 +116,7 @@
     <string name="traxk_link_history">Connection history</string>
     <string name="traxk_link_history_empty">No interruptions recorded yet.</string>
     <string name="traxk_link_history_open">Opening Bluetooth for %1$s</string>
-    <string name="traxk_link_history_login">Ended during sign-in · %1$s total</string>
+    <string name="traxk_link_history_login">Ended during sign-in\u00A0· %1$s total</string>
     <string name="traxk_link_history_connected">Connected for %1$s</string>
     <string name="traxk_link_history_clear">Clear connection history</string>
     <string name="traxk_link_history_clear_detail">Removes the recent connection attempts saved on this phone.</string>
@@ -126,14 +126,14 @@
     <string name="traxk_sleep_diary_okay">Okay</string>
     <string name="traxk_sleep_diary_rested">Rested</string>
     <string name="traxk_sleep_diary_building">Ratings stay in your diary. A comparison appears after at least three rated nights with valid sleep duration in each group.</string>
-    <string name="traxk_sleep_diary_comparison">Median sleep in the last 14 days · rested: %1$s (%2$s) · tired: %3$s (%4$s).</string>
+    <string name="traxk_sleep_diary_comparison">Median sleep in the last 14\u00A0days\u00A0· rested: %1$s (%2$s)\u00A0· tired: %3$s (%4$s).</string>
     <string name="traxk_sleep_briefing_section">On this phone</string>
     <string name="traxk_sleep_briefing_title">Morning sleep summary</string>
     <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced.</string>
     <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings.</string>
     <string name="traxk_sleep_briefing_ready">Your sleep summary</string>
-    <string name="traxk_sleep_briefing_duration">Recorded sleep · %1$s</string>
-    <string name="traxk_sleep_bedtime">Typical sleep start %1$s · %2$s</string>
+    <string name="traxk_sleep_briefing_duration">Recorded sleep\u00A0· %1$s</string>
+    <string name="traxk_sleep_bedtime">Typical sleep start %1$s\u00A0· %2$s</string>
     <string name="traxk_sleep_bedtime_close">This night started near your usual time.</string>
     <string name="traxk_sleep_bedtime_later">This night started %1$s later than usual.</string>
     <string name="traxk_sleep_bedtime_earlier">This night started %1$s earlier than usual.</string>
@@ -162,12 +162,12 @@
     <string name="traxk_pattern_review">Review today’s readings against your own recent history.</string>
     <string name="traxk_pattern_learning">Your comparisons will appear as more readings sync.</string>
     <string name="traxk_pattern_evidence">See readings and references</string>
-    <string name="traxk_pattern_sleep_reference">Your usual: %1$s to %2$s · %3$s in the 6 weeks before</string>
-    <string name="traxk_pattern_rest_reference">Your usual: %1$d to %2$d\u00A0bpm · %3$s in the 6 weeks before</string>
-    <string name="traxk_pattern_hrv_reference">Your usual: %1$d to %2$d\u00A0ms · %3$s in the 6 weeks before</string>
+    <string name="traxk_pattern_sleep_reference">Your usual: %1$s to %2$s\u00A0· %3$s in the 6\u00A0weeks before</string>
+    <string name="traxk_pattern_rest_reference">Your usual: %1$d to %2$d\u00A0bpm\u00A0· %3$s in the 6\u00A0weeks before</string>
+    <string name="traxk_pattern_hrv_reference">Your usual: %1$d to %2$d\u00A0ms\u00A0· %3$s in the 6\u00A0weeks before</string>
     <string name="traxk_pattern_missing">No usable reading for this date</string>
     <string name="traxk_pattern_no_reference">Not enough prior readings for a reference</string>
-    <string name="traxk_pattern_method">Your usual is where about nine in ten of your nights of the 6 weeks before fall, without the ones you marked as unusual. Sleep duration uses the reported stage totals. Heart rate uses the resting summary. HRV is calculated from recorded beat intervals. Comparisons update locally after syncing.</string>
+    <string name="traxk_pattern_method">Your usual is where about nine in ten of your nights of the 6\u00A0weeks before fall, without the ones you marked as unusual. Sleep duration uses the reported stage totals. Heart rate uses the resting summary. HRV is calculated from recorded beat intervals. Comparisons update locally after syncing.</string>
     <string name="traxk_sleep_window">Recorded interval</string>
     <string name="traxk_sleep_score_imported">Mi Fitness score %1$d</string>
     <string name="traxk_ai_sleep">Ask about this night</string>
@@ -186,6 +186,15 @@
     <string name="traxk_ai_send">Send to %1$s</string>
     <string name="traxk_ai_http">Provider returned HTTP %1$d. Check the key, model and quota before trying again.</string>
     <string name="traxk_ai_failed">Could not get a response. Check your connection and try again.</string>
+    <!-- What the assistant is told besides the question. It answers in the language that it is told in. -->
+    <string name="traxk_ai_told">Answer in English. Look only at the data provided. Tell measurements from estimates, read null as missing data, and don’t take the length of the session for time asleep. State the limitations. Don’t diagnose or prescribe treatment.</string>
+    <string name="traxk_ai_told_search">Answer in English, cite sources and state the limitations. Don’t diagnose or prescribe treatment.</string>
+    <string name="traxk_ai_told_short">Answer in five sentences at most.</string>
+    <string name="traxk_ai_told_encouraging">Use an encouraging tone, without leaving out problems or limitations.</string>
+    <string name="traxk_ai_told_detailed">Explain in detail, quoting the numbers behind each conclusion.</string>
+    <string name="traxk_ai_told_question">Question:</string>
+    <string name="traxk_ai_told_data">Sleep session (JSON):</string>
+    <string name="traxk_ai_sources">Sources:</string>
     <string name="traxk_share_sleep">Share this session as JSON</string>
     <string name="traxk_sleep_pattern">Your sleep pattern</string>
     <string name="traxk_sleep_pattern_history">Reference: %1$s over %2$s with recorded stages.</string>
@@ -195,8 +204,8 @@
     <string name="traxk_sleep_pattern_long">This night was %1$s longer than usual. Look at several nights before drawing a conclusion.</string>
     <string name="traxk_sleep_pattern_similar">This night was within your usual range. Keep tracking to see whether the pattern holds.</string>
     <plurals name="traxk_workouts_count">
-        <item quantity="one">%d workout</item>
-        <item quantity="other">%d workouts</item>
+        <item quantity="one">%d\u00A0workout</item>
+        <item quantity="other">%d\u00A0workouts</item>
     </plurals>
     <string name="traxk_sleep_score_estimated">Estimated score %1$d</string>
     <string name="traxk_sleep_score_band">Band score %1$d</string>
@@ -227,6 +236,6 @@
     <string name="traxk_hc_failed">Health Connect: export failed</string>
     <string name="traxk_hc_waiting">Health Connect: waiting for first export</string>
     <string name="traxk_hc_last">Health Connect: exported %1$s</string>
-    <string name="traxk_external_weight">Weight: %1$.1f\u00A0kg · %2$s · %3$s</string>
+    <string name="traxk_external_weight">Weight: %1$.1f\u00A0kg\u00A0· %2$s\u00A0· %3$s</string>
     <string name="calendar_no_title">(no title)</string>
 </resources>

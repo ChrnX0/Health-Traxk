@@ -170,7 +170,7 @@ private fun describe(own: DaysOffStore.Own, today: LocalDate): String {
         if (days.from == days.to) shortDate(days.from) else stringResource(R.string.daysoff_range, shortDate(days.from), shortDate(days.to)),
         if (days.everyYear) stringResource(R.string.daysoff_every_year) else null,
         if (next == null) stringResource(R.string.daysoff_over) else null,
-    ).joinToString(" · ")
+    ).joinToString("\u00A0· ")
 }
 
 /** Where the list of days off stands on the band, in one sentence. */

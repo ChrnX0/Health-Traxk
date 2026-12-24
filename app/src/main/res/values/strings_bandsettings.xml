@@ -3,9 +3,9 @@
 <resources>
     <!-- Navigation -->
     <string name="bandsettings_nav_title">Navigate</string>
-    <string name="bandsettings_nav_app_sub">Band app · %1$s</string>
-    <string name="bandsettings_nav_app_sub_build">Band app · build %1$d</string>
-    <string name="bandsettings_nav_app_sub_missing">Band app · not installed</string>
+    <string name="bandsettings_nav_app_sub">Band app\u00A0· %1$s</string>
+    <string name="bandsettings_nav_app_sub_build">Band app\u00A0· build\u00A0%1$d</string>
+    <string name="bandsettings_nav_app_sub_missing">Band app\u00A0· not installed</string>
     <string name="bandsettings_nav_ready">Ready</string>
     <string name="bandsettings_nav_active">Navigating</string>
     <string name="bandsettings_nav_off">Off</string>
@@ -40,7 +40,7 @@
     <string name="bandsettings_nav_note_access">Uses notification access to read Maps directions</string>
     <string name="bandsettings_nav_preview_distance">120\u00A0m</string>
     <string name="bandsettings_nav_preview_street">Next street</string>
-    <string name="bandsettings_nav_preview_eta">14:52 · 2.4\u00A0km</string>
+    <string name="bandsettings_nav_preview_eta">14:52\u00A0· 2.4\u00A0km</string>
     <string name="bandsettings_nav_app">On the band</string>
     <string name="bandsettings_nav_version">Version</string>
     <string name="bandsettings_nav_version_value">%1$s (build %2$d)</string>
@@ -54,7 +54,7 @@
     <!-- Display & lock -->
     <string name="bandsettings_display_title">Display &amp; lock</string>
     <string name="bandsettings_raise_sub">Lift your wrist to light the screen</string>
-    <string name="bandsettings_language_sub">Match phone (%1$s) · changes with your phone</string>
+    <string name="bandsettings_language_sub">Match phone (%1$s)\u00A0· changes with your phone</string>
     <string name="bandsettings_worn_as">Worn as</string>
     <string name="bandsettings_lock_sub">Set the PIN on the band. It’s never shown or kept here.</string>
     <string name="bandsettings_lock_required">A payment card on the band keeps the lock switched on.</string>
@@ -83,7 +83,7 @@
     <string name="bandsettings_layout_move_down">Move %1$s down</string>
     <string name="bandsettings_layout_apps_note">Names come from the band. Drag the handle, or long-press an app, to move it. Drag an app below “Rarely used” to put it in that folder, if the band has one.</string>
     <string name="bandsettings_layout_workouts">Workout list</string>
-    <string name="bandsettings_layout_shown">On the band · %1$d of %2$d</string>
+    <string name="bandsettings_layout_shown">On the band\u00A0· %1$d of %2$d</string>
     <string name="bandsettings_layout_not_shown">Not on the band</string>
     <string name="bandsettings_layout_full">The list is full. Remove a workout to add another.</string>
     <string name="bandsettings_layout_keep_one">Keep at least one workout</string>
@@ -91,25 +91,25 @@
 
     <!-- Weather & music -->
     <string name="bandsettings_weather_title">Weather &amp; music</string>
-    <string name="bandsettings_weather_place_now">%1$s · now</string>
+    <string name="bandsettings_weather_place_now">%1$s\u00A0· now</string>
     <string name="bandsettings_weather_temp">%1$d°</string>
     <string name="bandsettings_weather_no_temp">–°</string>
-    <string name="bandsettings_weather_range">High\u00A0%1$d° · low\u00A0%2$d° · humidity\u00A0%3$d%%</string>
-    <string name="bandsettings_weather_range_only">High\u00A0%1$d° · low\u00A0%2$d°</string>
+    <string name="bandsettings_weather_range">High\u00A0%1$d°\u00A0· low\u00A0%2$d°\u00A0· humidity\u00A0%3$d%%</string>
+    <string name="bandsettings_weather_range_only">High\u00A0%1$d°\u00A0· low\u00A0%2$d°</string>
     <string name="bandsettings_weather_no_forecast">No forecast for today</string>
     <string name="bandsettings_weather_humidity">Humidity %1$d%%</string>
     <string name="bandsettings_weather_pick_place">Pick a place to get weather on the band</string>
     <string name="bandsettings_weather_waiting">Fetching the weather…</string>
     <string name="bandsettings_weather_failed">Last update failed</string>
-    <string name="bandsettings_weather_aqi">AQI %1$d · %2$s</string>
+    <string name="bandsettings_weather_aqi">AQI\u00A0%1$d\u00A0· %2$s</string>
     <string name="bandsettings_weather_on">Weather on the band</string>
-    <string name="bandsettings_weather_on_sub">Now, hourly and 7-day · refreshed every 30\u00A0min</string>
+    <string name="bandsettings_weather_on_sub">Now, hourly and 7-day\u00A0· refreshed every 30\u00A0min</string>
     <string name="bandsettings_weather_place">Place</string>
-    <string name="bandsettings_weather_place_sub">%1$s · updated %2$s</string>
+    <string name="bandsettings_weather_place_sub">%1$s\u00A0· updated %2$s</string>
     <string name="bandsettings_weather_f">Show °F on the band</string>
-    <string name="bandsettings_weather_f_on">On · the weather goes to the band in °F</string>
+    <string name="bandsettings_weather_f_on">On\u00A0· the weather goes to the band in °F</string>
     <string name="bandsettings_weather_f_later">For the app now, and for the band once the weather is on with a place</string>
-    <string name="bandsettings_weather_f_off">Off · the weather goes to the band in °C</string>
+    <string name="bandsettings_weather_f_off">Off\u00A0· the weather goes to the band in °C</string>
     <string name="bandsettings_weather_privacy_short">Weather data by Open-Meteo.com (CC BY 4.0), air quality from CAMS. Only the coordinates of the cities, rounded to about 1\u00A0km, go to Open-Meteo, and city searches send the typed text. Other weather places on the band are removed.</string>
     <string name="bandsettings_weather_send">Send now</string>
     <string name="bandsettings_place_sheet_title">Weather place</string>
@@ -125,24 +125,24 @@
     <string name="bandsettings_place_blocked">Location isn’t allowed for this app. Allow it in App info, or search a city.</string>
     <string name="bandsettings_place_location_note">Your location is rounded to about 1\u00A0km and never logged.</string>
     <string name="bandsettings_place_or_search">Or pick a city</string>
-    <string name="bandsettings_place_following">%1$s · follows you</string>
-    <string name="bandsettings_place_following_wait">Follows you · waiting for a location</string>
+    <string name="bandsettings_place_following">%1$s\u00A0· follows you</string>
+    <string name="bandsettings_place_following_wait">Follows you\u00A0· waiting for a location</string>
     <string name="bandsettings_place_current_fallback">Current location</string>
     <string name="bandsettings_perm_loc_eyebrow">For weather</string>
     <string name="bandsettings_perm_loc_title">Allow approximate location</string>
     <string name="bandsettings_perm_loc_body">Finds the city you’re in, so the band shows its weather. Approximate location is enough.</string>
     <string name="bandsettings_perm_loc_why1">No need to search for your city</string>
     <string name="bandsettings_perm_loc_why2">Can follow you when you travel</string>
-    <string name="bandsettings_place_follow_open_only">Only while the app is open · tap to allow all the time</string>
+    <string name="bandsettings_place_follow_open_only">Only while the app is open\u00A0· tap to allow all the time</string>
     <string name="bandsettings_perm_bg_title">Follow you all the time</string>
     <string name="bandsettings_perm_bg_body">To move the weather with you while the app is closed, Android needs location set to “Allow all the time”. On the next screen, pick that option.</string>
     <string name="bandsettings_perm_bg_why1">The band’s weather updates when you travel</string>
-    <string name="bandsettings_perm_bg_why2">Checked about every 30 minutes while the band is connected</string>
+    <string name="bandsettings_perm_bg_why2">Checked about every 30\u00A0minutes while the band is connected</string>
     <string name="bandsettings_perm_bg_allow">Allow all the time</string>
     <string name="bandsettings_perm_loc_privacy">Rounded to about 1\u00A0km, never logged</string>
     <string name="bandsettings_music_title">Music controls on the band</string>
     <string name="bandsettings_music_sub">Play, pause, skip and volume from your wrist</string>
-    <string name="bandsettings_music_now">%1$s · %2$s · vol\u00A0%3$d%%</string>
+    <string name="bandsettings_music_now">%1$s\u00A0· %2$s\u00A0· vol\u00A0%3$d%%</string>
     <string name="bandsettings_music_playing">playing</string>
     <string name="bandsettings_music_paused">paused</string>
     <string name="bandsettings_music_nothing">Nothing playing right now</string>

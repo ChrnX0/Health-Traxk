@@ -292,5 +292,5 @@ private fun summary(b: Wellbeing.Breathing): String {
         clock(b.seconds),
         if (before != null && after != null) stringResource(R.string.traxk_breath_change, before, after) else null,
         if (bpm != null && bpmAfter != null) stringResource(R.string.traxk_breath_bpm, bpm, bpmAfter) else null,
-    ).joinToString(" · ")
+    ).joinToString("\u00A0· ")
 }

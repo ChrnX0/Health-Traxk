@@ -12,7 +12,7 @@
     <string name="sos_switch_sub">Press the band’s button three times to call your emergency contacts. The band must be connected to this phone.</string>
     <string name="sos_contacts">Emergency contacts</string>
     <string name="sos_no_contacts">No emergency contacts yet. Add up to three people the band should call.</string>
-    <string name="sos_first">Called first · %s</string>
+    <string name="sos_first">Called first\u00A0· %s</string>
     <string name="sos_remove">Remove</string>
     <string name="sos_remove_q">Remove %s from your emergency contacts?</string>
     <string name="sos_pick">From contacts</string>
@@ -48,13 +48,13 @@
     <string name="cycle_today">Today</string>
     <string name="cycle_nothing">Nothing logged yet</string>
     <string name="cycle_nothing_sub">Log the day your period started.</string>
-    <string name="cycle_today_period">Period · day %d</string>
+    <string name="cycle_today_period">Period\u00A0· day\u00A0%d</string>
     <string name="cycle_today_ovulation">Ovulation day (estimate)</string>
     <string name="cycle_today_fertile">Fertile window (estimate)</string>
     <string name="cycle_today_day">Day %d of your cycle</string>
     <plurals name="cycle_next_in">
-        <item quantity="one">Next period in %1$d day · %2$s</item>
-        <item quantity="other">Next period in %1$d days · %2$s</item>
+        <item quantity="one">Next period in %1$d\u00A0day\u00A0· %2$s</item>
+        <item quantity="other">Next period in %1$d\u00A0days\u00A0· %2$s</item>
     </plurals>
     <string name="cycle_started">Period started</string>
     <string name="cycle_ended">Period ended</string>
@@ -63,13 +63,13 @@
     <string name="cycle_fertile">Fertile window</string>
     <string name="cycle_ovulation">Ovulation</string>
     <string name="cycle_lengths">Cycle and period</string>
-    <string name="cycle_lengths_value">%1$d-day cycle · %2$d-day period</string>
+    <string name="cycle_lengths_value">%1$d-day cycle\u00A0· %2$d-day period</string>
     <string name="cycle_estimate_note">Estimated from your settings, then from your last few cycles once you’ve logged enough. Estimates can be wrong and aren’t birth control.</string>
     <string name="cycle_history">History</string>
-    <string name="cycle_ongoing">Ongoing · day %d</string>
+    <string name="cycle_ongoing">Ongoing\u00A0· day\u00A0%d</string>
     <plurals name="cycle_days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%d\u00A0day</item>
+        <item quantity="other">%d\u00A0days</item>
     </plurals>
     <string name="cycle_delete">Delete</string>
     <string name="cycle_delete_q">Delete this period?</string>
@@ -81,7 +81,7 @@
     <string name="cycle_predictions">Predictions</string>
     <string name="cycle_predictions_sub">Show your next period, fertile window and ovulation</string>
     <string name="cycle_band_reminders">Band reminders</string>
-    <string name="cycle_band_reminders_sub">3 days before your period, 1 day before ovulation and the fertile window</string>
+    <string name="cycle_band_reminders_sub">3\u00A0days before your period, 1\u00A0day before ovulation and the fertile window</string>
     <string name="cycle_band_later">Sent to the band when it connects.</string>
     <string name="cycle_band_not_yet">Not sent to the band yet.</string>
     <string name="cycle_band_profile">Not sent to the band, because of the sex set in your profile. The log stays on the phone.</string>

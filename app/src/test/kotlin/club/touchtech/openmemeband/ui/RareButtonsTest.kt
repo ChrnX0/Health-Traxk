@@ -89,8 +89,7 @@ class RareButtonsTest : RealApp() {
             tap("Todas")
             tap(s(R.string.phase9_routine_title))
             assertSees("PM")
-            // "7:00 de 8 h" is a length of sleep in the ring of the goal behind the sheet.
-            val twentyFour = texts().filterNot { it.endsWith(" de 8 h") }.filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
+            val twentyFour = texts().filter { Regex("\\b\\d{1,2}:\\d{2}\\b(?!\\s?(AM|PM))").containsMatchIn(it) }
             assertEquals(emptyList<String>(), twentyFour)
             tap(s(R.string.phase9_routine_enable))
             tap(s(R.string.phase9_routine_disable))

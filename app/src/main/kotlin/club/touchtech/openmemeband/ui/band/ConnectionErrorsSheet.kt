@@ -191,7 +191,7 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                             val time = clockText(t.hour, t.minute, is24Hour(), locale()).toString()
                             Text(
                                 stringResource(R.string.band_last_tried, time) +
-                                    if (attempts.count > 0) " · " + pluralStringResource(R.plurals.band_attempts, attempts.count, attempts.count) else "",
+                                    if (attempts.count > 0) "\u00A0· " + pluralStringResource(R.plurals.band_attempts, attempts.count, attempts.count) else "",
                                 style = Omb.text.rowSub,
                                 color = c.onRoseContainer,
                             )

@@ -20,22 +20,22 @@
     <string name="active_was_within">Ended within what is recommended, %1$d to %2$d\u00A0min a week.</string>
     <string name="active_was_above">Went past %1$d\u00A0min, the top of what is recommended.</string>
     <plurals name="active_unread">
-        <item quantity="one">No readings on %1$d day, so the week had at least this much.</item>
-        <item quantity="other">No readings on %1$d days, so the week had at least this much.</item>
+        <item quantity="one">No readings on %1$d\u00A0day, so the week had at least this much.</item>
+        <item quantity="other">No readings on %1$d\u00A0days, so the week had at least this much.</item>
     </plurals>
     <string name="active_few">Too few readings</string>
     <string name="active_not_enough">Too few readings this week to add up the minutes.</string>
-    <string name="active_usual">Your average over the %1$d weeks before with readings: %2$s\u00A0min.</string>
+    <string name="active_usual">Your average over the %1$d\u00A0weeks before with readings: %2$s\u00A0min.</string>
     <string name="active_meter">Bar from 0 to %1$d\u00A0min, with the minimum at %2$d</string>
     <string name="active_moderate">Moderate</string>
     <string name="active_vigorous">Vigorous, worth 2×</string>
     <plurals name="active_n_moderate">
-        <item quantity="one">%1$d moderate</item>
-        <item quantity="other">%1$d moderate</item>
+        <item quantity="one">%1$d\u00A0moderate</item>
+        <item quantity="other">%1$d\u00A0moderate</item>
     </plurals>
     <plurals name="active_n_vigorous">
-        <item quantity="one">%1$d vigorous</item>
-        <item quantity="other">%1$d vigorous</item>
+        <item quantity="one">%1$d\u00A0vigorous</item>
+        <item quantity="other">%1$d\u00A0vigorous</item>
     </plurals>
     <string name="active_and">%1$s, %2$s</string>
     <string name="active_none">No active minutes</string>
@@ -44,12 +44,12 @@
     <string name="active_strength">Strength training</string>
     <string name="active_strength_none">No strength training this week. 2\u00A0days or more are recommended.</string>
     <plurals name="active_strength_some">
-        <item quantity="one">Strength training on %1$d day. 2 or more are recommended.</item>
-        <item quantity="other">Strength training on %1$d days. 2 or more are recommended.</item>
+        <item quantity="one">Strength training on %1$d\u00A0day. 2 or more are recommended.</item>
+        <item quantity="other">Strength training on %1$d\u00A0days. 2 or more are recommended.</item>
     </plurals>
     <plurals name="active_strength_done">
-        <item quantity="one">Strength training on %1$d day, as recommended.</item>
-        <item quantity="other">Strength training on %1$d days, as recommended.</item>
+        <item quantity="one">Strength training on %1$d\u00A0day, as recommended.</item>
+        <item quantity="other">Strength training on %1$d\u00A0days, as recommended.</item>
     </plurals>
     <string name="active_sources">Where they came from</string>
     <string name="active_elsewhere">Outside workouts</string>
@@ -62,7 +62,7 @@
         <item quantity="other">%1$d\u00A0min were worked out from steps and heart rate, because the band sent no intensity for them.</item>
     </plurals>
     <string name="active_by_week">Week by week</string>
-    <string name="active_by_week_spoken">Active minutes of the last %1$d weeks</string>
+    <string name="active_by_week_spoken">Active minutes of the last %1$d\u00A0weeks</string>
     <string name="active_minimum">Minimum of %1$d\u00A0min</string>
     <string name="active_how_band" formatted="false">The band grades each minute. In a recorded workout it goes by heart rate: moderate from about 64% of your highest and vigorous from about 77%. Outside workouts it goes by a brisk pace, about 100 steps a minute or more. A vigorous minute counts double, the rule used to add the two up.</string>
     <string name="active_how_who">The World Health Organization recommends adults 150 to 300 moderate minutes a week, or 75 to 150 vigorous ones, or a mix of the two, and strength training on 2\u00A0days or more (2020 guidelines). Every minute counts, even on its own.</string>

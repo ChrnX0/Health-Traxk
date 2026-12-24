@@ -293,7 +293,7 @@ internal fun SharedAccessPage() {
                             AccessGrant.State.EXPIRED -> stringResource(R.string.traxk_share_expired)
                             AccessGrant.State.REVOKED -> stringResource(R.string.traxk_share_revoked)
                         }
-                        ListRow(g.label, "$state · ${scopeNames(g.scopes)}", onClick = { open = g })
+                        ListRow(g.label, "$state\u00A0· ${scopeNames(g.scopes)}", onClick = { open = g })
                     }
                 }
             }
@@ -311,7 +311,7 @@ internal fun SharedAccessPage() {
                         } else {
                             stringResource(outcomeName(r.outcome))
                         }
-                        ListRow(r.app, "$what · $outcome · ${dateTime(context, r.at * 1000)}")
+                        ListRow(r.app, "$what\u00A0· $outcome\u00A0· ${dateTime(context, r.at * 1000)}")
                     }
                 }
             }

@@ -226,7 +226,7 @@ private fun TrendsPage(range: TrendRange, today: LocalDate, back: Int, syncLine:
                     row {
                         val figure = stringResource(R.string.today_kcal, NumberFormat.getIntegerInstance(uiLocale()).format(kcal))
                         NavRow(
-                            stringResource(R.string.today_calories), "$figure · ${stringResource(averageLabel(t) { it.activeKcal })}",
+                            stringResource(R.string.today_calories), "$figure\u00A0· ${stringResource(averageLabel(t) { it.activeKcal })}",
                             R.drawable.ic_local_fire_department,
                         ) { navigator.push(Route.MetricDetail(Metric.CALORIES, end, detail)) }
                     }
@@ -531,7 +531,7 @@ private fun SleepTrendCard(t: Trends, scores: List<NightScore?>, goalHours: Int,
             t.average { it.remMin }?.let { stringResource(R.string.trends_rem_chip, hm(it)) },
             if (nights > 0) pluralStringResource(R.plurals.trends_nights, nights, nights) else null,
         )
-        if (parts.isNotEmpty()) TileMeta(parts.joinToString(" · "))
+        if (parts.isNotEmpty()) TileMeta(parts.joinToString("\u00A0· "))
         NightlyChart(t, goalHours)
     }
 }

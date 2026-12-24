@@ -258,7 +258,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
     item(key = "chart") {
         val c = Omb.colors
         val bars = x.days.map { d ->
-            ChartBar(d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary, tip = d.avgStress?.let { "$it · " + stressLevel(it) })
+            ChartBar(d.date, null, d.avgStress?.toFloat(), d.avgStress?.let { StressBand.of(it).color() } ?: c.primary, tip = d.avgStress?.let { "$it\u00A0· " + stressLevel(it) })
         }
         DetailCard {
             CardHeader(stringResource(R.string.today_each_day), stringResource(R.string.today_avg_a_day))

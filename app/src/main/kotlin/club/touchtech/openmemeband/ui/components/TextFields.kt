@@ -11,6 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import club.touchtech.openmemeband.protocol.features.clip
 
 /**
  * Tells our own keystrokes, coming back late through a hoisted value, from a change made elsewhere.
@@ -70,10 +73,29 @@ fun rememberHoistedTextFieldState(value: String, onValueChange: (String) -> Unit
     return state
 }
 
-/** Cuts what goes past [max] characters as it is typed or pasted, so a field never shows text that won't be kept. */
+/**
+ * For a name or a note in a field that shows it whole, over as many lines as it takes: whoever reads it after finds no line breaks in it. Those of a
+ * pasted text become spaces, and the Enter key of a real keyboard does nothing, as in a field of one line.
+ */
+@Stable
+internal object NoLineBreaks : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = List(changes.changeCount, changes::getRange)
+        if (typed.singleOrNull()?.let { asCharSequence().substring(it.min, it.max) } == "\n") return revertAllChanges()
+        for (range in typed.asReversed()) for (i in range.max - 1 downTo range.min) when (charAt(i)) {
+            '\n' -> replace(i, i + 1, " ")
+            '\r' -> replace(i, i + 1, "")
+        }
+    }
+}
+
+/** This style for a field to type in: a hyphen of ours at the end of a line would look typed. */
+internal fun TextStyle.typed(): TextStyle = copy(hyphens = Hyphens.None)
+
+/** Cuts what goes past [max] characters as it is typed or pasted, so a field never shows text that won't be kept, nor half an emoji. */
 @Stable
 data class KeepFirst(private val max: Int) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        if (length > max) replace(max, length, "")
+        if (length > max) replace(asCharSequence().toString().clip(max).length, length, "")
     }
 }

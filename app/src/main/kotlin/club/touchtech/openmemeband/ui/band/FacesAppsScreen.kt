@@ -503,7 +503,7 @@ private fun FaceRow(
                 }
                 // Those of the face in use are right below.
                 val more = if (styles > 1 && !face.current) counted(R.plurals.band_styles, styles) else null
-                val line = listOfNotNull(sub, more).joinToString(" · ")
+                val line = listOfNotNull(sub, more).joinToString("\u00A0· ")
                 if (line.isNotEmpty()) Text(line, style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
@@ -635,7 +635,7 @@ private fun AppRow(app: BandApp, icon: Picture?, enabled: Boolean, onRemove: () 
         TextWithSide(Modifier.weight(1f), side = end) {
             Column {
                 Text(app.name.ifBlank { app.packageName }, style = Omb.text.rowTitle, color = c.text)
-                Text(app.packageName + (app.versionCode?.let { " · v$it" } ?: ""), style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
+                Text(app.packageName + (app.versionCode?.let { "\u00A0· v$it" } ?: ""), style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
             }
         }
     }

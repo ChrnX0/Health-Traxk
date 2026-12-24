@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.health
 
-import club.touchtech.openmemeband.protocol.activity.Guidance
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,7 +32,8 @@ class SleepAssistantTest {
         assertTrue(SleepAssistantProvider.OPENAI.usesSleepReport)
     }
 
-    private fun request(provider: SleepAssistantProvider) = SleepAssistant.request(provider, provider.defaultModel, "Pergunta", Guidance.Tone.NEUTRAL)
+    private val wording = AssistantWording("Analise os dados.", "Cite fontes.", "Pergunta:", "Dados:", "Fontes:")
+    private fun request(provider: SleepAssistantProvider) = SleepAssistant.request(provider, provider.defaultModel, "Pergunta", wording)
 
     @Test
     fun `every model offered first is a valid one`() {
@@ -68,7 +68,7 @@ class SleepAssistantTest {
         assertEquals("https://api.perplexity.ai/v1/agent", SleepAssistant.endpoint(SleepAssistantProvider.PERPLEXITY, "perplexity/sonar"))
         val request = request(SleepAssistantProvider.PERPLEXITY)
         assertEquals("Pergunta", request.getString("input"))
-        assertTrue("cite fontes" in request.getString("instructions"))
+        assertEquals("Cite fontes.", request.getString("instructions"))
         assertEquals("web_search", request.getJSONArray("tools").getJSONObject(0).getString("type"))
     }
 
@@ -79,14 +79,14 @@ class SleepAssistantTest {
               {"type":"search_results","results":[{"url":"https://a.example/1"},{"url":"http://not-safe.example"},{"url":"https://b.example/2"}]},
               {"type":"message","content":[{"type":"output_text","text":"Resposta."}]}]}""",
         )
-        assertEquals("Resposta.\n\nFontes:\n[1] https://a.example/1\n[3] https://b.example/2", SleepAssistant.answer(SleepAssistantProvider.PERPLEXITY, response))
+        assertEquals("Resposta.\n\nFontes:\n[1] https://a.example/1\n[3] https://b.example/2", SleepAssistant.answer(SleepAssistantProvider.PERPLEXITY, response, wording))
     }
 
     @Test
     fun `thinking is not part of the answer`() {
         val claude = JSONObject("""{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"Oi"}]}""")
-        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.CLAUDE, claude))
+        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.CLAUDE, claude, wording))
         val gemini = JSONObject("""{"candidates":[{"content":{"parts":[{"thought":true,"text":"hmm"},{"text":"Oi"}]}}]}""")
-        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.GEMINI, gemini))
+        assertEquals("Oi", SleepAssistant.answer(SleepAssistantProvider.GEMINI, gemini, wording))
     }
 }

@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.health
 
+import android.content.res.Resources
+import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.Guidance
 import java.io.IOException
 import java.net.URL
@@ -26,6 +28,36 @@ internal enum class SleepAssistantProvider(
     fun current(model: String): String = if (model.isBlank() || model in retired) defaultModel else model
 }
 
+/** What the assistant is told besides the question, and what the app adds to its answer. It answers in the language that it is told in: the app's. */
+internal data class AssistantWording(
+    val instructions: String,
+    /** For who looks on the web and gets no measurement. */
+    val searchInstructions: String,
+    val question: String,
+    val data: String,
+    val sources: String,
+) {
+    companion object {
+        fun of(resources: Resources, tone: Guidance.Tone): AssistantWording {
+            // How to say it (043); what may be said doesn't change.
+            val manner = when (tone) {
+                Guidance.Tone.NEUTRAL -> null
+                Guidance.Tone.SHORT -> R.string.traxk_ai_told_short
+                Guidance.Tone.ENCOURAGING -> R.string.traxk_ai_told_encouraging
+                Guidance.Tone.DETAILED -> R.string.traxk_ai_told_detailed
+            }
+            fun told(what: Int) = listOfNotNull(what, manner).joinToString(" ") { resources.getString(it) }
+            return AssistantWording(
+                told(R.string.traxk_ai_told),
+                told(R.string.traxk_ai_told_search),
+                resources.getString(R.string.traxk_ai_told_question),
+                resources.getString(R.string.traxk_ai_told_data),
+                resources.getString(R.string.traxk_ai_sources),
+            )
+        }
+    }
+}
+
 internal class SleepAssistantHttpError(val status: Int) : IOException("Assistant HTTP $status")
 
 internal object SleepAssistant {
@@ -34,30 +66,16 @@ internal object SleepAssistant {
     /** Today's models think before they answer, and that counts here too: with less, the answer comes cut or empty. */
     private const val MAX_TOKENS = 6_000
     private const val MAX_SOURCES = 12
-    private const val SEARCH_INSTRUCTIONS =
-        "Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos."
-    private const val INSTRUCTIONS =
-        "Responda em português do Brasil. Analise somente os dados fornecidos. Diferencie medições " +
-            "e estimativas, interprete null como ausência de dado e não trate a duração da sessão " +
-            "como tempo dormido. Informe limitações. Não diagnostique ou prescreva tratamentos."
-
-    /** How to say it (043); what may be said doesn't change. */
-    internal fun style(tone: Guidance.Tone): String = when (tone) {
-        Guidance.Tone.NEUTRAL -> ""
-        Guidance.Tone.SHORT -> " Responda em no máximo cinco frases."
-        Guidance.Tone.ENCOURAGING -> " Use um tom encorajador, sem omitir problemas nem limitações."
-        Guidance.Tone.DETAILED -> " Explique em detalhe, citando os números usados em cada conclusão."
-    }
 
     fun valid(providerKey: String, model: String): Boolean = keyFormat.matches(providerKey) && modelId.matches(model)
 
-    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String?, tone: Guidance.Tone = Guidance.Tone.NEUTRAL): String =
+    suspend fun ask(provider: SleepAssistantProvider, key: String, model: String, question: String, report: String?, wording: AssistantWording): String =
         withContext(Dispatchers.IO) {
             require(valid(key, model) && question.isNotBlank() && question.length <= 2_000)
             val prompt = if (provider.usesSleepReport) {
-                "Pergunta: $question\n\nSessão de sono (JSON):\n${requireNotNull(report)}"
+                "${wording.question} $question\n\n${wording.data}\n${requireNotNull(report)}"
             } else question
-            val request = request(provider, model, prompt, tone)
+            val request = request(provider, model, prompt, wording)
             val connection = URL(endpoint(provider, model)).openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
@@ -79,7 +97,7 @@ internal object SleepAssistant {
                 val status = connection.responseCode
                 if (status !in 200..299) throw SleepAssistantHttpError(status)
                 val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                answer(provider, response)
+                answer(provider, response, wording)
             } finally {
                 connection.disconnect()
             }
@@ -93,8 +111,8 @@ internal object SleepAssistant {
         SleepAssistantProvider.PERPLEXITY -> "https://api.perplexity.ai/v1/agent"
     }
 
-    internal fun request(provider: SleepAssistantProvider, model: String, prompt: String, tone: Guidance.Tone): JSONObject {
-        val instructions = INSTRUCTIONS + style(tone)
+    internal fun request(provider: SleepAssistantProvider, model: String, prompt: String, wording: AssistantWording): JSONObject {
+        val instructions = wording.instructions
         return when (provider) {
             SleepAssistantProvider.CLAUDE -> JSONObject()
                 .put("model", model)
@@ -120,14 +138,14 @@ internal object SleepAssistant {
             SleepAssistantProvider.PERPLEXITY -> JSONObject()
                 .put("model", model)
                 .put("max_output_tokens", MAX_TOKENS)
-                .put("instructions", SEARCH_INSTRUCTIONS + style(tone))
+                .put("instructions", wording.searchInstructions)
                 .put("input", prompt)
                 .put("tools", JSONArray().put(JSONObject().put("type", "web_search")))
         }
     }
 
     /** The text of a provider's [response]; an answer without any is an error. */
-    internal fun answer(provider: SleepAssistantProvider, response: JSONObject): String {
+    internal fun answer(provider: SleepAssistantProvider, response: JSONObject, wording: AssistantWording): String {
         val text = when (provider) {
             SleepAssistantProvider.CLAUDE -> partsText(response.optJSONArray("content"))
             SleepAssistantProvider.GEMINI ->
@@ -140,7 +158,7 @@ internal object SleepAssistant {
         }
         if (text.isBlank()) throw IOException("Empty assistant response")
         val sources = if (provider == SleepAssistantProvider.PERPLEXITY) sources(response) else emptyList()
-        return if (sources.isEmpty()) text else "$text\n\nFontes:\n${sources.joinToString("\n")}"
+        return if (sources.isEmpty()) text else "$text\n\n${wording.sources}\n${sources.joinToString("\n")}"
     }
 
     /** Numbered as the answer cites them, so one that can't be shown leaves its number out. */
