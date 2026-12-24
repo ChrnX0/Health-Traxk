@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.data.PhoneContacts
 import club.touchtech.openmemeband.data.ShadowPhoneCalls
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureState
+import club.touchtech.openmemeband.ui.nav.Route
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,6 +90,23 @@ class EmojiOnTheWristTest : RealUse() {
         await { band.fromPhone.events.isNotEmpty() && band.fromPhone.favourites.isNotEmpty() }
         assertEquals(listOf("[bolo] Ana"), band.fromPhone.events.map { it.title })
         assertEquals(listOf("Mãe ♥" to NUMBER), band.fromPhone.favourites)
+    }
+
+    @Test
+    fun `the names can be left out`() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR)
+        PhoneCalendar.setUp().events += PhoneCalendar.Event("🎂 Ana", System.currentTimeMillis() / 1000 + 7_200)
+        together { it.copy(calendarOn = true) }
+        fun events() = band.fromPhone.events.map { it.title }
+        await { events() == listOf("[bolo] Ana") }
+        go(Route.Alerts)
+        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros vão como [bolo]")
+        tap("Emojis pelo nome")
+        assertSees("A pulseira só tem o desenho de 100 emojis. Os outros ficam de fora")
+        await { events() == listOf("Ana") }
+        assertEquals("in the calendar", listOf("Ana"), events())
+        arrives(notice("Mãe", "Parabéns!🎂 ❤️"))
+        assertWrist("Mãe", "Parabéns! \uA001")
     }
 
     private companion object {

@@ -238,6 +238,17 @@ fun AlertsScreen() {
             }
         }
 
+        section(R.string.alerts_on_screen) {
+            row {
+                SwitchListRow(
+                    stringResource(R.string.alerts_emoji_names),
+                    stringResource(if (s.emojiNames) R.string.alerts_emoji_names_sub else R.string.alerts_emoji_names_off_sub),
+                    checked = s.emojiNames,
+                    icon = R.drawable.ic_mood,
+                ) { on -> viewModel.update { it.copy(emojiNames = on) } }
+            }
+        }
+
         section(R.string.alerts_calls) {
             row {
                 SwitchListRow(

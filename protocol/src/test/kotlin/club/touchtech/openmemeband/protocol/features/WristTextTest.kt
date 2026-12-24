@@ -8,7 +8,7 @@ class WristTextTest {
     private val names = mapOf(
         "🎂" to "bolo", "🎈" to "balão", "🦋" to "borboleta", "🎥" to "câmera de vídeo", "🏖" to "praia", "🏠" to "casa", "👎" to "polegar para baixo",
         "❤" to "coração", "🎉" to "festa", "😀" to "sorrindo", "🤷" to "dando de ombros", "🏃" to "correndo", "👩‍⚕" to "médica", "👩" to "mulher",
-        "👪" to "família", "💏" to "beijo", "💑" to "casal", "👫" to "mãos dadas", "🏳‍🌈" to "bandeira arco-íris", "🐻‍❄" to "urso polar", "🐻" to "urso",
+        "👪" to "família", "💏" to "beijo", "💑" to "casal", "👫" to "mãos dadas", "👩‍🦽" to "cadeira de rodas", "🏳‍🌈" to "bandeira arco-íris", "🐻‍❄" to "urso polar", "🐻" to "urso",
         "🏴󠁧󠁢󠁥󠁮󠁧󠁿" to "Inglaterra", "🏴" to "bandeira preta", "🌙" to "lua", "✏" to "lápis",
     )
     private val band = WristText(Locale.forLanguageTag("pt-BR"), names::get)
@@ -29,6 +29,7 @@ class WristTextTest {
         message("", "")
         message("Reunião às 15:30 (sala 2): R$ 1.200,50 + 10% #3 *urgente*", "Reunião às 15:30 (sala 2): R$ 1.200,50 + 10% #3 *urgente*")
         message("linha 1\nlinha 2", "linha 1\nlinha 2")
+        message(" oi \n", "oi")
         title("Ana Júlia", "Ana Júlia")
         name("Ana Júlia", "Ana Júlia")
         note("Reunião (sala 2)", "Reunião (sala 2)")
@@ -73,7 +74,8 @@ class WristTextTest {
         message("(🎂)", "([bolo])")
         message("*🎂*", "*[bolo]*")
         message("🎂(hoje)", "[bolo] (hoje)")
-        message("🎉🎂🎉", "${drawing(69)}[bolo]${drawing(69)}")
+        message("🎉🎂🚀", "${drawing(69)}[bolo]${drawing(100)}")
+        message("🚀🎂🎉", "${drawing(100)}[bolo]${drawing(69)}")
         message("hoje\n🎂", "hoje\n[bolo]")
     }
 
@@ -144,7 +146,9 @@ class WristTextTest {
     fun `one made of several goes by the part that has a name`() {
         message("🤷‍♀️", "[dando de ombros]")
         message("🏃🏽‍♀️‍➡️", "[correndo]")
+        message("👩‍🦽‍➡️", "[cadeira de rodas]")
         message("👩‍🦰", "[mulher]")
+        message("⚽‍♀️", "⚽")
         message("🏴\uDB40\uDC62\uDB40\uDC72\uDB40\uDC7F", "[bandeira preta]")
         message("👨‍👩‍👧‍👦", "[família]")
         message("👩‍👦", "[família]")
@@ -207,6 +211,8 @@ class WristTextTest {
         title("❤️🦋", drawing(1))
         title("Ana🦋Silva", "Ana Silva")
         title("João (🏖️)", "João")
+        title("João (🏖️) Silva", "João Silva")
+        title("Mãe🦋❤️", "Mãe${drawing(1)}")
         title("Ana 🦋, Bia 🎂", "Ana, Bia")
         title("❤️🦋❤️", "${drawing(1)}${drawing(1)}")
     }
@@ -231,6 +237,7 @@ class WristTextTest {
         name("😃", "[sorrindo]")
         name("☀️ Praia 🏖️", "☀ Praia")
         name("❌ Aula", "× Aula")
+        name("❤️🦋", "♥")
         name("Nota💯", "Nota 100")
     }
 
@@ -241,5 +248,21 @@ class WristTextTest {
         note("☀️ Praia 🏖️", "☀ Praia [praia]")
         note("🎥 Cinema", "[câmera de vídeo] Cinema")
         note("Oi 🫿", "Oi")
+    }
+
+    @Test
+    fun `without the names an emoji that has no drawing is left out`() {
+        fun message(text: String, from: String? = null) = band.message(text, from, names = false)
+        assertEquals("Parabéns! ${drawing(1)}", message("Parabéns! 🎂🎈 ❤️"))
+        assertEquals("Vamos ao?", message("Vamos ao 🇯🇵?"))
+        assertEquals("Ana: cheguei", message("Ana 🦋: cheguei 🏠", from = "Ana 🦋"))
+        assertEquals("Ana", band.note("🎂 Ana", names = false))
+    }
+
+    @Test
+    fun `without the names a text that has nothing else still says them`() {
+        assertEquals("[bolo]", band.message("🎂", names = false))
+        assertEquals("Ana: [bolo, balão]", band.message("Ana 🦋: 🎂🎈", from = "Ana 🦋", names = false))
+        assertEquals("[praia]", band.note("🏖", names = false))
     }
 }

@@ -13,11 +13,11 @@ public class WristText(private val locale: Locale, private val nameOf: (emoji: S
     /** Which emojis go by their names. */
     private enum class Names { NONE, KNOWN, ALL }
 
-    /** The text of a notification. In a group it begins with who wrote it, [from], and ": ". */
-    public fun message(text: String, from: String? = null): String {
+    /** The text of a notification, with or without the [names]. In a group it begins with who wrote it, [from], and ": ". */
+    public fun message(text: String, from: String? = null, names: Boolean = true): String {
         val start = "$from: "
-        if (from != null && text.startsWith(start)) return title(from) + ": " + message(text.removePrefix(start))
-        return show(clean(text).replace(CHAT_ICON, ""), drawings = true, Names.KNOWN)
+        if (from != null && text.startsWith(start)) return title(from) + ": " + message(text.removePrefix(start), names = names)
+        return show(clean(text).replace(CHAT_ICON, ""), drawings = true, if (names) Names.KNOWN else Names.NONE)
     }
 
     /** The title of a notification, short: an emoji without a drawing is left out, unless the title has nothing else. */
@@ -27,7 +27,7 @@ public class WristText(private val locale: Locale, private val nameOf: (emoji: S
     public fun name(text: String): String = show(clean(text), drawings = false, Names.NONE)
 
     /** A text shown outside notifications whose emojis can matter, such as an event. */
-    public fun note(text: String): String = show(clean(text), drawings = false, Names.KNOWN)
+    public fun note(text: String, names: Boolean = true): String = if (names) show(clean(text), drawings = false, Names.KNOWN) else name(text)
 
     /** [text] with its emojis shown as [names] says or, if that says nothing, with more of their names. */
     private fun show(text: String, drawings: Boolean, names: Names): String {
@@ -65,11 +65,10 @@ public class WristText(private val locale: Locale, private val nameOf: (emoji: S
         else -> of.toString()
     }
 
-    /** What to look for, from the whole to a part of it: the side it faces goes first, then whether it's a man or a woman. */
+    /** What to look for, from the whole to its first part. The side it faces is the first thing to go. */
     private fun readings(emoji: String): List<String> = buildList {
         add(emoji)
-        val still = emoji.removeSuffix("$JOINER➡").also(::add)
-        add(still.removeSuffix("$JOINER♀").removeSuffix("$JOINER♂"))
+        add(emoji.removeSuffix("$JOINER➡"))
         val parts = emoji.split(JOINER).filter { it.isNotEmpty() }
         if (parts.size > 1) {
             when {
