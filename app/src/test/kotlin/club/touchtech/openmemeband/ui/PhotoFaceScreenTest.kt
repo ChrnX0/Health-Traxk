@@ -3,10 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
@@ -17,6 +14,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.halves
+import club.touchtech.openmemeband.data.inGallery
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.FileJob
@@ -27,7 +26,6 @@ import club.touchtech.openmemeband.protocol.features.FacePlace
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Duration
 import kotlin.math.abs
@@ -44,7 +42,6 @@ class PhotoFaceScreenTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
     private val made get() = app.features.photoFaces
     private val draft get() = made.draft.value!!
-    private var photos = 0
 
     @After
     fun forget() {
@@ -52,17 +49,8 @@ class PhotoFaceScreenTest : RealApp() {
         listOf("photo-face", "face-previews").forEach { File(app.filesDir, it).deleteRecursively() }
     }
 
-    /** A picture in the gallery, with its left half in one colour and the right half in another. */
-    private fun photo(left: Int, right: Int = left, width: Int = 1200, height: Int = 900): Uri {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).apply {
-            drawColor(left)
-            drawRect(width / 2f, 0f, width.toFloat(), height.toFloat(), Paint().apply { color = right })
-        }
-        return file(ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray())
-    }
-
-    private fun file(bytes: ByteArray) = Uri.parse("content://photos/${photos++}").also { shadowOf(app.contentResolver).registerInputStreamSupplier(it) { bytes.inputStream() } }
+    /** A photo in the gallery, with its left half in one colour and the right half in another. */
+    private fun photo(left: Int, right: Int = left, width: Int = 1200, height: Int = 900) = inGallery(halves(left, right, width, height))
 
     /** Takes [chosen] in the phone's own list of photos, which [button] opens. Returns what the phone was asked for. */
     private fun choose(button: String, vararg chosen: Uri): Intent {
@@ -173,7 +161,7 @@ class PhotoFaceScreenTest : RealApp() {
     fun `what can't be read is told, and the others come in`() {
         open()
         go(Route.PhotoFace)
-        choose("Escolher fotos", photo(Color.RED), file("no photo".toByteArray()), file(ByteArray(0)))
+        choose("Escolher fotos", photo(Color.RED), inGallery("no photo".toByteArray()), inGallery(ByteArray(0)))
         assertSees("2 fotos ficaram de fora")
         assertSees("1 de 10")
     }

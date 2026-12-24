@@ -1,12 +1,17 @@
 package club.touchtech.openmemeband.ui
 
+import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
+import club.touchtech.openmemeband.data.halves
+import club.touchtech.openmemeband.data.inGallery
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandListKeys
+import club.touchtech.openmemeband.features.PhotoFaces
 import club.touchtech.openmemeband.health.bandNumber
 import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
@@ -17,6 +22,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -297,8 +304,73 @@ class WholePagesTest : WholeTexts() {
         assertEquals(emptyList<String>(), look("10:45 PM–11:40 PM, 2:38 AM–3:20 AM, 6:12 AM–6:58 AM."))
     }
 
+    /** The band with only a face of a long name on it, which gives its place to one of the person's own photos. */
+    private fun longNamed() {
+        band.faces.clear()
+        band.faces += SimulatedBand.Face(LONG_NAMED, "Cronógrafo azul-marinho de aventura, com segundos", current = true, removable = true)
+    }
+
+    /** The page with no photo yet, with ten of them and all that can go on them, what is said before the first one, and what is asked after it. */
+    @Test
+    fun `a face of one's own photos is whole from the first photo to the wrist`() = withPhotos { faces ->
+        fun word(id: Int) = app.resources.getString(id)
+        atEverySize {
+            val found = mutableListOf<String>()
+            fun look(where: String) = still().forEach { found += "$where $it" }
+            longNamed()
+            app.features.files.run { clearResult(); refresh() }
+            faces.change { it.copy(photos = emptyList()) }
+            go(Route.PhotoFace)
+            assertSees(word(R.string.photo_face_choose))
+            look("with no photo")
+            runBlocking { faces.add(List(10) { inGallery(halves(Color.RED, Color.BLUE, width = 212, height = 520)) }) }
+            assertSees(word(R.string.photo_face_remove))
+            tap(word(R.string.ux_how_it_works))
+            look("the clock")
+            tap(word(R.string.photo_face_tab_data))
+            look("the data")
+            tap(word(R.string.photo_face_tab_turns))
+            look("the turns")
+            tap(word(R.string.photo_face_install))
+            assertSees(word(R.string.photo_face_first_risk))
+            look("before the first one")
+            tap(word(R.string.band_install))
+            assertSees(word(R.string.photo_face_wrong_back))
+            look("after it")
+            found
+        }
+    }
+
+    /** Once one came out right, a tap brings back the face from before, whatever its name; and with the band away, what is made stays. */
+    @Test
+    fun `the way back from a face of one's own photos is whole`() = withPhotos { faces ->
+        runBlocking { faces.add(List(2) { inGallery(halves(Color.RED, Color.BLUE)) }) }
+        faces.tookThePlaceOf(LONG_NAMED)
+        atEverySize {
+            app.features.settingMemory.proved(BandListKeys.PHOTO_FACE)
+            longNamed()
+            band.faces.single().current = false
+            band.faces += SimulatedBand.Face(PhotoFaces.ID, app.resources.getString(R.string.photo_face_name), current = true, removable = true)
+            app.features.files.refresh()
+            go(Route.PhotoFace)
+            assertSees("Cronógrafo azul-marinho")
+            still().map { "on the wrist $it" } + run {
+                band.disconnect()
+                assertSees(app.resources.getString(R.string.photo_face_connect))
+                still().map { "with the band away $it" }
+            }
+        }
+    }
+
+    private fun withPhotos(look: (PhotoFaces) -> Unit) = try {
+        look(app.features.photoFaces)
+    } finally {
+        listOf("photo-face", "face-previews").forEach { File(app.filesDir, it).deleteRecursively() }
+    }
+
     private companion object {
         const val INDOOR_WALK = 333
+        const val LONG_NAMED = "903"
 
         /** What the band writes down when its screen lights: one of each kind that the page tells apart. */
         val REASONS = listOf(5, 1, 7, 11, 9, 10, 8, 23, 19, 25)

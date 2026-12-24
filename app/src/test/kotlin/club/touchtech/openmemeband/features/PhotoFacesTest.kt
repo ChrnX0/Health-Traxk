@@ -2,10 +2,10 @@ package club.touchtech.openmemeband.features
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.net.Uri
+import club.touchtech.openmemeband.data.halves
+import club.touchtech.openmemeband.data.inGallery
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.FaceClock
 import club.touchtech.openmemeband.protocol.features.FaceDesign
@@ -16,7 +16,6 @@ import club.touchtech.openmemeband.protocol.features.FacePreview
 import club.touchtech.openmemeband.protocol.features.FaceStyles
 import club.touchtech.openmemeband.protocol.features.PhotoCrop
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
@@ -36,7 +35,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -48,22 +46,8 @@ import org.robolectric.annotation.GraphicsMode
 class PhotoFacesTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val folder get() = File(app.filesDir, "photo-face")
-    private var chosen = 0
 
     private fun TestScope.faces() = PhotoFaces(app, backgroundScope, StandardTestDispatcher(testScheduler)).also { runCurrent() }
-
-    /** A picture in the person's gallery. */
-    private fun picture(bytes: ByteArray): Uri = Uri.parse("content://pictures/${chosen++}").also { shadowOf(app.contentResolver).registerInputStreamSupplier(it) { bytes.inputStream() } }
-
-    /** A photo with its left half in one colour and the right half in another. */
-    private fun halves(left: Int, right: Int, width: Int = 1200, height: Int = 900, kind: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG): ByteArray {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).apply {
-            drawColor(left, android.graphics.PorterDuff.Mode.SRC)
-            drawRect(width / 2f, 0f, width.toFloat(), height.toFloat(), Paint().apply { color = right; xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC) })
-        }
-        return ByteArrayOutputStream().also { bitmap.compress(kind, 95, it) }.toByteArray()
-    }
 
     /** What a phone writes in a photo beside the picture: how it was held, and where it was taken. */
     private fun ByteArray.takenAt(place: String, held: Int): ByteArray {
@@ -91,7 +75,7 @@ class PhotoFacesTest {
         assertTrue(faces.draft.value!!.photos.isEmpty())
         // Held on its side: what the file calls the top is the right side.
         val photo = halves(Color.RED, Color.BLUE).takenAt("home, 12 Main Street", held = 6)
-        assertEquals(0, faces.add(listOf(picture(photo))))
+        assertEquals(0, faces.add(listOf(inGallery(photo))))
         val kept = faces.draft.value!!.photos.single()
         assertEquals(900 to 1200, kept.width to kept.height)
         val seen = faces.cut(kept)!!
@@ -105,7 +89,7 @@ class PhotoFacesTest {
     @Test
     fun `a big photo is kept as small as the band can use, and a small one as it is`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE, 4000, 3000)), picture(halves(Color.RED, Color.BLUE, 300, 200)), picture(halves(Color.RED, Color.BLUE, 6000, 900))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE, 4000, 3000)), inGallery(halves(Color.RED, Color.BLUE, 300, 200)), inGallery(halves(Color.RED, Color.BLUE, 6000, 900))))
         val (big, small, long) = faces.draft.value!!.photos
         assertEquals(2080 to 1560, big.width to big.height)
         assertEquals(300 to 200, small.width to small.height)
@@ -115,7 +99,7 @@ class PhotoFacesTest {
     @Test
     fun `what can be seen through is black`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.TRANSPARENT, Color.GREEN, 400, 520, Bitmap.CompressFormat.PNG))))
+        faces.add(listOf(inGallery(halves(Color.TRANSPARENT, Color.GREEN, 400, 520, Bitmap.CompressFormat.PNG))))
         val seen = faces.cut(faces.draft.value!!.photos.single())!!
         assertColour(Color.BLACK, seen.at(0.1, 0.5))
         assertColour(Color.GREEN, seen.at(0.9, 0.5))
@@ -125,9 +109,9 @@ class PhotoFacesTest {
     fun `what isn't a photo, or has no room, stays out and is counted`() = runTest {
         val faces = faces()
         val photo = halves(Color.RED, Color.BLUE, 212, 520)
-        assertEquals(2, faces.add(listOf(picture(photo), picture("no photo".toByteArray()), Uri.parse("content://pictures/gone"), picture(photo))))
+        assertEquals(2, faces.add(listOf(inGallery(photo), inGallery("no photo".toByteArray()), Uri.parse("content://pictures/gone"), inGallery(photo))))
         assertEquals(2, faces.draft.value!!.photos.size)
-        assertEquals(1, faces.add(List(9) { picture(photo) }))
+        assertEquals(1, faces.add(List(9) { inGallery(photo) }))
         assertEquals(10, faces.draft.value!!.photos.size)
         assertEquals("each has its own file", 10, folder.listFiles()!!.size)
     }
@@ -135,7 +119,7 @@ class PhotoFacesTest {
     @Test
     fun `what was made is there the next time`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE)), picture(halves(Color.GREEN, Color.WHITE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE)), inGallery(halves(Color.GREEN, Color.WHITE))))
         val crop = PhotoCrop(0.25, 0.5, 2.0)
         faces.change { draft ->
             draft.copy(
@@ -153,7 +137,7 @@ class PhotoFacesTest {
     @Test
     fun `a photo that is taken out leaves nothing behind`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE)), picture(halves(Color.GREEN, Color.WHITE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE)), inGallery(halves(Color.GREEN, Color.WHITE))))
         val (first, second) = faces.draft.value!!.photos
         faces.change { it.copy(photos = it.photos - first) }
         advanceTimeBy(5_000)
@@ -169,7 +153,7 @@ class PhotoFacesTest {
 
     @Test
     fun `what can't be read of the file costs only itself`() = runTest {
-        faces().add(listOf(picture(halves(Color.RED, Color.BLUE))))
+        faces().add(listOf(inGallery(halves(Color.RED, Color.BLUE))))
         advanceTimeBy(5_000)
         val name = folder.listFiles()!!.single().name
         File(app.filesDir, "photo_face.json").writeText(
@@ -186,7 +170,7 @@ class PhotoFacesTest {
     @Test
     fun `the file for the band has the photos, and always a higher version`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.RED)), picture(halves(Color.BLUE, Color.BLUE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.RED)), inGallery(halves(Color.BLUE, Color.BLUE))))
         // They take turns on one style, or each is a style.
         assertEquals(listOf("Foto 1"), FaceStyles.read(faces.file()!!).map { it.name })
         faces.change { it.copy(look = it.look.copy(turns = PhotoTurns.BY_HAND)) }
@@ -211,7 +195,7 @@ class PhotoFacesTest {
         assertEquals("120917353403", faces.former.value)
         runCurrent()
         // Nor does it go with the next change to the photos.
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE))))
         advanceTimeBy(5_000)
         val again = faces()
         assertEquals("120917353403", again.former.value)
@@ -232,7 +216,7 @@ class PhotoFacesTest {
     @Test
     fun `what is seen here is what the band gets`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE)), picture(halves(Color.GREEN, Color.WHITE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE)), inGallery(halves(Color.GREEN, Color.WHITE))))
         faces.change { it.copy(look = it.look.copy(clock = FaceClock.BIG, turns = PhotoTurns.BY_HAND, extras = setOf(FaceExtra.STEPS, FaceExtra.BATTERY))) }
         val made = faces.draft.value!!
         val file = faces.file()!!
@@ -272,7 +256,7 @@ class PhotoFacesTest {
     @Test
     fun `a photo that was put to rest is there again when it is asked for`() = runTest {
         val faces = faces()
-        faces.add(listOf(picture(halves(Color.RED, Color.BLUE))))
+        faces.add(listOf(inGallery(halves(Color.RED, Color.BLUE))))
         val photo = faces.draft.value!!.photos.single()
         assertColour(Color.RED, faces.cut(photo)!!.at(0.1, 0.5))
         faces.rest()

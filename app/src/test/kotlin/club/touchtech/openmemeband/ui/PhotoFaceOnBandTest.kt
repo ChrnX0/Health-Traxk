@@ -1,16 +1,15 @@
 package club.touchtech.openmemeband.ui
 
-import android.graphics.Bitmap
 import android.graphics.Color
-import android.net.Uri
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.data.halves
+import club.touchtech.openmemeband.data.inGallery
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandListKeys
 import club.touchtech.openmemeband.features.FileJob
 import club.touchtech.openmemeband.features.PhotoFaces
 import club.touchtech.openmemeband.protocol.features.PhotoTurns
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -19,13 +18,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.robolectric.Shadows.shadowOf
 
 /** The face made of the person's photos, on its way to the band. Nobody has seen a real band with one yet. */
 class PhotoFaceOnBandTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
     private val made get() = app.features.photoFaces
-    private var photos = 0
 
     /** The person's face as the band has it. */
     private val ours get() = band.faces.singleOrNull { it.id == PhotoFaces.ID }
@@ -36,13 +33,7 @@ class PhotoFaceOnBandTest : RealApp() {
         listOf("photo-face", "face-previews").forEach { File(app.filesDir, it).deleteRecursively() }
     }
 
-    private fun photo(colour: Int): Uri {
-        val bitmap = Bitmap.createBitmap(300, 700, Bitmap.Config.ARGB_8888).apply { eraseColor(colour) }
-        val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
-        return Uri.parse("content://photos/${photos++}").also { shadowOf(app.contentResolver).registerInputStreamSupplier(it) { bytes.inputStream() } }
-    }
-
-    private fun choose(vararg colours: Int) = runBlocking { assertEquals(0, made.add(colours.map(::photo))) }
+    private fun choose(vararg colours: Int) = runBlocking { assertEquals(0, made.add(colours.map { inGallery(halves(it, width = 300, height = 700)) })) }
 
     private fun use() {
         open()
