@@ -885,8 +885,6 @@
     <string name="traxk_tracks_untimed">Routes with no times, so not workouts: %1$d</string>
     <string name="traxk_tracks_empty">Files with no workout inside: %1$d</string>
     <string name="traxk_tracks_more">And %1$d more, also selected when new.</string>
-    <string name="traxk_tracks_minutes">%1$d\u00A0min</string>
-    <string name="traxk_tracks_km">%1$s\u00A0km</string>
     <string name="traxk_tracks_with_route">with route</string>
     <string name="traxk_tracks_same">already here</string>
     <string name="traxk_tracks_overlaps">shares time with another workout</string>

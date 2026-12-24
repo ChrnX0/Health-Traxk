@@ -1,5 +1,7 @@
 package club.touchtech.openmemeband.ui
 
+import android.net.Uri
+import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putRaw
 import club.touchtech.openmemeband.health.putSamples
@@ -9,10 +11,14 @@ import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.settings.TrackImportViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.zip.CRC32
@@ -180,6 +186,29 @@ class WorkoutMeasuresTest : RealApp() {
     }
 
     @Test
+    fun `a swim's pace per kilometre, which its page doesn't tell, isn't compared either`() {
+        fun swim(at: Long, pace: Int) = workout(at, 40, sport = 9, subtype = 9, distanceM = 1_000, pace = pace, fields = mapOf(WorkoutField.LENGTHS to 40))
+        for (day in 1..4) swim(start - day * DAY, pace = 1_500)
+        swim(start, pace = 1_350)
+        show()
+        assertSees("Um treino como os seus outros")
+        tap("Comparar")
+        assertSees("Contra o último parecido")
+        listOf("Mais rápido", "Ritmo", "/km").forEach { assertFalse(it, sees(it)) }
+    }
+
+    @Test
+    fun `metres that mean nothing for a sport don't choose the workouts it is compared with`() {
+        fun lifting(at: Long, metres: Int?) = workout(at, 40, sport = 308, subtype = 8, distanceM = metres, fields = emptyMap())
+        listOf(null, 40, 300, 12).forEachIndexed { i, metres -> lifting(start - (i + 1) * DAY, metres) }
+        lifting(start, 90)
+        show()
+        assertSees("Um treino como os seus outros")
+        tap("Comparar")
+        assertSees("Contra o último parecido")
+    }
+
+    @Test
     fun `a ride's cadence is in turns of the pedal, not in steps`() {
         aRide(start)
         show()
@@ -276,6 +305,31 @@ class WorkoutMeasuresTest : RealApp() {
             assertEquals(said, emptyList<String>(), brokenWords())
             assertEquals(said, emptyList<String>(), unnamed())
         }
+    }
+
+    @Test
+    fun `a file's workout is offered with the time and the distance that its page will have`() {
+        fun at(second: Int) = Instant.ofEpochSecond(start + second)
+        // 28 minutes and 40 seconds of running in 35 on the clock.
+        val file = """
+            <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Running"><Id>${at(0)}</Id>
+            <Lap StartTime="${at(0)}"><TotalTimeSeconds>1720</TotalTimeSeconds><DistanceMeters>5250</DistanceMeters><Track>
+            <Trackpoint><Time>${at(0)}</Time><HeartRateBpm><Value>120</Value></HeartRateBpm></Trackpoint>
+            <Trackpoint><Time>${at(2_100)}</Time><HeartRateBpm><Value>140</Value></HeartRateBpm></Trackpoint>
+            </Track></Lap></Activity></Activities></TrainingCenterDatabase>
+        """.trimIndent()
+        val uri = Uri.parse("content://files/run.tcx")
+        shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { file.byteInputStream() }
+        open(height = 6000, width = 384)
+        go(Route.SettingsSub(SettingsPage.IMPORT_TRACKS))
+        ViewModelProvider(activity)[TrackImportViewModel::class.java].read(listOf(uri))
+        assertSees("Corrida ao ar livre")
+        assertSees("28:40 · 5,3 km")
+        tap("Importar")
+        assertSees("Treinos importados: 1")
+        back()
+        go(Route.Workout(start))
+        listOf("5,3", "28:40").forEach(::assertSees)
     }
 
     private companion object {
