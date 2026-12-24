@@ -77,6 +77,8 @@ class SensorProfileSwitchTest {
     private fun readAll() = soon {
         SensorProfiles.kinds.forEach(sync::refresh)
         sync.values.first { it.keys.containsAll(SensorProfiles.kinds) }
+        // What is still unknown is worked out from the values, a moment after them.
+        sync.unknown.first { unknown -> SensorProfiles.kinds.none { it in unknown } }
     }
 
     /** The link drops as soon as the band has confirmed the heart rate, before the next setting goes out. */
