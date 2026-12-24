@@ -204,7 +204,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             // Only adds a table; ActivitySyncer fills it in from raw files.
             db.execSQL(ALERTS_TABLE)
         }
-        if (oldVersion < 15) {
+        if (oldVersion < 16) {
             // Only adds tables, empty until somebody signs in to myAir.
             CPAP_TABLES.forEach(db::execSQL)
         }
@@ -499,7 +499,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
     }
 
     companion object {
-        private const val VERSION = 15
+        private const val VERSION = 16
         internal const val ORIGIN_BAND = 1
         internal const val ORIGIN_IMPORT = 2
 
@@ -611,7 +611,7 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             "PRIMARY KEY (band, kind, start))"
 
         /**
-         * Schema 15: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
+         * Schema 16: the nights of the CPAP, out of the person's myAir account and none of it from the band. `evening` is the day each
          * began on, in days since 1970, as myAir only gives a date. The two `_told` say whether the list came at all: a night with no events
          * and one whose events nobody told look the same without them. `machine` is 1 for what happened to the CPAP (the mask on or off)
          * and 0 for the breathing; `kind` is myAir's own word, and the hours are by the CPAP's clock.

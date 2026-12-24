@@ -205,6 +205,6 @@ class HealthStoreAlertsTest {
 
 /** Takes away what schema 14 added, as in a database that an earlier version wrote. */
 internal fun SQLiteDatabase.before14() {
-    before15()
+    before16()
     execSQL("DROP TABLE band_alerts")
 }

@@ -153,7 +153,7 @@ class HealthStoreCpapTest {
         val path = store.writableDatabase.path
         store.close()
         SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.before15()
+            it.before16()
             it.version = 14
         }
         store = HealthStore(RuntimeEnvironment.getApplication())
@@ -164,5 +164,5 @@ class HealthStoreCpapTest {
     }
 }
 
-/** Takes away what schema 15 and the later ones added, as in a database that an earlier version wrote. */
-internal fun SQLiteDatabase.before15() = listOf("cpap_nights", "cpap_events").forEach { execSQL("DROP TABLE $it") }
+/** Takes away what schema 16 added, as in a database that an earlier version wrote. */
+internal fun SQLiteDatabase.before16() = listOf("cpap_nights", "cpap_events").forEach { execSQL("DROP TABLE $it") }
