@@ -71,7 +71,7 @@ class FacesAppsTest {
 
     @Test
     fun `face messages are built and read`() {
-        val prep = ProtoMessage.parse(Watchfaces.prepare("365001234", 4096)).message(6)!!.message(6)!!
+        val prep = ProtoMessage.parse(Watchfaces.prepare("365001234", 4096, version = 0)).message(6)!!.message(6)!!
         assertEquals("365001234", prep.string(1))
         assertEquals(4096, prep.int(2))
 
@@ -96,6 +96,24 @@ class FacesAppsTest {
 
         val result = ProtoWriter().uint(1, 4).uint(2, 5).message(6, ProtoWriter().message(7, ProtoWriter().string(1, "365001234").uint(2, 2))).toByteArray()
         assertEquals(Incoming.FaceInstalled("365001234", 2), Incoming.parse(4, 5, result))
+    }
+
+    @Test
+    fun `the install request tells the version of the file`() {
+        val data = ByteArray(0x200)
+        byteArrayOf(0x5A, 0xA5.toByte(), 0x34, 0x12, 0, 0, 1, 0).copyInto(data)
+        "365001234".toByteArray().copyInto(data, 0x28)
+        val version = BandFilesFormat.face(data)!!.version
+        assertEquals(65536, version)
+        val prep = ProtoMessage.parse(Watchfaces.prepare("365001234", 4096, version)).message(6)!!.message(6)!!
+        assertEquals(65536, prep.int(3), "without it the band takes any file for an old one")
+        val none = ProtoMessage.parse(Watchfaces.prepare("365001234", 4096, 0)).message(6)!!.message(6)!!
+        assertEquals(setOf(1, 2), none.fieldNumbers)
+    }
+
+    @Test
+    fun `the band has two ways to say that a face is already there`() {
+        assertEquals(listOf(2, 5), (0..10).filter(Watchfaces::alreadyThere))
     }
 
     @Test
