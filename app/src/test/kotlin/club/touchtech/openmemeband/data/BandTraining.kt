@@ -41,9 +41,15 @@ class BandTraining(private val band: SimulatedBand) {
     @Volatile var exercise: Exercise? = null
         private set
 
+    /** The second in which the last one of the wrist began, on the wall. */
+    private var last = 0L
+
     /** Someone begins one on the wrist. The band then asks for the phone's position, whatever the sport, until it hears back. */
     fun start(sport: Int, telling: Telling) {
+        // Its file is named by that second, and here the whole of the one before can go by within a single one.
+        while (System.currentTimeMillis() / 1000 == last) Thread.sleep(10)
         val e = Exercise(sport, telling, byPhone = false, from = band.counters)
+        last = e.start
         exercise = e
         ask(e)
         train(e)
