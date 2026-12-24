@@ -8,6 +8,9 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
@@ -17,7 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.TimeZone
 
 /** Today beside the days that are over: what adds up through a day is still half of it, and an average doesn't take that for a whole day. */
 class UnfinishedDayTest : InTheMorning() {
@@ -190,5 +196,19 @@ class UnfinishedDayTest : InTheMorning() {
         assertEquals(listOf("80,5 kg", "79 kg", "82 kg"), month.take(3))
         tap("1 ano")
         assertEquals(month, said())
+    }
+
+    // --- how much of today was measured ---
+
+    @Test
+    fun `nothing is missing yet from the hour that has just begun`() {
+        // Five past nine whenever this runs: one that ends in the middle of the test has a reading missing.
+        val now = OffsetDateTime.now()
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(now.offset.totalSeconds + (5 - now.minute) * 60)))
+        app.features.onClockChanged()
+        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), heartRate = 60, spo2 = 96) })
+        look()
+        go(Route.MetricDetail(Metric.SPO2))
+        assertSees("Bem medido: 100% coberto")
     }
 }

@@ -398,7 +398,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
     val mark = remember(readings, day.daySeconds, isToday) {
         // The hours of today still to come are not missing readings.
         val until = if (isToday) LocalTime.now().toSecondOfDay().toLong().coerceIn(1, day.daySeconds.toLong()) else day.daySeconds.toLong()
-        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch)
+        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch, open = isToday)
     }
     DetailCard {
         SealedTitle(mark) { Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text) }
