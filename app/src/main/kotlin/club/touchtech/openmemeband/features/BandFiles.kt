@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.protocol.features.BandApp
 import club.touchtech.openmemeband.protocol.features.BandFilesFormat
 import club.touchtech.openmemeband.protocol.features.BandList
 import club.touchtech.openmemeband.protocol.features.DataUpload
+import club.touchtech.openmemeband.protocol.features.FaceFile
 import club.touchtech.openmemeband.protocol.features.FaceStyle
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.QuickApps
@@ -95,7 +96,7 @@ class BandFiles(
     val busy: Boolean get() = running?.isActive == true
 
     /** Ends a job with [text], which the user reads in the app's language. */
-    private class Stop(val text: String) : Exception(text)
+    internal class Stop(val text: String) : Exception(text)
 
     private fun text(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
 
@@ -209,19 +210,40 @@ class BandFiles(
             LogBook.i("Face file had a placeholder ID; gave it a new ${id.length}-digit one")
         }
 
+        install(id, file, data) {
+            request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
+            refreshFaces()
+            withContext(Dispatchers.IO) { previews.saveFace(id, data) }
+            text(R.string.traxk_file_face_already)
+        }
+    }
+
+    /**
+     * Puts on the wrist a face that the app makes itself, always under the same [id], in the place of the one that it made before. [make] gives the file, after
+     * whatever has to come first, and says what it is doing. [former] gets the face that was on the wrist until then, if that wasn't one of these.
+     */
+    internal fun installMade(id: String, former: (String) -> Unit, make: suspend (step: (Int) -> Unit) -> ByteArray) = job(text(R.string.photo_face_making)) {
+        val made = make { step -> _job.value = FileJob.Working(text(step)) }
+        _job.value = FileJob.Working(text(R.string.traxk_file_asking))
+        val there = refreshFaces() ?: throw Stop(text(R.string.traxk_file_no_answer))
+        // The band only takes a newer one in the place of what it has, and the phone's clock, which tells the new from the old, may have been set back.
+        val old = there.firstOrNull { it.id == id }?.version ?: 0
+        val data = if (BandFilesFormat.face(made)!!.version > old) made else BandFilesFormat.withVersion(made, old + 1)
+        val file = BandFilesFormat.face(data)!!
+        LogBook.i("Face made here: ${data.size} bytes, version ${file.version}, the band has version $old")
+        val done = install(id, file, data) { throw Stop(text(R.string.photo_face_not_replaced, file.name.orEmpty())) }
+        there.firstOrNull { it.current && it.id != id }?.let { former(it.id) }
+        done
+    }
+
+    /** Sends the face in [data] and puts it on, or does what [already] says when the band has this version or a newer one. Gives what to tell the person. */
+    private suspend fun install(id: String, file: FaceFile, data: ByteArray, already: suspend () -> String): String {
         _job.value = FileJob.Working(text(R.string.traxk_file_asking))
         val prep = request(Watchfaces.prepare(id, data.size, file.version), "watch face install request", SHORT_MS) { it as? Incoming.FacePrepared }
             ?: throw Stop(text(R.string.traxk_file_no_answer))
         LogBook.i("Band answered the face install request: status ${prep.status}, can replace ${prep.canReplace}")
-        when {
-            Watchfaces.alreadyThere(prep.status) -> {
-                request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
-                refreshFaces()
-                withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-                return@job text(R.string.traxk_file_face_already)
-            }
-            prep.status != Watchfaces.OK -> throw Stop(faceStatusText(prep.status, prep.canReplace))
-        }
+        if (Watchfaces.alreadyThere(prep.status)) return already()
+        if (prep.status != Watchfaces.OK) throw Stop(faceStatusText(prep.status, prep.canReplace))
 
         val result = replies.firstDuring(RESULT_MS, { it as? Incoming.FaceInstalled }) {
             upload(DataUpload.TYPE_WATCHFACE, data, "watch face")
@@ -233,7 +255,7 @@ class BandFiles(
         val faces = refreshFaces()
         if (faces != null && faces.none { it.id == id }) throw Stop(text(R.string.traxk_file_face_not_kept))
         withContext(Dispatchers.IO) { previews.saveFace(id, data) }
-        text(R.string.traxk_file_face_installed, file.name ?: id)
+        return text(R.string.traxk_file_face_installed, file.name ?: id)
     }
 
     fun installApp(uri: Uri) = job(text(R.string.traxk_file_reading)) {

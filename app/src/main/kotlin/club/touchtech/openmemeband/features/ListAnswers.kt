@@ -23,6 +23,7 @@ object BandListKeys {
     /** Only whether they work is kept of these. */
     const val FACE_STYLE = "face_style"
     const val USAGE = "usage_record"
+    const val PHOTO_FACE = "photo_face"
 }
 
 /** What was done to an entry of a list, and what to say when the band doesn't answer. */

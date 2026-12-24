@@ -249,6 +249,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     val faces = CopyOnWriteArrayList(listOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true)))
+
+    /** Says in its list which version of each face it has. */
+    @Volatile var tellsVersions = true
     private val looks = BandFaces(this)
 
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)

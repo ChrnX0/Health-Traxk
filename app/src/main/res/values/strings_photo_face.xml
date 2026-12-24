@@ -7,4 +7,11 @@
     <!-- After the numbers that the face shows. -->
     <string name="photo_face_steps">steps</string>
     <string name="photo_face_pulse">bpm</string>
+
+    <!-- On its way to the band -->
+    <string name="photo_face_readings">Bringing over what the band has kept first</string>
+    <string name="photo_face_making">Making the watch face</string>
+    <string name="photo_face_readings_missing">Not everything the band has kept reached the phone, so nothing was installed. Sync with both batteries charged and try again.</string>
+    <string name="photo_face_no_photos">None of the photos could be read. Choose others.</string>
+    <string name="photo_face_not_replaced">The band didn’t take the new version in place of the old one. Delete “%1$s” from the band and try again.</string>
 </resources>

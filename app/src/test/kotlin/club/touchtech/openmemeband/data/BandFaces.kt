@@ -17,7 +17,7 @@ class BandFaces(private val band: SimulatedBand) {
     /** The answer to 4/0. */
     fun list() = Fields().message(1, Fields().apply { faces.filter { !it.hidden }.forEach { message(1, told(it)) } })
 
-    private fun told(face: SimulatedBand.Face) = Fields().text(1, face.id).text(2, face.name).bool(3, face.current).bool(4, face.removable).int(5, face.version)
+    private fun told(face: SimulatedBand.Face) = Fields().text(1, face.id).text(2, face.name).bool(3, face.current).bool(4, face.removable).int(5, if (band.tellsVersions) face.version else 0)
         .bool(6, face.styles.isNotEmpty()).apply {
             if (face.styles.isNotEmpty()) text(9, face.styles[face.style])
             face.slots.forEach { (id, widget) -> message(13, Fields().text(1, id).text(2, widget).apply { if (face.positions > 1) int(3, face.position) }) }

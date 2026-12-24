@@ -4,4 +4,11 @@
     <string name="photo_face_style">Foto %1$d</string>
     <string name="photo_face_steps">passos</string>
     <string name="photo_face_pulse">bpm</string>
+
+    <!-- A caminho da pulseira -->
+    <string name="photo_face_readings">Trazendo antes o que a pulseira guardou</string>
+    <string name="photo_face_making">Montando o mostrador</string>
+    <string name="photo_face_readings_missing">Nem tudo que a pulseira guardou chegou ao celular, e por isso nada foi instalado. Sincronize com as duas baterias carregadas e tente de novo.</string>
+    <string name="photo_face_no_photos">Nenhuma das fotos pôde ser lida. Escolha outras.</string>
+    <string name="photo_face_not_replaced">A pulseira não aceitou a versão nova no lugar da antiga. Apague “%1$s” da pulseira e tente de novo.</string>
 </resources>

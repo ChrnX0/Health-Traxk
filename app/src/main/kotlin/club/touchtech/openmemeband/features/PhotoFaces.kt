@@ -78,6 +78,15 @@ class PhotoFaces(
     /** Null until it is read. */
     val draft: StateFlow<PhotoDraft?> = _draft.asStateFlow()
 
+    private val _former = MutableStateFlow<String?>(null)
+
+    /** The face that was on the wrist before one of these took its place, for the way back. */
+    val former: StateFlow<String?> = _former.asStateFlow()
+
+    fun tookThePlaceOf(face: String) {
+        _former.value = face
+    }
+
     init {
         scope.launch(io) {
             val read = runCatching(::load).onFailure { LogBook.w("The photo face can't be read", it) }.getOrDefault(PhotoDraft())
