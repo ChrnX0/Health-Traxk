@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleeps
 import club.touchtech.openmemeband.health.stages
 import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.data.AccessGrant.Scope
@@ -79,7 +80,7 @@ class SharedDataProvider : ContentProvider() {
             }
             Scope.WORKOUTS -> MatrixCursor(arrayOf("start", "end", "sport", "distance_m", "kcal", "avg_hr", "max_hr")).apply {
                 if (range != null) {
-                    store.workoutsIn(from, to).filter { it.start in range }.forEach {
+                    store.workoutsIn(from, to).filter { it.start in range }.map(store::told).forEach {
                         addRow(arrayOf<Any?>(it.start, it.end, it.sport, it.shownDistance(), it.kcal, it.avgHr, it.maxHr))
                     }
                 }

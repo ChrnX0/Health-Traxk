@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import kotlin.math.ceil
 import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -144,6 +145,13 @@ public object Readiness {
         share >= -0.30 -> 100 - (-0.10 - share) / 0.20 * 30
         else -> 70 - (-0.30 - share) / 0.30 * 70
     }.roundToInt().coerceIn(0, 100)
+
+    /** What is left at [now] of the [hours] of recovery that the band gave at [asOf] (Unix s): never more than it gave, and 0 once over. */
+    public fun recoveryLeft(hours: Int, asOf: Long, now: Long): Double =
+        minOf(hours.toDouble(), hours - (now - asOf) / 3600.0).coerceAtLeast(0.0)
+
+    /** [left] in whole hours, as every page tells it: one already begun counts, and null when there is nothing left. */
+    public fun recoveryShown(left: Double): Int? = ceil(left).toInt().takeIf { it > 0 }
 
     /** 100 with nothing left, 0 with three days or more to go. */
     public fun recoveryPart(hoursLeft: Double): Int = (100 - hoursLeft.coerceAtLeast(0.0) / 72 * 100).roundToInt().coerceIn(0, 100)

@@ -2,6 +2,9 @@ package club.touchtech.openmemeband.diagnostics
 
 import android.content.Context
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,6 +25,11 @@ internal object ConnectionHistoryStore {
 
     private const val FILE_NAME = "connection_history.json"
     private const val MAX_EVENTS = 120
+
+    private val _changes = MutableStateFlow(0L)
+
+    /** Bumps after every write, so a page left open can read the list again. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
 
     private fun file(context: Context): File = File(context.filesDir, FILE_NAME)
 
@@ -76,11 +84,13 @@ internal object ConnectionHistoryStore {
         val tmp = File(target.parentFile, "$FILE_NAME.tmp")
         tmp.writeText(arr.toString(2))
         tmp.renameTo(target)
+        _changes.value += 1
     }
 
     @Synchronized
     fun clear(context: Context) {
         val target = file(context)
         if (target.exists()) target.delete()
+        _changes.value += 1
     }
 }

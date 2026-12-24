@@ -58,7 +58,6 @@ import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.RoutePrivacyStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
-import club.touchtech.openmemeband.health.withPulse
 import club.touchtech.openmemeband.protocol.activity.HeartRateRecovery
 import club.touchtech.openmemeband.protocol.activity.RacePrediction
 import club.touchtech.openmemeband.protocol.activity.RoutePrivacy
@@ -100,9 +99,10 @@ private class Loaded(val workout: HealthStore.Workout?, val extras: WorkoutExtra
 @Composable
 fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: WorkoutsViewModel = viewModel()) {
     val n = nav
-    // Re-read when the store changes (a sync can fill in the summary or the route).
     val workouts by health.workouts.collectAsStateWithLifecycle()
-    val loaded by produceState<Loaded?>(null, start, workouts) {
+    // Each sync can bring the rest of this workout, or others to hold it against. The list above only speaks up when a summary changes.
+    val changes by health.changes.collectAsStateWithLifecycle()
+    val loaded by produceState<Loaded?>(null, start, changes) {
         val w = vm.workout(start)
         value = Loaded(w, value?.extras.takeIf { value?.workout == w })
         if (w != null) value = Loaded(w, vm.extras(w))
@@ -116,8 +116,8 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
     }
     val sport = Sports.of(w)
     val extras = loaded?.extras
-    val story by produceState<WorkoutStoryPage?>(null, w, extras) { value = extras?.let { vm.story(w, it) } }
-    val sameRoute by produceState(emptyList<HealthStore.Workout>(), w, extras?.route) {
+    val story by produceState<WorkoutStoryPage?>(null, changes, w, extras) { value = extras?.let { vm.story(w, it) } }
+    val sameRoute by produceState(emptyList<HealthStore.Workout>(), changes, w, extras?.route) {
         value = extras?.route?.let { vm.sameRoute(w, it) }.orEmpty()
     }
     var comparing by rememberSaveable(w.start) { mutableStateOf(false) }
@@ -218,7 +218,7 @@ fun WorkoutDetailScreen(start: Long, health: HealthViewModel = viewModel(), vm: 
             FoldGroup(
                 stringResource(if (hasRoute) R.string.ux_workout_export else R.string.ux_workout_export_plain),
                 stringResource(if (hasRoute) R.string.ux_workout_export_sub else R.string.ux_workout_export_plain_sub), R.drawable.ic_ios_share, exporting, { exporting = !exporting }) {
-                ExportCard(w.withPulse(hr), route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
+                ExportCard(w, route = route, samples = extras.samples, saved = extras.savedToHealthConnect) { workoutStart, format, trimMeters, zones ->
                     guardExport { health.shareRoute(workoutStart, format, trimMeters, zones) }
                 }
             }
@@ -341,13 +341,12 @@ private fun RouteCard(w: HealthStore.Workout, route: List<HealthStore.Point>) {
 private fun HeartCard(w: HealthStore.Workout, hr: List<Pair<Long, Int>>, zones: HeartZones?, recovery: HeartRateRecovery?) {
     val c = Omb.colors
     val label = stringResource(R.string.h_heart_rate)
-    val told = w.withPulse(hr)
     val colors = zoneColors()
     Column(
         Modifier.fillMaxWidth().chartCard(OmbShapes.group).clip(OmbShapes.group).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CardHead(label, stringResource(R.string.workouts_hr_avg_max, told.avgHr ?: 0, told.maxHr ?: 0), R.drawable.ic_favorite, c.heart)
+        CardHead(label, stringResource(R.string.workouts_hr_avg_max, w.avgHr ?: 0, w.maxHr ?: 0), R.drawable.ic_favorite, c.heart)
         HeartChart(
             hr,
             line = c.heart,

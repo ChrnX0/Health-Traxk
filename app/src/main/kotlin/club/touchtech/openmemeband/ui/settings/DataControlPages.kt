@@ -333,7 +333,8 @@ internal fun GuidancePage() {
     val morning = remember(changes) { GuidancePrefs.morning(context) }
     val tone = remember(changes) { GuidancePrefs.tone(context) }
     val choices = remember(changes) { GuidancePrefs.Task.entries.mapNotNull { t -> GuidancePrefs.choice(context, t)?.let { t to it } } }
-    val learned by produceState<Learned?>(null) {
+    val stored by HealthStore.get(context).changes.collectAsStateWithLifecycle()
+    val learned by produceState<Learned?>(null, stored) {
         value = withContext(Dispatchers.IO) {
             val store = HealthStore.get(context)
             val zone = ZoneId.systemDefault()

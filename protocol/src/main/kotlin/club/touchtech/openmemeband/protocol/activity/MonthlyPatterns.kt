@@ -111,7 +111,10 @@ public object MonthlyPatterns {
         Kind.RESTING_HR -> restingHr
     }
 
-    /** One average per seven days, first day first; a week with no data stays null. */
-    public fun weekly(values: List<Int?>): List<Int?> =
-        values.chunked(7).map { week -> week.filterNotNull().takeIf { it.isNotEmpty() }?.average()?.roundToInt() }
+    /**
+     * One average per seven days, first day first; a week with no data stays null. [open] is the index of today in what
+     * adds up through the day, as in [DailyAverage].
+     */
+    public fun weekly(values: List<Int?>, open: Int? = null): List<Int?> =
+        values.chunked(7).mapIndexed { i, week -> DailyAverage.of(week, open?.minus(i * 7)) }
 }

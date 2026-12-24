@@ -63,6 +63,13 @@ internal fun Workout.withPulse(pulse: List<Pair<Long, Int>>): Workout = copy(
     maxHr = maxHr?.takeIf { it > 0 } ?: pulse.maxOfOrNull { it.second },
 )
 
+/**
+ * [w] as every page tells of it: one that came without a pulse has that of its [readings]. For what is shown or handed over only:
+ * what is stored stays as it came, so that a better copy of the workout can still fill it in.
+ */
+fun HealthStore.told(w: Workout): Workout =
+    if ((w.avgHr ?: 0) > 0 && (w.maxHr ?: 0) > 0) w else w.withPulse(readings(w).pulse)
+
 /** Each workout's start and its own training load, for days whose summary has none. */
 fun HealthStore.workoutLoads(): List<Pair<Long, Int>> = readableDatabase.rawQuery("SELECT start, load FROM workouts WHERE load IS NOT NULL", null)
     .use { c -> c.map { it.getLong(0) to it.getInt(1) } }

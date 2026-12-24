@@ -43,6 +43,7 @@
     <string name="hcx_average_day">Média por dia</string>
     <string name="hcx_lowest">Menor</string>
     <string name="hcx_highest">Maior</string>
+    <string name="hcx_today_open">Hoje fica fora da média e do menor, porque ainda não acabou.</string>
     <string name="hcx_days_with">%1$d de %2$s com registros</string>
     <string name="hcx_change">%1$s desde %2$s</string>
     <string name="hcx_readings">Registros</string>

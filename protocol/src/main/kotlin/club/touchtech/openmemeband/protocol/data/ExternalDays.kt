@@ -21,14 +21,16 @@ public object ExternalDays {
 
     /**
      * [readings] of one app as points of [step] days, the last one ending on [until]. Null where nothing was
-     * recorded: a gap isn't zero. A point of several days is the average of the days that have a number.
+     * recorded: a gap isn't zero. A point of several days is the average of the days that have a number, without [open],
+     * a day still adding up, unless it is all there is.
      */
-    public fun points(readings: List<Reading>, until: Long, count: Int, step: Int, rule: Rule): List<Point?> {
+    public fun points(readings: List<Reading>, until: Long, count: Int, step: Int, rule: Rule, open: Long? = null): List<Point?> {
         val days = readings.groupBy { it.day }.mapValues { (_, r) -> ofDay(r, rule) }
         return List(count) { i ->
             val to = until - (count - 1 - i).toLong() * step
             val from = to - step + 1
-            val known = (from..to).mapNotNull(days::get)
+            val there = (from..to).filter { it in days }
+            val known = there.filter { it != open }.ifEmpty { there }.map(days::getValue)
             if (known.isEmpty()) null else Point(from, to, known.map { it.first }.average(), known.mapNotNull { it.second }.takeIf { it.isNotEmpty() }?.average())
         }
     }

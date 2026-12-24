@@ -382,7 +382,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     value = withContext(Dispatchers.IO) { WearLogStore.offWrist(context, night.session.start, night.session.end) }
                 }
                 // Local start dates of the recorded workouts, and of the walks among them.
-                val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays) {
+                val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays, version) {
                     value = withContext(Dispatchers.IO) {
                         val all = health.store.workouts()
                         fun dates(list: List<HealthStore.Workout>) =

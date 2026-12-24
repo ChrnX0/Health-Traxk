@@ -434,8 +434,14 @@ abstract class RealApp {
             ?: throw AssertionError("nothing to use called '$label': ${able.map(::words).distinct().take(80)}")
     }
 
+    /** The [node] called [name], once it can be used: a finger does nothing to what the app has switched off. */
+    protected fun able(name: String, node: () -> SemanticsNode): SemanticsNode {
+        assertTrue("'$name' is there, switched off: ${texts().distinct().take(80)}", await { SemanticsProperties.Disabled !in node().config })
+        return node()
+    }
+
     protected fun tap(label: String) {
-        find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }.config[SemanticsActions.OnClick].action?.invoke()
+        able(label) { find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null } }.config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
 
@@ -443,13 +449,13 @@ abstract class RealApp {
     protected fun flip(index: Int) {
         fun switches() = nodes().filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
         await { switches().size > index }
-        switches()[index].config[SemanticsActions.OnClick].action?.invoke()
+        able("switch $index") { switches()[index] }.config[SemanticsActions.OnClick].action?.invoke()
         settle(600)
     }
 
     /** Types into the field under [label], after whatever it holds. */
     protected fun type(label: String, text: String) {
-        find(label) { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+        able(label) { find(label) { it.config.getOrNull(SemanticsActions.SetText) != null } }.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
         settle(400)
     }
 

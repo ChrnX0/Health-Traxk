@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.health.restingHrs
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
 import club.touchtech.openmemeband.health.workoutFields
@@ -98,7 +99,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     private val hub = application.features
     private val health = hub.health
 
-    suspend fun workout(start: Long): HealthStore.Workout? = withContext(Dispatchers.IO) { health.store.workout(start) }
+    suspend fun workout(start: Long): HealthStore.Workout? = withContext(Dispatchers.IO) { health.store.workout(start)?.let(health.store::told) }
 
     suspend fun extras(w: HealthStore.Workout): WorkoutExtras = withContext(Dispatchers.IO) {
         val readings = health.store.readings(w)
@@ -139,7 +140,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
         fun effort(x: HealthStore.Workout, drop: Int?) = WorkoutStory.Effort(x.start, x.sport, x.seconds(), x.shownDistance(), x.shownPace(), x.avgHr, drop)
         val mine = effort(w, extras.recovery?.drop1MinBpm)
         val alike = WorkoutStory.alike(mine, health.store.workouts().map { effort(it, null) }).map { it.start }.toSet()
-        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(x, drop(x)) }
+        val others = alike.mapNotNull { health.store.workout(it) }.map { x -> effort(health.store.told(x), drop(x)) }
         val usual = others.mapNotNull { x -> x.avgHr?.takeIf { it > 0 } }.sorted().takeIf { it.size >= WorkoutStory.MIN_OTHERS }?.let { it[it.size / 2] }
         val moves = extras.samples.associate { it.time to it.cadence }
         val sessions = StrengthLogStore.sessions(getApplication())
@@ -182,6 +183,7 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
             .filter { other -> other.distanceM?.let { abs(it - distance) <= distance * 0.15 } == true }
             .take(MAX_ROUTES)
             .filter { other -> RouteMatch.same(mine, health.store.route(other.start).map { RouteMatch.Point(it.lat, it.lon) }) }
+            .map(health.store::told)
             .toList()
     }
 

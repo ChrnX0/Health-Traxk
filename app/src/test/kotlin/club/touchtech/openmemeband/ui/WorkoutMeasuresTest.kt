@@ -3,18 +3,23 @@ package club.touchtech.openmemeband.ui
 import android.net.Uri
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putRaw
+import club.touchtech.openmemeband.health.putRoute
 import club.touchtech.openmemeband.health.putSamples
 import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.health.putWorkoutFields
 import club.touchtech.openmemeband.protocol.activity.ActivityFile
 import club.touchtech.openmemeband.protocol.activity.ActivityFileId
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
+import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.settings.TrackImportViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import java.io.ByteArrayOutputStream
@@ -206,6 +211,57 @@ class WorkoutMeasuresTest : RealApp() {
         assertSees("Um treino como os seus outros")
         tap("Comparar")
         assertSees("Contra o último parecido")
+    }
+
+    /** As Mi Fitness exports some, and as a file from an app that knew no pulse brings them. The band was on the wrist: one beat more each minute. */
+    private fun withoutPulse(at: Long, bpm: Int, sport: Int = 308, subtype: Int = 8, distanceM: Int? = null) {
+        store.putWorkout(
+            HealthStore.Workout(
+                start = at, end = at + 1_800, tz = 0, sport = sport, fileSubtype = subtype, durationS = 1_800, distanceM = distanceM, kcal = 240, avgHr = null,
+                maxHr = null, minHr = null, steps = null, avgPaceS = null, avgCadence = null, ascentM = null, descentM = null, load = null, effect = null,
+            ),
+            null,
+        )
+        store.putMinutes(0, List(31) { MinuteSample(at + it * 60, heartRate = bpm + it) })
+    }
+
+    @Test
+    fun `a workout that came without a pulse has that of its minutes in the list, on its page and when compared`() {
+        withoutPulse(start - DAY, 100)
+        withoutPulse(start, 120)
+        show()
+        assertSees("média 135 · máx. 150")
+        assertTrue("on top of the page: ${texts()}", await { ("Frequência cardíaca média" to "135 bpm") in texts().zipWithNext() })
+        tap("Comparar")
+        assertSees("Frequência cardíaca média +20 bpm")
+        go(Tab.WORKOUTS)
+        assertSees("240 kcal · 135 bpm")
+        assertSees("240 kcal · 115 bpm")
+    }
+
+    @Test
+    fun `earlier workouts that came without a pulse count for what is usual`() {
+        for (day in 1..4) withoutPulse(start - day * DAY, 100)
+        withoutPulse(start, 120)
+        show()
+        assertSees("Batimento acima do seu normal")
+        assertSees("Seu normal: 115 bpm (treinos comparados: 4)")
+        assertSees("A cor é o batimento contra o que este esporte costuma pedir de você")
+    }
+
+    @Test
+    fun `a run on the same way that came without a pulse is compared by that of its minutes`() {
+        fun run(at: Long, bpm: Int) {
+            withoutPulse(at, bpm, sport = 1, subtype = 22, distanceM = 3_000)
+            store.putRoute(at, List(31) { HealthStore.Point(at + it * 60, -23.55 + it * 0.0009, -46.63, null, null) }, source = 1)
+        }
+        run(start - DAY, 100)
+        run(start, 120)
+        show()
+        tap("Comparar")
+        assertSees("No mesmo percurso")
+        assertSees("Frequência cardíaca média 135 bpm 115 bpm")
+        assertSees("FC máxima 150 bpm 130 bpm")
     }
 
     @Test

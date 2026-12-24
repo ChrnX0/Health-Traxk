@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.features.withCity
 import club.touchtech.openmemeband.features.withMainCity
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Duration
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -169,6 +170,23 @@ class WeatherInUseTest : RealUse() {
         leave()
         comeBack()
         assertSees("19°")
+    }
+
+    @Test
+    fun `the hour that yesterday's weather came at has its day`() {
+        use()
+        choose(here)
+        assertWrist("São Paulo", 28)
+        go(Route.WeatherMusic)
+        val of = "São Paulo · atualizado "
+        fun came() = texts().firstOrNull { of in it }?.substringAfter(of).orEmpty()
+        assertTrue("today's needs none: ${came()}", await { Regex("\\d\\d:\\d\\d.*").matches(came()) })
+        sky.down = true
+        leave()
+        asleep(24)
+        comeBack()
+        val day = LocalDate.now().minusDays(1).dayOfMonth
+        assertTrue("it would pass for today's: '${came()}'", await { came().startsWith("$day de ") })
     }
 
     @Test

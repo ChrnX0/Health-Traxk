@@ -77,11 +77,10 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.control.momentText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
-import club.touchtech.openmemeband.ui.today.timeFormat
-import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /** How often the open page looks whether its weather is still that of now. */
@@ -188,11 +187,8 @@ fun WeatherMusicScreen() {
                             locate == Locate.LOCATING -> stringResource(R.string.bandsettings_place_locating)
                             name == null && s.weatherFollow -> stringResource(R.string.bandsettings_place_following_wait)
                             name == null -> stringResource(R.string.feat_weather_no_place)
-                            snap != null -> stringResource(
-                                R.string.bandsettings_weather_place_sub,
-                                name,
-                                snap.fetchedAt.atZone(ZoneId.systemDefault()).toLocalTime().format(timeFormat()),
-                            )
+                            // With no internet since, the last one may be of another day.
+                            snap != null -> stringResource(R.string.bandsettings_weather_place_sub, name, momentText(snap.fetchedAt.toEpochMilli()))
                             else -> name
                         },
                         onClick = { placeSheet = true },

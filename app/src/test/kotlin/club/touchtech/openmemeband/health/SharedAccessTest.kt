@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import club.touchtech.openmemeband.data.SharedAccess
 import club.touchtech.openmemeband.data.SharedDataProvider
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.data.AccessGrant
 import club.touchtech.openmemeband.protocol.data.AccessGrants.Outcome
@@ -59,6 +60,7 @@ class SharedAccessTest {
             listOf("start" to start + 36_000, "end_ts" to start + 37_800, "tz" to 0, "sport" to 308, "file_subtype" to 8, "distance_m" to 350, "kcal" to 240)
                 .forEach { (column, value) -> put(column, value.toLong()) }
         })
+        store.putMinutes(0, List(31) { MinuteSample(start + 36_000 + it * 60, heartRate = 120 + it) })
         val provider = Robolectric.setupContentProvider(SharedDataProvider::class.java, SharedAccess.authority(context))
         val key = SharedAccess.create(context, "Tasker", setOf(AccessGrant.Scope.SLEEP, AccessGrant.Scope.WORKOUTS), validDays = 1, pastDays = 7)
         fun row(path: String) =
@@ -71,5 +73,6 @@ class SharedAccessTest {
         val workout = row("workouts")
         assertEquals("240", workout["kcal"])
         assertNull(workout["distance_m"])
+        assertEquals("that of its minutes, as it came without one", listOf("135", "150"), listOf(workout["avg_hr"], workout["max_hr"]))
     }
 }

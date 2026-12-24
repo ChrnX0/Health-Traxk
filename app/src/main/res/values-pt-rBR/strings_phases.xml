@@ -1047,6 +1047,7 @@
     <string name="traxk_report_max_hr">máxima de %1$d\u00A0bpm</string>
     <string name="traxk_report_reading_none">%1$s: sem leituras neste período.</string>
     <string name="traxk_report_reading_average">%1$s: média %2$d, de %3$d a %4$d, em %5$d de %6$s.</string>
+    <string name="traxk_report_steps_today">A conta dos passos não inclui hoje, que ainda não acabou.</string>
     <string name="traxk_report_reading_note">Frequência cardíaca em bpm, oxigênio em %. As leituras no pulso são estimativas.</string>
     <string name="traxk_file_switching">Trocando o mostrador</string>
     <string name="traxk_file_face_set">Mostrador definido</string>
@@ -1105,7 +1106,9 @@
     <string name="traxk_pause_already">Esses dias já estão pausados.</string>
     <string name="trends_spo2_same">%1$d%% em todos os dias</string>
     <string name="trends_load_bars">Barras: a carga de cada dia</string>
+    <string name="trends_load_bars_week">Barras: a média por dia de cada semana</string>
     <string name="trends_vitality_bars">Barras: o total de 7 dias em cada dia</string>
+    <string name="trends_vitality_bars_week">Barras: o total de 7 dias, na média de cada semana</string>
     <string name="cycle_past_added">Adicionada, até %1$s</string>
     <plurals name="sleep_compare_weeks_before">
         <item quantity="one">%1$d semana antes</item>

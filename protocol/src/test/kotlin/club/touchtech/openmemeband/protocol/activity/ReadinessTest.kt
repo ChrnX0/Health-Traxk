@@ -82,6 +82,23 @@ class ReadinessTest {
         assertEquals(0, Readiness.recoveryPart(96.0))
     }
 
+    @Test
+    fun recoveryRunsDownFromTheHourItCame() {
+        val came = 1_766_500_000L
+        assertEquals(12.0, Readiness.recoveryLeft(12, came, came))
+        assertEquals(9.5, Readiness.recoveryLeft(12, came, came + 9_000))
+        assertEquals(0.0, Readiness.recoveryLeft(12, came, came + 90_000))
+        assertEquals(12.0, Readiness.recoveryLeft(12, came, came - 3_600), "a clock put back gives no hours that the band didn't")
+    }
+
+    @Test
+    fun recoveryIsToldInWholeHoursAndAnHourBegunCounts() {
+        assertEquals(12, Readiness.recoveryShown(12.0))
+        assertEquals(12, Readiness.recoveryShown(11.01))
+        assertEquals(1, Readiness.recoveryShown(0.01))
+        assertNull(Readiness.recoveryShown(0.0), "over")
+    }
+
     // --- weighting ---
 
     @Test

@@ -75,6 +75,20 @@ class OneNumberTest : RealApp() {
     }
 
     @Test
+    fun `the report for the doctor has the steps that Hoje has`() {
+        synced()
+        live()
+        tap("Todas")
+        tap("Relatório de saúde em PDF")
+        tap("Leituras diárias")
+        tap("Revisar relatório")
+        assertSees("Revise antes de compartilhar")
+        val report = texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        assertTrue(report, "Passos 8100" in report)
+        assertFalse(report, "7900" in report)
+    }
+
+    @Test
     fun `a lost connection doesn't take steps back`() {
         synced()
         live()

@@ -208,7 +208,6 @@ internal fun SensorProfilesPage(features: FeaturesViewModel = viewModel()) {
 internal fun BandConditionPage() {
     val navigator = nav
     val context = LocalContext.current
-    val link by context.bandManager.link.collectAsStateWithLifecycle()
     val seen by context.lastSeen.value.collectAsStateWithLifecycle()
     val sync by context.features.health.syncer.status.collectAsStateWithLifecycle()
     val logs by BatteryLogStore.changes.collectAsStateWithLifecycle()
@@ -216,7 +215,8 @@ internal fun BandConditionPage() {
     val log by produceState<List<BatteryDrain.Sample>>(emptyList(), key, logs) {
         value = withContext(Dispatchers.IO) { key?.let { BatteryLogStore.list(context, it) }.orEmpty() }
     }
-    val drops by produceState(0, link) {
+    val connections by ConnectionHistoryStore.changes.collectAsStateWithLifecycle()
+    val drops by produceState(0, connections) {
         value = withContext(Dispatchers.IO) {
             val week = System.currentTimeMillis() - 7 * DAY_MS
             ConnectionHistoryStore.list(context).count { !it.connected && it.timestampMillis >= week }
@@ -330,7 +330,8 @@ internal fun FirmwareMapPage() {
     val firmwares by produceState<List<FirmwareAnswersStore.Firmware>?>(null, changes) {
         value = withContext(Dispatchers.IO) { FirmwareAnswersStore.list(context) }
     }
-    val measured by produceState<Map<HealthStore.Measured, Long>?>(null) {
+    val stored by HealthStore.get(context).changes.collectAsStateWithLifecycle()
+    val measured by produceState<Map<HealthStore.Measured, Long>?>(null, stored) {
         value = withContext(Dispatchers.IO) { HealthStore.get(context).lastMeasured() }
     }
     val yes = stringResource(R.string.traxk_fwmap_yes)

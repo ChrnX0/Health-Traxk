@@ -42,6 +42,7 @@
     <string name="hcx_average_day">Average a day</string>
     <string name="hcx_lowest">Lowest</string>
     <string name="hcx_highest">Highest</string>
+    <string name="hcx_today_open">Today is left out of the average and the lowest, because it isn\'t over.</string>
     <string name="hcx_days_with">%1$d of %2$s with records</string>
     <string name="hcx_change">%1$s since %2$s</string>
     <string name="hcx_readings">Records</string>

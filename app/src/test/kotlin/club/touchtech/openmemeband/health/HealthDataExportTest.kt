@@ -181,6 +181,24 @@ class HealthDataExportTest {
     }
 
     @Test
+    fun `a workout that came with half of its pulse keeps that half, and only the other is of its minutes`() {
+        val start = at(1, "10:00")
+        walk(1, "10:00", 6_000)
+        fun told(vararg own: Pair<String, Number>): Pair<Int?, Int?> {
+            store.writableDatabase.delete("workouts", null, null)
+            store.writableDatabase.insertOrThrow("workouts", null, ContentValues().apply {
+                (listOf("start" to start, "end_ts" to start + 600, "tz" to offset(start), "sport" to 1, "file_subtype" to 1) + own).forEach { (k, v) -> put(k, v.toLong()) }
+            })
+            return store.told(store.workout(start)!!).let { it.avgHr to it.maxHr }
+        }
+        assertEquals(100 to 100, told())
+        assertEquals("what is stored stays as it came", null to null, store.workout(start)!!.let { it.avgHr to it.maxHr })
+        assertEquals(97 to 100, told("avg_hr" to 97))
+        assertEquals(100 to 131, told("max_hr" to 131))
+        assertEquals(97 to 131, told("avg_hr" to 97, "max_hr" to 131))
+    }
+
+    @Test
     fun `a workout's other fields go out with their names, and a number where there is none`() {
         store.putWorkoutFields(1_795_212_600, mapOf(5 to 4_321L, 25 to 3.5f, 28 to 9L))
         assertEquals(

@@ -36,6 +36,7 @@ import club.touchtech.openmemeband.protocol.activity.DailyAverage
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -47,7 +48,6 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -109,6 +109,9 @@ data class Trends(val range: TrendRange, val end: LocalDate, val days: List<Tren
 
     /** What a bar chart draws: one value per day, or for a quarter each week's daily average. */
     fun bars(values: List<Int?>): List<Int?> = if (range == TrendRange.QUARTER) MonthlyPatterns.weekly(values) else values
+
+    /** [bars] for what adds up through the day: a week's average waits for today to end, as [dailyAverage] does. */
+    fun dailyBars(values: List<Int?>): List<Int?> = if (range == TrendRange.QUARTER) MonthlyPatterns.weekly(values, days.indexOfFirst { it.date == today }) else values
 
     fun average(pick: (TrendDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 
@@ -207,8 +210,7 @@ data class RecoverySnapshot(val hours: Int, val asOf: Long?) {
         /** The band's [hours] less what has passed since [asOf]; null once they are over. */
         fun now(hours: Int, asOf: Long?, now: Long): RecoverySnapshot? {
             if (asOf == null) return RecoverySnapshot(hours, null)
-            val left = ceil(hours - (now - asOf) / 3600.0).toInt().coerceAtMost(hours)
-            return if (left > 0) RecoverySnapshot(left, asOf) else null
+            return Readiness.recoveryShown(Readiness.recoveryLeft(hours, asOf, now))?.let { RecoverySnapshot(it, asOf) }
         }
     }
 }

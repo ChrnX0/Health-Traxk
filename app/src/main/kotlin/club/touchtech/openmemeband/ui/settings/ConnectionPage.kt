@@ -121,9 +121,9 @@ private fun BatteryAdaptiveSyncRow(health: HealthViewModel) {
 @Composable
 private fun ConnectionHistoryRow() {
     val context = LocalContext.current
-    var refresh by remember { mutableIntStateOf(0) }
+    val changes by ConnectionHistoryStore.changes.collectAsStateWithLifecycle()
     var open by remember { mutableStateOf(false) }
-    val events = remember(refresh, open) { ConnectionHistoryStore.list(context) }
+    val events = remember(changes) { ConnectionHistoryStore.list(context) }
     val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.MEDIUM) }
     val connectedLabel = stringResource(R.string.settings_conn_history_connected)
     val disconnectedLabel = stringResource(R.string.settings_conn_history_disconnected)
@@ -154,10 +154,7 @@ private fun ConnectionHistoryRow() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (erasing) {
-                        ConnectionHistoryStore.clear(context)
-                        refresh++
-                    }
+                    if (erasing) ConnectionHistoryStore.clear(context)
                     open = false
                 }) { Text(stringResource(if (erasing) R.string.truth_conn_erase else R.string.truth_close)) }
             },
