@@ -60,13 +60,12 @@ internal fun LazyListScope.occurrences(what: Occurrences, day: List<AlertEpisode
     val episodes = what.of(day)
     if (episodes.isEmpty()) return
     item(key = "occurrences-$what") {
-        val clock = rememberClock()
+        val words = rememberOccurrenceWords()
         val lines = episodes.map { e ->
-            val hours = hours(e, clock)
             if (what == Occurrences.RHYTHM) {
-                OccurrenceLine(hours, null, lasted(listOf(e)))
+                OccurrenceLine(words.hours(e), null, lasted(listOf(e)))
             } else {
-                OccurrenceLine(kindName(e.kind), e.limit?.let { stringResource(R.string.occ_limit, hours, value(e.kind, it)) } ?: hours, furthest(listOf(e)))
+                OccurrenceLine(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
             }
         }
         OccurrenceList(what, lines, counted(R.plurals.alerts_rules_times, episodes.size), marked = true)
@@ -78,15 +77,15 @@ internal fun LazyListScope.occurrences(what: Occurrences, x: PeriodContext) {
     val days = x.past.flatMap { d -> what.of(d.alerts).groupBy { it.kind }.toSortedMap().values.map { d.date to it } }
     if (days.isEmpty()) return
     item(key = "occurrences-$what") {
-        val clock = rememberClock()
+        val words = rememberOccurrenceWords()
         val times = days.sumOf { it.second.size }
         val lines = days.map { (date, episodes) ->
             val kind = episodes.first().kind
-            val hours = episodes.singleOrNull()?.let { hours(it, clock) } ?: counted(R.plurals.alerts_rules_times, episodes.size)
+            val hours = episodes.singleOrNull()?.let(words::hours) ?: counted(R.plurals.alerts_rules_times, episodes.size)
             if (what == Occurrences.RHYTHM) {
                 OccurrenceLine(dayName(date), hours, lasted(episodes)) { x.openDay(date) }
             } else {
-                OccurrenceLine(dayName(date), stringResource(R.string.today_sub, kindName(kind), hours), furthest(episodes)) { x.openDay(date) }
+                OccurrenceLine(dayName(date), stringResource(R.string.today_sub, words.kind(kind), hours), words.furthest(episodes)) { x.openDay(date) }
             }
         }
         val onDays = counted(R.plurals.count_days, days.distinctBy { it.first }.size)
@@ -125,39 +124,6 @@ private fun OccurrenceList(what: Occurrences, lines: List<OccurrenceLine>, count
         // In sight even while the lines are not: nobody should have to look for it.
         if (what == Occurrences.RHYTHM) Footnote(stringResource(R.string.occ_rhythm_note))
     }
-}
-
-@Composable
-internal fun kindName(kind: BandAlertKind): String = stringResource(
-    when (kind) {
-        BandAlertKind.HIGH_HEART_RATE -> R.string.occ_high_hr
-        BandAlertKind.LOW_HEART_RATE -> R.string.occ_low_hr
-        BandAlertKind.LOW_SPO2 -> R.string.occ_low_spo2
-        BandAlertKind.HIGH_STRESS -> R.string.occ_high_stress
-        BandAlertKind.IRREGULAR_RHYTHM -> R.string.occ_rhythm
-    },
-)
-
-/** "14:02 – 14:42", or only when it began if the band didn't tell when it ended. */
-@Composable
-private fun hours(e: AlertEpisode, clock: Clock): String =
-    if (e.end > e.start) stringResource(R.string.settings_time_range, clock.at(e.start), clock.at(e.end)) else clock.at(e.start)
-
-/** "100 bpm", "90%" or the plain score of the stress. */
-@Composable
-private fun value(kind: BandAlertKind, value: Int): String = when (kind) {
-    BandAlertKind.HIGH_HEART_RATE, BandAlertKind.LOW_HEART_RATE -> stringResource(R.string.today_bpm_value, value)
-    BandAlertKind.LOW_SPO2 -> stringResource(R.string.today_percent, value)
-    BandAlertKind.HIGH_STRESS, BandAlertKind.IRREGULAR_RHYTHM -> value.toString()
-}
-
-/** How far the worst of [episodes], all of one kind, went beyond the limit. */
-@Composable
-private fun furthest(episodes: List<AlertEpisode>): String? {
-    val kind = episodes.first().kind
-    val down = kind == BandAlertKind.LOW_HEART_RATE || kind == BandAlertKind.LOW_SPO2
-    val most = if (down) episodes.mapNotNull { it.lowest }.minOrNull() else episodes.mapNotNull { it.highest }.maxOrNull()
-    return most?.let { stringResource(if (down) R.string.occ_down_to else R.string.occ_up_to, value(kind, it)) }
 }
 
 /** How long [episodes] took together; null when the band didn't tell when any ended. */

@@ -11,6 +11,7 @@
     <string name="occ_up_to">up to %1$s</string>
     <string name="occ_down_to">down to %1$s</string>
     <string name="occ_times_in_days">%1$s on %2$s</string>
+    <string name="occ_notice_times">%1$s in the last 7\u00A0days.</string>
     <string name="occ_how_on">The band keeps these only while the alert is on.</string>
     <string name="occ_how_pulse">It takes 10 minutes in a row beyond the limit, at rest and outside a workout.</string>
     <string name="occ_how_spo2">It takes 10 minutes or more below the limit, outside sleep.</string>

@@ -11,6 +11,7 @@
     <string name="occ_up_to">até %1$s</string>
     <string name="occ_down_to">até %1$s</string>
     <string name="occ_times_in_days">%1$s em %2$s</string>
+    <string name="occ_notice_times">Foram %1$s nos últimos 7\u00A0dias.</string>
     <string name="occ_how_on">A pulseira só guarda isto enquanto o alerta está ligado.</string>
     <string name="occ_how_pulse">São precisos 10 minutos seguidos além do limite, em repouso e fora de um treino.</string>
     <string name="occ_how_spo2">São precisos 10 minutos ou mais abaixo do limite, fora do sono.</string>

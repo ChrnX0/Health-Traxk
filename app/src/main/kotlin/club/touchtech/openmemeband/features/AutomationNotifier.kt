@@ -12,6 +12,7 @@ import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.showsNotices
 
 /**
  * Offers the screen a rule asks for. Android doesn't let an app open one by itself from the background,
@@ -21,9 +22,7 @@ internal object AutomationNotifier {
     private const val CHANNEL = "automation_rules"
     private const val NOTIFICATION_ID = 41350
 
-    fun allowed(context: Context): Boolean =
-        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-            context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)
 
     fun offer(context: Context, rule: AutomationRule, screen: Screen): Boolean {
         val trigger = rule.trigger as? Trigger.HeartHigh ?: return false

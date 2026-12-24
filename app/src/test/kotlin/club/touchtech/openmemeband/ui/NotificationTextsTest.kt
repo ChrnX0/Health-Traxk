@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.features.AutomationNotifier
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.health.BedtimeReminder
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.IrregularRhythmNotice
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.MorningNotification
 import club.touchtech.openmemeband.health.PersonalAlertNotifier
@@ -20,11 +21,14 @@ import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.WristQuestionStore
+import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putBreaths
 import club.touchtech.openmemeband.health.putHrv
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
@@ -42,6 +46,7 @@ import club.touchtech.openmemeband.says
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -130,6 +135,10 @@ class NotificationTextsTest : InTheMorning() {
         PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2))
         twoBadDays()
         keep("alert") { PersonalAlertNotifier.check(app, store) }
+        // Many of them, the last one at the widest hours.
+        val yesterday = LocalDate.now().minusDays(1).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+        store.putAlerts((0L..11).map { BandAlert(BandAlertKind.IRREGULAR_RHYTHM, yesterday + it * 7_200 + 600, yesterday + it * 7_200 + 2_400, null, emptyList()) }, tz, band = 1)
+        keep("irregular rhythm") { IrregularRhythmNotice.check(app, store) }
         assertEquals(PersonalAlerts.Kind.entries.size, made.getValue("alert").extras.getCharSequence(Notification.EXTRA_TEXT)!!.lines().size)
     }
 
