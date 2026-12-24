@@ -81,8 +81,11 @@ internal class PeriodContext(
     /** Days up to today. */
     val past: List<PeriodDay> get() = days.filter { !it.future }
 
-    /** How many of [among] are held to [has]: a reading, a goal. Today, still under way, only once it has it. */
-    fun daysDue(among: List<PeriodDay> = past, has: (PeriodDay) -> Boolean): Int = DaysSoFar.of(among.map(has), among.indexOfFirst { it.date == today })
+    /** How many of them can be asked for what [has] looks for. Today, still under way, only once it has it. */
+    fun daysDue(has: (PeriodDay) -> Boolean): Int = past.let { p -> DaysSoFar.of(p.map(has), p.indexOfFirst { it.date == today }) }
+
+    /** On how many days [pick] reached [goal]. */
+    fun reached(goal: Int, pick: (PeriodDay) -> Int?): DaysSoFar.Tally = DaysSoFar.reached(days.map(pick), goal, days.indexOfFirst { it.date == today })
 
     fun average(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 
@@ -112,8 +115,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
     if (counted.isEmpty()) return emptyPeriod(x)
     item(key = "hero") {
         val c = Omb.colors
-        val goal = x.vm.target(GoalKind.STEPS)
-        val met = counted.count { (it.steps ?: 0) >= goal }
+        val tally = x.reached(x.vm.target(GoalKind.STEPS)) { it.steps }
         Column(
             Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -122,7 +124,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
             HeroStats(
                 c.onWaterContainer,
                 stringResource(x.averageLabel { it.steps }) to x.dailyAverage { it.steps }?.let(::formatInt),
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, tally.met, counted(R.plurals.count_days, tally.of)),
             )
         }
     }
@@ -388,8 +390,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
     if (counted.isEmpty()) return emptyPeriod(x)
     item(key = "hero") {
         val c = Omb.colors
-        val goal = x.vm.target(GoalKind.CALORIES)
-        val met = counted.count { (it.activeKcal ?: 0) >= goal }
+        val tally = x.reached(x.vm.target(GoalKind.CALORIES)) { it.activeKcal }
         Column(
             Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -403,7 +404,7 @@ internal fun LazyListScope.caloriesPeriod(x: PeriodContext) {
             HeroStats(
                 c.onMintContainer,
                 stringResource(x.averageLabel { it.activeKcal }) to x.dailyAverage { it.activeKcal }?.let { stringResource(R.string.today_kcal, formatInt(it)) },
-                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, met, counted(R.plurals.count_days, counted.size)),
+                stringResource(R.string.today_goal_met) to stringResource(R.string.today_days_of, tally.met, counted(R.plurals.count_days, tally.of)),
                 container = c.onMintContainer.copy(alpha = 0.12f),
             )
         }

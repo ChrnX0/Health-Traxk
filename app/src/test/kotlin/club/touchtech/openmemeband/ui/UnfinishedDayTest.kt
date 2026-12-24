@@ -31,7 +31,7 @@ class UnfinishedDayTest : InTheMorning() {
     private val today get() = LocalDate.now()
 
     /** The day [back] days ago, as its summary has it. */
-    private fun day(back: Long, steps: Int, load: Int? = null, vitality: Int? = null, resting: Int? = null) {
+    private fun day(back: Long, steps: Int, load: Int? = null, vitality: Int? = null, resting: Int? = null, kcal: Int? = null) {
         val row = ContentValues().apply {
             put("ts", today.minusDays(back).atStartOfDay(ZoneId.systemDefault()).toEpochSecond())
             put("tz", ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds)
@@ -39,6 +39,7 @@ class UnfinishedDayTest : InTheMorning() {
             load?.let { put("load_day", it) }
             vitality?.let { put("vitality_total", it) }
             resting?.let { put("resting_hr", it) }
+            kcal?.let { put("active_kcal", it) }
             put("updated_at", at("08:00", back))
         }
         store.writableDatabase.insertOrThrow("summaries", null, row)
@@ -144,6 +145,36 @@ class UnfinishedDayTest : InTheMorning() {
         go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
         assertSees("Dias com dados: ${over + 1} de ${over + 1}.")
     }
+
+    // --- goals ---
+
+    private fun days(n: Int) = if (n == 1) "1 dia" else "$n dias"
+
+    /** Every page that says on how many days a goal was met, after a hundred days that met theirs. With [met], today's is met too. */
+    private fun assertTallies(met: Boolean) {
+        for (back in 1L..100) day(back, steps = 9_000, kcal = 700)
+        day(0, steps = if (met) 8_500 else 1_000, kcal = if (met) 650 else 80)
+        val more = if (met) 1 else 0
+        fun tally(over: Int) = (over + more).let { if (it == 0) "0 de 1 dia" else "$it de ${days(it)}" }
+        val week = Math.floorMod(today.dayOfWeek.value - firstDayOfWeek().value, 7)
+        look()
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        assertSees("Meta atingida em ${tally(84 + week)}")
+        assertSees("Calorias: meta atingida em ${tally(84 + week)}")
+        for (metric in listOf(Metric.STEPS, Metric.CALORIES)) {
+            go(Route.MetricDetail(metric))
+            assertSees("Meta atingida em ${tally(week)}")
+            go(Route.MetricDetail(metric, today, Period.MONTH))
+            assertEquals(tally(today.dayOfMonth - 1), under("Meta concluída"))
+        }
+    }
+
+    @Test
+    fun `a goal still ahead today is not a day without it`() = assertTallies(met = false)
+
+    @Test
+    fun `today counts once its goal is met`() = assertTallies(met = true)
 
     // --- what another app counted ---
 

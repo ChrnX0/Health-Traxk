@@ -75,6 +75,7 @@ import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthStore.ReadingOrigin
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.Extreme
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -615,8 +616,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         val goal = x.vm.target(kind)
         val today = currentDate()
         val week = stored.map { if (it.date == today) it.copy(activity = it.activity.withLive(x.liveToday)) else it }
-        val counted = week.filter { !it.date.isAfter(today) && value(it) != null }
-        val met = counted.count { (value(it) ?: 0) >= goal }
+        val tally = DaysSoFar.reached(week.map { w -> value(w).takeIf { !w.date.isAfter(today) } }, goal, week.indexOfFirst { it.date == today })
         val steps = kind == GoalKind.STEPS
         val hue = if (steps) c.water else c.move
         val bars = week.map { w ->
@@ -631,7 +631,7 @@ private fun LazyListScope.weekCard(x: DetailContext, kind: GoalKind, value: (Wee
         DetailCard {
             // The week of an older day has its dates, not "this week".
             val title = if (week.any { it.date == today }) stringResource(R.string.today_this_week) else dateRange(week.first().date, week.last().date)
-            CardHeader(title, if (counted.isNotEmpty()) stringResource(R.string.today_goal_met_days, met, counted(R.plurals.count_days, counted.size)) else null)
+            CardHeader(title, if (tally.of > 0) stringResource(R.string.today_goal_met_days, tally.met, counted(R.plurals.count_days, tally.of)) else null)
             WeekBars(
                 bars, x.day,
                 height = if (steps) 76.dp else 120.dp,

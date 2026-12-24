@@ -34,6 +34,7 @@ import club.touchtech.openmemeband.health.first
 import club.touchtech.openmemeband.health.last
 import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
+import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
@@ -122,6 +123,9 @@ data class Trends(val range: TrendRange, val end: LocalDate, val days: List<Tren
     fun leavesTodayOut(pick: (TrendDay) -> Int?): Boolean = days.any { it.date == today && pick(it) != null } && days.any { it.date != today && pick(it) != null }
 
     fun total(pick: (TrendDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
+
+    /** On how many days [pick] reached [goal]. */
+    fun reached(goal: Int, pick: (TrendDay) -> Int?): DaysSoFar.Tally = DaysSoFar.reached(days.map(pick), goal, days.indexOfFirst { it.date == today })
 }
 
 /**
@@ -441,18 +445,24 @@ data class GoalDays(
     val paused: List<Boolean> = hasData.map { false },
     /** Days of the current period still to come. */
     val future: List<Boolean> = hasData.map { false },
+    /** Today, by index, for a goal it can still meet. */
+    val open: Int? = null,
 ) {
     fun counts(i: Int): Boolean = !paused[i] && !future[i]
 
     /**
-     * Days met and days that count; a paused day is in neither (idea 104), nor is one still to come. A day without
-     * data says nothing about the goal. A day without a workout is a real "no", if anything at all was read that day.
+     * Days met and days that count; a paused day is in neither (idea 104), nor is one still to come, nor today before
+     * its goal is met. A day without data says nothing about the goal. A day without a workout is a real "no", if
+     * anything at all was read that day.
      */
     val count: Int get() = met?.filterIndexed { i, m -> m && counts(i) }?.size ?: 0
-    val days: Int get() = hasData.indices.count(::measured)
+    val days: Int get() = measured.size
 
-    /** This day enters the "met of days" figure. */
-    fun measured(i: Int): Boolean = counts(i) && hasData[i]
+    /** The days, by index, that enter the "met of days" figure. */
+    val measured: List<Int> by lazy {
+        val read = hasData.indices.filter { counts(it) && hasData[it] }
+        DaysSoFar.which(read.map { met?.get(it) == true }, read.indexOf(open)).map(read::get)
+    }
 }
 
 /** Met / not met per day for each goal, from what the store has. */
@@ -480,6 +490,8 @@ fun goalDays(goals: List<DailyGoal>, page: TrendPage, pauses: List<Wellbeing.Pau
             },
             paused = days.map { !it.date.isAfter(page.trends.today) && Wellbeing.isPaused(pauses, it.date.toEpochDay()) },
             future = days.map { it.date.isAfter(page.trends.today) },
+            // Last night is over.
+            open = if (g.kind == GoalKind.SLEEP) null else days.indexOfFirst { it.date == page.trends.today },
         )
     }
 }
