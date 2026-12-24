@@ -199,6 +199,13 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)
 
     val apps = mutableListOf<QuickApp>()
+
+    /** Those of [apps] that are ours, once opened. */
+    val miniApps = BandMiniApps(this)
+
+    /** 20/6 and 20/9: what an app on the band asks or says. */
+    internal fun sendApp(subtype: Int, body: Fields) = send(20, subtype) { it.message(22, body) }
+
     var replies = listOf("Não posso falar agora", "Já te ligo")
     val vibrations = BandVibrations()
     val widgets = BandWidgets()
@@ -435,6 +442,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
     /** Called by the phone's socket, which has just found the band. */
     internal fun pickUp(): BandLine = BandLine(this, key, CAPABILITIES).also {
         counting = false
+        miniApps.phoneGone()
         line = it
     }
 
@@ -457,6 +465,7 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
         ShadowBandSocket.inReach = null
         val lost = line ?: return
         line = null
+        miniApps.phoneGone()
         counting = false
         lost.silent = true
         radio.schedule(lost::hangUp, noticedAfterMs, TimeUnit.MILLISECONDS)
@@ -587,6 +596,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 out.message(22, Fields().message(1, list))
             }
             "20/3" -> write(type, subtype) { apps.removeAll { it.id == r.message(22)?.message(5)?.text(1) } }
+            "20/4" -> r.message(22)?.message(6)?.message(1)?.text(1)?.let(miniApps::open)
+            "20/7" -> r.message(22)?.message(8)?.let { miniApps.phoneIs(it.message(1)?.text(1), there = it.int(2) == 1) }
+            "20/8" -> r.message(22)?.message(9)?.let { miniApps.hears(it.message(1)?.text(1), it.bytes(2)!!.decodeToString()) }
             "7/0" -> r.message(9)?.message(3)?.message(1)?.let {
                 notices[it.int(7) ?: 0] = Notice(it.text(3).orEmpty(), it.text(5).orEmpty(), call = it.int(8) == 1, app = it.text(1).orEmpty(), key = it.text(12))
             }

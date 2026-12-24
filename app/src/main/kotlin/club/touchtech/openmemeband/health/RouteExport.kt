@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -50,15 +51,16 @@ object RouteExport {
         zones: List<RoutePrivacy.Zone> = emptyList(),
     ) {
         val file = withContext(Dispatchers.IO) {
-            val w = store.workout(workoutStart) ?: return@withContext null
+            val stored = store.workout(workoutStart) ?: return@withContext null
+            val readings = store.readings(stored)
+            val w = stored.withPulse(readings.pulse)
             // Indoor and strength workouts never carry a route, even if points were recorded.
             val rawRoute = if (Sports.hasRoute(w)) store.route(w.start) else emptyList()
             val route = applyPrivacy(rawRoute, trimEndpointsMeters, zones)
-            val samples = store.samples(w.start)
             val bytes = when (format) {
-                Format.GPX -> gpx(w, route, samples).toByteArray()
-                Format.TCX -> tcx(w, route, samples).toByteArray()
-                Format.FIT -> fit(w, route, samples)
+                Format.GPX -> gpx(w, route, readings.samples).toByteArray()
+                Format.TCX -> tcx(w, route, readings.samples).toByteArray()
+                Format.FIT -> fit(w, route, readings.samples)
             }
             File(sharedDir(context), "workout-${stamp(w)}.${format.extension}").apply { writeBytes(bytes) }
         } ?: return
@@ -149,7 +151,7 @@ object RouteExport {
         appendLine("      <Id>${time(w.start)}</Id>")
         appendLine("""      <Lap StartTime="${time(w.start)}">""")
         appendLine("        <TotalTimeSeconds>$seconds</TotalTimeSeconds>")
-        appendLine("        <DistanceMeters>${w.distanceM ?: 0}</DistanceMeters>")
+        appendLine("        <DistanceMeters>${w.shownDistance() ?: along(route).roundToInt()}</DistanceMeters>")
         appendLine("        <Calories>${w.kcal ?: 0}</Calories>")
         w.avgHr?.let { appendLine("        <AverageHeartRateBpm><Value>$it</Value></AverageHeartRateBpm>") }
         w.maxHr?.let { appendLine("        <MaximumHeartRateBpm><Value>$it</Value></MaximumHeartRateBpm>") }
@@ -224,7 +226,7 @@ object RouteExport {
             zoneOffsetSeconds = w.tz,
             sport = fitSport(Sports.of(w)),
             timerSeconds = w.durationS,
-            distanceM = w.distanceM?.toDouble() ?: distance.takeIf { it > 0 },
+            distanceM = w.shownDistance()?.toDouble() ?: distance.takeIf { it > 0 },
             kcal = w.kcal,
             avgHr = w.avgHr,
             maxHr = w.maxHr,
@@ -233,6 +235,9 @@ object RouteExport {
         )
         return FitActivity.encode(summary, points)
     }
+
+    /** How long [route] is, in metres. */
+    private fun along(route: List<HealthStore.Point>): Double = route.zipWithNext(::metres).sum()
 
     /** Great-circle distance in metres. */
     fun metres(a: HealthStore.Point, b: HealthStore.Point): Double {

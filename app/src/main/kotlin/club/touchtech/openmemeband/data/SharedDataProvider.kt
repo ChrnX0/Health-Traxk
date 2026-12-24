@@ -7,11 +7,18 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Binder
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.SleepScores
+import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.minutes
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.health.sleeps
+import club.touchtech.openmemeband.health.stages
+import club.touchtech.openmemeband.health.stretches
+import club.touchtech.openmemeband.health.whole
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.data.AccessGrant.Scope
 import club.touchtech.openmemeband.protocol.data.AccessGrants
+import java.time.ZoneId
 
 /**
  * Read-only data for an app the user gave a key to: `content://<package>.shared/<steps|heart_rate|sleep|workouts>`,
@@ -59,15 +66,21 @@ class SharedDataProvider : ContentProvider() {
             }
             Scope.SLEEP -> MatrixCursor(arrayOf("start", "end", "nap", "deep_min", "light_min", "rem_min", "awake_min", "score")).apply {
                 if (range != null) {
-                    store.sleeps(from, to).filter { it.start >= from }.forEach {
-                        addRow(arrayOf<Any?>(it.start, it.end, if (it.nap) 1 else 0, it.deepMin, it.lightMin, it.remMin, it.awakeMin, it.score))
+                    // The nights before count in how regular one was.
+                    val sleeps = store.sleeps(from - BEFORE_S, to)
+                    val scores = sleeps.byDay(ZoneId.systemDefault()).flatMap { day ->
+                        val score = day.whole { store.stages(it) }.let { SleepScores.of(it.session, it.stages, sleeps)?.value }
+                        day.stretches.map { it.start to score }
+                    }.toMap()
+                    sleeps.filter { it.start >= from }.forEach {
+                        addRow(arrayOf<Any?>(it.start, it.end, if (it.nap) 1 else 0, it.deepMin, it.lightMin, it.remMin, it.awakeMin, it.score ?: scores[it.start]))
                     }
                 }
             }
             Scope.WORKOUTS -> MatrixCursor(arrayOf("start", "end", "sport", "distance_m", "kcal", "avg_hr", "max_hr")).apply {
                 if (range != null) {
                     store.workoutsIn(from, to).filter { it.start in range }.forEach {
-                        addRow(arrayOf<Any?>(it.start, it.end, it.sport, it.distanceM, it.kcal, it.avgHr, it.maxHr))
+                        addRow(arrayOf<Any?>(it.start, it.end, it.sport, it.shownDistance(), it.kcal, it.avgHr, it.maxHr))
                     }
                 }
             }
@@ -87,6 +100,9 @@ class SharedDataProvider : ContentProvider() {
     private companion object {
         const val MONTH_S = 31 * 86_400L
         const val YEAR_S = 366 * 86_400L
+
+        /** The night before the first one asked for, and what a correction can move it. */
+        const val BEFORE_S = 3 * 86_400L
         val BY_MINUTE = setOf(Scope.STEPS, Scope.HEART_RATE)
     }
 }

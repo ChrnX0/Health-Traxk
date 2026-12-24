@@ -62,6 +62,9 @@ class MapsNavigation(
 
     @Volatile private var navKey: String? = null
 
+    /** The band app was opened in this trip. Once is enough: closed on the wrist, it stays closed. */
+    @Volatile private var opened = false
+
     /** Icon key the band app has had in this session, so the arrow goes once per turn. */
     @Volatile private var iconSentKey: String? = null
     private var pending: Job? = null
@@ -82,6 +85,11 @@ class MapsNavigation(
 
     private fun bandApp() = link.installed(NAV_APP)
 
+    /** What was in the phone's shade when Android let the app see it. Directions may be older than the app, and standing still Maps says nothing new. */
+    fun onShade(shade: List<StatusBarNotification>) {
+        if (navKey == null) shade.forEach(::onPosted)
+    }
+
     /** True if this was a Maps navigation notification (handled here, not forwarded). */
     fun onPosted(sbn: StatusBarNotification): Boolean {
         if (sbn.packageName != MAPS) return false
@@ -96,7 +104,10 @@ class MapsNavigation(
 
         val isNav = n.category == Notification.CATEGORY_NAVIGATION || dotted.size >= 3
         if (!isNav || (title.isEmpty() && text.isEmpty())) return false
-        if (!settings().navOn) return true // directions stay off the band (and out of the notification feed)
+        if (!settings().navOn) {
+            stop() // directions stay off the band (and out of the notification feed)
+            return true
+        }
 
         val parsed = if (text.isEmpty()) {
             liveUpdateLayout++
@@ -115,35 +126,45 @@ class MapsNavigation(
         val arrow = ic?.key ?: step?.takeIf { it.text == parsed.second }?.iconKey
         val next = Step(parsed.first, parsed.second, parsed.third, progress, arrow, runCatching { traffic(e) }.getOrNull())
         updates++
-        val starting = navKey == null
-        if (starting) logProgressBar(e, n.actions?.size ?: 0)
+        if (navKey == null) {
+            LogBook.i("Navigation started")
+            logProgressBar(e, n.actions?.size ?: 0)
+            iconSentKey = null
+        }
         navKey = sbn.key
         if (next == step) return true
         step = next
         _status.value = Status(active = true, bandAppInstalled = bandApp() != null)
-        if (bandApp() == null) return true
-        if (starting) {
-            iconSentKey = null
-            if (settings().navAutoOpen) {
-                opens++
-                LogBook.i("Navigation started: opening the band app")
-                link.open(NAV_APP) // the app then asks for us; onConnected sends the step
-            } else {
-                LogBook.i("Navigation started")
-            }
-        }
-        schedule()
+        show()
         return true
     }
 
+    /** Puts the step on the band, opening the app there first. Out of reach nothing opens: it's tried again at the next step and once the band is back. */
+    @Synchronized
+    private fun show() {
+        if (step == null || !link.reaches(NAV_APP)) return
+        if (!opened && settings().navAutoOpen && link.open(NAV_APP)) { // the app then asks for us; onConnected sends the step
+            opened = true
+            opens++
+            LogBook.i("Navigation: opening the band app")
+        }
+        schedule()
+    }
+
     fun onRemoved(sbn: StatusBarNotification) {
-        if (sbn.packageName != MAPS || sbn.key != navKey) return
+        if (sbn.packageName == MAPS && sbn.key == navKey) stop()
+    }
+
+    /** Directions are over, or were turned off: the last turn must not stay on the band. */
+    fun stop() {
+        if (navKey == null) return
         navKey = null
         step = null
+        opened = false
         pending?.cancel()
         _status.value = Status(active = false, bandAppInstalled = bandApp() != null)
         LogBook.i("Navigation ended after $updates updates ($liveUpdateLayout live-update layout, $olderLayout older layout)")
-        if (bandApp() != null) link.send(NAV_APP, JSONObject().put("t", "end").toString())
+        link.send(NAV_APP, JSONObject().put("t", "end").toString())
     }
 
     override fun onConnected() {
@@ -328,8 +349,10 @@ class MapsNavigation(
         if (layoutsSeen.add(layout)) LogBook.i("Maps notification layout: $layout")
     }
 
-    fun onBandAppsChanged() {
+    /** The band is in contact, or has just said which apps it has: directions already under way can go to it. */
+    fun onBandInReach() {
         _status.value = _status.value.copy(bandAppInstalled = bandApp() != null)
+        show()
     }
 
     fun report(): List<String> = listOf(

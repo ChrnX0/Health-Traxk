@@ -1,10 +1,23 @@
 package club.touchtech.openmemeband.health
 
+import android.content.ContentValues
 import android.content.Context
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.protocol.activity.RealtimeStats
+import club.touchtech.openmemeband.protocol.activity.SleepMarks
+import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.fit.TrackFiles
 import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.zip.ZipFile
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +39,9 @@ class HealthDataExportTest {
 
     @Before
     fun open() {
+        context.filesDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+        SleepMarksStore.forgetCache()
+        SleepAdjustmentsStore.forgetCache()
         context.deleteDatabase("health.db")
         store = HealthStore(context)
     }
@@ -42,8 +58,127 @@ class HealthDataExportTest {
         }
     }
 
+    private fun json(counted: Map<LocalDate, Counted> = emptyMap()): JSONObject =
+        JSONObject(File(folder.root, "health.json").also { HealthDataExport.writeJson(store, it, counted) }.readText()).getJSONObject("tables")
+
+    /** The days as the spreadsheet has them, each by the name of its column. */
+    private fun days(counted: Map<LocalDate, Counted> = emptyMap()): List<Map<String, String>> {
+        val zip = File(folder.root, "days.zip").also { HealthDataExport.writeCsv(store, it, counted) }
+        val lines = ZipFile(zip).use { it.getInputStream(it.getEntry("days_as_shown.csv")).bufferedReader().readText().split("\r\n").dropLast(1).map { l -> l.split(",") } }
+        return lines.drop(1).map { lines.first().zip(it).toMap() }
+    }
+
+    private val zone get() = ZoneId.systemDefault()
+    private val today get() = LocalDate.now(zone)
+
+    /** [hour] of the day [back] days ago. */
+    private fun at(back: Long, hour: String) = today.minusDays(back).atTime(LocalTime.parse(hour)).atZone(zone).toEpochSecond()
+    private fun offset(at: Long) = zone.rules.getOffset(Instant.ofEpochSecond(at)).totalSeconds
+
+    /** Two hours of walking from [hour], [steps] in all. */
+    private fun walk(back: Long, hour: String, steps: Int) =
+        at(back, hour).let { from -> store.putMinutes(offset(from), List(120) { MinuteSample(from + it * 60L, steps = steps / 120, distanceM = 50, heartRate = 100) }) }
+
+    private fun sleep(start: Long, end: Long, deep: Int, light: Int, nap: Boolean = false) = store.putSleep(
+        HealthStore.Sleep(start, end, offset(start), deep, light, 0, 0, null, null, null, nap),
+        listOf(HealthStore.Stage(start, start + deep * 60L, SleepStage.DEEP), HealthStore.Stage(start + deep * 60L, end, SleepStage.LIGHT)), "sleep$start",
+    )
+
+    private fun summary(back: Long, vararg values: Pair<String, Int>) = store.writableDatabase.insertOrThrow("summaries", null, ContentValues().apply {
+        val midnight = at(back, "00:00")
+        put("ts", midnight)
+        put("tz", offset(midnight))
+        values.forEach { (column, value) -> put(column, value) }
+    })
+
     @Test
-    fun `no table of the person's data is left out`() = assertEquals(HealthStore.EXPORT_TABLES, csv().keys)
+    fun `no table of the person's data is left out`() {
+        assertEquals(HealthStore.EXPORT_TABLES + "days_as_shown", csv().keys)
+        assertEquals(HealthStore.EXPORT_TABLES + "days_as_shown", json().keys().asSequence().toSet())
+    }
+
+    @Test
+    fun `each day goes out as its page shows it, also one the band never summed up`() {
+        walk(3, "10:00", 6_000)
+        summary(1, "steps" to 7_000, "resting_hr" to 57, "avg_hr" to 71)
+        walk(1, "10:00", 2_400)
+        val days = days()
+        // Two days ago nothing was recorded, and today nothing was yet.
+        assertEquals(listOf(today.minusDays(3).toString(), today.minusDays(1).toString()), days.map { it["date"] })
+        assertEquals(listOf("6000", "7000"), days.map { it["steps"] })
+        assertEquals(listOf("6000", "6000"), days.map { it["distance_m"] })
+        assertEquals(listOf("", "57"), days.map { it["resting_hr"] })
+        assertEquals(listOf("100", "71"), days.map { it["avg_hr"] })
+        assertEquals(listOf("", ""), days.map { it["asleep_min"] })
+    }
+
+    @Test
+    fun `today goes out with what the band has counted since the last sync`() {
+        summary(0, "steps" to 3_000, "standing_mask" to 0b111)
+        val counted = mapOf(today to Counted(today, at(0, "12:00"), RealtimeStats(steps = 4_321, calories = 90, heartRate = null, standingHours = 5)))
+        val day = days(counted).single()
+        assertEquals("4321" to "5", day["steps"] to day["standing_hours"])
+        val same = json(counted).getJSONArray("days_as_shown").getJSONObject(0)
+        assertEquals(4_321 to 5, same.getInt("steps") to same.getInt("standing_hours"))
+        assertTrue(same.isNull("resting_hr"))
+        // The band's own total stays as it was recorded.
+        assertEquals(3_000, json(counted).getJSONArray("summaries").getJSONObject(0).getInt("steps"))
+    }
+
+    @Test
+    fun `a night slept in two stretches is one night, and the nap is apart`() {
+        sleep(at(1, "23:00"), at(0, "02:00"), deep = 60, light = 120)
+        sleep(at(0, "03:00"), at(0, "06:30"), deep = 30, light = 180)
+        sleep(at(0, "13:00"), at(0, "13:40"), deep = 0, light = 40, nap = true)
+        val day = days().single()
+        assertEquals(listOf("390", "90", "300", "60", "40"), listOf("asleep_min", "deep_min", "light_min", "awake_min", "nap_min").map { day[it] })
+        assertEquals("23:00" to "06:30", day["sleep_start"]!!.substring(11, 16) to day["sleep_end"]!!.substring(11, 16))
+        val night = store.sleeps(0, Long.MAX_VALUE).byDay(zone).single().whole { store.stages(it) }
+        assertEquals("${SleepScores.of(store, night.session, night.stages)!!.value}", day["sleep_score"])
+    }
+
+    @Test
+    fun `a sleep goes out as recorded, with what the user made of it beside it`() {
+        val nights = listOf(3L, 2L, 1L, 0L).map { back -> at(back + 1, "23:00") to at(back, "07:00") }
+        nights.forEach { (start, end) -> sleep(start, end, deep = 80, light = 400) }
+        SleepAdjustmentsStore.save(context, nights[1].first, nights[1].second, nights[1].first + 3_600, nights[1].second - 1_800)
+        SleepMarksStore.set(context, nights[2].first, nights[2].second, SleepMarks.Kind.HIDDEN)
+        SleepMarksStore.set(context, nights[3].first, nights[3].second, SleepMarks.Kind.NAP)
+        val rows = json().getJSONArray("sleep").let { a -> List(a.length()) { a.getJSONObject(it) } }
+        assertEquals(nights, rows.map { it.getLong("start") to it.getLong("end_ts") })
+        assertEquals(List(4) { 400 }, rows.map { it.getInt("light_min") })
+        assertEquals(listOf(null, nights[1].first + 3_600, null, null), rows.map { r -> "corrected_start".takeUnless(r::isNull)?.let(r::getLong) })
+        assertEquals(listOf(null, nights[1].second - 1_800, null, null), rows.map { r -> "corrected_end".takeUnless(r::isNull)?.let(r::getLong) })
+        assertEquals(listOf(null, null, "hidden", "nap"), rows.map { r -> "corrected_kind".takeUnless(r::isNull)?.let(r::getString) })
+        // The day of the hidden one has no night, and that of the nap has the nap alone.
+        assertEquals(listOf("480" to "", "390" to "", "" to "480"), days().map { it["asleep_min"] to it["nap_min"] })
+    }
+
+    @Test
+    fun `the files of a workout have the pulse of the day where it brought none, and its own readings stay`() {
+        val start = at(1, "10:00")
+        walk(1, "10:00", 6_000)
+        fun workout(end: Long, vararg more: Pair<String, Number>) = store.writableDatabase.insertOrThrow("workouts", null, ContentValues().apply {
+            (listOf("start" to start, "end_ts" to end, "tz" to offset(start), "sport" to 1, "file_subtype" to 1) + more).forEach { (k, v) -> put(k, v.toLong()) }
+        })
+        workout(start + 600)
+        // Every half minute how fast it went, and never a pulse.
+        store.putSamples(start, List(20) { HealthStore.Sample(start + it * 30L, null, 2.5, 160) })
+        val w = store.workout(start)!!
+        val readings = store.readings(w)
+        assertTrue(readings.byTheMinute)
+        assertEquals(List(11) { start + it * 60L to 100 }, readings.pulse)
+        assertEquals("one reading for each moment", readings.samples.map { it.time }.distinct(), readings.samples.map { it.time })
+        val told = w.withPulse(readings.pulse)
+        assertEquals(100 to 100, told.avgHr to told.maxHr)
+        val read = TrackFiles.parse(RouteExport.fit(told, emptyList(), readings.samples)).single()
+        assertEquals("the pace of every half minute, and the pulse beside it", List(20) { 2.5 }, read.points.filter { it.time < start + 600 }.map { it.speedMs })
+        assertEquals(List(21) { 100 }, read.points.map { it.heartRate })
+        // One that brought its own keeps it.
+        store.putSamples(start, List(20) { HealthStore.Sample(start + it * 30L, 140, 2.5, 160) })
+        assertFalse(store.readings(w).byTheMinute)
+        assertEquals(setOf(140), store.readings(w).pulse.map { it.second }.toSet())
+    }
 
     @Test
     fun `a workout's other fields go out with their names, and a number where there is none`() {

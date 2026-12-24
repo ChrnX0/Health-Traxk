@@ -45,54 +45,66 @@ class BandAppLink(
     /** The fingerprint the band last sent with each app's 20/6, which may be fresher than the list's. */
     private val fingerprints = ConcurrentHashMap<String, ByteArray>()
 
+    /** Our apps as the band last told of them, in its list or by asking for us. They stand in for a list it hasn't sent. */
+    private val known = ConcurrentHashMap<String, BandApp>()
+
     private var sent = 0
     private var received = 0
     private var opens = 0
     private var asks = 0
     private var hellos = 0
 
-    @Volatile private var announced = false
+    /** The apps that were told we're here since the band connected. */
+    private val announced = ConcurrentHashMap.newKeySet<String>()
 
     fun register(packageName: String, handler: Handler) {
         handlers[packageName] = handler
     }
 
-    fun installed(packageName: String): BandApp? = apps.value?.firstOrNull { it.packageName == packageName }
+    fun installed(packageName: String): BandApp? {
+        val list = apps.value ?: return known[packageName]
+        return list.firstOrNull { it.packageName == packageName }
+    }
+
+    private fun inReach(packageName: String): BandApp? = if (connection.isReady) installed(packageName) else null
+
+    /** True while [packageName] can be opened and written to. */
+    fun reaches(packageName: String): Boolean = inReach(packageName) != null
 
     /** 20/4: open the app on the band. It then asks for us (20/6), and the handler hears onConnected. */
     fun open(packageName: String): Boolean {
-        val app = installed(packageName) ?: return false
-        opens++
-        return connection.send(QuickApps.launch(withFingerprint(app)), "open band app")
+        val app = inReach(packageName) ?: return false
+        return connection.send(QuickApps.launch(withFingerprint(app)), "open band app").also { if (it) opens++ }
     }
 
     /** 20/8 to [packageName]. False if the app isn't on the band or we're not connected. */
     fun send(packageName: String, text: String): Boolean {
-        val app = installed(packageName) ?: return false
-        sent++
-        return connection.send(QuickApps.message(withFingerprint(app), text.encodeToByteArray()), "band app message", quiet = true)
+        val app = inReach(packageName) ?: return false
+        return connection.send(QuickApps.message(withFingerprint(app), text.encodeToByteArray()), "band app message", quiet = true).also { if (it) sent++ }
     }
 
-    fun onDisconnected() {
-        announced = false
-    }
+    /** In contact again: an app of ours still open on the band gets its phone side back without waiting for the list. */
+    fun onReady() = announce(known.values)
+
+    fun onDisconnected() = announced.clear()
 
     fun onBand(event: Incoming) {
         when (event) {
             is Incoming.AppStatusRequest -> onStatusRequest(event)
-            is Incoming.AppList -> announce(event.apps)
+            is Incoming.AppList -> {
+                val ours = event.apps.filter { it.packageName.startsWith(OUR_PREFIX) }
+                known.keys.retainAll(ours.map { it.packageName }.toSet())
+                ours.forEach { known[it.packageName] = it }
+                announce(ours)
+            }
             is Incoming.AppMessage -> onMessage(event)
             else -> Unit
         }
     }
 
-    /** First app list after login: say we're here for our apps on the band. */
-    private fun announce(list: List<BandApp>) {
-        if (announced) return
-        announced = true
-        list.filter { it.packageName.startsWith(OUR_PREFIX) }.forEach {
-            connection.send(QuickApps.phoneAppStatus(it.packageName, fingerprintOf(it), QuickApps.STATUS_CONNECTED), "band app phone status")
-        }
+    /** Says we're here for our apps on the band, once in each connection. */
+    private fun announce(ours: Collection<BandApp>) = ours.filter { announced.add(it.packageName) }.forEach {
+        connection.send(QuickApps.phoneAppStatus(it.packageName, fingerprintOf(it), QuickApps.STATUS_CONNECTED), "band app phone status")
     }
 
     /**
@@ -105,6 +117,7 @@ class BandAppLink(
         LogBook.i("Band app asks for its phone side: ${label(event.packageName)}")
         if (!ours) return
         event.fingerprint?.let { fingerprints[event.packageName] = it }
+        known.putIfAbsent(event.packageName, BandApp(event.packageName, event.packageName, null, true, event.fingerprint))
         connection.send(QuickApps.phoneAppStatus(event.packageName, event.fingerprint, QuickApps.STATUS_CONNECTED), "band app phone status")
         handlers[event.packageName]?.let { h -> scope.launch { runCatching { h.onConnected() }.onFailure { LogBook.w("Band app handler failed", it) } } }
     }

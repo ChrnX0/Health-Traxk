@@ -269,7 +269,7 @@
     <string name="traxk_activity_overview">Atividade</string>
     <string name="traxk_daily_goals">Metas do dia</string>
     <string name="traxk_json_export">Exportar em JSON</string>
-    <string name="traxk_json_note">Compartilhe o histórico do celular, incluindo percursos quando disponíveis. Escolha um destino de confiança.</string>
+    <string name="traxk_json_note">Compartilhe o histórico do celular, incluindo percursos quando disponíveis. A parte days_as_shown traz os números que você vê no app. Escolha um destino de confiança.</string>
     <string name="traxk_json_failed">Não foi possível exportar em JSON.</string>
     <string name="band_apps_title">Apps da pulseira</string>
     <string name="band_suggested">Disponíveis para instalar</string>

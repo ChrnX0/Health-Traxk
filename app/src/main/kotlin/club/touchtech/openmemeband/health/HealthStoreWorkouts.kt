@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.WorkoutDetails
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span as RecordedSpan
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.update
 
 // Workouts with their samples and routes, and the figures read from them.
@@ -35,6 +36,31 @@ fun HealthStore.workoutDetailsFile(start: Long): ActivityFile? = readableDatabas
     "SELECT r.bytes FROM workouts w JOIN raw_files r ON r.type = 1 AND r.ts = w.start AND r.subtype = w.file_subtype AND r.detail = 0 WHERE w.start = ?",
     arrayOf(start.toString()),
 ).use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+
+/** What is known of a workout moment by moment. [byTheMinute]: its pulse is that of the day's minutes, about one each. */
+class WorkoutReadings(val samples: List<Sample>, val byTheMinute: Boolean) {
+    /** When the heart beat and how fast. */
+    val pulse: List<Pair<Long, Int>> = samples.mapNotNull { s -> s.hr?.takeIf { it > 0 }?.let { s.time to it } }
+}
+
+/**
+ * The readings of [w]. One from a Mi Fitness export, or found by the app and confirmed, brings no pulse of its own: it has the one
+ * the band took all day, in the minutes stored for the same time.
+ */
+fun HealthStore.readings(w: Workout): WorkoutReadings {
+    val own = samples(w.start)
+    if (own.any { (it.hr ?: 0) > 0 }) return WorkoutReadings(own, byTheMinute = false)
+    val pulse = minuteHeartRates(w.start, w.end + 1).toMap()
+    val at = own.associateBy { it.time }
+    val filled = pulse.map { (time, bpm) -> (at[time] ?: Sample(time, null, null, null)).copy(hr = bpm) }
+    return WorkoutReadings((own.filter { it.time !in pulse } + filled).sortedBy { it.time }, byTheMinute = true)
+}
+
+/** The workout with the pulse its page gives it: what it came with, and where that is missing what [pulse] adds up to. */
+internal fun Workout.withPulse(pulse: List<Pair<Long, Int>>): Workout = copy(
+    avgHr = avgHr?.takeIf { it > 0 } ?: pulse.takeIf { it.isNotEmpty() }?.map { it.second }?.average()?.roundToInt(),
+    maxHr = maxHr?.takeIf { it > 0 } ?: pulse.maxOfOrNull { it.second },
+)
 
 /** Each workout's start and its own training load, for days whose summary has none. */
 fun HealthStore.workoutLoads(): List<Pair<Long, Int>> = readableDatabase.rawQuery("SELECT start, load FROM workouts WHERE load IS NOT NULL", null)

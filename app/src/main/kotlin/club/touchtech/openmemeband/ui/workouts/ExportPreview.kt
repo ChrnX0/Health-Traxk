@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.RouteExport
+import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.fit.ExportFields
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -33,7 +34,7 @@ internal fun ExportPreviewSheet(
         heartRate = samples.any { it.hr != null },
         speed = samples.any { it.speed != null },
         cadence = samples.any { it.cadence != null },
-        distance = w.distanceM != null || route.size > 1,
+        distance = w.shownDistance() != null || route.size > 1,
         calories = w.kcal != null,
         heartRateSummary = w.avgHr != null || w.maxHr != null,
         climb = w.ascentM != null || w.descentM != null,

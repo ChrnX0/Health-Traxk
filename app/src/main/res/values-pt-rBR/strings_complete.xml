@@ -551,7 +551,7 @@
     <string name="find_phone_found">Encontrei</string>
     <string name="find_phone_text">Toque em “Encontrei” para parar o som.</string>
     <string name="find_phone_title">Sua pulseira está procurando este celular</string>
-    <string name="h_data_csv_note">Um ZIP com uma planilha para cada tipo de dado: totais diários, minuto a minuto, sono, treinos e percursos.</string>
+    <string name="h_data_csv_note">Um ZIP com uma planilha para cada tipo de dado. A days_as_shown traz cada dia com os números que você vê no app. As outras trazem o que foi gravado: totais diários, minuto a minuto, sono com as suas correções ao lado, treinos e percursos.</string>
     <string name="h_import_body">Importe registros que a pulseira já não mantém. Na conta Xiaomi, solicite uma cópia dos dados em Privacidade → Gerenciar seus dados → Mi Fitness. Você recebe os arquivos ZIP e a senha por e-mail. O Health-Traxk lê os arquivos no celular e dá prioridade às medições sincronizadas da pulseira. O arquivo do Mi Fitness inclui links para as rotas, sem as coordenadas necessárias para importá-las.</string>
     <string name="h_import_password_body">A senha enviada por e-mail pela Xiaomi. Ela é usada apenas nesta importação e não é salva. Deixe em branco se os arquivos CSV já estiverem descompactados.</string>
     <string name="h_import_password_title">Senha da exportação</string>

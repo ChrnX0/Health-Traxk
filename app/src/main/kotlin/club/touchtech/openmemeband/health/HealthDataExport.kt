@@ -10,6 +10,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.Writer
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -22,22 +23,43 @@ import kotlinx.coroutines.withContext
 
 /**
  * Shares the derived health tables as CSV or JSON. Raw band files and credentials are excluded.
+ *
+ * The tables go out as they were recorded, and a day there is in pieces: a summary that can be hours old, minutes that go past it, a night
+ * the user gave other hours. [DAYS] has each day as the app shows it, so that nobody has to put them together to get the number of the screen.
  */
 object HealthDataExport {
-    /**
-     * Table, sort order, the column holding the row's time, the column holding its zone offset, and an
-     * optional column whose stored number gets a readable name in an extra "<column>_name" column.
-     */
-    private data class Table(val name: String, val order: String, val time: String, val zone: String?, val named: Pair<String, (Int) -> String>? = null)
+    /** The sheet with each day as its pages show it ([DayShown]). */
+    internal const val DAYS = "days_as_shown"
+
+    /** A column that no table has, worked out for each row. */
+    private class Extra(val name: String, val of: (Cursor) -> Any?)
+
+    /** Table, sort order, the column holding the row's time, the column holding its zone offset, and what each row gets beside its own columns. */
+    private class Table(val name: String, val order: String, val time: String, val zone: String?, val extras: (HealthStore) -> List<Extra> = { emptyList() })
+
+    /** The readable name of the number stored in [column], in a "<column>_name" column. */
+    private fun named(column: String, label: (Int) -> String?): (HealthStore) -> List<Extra> =
+        { listOf(Extra("${column}_name") { c -> c.getColumnIndexOrThrow(column).takeUnless(c::isNull)?.let { label(c.getInt(it)) } }) }
+
+    /** What the user made of a sleep: other hours, a nap that was a night, or nothing at all. The row itself stays as the band sent it. */
+    private fun corrections(store: HealthStore): List<Extra> {
+        val shown = (store.sleeps(0, Long.MAX_VALUE) + store.hiddenSleeps()).associateBy { it.recordedStart }
+        fun extra(name: String, of: (HealthStore.Sleep) -> Any?) = Extra(name) { c -> shown[c.getLong(c.getColumnIndexOrThrow("start"))]?.let(of) }
+        return listOf(
+            extra("corrected_start") { it.start.takeIf { _ -> it.recorded != null } },
+            extra("corrected_end") { it.end.takeIf { _ -> it.recorded != null } },
+            extra("corrected_kind") { it.mark?.name?.lowercase() },
+        )
+    }
 
     private val TABLES = listOf(
         Table("summaries", "ts", "ts", "tz"),
         Table("minutes", "ts", "ts", "tz"),
-        Table("manual", "ts", "ts", null, "kind" to { k: Int -> ManualKind.entries.getOrNull(k)?.name?.lowercase() ?: "" }),
-        Table("sleep", "start", "start", "tz"),
-        Table("sleep_stages", "session, start", "start", null, "stage" to { k: Int -> SleepStage.entries.getOrNull(k)?.name?.lowercase() ?: "" }),
+        Table("manual", "ts", "ts", null, named("kind") { ManualKind.entries.getOrNull(it)?.name?.lowercase() }),
+        Table("sleep", "start", "start", "tz", ::corrections),
+        Table("sleep_stages", "session, start", "start", null, named("stage") { SleepStage.entries.getOrNull(it)?.name?.lowercase() }),
         Table("workouts", "start", "start", "tz"),
-        Table("workout_fields", "workout, field", "workout", null, "field" to { k: Int -> WorkoutField.of(k)?.key ?: "" }),
+        Table("workout_fields", "workout, field", "workout", null, named("field") { WorkoutField.of(it)?.key }),
         Table("workout_samples", "workout, ts", "ts", null),
         Table("route", "workout, ts", "ts", null),
         Table("vo2max", "ts", "ts", null),
@@ -48,78 +70,46 @@ object HealthDataExport {
 
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
 
-    suspend fun shareCsv(context: Context, store: HealthStore) {
+    /** [counted] is what the band has said of today since the last sync, as the screens have it. */
+    suspend fun shareCsv(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
-            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it) }
+            File(RouteExport.sharedDir(context), "health-traxk-health-csv.zip").also { writeCsv(store, it, counted) }
         }
         RouteExport.shareFile(context, file, "application/zip")
     }
 
-    /** One CSV file for each table, all in [zip]. */
-    internal fun writeCsv(store: HealthStore, zip: File) {
+    /** One CSV file for each table, and one with the days, all in [zip]. */
+    internal fun writeCsv(store: HealthStore, zip: File, counted: Map<LocalDate, Counted> = emptyMap()) {
         val localZone = ZoneId.systemDefault()
         ZipOutputStream(FileOutputStream(zip)).use { out ->
-            TABLES.forEach { t ->
-                out.putNextEntry(ZipEntry("${t.name}.csv"))
-                val w = out.writer(Charsets.UTF_8)
-                store.dump(
-                    t.name,
-                    t.order,
-                    header = { columns -> w.line(listOf("local_time") + columns.toList() + listOfNotNull(t.named?.let { "${it.first}_name" })) },
-                ) { c ->
-                    val name = t.named?.let { (column, label) -> label(c.getInt(c.getColumnIndexOrThrow(column))) }
-                    w.line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + listOfNotNull(name))
-                }
-                w.flush()
+            fun sheet(name: String, write: Writer.() -> Unit) {
+                out.putNextEntry(ZipEntry("$name.csv"))
+                out.writer(Charsets.UTF_8).apply(write).flush()
                 out.closeEntry()
+            }
+            sheet(DAYS) {
+                line(DayShown.COLUMNS.map { it.first })
+                store.daysShown(localZone, counted).forEach { day -> line(DayShown.COLUMNS.map { (_, value) -> value(day)?.toString().orEmpty() }) }
+            }
+            TABLES.forEach { t ->
+                val extras = t.extras(store)
+                sheet(t.name) {
+                    store.dump(t.name, t.order, header = { columns -> line(listOf("local_time") + columns.toList() + extras.map { it.name }) }) { c ->
+                        line(listOf(t.localTime(c, localZone)) + (0 until c.columnCount).map { c.cell(it) } + extras.map { it.of(c)?.toString().orEmpty() })
+                    }
+                }
             }
         }
     }
 
-    suspend fun shareJson(context: Context, store: HealthStore) {
+    suspend fun shareJson(context: Context, store: HealthStore, counted: Map<LocalDate, Counted>) {
         val file = withContext(Dispatchers.IO) {
             val exportContext = currentCoroutineContext()
-            val localZone = ZoneId.systemDefault()
             val directory = File(context.cacheDir, "shared").apply { mkdirs() }
             val file = File.createTempFile("health-traxk-", ".json", directory)
             var completed = false
             try {
-                JsonWriter(file.bufferedWriter(Charsets.UTF_8)).use { json ->
-                    json.beginObject()
-                    json.name("schema_version").value(1L)
-                    json.name("exported_at").value(Instant.now().toString())
-                    json.name("fallback_zone").value(localZone.id)
-                    json.name("tables").beginObject()
-                    TABLES.forEach { table ->
-                        json.name(table.name).beginArray()
-                        store.dump(table.name, table.order, header = {}) { cursor ->
-                            exportContext.ensureActive()
-                            json.beginObject()
-                            json.name("local_time").value(table.localTime(cursor, localZone))
-                            for (i in 0 until cursor.columnCount) {
-                                json.name(cursor.getColumnName(i))
-                                when (cursor.getType(i)) {
-                                    Cursor.FIELD_TYPE_INTEGER -> json.value(cursor.getLong(i))
-                                    Cursor.FIELD_TYPE_FLOAT -> {
-                                        val value = cursor.getDouble(i)
-                                        if (value.isFinite()) json.value(value) else json.nullValue()
-                                    }
-                                    Cursor.FIELD_TYPE_STRING -> json.value(cursor.getString(i))
-                                    else -> json.nullValue()
-                                }
-                            }
-                            table.named?.let { (column, label) ->
-                                val index = cursor.getColumnIndexOrThrow(column)
-                                json.name("${column}_name")
-                                if (cursor.isNull(index)) json.nullValue() else json.value(label(cursor.getInt(index)))
-                            }
-                            json.endObject()
-                        }
-                        json.endArray()
-                    }
-                    json.endObject()
-                    json.endObject()
-                }
+                writeJson(store, file, counted) { exportContext.ensureActive() }
                 completed = true
                 file
             } finally {
@@ -127,6 +117,60 @@ object HealthDataExport {
             }
         }
         RouteExport.shareFile(context, file, "application/json")
+    }
+
+    /** The same as [writeCsv] in one [file]; [each] runs before every row, to stop a long one. */
+    internal fun writeJson(store: HealthStore, file: File, counted: Map<LocalDate, Counted> = emptyMap(), each: () -> Unit = {}) {
+        val localZone = ZoneId.systemDefault()
+        JsonWriter(file.bufferedWriter(Charsets.UTF_8)).use { json ->
+            fun put(name: String, value: Any?) {
+                json.name(name)
+                when (value) {
+                    is Double -> if (value.isFinite()) json.value(value) else json.nullValue()
+                    is Number -> json.value(value.toLong())
+                    is String -> json.value(value)
+                    else -> json.nullValue()
+                }
+            }
+            json.beginObject()
+            json.name("schema_version").value(1L)
+            json.name("exported_at").value(Instant.now().toString())
+            json.name("fallback_zone").value(localZone.id)
+            json.name("tables").beginObject()
+            json.name(DAYS).beginArray()
+            store.daysShown(localZone, counted).forEach { day ->
+                each()
+                json.beginObject()
+                DayShown.COLUMNS.forEach { (name, value) -> put(name, value(day)) }
+                json.endObject()
+            }
+            json.endArray()
+            TABLES.forEach { table ->
+                val extras = table.extras(store)
+                json.name(table.name).beginArray()
+                store.dump(table.name, table.order, header = {}) { cursor ->
+                    each()
+                    json.beginObject()
+                    json.name("local_time").value(table.localTime(cursor, localZone))
+                    for (i in 0 until cursor.columnCount) {
+                        put(
+                            cursor.getColumnName(i),
+                            when (cursor.getType(i)) {
+                                Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(i)
+                                Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(i)
+                                Cursor.FIELD_TYPE_STRING -> cursor.getString(i)
+                                else -> null
+                            },
+                        )
+                    }
+                    extras.forEach { put(it.name, it.of(cursor)) }
+                    json.endObject()
+                }
+                json.endArray()
+            }
+            json.endObject()
+            json.endObject()
+        }
     }
 
     private fun Table.localTime(cursor: Cursor, localZone: ZoneId): String {
