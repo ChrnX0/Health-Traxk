@@ -1,0 +1,1061 @@
+# Os nomes curtos dos emojis, para os textos na pulseira (ver WristTexts.kt): o nome, um tab e os emojis que ele diz,
+# sem a cor da pele e sem U+FE0F. Nos nomes, só letras, espaços, - e ’. Os mesmos emojis nas duas línguas.
+# desenhados pela própria pulseira, para os lugares onde os desenhos podem não aparecer
+olhos de coração	😍
+mandando beijo	😘 😚
+chorando de rir	😂 🤣
+sorriso	😊
+estiloso	😎
+piscadinha	😉
+beijo	💋
+joinha	👍
+sorrindo	😀 😄 😁
+chorando muito	😭
+pedindo com jeitinho	🥺
+brilho	✨
+obrigado	🙏
+apaixonado	🥰
+pensando	🤔
+fogo	🔥
+cansaço	😩 😫
+pensativo	😔
+OK	👌
+sorriso maroto	😏
+alívio com suor	😅
+coração partido	💔
+alívio	😌
+chorando	😢
+envergonhado	😳
+mãos para cima	🙌
+macaco sem olhar	🙈
+paz e amor	✌
+delícia	😋
+sem expressão	😑 😐
+com sono	😴 😪
+mostrando a língua	😜 😛 😝
+decepção	😞
+confusão	😕
+palmas	👏
+força	💪
+rosa	🌹
+caveira	💀
+grito	😱
+te amo	🤟
+raiva	😡 😤
+câmera	📷
+diabinho	😈
+festa	🎉
+atendente	💁
+macaco sem falar	🙊
+mão aberta	✋
+lua com rosto	🌚
+anjo	😇
+soco	👊
+coroa	👑
+suor frio	😓
+gato apaixonado	😻
+tristeza com suor	😥
+olhos de estrela	🤩
+raio	⚡
+máscara no rosto	😷
+aceno	👋
+explosão	💥
+risadinha	🤭
+bocejo	🥱
+cocô	💩
+foguete	🚀
+# rostos
+de ponta-cabeça	🙃
+derretendo	🫠
+rosto rachando	🫫
+sorriso com lágrima	🥲
+olhos de cifrão	🤑
+abraço	🤗 🫂
+espanto	🫢
+espiando	🫣
+silêncio	🤫
+continência	🫡
+boca fechada	🤐
+desconfiança	🤨
+rosto invisível	🫥
+aborrecimento	😒
+olhos revirados	🙄
+careta	😬
+mentira	🤥
+tremendo	🫨
+babando	🤤
+exaustão	🫩
+febre	🤒
+machucado	🤕
+enjoo	🤢
+vômito	🤮
+espirro	🤧
+calor	🥵
+frio	🥶
+tontura	🥴 😵 😵‍💫
+cabeça explodindo	🤯
+caubói	🤠
+disfarce	🥸
+nerd	🤓
+monóculo	🧐
+boca torta	🫤
+surpresa	😮 😯 😲
+rosto distorcido	🫪
+segurando o choro	🥹
+aflição	😦 😧
+suspiro	😮‍💨
+cabeça nas nuvens	😶‍🌫
+cabeça dizendo não	🙂‍↔
+cabeça dizendo sim	🙂‍↕
+palhaço	🤡
+ogro	👹
+duende	👺
+fantasma	👻
+ET	👽
+monstrinho	👾
+robô	🤖
+macaco sem ouvir	🙉
+carta de amor	💌
+coração marrom	🤎
+coração preto	🖤
+coração cinza	🩶
+coração remendado	❤‍🩹
+irritação	💢
+briga	🫯
+gotas de suor	💦
+rapidez	💨
+buraco	🕳
+balão de fala	💬 🗨
+balão de raiva	🗯
+pensamento	💭
+olho em balão	👁‍🗨
+# mãos e corpo
+saudação vulcana	🖖
+palma para baixo	🫳
+palma para cima	🫴
+dedos juntos	🤌
+pouquinho	🤏
+dedos cruzados	🤞
+coração com os dedos	🫰
+me liga	🤙
+dedo do meio	🖕
+você	🫵
+polegar para baixo	👎
+coração com as mãos	🫶
+mãos abertas	👐
+palmas para cima	🤲
+aperto de mão	🤝 🫱‍🫲
+escrevendo	✍
+unhas	💅
+selfie	🤳
+perna mecânica	🦿
+perna	🦵
+pé	🦶
+orelha	👂
+aparelho auditivo	🦻
+nariz	👃
+cérebro	🧠
+coração humano	🫀
+pulmões	🫁
+dente	🦷
+osso	🦴
+olhos	👀
+olho	👁
+língua	👅
+boca	👄
+mordendo o lábio	🫦
+pegadas	👣
+impressão digital	🫆
+# pessoas
+bebê	👶 🚼
+criança	🧒
+menino	👦
+menina	👧
+pessoa	🧑
+contato	👤
+pessoas	👥
+pessoa loira	👱
+loiro	👱‍♂
+loira	👱‍♀
+homem	👨
+barba	🧔
+mulher	👩
+pessoa idosa	🧓
+idoso	👴
+idosa	👵
+testa franzida	🙍
+bico	🙎
+gesto de não	🙅
+gesto de OK	🙆
+mão levantada	🙋
+pessoa surda	🧏
+reverência	🙇
+mão no rosto	🤦
+dando de ombros	🤷
+policial	👮
+detetive	🕵
+guarda	💂
+ninja	🥷
+operário	👷
+operária	👷‍♀
+realeza	🫅
+príncipe	🤴
+princesa	👸
+turbante	👳
+gorro	👲
+véu	🧕
+smoking	🤵
+noiva	👰
+noivo	👰‍♂
+grávida	🤰 🫄
+homem grávido	🫃
+amamentando	🤱
+dando mamadeira	👩‍🍼 👨‍🍼 🧑‍🍼
+anjinho	👼
+Papai Noel	🎅
+Mamãe Noel	🤶
+Noel	🧑‍🎄
+super-herói	🦸
+super-heroína	🦸‍♀
+vilão	🦹
+vilã	🦹‍♀
+mago	🧙
+maga	🧙‍♀
+fada	🧚
+vampiro	🧛
+vampira	🧛‍♀
+sereia	🧜
+tritão	🧜‍♂
+elfo	🧝
+elfa	🧝‍♀
+gênio	🧞
+zumbi	🧟
+troll	🧌
+pé-grande	🫈
+massagem	💆
+corte de cabelo	💇
+andando	🚶
+em pé	🧍
+de joelhos	🧎
+correndo	🏃
+dançando	💃 🕺 👯
+balé	🧑‍🩰
+homem de terno	🕴
+sauna	🧖
+escalando	🧗
+esgrima	🤺
+corrida de cavalos	🏇
+esqui	⛷ 🎿
+snowboard	🏂
+golfe	🏌 ⛳
+surfe	🏄
+remo	🚣
+natação	🏊
+basquete	⛹ 🏀
+musculação	🏋
+pedalando	🚴
+mountain bike	🚵
+dando estrela	🤸
+luta	🤼
+polo aquático	🤽
+handebol	🤾
+malabarismo	🤹
+meditando	🧘
+tomando banho	🛀
+dormindo	🛌
+mãos dadas	👭 👫 👬
+beijo	💏
+casal	💑
+família	👪
+falando	🗣
+médico	🧑‍⚕ 👨‍⚕
+médica	👩‍⚕
+formando	🧑‍🎓 👨‍🎓
+formanda	👩‍🎓
+professor	🧑‍🏫 👨‍🏫
+professora	👩‍🏫
+juiz	🧑‍⚖ 👨‍⚖
+juíza	👩‍⚖
+fazendeiro	🧑‍🌾 👨‍🌾
+fazendeira	👩‍🌾
+cozinheiro	🧑‍🍳 👨‍🍳
+cozinheira	👩‍🍳
+mecânico	🧑‍🔧 👨‍🔧
+mecânica	👩‍🔧
+operário	🧑‍🏭 👨‍🏭
+operária	👩‍🏭
+executivo	🧑‍💼 👨‍💼
+executiva	👩‍💼
+cientista	🧑‍🔬 👨‍🔬 👩‍🔬
+programador	🧑‍💻 👨‍💻
+programadora	👩‍💻
+cantor	🧑‍🎤 👨‍🎤
+cantora	👩‍🎤
+artista	🧑‍🎨 👨‍🎨 👩‍🎨
+piloto	🧑‍✈ 👨‍✈ 👩‍✈
+astronauta	🧑‍🚀 👨‍🚀 👩‍🚀
+bombeiro	🧑‍🚒 👨‍🚒
+bombeira	👩‍🚒
+bengala branca	🦯 🧑‍🦯 👨‍🦯 👩‍🦯
+cadeira de rodas	♿ 🦽 🦼 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽
+cabelo ruivo	🦰
+cabelo cacheado	🦱
+cabelo branco	🦳
+careca	🦲
+# animais e natureza
+macaco	🐵 🐒
+gorila	🦍
+orangotango	🦧
+cachorro	🐶 🐕
+cão-guia	🦮 🐕‍🦺
+poodle	🐩
+lobo	🐺
+raposa	🦊
+guaxinim	🦝
+gato	🐱 🐈
+gato preto	🐈‍⬛
+leão	🦁
+tigre	🐯 🐅
+leopardo	🐆
+cavalo	🐴 🐎
+alce	🫎
+burro	🫏
+unicórnio	🦄
+zebra	🦓
+cervo	🦌
+bisão	🦬
+vaca	🐮 🐄
+boi	🐂
+búfalo	🐃
+porco	🐷 🐖
+javali	🐗
+focinho	🐽
+carneiro	🐏
+ovelha	🐑
+cabra	🐐
+camelo	🐪 🐫
+lhama	🦙
+girafa	🦒
+elefante	🐘
+mamute	🦣
+rinoceronte	🦏
+hipopótamo	🦛
+camundongo	🐭 🐁
+rato	🐀
+hamster	🐹
+coelho	🐰 🐇
+esquilo	🐿
+castor	🦫
+ouriço	🦔
+morcego	🦇
+urso	🐻
+urso polar	🐻‍❄
+coala	🐨
+panda	🐼
+bicho-preguiça	🦥
+lontra	🦦
+gambá	🦨
+canguru	🦘
+texugo	🦡
+patinhas	🐾
+peru	🦃
+galinha	🐔
+galo	🐓
+pintinho	🐣 🐤 🐥
+pássaro	🐦
+pássaro preto	🐦‍⬛
+fênix	🐦‍🔥
+pinguim	🐧
+pomba	🕊
+águia	🦅
+pato	🦆
+cisne	🦢
+coruja	🦉
+dodô	🦤
+pena	🪶
+flamingo	🦩
+pavão	🦚
+papagaio	🦜
+asa	🪽
+ganso	🪿
+sapo	🐸
+jacaré	🐊
+tartaruga	🐢
+lagarto	🦎
+cobra	🐍
+dragão	🐲 🐉
+dinossauro	🦕 🦖
+baleia	🐳 🐋
+golfinho	🐬
+orca	🫍
+foca	🦭
+peixe	🐟 🐠
+baiacu	🐡
+tubarão	🦈
+polvo	🐙
+concha	🐚
+coral	🪸
+água-viva	🪼
+caranguejo	🦀
+lagosta	🦞
+camarão	🦐
+lula	🦑
+ostra	🦪
+caracol	🐌
+borboleta	🦋 🫌
+inseto	🐛
+formiga	🐜
+abelha	🐝
+besouro	🪲
+joaninha	🐞
+grilo	🦗
+barata	🪳
+aranha	🕷
+teia de aranha	🕸
+escorpião	🦂
+mosquito	🦟
+mosca	🪰
+minhoca	🪱
+micróbio	🦠
+buquê	💐
+lótus	🪷
+flor murcha	🥀
+girassol	🌻
+tulipa	🌷
+jacinto	🪻
+broto	🌱
+vaso de planta	🪴
+pinheiro	🌲
+árvore	🌳
+palmeira	🌴
+cacto	🌵
+espiga	🌾
+erva	🌿
+trevo	☘ 🍀
+folhas	🍁 🍂 🍃
+ninho	🪹 🪺
+cogumelo	🍄 🍄‍🟫
+árvore seca	🪾
+# comidas e bebidas
+uvas	🍇
+melão	🍈
+melancia	🍉
+tangerina	🍊
+limão	🍋
+limão	🍋‍🟩
+banana	🍌
+abacaxi	🍍
+manga	🥭
+maçã	🍎 🍏
+pera	🍐
+pêssego	🍑
+cereja	🍒
+morango	🍓
+mirtilo	🫐
+kiwi	🥝
+tomate	🍅
+azeitona	🫒
+coco	🥥
+abacate	🥑
+berinjela	🍆
+batata	🥔
+cenoura	🥕
+milho	🌽
+pimenta	🌶
+pimentão	🫑
+pepino	🥒
+picles	🫝
+verdura	🥬
+brócolis	🥦
+alho	🧄
+cebola	🧅
+amendoim	🥜
+feijão	🫘
+castanha	🌰
+gengibre	🫚
+ervilha	🫛
+beterraba	🫜
+pão	🍞
+croissant	🥐
+baguete	🥖
+pão sírio	🫓
+pretzel	🥨
+bagel	🥯
+panqueca	🥞
+waffle	🧇
+queijo	🧀
+carne	🍖 🥩
+coxa de frango	🍗
+bacon	🥓
+hambúrguer	🍔
+batata frita	🍟
+pizza	🍕
+cachorro-quente	🌭
+sanduíche	🥪
+taco	🌮
+burrito	🌯
+tamale	🫔
+kebab	🥙
+falafel	🧆
+ovo	🥚
+ovo frito	🍳
+ensopado	🥘 🍲
+fondue	🫕
+tigela	🥣
+salada	🥗
+pipoca	🍿
+manteiga	🧈
+sal	🧂
+comida em lata	🥫
+marmita	🍱
+biscoito de arroz	🍘
+bolinho de arroz	🍙
+arroz	🍚
+curry	🍛
+lámen	🍜
+espaguete	🍝
+batata-doce	🍠
+espetinho	🍢
+sushi	🍣
+camarão frito	🍤
+bolinho de peixe	🍥
+bolo lunar	🥮
+dango	🍡
+guioza	🥟
+biscoito da sorte	🥠
+comida para viagem	🥡
+sorvete	🍦 🍨
+raspadinha	🍧
+donut	🍩
+biscoito	🍪
+bolo	🎂 🍰
+cupcake	🧁
+torta	🥧
+chocolate	🍫
+bala	🍬
+pirulito	🍭
+pudim	🍮
+mel	🍯
+mamadeira	🍼
+leite	🥛
+café	☕
+bule	🫖
+chá	🍵
+saquê	🍶
+champanhe	🍾
+vinho	🍷
+drinque	🍸 🍹
+cerveja	🍺 🍻
+brinde	🥂
+uísque	🥃
+derramando	🫗
+refrigerante	🥤
+chá de bolhas	🧋
+suco	🧃
+chimarrão	🧉
+gelo	🧊
+hashi	🥢
+talheres	🍽 🍴
+colher	🥄
+faca	🔪
+pote	🫙
+ânfora	🏺
+# viagens e lugares
+planeta Terra	🌍 🌎 🌏
+globo	🌐
+mapa	🗺
+mapa do Japão	🗾
+bússola	🧭
+montanha	🏔 ⛰ 🗻
+deslizamento	🛘
+vulcão	🌋
+acampamento	🏕 ⛺
+praia	🏖
+deserto	🏜
+ilha	🏝
+parque	🏞
+estádio	🏟
+prédio histórico	🏛
+obra	🏗 🚧
+tijolos	🧱
+pedra	🪨
+lenha	🪵
+cabana	🛖
+casas	🏘
+casa abandonada	🏚
+casa	🏠 🏡
+prédio	🏢
+correio	🏣 🏤
+hospital	🏥
+banco	🏦
+hotel	🏨
+motel	🏩
+loja	🏪 🏬
+escola	🏫
+fábrica	🏭
+castelo	🏯 🏰
+casamento	💒
+torre	🗼
+Estátua da Liberdade	🗽
+igreja	⛪
+mesquita	🕌
+templo hindu	🛕
+sinagoga	🕍
+santuário japonês	⛩
+Caaba	🕋
+fonte	⛲
+neblina	🌁 🌫
+noite na cidade	🌃
+cidade	🏙
+nascer do sol	🌄 🌅
+pôr do sol	🌆 🌇
+ponte	🌉
+carrossel	🎠
+escorregador	🛝
+roda-gigante	🎡
+montanha-russa	🎢
+barbearia	💈
+circo	🎪
+trem	🚂 🚃 🚄 🚅 🚆 🚈 🚝 🚞
+metrô	🚇
+estação	🚉
+bonde	🚊 🚋
+ônibus	🚌 🚍 🚎
+van	🚐
+ambulância	🚑
+carro dos bombeiros	🚒
+carro da polícia	🚓 🚔
+táxi	🚕 🚖
+carro	🚗 🚘 🚙
+picape	🛻
+caminhão	🚚 🚛
+trator	🚜
+carro de corrida	🏎
+moto	🏍
+motoneta	🛵
+tuk-tuk	🛺
+bicicleta	🚲
+patinete	🛴
+skate	🛹
+patins	🛼
+ponto de ônibus	🚏
+estrada	🛣
+trilhos	🛤
+barril	🛢
+posto de gasolina	⛽
+roda	🛞
+sirene	🚨
+semáforo	🚥 🚦
+pare	🛑
+farol	🛙
+âncora	⚓
+boia	🛟
+veleiro	⛵
+canoa	🛶
+lancha	🚤 🛥
+navio	🛳 🚢
+balsa	⛴
+avião	✈ 🛩
+decolagem	🛫
+pouso	🛬
+paraquedas	🪂
+assento	💺
+helicóptero	🚁
+teleférico	🚟 🚠 🚡
+satélite	🛰
+disco voador	🛸
+campainha	🛎
+mala	🧳
+ampulheta	⌛ ⏳
+relógio de pulso	⌚
+despertador	⏰
+cronômetro	⏱ ⏲
+relógio	🕰 🕛 🕧 🕐 🕜 🕑 🕝 🕒 🕞 🕓 🕟 🕔 🕠 🕕 🕡 🕖 🕢 🕗 🕣 🕘 🕤 🕙 🕥 🕚 🕦
+lua nova	🌑
+lua crescente	🌒 🌓 🌔
+lua cheia	🌕 🌝
+lua minguante	🌖 🌗 🌘
+lua	🌙 🌛 🌜
+termômetro	🌡
+planeta	🪐
+galáxia	🌌
+sol e nuvens	⛅ 🌤 🌥
+sol e chuva	🌦
+chuva	🌧
+trovoada	⛈ 🌩
+neve	🌨
+floco de neve	❄
+tornado	🌪
+vento	🌬
+ciclone	🌀
+arco-íris	🌈
+guarda-sol	⛱
+cometa	☄
+meteoro	🪋
+gota	💧
+onda	🌊
+# atividades
+abóbora de Halloween	🎃
+árvore de Natal	🎄
+fogos de artifício	🎆 🎇
+bombinha	🧨
+balão	🎈
+árvore de Tanabata	🎋
+enfeite de bambu	🎍
+bonecas japonesas	🎎
+carpas de pano	🎏
+sino de vento	🎐
+festa da lua	🎑
+envelope vermelho	🧧
+laço	🎀
+presente	🎁
+fita	🎗
+ingresso	🎟 🎫
+medalha	🎖 🏅
+troféu	🏆
+medalha de ouro	🥇
+medalha de prata	🥈
+medalha de bronze	🥉
+softbol	🥎
+vôlei	🏐
+futebol americano	🏈
+rúgbi	🏉
+jogo de tênis	🎾
+frisbee	🥏
+boliche	🎳
+críquete	🏏
+hóquei	🏑 🏒
+lacrosse	🥍
+pingue-pongue	🏓
+badminton	🏸
+boxe	🥊
+artes marciais	🥋
+gol	🥅
+patinação no gelo	⛸
+pescaria	🎣
+mergulho	🤿
+camiseta de corrida	🎽
+trenó	🛷
+curling	🥌
+na mosca	🎯
+ioiô	🪀
+pipa	🪁
+pistola d’água	🔫
+sinuca	🎱
+bola de cristal	🔮
+varinha mágica	🪄
+videogame	🎮 🕹
+caça-níquel	🎰
+dado	🎲
+quebra-cabeça	🧩
+ursinho	🧸
+pinhata	🪅
+globo de espelhos	🪩
+boneca russa	🪆
+xadrez	♟
+curinga	🃏
+mahjong	🀄
+carta de baralho	🎴
+teatro	🎭
+quadro	🖼
+pintura	🎨
+linha	🧵
+agulha	🪡
+novelo	🧶
+nó	🪢
+# objetos
+óculos	👓
+óculos escuros	🕶
+óculos de proteção	🥽
+jaleco	🥼
+colete	🦺
+gravata	👔
+camiseta	👕
+calça jeans	👖
+cachecol	🧣
+luvas	🧤
+casaco	🧥
+meias	🧦
+vestido	👗
+quimono	👘
+sári	🥻
+maiô	🩱
+cueca	🩲
+short	🩳
+biquíni	👙
+blusa	👚
+leque	🪭
+bolsa	👛 👜 👝
+compras	🛍
+mochila	🎒
+chinelo	🩴
+sapato	👞
+tênis de corrida	👟
+bota	🥾 👢
+sapatilha	🥿
+salto alto	👠
+sandália	👡
+sapatilhas de balé	🩰
+pente	🪮
+chapéu	👒
+cartola	🎩
+formatura	🎓
+boné	🧢
+capacete militar	🪖
+capacete de resgate	⛑
+terço	📿
+batom	💄
+anel	💍
+diamante	💎
+sem som	🔇
+alto-falante	🔈 🔉 🔊
+megafone	📢 📣
+corneta	📯
+sino	🔔
+sino sem som	🔕
+microfone	🎙 🎤
+mesa de som	🎚 🎛
+fones de ouvido	🎧
+rádio	📻
+saxofone	🎷
+trompete	🎺
+trombone	🪊
+sanfona	🪗
+guitarra	🎸
+piano	🎹
+violino	🎻
+banjo	🪕
+tambor	🥁 🪘
+maracas	🪇
+flauta	🪈
+harpa	🪉
+celular	📱 📲
+pager	📟
+fax	📠
+bateria	🔋
+bateria fraca	🪫
+tomada	🔌
+notebook	💻
+computador	🖥
+impressora	🖨
+teclado	⌨
+mouse	🖱 🖲
+CD	💽 💿
+DVD	📀
+disquete	💾
+ábaco	🧮
+câmera de vídeo	🎥 📹
+projetor	📽
+filme	🎞
+claquete	🎬
+TV	📺
+fita de vídeo	📼
+lupa	🔍 🔎
+vela	🕯
+lâmpada	💡
+lanterna	🔦
+lanterna de papel	🏮
+lamparina	🪔
+caderno	📔 📓 📒
+livro	📕 📖 📗 📘 📙
+livros	📚
+documento	📃 📄
+pergaminho	📜
+jornal	📰 🗞
+marcador de página	📑 🔖
+etiqueta	🏷
+moeda	🪙
+dinheiro	💰 💴 💵 💶 💷 💸
+baú do tesouro	🪎
+cartão de crédito	💳
+recibo	🧾
+gráfico subindo	💹 📈
+gráfico caindo	📉
+gráfico	📊
+envelope	✉
+e-mail	📧 📨 📩
+caixa de saída	📤
+caixa de entrada	📥
+pacote	📦
+caixa de correio	📫 📪 📬 📭 📮
+urna de votação	🗳
+lápis	✏
+caneta	✒ 🖋 🖊
+pincel	🖌
+giz de cera	🖍
+anotação	📝
+borracha	🪌
+maleta	💼
+pasta	📁 📂 🗂
+calendário	📅 📆 🗓
+bloco de notas	🗒
+fichário	📇
+prancheta	📋
+tachinha	📌
+local	📍
+clipe	📎 🖇
+régua	📏 📐
+arquivo	🗃 🗄
+lixeira	🗑 🚮
+cadeado	🔒 🔏 🔐
+cadeado aberto	🔓
+chave	🔑 🗝
+rede com cabo	🪍
+martelo	🔨
+ferramentas	⚒ 🛠
+machado	🪓
+picareta	⛏
+adaga	🗡
+espadas	⚔
+bomba	💣
+bumerangue	🪃
+arco e flecha	🏹
+escudo	🛡
+serrote	🪚
+chave inglesa	🔧
+chave de fenda	🪛
+parafuso	🔩
+engrenagem	⚙
+grampo de aperto	🗜
+balança	⚖
+link	🔗
+corrente	⛓
+corrente quebrada	⛓‍💥
+gancho	🪝
+caixa de ferramentas	🧰
+ímã	🧲
+escada	🪜
+pá	🪏
+alambique	⚗
+tubo de ensaio	🧪
+placa de Petri	🧫
+DNA	🧬
+microscópio	🔬
+telescópio	🔭
+antena	📡
+seringa	💉
+sangue	🩸
+remédio	💊
+curativo	🩹
+muleta	🩼
+estetoscópio	🩺
+raio X	🩻
+porta	🚪
+elevador	🛗
+espelho	🪞
+janela	🪟
+cama	🛏
+sofá	🛋
+cadeira	🪑
+vaso sanitário	🚽
+desentupidor	🪠
+chuveiro	🚿
+banheira	🛁
+ratoeira	🪤
+barbeador	🪒
+loção	🧴
+alfinete	🧷
+vassoura	🧹
+cesto	🧺
+papel higiênico	🧻
+balde	🪣
+sabonete	🧼
+bolhas	🫧
+escova de dentes	🪥
+esponja	🧽
+extintor	🧯
+carrinho de compras	🛒
+cigarro	🚬
+caixão	⚰
+lápide	🪦
+urna funerária	⚱
+olho grego	🧿
+hamsá	🪬
+moai	🗿
+placa	🪧
+documento de identidade	🪪
+# símbolos
+caixa eletrônico	🏧
+água potável	🚰
+banheiro	🚹 🚺 🚻 🚾
+controle de passaporte	🛂
+alfândega	🛃
+bagagem	🛄 🛅
+crianças atravessando	🚸
+entrada proibida	⛔
+proibido	🚫
+proibido bicicleta	🚳
+proibido fumar	🚭
+proibido jogar lixo	🚯
+água não potável	🚱
+proibido pedestre	🚷
+proibido celular	📵
+radioativo	☢
+risco biológico	☣
+fim	🔚
+ligado	🔛
+em breve	🔜
+topo	🔝
+lugar de oração	🛐
+átomo	⚛
+om	🕉
+estrela de Davi	✡ 🔯
+roda do dharma	☸
+cruz	✝ ☦
+estrela e crescente	☪
+paz	☮
+menorá	🕎
+khanda	🪯
+Áries	♈
+Touro	♉
+Gêmeos	♊
+Câncer	♋
+Leão	♌
+Virgem	♍
+Libra	♎
+Escorpião	♏
+Sagitário	♐
+Capricórnio	♑
+Aquário	♒
+Peixes	♓
+Serpentário	⛎
+ordem aleatória	🔀
+repetir	🔁 🔂
+atualizar	🔄 🔃
+ejetar	⏏
+cinema	🎦
+sinal	📶
+wi-fi	🛜
+modo vibrar	📳
+celular desligado	📴
+transgênero	⚧
+câmbio	💱
+medicina	⚕
+flor-de-lis	⚜
+tridente	🔱
+crachá	📛
+iniciante	🔰
+voltinha	➰ ➿
+respingo	🫟
+letras	🔠 🔡 🔤
+números	🔢
+símbolos	🔣
+vermelho	🟥
+laranja	🟠 🟧
+amarelo	🟡 🟨
+verde	🟢 🟩
+azul	🔵 🟦
+roxo	🟣 🟪
+marrom	🟤 🟫
+# bandeiras
+bandeira quadriculada	🏁
+bandeira vermelha	🚩
+bandeiras cruzadas	🎌
+bandeira preta	🏴
+bandeira branca	🏳
+bandeira arco-íris	🏳‍🌈
+bandeira trans	🏳‍⚧
+bandeira pirata	🏴‍☠
+Inglaterra	🏴󠁧󠁢󠁥󠁮󠁧󠁿
+Escócia	🏴󠁧󠁢󠁳󠁣󠁴󠁿
+País de Gales	🏴󠁧󠁢󠁷󠁬󠁳󠁿

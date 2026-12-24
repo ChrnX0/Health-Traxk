@@ -10,6 +10,7 @@ import android.provider.CalendarContract.Instances
 import android.provider.CalendarContract.Reminders
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.PhoneLookup
 import java.util.concurrent.CopyOnWriteArrayList
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
@@ -82,12 +83,16 @@ class PhoneCalendar : PhoneOwn(CalendarContract.Events.CONTENT_URI) {
     }
 }
 
-/** The phone's contacts, of which only the starred ones are of any use here. */
+/** The phone's contacts, all of them starred. */
 class PhoneContacts : PhoneOwn(ContactsContract.Contacts.CONTENT_URI) {
     /** Name and number. */
     val starred = CopyOnWriteArrayList<Pair<String, String>>()
 
-    override fun rows(uri: Uri): List<(String) -> Any?> = if (uri != Phone.CONTENT_URI) emptyList() else starred.sortedBy { it.first }.map { (name, number) ->
+    override fun rows(uri: Uri): List<(String) -> Any?> = when {
+        uri == Phone.CONTENT_URI -> starred.sortedBy { it.first }
+        uri.toString().startsWith(PhoneLookup.CONTENT_FILTER_URI.toString()) -> starred.filter { it.second == uri.lastPathSegment }
+        else -> emptyList()
+    }.map { (name, number) ->
         { column: String ->
             when (column) {
                 Phone.CONTACT_ID -> name.hashCode().toLong()

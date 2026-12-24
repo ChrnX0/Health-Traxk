@@ -1,0 +1,1061 @@
+# The short names of emojis, for texts on the band (see WristTexts.kt): the name, a tab, and the emojis it stands for,
+# without the colour of the skin and without U+FE0F. Only letters, spaces, - and ’ in the names. The same emojis in both languages.
+# drawn by the band itself, for the places where its drawings may not show
+heart eyes	😍
+blowing a kiss	😘 😚
+tears of joy	😂 🤣
+smile	😊
+cool	😎
+wink	😉
+kiss	💋
+thumbs up	👍
+grinning	😀 😄 😁
+sobbing	😭
+pleading	🥺
+sparkles	✨
+folded hands	🙏
+in love	🥰
+thinking	🤔
+fire	🔥
+weary	😩 😫
+pensive	😔
+OK hand	👌
+smirk	😏
+nervous laugh	😅
+broken heart	💔
+relieved	😌
+crying	😢
+flushed	😳
+raised hands	🙌
+see no evil	🙈
+victory hand	✌
+yummy	😋
+blank face	😑 😐
+sleepy	😴 😪
+tongue out	😜 😛 😝
+disappointed	😞
+confused	😕
+clapping	👏
+flexed arm	💪
+rose	🌹
+skull	💀
+screaming	😱
+love-you sign	🤟
+angry	😡 😤
+camera	📷
+little devil	😈
+party	🎉
+tipping hand	💁
+speak no evil	🙊
+raised palm	✋
+moon face	🌚
+angel	😇
+fist bump	👊
+crown	👑
+cold sweat	😓
+cat in love	😻
+sad and sweating	😥
+starry eyes	🤩
+lightning	⚡
+face mask	😷
+waving	👋
+explosion	💥
+giggle	🤭
+yawn	🥱
+poop	💩
+rocket	🚀
+# faces
+upside down	🙃
+melting	🫠
+cracking face	🫫
+smile with a tear	🥲
+money eyes	🤑
+hug	🤗 🫂
+gasp	🫢
+peeking	🫣
+quiet	🤫
+salute	🫡
+zipped lips	🤐
+raised eyebrow	🤨
+invisible face	🫥
+unamused	😒
+eye roll	🙄
+grimace	😬
+lie	🤥
+shaking	🫨
+drooling	🤤
+exhausted	🫩
+fever	🤒
+hurt	🤕
+nausea	🤢
+vomit	🤮
+sneeze	🤧
+hot face	🥵
+cold face	🥶
+dizzy	🥴 😵 😵‍💫
+mind blown	🤯
+cowboy	🤠
+disguise	🥸
+nerd	🤓
+monocle	🧐
+unsure	🫤
+surprised	😮 😯 😲
+distorted face	🫪
+holding back tears	🥹
+distressed	😦 😧
+sigh	😮‍💨
+head in the clouds	😶‍🌫
+shaking head	🙂‍↔
+nodding	🙂‍↕
+clown	🤡
+ogre	👹
+goblin	👺
+ghost	👻
+alien	👽
+alien monster	👾
+robot	🤖
+hear no evil	🙉
+love letter	💌
+brown heart	🤎
+black heart	🖤
+gray heart	🩶
+mending heart	❤‍🩹
+anger	💢
+fight	🫯
+sweat drops	💦
+dash	💨
+hole	🕳
+speech bubble	💬 🗨
+anger bubble	🗯
+thought bubble	💭
+eye in bubble	👁‍🗨
+# hands and body
+vulcan salute	🖖
+palm down	🫳
+palm up	🫴
+pinched fingers	🤌
+a little bit	🤏
+fingers crossed	🤞
+finger heart	🫰
+call me	🤙
+middle finger	🖕
+you	🫵
+thumbs down	👎
+heart hands	🫶
+open hands	👐
+palms up	🤲
+handshake	🤝 🫱‍🫲
+writing	✍
+nail polish	💅
+selfie	🤳
+mechanical leg	🦿
+leg	🦵
+foot	🦶
+ear	👂
+hearing aid	🦻
+nose	👃
+brain	🧠
+human heart	🫀
+lungs	🫁
+tooth	🦷
+bone	🦴
+eyes	👀
+eye	👁
+tongue	👅
+mouth	👄
+biting lip	🫦
+footprints	👣
+fingerprint	🫆
+# people
+baby	👶 🚼
+child	🧒
+boy	👦
+girl	👧
+person	🧑
+contact	👤
+people	👥
+blond person	👱
+blond man	👱‍♂
+blond woman	👱‍♀
+man	👨
+beard	🧔
+woman	👩
+older person	🧓
+old man	👴
+old woman	👵
+frowning	🙍
+pouting	🙎
+no gesture	🙅
+OK gesture	🙆
+hand up	🙋
+deaf person	🧏
+bowing	🙇
+facepalm	🤦
+shrug	🤷
+police officer	👮
+detective	🕵
+guard	💂
+ninja	🥷
+construction worker	👷
+construction worker	👷‍♀
+royalty	🫅
+prince	🤴
+princess	👸
+turban	👳
+skullcap	👲
+headscarf	🧕
+tuxedo	🤵
+bride	👰
+groom	👰‍♂
+pregnant	🤰 🫄
+pregnant man	🫃
+breastfeeding	🤱
+feeding baby	👩‍🍼 👨‍🍼 🧑‍🍼
+baby angel	👼
+Santa Claus	🎅
+Mrs Claus	🤶
+Mx Claus	🧑‍🎄
+superhero	🦸
+superheroine	🦸‍♀
+villain	🦹
+villain	🦹‍♀
+wizard	🧙
+witch	🧙‍♀
+fairy	🧚
+vampire	🧛
+vampire	🧛‍♀
+mermaid	🧜
+merman	🧜‍♂
+elf	🧝
+elf	🧝‍♀
+genie	🧞
+zombie	🧟
+troll	🧌
+bigfoot	🫈
+massage	💆
+haircut	💇
+walking	🚶
+standing	🧍
+kneeling	🧎
+running	🏃
+dancing	💃 🕺 👯
+ballet	🧑‍🩰
+man in suit	🕴
+sauna	🧖
+climbing	🧗
+fencing	🤺
+horse racing	🏇
+skiing	⛷ 🎿
+snowboarding	🏂
+golf	🏌 ⛳
+surfing	🏄
+rowing	🚣
+swimming	🏊
+basketball	⛹ 🏀
+weightlifting	🏋
+cycling	🚴
+mountain biking	🚵
+cartwheel	🤸
+wrestling	🤼
+water polo	🤽
+handball	🤾
+juggling	🤹
+meditating	🧘
+taking a bath	🛀
+sleeping	🛌
+holding hands	👭 👫 👬
+kiss	💏
+couple	💑
+family	👪
+speaking	🗣
+doctor	🧑‍⚕ 👨‍⚕
+doctor	👩‍⚕
+graduate	🧑‍🎓 👨‍🎓
+graduate	👩‍🎓
+teacher	🧑‍🏫 👨‍🏫
+teacher	👩‍🏫
+judge	🧑‍⚖ 👨‍⚖
+judge	👩‍⚖
+farmer	🧑‍🌾 👨‍🌾
+farmer	👩‍🌾
+cook	🧑‍🍳 👨‍🍳
+cook	👩‍🍳
+mechanic	🧑‍🔧 👨‍🔧
+mechanic	👩‍🔧
+factory worker	🧑‍🏭 👨‍🏭
+factory worker	👩‍🏭
+office worker	🧑‍💼 👨‍💼
+office worker	👩‍💼
+scientist	🧑‍🔬 👨‍🔬 👩‍🔬
+programmer	🧑‍💻 👨‍💻
+programmer	👩‍💻
+singer	🧑‍🎤 👨‍🎤
+singer	👩‍🎤
+artist	🧑‍🎨 👨‍🎨 👩‍🎨
+pilot	🧑‍✈ 👨‍✈ 👩‍✈
+astronaut	🧑‍🚀 👨‍🚀 👩‍🚀
+firefighter	🧑‍🚒 👨‍🚒
+firefighter	👩‍🚒
+white cane	🦯 🧑‍🦯 👨‍🦯 👩‍🦯
+wheelchair	♿ 🦽 🦼 🧑‍🦼 👨‍🦼 👩‍🦼 🧑‍🦽 👨‍🦽 👩‍🦽
+red hair	🦰
+curly hair	🦱
+white hair	🦳
+bald	🦲
+# animals and nature
+monkey	🐵 🐒
+gorilla	🦍
+orangutan	🦧
+dog	🐶 🐕
+guide dog	🦮 🐕‍🦺
+poodle	🐩
+wolf	🐺
+fox	🦊
+raccoon	🦝
+cat	🐱 🐈
+black cat	🐈‍⬛
+lion	🦁
+tiger	🐯 🐅
+leopard	🐆
+horse	🐴 🐎
+moose	🫎
+donkey	🫏
+unicorn	🦄
+zebra	🦓
+deer	🦌
+bison	🦬
+cow	🐮 🐄
+ox	🐂
+buffalo	🐃
+pig	🐷 🐖
+boar	🐗
+pig nose	🐽
+ram	🐏
+sheep	🐑
+goat	🐐
+camel	🐪 🐫
+llama	🦙
+giraffe	🦒
+elephant	🐘
+mammoth	🦣
+rhino	🦏
+hippo	🦛
+mouse	🐭 🐁
+rat	🐀
+hamster	🐹
+rabbit	🐰 🐇
+squirrel	🐿
+beaver	🦫
+hedgehog	🦔
+bat	🦇
+bear	🐻
+polar bear	🐻‍❄
+koala	🐨
+panda	🐼
+sloth	🦥
+otter	🦦
+skunk	🦨
+kangaroo	🦘
+badger	🦡
+paw prints	🐾
+turkey	🦃
+chicken	🐔
+rooster	🐓
+chick	🐣 🐤 🐥
+bird	🐦
+black bird	🐦‍⬛
+phoenix	🐦‍🔥
+penguin	🐧
+dove	🕊
+eagle	🦅
+duck	🦆
+swan	🦢
+owl	🦉
+dodo	🦤
+feather	🪶
+flamingo	🦩
+peacock	🦚
+parrot	🦜
+wing	🪽
+goose	🪿
+frog	🐸
+crocodile	🐊
+turtle	🐢
+lizard	🦎
+snake	🐍
+dragon	🐲 🐉
+dinosaur	🦕 🦖
+whale	🐳 🐋
+dolphin	🐬
+orca	🫍
+seal	🦭
+fish	🐟 🐠
+blowfish	🐡
+shark	🦈
+octopus	🐙
+shell	🐚
+coral	🪸
+jellyfish	🪼
+crab	🦀
+lobster	🦞
+shrimp	🦐
+squid	🦑
+oyster	🦪
+snail	🐌
+butterfly	🦋 🫌
+bug	🐛
+ant	🐜
+bee	🐝
+beetle	🪲
+ladybug	🐞
+cricket	🦗
+cockroach	🪳
+spider	🕷
+spider web	🕸
+scorpion	🦂
+mosquito	🦟
+fly	🪰
+worm	🪱
+microbe	🦠
+bouquet	💐
+lotus	🪷
+wilted flower	🥀
+sunflower	🌻
+tulip	🌷
+hyacinth	🪻
+seedling	🌱
+potted plant	🪴
+pine tree	🌲
+tree	🌳
+palm tree	🌴
+cactus	🌵
+grain	🌾
+herb	🌿
+clover	☘ 🍀
+leaves	🍁 🍂 🍃
+nest	🪹 🪺
+mushroom	🍄 🍄‍🟫
+bare tree	🪾
+# food and drink
+grapes	🍇
+melon	🍈
+watermelon	🍉
+tangerine	🍊
+lemon	🍋
+lime	🍋‍🟩
+banana	🍌
+pineapple	🍍
+mango	🥭
+apple	🍎 🍏
+pear	🍐
+peach	🍑
+cherries	🍒
+strawberry	🍓
+blueberries	🫐
+kiwi	🥝
+tomato	🍅
+olive	🫒
+coconut	🥥
+avocado	🥑
+eggplant	🍆
+potato	🥔
+carrot	🥕
+corn	🌽
+hot pepper	🌶
+bell pepper	🫑
+cucumber	🥒
+pickle	🫝
+leafy green	🥬
+broccoli	🥦
+garlic	🧄
+onion	🧅
+peanuts	🥜
+beans	🫘
+chestnut	🌰
+ginger	🫚
+pea pod	🫛
+root vegetable	🫜
+bread	🍞
+croissant	🥐
+baguette	🥖
+flatbread	🫓
+pretzel	🥨
+bagel	🥯
+pancakes	🥞
+waffle	🧇
+cheese	🧀
+meat	🍖 🥩
+chicken leg	🍗
+bacon	🥓
+burger	🍔
+fries	🍟
+pizza	🍕
+hot dog	🌭
+sandwich	🥪
+taco	🌮
+burrito	🌯
+tamale	🫔
+kebab	🥙
+falafel	🧆
+egg	🥚
+fried egg	🍳
+stew	🥘 🍲
+fondue	🫕
+bowl	🥣
+salad	🥗
+popcorn	🍿
+butter	🧈
+salt	🧂
+canned food	🥫
+bento box	🍱
+rice cracker	🍘
+rice ball	🍙
+rice	🍚
+curry	🍛
+noodles	🍜
+spaghetti	🍝
+sweet potato	🍠
+skewer	🍢
+sushi	🍣
+fried shrimp	🍤
+fish cake	🍥
+moon cake	🥮
+dango	🍡
+dumpling	🥟
+fortune cookie	🥠
+takeout box	🥡
+ice cream	🍦 🍨
+shaved ice	🍧
+donut	🍩
+cookie	🍪
+cake	🎂 🍰
+cupcake	🧁
+pie	🥧
+chocolate	🍫
+candy	🍬
+lollipop	🍭
+pudding	🍮
+honey	🍯
+baby bottle	🍼
+milk	🥛
+coffee	☕
+teapot	🫖
+tea	🍵
+sake	🍶
+champagne	🍾
+wine	🍷
+cocktail	🍸 🍹
+beer	🍺 🍻
+cheers	🥂
+whiskey	🥃
+pouring	🫗
+soft drink	🥤
+bubble tea	🧋
+juice	🧃
+mate	🧉
+ice	🧊
+chopsticks	🥢
+fork and knife	🍽 🍴
+spoon	🥄
+knife	🔪
+jar	🫙
+amphora	🏺
+# travel and places
+Earth	🌍 🌎 🌏
+globe	🌐
+map	🗺
+map of Japan	🗾
+compass	🧭
+mountain	🏔 ⛰ 🗻
+landslide	🛘
+volcano	🌋
+camping	🏕 ⛺
+beach	🏖
+desert	🏜
+island	🏝
+park	🏞
+stadium	🏟
+classical building	🏛
+construction	🏗 🚧
+bricks	🧱
+rock	🪨
+wood	🪵
+hut	🛖
+houses	🏘
+derelict house	🏚
+house	🏠 🏡
+office building	🏢
+post office	🏣 🏤
+hospital	🏥
+bank	🏦
+hotel	🏨
+love hotel	🏩
+store	🏪 🏬
+school	🏫
+factory	🏭
+castle	🏯 🏰
+wedding	💒
+tower	🗼
+Statue of Liberty	🗽
+church	⛪
+mosque	🕌
+Hindu temple	🛕
+synagogue	🕍
+Shinto shrine	⛩
+Kaaba	🕋
+fountain	⛲
+fog	🌁 🌫
+city at night	🌃
+city	🏙
+sunrise	🌄 🌅
+sunset	🌆 🌇
+bridge	🌉
+carousel	🎠
+slide	🛝
+ferris wheel	🎡
+roller coaster	🎢
+barber shop	💈
+circus	🎪
+train	🚂 🚃 🚄 🚅 🚆 🚈 🚝 🚞
+subway	🚇
+station	🚉
+tram	🚊 🚋
+bus	🚌 🚍 🚎
+van	🚐
+ambulance	🚑
+fire engine	🚒
+police car	🚓 🚔
+taxi	🚕 🚖
+car	🚗 🚘 🚙
+pickup truck	🛻
+truck	🚚 🚛
+tractor	🚜
+race car	🏎
+motorcycle	🏍
+scooter	🛵
+tuk-tuk	🛺
+bicycle	🚲
+kick scooter	🛴
+skateboard	🛹
+roller skate	🛼
+bus stop	🚏
+highway	🛣
+railway	🛤
+oil drum	🛢
+gas station	⛽
+wheel	🛞
+siren	🚨
+traffic light	🚥 🚦
+stop	🛑
+lighthouse	🛙
+anchor	⚓
+lifebuoy	🛟
+sailboat	⛵
+canoe	🛶
+speedboat	🚤 🛥
+ship	🛳 🚢
+ferry	⛴
+airplane	✈ 🛩
+takeoff	🛫
+landing	🛬
+parachute	🪂
+seat	💺
+helicopter	🚁
+cable car	🚟 🚠 🚡
+satellite	🛰
+flying saucer	🛸
+service bell	🛎
+suitcase	🧳
+hourglass	⌛ ⏳
+watch	⌚
+alarm clock	⏰
+stopwatch	⏱ ⏲
+clock	🕰 🕛 🕧 🕐 🕜 🕑 🕝 🕒 🕞 🕓 🕟 🕔 🕠 🕕 🕡 🕖 🕢 🕗 🕣 🕘 🕤 🕙 🕥 🕚 🕦
+new moon	🌑
+waxing moon	🌒 🌓 🌔
+full moon	🌕 🌝
+waning moon	🌖 🌗 🌘
+moon	🌙 🌛 🌜
+thermometer	🌡
+planet	🪐
+galaxy	🌌
+partly cloudy	⛅ 🌤 🌥
+sun and rain	🌦
+rain	🌧
+thunderstorm	⛈ 🌩
+snow	🌨
+snowflake	❄
+tornado	🌪
+wind	🌬
+cyclone	🌀
+rainbow	🌈
+beach umbrella	⛱
+comet	☄
+meteor	🪋
+droplet	💧
+wave	🌊
+# activities
+Halloween pumpkin	🎃
+Christmas tree	🎄
+fireworks	🎆 🎇
+firecracker	🧨
+balloon	🎈
+Tanabata tree	🎋
+pine decoration	🎍
+Japanese dolls	🎎
+carp streamer	🎏
+wind chime	🎐
+moon viewing	🎑
+red envelope	🧧
+bow	🎀
+gift	🎁
+ribbon	🎗
+ticket	🎟 🎫
+medal	🎖 🏅
+trophy	🏆
+gold medal	🥇
+silver medal	🥈
+bronze medal	🥉
+softball	🥎
+volleyball	🏐
+American football	🏈
+rugby	🏉
+tennis	🎾
+frisbee	🥏
+bowling	🎳
+cricket game	🏏
+hockey	🏑 🏒
+lacrosse	🥍
+ping pong	🏓
+badminton	🏸
+boxing	🥊
+martial arts	🥋
+goal	🥅
+ice skating	⛸
+fishing	🎣
+diving	🤿
+running shirt	🎽
+sled	🛷
+curling	🥌
+bullseye	🎯
+yo-yo	🪀
+kite	🪁
+water pistol	🔫
+pool	🎱
+crystal ball	🔮
+magic wand	🪄
+video game	🎮 🕹
+slot machine	🎰
+dice	🎲
+puzzle	🧩
+teddy bear	🧸
+piñata	🪅
+disco ball	🪩
+nesting doll	🪆
+chess	♟
+joker	🃏
+mahjong	🀄
+flower card	🎴
+theater	🎭
+picture	🖼
+art	🎨
+thread	🧵
+needle	🪡
+yarn	🧶
+knot	🪢
+# objects
+glasses	👓
+sunglasses	🕶
+goggles	🥽
+lab coat	🥼
+safety vest	🦺
+necktie	👔
+T-shirt	👕
+jeans	👖
+scarf	🧣
+gloves	🧤
+coat	🧥
+socks	🧦
+dress	👗
+kimono	👘
+sari	🥻
+swimsuit	🩱
+briefs	🩲
+shorts	🩳
+bikini	👙
+blouse	👚
+folding fan	🪭
+handbag	👛 👜 👝
+shopping bags	🛍
+backpack	🎒
+flip-flop	🩴
+shoe	👞
+sneaker	👟
+boot	🥾 👢
+flat shoe	🥿
+high heel	👠
+sandal	👡
+ballet shoes	🩰
+comb	🪮
+hat	👒
+top hat	🎩
+graduation cap	🎓
+cap	🧢
+military helmet	🪖
+rescue helmet	⛑
+prayer beads	📿
+lipstick	💄
+ring	💍
+gem	💎
+muted	🔇
+speaker	🔈 🔉 🔊
+megaphone	📢 📣
+horn	📯
+bell	🔔
+bell off	🔕
+microphone	🎙 🎤
+sound mixer	🎚 🎛
+headphones	🎧
+radio	📻
+saxophone	🎷
+trumpet	🎺
+trombone	🪊
+accordion	🪗
+guitar	🎸
+piano	🎹
+violin	🎻
+banjo	🪕
+drum	🥁 🪘
+maracas	🪇
+flute	🪈
+harp	🪉
+cell phone	📱 📲
+pager	📟
+fax	📠
+battery	🔋
+low battery	🪫
+power plug	🔌
+laptop	💻
+computer	🖥
+printer	🖨
+keyboard	⌨
+computer mouse	🖱 🖲
+CD	💽 💿
+DVD	📀
+floppy disk	💾
+abacus	🧮
+video camera	🎥 📹
+film projector	📽
+film	🎞
+clapper board	🎬
+TV	📺
+videotape	📼
+magnifying glass	🔍 🔎
+candle	🕯
+light bulb	💡
+flashlight	🔦
+paper lantern	🏮
+oil lamp	🪔
+notebook	📔 📓 📒
+book	📕 📖 📗 📘 📙
+books	📚
+document	📃 📄
+scroll	📜
+newspaper	📰 🗞
+bookmark	📑 🔖
+label	🏷
+coin	🪙
+money	💰 💴 💵 💶 💷 💸
+treasure chest	🪎
+credit card	💳
+receipt	🧾
+rising chart	💹 📈
+falling chart	📉
+bar chart	📊
+envelope	✉
+email	📧 📨 📩
+outbox	📤
+inbox	📥
+package	📦
+mailbox	📫 📪 📬 📭 📮
+ballot box	🗳
+pencil	✏
+pen	✒ 🖋 🖊
+paintbrush	🖌
+crayon	🖍
+memo	📝
+eraser	🪌
+briefcase	💼
+folder	📁 📂 🗂
+calendar	📅 📆 🗓
+notepad	🗒
+card index	📇
+clipboard	📋
+pushpin	📌
+location pin	📍
+paperclip	📎 🖇
+ruler	📏 📐
+file cabinet	🗃 🗄
+trash can	🗑 🚮
+lock	🔒 🔏 🔐
+open lock	🔓
+key	🔑 🗝
+hand net	🪍
+hammer	🔨
+tools	⚒ 🛠
+axe	🪓
+pickaxe	⛏
+dagger	🗡
+swords	⚔
+bomb	💣
+boomerang	🪃
+bow and arrow	🏹
+shield	🛡
+saw	🪚
+wrench	🔧
+screwdriver	🪛
+nut and bolt	🔩
+gear	⚙
+clamp	🗜
+scales	⚖
+link	🔗
+chains	⛓
+broken chain	⛓‍💥
+hook	🪝
+toolbox	🧰
+magnet	🧲
+ladder	🪜
+shovel	🪏
+alembic	⚗
+test tube	🧪
+Petri dish	🧫
+DNA	🧬
+microscope	🔬
+telescope	🔭
+satellite dish	📡
+syringe	💉
+blood	🩸
+pill	💊
+bandage	🩹
+crutch	🩼
+stethoscope	🩺
+X-ray	🩻
+door	🚪
+elevator	🛗
+mirror	🪞
+window	🪟
+bed	🛏
+couch	🛋
+chair	🪑
+toilet	🚽
+plunger	🪠
+shower	🚿
+bathtub	🛁
+mousetrap	🪤
+razor	🪒
+lotion	🧴
+safety pin	🧷
+broom	🧹
+basket	🧺
+toilet paper	🧻
+bucket	🪣
+soap	🧼
+bubbles	🫧
+toothbrush	🪥
+sponge	🧽
+fire extinguisher	🧯
+shopping cart	🛒
+cigarette	🚬
+coffin	⚰
+headstone	🪦
+funeral urn	⚱
+evil eye bead	🧿
+hamsa	🪬
+moai	🗿
+sign	🪧
+ID card	🪪
+# symbols
+ATM	🏧
+drinking water	🚰
+restroom	🚹 🚺 🚻 🚾
+passport control	🛂
+customs	🛃
+baggage	🛄 🛅
+children crossing	🚸
+no entry	⛔
+prohibited	🚫
+no bicycles	🚳
+no smoking	🚭
+no littering	🚯
+non-potable water	🚱
+no pedestrians	🚷
+no phones	📵
+radioactive	☢
+biohazard	☣
+end	🔚
+on	🔛
+soon	🔜
+top	🔝
+place of worship	🛐
+atom	⚛
+om	🕉
+star of David	✡ 🔯
+wheel of dharma	☸
+cross	✝ ☦
+star and crescent	☪
+peace	☮
+menorah	🕎
+khanda	🪯
+Aries	♈
+Taurus	♉
+Gemini	♊
+Cancer	♋
+Leo	♌
+Virgo	♍
+Libra	♎
+Scorpio	♏
+Sagittarius	♐
+Capricorn	♑
+Aquarius	♒
+Pisces	♓
+Ophiuchus	⛎
+shuffle	🔀
+repeat	🔁 🔂
+refresh	🔄 🔃
+eject	⏏
+cinema	🎦
+signal bars	📶
+wi-fi	🛜
+vibration mode	📳
+phone off	📴
+transgender	⚧
+currency exchange	💱
+medical symbol	⚕
+fleur-de-lis	⚜
+trident	🔱
+name badge	📛
+beginner	🔰
+loop	➰ ➿
+splatter	🫟
+letters	🔠 🔡 🔤
+numbers	🔢
+symbols	🔣
+red	🟥
+orange	🟠 🟧
+yellow	🟡 🟨
+green	🟢 🟩
+blue	🔵 🟦
+purple	🟣 🟪
+brown	🟤 🟫
+# flags
+checkered flag	🏁
+red flag	🚩
+crossed flags	🎌
+black flag	🏴
+white flag	🏳
+rainbow flag	🏳‍🌈
+trans flag	🏳‍⚧
+pirate flag	🏴‍☠
+England	🏴󠁧󠁢󠁥󠁮󠁧󠁿
+Scotland	🏴󠁧󠁢󠁳󠁣󠁴󠁿
+Wales	🏴󠁧󠁢󠁷󠁬󠁳󠁿

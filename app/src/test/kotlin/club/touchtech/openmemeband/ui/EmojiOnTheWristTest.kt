@@ -1,0 +1,98 @@
+package club.touchtech.openmemeband.ui
+
+import android.Manifest
+import android.app.Notification
+import android.app.Person
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.PhoneCalendar
+import club.touchtech.openmemeband.data.PhoneContacts
+import club.touchtech.openmemeband.data.ShadowPhoneCalls
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.FeatureState
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+
+/** Emojis in what the phone sends to the wrist: the band's own drawing, a letter that looks like it, or its name. Never an empty rectangle. */
+class EmojiOnTheWristTest : RealUse() {
+    private val contacts by lazy { PhoneContacts.setUp() }
+
+    @After
+    fun nobodyCalls() = ShadowPhoneCalls.quiet()
+
+    private fun together(change: (FeatureState) -> FeatureState = { it }) {
+        use()
+        app.features.update { change(it.copy(notificationsOn = true, allowedApps = setOf(CHAT))) }
+        assertTrue(await { app.features.state.value.notificationsOn })
+    }
+
+    @Suppress("DEPRECATION") // the only public constructor
+    private fun arrives(notice: Notification, id: Int = 1) = app.features.notifications.onPosted(
+        StatusBarNotification(CHAT, CHAT, id, null, 1000, 0, 0, notice, Process.myUserHandle(), System.currentTimeMillis()),
+    )
+
+    private fun notice(title: String, text: String, category: String? = null): Notification =
+        Notification.Builder(app, "c").setContentTitle(title).setContentText(text).setCategory(category).build()
+
+    private fun inGroup(group: String, from: String, text: String): Notification = Notification.Builder(app, "c").setStyle(
+        Notification.MessagingStyle(Person.Builder().setName("Eu").build()).setGroupConversation(true).setConversationTitle(group)
+            .addMessage(text, System.currentTimeMillis(), Person.Builder().setName(from).build()),
+    ).build()
+
+    /** Title and text of the only message on the wrist. */
+    private fun assertWrist(title: String, text: String) {
+        await { band.notices.isNotEmpty() }
+        assertEquals("the app says ${app.bandManager.log.value.takeLast(9)}", listOf(title to text), band.notices.values.map { it.title to it.body })
+    }
+
+    @Test
+    fun `a message`() {
+        together()
+        arrives(notice("Mãe ❤️🌻", "Parabéns!🎂🎈 👏🏽"))
+        assertWrist("Mãe \uA001", "Parabéns! [bolo, balão] \uA035")
+    }
+
+    @Test
+    fun `in a group who wrote is a name too`() {
+        together()
+        arrives(inGroup("Família 🏠", from = "Ana 🦋", text = "cheguei 🏠"))
+        assertWrist("Família", "Ana: cheguei [casa]")
+    }
+
+    @Test
+    fun `the name of an event can be its emoji`() {
+        together()
+        arrives(notice("🎂 Ana", "Amanhã", Notification.CATEGORY_EVENT))
+        assertWrist("[bolo] Ana", "Amanhã")
+    }
+
+    @Test
+    fun `whose call it is`() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
+        contacts.starred += "Mãe ❤️🌻" to NUMBER
+        together { it.copy(callsOn = true) }
+        ShadowPhoneCalls.ring(NUMBER)
+        await { band.caller == NUMBER }
+        assertEquals("Mãe ♥", band.notices.values.single { it.call }.title)
+    }
+
+    @Test
+    fun `events and favourite contacts`() {
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CALENDAR, Manifest.permission.READ_CONTACTS)
+        PhoneCalendar.setUp().events += PhoneCalendar.Event("🎂 Ana", System.currentTimeMillis() / 1000 + 7_200)
+        contacts.starred += "Mãe ❤️🌻" to NUMBER
+        together { it.copy(calendarOn = true, favouritesOn = true) }
+        await { band.fromPhone.events.isNotEmpty() && band.fromPhone.favourites.isNotEmpty() }
+        assertEquals(listOf("[bolo] Ana"), band.fromPhone.events.map { it.title })
+        assertEquals(listOf("Mãe ♥" to NUMBER), band.fromPhone.favourites)
+    }
+
+    private companion object {
+        const val CHAT = "chat.app"
+        const val NUMBER = "+5511911111111"
+    }
+}

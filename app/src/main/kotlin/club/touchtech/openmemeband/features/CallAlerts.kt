@@ -209,7 +209,10 @@ class CallAlerts(
                 ringing = true
                 shownNumber = number
                 connection.send(
-                    Alerts.incomingCall(name, number, LocalDateTime.now(), repliesAllowed = (number != null && smsRepliesAllowed()) || answerAllowed()),
+                    Alerts.incomingCall(
+                        name?.let(context.wristText::name), number, LocalDateTime.now(),
+                        repliesAllowed = (number != null && smsRepliesAllowed()) || answerAllowed(),
+                    ),
                     "incoming call (number ${if (number != null) "known" else "hidden"}, contact ${name != null})",
                 )
             }

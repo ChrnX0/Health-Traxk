@@ -304,6 +304,24 @@ class NotificationForwarderTest {
         assertEquals(5, link.sent.size)
     }
 
+    /** The rule looks at what came, not at what the band shows of it. */
+    @Test
+    fun `a title-only app buzzes again for the word in its text that let it through`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(onlyIf = listOf("secret"), titleOnly = true, repeatEveryMinutes = 5, repeatTimes = 1)))
+        forwarder().onPosted(posted("secret text"))
+        advanceTimeBy(5 * 60_000L + 1)
+        assertEquals(listOf("7/0", "7/1", "7/0"), link.commands)
+    }
+
+    @Test
+    fun `an emoji goes as the band's own drawing each time it buzzes, and the rules see it as it came`() = runTest {
+        state = state.copy(appRules = mapOf(CHAT to AppRule(onlyIf = listOf("❤"), repeatEveryMinutes = 5, repeatTimes = 1)))
+        forwarder().onPosted(posted("Te amo ❤️"))
+        advanceTimeBy(5 * 60_000L + 1)
+        assertEquals(listOf("Te amo \uA001", "Te amo \uA001"), listOf(link.sent.first(), link.sent.last()).map(::textOf))
+        assertEquals(listOf("7/0", "7/1", "7/0"), link.commands)
+    }
+
     @Test
     fun `seen on the band, it stops buzzing`() = runTest {
         // Leaving it on the phone: clearing there needs the notification listener.
