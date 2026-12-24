@@ -1,24 +1,36 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
 import android.provider.Settings
+import android.view.View
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.WristRing
 import club.touchtech.openmemeband.health.WristRingStore
+import club.touchtech.openmemeband.ui.band.tried
+import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /** The page of the phone's alarm on the wrist: the setting, what is missing for it, what became of the last one, and a try. */
 class PhoneAlarmScreenTest : RealApp() {
@@ -39,6 +51,31 @@ class PhoneAlarmScreenTest : RealApp() {
             settle(1500)
         }
         go(Route.PhoneAlarm)
+    }
+
+    /** All that was on the screen while the page opened, looked at twice in each frame. */
+    private fun seenOpening(): Set<String> {
+        val looper = shadowOf(Looper.getMainLooper())
+        val page = activity.window.decorView
+        val canvas = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        val seen = mutableSetOf<String>()
+        ViewModelProvider(activity)[Navigator::class.java].push(Route.PhoneAlarm)
+        repeat(60) {
+            looper.idleFor(Duration.ofMillis(8))
+            if (page.isLayoutRequested) {
+                page.measure(View.MeasureSpec.makeMeasureSpec(page.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(page.height, View.MeasureSpec.EXACTLY))
+                page.layout(page.left, page.top, page.right, page.bottom)
+            }
+            page.draw(canvas)
+            seen += texts()
+        }
+        return seen
+    }
+
+    private fun colour(text: String): Color {
+        val laid = mutableListOf<TextLayoutResult>()
+        find(text) { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }.config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid)
+        return laid.single().layoutInput.style.color
     }
 
     private fun button(label: String) = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }
@@ -99,8 +136,18 @@ class PhoneAlarmScreenTest : RealApp() {
         comeBack()
         assertGone("Sem acesso às notificações")
         flip(0)
+        assertTrue("it is still on", await { !app.features.state.value.phoneAlarm })
         flip(0)
+        assertTrue("it is still off", await { app.features.state.value.phoneAlarm })
         assertFalse("there is nothing to ask for", sees("Permitir acesso às notificações"))
+    }
+
+    @Test
+    fun `turned off without access, nothing is asked for`() {
+        openPage(on = true, access = false)
+        flip(0)
+        assertTrue("it is still on", await { !app.features.state.value.phoneAlarm })
+        assertFalse(sees("Permitir acesso às notificações"))
     }
 
     @Test
@@ -140,6 +187,9 @@ class PhoneAlarmScreenTest : RealApp() {
         assertSees("em teste")
         app.features.settingMemory.proved(PhoneSettings.PHONE_ALARM)
         assertGone("em teste")
+        dropScreen()
+        open()
+        assertFalse("it was there for a moment", seenOpening().any { "em teste" in it })
     }
 
     @Test
@@ -149,6 +199,7 @@ class PhoneAlarmScreenTest : RealApp() {
         tap("Testar na pulseira")
         assertTrue("the wrist doesn't ring", await { wrist.page != null })
         assertSees("A pulseira deve estar tocando. Desligue ou adie nela")
+        assertEquals("with the hour of now", System.currentTimeMillis() / 1_000.0, wrist.page!!.at!!.toDouble(), 60.0)
         wrist.turnOff()
         assertSees("Funcionou: você desligou na pulseira")
         tap("Testar na pulseira")
@@ -171,13 +222,12 @@ class PhoneAlarmScreenTest : RealApp() {
         rotate()
         assertSees("Funcionou")
         back()
-        go(Route.PhoneAlarm)
+        assertFalse("it is old by now", seenOpening().any { "Funcionou" in it })
         assertSees("A pulseira toca por até")
-        assertFalse("it is old by now", sees("Funcionou"))
         tap("Testar na pulseira")
         assertTrue("the wrist doesn't ring", await { wrist.page != null })
         back()
-        go(Route.PhoneAlarm)
+        assertFalse("it rings, and it wasn't known at once", seenOpening().any { "A pulseira toca por até" in it })
         assertSees("A pulseira deve estar tocando")
         wrist.turnOff()
         assertSees("Funcionou")
@@ -195,11 +245,38 @@ class PhoneAlarmScreenTest : RealApp() {
     }
 
     @Test
-    fun `a band that doesn't know it says no`() {
+    fun `a band that doesn't know it says no, in the colour of what went wrong, and it is read aloud`() {
         openPage()
+        val usual = colour("A pulseira toca por até")
+        tap("Testar na pulseira")
+        assertTrue("the wrist doesn't ring", await { wrist.page != null })
+        wrist.turnOff()
+        assertSees("Funcionou")
+        assertEquals("nothing went wrong", usual, colour("Funcionou"))
         wrist.known = false
         tap("Testar na pulseira")
         assertSees("A pulseira recusou o pedido")
+        assertNotEquals(usual, colour("A pulseira recusou o pedido"))
+        assertTrue(find("A pulseira recusou o pedido") { true }.config.contains(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun `one of the band's own alarms at this hour, the try leaves it alone`() {
+        val now = LocalTime.now()
+        band.alarms += 3 to SimulatedBand.alarm(now.hour, now.minute, on = true)
+        openPage()
+        settle(1500)
+        tap("Testar na pulseira")
+        assertSees("Um alarme da própria pulseira toca agora. Teste de novo em 2 minutos")
+        assertEquals("it was sent all the same", 0, wrist.rings)
+    }
+
+    @Test
+    fun `what became of a try has its own words, without the phone's alarm in them`() {
+        open()
+        val told = WristRing.entries.associateWith { app.getString(it.tried).replace('\u00a0', ' ') }
+        assertEquals("A pulseira tocou por 1 minuto, e ninguém mexeu nela", told[WristRing.UNTOUCHED])
+        assertEquals("A pulseira não respondeu. Pode não ter tocado", told[WristRing.NO_REPLY])
     }
 
     @Test

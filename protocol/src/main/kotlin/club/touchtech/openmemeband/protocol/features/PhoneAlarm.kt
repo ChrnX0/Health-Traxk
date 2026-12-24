@@ -7,7 +7,7 @@ import club.touchtech.openmemeband.protocol.wire.ProtoWriter
  * An alarm of the phone's that rings on the band too: 17/16, Schedule field 16. The band rings it for a minute, also in Do Not
  * Disturb and off the wrist, with a button to snooze it and one to turn it off, and then says how that ended:
  * [Incoming.PhoneAlarmAnswer]. Read in the program of firmware 3.2.7 and not tried on a band, see
- * docs/protocol/spec-weather-music-schedule.md.
+ * docs/protocol/spec-weather-music-schedule.md §3.5.
  */
 public object PhoneAlarm {
     /** Rings it, in the place of any alarm that already rings there. [id] comes back in the answer; [at] is when it was for, in seconds. */

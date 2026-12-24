@@ -357,7 +357,7 @@ class PhoneAlarmViewModel(application: Application) : BandScreenViewModel(applic
 
     /** Whether an alarm of the phone's has ever rung there. */
     val proven: StateFlow<Boolean> = hub.settingMemory.records.map { PhoneSettings.PHONE_ALARM in it.proven }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, PhoneSettings.PHONE_ALARM in hub.settingMemory.records.value.proven)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun turn(on: Boolean) = hub.update { it.copy(phoneAlarm = on) }
 

@@ -2,7 +2,7 @@ package club.touchtech.openmemeband.data
 
 /**
  * What a made-up Band 10 shows while an alarm rings: one of its own or one of the phone's, for they share the page. What it does was
- * read in the program of firmware 3.2.7 (docs/protocol/spec-weather-music-schedule.md §3.1). No real band has been seen doing it yet.
+ * read in the program of firmware 3.2.7 (docs/protocol/spec-weather-music-schedule.md §3.5). No real band has been seen doing it yet.
  */
 class BandAlarmPage(private val band: SimulatedBand) {
     /** An alarm that rings. [id] and [at] are what the phone sent with it; one of the band's own has neither. */

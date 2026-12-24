@@ -248,7 +248,7 @@ No ack for 18/2 is known. After acting on a key, push 18/1 with the new state.
 | 13 | u32 worldClockStatus | 0 on create/edit |
 | 14 | ReminderDetails [createReminder] | 17/15 |
 | 15 | ReminderInfo [editReminder] | 17/17 |
-| 16 | AlarmRing `{1 action, 2 {1 id, 2 time s, 3 label}}` | 17/16 (phone-alarm linkage) |
+| 16 | AlarmRing `{1 action, 2 {1 id, 2 time s, 3 label}}` | 17/16 (an alarm of the phone's: §3.5) |
 | 17 | `{1 repeated u32 id}` [deleteReminder] | 17/18 |
 | 18 | message | unknown; reminder-related |
 
@@ -318,7 +318,7 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 | 7 | B→P | 7 `{1: year}` | The band asks for the calendar of days off (§3.2). |
 | 6 | P→B | 7 | The calendar of a year (§3.2). |
 | 3 | ? | ? | Meaning not known. The alarm app of firmware 3.2.7 takes it from the phone. |
-| 16 | both | 16 | Ringing linkage with the phone's own alarm app: action 0 = ring, 2 = snooze, any other = dismissed. Firmware 3.2.7 takes it from the phone; the app doesn't send it yet. |
+| 16 | both | 16 | An alarm of the phone's that rings on the band too (§3.5). |
 
 ### 3.4 Other schedule subtypes
 
@@ -340,6 +340,36 @@ What fields 3 to 5 mean is how the official app reads them. Firmware 3.2.7 sends
 | 5 | title | string |
 
 Reminder date and time are UTC wall-clock values, and the weekday bits follow the UTC date. See [spec-worldclock-reminders.md](spec-worldclock-reminders.md).
+
+### 3.5 `17/16`: an alarm of the phone's rings on the band
+
+The phone says that one of its alarms rings, the band shows its alarm page and vibrates, and what is done on the wrist goes back to the phone. All of this was read in the program of firmware 3.2.7 and hasn't been tried on a band. The official app does it only on Xiaomi's own phones.
+
+`Schedule.16` = `{1 action u8 *req*, 2 {1 id u32 *req*, 2 time s u32, 3 label string} *req*}`.
+
+**The phone sends:**
+
+| Action | The band |
+|---|---|
+| 0 | Shows the alarm page and vibrates, for 60 s at most. The page has the time of day and the two buttons "Adiar" and "Desativado". It shows neither the label nor the time of the alarm. |
+| 2 | Says "Adiado por 10 min" for 3 s and closes the page. The ten minutes are fixed text: the band rings no more for this alarm. |
+| any other (1 is used) | Closes the page. |
+
+**The band sends** the same message with the same id and time, once:
+
+| Action | What happened |
+|---|---|
+| 1 | "Desativado" was pressed. |
+| 2 | "Adiar" was pressed, the screen went dark, **or nobody touched it for 60 s**. The three look the same. |
+
+- Closing doesn't look at the id. **It also closes an alarm of the band's own** that happens to ring, because they share one page. So send it only while the ring you asked for can still be on.
+- The page keeps the screen on for all of the 60 s. So a screen that goes dark before that is somebody's doing, such as a hand laid over it.
+- A new ring while the page is up replaces it and starts the 60 s again. After a page that ended by itself, wait 5 s, until its 3 s of "Adiado" are over.
+- Nothing comes back when something else takes the page away, such as a workout that begins.
+- It is turned down in the power saving mode, during an update and before the band is paired. A band that doesn't know the message answers with status 1.
+- The alarm page has the first place among the band's pages, so a notification that arrives waits under it.
+
+**What the app makes of it** (`AlarmOnWrist`): it rings again each minute for as long as the phone does, up to ten times, and takes a "put off" as the person's only when it came before the last second of the 60. It leaves the band alone when one of the band's own alarms may ring at that time (`Alarms.mayRingNear`). Which alarm of the phone's is ringing isn't something Android tells: `AlarmSigns` joins the sound, the clock app's notification and the time of the next alarm.
 
 ---
 

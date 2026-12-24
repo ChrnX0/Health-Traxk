@@ -145,7 +145,7 @@ private val WristRing.text: Int
 
 /** What became of a try, where no phone's alarm has a part. */
 @get:StringRes
-private val WristRing.tried: Int
+internal val WristRing.tried: Int
     get() = when (this) {
         WristRing.OFF -> R.string.phonealarm_try_off
         WristRing.SNOOZED -> R.string.phonealarm_try_snoozed
