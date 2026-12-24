@@ -154,6 +154,7 @@
     <string name="cpap_erase_do">Apagar</string>
     <string name="cpap_erased">Noites do CPAP apagadas.</string>
     <string name="cpap_erase_failed">Não foi possível apagar as noites do CPAP.</string>
+    <string name="cpap_with_sleep_deleted">As noites do CPAP do mesmo período também são apagadas. Elas continuam no myAir, mas as próximas leituras não as trazem de volta.</string>
 
     <!-- Como funciona -->
     <string name="cpap_note_password">O e-mail e a senha ficam só neste celular, protegidos por uma chave dele, e vão apenas para a ResMed. Não entram nos backups, no diagnóstico nem na troca de celular.</string>

@@ -151,7 +151,8 @@
     <string name="cpap_erase_question">Delete all the CPAP nights from this phone? They stay on myAir.</string>
     <string name="cpap_erase_do">Delete</string>
     <string name="cpap_erased">CPAP nights deleted.</string>
-    <string name="cpap_erase_failed">Couldn\'t delete the CPAP nights.</string>
+    <string name="cpap_erase_failed">Couldn’t delete the CPAP nights.</string>
+    <string name="cpap_with_sleep_deleted">The CPAP nights of the same period are deleted too. They stay on myAir, but the next readings don’t bring them back.</string>
 
     <!-- How it works -->
     <string name="cpap_note_password">Your email and password stay on this phone only, sealed with a key of its own, and go only to ResMed. They aren’t part of backups, of the diagnostic or of a move to another phone.</string>

@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.cpap.BreathingEvent
 import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.protocol.cpap.MachineEvent
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import org.junit.After
@@ -179,6 +180,9 @@ class WholeCpapTest : RealCpap() {
             look(R.string.cpap_see_night)
             back()
         }
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        tap(word(R.string.traxk_delete_action))
+        look(R.string.cpap_with_sleep_deleted)
         assertEquals("", found.joinToString("\n"))
     }
 

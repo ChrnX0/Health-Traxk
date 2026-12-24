@@ -1,12 +1,16 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.health.cpapSummaries
+import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The CPAP in Controle: what its row says, where it leads and how the search finds it. */
+/** The CPAP in Controle: what its row says, where it leads, how the search finds it and what becomes of its nights with the sleep that is deleted. */
 class CpapInControlTest : RealCpap() {
     private fun connection() {
         tap("Controle")
@@ -87,6 +91,38 @@ class CpapInControlTest : RealCpap() {
             assertTrue("not found by '$word': ${texts()}", shown)
             tap("Limpar")
         }
+    }
+
+    /** The page speaks of the sleep, and these nights came from somewhere else. */
+    @Test
+    fun `whoever deletes their sleep is told that the nights of the CPAP go with it`() {
+        val too = "As noites do CPAP do mesmo período também"
+        fun asked(of: String) {
+            tap(of)
+            tap("Apagar dados selecionados")
+            assertSees("Apagar localmente")
+            settle(600)
+        }
+        sleptInStages(ago = 1)
+        open()
+        go(Route.SettingsSub(SettingsPage.SYNCED_DATA))
+        asked("Sono")
+        assertFalse("there are none", sees(too))
+        tap("Cancelar")
+        used(ago = 1)
+        used(ago = 60)
+        signedIn()
+        asked("Treinos")
+        assertFalse("the workouts have none", sees(too))
+        tap("Cancelar")
+        asked("Sono")
+        assertSees(too)
+        tap("Apagar localmente")
+        assertSees("Registros locais removidos: 2.")
+        fun evenings() = app.features.health.store.cpapSummaries().map { it.evening }
+        assertEquals("only the last 30 days", listOf(evening(60)), evenings())
+        readAgain()
+        assertEquals("they came back", listOf(evening(60)), evenings())
     }
 
     private companion object {
