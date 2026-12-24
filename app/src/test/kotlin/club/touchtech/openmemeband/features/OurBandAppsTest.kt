@@ -359,6 +359,23 @@ class OurBandAppsTest {
     @Test
     fun `the code asked for long ago doesn't open`() = runTest { assertEquals(listOf("1 list"), shown(30_000)) }
 
+    // --- what the band's letters can draw ---
+
+    /** Each emoji that they lack shows as an empty rectangle. */
+    @Test
+    fun `a code named with an emoji goes with a letter that looks like it`() = runTest {
+        apps.value = listOf(app(QrCodes.APP))
+        val link = link()
+        val codes = QrCodes(context, link, backgroundScope, StandardTestDispatcher(testScheduler))
+        runCurrent()
+        codes.add("Nosso show ❤️", "A1", "QR_CODE")
+        link.starts(QrCodes.APP)
+        link.says(QrCodes.APP, """{"t":"hello","v":1}""")
+        runCurrent()
+        assertTrue(told("list").single(), "\"Nosso show ♥\"" in told("list").single())
+        assertEquals("on the phone", "Nosso show ❤️", codes.codes.value.single().name)
+    }
+
     private companion object {
         const val MAPS = "com.google.android.apps.maps"
         const val NOW = 1_800_000_000_000L

@@ -485,7 +485,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
         }
         scope.launch {
-            state.distinctUntilChangedBy { it.calendarOn }.drop(1).collect { calendar.refresh() }
+            state.distinctUntilChangedBy { it.calendarOn to it.emojiNames }.drop(1).collect { calendar.refresh() }
         }
         scope.launch {
             state.distinctUntilChangedBy { it.favouritesOn }.drop(1).collect { contacts.refresh() }

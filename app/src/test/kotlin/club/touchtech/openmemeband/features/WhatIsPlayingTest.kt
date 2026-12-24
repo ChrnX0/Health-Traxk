@@ -108,6 +108,15 @@ class WhatIsPlayingTest {
         everywhere("Weather", playing = true)
     }
 
+    /** The band's letters draw few emojis, and an empty rectangle for each of the others. */
+    @Test
+    fun `a song named with emojis`() {
+        Player("songs").apply { opens(); says(PlaybackState.STATE_PLAYING, "Te Amo ❤️", artist = "Ana 🎶"); sounds() }
+        pass(1_000)
+        assertEquals("on the band", "Te Amo ♥" to "Ana ♫", band().let { it.title to it.artist })
+        assertEquals("on the screen", "Te Amo ❤️" to "Ana 🎶", screen.now.value?.let { it.title to it.artist })
+    }
+
     @Test
     fun `the volume, changed on the phone or on the band`() {
         Player("radio").apply { opens(); says(PlaybackState.STATE_PLAYING, "News"); sounds() }
@@ -139,12 +148,12 @@ class WhatIsPlayingTest {
         assertEquals("on the screen", title to playing, screen.now.value?.let { it.title to it.playing })
     }
 
-    private class OnBand(val title: String?, val playing: Boolean, val volume: Int?)
+    private class OnBand(val title: String?, val artist: String?, val playing: Boolean, val volume: Int?)
 
     private fun band(): OnBand {
         assertTrue("the band was told something", link.sent.isNotEmpty())
         val info = Message(link.sent.last()).message(20)!!.message(1)!!
-        return OnBand(info.text(4), info.int(1) == 1, info.int(2))
+        return OnBand(info.text(4), info.text(5), info.int(1) == 1, info.int(2))
     }
 
     /**
@@ -164,14 +173,14 @@ class WhatIsPlayingTest {
 
         fun sounds() = tell()
 
-        fun says(now: Int, title: String, at: Long = 0) {
+        fun says(now: Int, title: String, at: Long = 0, artist: String? = null) {
             if (now in STARTING && state !in STARTING) {
                 list.remove(controller)
                 list.add(0, controller)
             }
             state = now
             val said = PlaybackState.Builder().setState(now, at, 1f).build()
-            val track = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).build()
+            val track = MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build()
             val shadow = shadowOf(controller)
             val newTrack = shadow.callbacks.isNotEmpty() && controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != title
             shadow.setMetadata(track)

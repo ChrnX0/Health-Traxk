@@ -58,8 +58,10 @@ class NotificationForwarder(
         val hash: Int?,
         /** Android doesn't let it be written down: after a restart, null until [catchUp]. */
         val open: PendingIntent? = null,
-        /** To say it again. Null after a restart, which ends the repeats. */
+        /** To say it again, as the band can show it. Null after a restart, which ends the repeats. */
         val note: BandNotification? = null,
+        /** The same as it came, for the rules. */
+        val said: Content? = null,
         /** For one of the app's own questions: the day it is about. */
         val day: Long? = null,
     )
@@ -196,17 +198,18 @@ class NotificationForwarder(
 
         // Reuse the id for an updated notification so the band replaces it rather than stacking.
         val id = previous?.id ?: nextId.getAndIncrement()
+        val wrist = context.wristText
         val note = BandNotification(
             id = id,
             packageName = pkg,
-            appName = appLabel(pkg),
-            title = content.title,
-            body = if (rule.titleOnly) "" else content.body,
+            appName = wrist.name(appLabel(pkg)),
+            title = if (n.category in NAMED_BY_EMOJIS) wrist.message(content.title, names = s.emojiNames) else wrist.title(content.title),
+            body = if (rule.titleOnly) "" else wrist.message(content.body, content.from, s.emojiNames),
             postedAt = LocalDateTime.ofInstant(Instant.ofEpochMilli(sbn.postTime), ZoneId.systemDefault()),
             key = sbn.key,
             openOnPhone = n.contentIntent != null,
         )
-        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note)
+        val sent = Sent(id, sbn.key, pkg, hash, n.contentIntent, note, content)
         val label = "notification $id from $pkg (${note.body.length} chars)"
         if (!connection.send(Alerts.notify(note), label, onLost = { neverArrived(sent, Missed(sbn, came)) })) return miss(Missed(sbn, came))
         missed.remove(sbn.key)
@@ -243,8 +246,9 @@ class NotificationForwarder(
     fun ask(id: String, day: Long, title: String, body: String) {
         unask(id)
         val key = "$QUESTION$id"
+        val wrist = context.wristText
         val note = BandNotification(
-            id = nextId.getAndIncrement(), packageName = context.packageName, appName = appLabel(context.packageName), title = title, body = body,
+            id = nextId.getAndIncrement(), packageName = context.packageName, appName = appLabel(context.packageName), title = wrist.title(title), body = wrist.message(body),
             postedAt = LocalDateTime.now(), key = key, openOnPhone = true,
         )
         put(Question(Sent(note.id, key, note.packageName, note.hashCode(), note = note, day = day), note, clock()))
@@ -327,14 +331,14 @@ class NotificationForwarder(
     @Synchronized
     private fun realert(key: String, round: Int): Boolean {
         val sent = byKey[key] ?: return false
-        val said = sent.note ?: return false
+        val said = sent.said ?: return false
         val s = settings()
         if (!s.notificationsOn || sent.packageName !in s.allowedApps) return false
         val rule = s.ruleFor(sent.packageName)
         val verdict = NotificationRules.decide(rule, s.globalRules, said.title, said.body, moment(sent.packageName), checkCooldown = false)
         if (verdict != Verdict.SEND || !connection.isReady || !lets(said.title)) return true // try again next round
         val id = nextId.getAndIncrement()
-        val note = said.copy(id = id)
+        val note = (sent.note ?: return false).copy(id = id)
         clearOnBand(listOf(sent.ref), "dismiss ${sent.id} before repeat", quiet = true)
         if (!connection.send(Alerts.notify(note), "repeat $round of notification from ${sent.packageName} as $id")) return true
         byId.remove(sent.id)
@@ -482,7 +486,10 @@ class NotificationForwarder(
     }
 
     /** [fromMe]: the newest message in the chat is the user's own (a reply), not news. */
-    private data class Content(val title: String, val body: String, val fromMe: Boolean = false)
+    private data class Content(val title: String, val body: String, val fromMe: Boolean = false) {
+        /** Who wrote it in a group, with whom [body] begins. Left out of [hashCode], which is written down. */
+        var from: String? = null
+    }
 
     private fun extract(n: Notification): Content? {
         val extras = n.extras
@@ -499,7 +506,7 @@ class NotificationForwarder(
             // name the chat without flagging it as a group, so a name that isn't the sender counts too.
             val group = conversation != null && sender != null && (messaging.isGroupConversation || conversation != sender)
             return if (group) {
-                Content(conversation!!, "$sender: $text", fromMe)
+                Content(conversation!!, "$sender: $text", fromMe).apply { from = sender }
             } else {
                 Content(sender ?: conversation ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(), text, fromMe)
             }
@@ -527,6 +534,9 @@ class NotificationForwarder(
         private const val MISSED_FOR_MS = 3_600_000L
         private const val QUESTION = "question:"
         private const val MAX_RECENT_APPS = 30
+
+        /** What an event or a reminder is about can be all in the emoji of its title. */
+        private val NAMED_BY_EMOJIS = setOf(Notification.CATEGORY_EVENT, Notification.CATEGORY_REMINDER, Notification.CATEGORY_ALARM)
 
         fun hasAccess(context: Context): Boolean {
             val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false

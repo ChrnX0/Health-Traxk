@@ -116,6 +116,7 @@
     <string name="control_words_quiet">não perturbe silêncio silencioso noite horário</string>
     <string name="control_words_screen_off">notificações avisos celular em uso</string>
     <string name="control_words_dismiss">limpar apagar remover notificação aviso</string>
+    <string name="control_words_emoji">emoji nomes figurinhas carinhas desenhos símbolos quadrado retângulo mensagens</string>
     <string name="control_words_dnd">não perturbe silêncio silencioso foco</string>
     <string name="control_words_find_phone">achar encontrar celular perdido tocar localizar</string>
     <string name="control_words_phone_alarm">alarme acordar tocar adiar soneca desligar timer</string>
