@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui
 
-import org.robolectric.shadows.ShadowChoreographer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -18,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.semantics.SemanticsActions
@@ -45,6 +45,12 @@ import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -61,12 +67,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
-import java.io.File
-import java.time.Duration
-import java.time.LocalDate
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
-import kotlin.coroutines.ContinuationInterceptor
+import org.robolectric.shadows.ShadowChoreographer
 
 /** The whole app, opened as a person would, so a test can tap through it and read what it says. */
 @RunWith(RobolectricTestRunner::class)
@@ -127,17 +128,21 @@ abstract class RealApp {
     /** The database, the settings and the marks are kept once per process: without this, a test finds what the one before it left. */
     @Before
     fun startEmpty() {
+        leaveNothing()
+        // The view models are made by one factory per process, which would keep handing them the app of the first test.
+        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
+        // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
+        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
+        wakeCompose()
+    }
+
+    private fun leaveNothing() {
         runBlocking { FeatureSettings(app).update { FeatureState() } }
         emptyDatabase()
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
         WorkoutGps.users.value = emptySet()
-        // The view models are made by one factory per process, which would keep handing them the app of the first test.
-        ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
-        // The folders that files are shared out of are looked up once per process too: those of the first test are gone.
-        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
-        wakeCompose()
     }
 
     private fun emptyDatabase() {
@@ -175,8 +180,9 @@ abstract class RealApp {
         // This part doesn't end with the screen, and would go on into the next test.
         app.features.scope.cancel()
         await { app.features.scope.coroutineContext.job.isCompleted }
-        // The next test's app starts before its startEmpty: it would read the band's files left here, and write its rows after it.
-        emptyDatabase()
+        // The next test's app starts before its startEmpty. It would read the band's files left here and write its rows after it, and
+        // see the settings go back before its eyes, as a change of the user's.
+        leaveNothing()
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
         assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
@@ -332,6 +338,13 @@ abstract class RealApp {
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
+    /** The colour in which [text], or the first one that has it, is written. */
+    protected fun colour(text: String): Color {
+        assertSees(text)
+        val all = layouts()
+        return (all.firstOrNull { (n, _) -> words(n) == text } ?: all.first { (n, _) -> text in words(n) }).second.layoutInput.style.color
+    }
+
     /** As [all], with the texts of a row or a button each on its own, also where a screen reader is told a sentence in their place. The page behind this one stays out: it is as large as the window. */
     private fun apart(n: SemanticsNode): List<SemanticsNode> {
         val behind = n.config.isClearingSemantics && n.size.height > (n.root as View).height * 0.8f
@@ -406,10 +419,14 @@ abstract class RealApp {
         settle(400)
     }
 
-    /** A finger on the node called [label], moved by [dy] dp before it lifts. */
+    /** A finger on what can be pressed and is called [label], moved by [dy] dp before it lifts. */
     protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
 
-    /** A finger on [node], moved by [dy] dp; [held] looks at the screen before it lifts. */
+    /**
+     * A finger on [node], moved by [dy] dp; [held] looks at the screen before it lifts. Frames come as time goes by until then:
+     * otherwise what draws one after another for as long as it is held, as a list that scrolls by itself does, would never let
+     * the finger go on.
+     */
     protected fun finger(node: SemanticsNode, dy: Float, held: () -> Unit = {}) {
         val view = node.root as View
         val at = node.boundsInRoot.center
@@ -419,6 +436,7 @@ abstract class RealApp {
             it.recycle()
         }
         val step = dy * activity.resources.displayMetrics.density / 8
+        ShadowChoreographer.setPaused(true)
         send(MotionEvent.ACTION_DOWN, at.y)
         if (dy != 0f) for (i in 1..8) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
@@ -427,6 +445,7 @@ abstract class RealApp {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
         held()
         send(MotionEvent.ACTION_UP, at.y + step * 8)
+        ShadowChoreographer.setPaused(false)
         settle(400)
     }
 

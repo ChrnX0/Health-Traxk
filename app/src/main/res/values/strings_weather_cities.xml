@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The cities beside the main one, on the page of the weather -->
+    <string name="weather_cities_title">Other cities</string>
+    <string name="weather_cities_main">Main city</string>
+    <string name="weather_cities_add">Add city</string>
+    <plurals name="weather_cities_room">
+        <item quantity="one">Room for %1$d more on the band</item>
+        <item quantity="other">Room for %1$d more on the band</item>
+    </plurals>
+    <string name="weather_cities_full">The band has room for %1$d, the main one included</string>
+    <string name="weather_cities_is_main">It’s the main city now</string>
+    <string name="weather_cities_not_kept">The band didn’t keep this city</string>
+    <string name="weather_cities_remove">Remove %1$s</string>
+    <string name="weather_cities_removed">%1$s is off the list</string>
+    <string name="weather_cities_listed">Already on the list</string>
+    <string name="weather_cities_yours">One of your other cities</string>
+    <string name="weather_cities_later">The list goes to the band when it connects.</string>
+    <string name="weather_cities_note">On the wrist, tap the city’s name at the top of the weather page to see another one. Watch faces, widgets and alerts always use the main one.</string>
+    <string name="weather_cities_none">Only the main one</string>
+    <!-- What the sky is like, read out in place of its drawing -->
+    <string name="weather_sky_clear">Clear sky</string>
+    <string name="weather_sky_clouds">Clouds</string>
+    <string name="weather_sky_fog">Fog</string>
+    <string name="weather_sky_rain">Rain</string>
+    <string name="weather_sky_snow">Snow</string>
+    <string name="weather_sky_thunder">Thunderstorm</string>
+</resources>

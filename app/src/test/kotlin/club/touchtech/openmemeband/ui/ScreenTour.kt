@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import org.robolectric.shadows.ShadowChoreographer
+import club.touchtech.openmemeband.data.OpenMeteo
 import club.touchtech.openmemeband.data.SimulatedBand
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.OpenMemeBandApp
 import club.touchtech.openmemeband.features.ThemeMode
+import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.health.HealthConnectAccess
 import club.touchtech.openmemeband.health.fillMotion
 import club.touchtech.openmemeband.features.FeatureSettings
@@ -62,6 +64,7 @@ import java.time.LocalDate
 class ScreenTour {
     private val out = File(System.getenv("TOUR_OUT") ?: "build/tour").apply { mkdirs() }
     private lateinit var activity: MainActivity
+    private val sky = OpenMeteo()
     private val scratch = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
 
     @Test
@@ -93,6 +96,8 @@ class ScreenTour {
         println("TOUR seeded $dbFile ${tables.size} tables")
         app.getSharedPreferences("setup", Context.MODE_PRIVATE).edit().putBoolean("skipped", true).commit()
         app.getSharedPreferences("band_card", Context.MODE_PRIVATE).edit().putString("model", "Xiaomi Smart Band 10").commit()
+        // The towns are made up, and so is their weather.
+        sky.answers(app.features.weather)
         // A birthday, which the heart-rate zones are worked out from.
         app.features.update { it.copy(profile = UserProfile(178, 78f, LocalDate.of(1985, 5, 20), 1, 8_000, 400)) }
         script!!.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
@@ -142,6 +147,8 @@ class ScreenTour {
                 step == "lost" -> app.features.health.gps.onDisconnected()
                 step.startsWith("wrist:") -> band!!.startWorkout(step.drop(6).toInt(), SimulatedBand.Telling.NUMBERS)
                 step == "away" -> band!!.disconnect()
+                step.startsWith("cities:") -> cities(app, step.drop(7))
+                step.startsWith("room:") -> band!!.weather.room = step.drop(5).toInt()
                 step.startsWith("later:") -> ShadowSystemClock.advanceBy(Duration.ofMinutes(step.drop(6).toLong()))
                 step == "dump" -> roots().forEach { dump(it.semanticsOwner.rootSemanticsNode, 0) }
                 step.startsWith("wait:") -> settle(step.drop(5).toLong())
@@ -176,6 +183,12 @@ class ScreenTour {
             val bpm = (118 + second / 40 + 6 * kotlin.math.sin(second / 90.0)).toInt()
             gps.onBand(Incoming.Workout(WorkoutMessage.Stats(heartRate = bpm, calories = second / 6, steps = second * 27 / 10, distanceM = second * 28 / 10)))
         }
+    }
+
+    /** "São Paulo, Brasil=28;Lisboa, Portugal=17": the weather is on, the first is the main city, and each has those degrees. */
+    private fun cities(app: OpenMemeBandApp, list: String) {
+        val places = list.split(';').mapIndexed { i, city -> WeatherPlace(city.substringBefore('='), 10.0 + i, 20.0 + i).also { sky[it] = city.substringAfter('=').toInt() } }
+        app.features.update { it.copy(weatherOn = true, weatherPlace = places.first(), weatherFollow = false, weatherCities = places.drop(1)) }
     }
 
     private fun navigator() = ViewModelProvider(activity)[Navigator::class.java]

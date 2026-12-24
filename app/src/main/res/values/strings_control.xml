@@ -137,6 +137,7 @@
     <string name="control_words_tasks">to do reminders list</string>
     <string name="control_words_clocks">time zone city travel</string>
     <string name="control_words_weather">forecast temperature rain city</string>
+    <string name="control_words_weather_cities">several places weather forecast travel</string>
     <string name="control_words_fahrenheit">celsius degrees temperature unit</string>
     <string name="control_words_music">player song volume Spotify</string>
     <string name="control_words_navigation">maps directions GPS route Google</string>

@@ -90,11 +90,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val notifications = NotificationForwarder(context, connection, current, ::ruleLets, yes = { question, day -> WristClock.record(context, question, day, yes = true) })
     val calls = CallAlerts(context, connection, current, ::ruleLetsCall)
     val find = FindAndSilent(context, connection, scope, current)
-    val weather = WeatherFeed(context, connection, scope, current, ::update)
+    val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
+    val weather = WeatherFeed(context, connection, scope, current, ::update, proved = { settingMemory.proved(BandListKeys.CITIES) })
     val music = MusicControl(context, connection, current)
     val alarms = BandAlarms(connection, scope)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
-    val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val daysOff = DaysOffFeed(context, connection, scope, alarms.book, settingMemory)
     val phoneAlarm = PhoneAlarmClock(
         context,
@@ -420,9 +420,9 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             }
         }
         scope.launch {
-            // Weather place or units changed (follow mode moves the place too): redo the band setup right away.
-            state.distinctUntilChangedBy { Triple(it.weatherOn, it.weatherPlace, it.fahrenheit) }.drop(1).collect {
-                // onReady re-reads the band's list; its answer triggers one push (fetching if the place changed).
+            // Weather cities or units changed (follow mode moves the main one too): redo the band setup right away.
+            state.distinctUntilChangedBy { listOf(it.weatherOn, it.weatherPlace, it.weatherCities, it.fahrenheit) }.drop(1).collect {
+                // onReady re-reads the band's list; its answer triggers one push (fetching the cities that are new).
                 if (connection.isReady) weather.onReady()
             }
         }

@@ -17,7 +17,6 @@ import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingAnswer
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
-import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
 import club.touchtech.openmemeband.features.withDailyGoals
 import club.touchtech.openmemeband.features.withProfile
@@ -61,8 +60,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val widgets = hub.widgets
     val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities
-    val weather = hub.weather.snapshot
+    val weather = hub.weather.snapshots
     val weatherFailedFor = hub.weather.failedFor
+    val weatherMissing = hub.weather.missing
     val bandApps = hub.files.apps
     val navigation = hub.navigation.status
     val quickReplies = hub.calls.quickReplies
@@ -169,7 +169,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         searching?.cancel()
         _search.value = PlaceSearch.Searching
         searching = viewModelScope.launch {
-            val found = runCatching { WeatherFeed.search(query) }
+            val found = runCatching { hub.weather.search(query) }
             // Replaced by a newer search, or closed: a late answer must not show.
             ensureActive()
             _search.value = found.fold({ PlaceSearch.Results(it) }, { LogBook.w("Place search failed", it); PlaceSearch.Error })
@@ -187,7 +187,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             hub.weather.pushFresh(force = true)
             val text = when {
-                hub.weather.failedFor.value != null -> R.string.weather_failed
+                hub.weather.failedFor.value.isNotEmpty() -> R.string.weather_failed
                 !connection.isReady -> R.string.weather_updated_offline
                 else -> R.string.weather_sent
             }
