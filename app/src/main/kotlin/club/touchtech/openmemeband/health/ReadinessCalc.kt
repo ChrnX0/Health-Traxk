@@ -1,33 +1,36 @@
 package club.touchtech.openmemeband.health
 
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
-import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
+import club.touchtech.openmemeband.protocol.discovery.NightHistory
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 /**
  * One morning's readiness and what went into it. [score] is null without last night's HRV
- * ([hrvMs]) or its baseline; [hrvNights] counts the nights in the 30 days before [date], which the
- * baseline needs [NightlyHrv.MIN_BASELINE_NIGHTS] of.
+ * ([hrvMs]) or what is usual for it; [hrvNights] counts the nights before [date] that tell what is
+ * usual, which takes [PersonalRange.MIN_NIGHTS] of them.
  */
 data class ReadinessDay(
     val date: LocalDate,
     val score: Readiness.Score?,
     val hrvMs: Double?,
-    val hrvBaseline: NightlyHrv.Baseline?,
+    val hrvUsual: PersonalRange?,
     val hrvNights: Int,
     val sleepScore: Int?,
     val restingHr: Int?,
-    val restingBaseline: Readiness.RestingBaseline?,
+    val restingUsual: PersonalRange?,
     /** The form zone at the end of the day before, once settled; its form ÷ fitness went into the score. */
     val formZone: FitnessFatigue.Zone?,
     /** The band's recovery time left this morning; only for today, and only used without [formZone]. */
     val recoveryHours: Double?,
 ) {
-    /** Any HRV to speak of: last night's, or nights towards the baseline. */
+    /** Any HRV to speak of: last night's, or nights towards what is usual. */
     val hasHrv: Boolean get() = hrvMs != null || hrvNights > 0
 }
 
@@ -36,8 +39,6 @@ data class ReadinessDay(
  * show the same number. Call off the main thread.
  */
 object ReadinessCalc {
-    private const val BASELINE_DAYS = 30L
-
     /**
      * Each day's training load: the band's daily figure, else the sum of that day's workouts.
      * A day the band summed up without a load is a rest day, 0; a day nothing was read on is missing.
@@ -53,7 +54,8 @@ object ReadinessCalc {
 
     /**
      * One [ReadinessDay] per date in [days] (ascending). [sleepScores], when given, are the
-     * night scores per day the caller already has; otherwise they're worked out here.
+     * night scores per day the caller already has; otherwise they're worked out here. The same goes for
+     * [history], the nights from [PersonalRange.WINDOW_DAYS] before the first of [days] on.
      */
     fun days(
         store: HealthStore,
@@ -62,23 +64,20 @@ object ReadinessCalc {
         loads: Map<LocalDate, Int> = dailyLoads(store, zone),
         sleepScores: Map<LocalDate, NightScore?>? = null,
         now: Instant = Instant.now(),
+        history: NightHistory? = null,
     ): List<ReadinessDay> {
         if (days.isEmpty()) return emptyList()
-        fun startOf(d: LocalDate) = d.atStartOfDay(zone).toEpochSecond()
         val first = days.first()
         val last = days.last()
-        val since = startOf(first.minusDays(BASELINE_DAYS + 1))
-        val to = startOf(last.plusDays(1))
-
-        // One HRV value per morning, the main night's.
-        val hrv = store.hrv(since, to).byMorning(zone)
-        val resting = store.restingHrs(first.minusDays(BASELINE_DAYS + 1), last).associate { it.day to it.bpm }
+        // The same nights, and the same account of what is usual, as on every other page.
+        val nights = history ?: DiscoveryHistory.read(store.context, store, first.minusDays(PersonalRange.WINDOW_DAYS + 1L), last, zone)
+        fun hrv(d: LocalDate) = nights.reading(NightMetric.HRV, d.toEpochDay())?.value
 
         val scores = sleepScores ?: run {
-            val sleeps = store.sleeps(startOf(first) - 2 * 86_400L, to)
-            val nights = sleeps.byDay(zone).associateBy { it.date }
-            days.filter { it in hrv }.associateWith { d ->
-                nights[d]?.whole { store.stages(it) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
+            val sleeps = store.sleeps(first.minusDays(2).atStartOfDay(zone).toEpochSecond(), last.plusDays(1).atStartOfDay(zone).toEpochSecond())
+            val slept = sleeps.byDay(zone).associateBy { it.date }
+            days.filter { hrv(it) != null }.associateWith { d ->
+                slept[d]?.whole { store.stages(it) }?.let { SleepScores.of(it.session, it.stages, sleeps) }
             }
         }
 
@@ -88,32 +87,28 @@ object ReadinessCalc {
         val weights = ReadinessFeedbackStore.weights(store.context)
 
         return days.map { d ->
-            fun <T> before(values: Map<LocalDate, T>) = values.filterKeys { it >= d.minusDays(BASELINE_DAYS) && it < d }.values.toList()
-            val hrvBefore = before(hrv)
-            val hrvBaseline = NightlyHrv.baseline(hrvBefore)
-            val restingBaseline = Readiness.restingBaseline(before(resting))
+            val day = d.toEpochDay()
             val (zoneOf, share) = form[d] ?: (null to null)
-            val recovery = if (d == today && share == null) recoveryLeft(store, d, now) else null
             val inputs = Readiness.Inputs(
-                hrvMs = hrv[d],
-                hrvBaseline = hrvBaseline,
+                hrvMs = hrv(d),
+                hrvUsual = nights.usual(NightMetric.HRV, day),
                 sleepScore = scores[d]?.value,
-                restingHr = resting[d],
-                restingBaseline = restingBaseline,
+                restingHr = nights.reading(NightMetric.RESTING_HR, day)?.value?.roundToInt(),
+                restingUsual = nights.usual(NightMetric.RESTING_HR, day),
                 formShare = share,
-                recoveryHours = recovery,
+                recoveryHours = if (d == today && share == null) recoveryLeft(store, d, now) else null,
             )
             ReadinessDay(
                 date = d,
                 score = Readiness.score(inputs.without(leftOut), weights),
-                hrvMs = hrv[d],
-                hrvBaseline = hrvBaseline,
-                hrvNights = hrvBefore.size,
+                hrvMs = inputs.hrvMs,
+                hrvUsual = inputs.hrvUsual,
+                hrvNights = nights.counted(NightMetric.HRV, day).size,
                 sleepScore = inputs.sleepScore,
                 restingHr = inputs.restingHr,
-                restingBaseline = restingBaseline,
+                restingUsual = inputs.restingUsual,
                 formZone = zoneOf,
-                recoveryHours = recovery,
+                recoveryHours = inputs.recoveryHours,
             )
         }
     }

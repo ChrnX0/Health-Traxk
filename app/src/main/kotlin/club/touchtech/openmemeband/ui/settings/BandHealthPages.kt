@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.health.IrregularRhythmNotice
 import club.touchtech.openmemeband.health.SleepBriefing
@@ -279,8 +280,8 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                 }
             }
         }
-        if (support[BandSupport.SLEEP_BACK] != false) settingsSection(R.string.sleep_to_band_section) {
-            row {
+        settingsSection(R.string.sleep_to_band_section) {
+            if (support[BandSupport.SLEEP_BACK] != false) row {
                 val state by features.settings.collectAsStateWithLifecycle()
                 SettingsSwitchRow(
                     stringResource(R.string.sleep_to_band_title),
@@ -288,6 +289,17 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                     checked = state.sendSleepToBand,
                     icon = R.drawable.ic_bedtime,
                 ) { on -> features.update { it.copy(sendSleepToBand = on) } }
+            }
+            row {
+                val state by features.settings.collectAsStateWithLifecycle()
+                val records by features.settingRecords.collectAsStateWithLifecycle()
+                SettingsSwitchRow(
+                    stringResource(R.string.phone_use_title),
+                    stringResource(R.string.phone_use_sub),
+                    checked = state.phoneUseAtBedtime,
+                    icon = R.drawable.ic_phone_android,
+                    mark = if (PhoneSettings.PHONE_USE in records.proven) null else ({ TestingSeal() }),
+                ) { on -> features.update { it.copy(phoneUseAtBedtime = on) } }
             }
         }
         settingsSection(R.string.traxk_sleep_briefing_section) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.counted
@@ -28,21 +29,20 @@ internal fun PersonalPatternsCard(day: DayExtras) {
     val data = day.patterns ?: return
     val readiness = day.readiness
     val sleep = data.sleepMinutes
-    val sleepRef = data.sleepBaseline
+    val usualSleep = data.usualSleep
     val rest = readiness?.restingHr
-    val restRef = readiness?.restingBaseline
+    val usualRest = readiness?.restingUsual
     val hrv = readiness?.hrvMs
-    val hrvRef = readiness?.hrvBaseline
-    val hasComparison = (sleep != null && sleepRef != null) ||
-        (rest != null && restRef != null) || (hrv != null && hrvRef != null)
+    val usualHrv = readiness?.hrvUsual
+    val hasComparison = (sleep != null && usualSleep != null) ||
+        (rest != null && usualRest != null) || (hrv != null && usualHrv != null)
     val title = stringResource(R.string.traxk_personal_patterns)
     var expanded by rememberSaveable(day.date.toEpochDay()) { mutableStateOf(false) }
     val note = when {
-        sleep != null && sleepRef != null && sleep <= sleepRef.medianMinutes - 30 ->
-            stringResource(R.string.traxk_pattern_sleep_short, formatMinutes(sleepRef.medianMinutes - sleep))
-        rest != null && restRef != null && rest >= restRef.mean + maxOf(5.0, 1.5 * restRef.sd) ->
-            stringResource(R.string.traxk_pattern_rest_high)
-        hrv != null && hrvRef != null && hrv < hrvRef.low -> stringResource(R.string.traxk_pattern_hrv_low)
+        sleep != null && usualSleep?.position(sleep.toDouble()) == Position.BELOW ->
+            stringResource(R.string.traxk_pattern_sleep_short, formatMinutes(usualSleep.typical.value.roundToInt() - sleep))
+        rest != null && usualRest?.position(rest.toDouble()) == Position.ABOVE -> stringResource(R.string.traxk_pattern_rest_high)
+        hrv != null && usualHrv?.position(hrv) == Position.BELOW -> stringResource(R.string.traxk_pattern_hrv_low)
         hasComparison -> stringResource(R.string.traxk_pattern_review)
         else -> stringResource(R.string.traxk_pattern_learning)
     }
@@ -60,19 +60,26 @@ internal fun PersonalPatternsCard(day: DayExtras) {
             PatternEvidence(
                 label = stringResource(R.string.h_sleep),
                 observed = sleep?.let { formatMinutes(it) },
-                reference = sleepRef?.let {
-                    stringResource(R.string.traxk_pattern_sleep_reference, formatMinutes(it.medianMinutes), counted(R.plurals.count_nights, it.nights))
+                reference = usualSleep?.let {
+                    stringResource(
+                        R.string.traxk_pattern_sleep_reference, formatMinutes(it.low.roundToInt()), formatMinutes(it.high.roundToInt()),
+                        counted(R.plurals.count_nights, it.typical.nights),
+                    )
                 },
             )
             PatternEvidence(
                 label = stringResource(R.string.trends_resting_hr),
                 observed = rest?.let { stringResource(R.string.today_bpm_value, it) },
-                reference = restRef?.let { stringResource(R.string.traxk_pattern_rest_reference, it.mean.roundToInt(), counted(R.plurals.count_days, it.days)) },
+                reference = usualRest?.let {
+                    stringResource(R.string.traxk_pattern_rest_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_days, it.typical.nights))
+                },
             )
             PatternEvidence(
                 label = stringResource(R.string.sleep_hrv),
                 observed = hrv?.let { stringResource(R.string.sleep_hrv_value, it.roundToInt()) },
-                reference = hrvRef?.let { stringResource(R.string.traxk_pattern_hrv_reference, it.typical.roundToInt(), counted(R.plurals.count_nights, it.nights)) },
+                reference = usualHrv?.let {
+                    stringResource(R.string.traxk_pattern_hrv_reference, it.low.roundToInt(), it.high.roundToInt(), counted(R.plurals.count_nights, it.typical.nights))
+                },
             )
             Text(stringResource(R.string.traxk_pattern_method), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }

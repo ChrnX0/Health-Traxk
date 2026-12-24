@@ -152,6 +152,9 @@ data class SleepPeriodData(
     val end: LocalDate get() = period.endOf(start)
     val past: List<SleepPeriodDay> get() = days.filter { !it.future }
 
+    /** How many nights there can be so far. Last night's, on [today], isn't missing before it comes. */
+    fun nightsDue(today: LocalDate): Int = past.count { it.date != today || it.night != null }
+
     fun average(pick: (SleepPeriodDay) -> Int?): Int? =
         past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 }
@@ -401,11 +404,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         val fromSec = first.minusDays(2).atStartOfDay(zone).toEpochSecond()
         val toSec = last.plusDays(1).atStartOfDay(zone).toEpochSecond()
         val rawSleeps = store.sleeps(fromSec, toSec)
-        val grouped = rawSleeps.byDay(zone).associateBy { it.date }
-        val hrvByDay = store.hrv(fromSec, toSec).byMorning(zone).mapValues { Math.round(it.value).toInt() }
-        val nights = store.whole(grouped.values)
+        val byDay = rawSleeps.byDay(zone)
+        val grouped = byDay.associateBy { it.date }
+        val hrvByDay = store.hrv(fromSec, toSec).byMorning(byDay).mapValues { Math.round(it.value).toInt() }
+        val nights = store.whole(byDay)
         val breathing = store.breathing(fromSec, toSec)
-        val motions = store.nightMotions(grouped.values)
+        val motions = store.nightMotions(byDay)
 
         val days = (0 until count).map { i ->
             val date = first.plusDays(i.toLong())

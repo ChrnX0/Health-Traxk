@@ -1,18 +1,23 @@
 package club.touchtech.openmemeband.protocol.activity
 
+import club.touchtech.openmemeband.protocol.discovery.NightMetric
+import club.touchtech.openmemeband.protocol.discovery.usual
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MorningSummaryTest {
+    private val usualSleep = usual(NightMetric.SLEEP_MINUTES, 450.0, 30.0, nights = 40)
+
+    private fun sleep(minutes: Int?) = MorningSummary.build(minutes, usualSleep, 0L, 0, null, null).single().kind
+
     @Test
     fun `produces up to three grounded observations with evidence`() {
-        val baseline = SleepBaseline(medianMinutes = 450, nights = 7)
         val timing = SleepTiming(typicalMinute = 23 * 60, usualDeviationMinutes = 20, nights = 7)
         val confidence = SleepConfidence(SleepConfidence.Level.HIGH, 96, 0, 15, 420, 40)
         // 00:00 local = 60 min late vs 23:00
         val observations = MorningSummary.build(
             recordedSleepMinutes = 390,
-            sleepBaseline = baseline,
+            usualSleep = usualSleep,
             sleepStartEpochSeconds = 0L,
             tzOffsetSeconds = 0,
             timing = timing,
@@ -23,6 +28,8 @@ class MorningSummaryTest {
         assertEquals(60, observations[0].primaryMinutes)
         assertEquals(390, observations[0].measuredMinutes)
         assertEquals(450, observations[0].referenceMinutes)
+        assertEquals(401..499, observations[0].usualRange)
+        assertEquals(40, observations[0].sampleCount)
         assertEquals(MorningSummary.Kind.BEDTIME_LATE, observations[1].kind)
         assertEquals(60, observations[1].primaryMinutes)
         assertEquals(0, observations[1].measuredMinutes)
@@ -34,7 +41,7 @@ class MorningSummaryTest {
     fun `reports missing stages when recorded duration is null`() {
         val observations = MorningSummary.build(
             recordedSleepMinutes = null,
-            sleepBaseline = SleepBaseline(450, 5),
+            usualSleep = usualSleep,
             sleepStartEpochSeconds = 0L,
             tzOffsetSeconds = 0,
             timing = null,
@@ -42,5 +49,18 @@ class MorningSummaryTest {
         )
         assertEquals(1, observations.size)
         assertEquals(MorningSummary.Kind.SLEEP_MISSING, observations[0].kind)
+    }
+
+    @Test
+    fun `only a night outside the usual range is short or long`() {
+        assertEquals(MorningSummary.Kind.SLEEP_SHORT, sleep(400))
+        assertEquals(MorningSummary.Kind.SLEEP_ON_TARGET, sleep(401))
+        assertEquals(MorningSummary.Kind.SLEEP_ON_TARGET, sleep(499))
+        assertEquals(MorningSummary.Kind.SLEEP_LONG, sleep(500))
+    }
+
+    @Test
+    fun `says nothing of the duration while the usual is unknown`() {
+        assertEquals(emptyList(), MorningSummary.build(390, null, 0L, 0, null, null))
     }
 }

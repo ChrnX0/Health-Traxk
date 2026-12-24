@@ -90,7 +90,7 @@ private const val GOOD_MINUTES = 30
 
 /** How long sleep took to come on each night of a week or a month, and how much of the time in bed was sleep. Nothing with too few nights. */
 internal fun LazyListScope.inBedPeriod(data: SleepPeriodData, today: LocalDate, selected: LocalDate?, onOpenDay: (LocalDate) -> Unit) {
-    val quality = MetricQuality.ofDays(data.past.count { it.inBed != null }, data.past.size, MIN_PERIOD_NIGHTS)
+    val quality = MetricQuality.ofDays(data.past.count { it.inBed != null }, data.nightsDue(today), MIN_PERIOD_NIGHTS)
     val average = data.average { it.inBed?.untilAsleep }
     if (!quality.usable || average == null) return
     item(key = "inBed") {

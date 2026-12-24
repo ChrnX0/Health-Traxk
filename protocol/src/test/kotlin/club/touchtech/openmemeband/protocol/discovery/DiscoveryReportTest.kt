@@ -27,7 +27,8 @@ class DiscoveryReportTest {
         resting: List<Reading> = emptyList(),
         tags: Map<Long, Set<String>> = emptyMap(),
         versions: List<Long> = emptyList(),
-    ) = NightHistory.of(sleeps, hrv, breathing, resting, tags, versions, zone)
+        unusual: Set<Long> = emptySet(),
+    ) = NightHistory.of(sleeps, hrv, breathing, resting, tags, versions, zone).copy(unusual = unusual)
 
     @Test
     fun `values go to the day of waking and a nap gives none`() {
@@ -60,10 +61,11 @@ class DiscoveryReportTest {
 
     @Test
     fun `since leaves earlier days out of everything`() {
-        val h = history((1L..10L).map { sleep(it) }, tags = mapOf(2L to setOf("a"), 9L to emptySet()), versions = listOf(3, 30)).since(8)
+        val h = history((1L..10L).map { sleep(it) }, tags = mapOf(2L to setOf("a"), 9L to emptySet()), versions = listOf(3, 30), unusual = setOf(2, 9)).since(8)
         assertEquals(listOf(8L, 9L, 10L), h.readings.getValue(NightMetric.SPO2).map { it.day })
         assertEquals(3, h.sleeps.size)
         assertEquals(setOf(9L), h.tags.keys)
+        assertEquals(setOf(9L), h.unusual)
         assertEquals(emptyList(), h.markers)
     }
 
@@ -80,12 +82,38 @@ class DiscoveryReportTest {
 
     @Test
     fun `usual compares the newest night with earlier ones from the same source`() {
-        val sleeps = (1L..20L).map { sleep(it, source = "import") } + (21L..30L).map { sleep(it) }
-        val short = DiscoveryReport.of(history(sleeps)).usual.first { it.metric == NightMetric.SLEEP_MINUTES }
-        assertEquals(9, short.nightsBefore)
-        assertNull(short.range)
-        val long = DiscoveryReport.of(history(sleeps + (31L..36L).map { sleep(it) })).usual.first { it.metric == NightMetric.SLEEP_MINUTES }
-        assertEquals(15, long.range?.typical?.nights)
+        val sleeps = (1L..20L).map { sleep(it, source = "import") } + (21L..27L).map { sleep(it) }
+        val few = DiscoveryReport.of(history(sleeps)).usual.first { it.metric == NightMetric.SPO2 }
+        assertEquals(6, few.nightsBefore)
+        assertNull(few.range)
+        val enough = DiscoveryReport.of(history(sleeps + sleep(28))).usual.first { it.metric == NightMetric.SPO2 }
+        assertEquals(7, enough.nightsBefore)
+        assertEquals(7, enough.range?.typical?.nights)
+    }
+
+    @Test
+    fun `nights the user marked are missing from what is usual and from what the sentinel compares with`() {
+        val sleeps = (1L..30L).map { sleep(it, spo2 = if (it in 10..19) 90 else 97) }
+        val h = history(sleeps, hrv = sleeps.map { it.measured(45.0 + it.start % 3) }, unusual = (10L..19L).toSet())
+        val report = DiscoveryReport.of(h)
+        val oxygen = report.usual.first { it.metric == NightMetric.SPO2 }
+        assertEquals(19, oxygen.nightsBefore)
+        assertEquals(97.0, assertNotNull(oxygen.range).typical.value, 1e-9)
+        assertEquals(NightSentinel.replay(h.readings, unusual = h.unusual), report.sentinel)
+        assertEquals(oxygen.range?.typical, h.usual(NightMetric.SPO2, 30)?.typical)
+    }
+
+    @Test
+    fun `a morning has a usual with or without a reading, from the source that measured last`() {
+        val sleeps = (1L..20L).map { sleep(it, spo2 = 90, source = "import") } + (21L..30L).map { sleep(it, spo2 = 97) }
+        val h = history(sleeps)
+        assertEquals(Reading(30, 97.0, "band"), h.reading(NightMetric.SPO2, 30))
+        assertNull(h.reading(NightMetric.SPO2, 31))
+        assertEquals(97.0, assertNotNull(h.usual(NightMetric.SPO2, 31)).typical.value, 1e-9)
+        assertEquals(90.0, assertNotNull(h.usual(NightMetric.SPO2, 20)).typical.value, 1e-9)
+        assertNull(h.usual(NightMetric.SPO2, 27))
+        assertEquals(6, h.counted(NightMetric.SPO2, 27).size)
+        assertNull(h.usual(NightMetric.HRV, 30))
     }
 
     @Test

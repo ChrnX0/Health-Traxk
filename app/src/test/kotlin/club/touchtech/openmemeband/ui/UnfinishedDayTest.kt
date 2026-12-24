@@ -8,8 +8,12 @@ import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.health.putMinutes
+import club.touchtech.openmemeband.protocol.activity.MinuteSample
+import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,14 +21,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.TimeZone
 
 /** Today beside the days that are over: what adds up through a day is still half of it, and an average doesn't take that for a whole day. */
 class UnfinishedDayTest : InTheMorning() {
     private val today get() = LocalDate.now()
 
     /** The day [back] days ago, as its summary has it. */
-    private fun day(back: Long, steps: Int, load: Int? = null, vitality: Int? = null, resting: Int? = null) {
+    private fun day(back: Long, steps: Int, load: Int? = null, vitality: Int? = null, resting: Int? = null, kcal: Int? = null) {
         val row = ContentValues().apply {
             put("ts", today.minusDays(back).atStartOfDay(ZoneId.systemDefault()).toEpochSecond())
             put("tz", ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds)
@@ -32,6 +39,7 @@ class UnfinishedDayTest : InTheMorning() {
             load?.let { put("load_day", it) }
             vitality?.let { put("vitality_total", it) }
             resting?.let { put("resting_hr", it) }
+            kcal?.let { put("active_kcal", it) }
             put("updated_at", at("08:00", back))
         }
         store.writableDatabase.insertOrThrow("summaries", null, row)
@@ -115,6 +123,59 @@ class UnfinishedDayTest : InTheMorning() {
         assertSees("Barras: o total de 7 dias em cada dia")
     }
 
+    @Test
+    fun `today without a reading yet is not a day without data`() {
+        val over = today.dayOfMonth - 1
+        // All of the month's days that are over but one, when there are enough of them.
+        (1L..over).filter { over < 3 || it != 2L }.forEach { day(it, steps = 8_000) }
+        look()
+        go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
+        when {
+            over == 0 -> assertGone("Dias com dados")
+            over < 3 -> assertSees("Dias com dados: $over de $over.")
+            else -> assertSees("Dias com dados: ${over - 1} de $over.")
+        }
+    }
+
+    @Test
+    fun `today counts from its first reading on`() {
+        val over = today.dayOfMonth - 1
+        (0L..over).forEach { day(it, steps = 1_000) }
+        look()
+        go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
+        assertSees("Dias com dados: ${over + 1} de ${over + 1}.")
+    }
+
+    // --- goals ---
+
+    private fun days(n: Int) = if (n == 1) "1 dia" else "$n dias"
+
+    /** Every page that says on how many days a goal was met, after a hundred days that met theirs. With [met], today's is met too. */
+    private fun assertTallies(met: Boolean) {
+        for (back in 1L..100) day(back, steps = 9_000, kcal = 700)
+        day(0, steps = if (met) 8_500 else 1_000, kcal = if (met) 650 else 80)
+        val more = if (met) 1 else 0
+        fun tally(over: Int) = (over + more).let { if (it == 0) "0 de 1 dia" else "$it de ${days(it)}" }
+        val week = Math.floorMod(today.dayOfWeek.value - firstDayOfWeek().value, 7)
+        look()
+        go(Tab.TRENDS)
+        tap("Trimestre")
+        assertSees("Meta atingida em ${tally(84 + week)}")
+        assertSees("Calorias: meta atingida em ${tally(84 + week)}")
+        for (metric in listOf(Metric.STEPS, Metric.CALORIES)) {
+            go(Route.MetricDetail(metric))
+            assertSees("Meta atingida em ${tally(week)}")
+            go(Route.MetricDetail(metric, today, Period.MONTH))
+            assertEquals(tally(today.dayOfMonth - 1), under("Meta concluída"))
+        }
+    }
+
+    @Test
+    fun `a goal still ahead today is not a day without it`() = assertTallies(met = false)
+
+    @Test
+    fun `today counts once its goal is met`() = assertTallies(met = true)
+
     // --- what another app counted ---
 
     private fun fromAnotherApp(kind: String, back: Long, value: Double) = store.putExternal(
@@ -190,5 +251,44 @@ class UnfinishedDayTest : InTheMorning() {
         assertEquals(listOf("80,5 kg", "79 kg", "82 kg"), month.take(3))
         tap("1 ano")
         assertEquals(month, said())
+    }
+
+    // --- how much of today was measured ---
+
+    @Test
+    fun `nothing is missing yet from the hour that has just begun`() {
+        // Five past nine whenever this runs: one that ends in the middle of the test has a reading missing.
+        val now = OffsetDateTime.now()
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(now.offset.totalSeconds + (5 - now.minute) * 60)))
+        app.features.onClockChanged()
+        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), steps = 20, heartRate = 60, spo2 = 96) })
+        look()
+        go(Route.MetricDetail(Metric.SPO2))
+        assertSees("Bem medido: 100% coberto")
+        assertSees("9 leituras em 9 de 9 horas")
+        back()
+        go(Route.MetricDetail(Metric.STEPS))
+        assertSees("Horas com leitura: 9 de 9.")
+    }
+
+    @Test
+    fun `the hours still to come don't make the readings of a morning sparse`() {
+        clockReads(6)
+        store.putMinutes(0, (0 until 36).map { MinuteSample(at("0${it / 6}:${it % 6}0"), heartRate = 60) })
+        look()
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        tap("Sobre estas leituras")
+        assertSees("Qualidade das amostras: boa continuidade")
+    }
+
+    @Test
+    fun `oxygen read once an hour isn't sparse where the same card calls it well measured`() {
+        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), spo2 = 96) })
+        look()
+        go(Route.MetricDetail(Metric.SPO2))
+        assertSees("Bem medido:")
+        tap("Sobre estas leituras")
+        assertSees("Qualidade das amostras: boa continuidade")
+        assertFalse(texts().any { "Horas com poucas leituras" in it })
     }
 }

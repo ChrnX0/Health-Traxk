@@ -63,9 +63,9 @@
     <string name="jetlag_how_limits">Descreve seu horário e não é diagnóstico. Noites em outro fuso ficam de fora.</string>
     <string name="low_title">Menor frequência da noite</string>
     <string name="low_at">às %1$s</string>
-    <string name="low_within">No seu normal dos últimos 60 dias, de %1$d a %2$d\u00A0bpm.</string>
-    <string name="low_above">Acima do seu normal dos últimos 60 dias, de %1$d a %2$d\u00A0bpm.</string>
-    <string name="low_below">Abaixo do seu normal dos últimos 60 dias, de %1$d a %2$d\u00A0bpm.</string>
+    <string name="low_within">No seu normal das últimas 6 semanas, de %1$d a %2$d\u00A0bpm.</string>
+    <string name="low_above">Acima do seu normal das últimas 6 semanas, de %1$d a %2$d\u00A0bpm.</string>
+    <string name="low_below">Abaixo do seu normal das últimas 6 semanas, de %1$d a %2$d\u00A0bpm.</string>
     <string name="low_learning">Seu normal aparece depois de %1$d noites medidas.</string>
     <string name="low_drop">Dormindo, seu coração bateu em média %1$d%% mais devagar que no dia anterior.</string>
     <string name="low_no_drop">Seu coração não desacelerou do dia anterior para a noite.</string>
@@ -74,7 +74,7 @@
     <string name="low_legend_usual">Seu normal</string>
     <string name="low_bars_spoken">As noites anteriores foram de %1$d a %2$d\u00A0bpm</string>
     <string name="low_how">É a menor frequência que o coração manteve por cerca de cinco minutos, então uma leitura estranha sozinha não conta. O registro de sono da pulseira mede mais vezes e pode mostrar um número menor no gráfico acima.</string>
-    <string name="low_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas dos últimos 60 dias. A queda deixa de fora treinos e cochilos, e cada hora pesa igual.</string>
+    <string name="low_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6 semanas, sem as que você marcou como atípicas. A queda deixa de fora treinos e cochilos, e cada hora pesa igual.</string>
     <string name="low_how_limits">Álcool, refeição tarde, treino tarde, calor ou doença podem manter o número alto. Não é diagnóstico, e outros apps podem usar outra conta.</string>
     <string name="live_pace">Ritmo /km</string>
     <string name="live_cadence">Passos/min</string>

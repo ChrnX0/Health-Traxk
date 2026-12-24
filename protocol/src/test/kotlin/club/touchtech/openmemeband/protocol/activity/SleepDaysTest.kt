@@ -5,6 +5,7 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class SleepDaysTest {
     private val zone = ZoneOffset.UTC
@@ -97,5 +98,14 @@ class SleepDaysTest {
         val night = listOf("01T20:30 01T21:40", "02T00:30 02T04:30", "02T07:20 02T08:00")
         assertEquals(night, stretches(night[1], night[2], night[0]))
         assertEquals(listOf(night[1]), stretches(night[1], "02T07:31 02T08:00"))
+    }
+
+    @Test
+    fun `a measure belongs to the sleep it shares the most time with`() {
+        val measures = listOf(0L to 100L, 90L to 400L, 500L to 600L)
+        fun during(start: Long, end: Long) = SleepDays.during(start, end, measures, { it.first }, { it.second })
+        assertEquals(90L to 400L, during(80, 300))
+        assertEquals(0L to 100L, during(0, 95))
+        assertNull(during(400, 500), "one that ends as the sleep starts isn't of it")
     }
 }

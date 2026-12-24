@@ -135,7 +135,7 @@
     </plurals>
     <string name="trends_form_note">Difference between your 6-week and 1-week load averages</string>
     <string name="trends_readiness_week">7-day average %1$d</string>
-    <string name="trends_readiness_note">Summary of HRV, sleep, resting HR and recent load against your own baseline</string>
+    <string name="trends_readiness_note">HRV and resting HR against what is usual for you, with sleep and recent load</string>
     <string name="trends_hrv_title">Overnight HRV</string>
     <string name="trends_hrv_unit">ms</string>
     <string name="trends_hrv_within">Typical</string>
@@ -144,12 +144,12 @@
     <!-- "Monday night" -->
     <string name="trends_hrv_night">%1$s night</string>
     <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>
-    <!-- "Your usual range 38–55 ms" -->
-    <string name="trends_hrv_range">Your range over the last 60 days is %1$d–%2$d\u00A0ms</string>
-    <!-- Shown until there are enough nights for a usual range: "9 nights so far; your usual range shows after 14" -->
+    <!-- "Your usual of the last 6 weeks is 38–55 ms" -->
+    <string name="trends_hrv_range">Your usual of the last 6 weeks is %1$d–%2$d\u00A0ms</string>
+    <!-- Shown until there are enough nights to know the usual: "4 nights so far · your usual shows after 8" -->
     <plurals name="trends_hrv_range_pending">
-        <item quantity="one">%1$d night so far · your usual range shows after %2$d</item>
-        <item quantity="other">%1$d nights so far · your usual range shows after %2$d</item>
+        <item quantity="one">%1$d night so far · your usual shows after %2$d</item>
+        <item quantity="other">%1$d nights so far · your usual shows after %2$d</item>
     </plurals>
     <string name="trends_hrv_note">Personal trend from wrist pulse while asleep</string>
 
@@ -161,7 +161,7 @@
     <string name="info_hrv_how">There is no universal “good” number — normal HRV varies widely from person to person (roughly 20 to 100+\u00A0ms) and shifts with age. Only compare against your own usual range, and watch multi-day trends rather than one night. A lower night is common after a late meal, poor sleep, travel, alcohol or a hard session, and usually bounces back on its own.</string>
     <string name="info_form_what">Form compares two rolling averages of your workout load: Fitness (roughly the last 6 weeks) minus Fatigue (roughly the last week).</string>
     <string name="info_form_how">A negative number is not bad — it simply means this week has been busier than your 6-week average, which is normal whenever you ramp up. A positive number means a lighter stretch or rest period. Use it as context alongside how your body actually feels, not as a grade.</string>
-    <string name="info_readiness_what">A 0–100 check-in combining your overnight HRV, sleep score, resting heart rate and recent training load, each compared against your own recent baseline.</string>
+    <string name="info_readiness_what">A 0–100 check-in combining your overnight HRV and resting heart rate, each against what is usual for you, with the night’s sleep score and your recent training load.</string>
     <string name="info_readiness_how">Treat it as a rough summary rather than a rule. Wrist sensors can be noisy and a single lower morning doesn’t mean you need to skip activity — always trust how you feel over a calculated score.</string>
     <string name="info_load_what">Your band’s 7-day rolling total of workout load, estimated from heart rate and duration across your recorded workouts.</string>
     <string name="info_load_how">The band labels the total relative to your recent weeks. Higher isn’t automatically better — steady load with recovery days is usually more sustainable than chasing big spikes.</string>

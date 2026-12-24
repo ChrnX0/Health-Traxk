@@ -63,7 +63,7 @@ internal object MorningNotification {
         val confidence = SleepConfidence.evaluate(night.start, night.end, stages.map { SleepConfidence.Span(it.start, it.end) })
         val observations = MorningSummary.build(
             recordedSleepMinutes = latest.sleptMinutes,
-            sleepBaseline = latest.baseline,
+            usualSleep = latest.usual,
             sleepStartEpochSeconds = night.start,
             tzOffsetSeconds = night.tz,
             timing = latest.timing,
@@ -87,7 +87,7 @@ internal object MorningNotification {
         MorningSummary.Kind.SLEEP_LONG ->
             context.getString(R.string.traxk_morning_sleep_long, formatHm(context, obs.primaryMinutes), formatHm(context, obs.referenceMinutes))
         MorningSummary.Kind.SLEEP_ON_TARGET ->
-            context.getString(R.string.traxk_morning_sleep_on_target, formatHm(context, obs.referenceMinutes))
+            context.getString(R.string.traxk_morning_sleep_on_target, formatHm(context, obs.usualRange.first), formatHm(context, obs.usualRange.last))
         MorningSummary.Kind.SLEEP_MISSING ->
             context.getString(R.string.traxk_morning_sleep_missing)
         MorningSummary.Kind.BEDTIME_LATE ->

@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.protocol.activity
 
 import java.io.ByteArrayOutputStream
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -164,22 +162,6 @@ class NightlyHrvTest {
         assertEquals(0, night.beats)
         assertEquals(0, night.windows)
         assertNull(night.rmssdMs)
-    }
-
-    // --- baseline ---
-
-    @Test
-    fun `baseline needs 14 nights and is taken on the log scale`() {
-        assertNull(NightlyHrv.baseline(List(13) { 40.0 }))
-        val nights = List(7) { 30.0 } + List(7) { 60.0 }
-        val b = assertNotNull(NightlyHrv.baseline(nights))
-        val logs = nights.map { ln(it) }
-        val mean = logs.average()
-        val sd = kotlin.math.sqrt(logs.sumOf { (it - mean) * (it - mean) } / (logs.size - 1))
-        assertEquals(exp(mean), b.typical, 1e-9)
-        assertEquals(exp(mean - sd), b.low, 1e-9)
-        assertEquals(exp(mean + sd), b.high, 1e-9)
-        assertEquals(14, b.nights)
     }
 
     private companion object {

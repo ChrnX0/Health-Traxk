@@ -32,9 +32,9 @@
     <string name="truth_energy_per_day">Energia por dia</string>
     <string name="truth_breathing">Respiração no sono</string>
     <string name="truth_breathing_value">%1$.1f por minuto</string>
-    <string name="truth_breathing_within">No seu normal dos últimos 60 dias, de %1$.1f a %2$.1f.</string>
-    <string name="truth_breathing_above">Acima do seu normal dos últimos 60 dias, de %1$.1f a %2$.1f.</string>
-    <string name="truth_breathing_below">Abaixo do seu normal dos últimos 60 dias, de %1$.1f a %2$.1f.</string>
+    <string name="truth_breathing_within">No seu normal das últimas 6 semanas, de %1$.1f a %2$.1f.</string>
+    <string name="truth_breathing_above">Acima do seu normal das últimas 6 semanas, de %1$.1f a %2$.1f.</string>
+    <string name="truth_breathing_below">Abaixo do seu normal das últimas 6 semanas, de %1$.1f a %2$.1f.</string>
     <string name="truth_breathing_range">De %1$d no trecho mais lento a %2$d no mais rápido.</string>
     <string name="truth_breathing_old">Não deu para refazer esta noite pelo arquivo da pulseira. Este é o número do jeito antigo, que contava também trechos de poucos segundos, pouco confiáveis.</string>
     <string name="truth_breathing_series">Respirações por minuto</string>
@@ -44,7 +44,7 @@
     <string name="truth_breathing_key_average">Média da noite</string>
     <string name="truth_breathing_how">A pulseira conta a respiração enquanto o braço está parado e dá um número para cada trecho parado. Aqui valem os de 1 minuto ou mais, cada um pelo tempo que durou: em poucos segundos cabem só uma ou duas respirações, e o número fica pouco confiável.</string>
     <string name="truth_breathing_how_seal">O selo diz quanto do sono esses trechos cobrem.</string>
-    <string name="truth_breathing_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas dos últimos 60 dias.</string>
+    <string name="truth_breathing_how_usual">Seu normal é onde caem cerca de nove em cada dez noites suas das últimas 6 semanas, sem as que você marcou como atípicas.</string>
     <string name="truth_breathing_how_limits">Este número ainda não foi conferido com outro aparelho. Compare com as suas outras noites; não serve para diagnóstico.</string>
     <string name="truth_daily_average_full">média dos dias completos</string>
 </resources>

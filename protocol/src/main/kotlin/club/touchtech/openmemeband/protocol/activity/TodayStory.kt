@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.protocol.activity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 /** What Today opens with: one conclusion for this hour, the number behind it and the user's own normal beside it. */
 public object TodayStory {
@@ -101,9 +102,10 @@ public object TodayStory {
         return Headline(compare(steps, normal, Kind.MOVED_LESS, Kind.MOVED_USUAL, Kind.MOVED_MORE), steps, normal)
     }
 
+    /** Held against the limits as the pages write them, whole: a night of 6h 40m is not less than "6h 40m – 7h 20m". */
     private fun compare(value: Int, normal: Normal, below: Kind, within: Kind, above: Kind): Kind = when {
-        value < normal.low -> below
-        value > normal.high -> above
+        value < normal.low.roundToInt() -> below
+        value > normal.high.roundToInt() -> above
         else -> within
     }
 }
