@@ -61,7 +61,8 @@ class AlarmOnWrist(
     private val press: (AlarmButton) -> Boolean,
     /** Whether an alarm of the band's own rings about now. */
     private val ownAlarmRings: () -> Boolean,
-    private val ended: (WristRing) -> Unit,
+    /** An alarm of the phone's is over: when it began to ring, in seconds, and what became of it on the wrist. */
+    private val ended: (since: Long, WristRing) -> Unit,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private enum class Answer { OFF, LATER, REFUSED, GONE }
@@ -129,7 +130,7 @@ class AlarmOnWrist(
                 }
             }
         } finally {
-            ended(outcome)
+            ended(id, outcome)
         }
     }
 

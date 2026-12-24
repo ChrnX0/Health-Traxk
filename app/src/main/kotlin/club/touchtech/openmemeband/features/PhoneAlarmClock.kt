@@ -104,7 +104,7 @@ class PhoneAlarmClock(
         ContextCompat.registerReceiver(context, times, IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         onSounds(audio.activePlaybackConfigurations, began = null)
         onNextAlarm()
-        shade()?.let(::onShade)
+        onShade()
     }
 
     @Synchronized
@@ -144,9 +144,10 @@ class PhoneAlarmClock(
         look()
     }
 
-    /** Android shows the phone's notifications to the app, for the first time or again: these are [there]. */
+    /** Android shows the phone's notifications to the app, for the first time or again. One that comes while they are read waits, and is taken after. */
     @Synchronized
-    fun onShade(there: List<StatusBarNotification>) {
+    fun onShade() {
+        val there = shade() ?: return
         (shown.keys - there.map { it.key }.toSet()).forEach(::drop)
         there.forEach(::take)
         look()

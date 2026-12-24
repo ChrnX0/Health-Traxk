@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An alarm of the phone's clock that rings on the band too. -->
+<resources>
+    <string name="phonealarm_title">Phone’s alarm on the wrist</string>
+</resources>

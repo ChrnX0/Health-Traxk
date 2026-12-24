@@ -189,6 +189,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** Id and the alarm's own message. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
+
+    /** The alarm that rings on it now. */
+    val alarmPage = BandAlarmPage(this)
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
     val clocks = mutableListOf("C173")
 
@@ -269,6 +272,9 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
     /** Who is calling, as its call screen says. */
     val caller: String? get() = notices.values.firstOrNull { it.call }?.body
+
+    /** "Find phone", which makes the phone ring. */
+    fun findPhone() = send(2, 17) { it.message(4, Fields().int(5, 0)) }
 
     /** "Reject" on the call screen. */
     fun turnDownCall() = send(7, 2)
@@ -595,6 +601,8 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
                 if (at >= 0) alarms[at] = alarms[at].first to kept(info.message(2)!!)
             }
             "17/4" -> write(type, subtype) { remove(alarms, r.message(19)!!.message(5)!!) }
+            // Nothing comes back until the alarm ends there.
+            "17/16" -> alarmPage.take(r.message(19)?.message(16))
             "17/10" -> read(type, subtype) { out -> out.message(19, Fields().message(11, Fields().apply { clocks.forEach { text(1, it) } })) }
             "17/11" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks += r.message(19)!!.message(11)!!.all(1).map { String(it) } }
             "17/13" -> write(type, subtype, ok = { it.message(19, Fields().int(13, 0)) }) { clocks -= r.message(19)!!.message(11)!!.all(1).map { String(it) }.toSet() }

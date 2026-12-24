@@ -28,8 +28,9 @@ class AlarmOnWristTest {
     private val on = MutableStateFlow(true)
     private val phone = MutableStateFlow<PhoneRinging?>(null)
 
-    /** What was pressed on the phone, and what came of each alarm. */
+    /** What was pressed on the phone, the alarms that are over, and what came of each. */
     private val pressed = mutableListOf<AlarmButton>()
+    private val over = mutableListOf<Long>()
     private val results = mutableListOf<WristRing>()
 
     /** Whether the phone's alarm shows its buttons, and stops at them. */
@@ -49,7 +50,10 @@ class AlarmOnWristTest {
                 hasButtons
             },
             ownAlarmRings = { ownAlarm },
-            ended = { results += it },
+            ended = { alarm, how ->
+                over += alarm
+                results += how
+            },
         ) { testScheduler.currentTime }
         wrist.start(on)
         runCurrent()
@@ -128,6 +132,7 @@ class AlarmOnWristTest {
         stopped()
         assertEquals(listOf("over 1700000000"), told())
         assertEquals(listOf(WristRing.TOLD), results)
+        assertEquals("which alarm it was", listOf(SEVEN), over)
     }
 
     @Test

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O despertador do celular tocando também na pulseira. -->
+<resources>
+    <string name="phonealarm_title">Despertador do celular no pulso</string>
+</resources>

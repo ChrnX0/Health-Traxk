@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.AlarmClock
 import android.service.notification.StatusBarNotification
+import kotlin.concurrent.thread
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +52,9 @@ class PhoneAlarmClockTest {
 
     /** What is on the phone; null while Android doesn't show it to the app. */
     private var shade: List<StatusBarNotification>? = null
+
+    /** Happens right after the app was given [shade]. */
+    private var whileRead = {}
     private lateinit var clock: PhoneAlarmClock
 
     @Before
@@ -58,7 +62,7 @@ class PhoneAlarmClockTest {
 
     /** The test begins at seven in the morning. */
     private fun TestScope.start() {
-        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade }) { SEVEN + testScheduler.currentTime }
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
         clock.start(on)
         runCurrent()
     }
@@ -179,7 +183,7 @@ class PhoneAlarmClockTest {
     @Test
     fun `said again that it is on, nothing changes`() = runTest {
         nextAlarm(SEVEN)
-        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade }) { SEVEN + testScheduler.currentTime }
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
         clock.start(flow {
             emit(true)
             delay(5_000)
@@ -253,7 +257,7 @@ class PhoneAlarmClockTest {
         clock.onPosted(note(app = context.packageName))
         assertNull(clock.ringing.value)
         shade = listOf(note(app = context.packageName))
-        clock.onShade(shade!!)
+        clock.onShade()
         assertNull(clock.ringing.value)
     }
 
@@ -293,9 +297,9 @@ class PhoneAlarmClockTest {
     @Test
     fun `one that Android shows to the app only later`() = runTest {
         start()
-        val note = note()
+        shade = listOf(note())
         seconds(20)
-        clock.onShade(listOf(note))
+        clock.onShade()
         assertEquals(since(0, heard = false), clock.ringing.value)
     }
 
@@ -305,9 +309,27 @@ class PhoneAlarmClockTest {
         clock.onPosted(note())
         seconds(20)
         assertEquals(since(0, heard = false), clock.ringing.value)
-        clock.onShade(emptyList())
+        shade = emptyList()
+        clock.onShade()
         seconds(2)
         assertNull(clock.ringing.value)
+    }
+
+    /** Android tells of it on another thread, right after the app was given the others. */
+    @Test
+    fun `one that comes while the others are read isn't lost`() = runTest {
+        start()
+        val note = note()
+        lateinit var system: Thread
+        shade = emptyList()
+        whileRead = {
+            system = thread { clock.onPosted(note) }
+            system.join(200)
+        }
+        clock.onShade()
+        system.join()
+        seconds(3)
+        assertEquals(since(0, heard = false), clock.ringing.value)
     }
 
     @Test

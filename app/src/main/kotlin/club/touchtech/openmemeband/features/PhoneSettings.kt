@@ -18,6 +18,7 @@ object PhoneSettings {
     const val CALLS = "phone_calls"
     const val ANSWER = "phone_answer"
     const val FIND_PHONE = "phone_find"
+    const val PHONE_ALARM = "phone_alarm"
     const val SILENT = "phone_silent"
     const val CALENDAR = "phone_calendar"
     const val FAVOURITES = "phone_favourites"
@@ -46,6 +47,7 @@ object PhoneSettings {
         switch(CALLS, { it.callsOn }) { s, on -> s.copy(callsOn = on) },
         switch(ANSWER, { it.answerFromBand }) { s, on -> s.copy(answerFromBand = on) },
         switch(FIND_PHONE, { it.findPhoneOn }) { s, on -> s.copy(findPhoneOn = on) },
+        switch(PHONE_ALARM, { it.phoneAlarm }) { s, on -> s.copy(phoneAlarm = on) },
         switch(SILENT, { it.silentSyncOn }) { s, on -> s.copy(silentSyncOn = on) },
         switch(CALENDAR, { it.calendarOn }) { s, on -> s.copy(calendarOn = on) },
         switch(FAVOURITES, { it.favouritesOn }) { s, on -> s.copy(favouritesOn = on) },

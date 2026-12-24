@@ -34,6 +34,8 @@ data class FeatureState(
     val answerFromBand: Boolean = true,
     val callsOn: Boolean = false,
     val findPhoneOn: Boolean = true,
+    /** An alarm of the phone's rings on the band too. */
+    val phoneAlarm: Boolean = false,
     val silentSyncOn: Boolean = false,
     val musicOn: Boolean = true,
     val weatherOn: Boolean = false,
@@ -106,6 +108,7 @@ class FeatureSettings(private val context: Context) {
             p[ANSWER_FROM_BAND] = new.answerFromBand
             p[CALLS] = new.callsOn
             p[FIND_PHONE] = new.findPhoneOn
+            p[PHONE_ALARM] = new.phoneAlarm
             p[SILENT] = new.silentSyncOn
             p[MUSIC] = new.musicOn
             p[WEATHER] = new.weatherOn
@@ -146,6 +149,7 @@ class FeatureSettings(private val context: Context) {
         answerFromBand = p[ANSWER_FROM_BAND] != false,
         callsOn = p[CALLS] == true,
         findPhoneOn = p[FIND_PHONE] != false,
+        phoneAlarm = p[PHONE_ALARM] == true,
         silentSyncOn = p[SILENT] == true,
         musicOn = p[MUSIC] != false,
         weatherOn = p[WEATHER] == true,
@@ -213,6 +217,7 @@ class FeatureSettings(private val context: Context) {
         val ANSWER_FROM_BAND = booleanPreferencesKey("answer_from_band")
         val CALLS = booleanPreferencesKey("calls")
         val FIND_PHONE = booleanPreferencesKey("find_phone")
+        val PHONE_ALARM = booleanPreferencesKey("phone_alarm")
         val SILENT = booleanPreferencesKey("silent_sync")
         val MUSIC = booleanPreferencesKey("music")
         val WEATHER = booleanPreferencesKey("weather")
