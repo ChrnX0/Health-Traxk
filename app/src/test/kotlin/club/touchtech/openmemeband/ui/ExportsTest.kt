@@ -156,8 +156,8 @@ class ExportsTest : InTheMorning() {
                 "${day(2)}: Frequência alta · 07:15 – 07:25 · limite de 100 bpm · até 128 bpm",
                 "${day(0)}: Frequência alta · 07:00 – 07:10 · limite de 100 bpm · até 109 bpm",
                 "A pulseira só guarda isto com o alerta de cada medida ligado. A falta de registro não quer dizer que nada aconteceu.",
-                "A pulseira verifica sozinha, só no pulso e depois de uns 2 minutos sem movimento. Ela guarda só quando começou e quando terminou.",
-                "Movimento e batidas fora de hora também podem aparecer aqui.",
+                "Ritmo irregular: A pulseira verifica sozinha, só no pulso e depois de uns 2 minutos sem movimento. Ela guarda só quando começou e quando terminou. " +
+                    "Movimento e batidas fora de hora também podem aparecer aqui.",
             ),
             part(report("Ocorrências notadas pela pulseira"), "Ocorrências notadas pela pulseira"),
         )

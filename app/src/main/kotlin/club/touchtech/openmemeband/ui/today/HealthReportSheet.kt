@@ -204,8 +204,8 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             sections += resources.getString(R.string.occ_report_note)
             if (episodes.any { it.kind == BandAlertKind.IRREGULAR_RHYTHM }) {
-                sections += resources.getString(R.string.occ_rhythm_how_check)
-                sections += resources.getString(R.string.occ_rhythm_how_false)
+                val how = resources.getString(R.string.occ_rhythm_how_check) + " " + resources.getString(R.string.occ_rhythm_how_false)
+                sections += resources.getString(R.string.phase9_report_day, resources.getString(R.string.occ_rhythm), how)
             }
         }
         if (includeDiary) {
