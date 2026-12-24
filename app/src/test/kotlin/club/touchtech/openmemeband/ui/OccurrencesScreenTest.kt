@@ -10,12 +10,15 @@ import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.today.Period
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 
 /** What the band noticed by itself: a pulse, oxygen or stress beyond the limit of its alert, and an irregular rhythm. */
 class OccurrencesScreenTest : RealApp() {
@@ -251,5 +254,69 @@ class OccurrencesScreenTest : RealApp() {
             assertSees(line)
             assertGone("Sem registros nesta semana")
         }
+    }
+
+    /** The lines of Hoje about it. One that can be tapped reads its title and what it says as one text. */
+    private fun rows() = texts().filter { it.startsWith("Ritmo irregular") }
+
+    @Test
+    fun `Hoje says when the rhythm of the day it shows was irregular, and opens that day`() {
+        val yesterday = LocalDate.now().minusDays(1)
+        measured("hr", 70, yesterday)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(14, 2, yesterday), 18)
+        kept(BandAlertKind.HIGH_HEART_RATE, at(16, 0, yesterday), 10, 100, 120)
+        open(height = 5200, width = 384)
+        assertSees("Em detalhe")
+        assertGone("Ritmo irregular")
+        tap("Dia anterior")
+        assertSees("Ritmo irregular")
+        assertTrue("${rows()}", "14:02 – 14:20" in rows().single())
+        // The others are on the page of what they measure.
+        assertGone("Frequência alta")
+        assertGone("Fora do limite")
+        // Before everything else about the day: nobody should have to look for it.
+        val story = texts().indexOfFirst { it == "Nada foi lido nesse dia" }
+        assertTrue("${texts()}", texts().indexOf(rows().single()) in 0..<story)
+        tap("Ritmo irregular")
+        says("18 min")
+        says("Ao longo do dia")
+        assertSees("Não é um diagnóstico")
+    }
+
+    @Test
+    fun `Hoje says how many times, and follows what the band sends`() {
+        val today = LocalDate.now()
+        open(height = 5200, width = 384)
+        assertSees("Em detalhe")
+        assertGone("Ritmo irregular")
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(0, 5, today), 10)
+        app.features.health.store.notifyChanged()
+        assertSees("Ritmo irregular")
+        assertTrue("${rows()}", "00:05 – 00:15" in rows().single())
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(0, 40, today), 10)
+        app.features.health.store.notifyChanged()
+        assertSees("2 vezes")
+        assertTrue("${rows()}", "2 vezes" in rows().single())
+        assertGone("00:05 – 00:15")
+    }
+
+    @Test
+    fun `the classic Hoje says it too, once`() {
+        val yesterday = LocalDate.now().minusDays(1)
+        measured("hr", 70, yesterday)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(14, 2, yesterday), 18)
+        open(height = 5200, width = 384)
+        runBlocking { app.features.update { it.copy(todayClassic = true) } }
+        assertSees("Escolher cartões do resumo")
+        assertSees("Metas do dia")
+        assertGone("Ritmo irregular")
+        // The week's strip: the letter and the number of each day.
+        tap("${yesterday.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.forLanguageTag("pt-BR"))} ${yesterday.dayOfMonth}")
+        assertSees("Ritmo irregular")
+        assertTrue("${rows()}", "14:02 – 14:20" in rows().single())
+        tap("Ritmo irregular")
+        says("18 min")
+        assertSees("Não é um diagnóstico")
+        runBlocking { app.features.update { it.copy(todayClassic = false) } }
     }
 }

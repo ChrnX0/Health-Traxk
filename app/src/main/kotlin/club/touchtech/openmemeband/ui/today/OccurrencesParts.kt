@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.counted
@@ -81,7 +82,7 @@ internal fun LazyListScope.occurrences(what: Occurrences, x: PeriodContext) {
         val times = days.sumOf { it.second.size }
         val lines = days.map { (date, episodes) ->
             val kind = episodes.first().kind
-            val hours = episodes.singleOrNull()?.let(words::hours) ?: counted(R.plurals.alerts_rules_times, episodes.size)
+            val hours = words.hoursOrTimes(episodes)
             if (what == Occurrences.RHYTHM) {
                 OccurrenceLine(dayName(date), hours, lasted(episodes)) { x.openDay(date) }
             } else {
@@ -92,6 +93,25 @@ internal fun LazyListScope.occurrences(what: Occurrences, x: PeriodContext) {
         OccurrenceList(what, lines, stringResource(R.string.occ_times_in_days, counted(R.plurals.alerts_rules_times, times), onDays), marked = false)
     }
 }
+
+/** The line of Hoje on a day with an irregular rhythm. The page it opens has the rest: how long each took, and what it isn't. */
+@Composable
+internal fun RhythmRow(episodes: List<AlertEpisode>, onOpen: () -> Unit) {
+    val c = Omb.colors
+    RowGroup {
+        row {
+            NavRow(
+                stringResource(R.string.occ_rhythm), rememberOccurrenceWords().hoursOrTimes(episodes), Occurrences.RHYTHM.icon,
+                iconContainer = c.roseContainer, iconContent = c.onRoseContainer, onClick = onOpen,
+            )
+        }
+    }
+}
+
+/** When it was, or how many times if more than one. */
+@Composable
+private fun OccurrenceWords.hoursOrTimes(episodes: List<AlertEpisode>): String =
+    episodes.singleOrNull()?.let(::hours) ?: counted(R.plurals.alerts_rules_times, episodes.size)
 
 @Composable
 private fun OccurrenceList(what: Occurrences, lines: List<OccurrenceLine>, count: String, marked: Boolean) {

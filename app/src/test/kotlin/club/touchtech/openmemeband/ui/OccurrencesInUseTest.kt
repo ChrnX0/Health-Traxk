@@ -67,8 +67,11 @@ class OccurrencesInUseTest : RealUse() {
         sync()
         assertTrue("not told: ${shade()}", await { told().size == 1 })
         assertTrue(told().single(), "14:02 – 14:20" in told().single() && "Não é um diagnóstico" in told().single())
-        assertGone("14:02 – 14:20")
+        // Hoje, which is open, has it too. The tap opens the page that says the rest.
+        assertSees("14:02 – 14:20")
+        assertGone("Não é um diagnóstico")
         RouteRequest.take(shadowOf(notices.single { it.extras.getCharSequence("android.title") == "Ritmo irregular" }.contentIntent).savedIntent)
+        assertSees("Não é um diagnóstico")
         assertSees("14:02 – 14:20")
         rhythm(at(14, 40), at(14, 48))
         sync()
