@@ -28,7 +28,6 @@ import androidx.health.connect.client.records.StepsCadenceRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
-import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.HealthExportWindow
 import club.touchtech.openmemeband.protocol.data.SessionOverlap
 import club.touchtech.openmemeband.protocol.data.Span
@@ -57,8 +56,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Writes synced band data and what the user noted to Health Connect ([HealthConnectMirror] reads). Every
  * record has a stable client ID, so exporting the same period again replaces rather than duplicates.
- * Steps, distance and active calories go in as 15-minute buckets from the per-minute data only, so
- * Health Connect never counts a day twice.
+ * Steps, distance and active calories go in as quarters of an hour cut where a workout begins and ends
+ * ([HealthConnectHours]), none over another, so Health Connect never counts anything twice.
  */
 class HealthConnectExport internal constructor(
     private val context: Context,
@@ -293,6 +292,7 @@ class HealthConnectExport internal constructor(
         for (range in ranges) count(write(writes, range.first, range.last + 1, notes, force))
         withdrawReplacedOnce(writes)
         withdrawTotalsOnce()
+        cutAtWorkoutsOnce(writes, ranges)
         ranges.lastOrNull()?.let { recheckIntensityOnce(writes, it.last) }
         // A set or a plan added later to a workout the export no longer goes back to.
         changedNotes(notes).filter { start -> ranges.none { start in it } }.forEach { start ->
@@ -476,32 +476,35 @@ class HealthConnectExport internal constructor(
         }
 
         val alignedFrom = from - Math.floorMod(from, 3600L)
-        val minutes = store.minutes(alignedFrom, to)
-        val kcalShares = HashMap<Long, Double>()
-        // 15-minute buckets for the additive types.
-        minutes.groupBy { it.time / BUCKET * BUCKET }.forEach { (start, mins) ->
-            val zone = offset(mins.first().tz)
-            val s = Instant.ofEpochSecond(start)
-            val e = Instant.ofEpochSecond(start + BUCKET)
-            val steps = mins.sumOf { it.steps ?: 0 }
-            val dist = mins.sumOf { it.distance ?: 0 }
-            val kcal = mins.sumOf { it.activeKcal ?: 0 }
-            if (steps > 0 && can(StepsRecord::class)) add("steps") { StepsRecord(s, zone, e, zone, steps.toLong(), meta("steps-$start")) }
-            if (dist > 0 && can(DistanceRecord::class)) add("distance") { DistanceRecord(s, zone, e, zone, Length.meters(dist.toDouble()), meta("dist-$start")) }
-            val zoneSeconds = mins.first().tz
-            val date = LocalDate.ofEpochDay(Math.floorDiv(start + zoneSeconds, 86_400L))
-            val dayStart = date.toEpochDay() * 86_400L - zoneSeconds
-            if (kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
-                add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(kcal * kcalShares.getOrPut(dayStart) { kcalShare(date, dayStart) }), meta("kcal-$start")) }
+        // What came from another app's file isn't the band's to report.
+        val workouts = store.workoutsIn(from, to).filter { !it.fromFile }
+        val shared = if (can(ExerciseSessionRecord::class)) heldBack(from, to).let { held -> workouts.filter { it.start in held } } else emptyList()
+        val there = amountsThere(granted, alignedFrom, to)
+        // What was sent whole can't be taken back unseen, and what is cut would count twice beside it.
+        val hours = HealthConnectHours(store, alignedFrom, to, leftOut.takeIf { there != null })
+        if (AMOUNTS.any(::can)) hours.stretches.forEach { part ->
+            val zone = offset(hours.zone(part))
+            val s = Instant.ofEpochSecond(part.start)
+            val e = Instant.ofEpochSecond(part.end)
+            if (part.steps > 0 && can(StepsRecord::class)) add("steps") { StepsRecord(s, zone, e, zone, part.steps.toLong(), meta("steps-${part.start}")) }
+            if (part.metres > 0 && can(DistanceRecord::class)) add("distance") { DistanceRecord(s, zone, e, zone, Length.meters(part.metres), meta("dist-${part.start}")) }
+            if (part.kcal > 0 && can(ActiveCaloriesBurnedRecord::class)) {
+                add("active kcal") { ActiveCaloriesBurnedRecord(s, zone, e, zone, Energy.kilocalories(part.kcal), meta("kcal-${part.start}")) }
             }
         }
         if (can(HeartRateRecord::class)) {
-            minutes.filter { it.hr in 1..300 }.groupBy { it.time / 3600 * 3600 }.forEach { (hour, mins) ->
+            hours.minutePulse.groupBy { it.time / 3600 * 3600 }.forEach { (hour, mins) ->
                 val zone = offset(mins.first().tz)
                 val samples = mins.map { HeartRateRecord.Sample(Instant.ofEpochSecond(it.time), it.hr!!.toLong()) }
-                add("heart rate") { HeartRateRecord(Instant.ofEpochSecond(hour), zone, Instant.ofEpochSecond(mins.last().time + 1), zone, samples, meta("hr-$hour")) }
+                // From its first reading, not from the hour: who reads the records that begin inside a workout must not get what came after it.
+                add("heart rate") { HeartRateRecord(samples.first().time, zone, Instant.ofEpochSecond(mins.last().time + 1), zone, samples, meta("hr-$hour")) }
+            }
+            hours.workoutPulse.forEach { (w, readings) ->
+                HealthConnectSeries.pulse(w, offset(w.tz), readings, ::meta).forEach { add("heart rate") { it } }
             }
         }
+        val amounts = records.mapNotNull { HealthConnectHours.Amount.of(it) }
+        val minutes = hours.minutes
         if (can(OxygenSaturationRecord::class)) {
             minutes.filter { it.spo2 != null }.forEach {
                 add("SpO2") { OxygenSaturationRecord(Instant.ofEpochSecond(it.time), offset(it.tz), Percentage(it.spo2!!.toDouble()), meta("spo2-${it.time}")) }
@@ -543,16 +546,8 @@ class HealthConnectExport internal constructor(
                 }
             }
         }
-        // What came from another app's file isn't the band's to report.
-        val workouts = store.workoutsIn(from, to).filter { !it.fromFile }
         val planned = ArrayList<Pair<ExerciseSessionRecord, ExerciseSessionRecord>>()
-        var shared = emptyList<HealthStore.Workout>()
         if (can(ExerciseSessionRecord::class)) {
-            val others = othersWorkouts(from, to)
-            if (others != null) shared = workouts.filter { w -> others.any { SessionOverlap.same(Span(w.start, w.end), it) } }
-            val before = leftOut
-            val after = before - workouts.map { it.start }.toSet() + shared.map { it.start }
-            if (after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
             val routeOk = HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE in granted
             (workouts - shared.toSet()).forEach { w ->
                 val zone = offset(w.tz)
@@ -640,6 +635,10 @@ class HealthConnectExport internal constructor(
                 insert(client, listOf(plain))
             }
         }
+        // Left there, it would count twice. A failure is the whole export's, which is then tried again.
+        hours.misplaced(there.orEmpty(), amounts).groupBy({ it.type }, { it.id }).forEach { (type, ids) ->
+            ids.chunked(CHUNK).forEach { client.deleteRecords(type, recordIdsList = emptyList(), clientRecordIdsList = it) }
+        }
         if (can(ActivityIntensityRecord::class)) {
             val sent = writeIntensity(alignedFrom, to, force, ::meta)
             if (sent > 0) counts[INTENSITY] = sent
@@ -684,17 +683,56 @@ class HealthConnectExport internal constructor(
         prefs.edit().putString("intensity_checked", access.installation).apply()
     }
 
+    /** The starts of the workouts another app has, asked again for those from a day before [from] to a day after [to]: the calories of a whole day depend on them. */
+    private suspend fun heldBack(from: Long, to: Long): Set<Long> {
+        val around = from - 86_400 to to + 86_400
+        val workouts = store.workoutsIn(around.first, around.second).filter { !it.fromFile }
+        val others = othersWorkouts(around.first, around.second).orEmpty()
+        val shared = workouts.filter { w -> others.any { SessionOverlap.same(Span(w.start, w.end), it) } }
+        val before = leftOut
+        val after = before - workouts.map { it.start }.toSet() + shared.map { it.start }
+        if (after != before) prefs.edit().putStringSet("skipped_starts", after.mapTo(HashSet()) { it.toString() }).apply()
+        return after
+    }
+
+    /** What Health Connect has from [from] to [to] of this app's own amounts and pulse, of the types in [writes]. Null when it won't let it read them. */
+    private suspend fun amountsThere(writes: Set<String>, from: Long, to: Long): List<HealthConnectHours.Amount>? = try {
+        HealthConnectHours.Amount.NAMES.keys.filter { can(writes, it) }.flatMap { type ->
+            HealthConnectSources.readAll(client(), type, from, to, context.packageName).mapNotNull { HealthConnectHours.Amount.of(it) }
+        }
+    } catch (failure: SecurityException) {
+        LogBook.w("Health Connect: this app's own records can't be read, so its workouts aren't told apart from the rest of the day")
+        null
+    }
+
     /**
-     * The band rounds every minute's calories up, so a day of minutes adds up to more than the day's own total, which
-     * is what the app shows. This is the part of each minute to send for the two to agree.
+     * Versions before this one sent quarters of an hour that ran over the beginning and the end of a workout, and other apps gave it
+     * part of the walk before. Once, that is put right for the workouts already there that the export no longer goes back to, the
+     * newest first. Health Connect takes only so much at a time: should it refuse, the next export carries on from there.
      */
-    private fun kcalShare(date: LocalDate, dayStart: Long): Double {
-        val day = store.aggregate(dayStart, dayStart + 86_400)
-        val minutes = day.activeKcal?.takeIf { it > 0 } ?: return 1.0
-        // By its date, as every screen has it: the summary keeps the midnight of the place the band was set to.
-        val summary = store.summary(date)
-        val shown = DailyTotals.resolve(day.steps, minutes, day.activeKcalFloor, summary?.toSummaryCounters()).activeKcal ?: return 1.0
-        return (shown.toDouble() / minutes).coerceAtMost(1.0)
+    private suspend fun cutAtWorkoutsOnce(writes: Set<String>, done: List<LongRange>) {
+        val amounts = writes.intersect(AMOUNT_WRITES)
+        if (amounts.isEmpty() || !can(writes, ExerciseSessionRecord::class)) return
+        // Down to when it is done, on this phone.
+        val phone = access.installation + " "
+        val from = prefs.getString("cut_at_workouts", null)?.takeIf { it.startsWith(phone) }?.removePrefix(phone)?.toLongOrNull() ?: Long.MAX_VALUE
+        fun doneTo(time: Long) = prefs.edit().putString("cut_at_workouts", phone + time).apply()
+        if (from == 0L) return
+        try {
+            val now = System.currentTimeMillis() / 1000
+            val sent = HealthConnectSources.readAll(client(), ExerciseSessionRecord::class, 0, now, context.packageName)
+                .mapNotNullTo(HashSet()) { HealthConnectReplaced.start(it, "workout") }
+            val due = store.workouts().map { it.start }.filter { start -> start < from && start in sent && done.none { start in it } }
+            HealthExportWindow.ranges(now, now, due).filter { range -> due.any { it in range } }.asReversed().forEach {
+                write(amounts, it.first, it.last + 1)
+                doneTo(it.first)
+            }
+            doneTo(0)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            LogBook.w("Health Connect: the amounts of earlier workouts weren't all put right (${failure.javaClass.simpleName})")
+        }
     }
 
     /** Versions before this one left the first copy of a night or workout that was recorded again; once, over everything. */
@@ -812,7 +850,6 @@ class HealthConnectExport internal constructor(
     private fun currentOffset() = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
 
     companion object {
-        private const val BUCKET = 900L
         private const val CHUNK = 1000
 
         /** How old another app's weight or pressure may be for Today. */
@@ -854,6 +891,8 @@ class HealthConnectExport internal constructor(
         )
 
         val WRITE_PERMISSIONS: Set<String> = METRIC_SPECS.mapTo(linkedSetOf()) { it.permission }
+        private val AMOUNTS = listOf(StepsRecord::class, DistanceRecord::class, ActiveCaloriesBurnedRecord::class)
+        private val AMOUNT_WRITES = HealthConnectHours.Amount.NAMES.keys.mapTo(HashSet()) { HealthPermission.getWritePermission(it) }
         private val EXERCISE_WRITES = setOf(HealthPermission.getWritePermission(ExerciseSessionRecord::class), HealthPermission.PERMISSION_WRITE_EXERCISE_ROUTE)
 
         /** Everything the app may ask for; [wanted] is what this phone knows. The cycle import asks for its own. */

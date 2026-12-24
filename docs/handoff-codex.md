@@ -194,6 +194,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     5. **Abrir na pulseira** com a tela dela apagada: anotar se acende.
     6. Reiniciar a pulseira com notas esperando: elas ainda chegam ao celular.
   - Revogação, nova concessão, relógio atrasado e deduplicação no Health Connect.
+  - Treino na Conexão Saúde: gravar uma corrida ou caminhada, sincronizar e comparar distância, calorias ativas, passos e a maior frequência cardíaca do treino em outro app (Samsung Health ou o do Google) com a página do treino aqui; depois comparar os passos do dia. Os números foram conferidos só com uma Conexão Saúde simulada.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
   - Limites, modelos e erros reais dos provedores de IA com chaves válidas.
   - Revisão visual em temas claro/escuro, fonte ampliada e TalkBack em todas as telas novas.
