@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rec_title">Night recording</string>
+    <string name="rec_on">Record while I sleep</string>
+    <string name="rec_on_sub">Uses more battery; how much hasn’t been measured yet.</string>
+    <string name="rec_intro">While you sleep, the band records every beat its green, red and infrared lights see, and how your arm moves. It is the recording used in sleep apnea studies. The app keeps it and exports it, but makes no diagnosis.</string>
+    <string name="rec_needs_advanced">Advanced sleep monitoring is off</string>
+    <string name="rec_needs_oxygen">Blood oxygen measuring is off</string>
+    <string name="rec_needs_sub">Without it, the band doesn’t record the night.</string>
+    <string name="rec_receiving">Receiving the night’s recording</string>
+    <string name="rec_receiving_sub">%1$d%% of it is on the phone.</string>
+    <string name="rec_no_answer">The band didn’t say which nights it recorded</string>
+    <string name="rec_no_answer_sub">The app asks again on the next sync.</string>
+    <string name="rec_no_space">A recording couldn’t be stored</string>
+    <string name="rec_no_space_sub">It is still on the band. Check the phone’s free space and sync again.</string>
+    <string name="rec_late">No night has come so far</string>
+    <string name="rec_late_sub">On since %1$s. Your band’s version may not record.</string>
+    <string name="rec_nights">Recorded nights</string>
+    <string name="rec_none">No night yet. The recording comes with the first sync after you wake up, and is complete about an hour later.</string>
+    <string name="rec_row_open">the end may be missing</string>
+    <string name="rec_export_all">Export all nights</string>
+    <string name="rec_recorded">Time recorded</string>
+    <string name="rec_open">The end of the night may be missing</string>
+    <string name="rec_open_sub">The band waits about an hour after you wake up before it closes the recording. If there is more, it comes with the next sync.</string>
+    <string name="rec_left_open_sub">A day after you woke up, the band still hadn’t closed this recording.</string>
+    <string name="rec_cut">Recording cut before its end</string>
+    <string name="rec_cut_sub">The band’s file stops midway, or has parts the app couldn’t read.</string>
+    <string name="rec_lights">How much of the time each light saw your pulse</string>
+    <string name="rec_green">Green</string>
+    <string name="rec_red">Red</string>
+    <string name="rec_infrared">Infrared</string>
+    <string name="rec_no_beats">The band didn’t record a single beat that night.</string>
+    <string name="rec_see_sleep">See that night’s sleep</string>
+    <string name="rec_export_one">Export this night</string>
+    <string name="rec_delete">Delete this recording</string>
+    <string name="rec_delete_question">Delete this night’s recording? It can’t be brought back, not even from the band.</string>
+    <string name="rec_deleted">Recording deleted.</string>
+    <string name="rec_delete_failed">The recording couldn’t be deleted.</string>
+    <string name="rec_gone">This recording is no longer on the phone.</string>
+    <string name="rec_note_lights">The band keeps the three lights on while you sleep. A light loses your pulse when your arm moves or the band is loose.</string>
+    <string name="rec_note_needs">The band only records with advanced sleep monitoring and blood oxygen measuring on. In battery saver mode it probably doesn’t.</string>
+    <string name="rec_note_unseen">The app learned this format by reading the band’s program, version 3.2.7. No real night has proved yet that it reads it right.</string>
+    <string name="rec_note_room">Each night takes up to 1.2\u00A0MB, on this phone only: it isn’t part of backups or of a move to another phone. To take your nights with you, export them.</string>
+    <string name="rec_note_file">The exported file is a ZIP with a folder for each night: the recording as the band sent it, and tables of the beats, the movements and the times.</string>
+    <string name="rec_note_doctor">This is not a medical test. Loud snoring, pauses in breathing and sleepiness during the day are reasons to see a doctor, with or without a recording.</string>
+</resources>

@@ -130,6 +130,7 @@
     <string name="control_words_heart">pulso bpm batimentos frequência cardíaca coração monitoramento alta baixa</string>
     <string name="control_words_rhythm">arritmia fibrilação coração batimentos</string>
     <string name="control_words_sleep">dormir sono respiração apneia REM avançado</string>
+    <string name="control_words_night_recording">apneia ronco gravar sono dormir pulso estudo oxigênio</string>
     <string name="control_words_spo2">SpO2 oxigênio saturação sangue</string>
     <string name="control_words_spo2_frequency">SpO2 intervalo minutos saturação</string>
     <string name="control_words_stress">relaxar tensão calma nervoso</string>
