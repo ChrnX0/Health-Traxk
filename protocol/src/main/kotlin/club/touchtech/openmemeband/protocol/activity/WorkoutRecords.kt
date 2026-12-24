@@ -29,35 +29,10 @@ public object WorkoutRecords {
         val onFoot: Boolean,
     )
 
-    /** A [value] that no workout had reached, and when the one that did began. */
-    public data class Mark(val value: Int, val start: Long)
-
-    /** One record with the ones before it, in the order they were set. The first of [marks] beat nothing: it is only where it began. */
-    public data class Progress(
-        val kind: Kind,
-        val marks: List<Mark>,
-        /** How many workouts of the sport have this measure. */
-        val measured: Int,
-    ) {
-        /** The one that nobody has beaten yet. */
-        public val standing: Mark get() = marks.last()
-
-        /** The one that [standing] beat. */
-        public val before: Mark? get() = marks.getOrNull(marks.size - 2)
-    }
-
-    /** A record of a workout: [value] beat the one [before], and held until the [next]. It is the best of [measured] workouts, or was. */
-    public data class Taken(val kind: Kind, val value: Int, val before: Mark?, val next: Mark?, val measured: Int)
-
     /** The [records] of the sport with this [code], over all its [workouts]. */
-    public data class Sport(val code: Int, val workouts: Int, val records: List<Progress>) {
-        /** The records that the workout begun at [start] took. The first workout of all took none, but holds each for as long as nobody beats it. */
-        public fun takenBy(start: Long): List<Taken> = records.mapNotNull { r ->
-            val at = r.marks.indexOfFirst { it.start == start }
-            if (at < 0) return@mapNotNull null
-            Taken(r.kind, r.marks[at].value, r.marks.getOrNull(at - 1), r.marks.getOrNull(at + 1), r.measured)
-                .takeIf { it.before != null || it.next == null }
-        }
+    public data class Sport(val code: Int, val workouts: Int, val records: List<RecordProgress<Kind>>) {
+        /** The records that the workout begun at [start] took. */
+        public fun takenBy(start: Long): List<RecordTaken<Kind>> = records.mapNotNull { it.takenBy(start) }
     }
 
     /** When the last workout to beat a record began. */
@@ -68,15 +43,8 @@ public object WorkoutRecords {
         .sortedWith(compareByDescending<Pair<Int, List<Entry>>> { (_, of) -> of.size }.thenByDescending { (_, of) -> of.maxOf { it.start } })
         .map { (code, of) ->
             val inOrder = of.sortedBy { it.start }
-            Sport(code, of.size, Kind.entries.mapNotNull { progress(it, inOrder) })
+            Sport(code, of.size, Kind.entries.mapNotNull { kind -> RecordProgress.of(kind, inOrder.mapNotNull { e -> measure(kind, e)?.let { RecordMark(it, e.start) } }, kind::told) })
         }
-
-    private fun progress(kind: Kind, entries: List<Entry>): Progress? {
-        val measured = entries.mapNotNull { e -> measure(kind, e)?.let { Mark(it, e.start) } }
-        val marks = mutableListOf<Mark>()
-        measured.forEach { if (marks.isEmpty() || kind.told(it.value) > kind.told(marks.last().value)) marks += it }
-        return if (marks.isEmpty()) null else Progress(kind, marks, measured.size)
-    }
 
     private fun measure(kind: Kind, e: Entry): Int? = when (kind) {
         Kind.DURATION -> e.seconds

@@ -28,10 +28,10 @@ import club.touchtech.openmemeband.health.RecordsStore
 import club.touchtech.openmemeband.health.SportRecords
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.seconds
+import club.touchtech.openmemeband.protocol.activity.RecordMark
+import club.touchtech.openmemeband.protocol.activity.RecordTaken
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Kind
-import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Mark
-import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Taken
 import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.FigureRow
 import club.touchtech.openmemeband.ui.components.FoldGroup
@@ -59,7 +59,7 @@ import java.time.ZoneId
 /** The records of each sport, and the workouts that the user left out of them. */
 internal data class Records(val sports: List<SportRecords>, val leftOut: Set<Long>) {
     /** Those that the workout begun at [start] took. */
-    fun takenBy(start: Long): List<Taken> = sports.flatMap { it.of.takenBy(start) }
+    fun takenBy(start: Long): List<RecordTaken<Kind>> = sports.flatMap { it.of.takenBy(start) }
 
     /** The workouts that hold one which had something to beat, or which others tried to take. */
     fun holders(): Set<Long> = sports.flatMap { it.of.records }.filter { it.measured > 1 }.map { it.standing.start }.toSet()
@@ -111,7 +111,7 @@ private fun NoRecords() = Card {
 }
 
 @Composable
-private fun Latest(w: HealthStore.Workout, taken: List<Taken>, onOpen: () -> Unit) = Column(
+private fun Latest(w: HealthStore.Workout, taken: List<RecordTaken<Kind>>, onOpen: () -> Unit) = Column(
     Modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).clickable(onClick = onOpen).padding(18.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
 ) {
@@ -146,7 +146,7 @@ private fun LeftOut(w: HealthStore.Workout, onOpen: () -> Unit, onCount: () -> U
 
 /** The records that a workout took, with the way to take it out of them, or that it was taken out. */
 @Composable
-internal fun WorkoutRecordsCard(taken: List<Taken>, counts: Boolean, zone: ZoneId, onCount: (Boolean) -> Unit) = Card {
+internal fun WorkoutRecordsCard(taken: List<RecordTaken<Kind>>, counts: Boolean, zone: ZoneId, onCount: (Boolean) -> Unit) = Card {
     CardHead(stringResource(R.string.records_title), null, R.drawable.ic_trophy, Omb.colors.energy)
     if (counts) {
         Cells(taken, zone)
@@ -158,7 +158,7 @@ internal fun WorkoutRecordsCard(taken: List<Taken>, counts: Boolean, zone: ZoneI
 
 /** "Longest distance", "10.1 km" and, under it, "up from 8.2 km · held until Dec 21". */
 @Composable
-private fun Cells(taken: List<Taken>, zone: ZoneId) = MeasureGrid(
+private fun Cells(taken: List<RecordTaken<Kind>>, zone: ZoneId) = MeasureGrid(
     taken.map { t ->
         val until = t.next?.let { stringResource(R.string.records_until, shortDay(it.start, zone)) }
         Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat(t.kind, t.before, t.measured), until).joinToString(" · "))
@@ -191,7 +191,7 @@ private fun told(kind: Kind, value: Int): String = when (kind) {
 
 /** What a record was held against. */
 @Composable
-private fun beat(kind: Kind, before: Mark?, measured: Int): String = when {
+private fun beat(kind: Kind, before: RecordMark?, measured: Int): String = when {
     before != null -> stringResource(R.string.records_before, told(kind, before.value))
     measured > 1 -> stringResource(R.string.records_best_of, counted(R.plurals.traxk_workouts_count, measured))
     else -> stringResource(R.string.records_first)

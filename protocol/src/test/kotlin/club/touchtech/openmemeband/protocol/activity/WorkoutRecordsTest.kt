@@ -2,8 +2,6 @@ package club.touchtech.openmemeband.protocol.activity
 
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Entry
 import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Kind
-import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Mark
-import club.touchtech.openmemeband.protocol.activity.WorkoutRecords.Taken
 import kotlin.math.ceil
 import kotlin.random.Random
 import kotlin.test.Test
@@ -26,29 +24,29 @@ class WorkoutRecordsTest {
         val sports = WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 8.0, 45), run(3, 6.0, 60), ride(4, 40.0, 100)))
         val running = sports.single { it.code == RUN }
         assertEquals(3, running.workouts)
-        assertEquals(Mark(8_000, 2 * day), running.records.single { it.kind == Kind.DISTANCE }.standing)
-        assertEquals(Mark(3_600, 3 * day), running.records.single { it.kind == Kind.DURATION }.standing)
-        assertEquals(Mark(40_000, 4 * day), sports.single { it.code == RIDE }.records.single { it.kind == Kind.DISTANCE }.standing)
+        assertEquals(RecordMark(8_000, 2 * day), running.records.single { it.kind == Kind.DISTANCE }.standing)
+        assertEquals(RecordMark(3_600, 3 * day), running.records.single { it.kind == Kind.DURATION }.standing)
+        assertEquals(RecordMark(40_000, 4 * day), sports.single { it.code == RIDE }.records.single { it.kind == Kind.DISTANCE }.standing)
     }
 
     @Test
     fun `it is told how a record went up, and what the last one beat`() {
         val records = WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 8.0, 48), run(3, 6.0, 40), run(4, 10.0, 62)))
-        assertEquals(listOf(Mark(5_000, day), Mark(8_000, 2 * day), Mark(10_000, 4 * day)), records.marks(RUN, Kind.DISTANCE))
-        assertEquals(Mark(8_000, 2 * day), records.single().records.first { it.kind == Kind.DISTANCE }.before)
+        assertEquals(listOf(RecordMark(5_000, day), RecordMark(8_000, 2 * day), RecordMark(10_000, 4 * day)), records.marks(RUN, Kind.DISTANCE))
+        assertEquals(RecordMark(8_000, 2 * day), records.single().records.first { it.kind == Kind.DISTANCE }.before)
     }
 
     @Test
     fun `the same distance once more takes no record from the one that had it first`() {
-        assertEquals(listOf(Mark(5_000, day)), WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 5.0, 31))).marks(RUN, Kind.DISTANCE))
+        assertEquals(listOf(RecordMark(5_000, day)), WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 5.0, 31))).marks(RUN, Kind.DISTANCE))
     }
 
     @Test
     fun `what reads the same on every page is no new record`() {
         fun metres(on: Int, metres: Int, seconds: Int) = Entry(on * day, RUN, seconds, metres, null, onFoot = true)
         val records = WorkoutRecords.of(listOf(metres(1, 10_110, 3_605), metres(2, 10_149, 3_659), metres(3, 10_150, 3_660)))
-        assertEquals(listOf(Mark(10_110, day), Mark(10_150, 3 * day)), records.marks(RUN, Kind.DISTANCE), "10.1 km, 10.1 km and 10.2 km")
-        assertEquals(listOf(Mark(3_605, day), Mark(3_660, 3 * day)), records.marks(RUN, Kind.DURATION), "1h 0m, 1h 0m and 1h 1m")
+        assertEquals(listOf(RecordMark(10_110, day), RecordMark(10_150, 3 * day)), records.marks(RUN, Kind.DISTANCE), "10.1 km, 10.1 km and 10.2 km")
+        assertEquals(listOf(RecordMark(3_605, day), RecordMark(3_660, 3 * day)), records.marks(RUN, Kind.DURATION), "1h 0m, 1h 0m and 1h 1m")
     }
 
     @Test
@@ -56,19 +54,19 @@ class WorkoutRecordsTest {
         val running = WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 8.0, 48), run(3, 6.0, 40), run(4, 10.0, 45))).single()
         assertEquals(emptyList(), running.takenBy(day), "the first beat nobody")
         assertEquals(
-            listOf(Taken(Kind.DISTANCE, 8_000, Mark(5_000, day), Mark(10_000, 4 * day), 4), Taken(Kind.DURATION, 2_880, Mark(1_800, day), null, 4)),
+            listOf(RecordTaken(Kind.DISTANCE, 8_000, RecordMark(5_000, day), RecordMark(10_000, 4 * day), 4), RecordTaken(Kind.DURATION, 2_880, RecordMark(1_800, day), null, 4)),
             running.takenBy(2 * day),
         )
         assertEquals(emptyList(), running.takenBy(3 * day))
-        assertEquals(listOf(Taken(Kind.DISTANCE, 10_000, Mark(8_000, 2 * day), null, 4)), running.takenBy(4 * day))
+        assertEquals(listOf(RecordTaken(Kind.DISTANCE, 10_000, RecordMark(8_000, 2 * day), null, 4)), running.takenBy(4 * day))
     }
 
     @Test
     fun `the first of all holds the record for as long as nobody beats it`() {
         val alone = WorkoutRecords.of(listOf(run(1, 10.0, 60))).single()
-        assertEquals(listOf(Taken(Kind.DISTANCE, 10_000, null, null, 1), Taken(Kind.DURATION, 3_600, null, null, 1)), alone.takenBy(day))
+        assertEquals(listOf(RecordTaken(Kind.DISTANCE, 10_000, null, null, 1), RecordTaken(Kind.DURATION, 3_600, null, null, 1)), alone.takenBy(day))
         assertEquals(
-            listOf(Taken(Kind.DISTANCE, 10_000, null, null, 2), Taken(Kind.DURATION, 3_600, null, null, 3)),
+            listOf(RecordTaken(Kind.DISTANCE, 10_000, null, null, 2), RecordTaken(Kind.DURATION, 3_600, null, null, 3)),
             WorkoutRecords.of(listOf(run(1, 10.0, 60), run(2, 5.0, 30), run(3, null, 20))).single().takenBy(day),
         )
     }
@@ -102,7 +100,7 @@ class WorkoutRecordsTest {
         val short = listOf(run(1, 0.04, 0), run(2, 0.06, 0)).map { it.copy(seconds = 30) }
         val running = WorkoutRecords.of(short).single()
         assertEquals(listOf(Kind.DISTANCE), running.records.map { it.kind })
-        assertEquals(listOf(Mark(60, 2 * day)), running.records.single().marks)
+        assertEquals(listOf(RecordMark(60, 2 * day)), running.records.single().marks)
         assertEquals(1, running.records.single().measured)
     }
 
@@ -117,8 +115,8 @@ class WorkoutRecordsTest {
     @Test
     fun `a distance that nobody ever ran so fast is an error of the measure, and its time still counts`() {
         val records = WorkoutRecords.of(listOf(run(1, 5.0, 30), run(2, 20.0, 50)))
-        assertEquals(listOf(Mark(5_000, day)), records.marks(RUN, Kind.DISTANCE))
-        assertEquals(Mark(3_000, 2 * day), records.marks(RUN, Kind.DURATION)?.last())
+        assertEquals(listOf(RecordMark(5_000, day)), records.marks(RUN, Kind.DISTANCE))
+        assertEquals(RecordMark(3_000, 2 * day), records.marks(RUN, Kind.DURATION)?.last())
         assertEquals(20_000, WorkoutRecords.of(listOf(ride(1, 20.0, 50))).marks(RIDE, Kind.DISTANCE)?.last()?.value, "by bike it is a common ride")
         assertNull(WorkoutRecords.of(listOf(ride(1, 80.0, 50))).marks(RIDE, Kind.DISTANCE), "and this is a car")
     }
@@ -138,7 +136,7 @@ class WorkoutRecordsTest {
     @Test
     fun `the most climbed is a record of its own, and nobody climbs faster than the best`() {
         val records = WorkoutRecords.of(listOf(run(1, 8.0, 60, climbed = 120), run(2, 8.0, 60, climbed = 310), run(3, 8.0, 60, climbed = 2_600)))
-        assertEquals(listOf(Mark(120, day), Mark(310, 2 * day)), records.marks(RUN, Kind.CLIMB))
+        assertEquals(listOf(RecordMark(120, day), RecordMark(310, 2 * day)), records.marks(RUN, Kind.CLIMB))
     }
 
     @Test
