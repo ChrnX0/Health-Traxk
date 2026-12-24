@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.Insets
 import club.touchtech.openmemeband.diagnostics.ConnectionHistoryStore
 import club.touchtech.openmemeband.ui.components.OmbDialog
@@ -168,22 +169,37 @@ class LowWindowsTest : WholeTexts() {
         assertEquals("with the phone turned", before, shown())
     }
 
-    @Test
-    fun `the title of a window that asks moves with the rest where there is little room`() {
-        fun ask(high: Int): Boolean {
-            open(width = 320, height = high, fontScale = 2f)
-            activity.setContent {
-                OpenMemeBandTheme(reduceMotion = true) {
-                    OmbDialog(onDismiss = {}, title = { Text("Remover 6 tarefas repetidas da pulseira?") }, confirmButton = { Text("Remover") }) {
-                        repeat(8) { Text("Tomar o remédio da pressão às ${it + 8}:30") }
-                    }
+    private val longTitle = "Remover 6 tarefas repetidas da pulseira?"
+
+    /** A question with a long title, in a window this [high] with the largest letters. */
+    private fun ask(high: Int) {
+        open(width = 320, height = high, fontScale = 2f)
+        activity.setContent {
+            OpenMemeBandTheme(reduceMotion = true) {
+                OmbDialog(onDismiss = {}, title = { Text(longTitle) }, confirmButton = { Text("Remover") }) {
+                    repeat(8) { Text("Tomar o remédio da pressão às ${it + 8}:30") }
                 }
             }
-            assertSees("Remover 6 tarefas repetidas da pulseira?")
-            return all(cards()).any { "Remover 6 tarefas" in words(it) }
         }
-        assertTrue("half of the screen", ask(342))
-        assertFalse("the whole screen", ask(693))
+        assertSees(longTitle)
+    }
+
+    @Test
+    fun `the title of a window that asks moves with the rest where there is little room`() {
+        fun withTheRest() = all(cards()).any { longTitle in words(it) }
+        ask(342)
+        assertTrue("half of the screen", withTheRest())
+        ask(693)
+        assertFalse("the whole screen", withTheRest())
+    }
+
+    /** Material's own title is half as large again as a card's. */
+    @Test
+    fun `a title that says nothing of its letters has those of every other question`() {
+        ask(342)
+        assertEquals("half of the screen", 16.sp, laid(longTitle).layoutInput.style.fontSize)
+        ask(693)
+        assertEquals("the whole screen", 16.sp, laid(longTitle).layoutInput.style.fontSize)
     }
 
     /** Material's own keeps its title in place, whatever is left for the rest. */

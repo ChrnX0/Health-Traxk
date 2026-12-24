@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.ScrollField
 import androidx.compose.material3.ScrollFieldDefaults
@@ -80,18 +79,19 @@ fun OmbDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) = OwnWindow(onDismiss) {
     val low = lowWindow
+    val name: (@Composable () -> Unit)? = title?.let { { ProvideTextStyle(Omb.text.cardTitle, it) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = OmbShapes.group,
         containerColor = Omb.colors.surface,
         titleContentColor = Omb.colors.text,
         textContentColor = Omb.colors.text,
-        title = title.takeUnless { low },
+        title = name.takeUnless { low },
         text = {
             val moves = if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
             Column(Modifier.fillMaxWidth().then(moves), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // As far from the rest as where it stays in place.
-                if (low && title != null) Box(Modifier.padding(bottom = 4.dp)) { ProvideTextStyle(MaterialTheme.typography.headlineSmall, title) }
+                if (low && name != null) Box(Modifier.padding(bottom = 4.dp)) { name() }
                 content()
             }
         },

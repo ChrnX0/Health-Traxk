@@ -459,18 +459,22 @@ private fun TodayCardsSheet(hidden: Set<String>, order: List<String>, onSave: (S
             val labelText = stringResource(labels.getValue(id))
             val moveUp = stringResource(R.string.traxk_today_move_up, labelText)
             val moveDown = stringResource(R.string.traxk_today_move_down, labelText)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            // The arrows bring their own room beside the name.
+            TextWithSide(Modifier.fillMaxWidth(), gap = 0.dp, oneLine = largeText, side = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
+                        modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
+                    TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
+                        modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓") }
+                    Switch(checked = id !in draft, onCheckedChange = { visible ->
+                        draft = if (visible) draft - id else draft + id
+                    }, modifier = Modifier.semantics { contentDescription = labelText })
+                }
+            }) {
+                Column {
                     Text(labelText, style = Omb.text.body, color = Omb.colors.text)
                     if (id == "energy") Text(stringResource(R.string.today_card_energy_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                 }
-                TextButton(enabled = index > 0, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, -1) },
-                    modifier = Modifier.semantics { contentDescription = moveUp }) { Text("↑") }
-                TextButton(enabled = index < draftOrder.lastIndex, onClick = { draftOrder = TodayCardOrder.move(draftOrder, id, 1) },
-                    modifier = Modifier.semantics { contentDescription = moveDown }) { Text("↓") }
-                Switch(checked = id !in draft, onCheckedChange = { visible ->
-                    draft = if (visible) draft - id else draft + id
-                }, modifier = Modifier.semantics { contentDescription = labelText })
             }
         }
         PillButton(stringResource(R.string.alarms_save), { onSave(draft, draftOrder) }, Modifier.fillMaxWidth(), large = true)
