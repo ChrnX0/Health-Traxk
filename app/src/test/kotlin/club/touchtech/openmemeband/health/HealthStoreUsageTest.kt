@@ -104,6 +104,21 @@ class HealthStoreUsageTest {
         assertEquals(emptyList<WearLog.Span>(), off(WearLog.Span(t, t + 8 * HOUR)))
     }
 
+    /** They go out in pieces, and one may end among lines of the same second that only a word tells apart. */
+    @Test
+    fun `thousands of lines go out whole, each once`() {
+        store.writableDatabase.execSQL(
+            "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 11999) INSERT INTO band_usage " +
+                "SELECT 1, $t + i / 7000, 2, 'it''s ' || (10000 + i % 7000), 3, '1' FROM n",
+        )
+        val out = mutableListOf<Pair<Long, String>>()
+        store.dump("band_usage", header = { }) {
+            check(out.size < 12_000) { "the same lines again" }
+            out += it.usageLine().run { at to code }
+        }
+        assertEquals(List(12_000) { t + it / 7_000 to "it's ${10_000 + it % 7_000}" }, out)
+    }
+
     @Test
     fun `reading the files of the band again takes nothing from it`() {
         val lines = listOf(lit(0, 4), Line(3, "15", t + 9, 0, "1,1,0,0,0,0"))

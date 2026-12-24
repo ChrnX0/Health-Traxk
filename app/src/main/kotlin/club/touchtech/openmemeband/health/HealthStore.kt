@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import android.database.Cursor
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import club.touchtech.openmemeband.diagnostics.LogBook
@@ -230,11 +231,14 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
             val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY ${by.joinToString()} LIMIT $DUMP_ROWS", null).use { c ->
                 if (after.isEmpty()) header(c.columnNames)
                 while (c.moveToNext()) row(c)
-                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
+                if (c.moveToLast()) after = "WHERE (${by.joinToString()}) > (${by.joinToString { c.literal(c.getColumnIndexOrThrow(it)) }})"
                 c.count
             }
         } while (rows == DUMP_ROWS)
     }
+
+    /** The value in [column], a whole number or a text, as a statement has it. */
+    private fun Cursor.literal(column: Int) = getString(column).let { if (getType(column) == Cursor.FIELD_TYPE_STRING) DatabaseUtils.sqlEscapeString(it) else it }
 
     /** The oldest time anything was recorded, or null when the store is empty. */
     fun earliest(): Long? = readableDatabase.rawQuery(
