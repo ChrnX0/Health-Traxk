@@ -133,6 +133,29 @@ class DiscoveryHistoryTest {
     }
 
     @Test
+    fun `the nights behind what is usual are read once for a whole screen, and again when anything of them changes`() {
+        fun usual() = DiscoveryHistory.upTo(context, store, date, zone)
+        store.putSleep(sleep(date), emptyList(), "f")
+        assertEquals(1, usual().sleeps.size)
+        val asked = store.operations()
+        assertEquals("the same for all that ask", usual(), usual())
+        assertEquals("and only the first of them goes to the database", asked, store.operations())
+
+        store.putSleep(sleep(date.minusDays(1)), emptyList(), "g")
+        store.notifyChanged()
+        assertEquals("a night came in", 2, usual().sleeps.size)
+        SleepDiaryStore.save(context, day - 1, SleepDiaryStore.Entry(factors = setOf(SleepDiaryStore.Factor.ILLNESS.key)))
+        assertEquals("the user was ill", setOf(day - 1), usual().unusual)
+        LifeModeStore.save(context, LifeModes.Period("trip", LifeMode.TRAVEL, day - 5, day - 4))
+        assertEquals("and away", setOf(day - 1, day - 4, day - 5), usual().unusual)
+        val noon = (midnight(date) + 43_200) * 1000
+        FirmwareAnswersStore.record(context, "band", "3.2.7", mapOf("a" to true), noon - 3 * 86_400_000L)
+        FirmwareAnswersStore.record(context, "band", "3.2.8", mapOf("a" to true), noon)
+        assertEquals("the band was updated", listOf(ChangeDay.Marker(day - 3, ChangeDay.Cause.FIRMWARE)), usual().markers)
+        assertEquals("another day has its own", 1, DiscoveryHistory.upTo(context, store, date.minusDays(2), zone).sleeps.size)
+    }
+
+    @Test
     fun `an older firmware marks the day it last answered`() {
         val noon = (midnight(date) + 43_200) * 1000
         FirmwareAnswersStore.record(context, "band", "3.2.7", mapOf("a" to true), noon - 3 * 86_400_000L)

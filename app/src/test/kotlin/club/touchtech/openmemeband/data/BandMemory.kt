@@ -27,6 +27,9 @@ class BandMemory {
 
     /** What it noticed by itself. */
     val kept = CopyOnWriteArrayList<BandOccurrence>()
+
+    /** Files as another band made them. They are handed over as they are. */
+    val more = mutableListOf<ActivityFile>()
     private val workouts = mutableListOf<BandWorkout>()
     private val delivered = mutableSetOf<String>()
 
@@ -60,7 +63,8 @@ class BandMemory {
         val ran = workouts.filter { (day(it.start) == today()) == today }.flatMap(BandFiles::workout)
         val files = if (today) filesOf(today()) else (minutes.keys + kept.map { it.start }).map(::day).distinct().filter { it < today() }.flatMap(::filesOf)
         val night = if (today || sleep.isEmpty()) emptyList() else listOf(BandFiles.sleep(sleep, sleepPulse))
-        return (files + ran + night).filterNot { it.id.key() in delivered }
+        val others = more.filter { (day(it.id.timestamp) == today()) == today }
+        return (files + ran + night + others).filterNot { it.id.key() in delivered }
     }
 
     fun file(id: ByteArray): ActivityFile? = (listed(true) + listed(false)).firstOrNull { it.id.toBytes().contentEquals(id) }
