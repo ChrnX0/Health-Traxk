@@ -64,6 +64,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
+import club.touchtech.openmemeband.features.NotificationForwarder
 import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
@@ -91,6 +92,25 @@ fun rememberResumeTick(): Int {
 }
 
 fun Context.granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+/** What Android has to allow before some of the settings do anything, whatever their switch says. */
+internal enum class Access(private val permission: String?) {
+    /** Reading the notifications of the other apps, which the music and the routes of Maps come from too. */
+    NOTIFICATIONS(null),
+    CALLS(Manifest.permission.READ_PHONE_STATE),
+    CALENDAR(Manifest.permission.READ_CALENDAR),
+    CONTACTS(Manifest.permission.READ_CONTACTS);
+
+    fun given(context: Context): Boolean = if (permission == null) NotificationForwarder.hasAccess(context) else context.granted(permission)
+}
+
+/** What Android keeps from the app, read again when the user comes back from its settings or from its question. */
+@Composable
+internal fun rememberDenied(): Set<Access> {
+    val context = LocalContext.current
+    val resume = rememberResumeTick()
+    return remember(resume) { Access.entries.filterNot { it.given(context) }.toSet() }
+}
 
 fun Context.openSafely(intent: Intent) {
     runCatching { startActivity(intent) }
