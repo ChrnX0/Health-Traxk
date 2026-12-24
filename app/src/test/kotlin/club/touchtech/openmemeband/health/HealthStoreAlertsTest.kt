@@ -14,6 +14,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -180,6 +181,16 @@ class HealthStoreAlertsTest {
         assertTrue(rows("raw_files").all { it["parsed"] == "1" && it["note"] == null })
         assertEquals("again changes nothing", 2, store.readAlertFiles(ingest::ingest))
         assertEquals(whole, rows("band_alerts"))
+    }
+
+    @Test
+    fun `it knows what one band noticed since a moment`() {
+        read(BandOccurrence(5, at(9), at(9, 20)))
+        assertTrue(store.noticed(IRREGULAR_RHYTHM, band = 1, since = at(9)))
+        assertTrue(store.noticed(IRREGULAR_RHYTHM, band = 1, since = at(8)))
+        assertFalse("it had begun before", store.noticed(IRREGULAR_RHYTHM, band = 1, since = at(9) + 1))
+        assertFalse("that was another band", store.noticed(IRREGULAR_RHYTHM, band = 2, since = at(8)))
+        assertFalse("that was another thing", store.noticed(HIGH_HEART_RATE, band = 1, since = at(8)))
     }
 
     @Test

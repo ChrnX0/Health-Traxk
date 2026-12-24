@@ -547,6 +547,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             }
         }
         if (weather.hears("$type/$subtype", r)) return
+        // The profile and the goals: a Band 10 takes them without a word (docs/protocol/spec-band-settings-extra.md §10).
+        if (type == 8 && subtype == 0 && model == BAND_10) return fromPhone.take("8/0", r)!!.invoke()
         (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }

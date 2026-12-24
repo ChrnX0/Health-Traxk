@@ -31,6 +31,12 @@ fun HealthStore.putAlerts(alerts: List<BandAlert>, tz: Int, band: Int) = tx { db
     }
 }
 
+/** Whether the [band] noticed something of this [kind] that began at [since] or later. */
+fun HealthStore.noticed(kind: BandAlertKind, band: Int, since: Long): Boolean = readableDatabase.rawQuery(
+    "SELECT 1 FROM band_alerts WHERE band = ? AND kind = ? AND start >= ? LIMIT 1",
+    arrayOf(band.toString(), kind.ordinal.toString(), since.toString()),
+).use { it.moveToFirst() }
+
 /** The episodes that began in [from, to), first one first, each with all the pieces the band kept of it ([AlertEpisodes]). */
 fun HealthStore.alerts(from: Long, to: Long): List<AlertEpisode> = readableDatabase.rawQuery(
     "SELECT kind, start, end_ts, threshold, lowest, highest FROM band_alerts WHERE start >= ? AND start < ?",

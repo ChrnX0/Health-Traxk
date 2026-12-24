@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features.BandSettingsSync
+import club.touchtech.openmemeband.features.BandSupport
+import club.touchtech.openmemeband.features.SettingRecords
+import club.touchtech.openmemeband.health.IrregularRhythmNotice
 import club.touchtech.openmemeband.health.SleepBriefing
 import club.touchtech.openmemeband.protocol.features.HeartRateSettings
 import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
@@ -40,16 +44,25 @@ import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
 import club.touchtech.openmemeband.protocol.features.StressSettings
 import club.touchtech.openmemeband.protocol.features.WorkoutHeartRateAlert
+import club.touchtech.openmemeband.ui.alerts.HintRow
+import club.touchtech.openmemeband.ui.alerts.rememberNoticeAccess
+import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.StatusBanner
 import club.touchtech.openmemeband.ui.components.Tone
+import club.touchtech.openmemeband.ui.control.AnswerText
 import club.touchtech.openmemeband.ui.control.HeartPart
+import club.touchtech.openmemeband.ui.control.TestingSeal
+import club.touchtech.openmemeband.ui.control.checksUntold
+import club.touchtech.openmemeband.ui.control.deliveryLine
 import club.touchtech.openmemeband.ui.control.heartDetails
+import club.touchtech.openmemeband.ui.control.lastRead
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -104,6 +117,9 @@ internal fun stressSummary(raw: ByteArray): String {
 @Composable
 internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
+    val support by features.bandSupport.collectAsStateWithLifecycle()
+    val records by features.settingRecords.collectAsStateWithLifecycle()
+    val live by features.bandSettings.collectAsStateWithLifecycle()
     PushedScreen(stringResource(R.string.set_hr_title), onBack = { navigator.back() }) {
         item {
             BandSettingCard(stringResource(R.string.set_hr_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.MEASURING) }, tellsAnswer = false) { raw ->
@@ -180,12 +196,45 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                 }
             }
         }
+        if (checksUntold(support, live[SettingKind.HEART_RATE] ?: records.lastRead(SettingKind.HEART_RATE))) item { IrregularRhythmCard(records, features) }
+    }
+}
+
+/**
+ * The check for an irregular heart rhythm, on a band that takes it and never says whether it is on: the switch is the last choice made here.
+ * Out of reach it stays in sight; the cards above say how to change it.
+ */
+@Composable
+private fun IrregularRhythmCard(records: SettingRecords, features: FeaturesViewModel) {
+    val key = BandSettingsSync.IRREGULAR_RHYTHM
+    val (state, _) = rememberBandSetting(SettingKind.HEART_RATE, features)
+    val on = records.chosen(key).toBoolean()
+    val notices = rememberNoticeAccess(IrregularRhythmNotice::allowed)
+    BandCard(stringResource(R.string.occ_rhythm), mark = { if (key !in records.proven) TestingSeal() }) {
+        InnerGroup {
+            InnerSwitch(stringResource(R.string.set_hr_irregular), stringResource(R.string.occ_check_sub), checked = on, enabled = state == BandValueState.READY) {
+                features.writeRhythm(it)
+                if (it && !notices.given) notices.ask(false)
+            }
+            // The band says nothing on the wrist, so without this nobody would know.
+            if (on && !notices.given) HintRow(stringResource(R.string.occ_check_allow), stringResource(R.string.alerts_allow)) { notices.ask(true) }
+        }
+        records.deliveries[key]?.let { AnswerText(deliveryLine(key, it), key, features) }
+        Explain(
+            stringResource(R.string.occ_rhythm_how_check),
+            stringResource(R.string.occ_check_how_battery),
+            stringResource(R.string.occ_check_how_hidden),
+            stringResource(R.string.occ_check_how_untold),
+            stringResource(R.string.occ_check_how_false),
+            label = stringResource(R.string.ux_how_it_works),
+        )
     }
 }
 
 @Composable
 internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
     val navigator = nav
+    val support by features.bandSupport.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var briefing by remember { mutableStateOf(SleepBriefing.enabled(context)) }
     var briefingDays by remember { mutableIntStateOf(SleepBriefing.days(context)) }
@@ -230,7 +279,7 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
                 }
             }
         }
-        settingsSection(R.string.sleep_to_band_section) {
+        if (support[BandSupport.SLEEP_BACK] != false) settingsSection(R.string.sleep_to_band_section) {
             row {
                 val state by features.settings.collectAsStateWithLifecycle()
                 SettingsSwitchRow(

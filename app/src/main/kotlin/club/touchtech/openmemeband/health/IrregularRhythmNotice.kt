@@ -40,10 +40,13 @@ internal object IrregularRhythmNotice {
     /** When each one told began, and the last day with a sound. */
     private val file = JsonFile("irregular_rhythm.json")
 
+    /** Whether Android shows it. */
+    fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)
+
     /** After each change of the [store]: tells what is new of the last days, each episode once. Call off the main thread. */
     @Synchronized
     fun check(context: Context, store: HealthStore, now: ZonedDateTime = ZonedDateTime.now()) {
-        if (!context.showsNotices(CHANNEL)) return
+        if (!allowed(context)) return
         val from = now.toLocalDate().minusDays(DAYS - 1).atStartOfDay(now.zone).toEpochSecond()
         val week = store.alerts(from, now.toEpochSecond() + 1).filter { it.kind == BandAlertKind.IRREGULAR_RHYTHM }
         val marks = file.read(context)

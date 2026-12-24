@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
@@ -848,6 +851,31 @@ class WholeTextsTest : RealUse() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Medir a cada 10 min") {
             go(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
             assertSees("Só funciona com a medição ligada")
+        }
+    }
+
+    /** With no answer from the band and a phone that may not notify it has the most to say, on its page and on Controle. */
+    @Test
+    fun `the check for an irregular rhythm is whole with all it has to say`() {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        band.writes = Answers.SILENCE
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Verificar ritmo irregular") {
+            val check = find("Verificar ritmo irregular") { it.config.contains(SemanticsProperties.ToggleableState) }
+            if (check.config[SemanticsProperties.ToggleableState] == ToggleableState.Off) check.config[SemanticsActions.OnClick].action!!()
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertSees("Permita notificações para receber este aviso")
+            explain("Ritmo irregular", label = "Como funciona")
+            assertSees("Movimento e batidas fora de hora podem parecer ritmo irregular")
+            assertWhole("the check, all open")
+            back()
+            tap("Controle")
+            tap("O que ela mede")
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertWhole("the check on Controle")
+            // One group at a time: both are taller than the window.
+            tap("O que ela mede")
+            tap("Você e suas metas")
+            assertSees("A pulseira não confirma este envio")
         }
     }
 

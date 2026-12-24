@@ -7,6 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandListKeys
+import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.FeatureHub
@@ -14,6 +15,7 @@ import club.touchtech.openmemeband.features.ListEdit
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
 import club.touchtech.openmemeband.features.SettingChange
+import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.BandMenu
@@ -210,6 +212,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     MiscSettingsFeed.ONLY_WORN -> R.string.gaps_only_worn
     MiscSettingsFeed.WEARING -> R.string.bandsettings_worn_as
     MiscSettingsFeed.WRIST_DOWN -> R.string.gaps_wrist_down
+    BandSettingsSync.IRREGULAR_RHYTHM -> R.string.set_hr_irregular
     FeatureHub.LANGUAGE -> R.string.set_language
     FeatureHub.PROFILE -> R.string.settings_profile
     BandListKeys.ALARMS -> R.string.band_alarms
@@ -243,6 +246,14 @@ internal fun changeTitle(key: String): Int = when (key) {
 internal fun settingKind(key: String): SettingKind? = SettingKind.entries.firstOrNull { BandSupport.setting(it) == key }
 
 internal fun hexBytes(text: String): ByteArray? = runCatching { text.hexToByteArray() }.getOrNull()
+
+/** What the band had for [kind] when it was last read. */
+internal fun SettingRecords.lastRead(kind: SettingKind): ByteArray? =
+    values[BandSupport.setting(kind)]?.let { hexBytes(it.value) }?.takeIf { SettingValues.readable(kind, it) }
+
+/** Whether the band takes the irregular rhythm check and never says if it is on, going by its [heart] rate settings. */
+internal fun checksUntold(support: Map<String, Boolean>, heart: ByteArray?): Boolean =
+    support[BandSettingsSync.IRREGULAR_RHYTHM] == true && heart != null && IrregularRhythmSettings.read(heart) == null
 
 private val LISTS = setOf(
     BandListKeys.ALARMS, BandListKeys.DAYS_OFF, BandListKeys.TASKS, BandListKeys.CLOCKS, BandListKeys.VIBRATIONS, BandListKeys.REPLIES, BandListKeys.SOS,

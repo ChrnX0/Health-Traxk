@@ -1,12 +1,17 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.NotificationManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.data.BandMinute
 import club.touchtech.openmemeband.data.BandOccurrence
+import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +21,7 @@ import java.time.ZoneId
 
 /** What the band notices by itself, from the wrist to the phone: its file of a day grows until midnight, and each sync reads it again. */
 class OccurrencesInUseTest : RealUse() {
+    private val spare by lazy { SimulatedBand(app, "AA:BB:CC:DD:EE:02") }
     private val syncer get() = app.features.health.syncer
     private val notices get() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
 
@@ -77,5 +83,71 @@ class OccurrencesInUseTest : RealUse() {
         sync()
         assertTrue("still ${told()}", await { "14:40 – 14:48" in told().single() })
         assertTrue(told().single(), "Foram 2 vezes nos últimos 7 dias." in told().single())
+    }
+
+    /** Turns the check on in the settings of the heart, which stay open. */
+    private fun turnOn() {
+        go(Route.SettingsSub(SettingsPage.HEART_RATE))
+        assertSees("Verificar ritmo irregular")
+        assertSees("em teste")
+        choose("true")
+        assertSees("A pulseira aceitou, mas não devolve o valor")
+    }
+
+    /** Presses the switch of the check, and waits for the band to take the choice, which is to be [what]. */
+    private fun choose(what: String) {
+        find("Verificar ritmo irregular") { it.config.contains(SemanticsProperties.ToggleableState) }.config[SemanticsActions.OnClick].action!!()
+        assertTrue(await { app.features.settingMemory.takenBy(BandSettingsSync.IRREGULAR_RHYTHM)?.second?.what == what })
+    }
+
+    @Test
+    fun `the check is being tested until the band notices something after it was turned on`() {
+        useInTheAfternoon()
+        turnOn()
+        // It was looking already, so this doesn't tell whether it took the choice.
+        rhythm(at(14, 2), at(14, 20))
+        sync()
+        assertTrue("not told: ${shade()}", await { told().size == 1 })
+        settle(1_000)
+        assertTrue(sees("em teste"))
+        val now = System.currentTimeMillis() / 1000
+        rhythm(now + 1, now + 600)
+        sync()
+        assertGone("em teste")
+        assertSees("A pulseira aceitou, mas não devolve o valor")
+    }
+
+    @Test
+    fun `what another band notices is no proof for the one that was asked`() {
+        useInTheAfternoon()
+        turnOn()
+        val now = System.currentTimeMillis() / 1000
+        spare.memory.kept.add(BandOccurrence(kind = 5, start = now + 1, end = now + 600))
+        spare.takesOver(band)
+        assertTrue("not told: ${shade()}", await { told().size == 1 })
+        band.takesOver(spare)
+        assertSees("A pulseira aceitou, mas não devolve o valor")
+        settle(1_000)
+        assertTrue(sees("em teste"))
+    }
+
+    @Test
+    fun `nor is what the band notices after it was told to stop`() {
+        useInTheAfternoon()
+        turnOn()
+        choose("false")
+        val now = System.currentTimeMillis() / 1000
+        rhythm(now, now + 600)
+        sync()
+        assertTrue("not told: ${shade()}", await { told().size == 1 })
+        settle(1_000)
+        assertTrue(sees("em teste"))
+    }
+
+    private fun SimulatedBand.takesOver(other: SimulatedBand) {
+        val before = syncer.status.value.lastSyncMillis
+        other.carryAway()
+        turnOn()
+        read(before)
     }
 }

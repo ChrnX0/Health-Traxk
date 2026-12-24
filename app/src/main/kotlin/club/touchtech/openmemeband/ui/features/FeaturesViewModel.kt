@@ -9,6 +9,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.BandSettingsSync
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.FeatureState
@@ -129,7 +130,8 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             SettingOutcome.CONFIRMED -> if (answer.key in TOLD_WHEN_DONE) say(R.string.setting_answer_done, name)
             SettingOutcome.REFUSED -> say(R.string.setting_answer_refused, name)
             SettingOutcome.KEPT_OTHER -> say(R.string.setting_answer_kept, name)
-            SettingOutcome.NO_REPLY -> say(R.string.setting_answer_silent, name)
+            // A Band 10 takes the profile without a word: there is nothing to add to what was said when it was saved.
+            SettingOutcome.NO_REPLY -> if (answer.key != FeatureHub.PROFILE) say(R.string.setting_answer_silent, name)
             SettingOutcome.WAITING, SettingOutcome.ON_PHONE -> Unit
         }
     }
@@ -230,6 +232,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** [raw] is the band's setting with the user's change patched in. */
     fun writeSetting(kind: SettingKind, raw: ByteArray) = ask(BandSupport.setting(kind)) { hub.bandSettings.write(kind, raw) }
 
+    /** Turns the irregular rhythm check on or off on a band that never says whether it is on. */
+    fun writeRhythm(on: Boolean) = ask(BandSettingsSync.IRREGULAR_RHYTHM) { hub.bandSettings.writeRhythm(on) }
+
     /** Writes [changes] one at a time: the band drops the second of two requests sent together to the same service. */
     fun writeSettings(changes: List<Pair<SettingKind, ByteArray>>) {
         viewModelScope.launch {
@@ -274,9 +279,12 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun settleGoals(fromApp: Boolean) = update { s -> if (fromApp) s.withDailyGoals(s.dailyGoals) else s.withProfileGoals() }
 
     fun saveProfile(profile: UserProfile) {
-        if (connection.isReady && profile != settings.value.profile) asked += FeatureHub.PROFILE
+        val near = connection.isReady
+        // One saved as it was doesn't go again.
+        val goes = near && profile != settings.value.profile
+        if (goes) asked += FeatureHub.PROFILE
         update { it.withProfile(profile) }
-        if (!connection.isReady) say(R.string.traxk_profile_waiting)
+        if (goes) say(R.string.traxk_profile_sent) else if (!near) say(R.string.traxk_profile_waiting)
     }
 
     private companion object {

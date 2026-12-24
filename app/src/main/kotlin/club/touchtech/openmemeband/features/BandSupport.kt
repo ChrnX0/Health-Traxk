@@ -48,7 +48,7 @@ class BandSupport(
             combine(address, model, ::Pair).distinctUntilChanged().collect { (a, m) ->
                 band = a
                 bandModel = m
-                _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false }
+                _known.value = (if (a == null) emptyMap() else load(a)) + neverFor(m).associateWith { false } + UNTOLD.of(m).associateWith { true }
             }
         }
     }
@@ -81,12 +81,15 @@ class BandSupport(
         const val SOS = "sos"
         const val CAMERA_REMOTE = "camera_remote"
 
+        /** Showing the night the phone sends back to it. */
+        const val SLEEP_BACK = "sleep_back"
+
         fun setting(kind: SettingKind): String = "setting_" + kind.name.lowercase()
 
         /**
          * Per model, what the band refuses or never answers (Band 10, fw 3.2.7, tested 2026-11-28):
          * always-on display is refused, raise to wake and sleep mode go unanswered, and there's no
-         * SOS or camera remote. Set AOD on the band itself.
+         * SOS or camera remote. Set AOD on the band itself. By its program, it shows nothing of a night the phone sends it.
          */
         private val NEVER: Map<String, Set<String>> = mapOf(
             "M2459" to setOf(
@@ -95,8 +98,12 @@ class BandSupport(
                 setting(SettingKind.SLEEP_MODE),
                 SOS,
                 CAMERA_REMOTE,
+                SLEEP_BACK,
             ),
         )
+
+        /** Per model, what the band takes from the phone and never tells. By the program of a Band 10, fw 3.2.7: not yet tried on one. */
+        private val UNTOLD: Map<String, Set<String>> = mapOf("M2459" to setOf(BandSettingsSync.IRREGULAR_RHYTHM))
 
         /** A Band 10 is "Xiaomi Smart Band 10 1A2B"; Pro and other names say nothing we know. */
         private val BAND_10 = Regex("Xiaomi Smart Band 10( [0-9A-Fa-f]{4})?")
@@ -108,9 +115,11 @@ class BandSupport(
             else -> null
         }
 
-        fun neverFor(model: String?): Set<String> {
+        fun neverFor(model: String?): Set<String> = NEVER.of(model)
+
+        private fun Map<String, Set<String>>.of(model: String?): Set<String> {
             val m = model?.trim().orEmpty()
-            return NEVER.entries.firstOrNull { m.startsWith(it.key) }?.value.orEmpty()
+            return entries.firstOrNull { m.startsWith(it.key) }?.value.orEmpty()
         }
     }
 }

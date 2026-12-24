@@ -476,9 +476,9 @@ From a static reading of the official app; **not yet confirmed on hardware**. Th
 37 {1: repeated night, 2: animal?}
 night  {1: {1: sint32 zone in quarter hours}, 2: seconds asleep, 3: start, 4: end (epoch seconds),
         5: average heart rate, 6: average SpO2, 7: detail}
-detail {1: seconds in bed, 2: seconds to fall asleep, 3: score, 4: efficiency, 5: breathing rate}
+detail {1: seconds in bed, 2: seconds to fall asleep, 3: score, 4: efficiency, 5: breathing score}
 ```
 
 0 means "no data". Sleep stages are not part of it. The official app sends it after each sync: the current day, or the last seven days when the band has a certain capability.
 
-Health-Traxk sends only the longest night that ended today, and only when the user turns on "Send last night to the band" (off by default). It leaves out the animal and writes 0 for the values it doesn't work out. Unknown: whether the Band 10 shows any of it, and whether it replaces the band's own sleep record.
+Health-Traxk sends only the longest night that ended today, and only when the user turns on "Send last night to the band" (off by default). It leaves out the animal and writes 0 for the values it doesn't work out. **On firmware 3.2.7 (static reading of the band's program) none of it shows.** The band takes the last night of the list that has a detail, looks for one of its own with exactly the same start and end, and copies one value into it: detail field 5, which there is a breathing score and not a rate. The rest is only written to its log, and it never answers. The app has no such score, so on a Band 10 it neither offers this nor sends it.

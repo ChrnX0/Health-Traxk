@@ -871,15 +871,22 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
     }
 }
 
-/** A card for a band-backed setting: title, "Stored on band" note, then content or a state row. */
+/** A card for a band-backed setting: title with its [mark], "Stored on band" note, then content or a state row. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), content: @Composable ColumnScope.() -> Unit) {
+fun BandCard(
+    title: String, modifier: Modifier = Modifier, where: String? = stringResource(R.string.stored_on_band), mark: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
+                mark?.invoke()
+            }
             if (where != null && !largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
         if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
@@ -904,9 +911,9 @@ fun FoldGroup(
     }
 }
 
-/** How a number was reached and where it can fail: one line that opens the explanation, so the result comes first. */
+/** How a number was reached and where it can fail: one line, [label], that opens the explanation, so the result comes first. */
 @Composable
-fun Explain(vararg notes: String) {
+fun Explain(vararg notes: String, label: String = stringResource(R.string.ux_explain)) {
     var open by rememberSaveable { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
     Column {
@@ -914,7 +921,7 @@ fun Explain(vararg notes: String) {
             Modifier.heightIn(min = 48.dp).clip(OmbShapes.tile).clickable(role = Role.Button) { open = !open }.semantics { stateDescription = state },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(stringResource(R.string.ux_explain), style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
+            Text(label, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.primary)
             Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, Modifier.size(18.dp), tint = Omb.colors.primary)
         }
         if (open) notes.forEach { Text(it, Modifier.padding(bottom = 8.dp), style = Omb.text.rowSub, color = Omb.colors.textSecondary) }
