@@ -318,6 +318,22 @@ class RecordingSyncerTest {
     }
 
     @Test
+    fun `only a night that can be read proves that this band records`() = runTest {
+        val noHead = recording(night - 86_400, cut = 5)
+        val nothingAfterTheHead = recording(night - 2 * 86_400, cut = 25)
+        earlier = listOf(noHead, nothingAfterTheHead)
+        start()
+        var proofs = 0
+        syncer.onRead = { proofs++ }
+        sync()
+        assertEquals(2, stored().size)
+        assertEquals(0, proofs)
+        earlier = listOf(recording(night))
+        sync()
+        assertEquals(1, proofs)
+    }
+
+    @Test
     fun `a night that comes without being asked for is kept too`() = runTest {
         val asked = recording(night)
         val extra = recording(night - 86_400)

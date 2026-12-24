@@ -69,6 +69,7 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     val nights by vm.nights.collectAsStateWithLifecycle()
     val coming by vm.coming.collectAsStateWithLifecycle()
     val exporting by vm.exporting.collectAsStateWithLifecycle()
+    val proven by vm.proven.collectAsStateWithLifecycle()
     val band by features.bandSettings.collectAsStateWithLifecycle()
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val now = rememberMillis(60_000L)
@@ -77,9 +78,9 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
     val on = band[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled }
     val missing = Need.entries.filter { on == true && it.missing(band) }
     val since = records.turnedOnAt()?.takeIf { on != false }
-    val late = since != null && now - since >= LATE_MS && missing.isEmpty() && nights?.none { it.id.timestamp * 1000 >= since } == true
+    val late = !proven && since != null && now - since >= LATE_MS && missing.isEmpty() && nights?.none { it.id.timestamp * 1000 >= since } == true
 
-    PushedScreen(stringResource(R.string.rec_title), onBack = { navigator.back() }, actions = { TestingSeal() }) {
+    PushedScreen(stringResource(R.string.rec_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
         if (coming.receiving != null) {
             item(key = "receiving") {
                 StatusBanner(Tone.INFO, Indicator.SPINNER, stringResource(R.string.rec_receiving), stringResource(R.string.rec_receiving_sub, coming.percent), null, {})
@@ -145,13 +146,8 @@ internal fun NightRecordingsScreen(vm: NightRecordingsViewModel = viewModel(), f
             }
         }
         item(key = "notes") {
-            Explain(
-                stringResource(R.string.rec_note_needs),
-                stringResource(R.string.rec_note_unseen),
-                stringResource(R.string.rec_note_room),
-                stringResource(R.string.rec_note_file),
-                stringResource(R.string.rec_note_doctor),
-            )
+            val notes = listOfNotNull(R.string.rec_note_needs, R.string.rec_note_unseen.takeIf { !proven }, R.string.rec_note_room, R.string.rec_note_file, R.string.rec_note_doctor)
+            Explain(*notes.map { stringResource(it) }.toTypedArray())
         }
     }
 }

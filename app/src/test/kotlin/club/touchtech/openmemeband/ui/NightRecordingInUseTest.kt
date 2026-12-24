@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.StudyFile
 import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
+import club.touchtech.openmemeband.ui.nav.Route
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +65,21 @@ class NightRecordingInUseTest : RealUse() {
         sync()
         assertEquals(listOf(open.key to true), kept().map { it.key to it.head?.finished })
         assertTrue("the band still keeps what the phone has", await { band.recordings.nights.isEmpty() })
+    }
+
+    @Test
+    fun theSealGoesOnceANightCameThatTheAppCouldRead() {
+        useAtRest()
+        turn(on = true)
+        go(Route.NightRecordings)
+        tap("Como é calculado")
+        val unseen = "Nenhuma gravação feita por uma pulseira de verdade passou por aqui ainda."
+        assertSees(unseen)
+        assertTrue(sees("em teste"))
+        band.recordings.nights += night(finished = true)
+        sync()
+        assertGone("em teste")
+        assertGone(unseen)
     }
 
     @Test

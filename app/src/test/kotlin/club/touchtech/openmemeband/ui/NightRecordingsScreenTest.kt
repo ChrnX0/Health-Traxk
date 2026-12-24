@@ -165,6 +165,22 @@ class NightRecordingsScreenTest : RealRecordings() {
     }
 
     @Test
+    fun `a band that recorded a night before is not said to be one that may not`() {
+        open()
+        band.connect()
+        go(Route.NightRecordings)
+        flip(0)
+        assertSees("Confirmado pela pulseira")
+        app.features.settingMemory.proved(RecordingSyncer.PROOF)
+        back()
+        val real = System.currentTimeMillis()
+        ScreenClock.millis = { real + 49 * 3_600_000L }
+        go(Route.NightRecordings)
+        assertSees("Gravar enquanto durmo")
+        assertFalse(sees("Nenhuma noite chegou"))
+    }
+
+    @Test
     fun `a night on its way and one that could not come are told at the top`() {
         band.recordings.study = BandRecordings.Study(number = 1, on = true, time = 0)
         open()

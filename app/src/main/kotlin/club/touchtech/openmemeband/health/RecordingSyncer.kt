@@ -52,6 +52,9 @@ class RecordingSyncer(
     @Volatile
     private var switchedOn: String? = null
 
+    /** Told of each night from the band that the app could read. Given by the feature hub, which remembers what a band has shown to work. */
+    var onRead: () -> Unit = {}
+
     // Counters for the diagnostics report.
     private var stored = 0
     private var bad = 0
@@ -167,7 +170,9 @@ class RecordingSyncer(
         if (RecordingStore.isDeleted(context, file.id, file.band)) return confirm(file.id)
         val kept = RecordingStore.keep(context, file, clock())
         stored++
-        LogBook.i("Recording: stored, ${file.raw.size} bytes, ${NightRecording.parse(file)?.shape() ?: "cut before its head ended"}")
+        val night = NightRecording.parse(file)
+        LogBook.i("Recording: stored, ${file.raw.size} bytes, ${night?.shape() ?: "cut before its head ended"}")
+        if (night != null && night.readings > 0) onRead()
         if (kept.next(clock()) == Step.CONFIRM) confirm(file.id)
     }
 
@@ -187,11 +192,14 @@ class RecordingSyncer(
         )
     }
 
-    private companion object {
+    companion object {
+        /** Among [club.touchtech.openmemeband.features.SettingRecords.proven]: the band recorded a night, and the app could read it. */
+        const val PROOF = "night_recorded"
+
         /** Seconds. How long the band is still asked after its switch was last seen on, or after it last listed a recording. */
-        const val EXPECTED_FOR = 7 * 86_400L
-        const val LIST_TIMEOUT_MS = 20_000L
-        const val MORE_TIMEOUT_MS = 3_000L
-        const val FILE_TIMEOUT_MS = 20_000L
+        private const val EXPECTED_FOR = 7 * 86_400L
+        private const val LIST_TIMEOUT_MS = 20_000L
+        private const val MORE_TIMEOUT_MS = 3_000L
+        private const val FILE_TIMEOUT_MS = 20_000L
     }
 }

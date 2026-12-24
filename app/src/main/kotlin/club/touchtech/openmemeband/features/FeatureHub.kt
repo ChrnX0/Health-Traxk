@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
+import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -345,6 +346,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        health.recordings.onRead = { settingMemory.proved(RecordingSyncer.PROOF) }
         scope.launch {
             // Null while out of reach: the band is heard again each time it comes back.
             bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }

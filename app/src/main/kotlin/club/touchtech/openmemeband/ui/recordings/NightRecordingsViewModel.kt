@@ -51,6 +51,10 @@ class NightRecordingsViewModel(application: Application) : BandScreenViewModel(a
     /** The night that is coming, and why the last sync may have left one on the band. */
     val coming: StateFlow<RecordingSyncer.State> = hub.health.recordings.state
 
+    /** Whether a night from this band was ever read here. Until then all of this is from the band's program, and in testing. */
+    val proven: StateFlow<Boolean> = hub.settingMemory.records.map { RecordingSyncer.PROOF in it.proven }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, RecordingSyncer.PROOF in hub.settingMemory.records.value.proven)
+
     private val _exporting = MutableStateFlow(false)
 
     /** A ZIP is being written: with years of nights it takes a while. */
