@@ -104,9 +104,11 @@ class WordingTest : RealApp() {
     }
 
     private fun day(date: LocalDate, minuteSteps: Int, steps: Int, active: Int, total: Int) {
-        val start = date.atStartOfDay(zone).toEpochSecond()
-        app.features.health.store.putSummary(DailySummary(start, 0, steps = steps.toLong(), activeKcal = active, totalKcal = total), start)
-        app.features.health.store.putMinutes(0, listOf(MinuteSample(start + 36_000, steps = minuteSteps, distanceM = 700)))
+        val midnight = date.atStartOfDay(zone)
+        val start = midnight.toEpochSecond()
+        val offset = midnight.offset.totalSeconds
+        app.features.health.store.putSummary(DailySummary(start, offset, steps = steps.toLong(), activeKcal = active, totalKcal = total), start)
+        app.features.health.store.putMinutes(offset, listOf(MinuteSample(start + 36_000, steps = minuteSteps, distanceM = 700)))
     }
 
     /** By the profile [RealApp] fills in. */
