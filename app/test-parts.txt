@@ -1,6 +1,6 @@
 # The slowest test classes, longest first, each after the part it runs in on GitHub (.github/workflows/tests.yml).
 # Every class that isn't here runs in the last part. When one part takes much longer than the others, replace the list
-# with the one that the job "tests / all" prints from the times of its run.
+# with the one that the job "build" prints from the times of its run.
 1 WholeTextsTest
 1 EveryScreenTest
 1 WholeWorkoutTest

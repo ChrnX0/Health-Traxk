@@ -15,7 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Not for main: there the publication (publish-apk.yml) runs them, and gives no APK unless they pass. Run twice for each commit, they
+  # took the machines that the pull requests were waiting for.
   tests:
+    if: github.event_name != 'push'
     uses: ./.github/workflows/tests.yml
 
   apk:
@@ -26,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # On main this job keeps the libraries for all the others, which only read them.
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/setup-node@v4
         with:
@@ -61,8 +65,8 @@ jobs:
           PY
       - name: Assemble APK
         run: ./gradlew :app:assembleDebug
-      - name: Android lint
-        run: ./gradlew :app:lintDebug
+      - name: Android lint, the tests of the protocol, and a list of every test of the app
+        run: ./gradlew :app:lintDebug :protocol:test :app:testDebugUnitTest --test-dry-run --continue
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,16 +74,42 @@ jobs:
           name: android-lint-report
           path: app/build/reports/lint-results-debug.html
           if-no-files-found: ignore
+      - name: Upload the list of tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-all
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+          overwrite: true
       - uses: actions/upload-artifact@v4
         with:
           name: health-traxk-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-  # The one to look at: green only when all the others are. It always runs, because GitHub takes a skipped job for a green one.
+  # The one to look at in a pull request: green only when all the others are. It always runs there, because GitHub takes a skipped job for
+  # a green one.
   build:
     needs: [tests, apk]
-    if: always()
+    if: always() && github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.tests.result }} ${{ needs.apk.result }}" = "success success"
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tests-*
+          path: tests
+      - name: Join the rendered screens
+        run: mkdir rendered-screens && find tests -name '*.png' -exec mv -t rendered-screens {} +
+      - name: Upload rendered screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-screens
+          path: rendered-screens/*.png
+          if-no-files-found: ignore
+          overwrite: true
+      - name: Check that every test ran once
+        run: python3 tools/ci/test_parts.py tests
+      - name: Check that the others passed
+        run: test "${{ needs.tests.result }} ${{ needs.apk.result }}" = "success success"
