@@ -2,6 +2,10 @@ package club.touchtech.openmemeband.ui
 
 import android.content.ContentValues
 import android.provider.Settings
+import club.touchtech.openmemeband.health.putAlerts
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
 import org.junit.After
@@ -53,6 +57,19 @@ abstract class WholeTexts : RealUse() {
             "kcal" to 361, "avg_hr" to 132, "max_hr" to 155, "vo2_max" to 46, *more,
         )
         put("summaries", "ts" to at(0), "steps" to 6_300, "active_kcal" to 252, "resting_hr" to 55, "recovery_hours" to 18, "updated_at" to at(22))
+    }
+
+    /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
+    protected fun noticed(day: LocalDate = today, more: Int = 0) {
+        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
+            listOf(BandAlert(kind, from, to, limit, listOf(AlertReading(from, value)))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
+        )
+        kept(BandAlertKind.HIGH_HEART_RATE, at(10, 10, day), at(12, 50, day), 100, 128)
+        kept(BandAlertKind.LOW_HEART_RATE, at(10, 25, day), at(12, 55, day), 50, 44)
+        kept(BandAlertKind.LOW_SPO2, at(10, 10, day), at(12, 50, day), 90, 84)
+        kept(BandAlertKind.HIGH_STRESS, at(10, 10, day), at(12, 50, day), 80, 100)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, 0)
+        repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 
     protected fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {

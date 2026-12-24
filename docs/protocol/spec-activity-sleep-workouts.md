@@ -83,7 +83,7 @@ Use only bit 3 to work out the layout. A group can hold real data even when bits
 | 1 | sport | 2 | Workout GPS track |
 | 1 | sport | 3 | Heart-rate recovery after the workout. No validity bytes. Not seen on a test Band 10. |
 
-Other activity subtypes (0 daily, 5 user profile, 6 manual measurements, 9 abnormal events, 10 weight, 11 ECG) are not in scope.
+Of the other activity subtypes, 0 (daily), 6 (manual measurements) and 9 (occurrences) are in [spec-activity-daily.md](spec-activity-daily.md). 5 (user profile), 10 (weight) and 11 (ECG) are not in scope.
 
 ---
 

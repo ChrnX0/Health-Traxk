@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TreeMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * What the band has measured, and the files it makes of it (docs/protocol/spec-activity-sync.md §4). Today's files are still
@@ -23,6 +24,9 @@ class BandMemory {
 
     /** What it felt all through that night, 0 for nothing. */
     var sleepPulse = 54
+
+    /** What it noticed by itself. */
+    val kept = CopyOnWriteArrayList<BandOccurrence>()
     private val workouts = mutableListOf<BandWorkout>()
     private val delivered = mutableSetOf<String>()
 
@@ -48,12 +52,13 @@ class BandMemory {
 
     private fun filesOf(day: LocalDate): List<ActivityFile> {
         val measured = on(day)
-        return if (measured.isEmpty()) emptyList() else listOf(BandFiles.details(measured), BandFiles.summary(day, measured, restingHr, if (day == today()) standing else 0))
+        val daily = if (measured.isEmpty()) emptyList() else listOf(BandFiles.details(measured), BandFiles.summary(day, measured, restingHr, if (day == today()) standing else 0))
+        return daily + kept.filter { day(it.start) == day }.groupBy { it.kind }.values.map { BandFiles.occurrences(day, it) }
     }
 
     fun listed(today: Boolean): List<ActivityFile> {
         val ran = workouts.filter { (day(it.start) == today()) == today }.flatMap(BandFiles::workout)
-        val files = if (today) filesOf(today()) else minutes.keys.map(::day).distinct().filter { it < today() }.flatMap(::filesOf)
+        val files = if (today) filesOf(today()) else (minutes.keys + kept.map { it.start }).map(::day).distinct().filter { it < today() }.flatMap(::filesOf)
         val night = if (today || sleep.isEmpty()) emptyList() else listOf(BandFiles.sleep(sleep, sleepPulse))
         return (files + ran + night).filterNot { it.id.key() in delivered }
     }

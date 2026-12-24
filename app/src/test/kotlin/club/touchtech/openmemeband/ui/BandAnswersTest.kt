@@ -20,10 +20,10 @@ import org.robolectric.Shadows.shadowOf
 class BandAnswersTest : RealApp() {
     private val band by lazy { SimulatedBand(app) }
 
-    private fun openConnected(reads: Answers = Answers.YES) {
+    private fun openConnected(reads: Answers = Answers.YES, model: String = SimulatedBand.BAND_10) {
         open()
         band.reads = reads
-        band.connect()
+        band.connect(model = model)
         settle(1500)
     }
 
@@ -114,7 +114,7 @@ class BandAnswersTest : RealApp() {
 
     @Test
     fun `what the band has no way to show says how it ended`() {
-        openConnected()
+        openConnected(model = SimulatedBand.ANOTHER) // a Band 10 doesn't answer to the language
         go(Route.DisplayLock)
         band.writes = Answers.NO
         tap("Idioma da pulseira")

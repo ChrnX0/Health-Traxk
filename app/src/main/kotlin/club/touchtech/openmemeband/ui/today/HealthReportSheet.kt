@@ -47,6 +47,9 @@ import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.Sports
+import club.touchtech.openmemeband.health.alerts
+import club.touchtech.openmemeband.protocol.activity.AlertEpisode
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.HealthReportPeriod
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -81,9 +84,11 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     var includeSleep by rememberSaveable { mutableStateOf(true) }
     var includeWorkouts by rememberSaveable { mutableStateOf(true) }
     var includeReadings by rememberSaveable { mutableStateOf(false) }
+    var includeNoticed by rememberSaveable { mutableStateOf(false) }
     var includeDiary by rememberSaveable { mutableStateOf(false) }
     var workoutFields by rememberSaveable { mutableStateOf(ReportWorkoutField.entries.toSet()) }
     var readingFields by rememberSaveable { mutableStateOf(ReportReading.entries.toSet()) }
+    var noticedKinds by rememberSaveable { mutableStateOf(BandAlertKind.entries.toSet()) }
     var selectingNights by rememberSaveable { mutableStateOf(false) }
     var excludedNights by rememberSaveable { mutableStateOf<Set<LocalDate>>(emptySet()) }
     var note by rememberSaveable { mutableStateOf("") }
@@ -91,12 +96,16 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     var preparing by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(false) }
+    val words = rememberOccurrenceWords()
+    // A part with nothing chosen in it would say of every day that nothing was recorded.
+    val withReadings = includeReadings && readingFields.isNotEmpty()
+    val withNoticed = includeNoticed && noticedKinds.isNotEmpty()
 
     /** What the report says of everything there is when it's asked for: a sync can bring more while the choices are made. */
     suspend fun write(): String {
         val today = LocalDate.now()
         val span = days
-        val readings = if (includeReadings) withContext(Dispatchers.IO) { reportDays(health.store, span, today, health.counted.value) } else null
+        val readings = if (withReadings) withContext(Dispatchers.IO) { reportDays(health.store, span, today, health.counted.value) } else null
         val first = today.minusDays(span - 1L)
         val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
         val sections = mutableListOf(resources.getString(R.string.phase9_report_title), resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(today)), resources.getString(R.string.phase9_report_limits))
@@ -176,6 +185,29 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             sections += resources.getString(R.string.traxk_report_reading_note)
         }
+        if (withNoticed) {
+            val zone = ZoneId.systemDefault()
+            fun day(e: AlertEpisode) = Instant.ofEpochSecond(e.start).atZone(zone).toLocalDate()
+            val episodes = withContext(Dispatchers.IO) {
+                health.store.alerts(first.atStartOfDay(zone).toEpochSecond(), today.plusDays(1).atStartOfDay(zone).toEpochSecond())
+            }.filter { it.kind in noticedKinds }
+            sections += "\n" + resources.getString(R.string.occ_report)
+            if (episodes.isEmpty()) sections += resources.getString(R.string.occ_report_none)
+            episodes.groupBy { it.kind }.toSortedMap().forEach { (kind, all) ->
+                val times = resources.counted(R.plurals.alerts_rules_times, all.size)
+                val often = resources.getString(R.string.occ_times_in_days, times, resources.counted(R.plurals.count_days, all.distinctBy(::day).size))
+                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString(" · "))
+            }
+            episodes.forEach { e ->
+                val parts = listOfNotNull(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
+                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString(" · "))
+            }
+            sections += resources.getString(R.string.occ_report_note)
+            if (episodes.any { it.kind == BandAlertKind.IRREGULAR_RHYTHM }) {
+                val how = resources.getString(R.string.occ_rhythm_how_check) + " " + resources.getString(R.string.occ_rhythm_how_false)
+                sections += resources.getString(R.string.phase9_report_day, resources.getString(R.string.occ_rhythm), how)
+            }
+        }
         if (includeDiary) {
             sections += "\n" + resources.getString(R.string.traxk_report_diary)
             val diary = SleepDiaryStore.all(context)
@@ -205,6 +237,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 row { SwitchListRow(stringResource(R.string.phase9_report_sleep), checked = includeSleep) { includeSleep = it } }
                 row { SwitchListRow(stringResource(R.string.phase9_report_workouts), checked = includeWorkouts) { includeWorkouts = it } }
                 row { SwitchListRow(stringResource(R.string.traxk_report_readings), checked = includeReadings) { includeReadings = it } }
+                row { SwitchListRow(stringResource(R.string.occ_report), checked = includeNoticed) { includeNoticed = it } }
                 row { SwitchListRow(stringResource(R.string.traxk_report_diary), checked = includeDiary) { includeDiary = it } }
             }
             if (includeSleep && nights != null) {
@@ -235,6 +268,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             }
             if (includeWorkouts) FieldChips(stringResource(R.string.phase9_report_workouts), ReportWorkoutField.entries, workoutFields, { it.label }) { workoutFields = it }
             if (includeReadings) FieldChips(stringResource(R.string.traxk_report_readings), ReportReading.entries, readingFields, { it.label }) { readingFields = it }
+            if (includeNoticed) FieldChips(stringResource(R.string.occ_report), BandAlertKind.entries, noticedKinds, { it.label }) { noticedKinds = it }
             OutlinedTextField(value = note, onValueChange = { if (it.length <= 500) note = it }, label = { Text(stringResource(R.string.phase9_report_context)) }, modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.phase9_report_privacy), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(
@@ -247,7 +281,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     }
                 },
                 Modifier.fillMaxWidth(), large = true,
-                enabled = !preparing && (includeSleep || includeWorkouts || includeReadings || includeDiary) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
+                enabled = !preparing && (includeSleep || includeWorkouts || withReadings || withNoticed || includeDiary) && (!includeSleep || nights != null) && (!includeWorkouts || workouts != null),
             )
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)

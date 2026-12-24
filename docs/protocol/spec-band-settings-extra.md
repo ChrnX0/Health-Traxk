@@ -105,9 +105,9 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 - 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
 
-In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer.
+In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer. And only one place of the program sends 2/79: the charger's, when it is connected or taken away, with field 1 alone. Neither sleep nor the band leaving the wrist is told that way.
 
-Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). **Not yet confirmed on hardware.**
+Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). When 2/79 says that a wearer who slept is awake, the app syncs 10 s later, so the night arrives with nobody opening the app (`HealthHub.onAsleep`). **Not yet confirmed on hardware.**
 
 ## 9. Smaller health settings
 
@@ -115,7 +115,7 @@ From a static read of the Mi Fitness 3.60.0i APK. Field numbers and types come f
 
 | Setting | Message | Field | Offered when |
 |---|---|---|---|
-| Irregular rhythm (*deduced name*) | Health.8 (8/10, 8/11) | 10: 0 not offered, 1 on, 2 off | field 10 isn't 0 |
+| Irregular rhythm | Health.8 (8/10, 8/11) | 10: 0 not offered, 1 on, 2 off | field 10 isn't 0. A Band 10 takes it and never tells it (§10) |
 | SpO₂ frequency, in minutes (*deduced unit*) | Health.7 (8/8, 8/9) | 3: Mi Fitness offers 10 and 30 | field 3 isn't 0 |
 | Stand-up pause | Health.9 (8/12, 8/13) | 4 on; 6 start, 7 end `{1 hour, 2 minute}` | the band sent both 6 and 7 |
 
@@ -133,7 +133,7 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 - Yes is an empty body, `10 {}` (`52 00`). No is an empty field 3 in it, `10 {3: ""}` (`52 02 1a 00`). `Incoming.Ack` tells the second as `NOT_TAKEN`.
 - 8/9 (oxygen) and 8/11 (heart rate) say no to a value they can't use. 8/62, 8/69 and 8/76 say no only when they can't store it. 8/13, 8/15, 8/22 and 8/36 always say yes.
 - 2/30 (order of the apps) says yes with the list, `4 {10: …}`, and no with `4 {3: …}`: another number of apps than it has, or one it doesn't know. Nothing of the new order is kept then.
-- 8/0 (profile and goals) gets no answer at all.
+- 8/0 (profile and goals) and 2/6 (language) get no answer at all. The app says when each was sent and that the band doesn't confirm it, not that something went wrong (`FeatureHub.UNCONFIRMED`). A 2/6 with the language the band already has changes nothing.
 
 **A no leaves the first half.** 8/9 and 8/11 go through the fields in order and stop at the first value they can't use. What came before it is already in memory: the next read tells it, though it isn't stored and the sensors don't go by it. So after a no the app sends what the band had once more (`BandSettingsSync.putBack`).
 
@@ -143,6 +143,14 @@ From a static read of the band's own program (firmware 3.2.7). From a real band 
 - Field 3 on needs a limit in field 4 of 100 to 150, in steps of 10. Field 8 `{1 on, 2 limit}` needs 40, 45 or 50. The limit of an alert that is off is neither checked nor stored.
 - Fields 6, 7 and 9 aren't looked at. The answer to 8/10 has fields 1 to 5, 7, 8 and 11, and never 6, 9 or 10.
 - **The high and low alerts ring only while the band measures, and with the interval on smart, 1 or 10 minutes.** With 30 minutes, or without measuring, none rings. Mi Fitness hides them in the same cases. The app says so and offers the change (`HeartRateSettings.alertsStopped`).
+
+**Irregular rhythm (8/11, field 10).**
+
+- 1 turns the check on and any other value turns it off. Without the field nothing changes. It comes after the other fields, so a write refused for one of them leaves the check as it was.
+- The answer to 8/10 never has it. What the app knows is the last choice made on this phone, which it keeps apart from the bytes of the band and adds only when it writes (`BandSettingsSync.writeRhythm`). The choice goes again at the next connection while no answer came, and after the band was set up anew.
+- On `miwear.watch.o66gl`, `o66gln`, `o66glt` and `o66glp`, the models sold outside China, the band doesn't show this setting and tells nothing on the wrist. It notes what it finds all the same ([spec-activity-daily.md](spec-activity-daily.md) §9), and the app tells it after a sync: on the phone, and on the wrist by an ordinary notification (7/0) when the phone's one has a sound (`IrregularRhythmNotice`).
+- It checks only while worn and after about two minutes without moving. While it does, the heart rate is measured every minute, whatever interval was chosen.
+- Its name comes from the program. **Not yet confirmed on hardware:** the app calls the setting "being tested" until the same band writes such an event after it was turned on (`FeatureHub.proveRhythmCheck`).
 
 **Oxygen (8/9).**
 

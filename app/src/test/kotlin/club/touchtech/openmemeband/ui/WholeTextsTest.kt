@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.Manifest
+import android.app.NotificationManager
 import android.graphics.Paint
 import android.provider.Settings
 import android.text.Layout
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -20,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DailyGoal
@@ -392,6 +397,48 @@ class WholeTextsTest : WholeTexts() {
                 settle(300)
                 still().map { "$link, ${if (ready) "set up" else "not set up"}: $it" }
             }
+        }
+    }
+
+    /** With no answer from the band and a phone that may not notify it has the most to say, on its page and on Controle. */
+    @Test
+    fun `the check for an irregular rhythm is whole with all it has to say`() {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        band.writes = Answers.SILENCE
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Verificar ritmo irregular") {
+            val check = find("Verificar ritmo irregular") { it.config.contains(SemanticsProperties.ToggleableState) }
+            if (check.config[SemanticsProperties.ToggleableState] == ToggleableState.Off) check.config[SemanticsActions.OnClick].action!!()
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertSees("Permita notificações para receber este aviso")
+            explain("Ritmo irregular", label = "Como funciona")
+            assertSees("Movimento e batidas fora de hora podem parecer ritmo irregular")
+            assertWhole("the check, all open")
+            back()
+            tap("Controle")
+            tap("O que ela mede")
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertWhole("the check on Controle")
+            // One group at a time: both are taller than the window.
+            tap("O que ela mede")
+            tap("Você e suas metas")
+            assertSees("A pulseira não confirma este envio")
+        }
+    }
+
+    /** With every part in it: while it is chosen, and as it is read before it is shared. */
+    @Test
+    fun `the report for the doctor is whole with all that can go in it`() {
+        aDay()
+        noticed()
+        wholeAtEverySize(Tab.TODAY, "Todas") {
+            tap("Todas")
+            tap("Relatório de saúde em PDF")
+            listOf("Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
+            assertSees("Saturação baixa")
+            assertWhole("the choices of the report")
+            tap("Revisar relatório")
+            assertSees("Frequência alta · 10:10 – 12:50 · limite de 100 bpm · até 128 bpm")
+            assertWhole("the report")
         }
     }
 

@@ -100,6 +100,7 @@ class WholePagesTest : WholeTexts() {
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false, width: Int = 384) {
         aDay()
+        noticed()
         show(language, fontScale, twelve, bold, width)
         val found = mutableListOf<String>()
         fun note(where: Any) = wrong().forEach { found += "$where $it" }
@@ -203,6 +204,23 @@ class WholePagesTest : WholeTexts() {
         assertSees("1.234 kcal")
         assertSees("12:15 /km")
         assertWhole("the workout")
+    }
+
+    /** Six on one day, folded and opened, then the month they are in. */
+    @Test
+    fun `what the band noticed by itself is whole, with how it was reached`() {
+        atHour(22, 20)
+        noticed(more = 4)
+        wholeAtEverySize(Route.MetricDetail(Metric.HEART_RATE), "6 vezes") {
+            tap("Fora do limite")
+            explain("Frequência baixa")
+            explain("Ritmo irregular")
+            assertSees("fora de um treino")
+            assertSees("batidas fora de hora")
+            assertWhole("the day, all open")
+            go(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH))
+            assertSees("Frequência alta · 5 vezes")
+        }
     }
 
     private companion object {

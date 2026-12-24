@@ -1,8 +1,6 @@
 package club.touchtech.openmemeband.ui.rules
 
 import android.Manifest
-import android.content.Intent
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,7 +58,7 @@ import club.touchtech.openmemeband.ui.alerts.HintRow
 import club.touchtech.openmemeband.ui.alerts.WordsField
 import club.touchtech.openmemeband.ui.alerts.granted
 import club.touchtech.openmemeband.ui.alerts.openAppInfo
-import club.touchtech.openmemeband.ui.alerts.openSafely
+import club.touchtech.openmemeband.ui.alerts.openNotificationSettings
 import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
 import club.touchtech.openmemeband.ui.components.Footnote
@@ -245,9 +243,7 @@ private fun RuleHints(rule: AutomationRule, settings: FeatureState, onCalendar: 
             }
         }
         if (action is Action.Open && !AutomationNotifier.allowed(context)) {
-            HintRow(stringResource(R.string.rules_hint_notify), stringResource(R.string.rules_hint_open)) {
-                context.openSafely(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-            }
+            HintRow(stringResource(R.string.rules_hint_notify), stringResource(R.string.rules_hint_open)) { context.openNotificationSettings() }
         }
     }
 }

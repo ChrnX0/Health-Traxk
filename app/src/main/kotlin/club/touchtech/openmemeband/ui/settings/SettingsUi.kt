@@ -53,7 +53,6 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.protocol.features.DayTime
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
@@ -75,8 +74,8 @@ import club.touchtech.openmemeband.ui.control.StatusText
 import club.touchtech.openmemeband.ui.control.bandDetails
 import club.touchtech.openmemeband.ui.control.bandStatus
 import club.touchtech.openmemeband.ui.control.changeLine
-import club.touchtech.openmemeband.ui.control.hexBytes
 import club.touchtech.openmemeband.ui.control.isNews
+import club.touchtech.openmemeband.ui.control.lastRead
 import club.touchtech.openmemeband.ui.control.touches
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -384,7 +383,7 @@ internal fun RefusedRow(onRetry: () -> Unit) = BandStateRow(
 private fun LastRead(kind: SettingKind, features: FeaturesViewModel, details: @Composable (ByteArray) -> List<Pair<String, String>>) {
     val records by features.settingRecords.collectAsStateWithLifecycle()
     val key = BandSupport.setting(kind)
-    val raw = records.values[key]?.let { hexBytes(it.value) }?.takeIf { SettingValues.readable(kind, it) } ?: return
+    val raw = records.lastRead(kind) ?: return
     InnerGroup {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             details(raw).forEach { (name, value) ->

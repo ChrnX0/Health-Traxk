@@ -90,8 +90,12 @@ internal class PeriodContext(
     fun total(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.sum()
 }
 
-private fun LazyListScope.emptyPeriod(x: PeriodContext) {
-    item(key = "empty") { NoDataCard(stringResource(if (x.month) R.string.today_no_data_month else R.string.today_no_data_week)) }
+/** A period without readings: [what] the band noticed in it all the same, or that there is nothing. */
+private fun LazyListScope.emptyPeriod(x: PeriodContext, vararg what: Occurrences) {
+    if (x.past.all { d -> what.all { it.of(d.alerts).isEmpty() } }) {
+        item(key = "empty") { NoDataCard(stringResource(if (x.month) R.string.today_no_data_month else R.string.today_no_data_week)) }
+    }
+    what.forEach { occurrences(it, x) }
 }
 
 // ------------------------------------------------------------------ Steps
@@ -154,7 +158,7 @@ internal fun LazyListScope.stepsPeriod(x: PeriodContext) {
 
 internal fun LazyListScope.heartPeriod(x: PeriodContext) {
     val counted = x.past.filter { it.restingHr != null || it.avgHr != null || it.minHr != null }
-    if (counted.isEmpty()) return emptyPeriod(x)
+    if (counted.isEmpty()) return emptyPeriod(x, Occurrences.RHYTHM, Occurrences.PULSE)
     item(key = "hero") {
         val c = Omb.colors
         val resting = x.average { it.restingHr }
@@ -178,6 +182,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             )
         }
     }
+    occurrences(Occurrences.RHYTHM, x)
     item(key = "chart") {
         val c = Omb.colors
         val values = counted.flatMap { listOfNotNull(it.minHr, it.maxHr, it.restingHr, it.avgHr) }
@@ -208,6 +213,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
             }
         }
     }
+    occurrences(Occurrences.PULSE, x)
     dayList(x) { d ->
         val range = if (d.minHr != null && d.maxHr != null) stringResource(R.string.today_range, d.minHr, d.maxHr) else null
         val sub = if (d.restingHr != null || d.avgHr != null) stringResource(R.string.today_hr_day_sub, d.restingHr?.toString() ?: DASH, d.avgHr?.toString() ?: DASH) else null
@@ -219,7 +225,7 @@ internal fun LazyListScope.heartPeriod(x: PeriodContext) {
 
 internal fun LazyListScope.stressPeriod(x: PeriodContext) {
     val counted = x.past.filter { it.avgStress != null }
-    if (counted.isEmpty()) return emptyPeriod(x)
+    if (counted.isEmpty()) return emptyPeriod(x, Occurrences.STRESS)
     item(key = "heroes") {
         val c = Omb.colors
         val avg = x.average { it.avgStress }
@@ -256,6 +262,7 @@ internal fun LazyListScope.stressPeriod(x: PeriodContext) {
             }
         }
     }
+    occurrences(Occurrences.STRESS, x)
     dayList(x) { d -> DayRowText(d.avgStress?.toString(), d.avgStress?.let { stressLevel(it) }) }
 }
 
@@ -307,7 +314,7 @@ internal fun LazyListScope.energyPeriod(x: PeriodContext) {
 
 internal fun LazyListScope.spo2Period(x: PeriodContext) {
     val counted = x.past.filter { it.avgSpo2 != null || it.minSpo2 != null }
-    if (counted.isEmpty()) return emptyPeriod(x)
+    if (counted.isEmpty()) return emptyPeriod(x, Occurrences.OXYGEN)
     item(key = "hero") {
         val lowest = counted.filter { it.minSpo2 != null }.minByOrNull { it.minSpo2 ?: 100 }
         OxygenHero(stringResource(R.string.h_average), x.average { it.avgSpo2 }, lowest?.minSpo2, lowest?.let { shortDay(it.date) })
@@ -332,6 +339,7 @@ internal fun LazyListScope.spo2Period(x: PeriodContext) {
             }
         }
     }
+    occurrences(Occurrences.OXYGEN, x)
     dayList(x) { d ->
         DayRowText(d.avgSpo2?.let { stringResource(R.string.today_percent, it) }, d.minSpo2?.let { stringResource(R.string.today_lowest_value, it) })
     }
