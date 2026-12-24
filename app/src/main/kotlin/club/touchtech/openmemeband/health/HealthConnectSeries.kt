@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.health
 import androidx.health.connect.client.records.CyclingPedalingCadenceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsCadenceRecord
@@ -12,11 +13,14 @@ import androidx.health.connect.client.units.Velocity
 import club.touchtech.openmemeband.protocol.activity.WorkoutSpeed
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.math.roundToInt
 
 /** What a workout's second-by-second readings become in Health Connect. */
 internal object HealthConnectSeries {
     /** One value for this many seconds: a record holds one size-limited list, and a five-hour ride has 18,000 seconds. */
     private const val STEP_S = 5L
+
+    private const val HOUR = 3_600L
 
     /** The file the band writes for outdoor sports without steps; its cadence is the pedals'. */
     private const val NO_STEPS_SUBTYPE = 23
@@ -51,6 +55,24 @@ internal object HealthConnectSeries {
             else -> null
         }
     }
+
+    /**
+     * The pulse in [readings], all of them within the workout: a record for each hour. One value a minute, as for the rest of the day:
+     * Health Connect averages readings however close they are, and with more of them an hour of workout would count for several in
+     * the day's average. It is the minute's average, but for the highest and the lowest reading of the hour, which go as they were.
+     */
+    fun pulse(w: HealthStore.Workout, zone: ZoneOffset, readings: List<HealthStore.Sample>, meta: (String) -> Metadata): List<HeartRateRecord> =
+        readings.mapNotNull { s -> s.hr?.let { s.time to it } }.groupBy { Math.floorDiv(it.first, HOUR) * HOUR }.map { (hour, beats) ->
+            val extremes = listOf(beats.maxBy { it.second }, beats.minBy { it.second }).distinct()
+            val minutes = beats.groupBy { it.first / 60 }.filterKeys { minute -> extremes.none { it.first / 60 == minute } }.values
+                .map { group -> group.first().first to group.map { it.second }.average().roundToInt() }
+            val start = maxOf(w.start, hour)
+            HeartRateRecord(
+                Instant.ofEpochSecond(start), zone, Instant.ofEpochSecond(minOf(end(w), hour + HOUR)), zone,
+                (minutes + extremes).sortedBy { it.first }.map { (at, bpm) -> HeartRateRecord.Sample(Instant.ofEpochSecond(at), bpm.toLong()) },
+                meta("hr-w${w.start}-$hour"),
+            )
+        }
 
     fun climb(w: HealthStore.Workout, zone: ZoneOffset, meta: (String) -> Metadata): ElevationGainedRecord? {
         val metres = w.ascentM?.takeIf { it > 0 } ?: return null

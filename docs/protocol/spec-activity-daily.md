@@ -379,13 +379,15 @@ Null means "not valid". Upsert on (device, ts): a file re-sent for an overlappin
 
 Use the record's own offset (zone byte × 900 s) for the `startZoneOffset`, `endZoneOffset` and `zoneOffset` fields. Set `Metadata` to "auto-recorded" with a fitness-band `Device`. Give every record a **stable `clientRecordId`** (for example device + kind + start ts) and a rising `clientRecordVersion` (for example the sync time), so a re-sync replaces data instead of duplicating it.
 
+**No record runs over the beginning or the end of a workout.** Asked for a stretch of time, HC gives of each record the part that its time inside is worth, as if the amount were spread evenly. A quarter of an hour that is half walk and half run would hand half of the walk to the run. So the steps, the distance and the active calories go in quarters of an hour cut where each workout begins and ends (`SessionStretches`, `HealthConnectHours`), and another app finds for a workout what its page says here. Nothing runs over a whole hour either, so any hours can be sent again by themselves; what the new cuts leave without a place is taken back.
+
 | HC record | Source | How | Caveats |
 |---|---|---|---|
-| `StepsRecord` | MinuteSample.steps | Merge runs of consecutive non-zero minutes, or fixed 15-minute buckets, into interval records with the summed count | Do **not** also write the daily summary total: HC would count it twice. Use the summary only to check against. |
-| `DistanceRecord` | distance_m | Same bucketing as steps | Check against the band's daily distance screen. |
-| `ActiveCaloriesBurnedRecord` | active_kcal | Same bucketing | Integer kcal per minute. The bucket sums can drift from summary slot 1. |
+| `StepsRecord` | MinuteSample.steps | Cut as above. A workout's own count says how many steps of its first and last minute are its | Do **not** also write the daily summary total: HC would count it twice. Use the summary only to check against. |
+| `DistanceRecord` | distance_m; in a workout, its own distance | Cut as above | The day's sum differs from that of the minutes by what a workout measured better, such as a ride, whose minutes count no distance. |
+| `ActiveCaloriesBurnedRecord` | active_kcal; in a workout, its own active calories | Cut as above | The band rounds every minute up. The time outside the workouts is scaled down for the day to add up to what the app shows. |
 | `TotalCaloriesBurnedRecord` | – | **Not written** | What the band calls total leaves out most of the energy burned at rest (§2.5). HC's own total is active plus basal, worked out from the active calories and the body, but only where no app has written a total: ours would stand in its way. |
-| `HeartRateRecord` | hr_bpm (+ manual HR) | One series record per hour or per file. Each valid minute becomes a sample at the minute start. | Skip 0 and 255. Manual HR can go in as its own single-sample records. |
+| `HeartRateRecord` | hr_bpm (+ manual HR); in a workout, its readings second by second | One series record per hour, and one per hour of a workout. Each minute is one sample: in a workout its average, but for the hour's highest and lowest reading, which go as they were | Skip 0 and 255. HC averages samples however close they are: with one a second, an hour of workout would count for two and a half days of minutes. Manual HR goes in as its own single-sample records. |
 | `OxygenSaturationRecord` | spo2_pct (+ manual SpO₂) | One instantaneous record per valid reading | Skip 0. |
 | `RestingHeartRateRecord` | summary slot 3 | One record per day at the summary timestamp | Only when valid. It can arrive in a later file for the same day, hence the upsert. |
 | `BodyTemperatureRecord` | manual temp, body half | Location = wrist | The body half is usually 0, so this will rarely be written. |
