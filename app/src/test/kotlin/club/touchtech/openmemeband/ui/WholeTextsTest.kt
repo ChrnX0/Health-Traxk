@@ -56,7 +56,11 @@ import club.touchtech.openmemeband.features.mediaApp
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.WristQuestionStore
+import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
@@ -138,6 +142,19 @@ class WholeTextsTest : RealUse() {
             "kcal" to 361, "avg_hr" to 132, "max_hr" to 155, "vo2_max" to 46, *more,
         )
         put("summaries", "ts" to at(0), "steps" to 6_300, "active_kcal" to 252, "resting_hr" to 55, "recovery_hours" to 18, "updated_at" to at(22))
+    }
+
+    /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
+    private fun noticed(day: LocalDate = today, more: Int = 0) {
+        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
+            listOf(BandAlert(kind, from, to, limit, listOf(AlertReading(from, value)))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
+        )
+        kept(BandAlertKind.HIGH_HEART_RATE, at(10, 10, day), at(12, 50, day), 100, 128)
+        kept(BandAlertKind.LOW_HEART_RATE, at(10, 25, day), at(12, 55, day), 50, 44)
+        kept(BandAlertKind.LOW_SPO2, at(10, 10, day), at(12, 50, day), 90, 84)
+        kept(BandAlertKind.HIGH_STRESS, at(10, 10, day), at(12, 50, day), 80, 100)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, 0)
+        repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 
     private fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false) {
@@ -233,6 +250,7 @@ class WholeTextsTest : RealUse() {
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false) {
         aDay()
+        noticed()
         show(language, fontScale, twelve, bold)
         val found = mutableListOf<String>()
         fun note(where: Any) = wrong().forEach { found += "$where $it" }
@@ -830,6 +848,23 @@ class WholeTextsTest : RealUse() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Medir a cada 10 min") {
             go(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
             assertSees("Só funciona com a medição ligada")
+        }
+    }
+
+    /** Six on one day, folded and opened, then the month they are in. */
+    @Test
+    fun `what the band noticed by itself is whole, with how it was reached`() {
+        atHour(22, 20)
+        noticed(more = 4)
+        wholeAtEverySize(Route.MetricDetail(Metric.HEART_RATE), "6 vezes") {
+            tap("Fora do limite")
+            explain("Frequência baixa")
+            explain("Ritmo irregular")
+            assertSees("fora de um treino")
+            assertSees("batidas fora de hora")
+            assertWhole("the day, all open")
+            go(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH))
+            assertSees("Frequência alta · 5 vezes")
         }
     }
 

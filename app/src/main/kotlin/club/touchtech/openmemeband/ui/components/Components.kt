@@ -889,12 +889,15 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
 
 /** What only some days ask for: one row that opens [content] right under it. */
 @Composable
-fun FoldGroup(title: String, subtitle: String?, @DrawableRes icon: Int, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun FoldGroup(
+    title: String, subtitle: String?, @DrawableRes icon: Int, open: Boolean, onToggle: () -> Unit,
+    container: Color = Omb.colors.primaryContainer, onContainer: Color = Omb.colors.onPrimaryContainer, content: @Composable ColumnScope.() -> Unit,
+) {
     val state = stringResource(if (open) R.string.ux_fold_open else R.string.ux_fold_closed)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ListRow(
             title, subtitle, Modifier.clip(OmbShapes.group).background(Omb.colors.surfaceContainer).semantics { stateDescription = state },
-            onClick = onToggle, leading = { IconTile(icon) },
+            onClick = onToggle, leading = { IconTile(icon, container, onContainer) },
             trailing = { Icon(painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more), null, tint = Omb.colors.textSecondary) },
         )
         if (open) content()

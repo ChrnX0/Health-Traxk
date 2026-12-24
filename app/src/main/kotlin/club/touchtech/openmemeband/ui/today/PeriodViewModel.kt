@@ -6,9 +6,11 @@ import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.StandingCalc
+import club.touchtech.openmemeband.health.alerts
 import club.touchtech.openmemeband.health.manual
 import club.touchtech.openmemeband.health.minutes
 import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.protocol.activity.AlertEpisode
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.RealtimeStats
@@ -101,6 +103,8 @@ data class PeriodDay(
     /** Hours on one's feet, and which they were where that is known. */
     val standingHours: Int? = null,
     val standing: StandingDay? = null,
+    /** What the band noticed by itself, on the day it began. */
+    val alerts: List<AlertEpisode> = emptyList(),
 ) {
     /** The day with what the band counted since the last sync, and the pulses heard live in it. */
     fun withLive(live: RealtimeStats, counted: Counted?): PeriodDay {
@@ -213,6 +217,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
         val count = ChronoUnit.DAYS.between(first, last).toInt() + 1
         val starts = LongArray(count + 1) { start(first.plusDays(it.toLong())) }
         val accs = Array(count) { Acc() }
+        val alerts = Array(count) { mutableListOf<AlertEpisode>() }
         val known = if (first.isAfter(today)) 0 else (ChronoUnit.DAYS.between(first, minOf(last, today)).toInt() + 1)
         if (known > 0) {
             val from = starts[0]
@@ -254,6 +259,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                     else -> Unit
                 }
             }
+            store.alerts(from, to).forEach { alerts[dayOf(it.start)] += it }
         }
         val standing = StandingCalc.days(store, first, known, zone, Instant.now().epochSecond)
         val days = (0 until count).map { i ->
@@ -285,6 +291,7 @@ class PeriodViewModel(application: Application) : AndroidViewModel(application) 
                 activity = activity,
                 standingHours = standing[i].count,
                 standing = standing[i].hours,
+                alerts = alerts[i],
             )
         }
         return PeriodData(period, first, days)
