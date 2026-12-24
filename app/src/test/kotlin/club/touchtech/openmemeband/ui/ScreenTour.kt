@@ -31,7 +31,10 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -96,6 +99,18 @@ class ScreenTour {
             val (name, qualifiers, steps) = (line.split("|") + listOf("", "")).take(3)
             runCatching { visit(app, name, qualifiers, steps.split(">").map(String::trim).filter(String::isNotEmpty)) }
                 .onFailure { println("TOUR FAIL $name: $it"); it.stackTrace.take(6).forEach { l -> println("    $l") } }
+        }
+    }
+
+    /** The app starts even with no script to follow. Left running, it would take part in every test after this one in the process. */
+    @After
+    fun end() {
+        val work = (RuntimeEnvironment.getApplication() as OpenMemeBandApp).features.scope
+        work.cancel()
+        repeat(2_000) {
+            if (work.coroutineContext.job.isCompleted) return
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
         }
     }
 
