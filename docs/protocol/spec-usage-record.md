@@ -92,6 +92,7 @@ Lines overlap. A call opens a page over a screen that is already lit, and the ch
 - Every line is kept in the health database (`band_usage`), by band, **also one that this version can't read**: the band has no copy any more. They are part of the backup and of the export.
 - The screen of a day counts each lit second once, for the first line that has it. The day counts only if it is **whole**: something was noted before it and after it, and no notes are missing inside. 18 hours with nothing noted, on a band that was neither off the wrist nor turned off, count as missing notes.
 - Charges go into the battery's rate in **Band condition**, which otherwise knows only of those made with the phone near.
+- The page of a night tells when the band that recorded it was off the wrist, with the notes of the 30 days before to know how the night began. A time off the wrist in which that same band recorded more than 10 minutes of sleep is left out: the line that says it was put back on never came.
 - The diagnostic report says how many files and lines came, of which types, and how the unread ones look, with every digit as a 9 and every letter as an a.
 
 ## Open questions

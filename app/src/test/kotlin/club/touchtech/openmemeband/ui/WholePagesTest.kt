@@ -3,10 +3,12 @@ package club.touchtech.openmemeband.ui
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
@@ -255,6 +257,29 @@ class WholePagesTest : WholeTexts() {
             tap(app.resources.getString(R.string.ux_explain))
             still()
         }
+    }
+
+    /** Off the wrist between its three parts and once more before the end, with the wider hours too. */
+    @Test
+    fun `the readings of a night and its times off the wrist are whole`() {
+        atHour(22, 20)
+        val night = today.minusDays(1)
+        app.features.health.store.let {
+            val band = it.bandNumber(SimulatedBand.ADDRESS)
+            it.putNight(band, BandSleep(at(20, 40, night), listOf(1 to 120)), BandSleep(at(23, 50, night), listOf(2 to 100, 3 to 60)), BandSleep(at(3, 30), listOf(1 to 160, 0 to 50, 1 to 30)))
+            val changes = listOf(at(22, 45, night) to at(23, 40, night), at(2, 38) to at(3, 20), at(6, 12) to at(6, 58))
+            it.putUsage(changes.flatMap { (off, on) -> listOf(Line(1, "$TAKEN_OFF", off, 0, ""), Line(1, "$PUT_ON", on, 0, "")) }, band)
+        }
+        fun look(times: String): List<String> {
+            go(Route.Sleep())
+            tap(app.resources.getString(R.string.ux_sleep_readings))
+            assertSees(times)
+            return still()
+        }
+        atEverySize { look("22:45–23:40, 02:38–03:20, 06:12–06:58.") }
+        another()
+        show("en-rUS", 2f, twelve = true, width = 320)
+        assertEquals(emptyList<String>(), look("10:45 PM–11:40 PM, 2:38 AM–3:20 AM, 6:12 AM–6:58 AM."))
     }
 
     private companion object {

@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.activity.BandUse
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.UsageRecord
 
 // What a band notes about its own use: when its screen came on and why, when it was put on and taken off, its charges.
@@ -10,6 +12,9 @@ import club.touchtech.openmemeband.protocol.features.UsageRecord
 
 /** Nothing the band times goes on for longer. */
 private const val LONGEST_S = 2 * 86_400L
+
+/** Somebody who only takes it off to charge it does so more often than this. */
+private const val LOOK_BACK_S = 30 * 86_400L
 
 /** When it was put on and taken off, its charges, and when it was turned off. SQLite uses the index of these only for a query with the same words. */
 internal const val USAGE_CHANGES = "type = 1 AND code IN ('17', '18') OR type = 3 AND code IN ('3', '15')"
@@ -48,6 +53,16 @@ fun HealthStore.usageChanges(band: Int, from: Long, to: Long): List<UsageRecord.
     "SELECT * FROM band_usage WHERE band = ? AND ($USAGE_CHANGES) AND at >= ? AND at < ? ORDER BY at",
     arrayOf("$band", "$from", "$to"),
 ).use { c -> c.map { it.usageLine() } }
+
+/**
+ * When the band that recorded the sleep of [sleep] was off the wrist in [from] until [to], by its own notes; see [BandUse.offAtNight].
+ * Another band may have been on a table all that time. Nothing for a sleep that no band sent.
+ */
+fun HealthStore.offWrist(sleep: Long, from: Long, to: Long, asleep: List<WearLog.Span>): List<WearLog.Span> {
+    val band = readableDatabase.rawQuery("SELECT r.band FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?", arrayOf("$sleep"))
+        .use { c -> if (c.moveToFirst()) c.getInt(0) else null } ?: return emptyList()
+    return BandUse.offAtNight(BandUse.worn(usageChanges(band, from - LOOK_BACK_S, to)), from, to, asleep)
+}
 
 /** The line of `band_usage` this is at. */
 internal fun Cursor.usageLine(): UsageRecord.Line {

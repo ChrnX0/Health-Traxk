@@ -1,11 +1,13 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.bandManager
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.data.SavedBand
 import club.touchtech.openmemeband.data.SimulatedBand
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.BatteryLogStore
 import club.touchtech.openmemeband.health.bandNumber
+import club.touchtech.openmemeband.health.putNight
 import club.touchtech.openmemeband.health.putUsage
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import club.touchtech.openmemeband.ui.nav.Route
@@ -20,7 +22,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** What a band noted of its own use, as its page shows it and as its battery is told by it. */
+/** What a band noted of its own use, as its page shows it, and what it adds to the pages of its battery and of a night. */
 class BandUseScreenTest : RealUse() {
     @Before
     fun afternoon() = atHour(14, 30)
@@ -305,6 +307,39 @@ class BandUseScreenTest : RealUse() {
         assertSees("8% por dia, em 3 dias de uso")
         settle(1_000)
         assertSees("8% por dia, em 3 dias de uso")
+    }
+
+    /** What the band sent of the last night: asleep from 23:00 to 06:30, but for the hour from 3. */
+    private fun night() = app.features.health.store.let {
+        it.putNight(it.bandNumber(SimulatedBand.ADDRESS), BandSleep(at(1, 23), listOf(1 to 240)), BandSleep(at(0, 4), listOf(1 to 150)))
+    }
+
+    private fun lookAtTheNight() {
+        open()
+        go(Route.Sleep())
+        tap("Leituras da noite")
+        assertSees("Despertares estimados: 1 (60 min)")
+    }
+
+    @Test
+    fun `a night says when its band was off the wrist`() {
+        night()
+        told(takenOff(at(0, 3, 12)), putOn(at(0, 3, 40)))
+        // Another band was left on a table for all of it.
+        told(listOf(putOn(at(9, 8)), takenOff(at(1, 20))), ANOTHER)
+        lookAtTheNight()
+        assertSees("A pulseira anotou que estava fora do pulso: 03:12–03:40.")
+    }
+
+    @Test
+    fun `what the band tells of the night later is told in the open page`() {
+        night()
+        lookAtTheNight()
+        assertGone("A pulseira anotou")
+        band.connect()
+        band.diary.files += listOf("1,18,${at(0, 3, 12)},0", "1,17,${at(0, 3, 40)},0")
+        app.features.usage.refresh()
+        assertSees("fora do pulso: 03:12–03:40.")
     }
 
     private companion object {

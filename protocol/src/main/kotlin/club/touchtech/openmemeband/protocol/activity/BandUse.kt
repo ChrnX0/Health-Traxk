@@ -134,6 +134,13 @@ public object BandUse {
     }
 
     /**
+     * The times off the wrist in [from] until [to], a night, by the [log] of [worn]. The band can't have been off while it recorded the
+     * person [asleep]: there the note that it was put back on never came, and that time is left out.
+     */
+    public fun offAtNight(log: List<WearLog.Entry>, from: Long, to: Long, asleep: List<WearLog.Span>): List<WearLog.Span> =
+        WearLog.offSpans(log, from, to).filter { off -> asleep.sumOf { inside(it.start, it.end, off.start, off.end) } <= UNSURE_S }
+
+    /**
      * Where [lines] that the band noted never came. It lets go of its oldest file when it has too many, and gives each only once: another
      * phone may have taken it, or a backup may be older than it. Off the wrist or turned off, though, a band has nothing to note.
      */
@@ -245,6 +252,9 @@ public object BandUse {
     private const val EVENT = 3
     private const val CHARGE = "3"
     private const val GOT_FULL = 2
+
+    /** The band goes on with the sleep for the 5 minutes that it takes to be sure that it is off the wrist. This gives it as many more. */
+    private const val UNSURE_S = 600L
 
     /** Longer than a night with the morning after it. */
     private const val SILENCE_S = 18 * 3_600L

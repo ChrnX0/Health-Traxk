@@ -1,8 +1,9 @@
 package club.touchtech.openmemeband.protocol.activity
 
 /**
- * When the band said it came off the wrist or went back on (idea 026). Only known while the phone was
- * connected: a stretch cut by a disconnection ends there, since nobody was listening afterwards.
+ * When a band came off the wrist and went back on (idea 026). What it says of that as it happens is only known while the phone was
+ * connected: a stretch cut by a disconnection ends there, since nobody was listening afterwards. Its own notes ([BandUse.worn]) go on
+ * without the phone.
  */
 public object WearLog {
     public enum class Event { ON, OFF, UNKNOWN }

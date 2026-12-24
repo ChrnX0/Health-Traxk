@@ -1,8 +1,10 @@
 package club.touchtech.openmemeband.health
 
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.data.BandSleep
 import club.touchtech.openmemeband.protocol.activity.BandAlert
 import club.touchtech.openmemeband.protocol.activity.BandAlertKind
+import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -74,6 +76,34 @@ class HealthStoreUsageTest {
         assertEquals("$steps", listOf(true), steps.map { "band_usage_changes (band=? AND at>? AND at<?)" in it })
     }
 
+    private fun slept(band: Int, at: Long, hours: Int) = store.putNight(band, BandSleep(at, listOf(1 to hours * 60)))
+
+    /** One on the wrist and one in a drawer: each noted its own. */
+    @Test
+    fun `a night is told by the band that recorded it`() {
+        fun off(sleep: Long) = store.offWrist(sleep, sleep, sleep + 8 * HOUR, asleep = emptyList()).map { it.start - t to it.end - t }
+        slept(band = 1, at = t, hours = 3)
+        slept(band = 2, at = t + 5 * DAY, hours = 3)
+        store.putUsage(listOf(lit(3 * HOUR, 0, TAKEN_OFF), lit(4 * HOUR, 0, PUT_ON), lit(4 * DAY, 0, TAKEN_OFF)), band = 1)
+        store.putUsage(listOf(lit(-DAY, 0, TAKEN_OFF), lit(5 * DAY - HOUR, 0, PUT_ON), lit(5 * DAY + 7 * HOUR, 0, TAKEN_OFF)), band = 2)
+        assertEquals(listOf(3 * HOUR to 4 * HOUR), off(t))
+        assertEquals(listOf(5 * DAY + 7 * HOUR to 5 * DAY + 8 * HOUR), off(t + 5 * DAY))
+        // What the person brought from another app has no band, and what isn't there has nothing.
+        store.putSleep(HealthStore.Sleep(t + 9 * DAY, t + 9 * DAY + 3 * HOUR, 0, 61, 302, 93, 14, 77, 55, 96, false, 8), emptyList(), HealthStore.IMPORT_FILE)
+        assertEquals(emptyList<Pair<Long, Long>>(), off(t + 9 * DAY))
+        assertEquals(emptyList<Pair<Long, Long>>(), off(t + 20 * DAY))
+    }
+
+    /** It goes back to the last time that it was put on or taken off, weeks before if it has to. */
+    @Test
+    fun `a night knows how it began, and doubts what its own sleep denies`() {
+        slept(band = 1, at = t, hours = 7)
+        store.putUsage(listOf(lit(-20 * DAY, 0, TAKEN_OFF), lit(HOUR, 0, PUT_ON), lit(9 * HOUR, 0, TAKEN_OFF)), band = 1)
+        fun off(vararg asleep: WearLog.Span) = store.offWrist(t, t, t + 8 * HOUR, asleep.toList())
+        assertEquals(listOf(WearLog.Span(t, t + HOUR)), off(WearLog.Span(t + HOUR, t + 8 * HOUR)))
+        assertEquals(emptyList<WearLog.Span>(), off(WearLog.Span(t, t + 8 * HOUR)))
+    }
+
     @Test
     fun `reading the files of the band again takes nothing from it`() {
         val lines = listOf(lit(0, 4), Line(3, "15", t + 9, 0, "1,1,0,0,0,0"))
@@ -97,6 +127,11 @@ class HealthStoreUsageTest {
         assertEquals(listOf(lit(0, 4)), store.usage(1, t, t + 100))
     }
 }
+
+private const val HOUR = 3_600L
+private const val DAY = 86_400L
+private const val PUT_ON = 17
+private const val TAKEN_OFF = 18
 
 /** Takes away what schema 15 added, as in a database that an earlier version wrote. */
 internal fun SQLiteDatabase.before15() = execSQL("DROP TABLE band_usage")

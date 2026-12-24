@@ -25,6 +25,7 @@ import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
@@ -91,11 +92,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.WearLogStore
 import club.touchtech.openmemeband.protocol.activity.ShownDay
-import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.NightScore
 import club.touchtech.openmemeband.protocol.activity.SleepDays
@@ -381,8 +382,9 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 }
                 val allDiary = remember(context, diaryVersion) { SleepDiaryStore.all(context) }
                 val wearChanges by WearLogStore.changes.collectAsStateWithLifecycle()
-                val offWrist by produceState(emptyList<WearLog.Span>(), night.session.start, night.session.end, wearChanges) {
-                    value = withContext(Dispatchers.IO) { WearLogStore.offWrist(context, night.session.start, night.session.end) }
+                val notes by context.features.usage.version.collectAsStateWithLifecycle()
+                val offWrist by produceState(OffWrist(), night, wearChanges, notes) {
+                    value = withContext(Dispatchers.IO) { timesOffWrist(context, health.store, day.main.recordedStart, night) }
                 }
                 // Local start dates of the recorded workouts, and of the walks among them.
                 val workoutDays by produceState(emptySet<LocalDate>() to emptySet<LocalDate>(), allDays, version) {
@@ -536,7 +538,7 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                                     NightBreathingCard(breaths, details.breathingStretches, vitals.firstOrNull { it.metric == NightMetric.BREATHING }, s, displayZone)
                                 }
                                 SleepEvidenceCard(night, details.readings, details.readingSources)
-                                if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.isNotEmpty()) {
+                                if (interruptions.awakeCount > 0 || interruptions.offWristCount > 0 || interruptions.gapCount > 0 || offWrist.times.isNotEmpty()) {
                                     SleepInterruptionsCard(interruptions, offWrist, displayZone)
                                 }
                                 if (night.stages.isNotEmpty()) {
@@ -955,18 +957,26 @@ private fun NapCards(naps: List<SleepNight>, zoneMode: TimelineZone.Mode, onCorr
                     Box(Modifier.size(36.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_bedtime), null, Modifier.size(18.dp), tint = c.onPrimaryContainer)
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(label, style = Omb.text.rowTitle, color = c.text)
-                        Text(metaParts, style = Omb.text.rowSub, color = c.textSecondary)
-                    }
-                    Text(hm(s.recordedSleepMinutes ?: s.lengthMinutes), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.text)
-                    if (hasDetails) {
-                        Icon(
-                            painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
-                            null,
-                            Modifier.size(20.dp),
-                            tint = c.textSecondary,
-                        )
+                    TextWithSide(
+                        Modifier.weight(1f),
+                        side = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(hm(s.recordedSleepMinutes ?: s.lengthMinutes), style = Omb.text.cardTitle.copy(fontSize = 18.sp), color = c.text)
+                                if (hasDetails) {
+                                    Icon(
+                                        painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                                        null,
+                                        Modifier.size(20.dp),
+                                        tint = c.textSecondary,
+                                    )
+                                }
+                            }
+                        },
+                    ) {
+                        Column {
+                            WholeText(label, style = Omb.text.rowTitle, color = c.text)
+                            WholeText(metaParts, style = Omb.text.rowSub, color = c.textSecondary)
+                        }
                     }
                 }
                 if (expanded && hasDetails) {

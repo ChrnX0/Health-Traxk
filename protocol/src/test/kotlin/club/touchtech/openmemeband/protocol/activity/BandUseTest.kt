@@ -8,6 +8,7 @@ import club.touchtech.openmemeband.protocol.activity.BandUse.Screen
 import club.touchtech.openmemeband.protocol.activity.BandUse.Share
 import club.touchtech.openmemeband.protocol.activity.WearLog.Entry
 import club.touchtech.openmemeband.protocol.activity.WearLog.Event
+import club.touchtech.openmemeband.protocol.activity.WearLog.Span
 import club.touchtech.openmemeband.protocol.features.UsageRecord
 import club.touchtech.openmemeband.protocol.features.UsageRecord.Line
 import kotlin.test.Test
@@ -95,6 +96,7 @@ class BandUseTest {
 
     // --- some days, as a page tells them ---
 
+    private val hour = 3_600L
     private val day = 86_400L
 
     /** Pages opened and left at once, none of them light: what a band notes of everything else, so often that nothing can be missing between them. */
@@ -116,7 +118,6 @@ class BandUseTest {
     /** The band lets go of its oldest file when it is full, and another phone may have taken one. What is left looks like a band that did nothing. */
     @Test
     fun `a day with a silence that long isn't whole, because lines were lost`() {
-        val hour = 3_600L
         fun seen(silence: Long) = notes(-day, day + 12 * hour) + notes(day + 12 * hour + silence, 4 * day) + notes(4 * day, 4 * day)
         assertEquals(listOf(true, false, false, true), BandUse.summary(seen(18 * hour), bounds(4)).days.map { it != null })
         // As long as a night goes on, with a late morning: nothing lit the screen.
@@ -261,6 +262,26 @@ class BandUseTest {
             listOf(Entry(t, Event.ON), Entry(t + 400, Event.UNKNOWN), Entry(t + 420, Event.ON), Entry(t + 900, Event.OFF)),
             BandUse.worn(listOf(lit(17, 0, 0), event(15, 400, 0, "2,0,0,0,0,0"), lit(5, 420, 4), lit(5, 600, 4), lit(18, 900, 0))),
         )
+    }
+
+    // --- a night ---
+
+    @Test
+    fun `off the wrist in a night, also where the sleep goes on for the minutes that the band takes to be sure`() {
+        val log = listOf(Entry(t - day, Event.ON), Entry(t + 3 * hour, Event.OFF), Entry(t + 4 * hour, Event.ON), Entry(t + 9 * hour, Event.OFF))
+        val asleep = listOf(Span(t, t + 3 * hour + 300), Span(t + 4 * hour + 900, t + 8 * hour))
+        assertEquals(listOf(Span(t + 3 * hour, t + 4 * hour)), BandUse.offAtNight(log, t, t + 8 * hour, asleep))
+        // The night was over because it was taken off.
+        assertEquals(listOf(Span(t + 9 * hour, t + 9 * hour + 300)), BandUse.offAtNight(log, t + 5 * hour, t + 9 * hour + 300, listOf(Span(t + 5 * hour, t + 9 * hour + 300))))
+    }
+
+    /** It can only record that on a wrist: what is missing is the note that it was put back on. */
+    @Test
+    fun `a band that recorded the sleep wasn't off`() {
+        val log = listOf(Entry(t - day, Event.OFF), Entry(t + 7 * hour, Event.UNKNOWN))
+        assertEquals(emptyList(), BandUse.offAtNight(log, t, t + 8 * hour, listOf(Span(t, t + 3 * hour), Span(t + 4 * hour, t + 8 * hour))))
+        // Put on when the person was already in bed, by a night that they corrected.
+        assertEquals(listOf(Span(t, t + hour)), BandUse.offAtNight(listOf(Entry(t - day, Event.OFF), Entry(t + hour, Event.ON)), t, t + 8 * hour, listOf(Span(t + hour, t + 8 * hour))))
     }
 
     // --- charges and power ---
