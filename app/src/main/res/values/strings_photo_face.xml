@@ -38,7 +38,7 @@
     <!-- Between two round buttons -->
     <string name="photo_face_zoom">Zoom</string>
     <string name="photo_face_order">Order</string>
-    <string name="photo_face_remove">Remove this photo</string>
+    <string name="photo_face_remove">Remove photo</string>
     <plurals name="photo_face_left_out">
         <item quantity="one">%d\u00A0photo was left out: it couldn’t be opened.</item>
         <item quantity="other">%d\u00A0photos were left out: they couldn’t be opened.</item>
