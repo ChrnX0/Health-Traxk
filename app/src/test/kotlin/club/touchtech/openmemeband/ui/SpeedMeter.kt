@@ -45,6 +45,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -174,21 +175,27 @@ class SpeedMeter : RealUse() {
     fun pages() = measure { say ->
         val only = System.getenv("SPEED_ONLY").orEmpty().toRegex()
         val day = LocalDate.now().minusDays(1)
-        fun page(name: String, open: () -> Unit) {
+        fun page(name: String, left: Long = 0, open: () -> Unit) {
             val opens = cost(open)
-            // What the page before this one was reading stops a few seconds after it is left.
-            pass(seconds = 10)
+            Thread.sleep(left)
             val rests = cost { pass(seconds = 60) }
             val changes = cost { store.notifyChanged() }
             val down = List(3) { scroll(down = true).also { scroll(down = false) } }
             val worst = listOf(down.first(), down.last()).joinToString(" then ") { "%3.0f".format(it.maxOrNull() ?: 0.0) }
             say("%-44s opens %s | rests %s | changes %s | scrolls %3d frames, worst %s ms".format(name.replace("day=$day, ", ""), opens, rests, changes, down.last().size, worst))
         }
+        // A page goes on reading for 5 s, by the real clock, after it is left. Until then something new would cost the next one that too.
         page("the app") { open(width = 384, height = 832) }
-        Tab.entries.filter { only.containsMatchIn("$it") }.forEach { page("$it") { go(it) } }
+        Tab.entries.filter { only.containsMatchIn("$it") }.forEach { page("$it", left = 5_500) { go(it) } }
+        // The others open over the tab that reads the least.
+        go(Tab.BAND)
+        Thread.sleep(5_500)
+        pass(seconds = 1)
+        val alone = followers()
         for (route in routes(day, store.workouts().maxOf { it.start }).filter { only.containsMatchIn("$it") }) {
             page("$route") { go(route) }
             back()
+            assertTrue("$route goes on reading", await { followers() <= alone })
         }
     }
 
@@ -225,6 +232,10 @@ class SpeedMeter : RealUse() {
         node.endRecording()
         return (threads.currentThreadCpuTime - at) / 1e6
     }
+
+    /** How many readers wait for something new in the store. */
+    private fun followers(): Int =
+        (HealthStore::class.java.getDeclaredField("_changes").apply { isAccessible = true }.get(store) as MutableStateFlow<*>).subscriptionCount.value
 
     private fun pass(seconds: Int) = repeat(seconds * 4) { looper.idleFor(Duration.ofMillis(250)) }
 

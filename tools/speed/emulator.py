@@ -2,8 +2,9 @@
 
     python3 emulator.py emulator-5600 health.db before.apk after.apk [--rounds 3]
 
-The oldest version comes first: every one of them starts from the data that it leaves once it has opened them. The versions take
-turns, so what the computer does meanwhile weighs on all alike. The emulator has to allow `adb root` (an image without Google Play).
+The oldest version comes first: every one of them starts from the data that it leaves once it has done all that it does with data it
+has not seen before. The versions take turns, so what the computer does meanwhile weighs on all alike. The emulator has to allow
+`adb root` (an image without Google Play).
 """
 import argparse
 import json
@@ -11,6 +12,7 @@ import os
 import re
 import statistics
 import subprocess
+import time
 from pathlib import Path
 
 APP = "com.healthtraxk.app.debug"
@@ -18,9 +20,10 @@ HOME = f"/data/data/{APP}"
 SCREEN = f"{APP}/club.touchtech.openmemeband.MainActivity"
 TEMPORARY = "/data/local/tmp/speed"
 TABS = ["Hoje", "Histórico", "Treinos", "Controle"]
-# Down the page twelve times, as fast as a finger throws it, on a screen of 1080 by 2340.
-THROW = "input swipe 540 1750 540 650 60"
-THROWS = 12
+# Down the page and up again, as fast as a finger throws it, on a screen of 1080 by 2340. Only down, and a short page stays at its end.
+THROWS = ["input swipe 540 1750 540 650 60", "input swipe 540 650 540 1750 60"] * 6
+# An app that uses less of a processor than this has nothing left to do.
+CALM = 0.08
 
 
 class Emulator:
@@ -76,8 +79,22 @@ class Emulator:
         if "health.db" not in said:
             raise SystemExit(f"the data are not in place: {said[-400:]}")
 
+    def settle(self):
+        """Waits for ten calm seconds: what the app does only once with new data must not be measured with the rest."""
+        used = self.processor()
+        for seconds in range(10, 1210, 10):
+            time.sleep(10)
+            before, used = used, self.processor()
+            if used - before < CALM * 10_000:
+                return seconds
+        raise SystemExit("the app is still working after twenty minutes")
+
+    def processor(self):
+        """In ms, since the app was opened."""
+        return sum(map(int, self.sh(f"cut -d' ' -f14,15 /proc/$(pidof {APP})/stat").split())) * 10
+
     def open(self, watch=7):
-        """From nothing: ms until the first frame, ms until it settles (less than 8% of a processor) and ms of processor until then."""
+        """From nothing: ms until the first frame, ms until it is calm and ms of processor until then."""
         self.sh(f"am force-stop {APP}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; sleep 1")
         said = self.sh(
             f"echo from $(cut -d' ' -f1 /proc/uptime); am start -W -n {SCREEN}; p=$(pidof {APP}); i=0; "
@@ -87,12 +104,12 @@ class Emulator:
         if not frame:
             raise SystemExit(f"the app did not open: {said[-400:]}")
         looks = [((float(at) - begun) * 1000, (int(own) + int(system)) * 10) for at, own, system in re.findall(r"at (\S+) (\d+) (\d+)", said)]
-        settled = looks[-1]
-        for before, after in reversed(list(zip(looks, looks[1:]))):
-            if (after[1] - before[1]) / (after[0] - before[0]) >= 0.08:
-                break
-            settled = before
-        return dict(frame=int(frame[1]), settled=round(settled[0]), processor=settled[1])
+        calm = len(looks) - 1
+        while calm and looks[calm][1] - looks[calm - 1][1] < CALM * (looks[calm][0] - looks[calm - 1][0]):
+            calm -= 1
+        if calm == len(looks) - 1:
+            print(f"the app was still working {looks[calm][0] / 1000:.0f} s after this opening: it settles later than the figures say", flush=True)
+        return dict(frame=int(frame[1]), settled=round(looks[calm][0]), processor=looks[calm][1])
 
     def tabs(self):
         """Where to touch each tab. Android can't describe a screen that is moving, so it is asked a few times."""
@@ -108,11 +125,11 @@ class Emulator:
         raise SystemExit(f"only these tabs were found: {found}")
 
     def scroll(self, tab):
-        """How long the main thread took in each frame, in ms, as the tab is thrown down."""
+        """How long the main thread took in each frame, in ms, as the tab is thrown down and up."""
         self.sh(f"input tap {tab}; sleep 2")
         frames = []
-        for _ in range(THROWS):
-            said = self.sh(f"dumpsys gfxinfo {APP} reset >/dev/null; {THROW}; sleep 1.3; dumpsys gfxinfo {APP} framestats")
+        for throw in THROWS:
+            said = self.sh(f"dumpsys gfxinfo {APP} reset >/dev/null; {throw}; sleep 1.3; dumpsys gfxinfo {APP} framestats")
             for table in re.findall(r"---PROFILEDATA---\s*(Flags.*?)---PROFILEDATA---", said, re.S):
                 names, *rows = [line.rstrip(",\r").split(",") for line in table.strip().splitlines()]
                 for row in rows:
@@ -129,10 +146,12 @@ class Emulator:
         took, state = self.install(apk)
         self.restore()
         figures = {"install ms": took}
-        openings = [self.open() for _ in range(5)]
+        first = self.open()
+        self.settle()
+        openings = [self.open() for _ in range(4)]
         for what, name in (("frame", "first frame ms"), ("settled", "settled after ms"), ("processor", "processor ms")):
-            figures[f"first opening, {name}"] = openings[0][what]
-            figures[f"opening, {name}"] = statistics.median(opening[what] for opening in openings[1:])
+            figures[f"first opening, {name}"] = first[what]
+            figures[f"opening, {name}"] = statistics.median(opening[what] for opening in openings)
         figures["memory opened MB"] = self.memory()
         places = self.tabs()
         for tab in TABS[:3]:
@@ -166,7 +185,8 @@ def main():
     emulator.prepare()
     emulator.install(given.apks[0])
     emulator.fill(given.database)
-    print("the oldest version opens the data for the first time:", emulator.open(watch=60), flush=True)
+    print("the oldest version opens the data for the first time:", emulator.open(), flush=True)
+    print(f"and after {emulator.settle()} s more it had done all that it does with new data", flush=True)
     emulator.keep()
     rounds = []
     for turn in range(given.rounds):

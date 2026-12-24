@@ -25,14 +25,14 @@ tools/speed/speed.sh sync /tmp/anos/health.db /tmp/sincronizar.txt             #
 ```
 
 - **`figures`** prova que uma mudança não mexeu em nenhum número: rode na `main` e no seu ramo e compare com `diff`. Use também o banco desigual, porque é nele que os erros aparecem, e outra vez com `SPEED_ZONE=America/New_York`. `SPEED_SHOW='^night 2026-12-01'` escreve por extenso as linhas que diferem.
-- **`pages`** diz de cada página quanto ela pede ao banco (`ops`: duas por consulta), o processador e a memória de quem lê, e o tempo da linha principal: ao abrir (`opens`), em um minuto sem nada de novo (`rests`, que deve dar perto de zero) e quando chega um dado novo (`changes`). `scrolls` é o pior quadro ao rolar até o fim, na primeira passada e na terceira.
+- **`pages`** diz de cada página quanto ela pede ao banco (`ops`: duas por consulta), o processador e a memória de quem lê, e o tempo da linha principal: ao abrir (`opens`), em um minuto sem nada de novo (`rests`, que deve dar perto de zero) e quando chega um dado novo (`changes`). `scrolls` é o pior quadro ao rolar até o fim, na primeira passada e na terceira. Todas as páginas levam uns 3 minutos e meio com 1 ano.
 - **`sync`** faz quatro sincronizações com o app fechado. `writes` é quantas vezes o celular espera o disco.
 
 As consultas são exatas e servem de meta para um teste (`LongPeriodsTest`, `LongListsTest`). Os tempos são os do computador: valem para comparar duas versões, medidas com a máquina parada, e não dizem quanto leva no celular.
 
 ## No emulador
 
-`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas e a memória. Compare APKs `published`: o Android nunca compila um app depurável.
+`emulator.py` instala cada versão várias vezes, uma de cada vez e em ordem alternada, e mede a instalação, a primeira abertura, as seguintes, a rolagem de três abas, para baixo e para cima, e a memória. O primeiro APK deve ser o mais antigo: os dois partem dos dados que ele deixa depois de terminar o que faz uma vez só com dados novos, o que leva uns minutos. Compare APKs `published`: o Android nunca compila um app depurável.
 
 ```bash
 python3 tools/speed/emulator.py emulator-5554 /tmp/anos/health.db antes.apk depois.apk
