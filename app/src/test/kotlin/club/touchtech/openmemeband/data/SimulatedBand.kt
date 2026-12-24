@@ -546,6 +546,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun answer(type: Int, subtype: Int, r: Message) {
+        if (model == BAND_10) when ("$type/$subtype") {
+            // Nothing in the program of firmware 3.2.7 takes these: its list of workouts is always the same, and all it asks the phone's
+            // contacts is who calls (docs/protocol/spec-display-layout.md §4, spec-calendar-contacts.md).
+            "2/40", "21/0", "21/1", "21/7" -> return
+            // Nor does it have pictures of its screen, and this it does say (docs/protocol/spec-screenshots.md).
+            "2/108", "2/113" -> return send(type, subtype) { it.int(STATUS, 1) }
+        }
         settings.firstOrNull { it.type == type && it.get == subtype }?.let { s ->
             if (model == BAND_10) when (s) {
                 // docs/protocol/spec-display-layout.md §1 and §5a, spec-band-settings-extra.md §2.

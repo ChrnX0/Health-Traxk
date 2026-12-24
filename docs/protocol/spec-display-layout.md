@@ -9,7 +9,7 @@ OpenMemeBand's code: `protocol/.../features/BandLayout.kt` and the `SettingKind`
 | Always-on display | 2/65 | 2/66 | 11 | Read refused (§1) |
 | App layout (list / icons) | 2/31 | 2/41 | 18 | Write acked, no effect (§2) |
 | App list order | 2/29 | 2/30 | 10 | Confirmed on a Band 10 |
-| Workout list | 2/39 | 2/40 | 14 | Confirmed on a Band 10 |
+| Workout list | 2/39 | 2/40 | 14 | Always the same list: 2/40 is ignored (§4) |
 | Button shortcut | 2/35 (current), 2/38 (choices) | 2/32 | 12 (current/set), 13 (choices) | Not used (§5) |
 
 The band answers a write with an echo of the type and subtype (OpenMemeBand's `Incoming.Ack`). Read the setting again afterwards to see what the band kept.
@@ -73,7 +73,9 @@ System.10 holds repeated field 1, a DisplayItem:
 
 ## 4. Workout list (System.14)
 
-2/39 reads the list. 2/40 writes it. Confirmed on a Band 10.
+2/39 reads the list. 2/40 writes it, on a band that takes it.
+
+**Not on a Band 10.** By the program of firmware 3.2.7, 2/39 always answers the same 160 sports, every one of them shown, and 2/40 has no handler: the band changes nothing and doesn't answer. Read in the program, not yet seen on a wrist. OpenMemeBand neither offers the list for that model nor asks for it (`BandSupport.NEVER`).
 
 System.14 holds repeated field 1 (an item) and field 2:
 
@@ -84,8 +86,8 @@ System.14 holds repeated field 1 (an item) and field 2:
 | list 2 | enum (sport codes) | Unknown. 1 when seen |
 
 - Write the shown items first, in the user's order, then the hidden ones by code.
-- **Limits OpenMemeBand applies:** at least 1 item shown, sport code 0 always shown, and at most 30 shown. The Band 10's own limits are not yet confirmed. If the band already shows more than 30, keep its count as the limit.
-- OpenMemeBand writes every item the band sent. Only item field 2 changes, and only when the state changed. List field 2 and unknown fields are written back unchanged, and the Band 10 accepts that.
+- **Limits OpenMemeBand applies:** at least 1 item shown, sport code 0 always shown, and at most 30 shown. If the band already shows more than 30, keep its count as the limit.
+- OpenMemeBand writes every item the band sent. Only item field 2 changes, and only when the state changed. List field 2 and unknown fields are written back unchanged.
 
 ## 5. Button shortcut: not used on the Band 10
 
