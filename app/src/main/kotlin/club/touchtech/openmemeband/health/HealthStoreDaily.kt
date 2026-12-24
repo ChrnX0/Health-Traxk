@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_
 import club.touchtech.openmemeband.protocol.activity.ActivityIntensity.MODERATE_STEPS
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
+import club.touchtech.openmemeband.protocol.activity.HeartRates
 import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
@@ -566,13 +567,13 @@ fun HealthStore.dayCounts(days: List<LocalDate>, zone: ZoneId): List<DayCount> {
 /** Each day's steps, settled as on its own page; null for a day with none recorded. */
 fun HealthStore.dailySteps(days: List<LocalDate>, zone: ZoneId): List<Int?> = dayCounts(days, zone).map { it.activity.steps }
 
-/** Only when and how fast the heart beat in [from, to), oldest first: far lighter than whole [minutes] for a month. */
-fun HealthStore.minuteHeartRates(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("hr", from, to)
+/** Only when and how fast the heart beat in [from, to): far lighter than whole [minutes] for a month. */
+fun HealthStore.minuteHeartRates(from: Long, to: Long): HeartRates = minutesWith("hr", from, to).use { it.heartRates() }
 
 /** Only when and how much the user walked in [from, to), oldest first. */
-fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to)
+fun HealthStore.minuteSteps(from: Long, to: Long): List<Pair<Long, Int>> = minutesWith("steps", from, to).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
 
-private fun HealthStore.minutesWith(column: String, from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
+private fun HealthStore.minutesWith(column: String, from: Long, to: Long) = readableDatabase.rawQuery(
     "SELECT ts, $column FROM minutes WHERE ts >= ? AND ts < ? AND $column > 0 ORDER BY ts",
     arrayOf(from.toString(), to.toString()),
-).use { c -> c.map { it.getLong(0) to it.getInt(1) } }
+)

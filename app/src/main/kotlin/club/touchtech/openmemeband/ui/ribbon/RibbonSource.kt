@@ -38,23 +38,25 @@ internal object RibbonSource {
      */
     fun anchor(date: LocalDate): LocalDate = date.minusDays(Math.floorMod(date.toEpochDay(), 7L))
 
-    fun history(store: HealthStore, anchor: LocalDate, zone: ZoneId): History {
+    fun history(store: HealthStore, anchor: LocalDate, zone: ZoneId) = History(normal(store, anchor, zone), pace(store, anchor, zone))
+
+    /** How far into their steps the user usually is at each hour, from the weeks before [anchor]. */
+    private fun pace(store: HealthStore, anchor: LocalDate, zone: ZoneId): DayPace = store.kept(listOf("pace", anchor, zone)) {
         val days = List(HISTORY_DAYS.toInt()) { anchor.minusDays(it + 1L) }
         val steps = days.zip(store.dailySteps(days, zone)).mapNotNull { (day, steps) -> steps?.let { day to it } }.toMap()
         val (from, to) = weeksBefore(anchor, zone)
         val walked = store.minuteSteps(from, to).map { (at, steps) -> DayRibbon.Reading(at, null, steps, null) }
-        return History(normal(store, anchor, zone), DayPace.of(walked, zone, steps))
+        DayPace.of(walked, zone, steps)
     }
 
     /**
      * The heart rate that is usual at each hour, from the weeks before [anchor]. Of all those minutes only the rates are read, and
      * of the nights only when they were: whole, they were most of what opening Today took.
      */
-    fun normal(store: HealthStore, anchor: LocalDate, zone: ZoneId): DayRibbon.Normal {
+    fun normal(store: HealthStore, anchor: LocalDate, zone: ZoneId): DayRibbon.Normal = store.kept(listOf("normal", anchor, zone)) {
         val (from, to) = weeksBefore(anchor, zone)
-        val rates = store.minuteHeartRates(from, to).map { (at, hr) -> DayRibbon.Reading(at, hr, null, null) }
         val nights = store.sleeps(from, to).map { DayRibbon.Night(it.start, it.end, it.nap, emptyList()) }
-        return DayRibbon.normal(rates, nights, workouts(store, from, to), zone)
+        DayRibbon.normal(store.minuteHeartRates(from, to), nights, workouts(store, from, to), zone)
     }
 
     private fun weeksBefore(anchor: LocalDate, zone: ZoneId) =

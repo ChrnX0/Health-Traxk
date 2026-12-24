@@ -24,7 +24,7 @@ internal fun HealthStore.nightInBed(date: LocalDate, sleep: HealthStore.Sleep, b
     val earlier = before.filter { (day, _) -> day < date && day >= date.minusDays(USUAL_DAYS) }.mapNotNull { (_, s) -> s.timeInBed }
     return NightInBed(
         night,
-        MetricQuality.ofReadings(minuteHeartRates(night.lay, night.up).map { it.first }, night.lay, night.up).takeIf { it.usable },
+        MetricQuality.ofReadings(minuteHeartRates(night.lay, night.up).times.asList(), night.lay, night.up).takeIf { it.usable },
         usualOf(earlier.map { it.untilAsleep }),
         usualOf(earlier.mapNotNull { it.efficiency }),
     )

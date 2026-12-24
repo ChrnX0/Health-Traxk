@@ -10,7 +10,7 @@ class DayEffortTest {
     private val limits = SportZones.fromMax(200) // 100, 120, 140, 160, 180
 
     private fun minutes(count: Int, bpm: Int, from: Long = 0, every: Long = 60) =
-        List(count) { DayEffort.Reading(from + it * every, bpm) }
+        HeartRates(LongArray(count) { from + it * every }, IntArray(count) { bpm })
 
     private fun day(points: Int, hours: Int = 16) =
         DayEffort(points, List(5) { 0 }, hours * 3600, MetricQuality.of(80, 900))
@@ -52,7 +52,7 @@ class DayEffortTest {
         val rest = assertNotNull(DayEffort.of(minutes(1440, 60), limits, 0, 86_400))
         assertEquals(0, rest.points)
         assertEquals(MetricQuality.Grade.GOOD, rest.quality.grade)
-        assertEquals(false, DayEffort.of(emptyList(), limits, 0, 86_400)?.quality?.usable)
+        assertEquals(false, DayEffort.of(minutes(0, 0), limits, 0, 86_400)?.quality?.usable)
         assertNull(DayEffort.of(minutes(10, 100), listOf(100, 90), 0, 600))
     }
 

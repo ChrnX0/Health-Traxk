@@ -400,6 +400,7 @@ internal fun rank(source: Int) = when (source) {
 internal fun HealthStore.nightHeart(start: Long, night: List<SleepReading>): NightHeart? {
     val dayStart = start - NightHeart.DAY_S
     val apart = workoutsIn(dayStart, start).map { it.start..it.end } + sleeps(dayStart, start).filter { it.start < start }.map { it.start..it.end }
-    val day = minutes(dayStart, start).filter { m -> m.hr != null && apart.none { m.time in it } }.map { SleepReading(it.time, it.hr!!) }
+    val rates = minuteHeartRates(dayStart, start)
+    val day = List(rates.size) { SleepReading(rates.times[it], rates.bpm[it]) }.filter { r -> apart.none { r.time in it } }
     return NightHeart.compute(night, day)
 }

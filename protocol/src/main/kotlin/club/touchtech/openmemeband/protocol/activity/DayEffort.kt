@@ -18,8 +18,6 @@ public data class DayEffort(
     public val measuredSeconds: Int,
     public val quality: MetricQuality,
 ) {
-    public data class Reading(public val time: Long, public val heartRate: Int)
-
     /** Today's effort to aim for, between [low] and [high] points; both come from [days] days of the user's own. */
     public data class Target(public val low: Int, public val high: Int, public val level: Readiness.Level?, public val days: Int)
 
@@ -40,21 +38,29 @@ public data class DayEffort(
         public const val MIN_TARGET_DAYS: Int = 14
 
         /**
-         * The effort from [from] until [to]. [readings] may mix the all-day minutes with a workout's denser
+         * The effort from [from] until [to]. [rates] may mix the all-day minutes with a workout's denser
          * samples: each one counts until halfway to its neighbours, so nothing is counted twice. [limits] is
          * where each zone starts in bpm ([SportZones.fromMax] or the user's own). Null when they are no zones.
          */
-        public fun of(readings: List<Reading>, limits: List<Int>, from: Long, to: Long): DayEffort? {
+        public fun of(rates: HeartRates, limits: List<Int>, from: Long, to: Long): DayEffort? {
             if (!SportZones.valid(limits) || to <= from) return null
-            val sorted = readings.filter { it.time in from until to && it.heartRate in 25..250 }.sortedBy { it.time }.distinctBy { it.time }
+            val places = rates.placeOf(from) until rates.placeOf(to)
+            val times = LongArray(places.count())
+            val bpm = IntArray(times.size)
+            var count = 0
+            for (i in places) {
+                if (rates.bpm[i] !in 25..250 || (count > 0 && times[count - 1] == rates.times[i])) continue
+                times[count] = rates.times[i]
+                bpm[count++] = rates.bpm[i]
+            }
             // In half seconds, so that halfway between two readings is exact.
             val halves = LongArray(limits.size)
             var measured = 0L
-            sorted.forEachIndexed { i, r ->
-                val back = minOf(sorted.getOrNull(i - 1)?.let { r.time - it.time } ?: Long.MAX_VALUE, 2 * HOLD_SECONDS, 2 * (r.time - from))
-                val ahead = minOf(sorted.getOrNull(i + 1)?.let { it.time - r.time } ?: Long.MAX_VALUE, 2 * HOLD_SECONDS, 2 * (to - r.time))
+            for (i in 0 until count) {
+                val back = minOf(if (i > 0) times[i] - times[i - 1] else Long.MAX_VALUE, 2 * HOLD_SECONDS, 2 * (times[i] - from))
+                val ahead = minOf(if (i < count - 1) times[i + 1] - times[i] else Long.MAX_VALUE, 2 * HOLD_SECONDS, 2 * (to - times[i]))
                 measured += back + ahead
-                val zone = limits.indexOfLast { r.heartRate >= it }
+                val zone = limits.indexOfLast { bpm[i] >= it }
                 if (zone >= 0) halves[zone] += back + ahead
             }
             val points = halves.withIndex().sumOf { (i, h) -> h / 120.0 * (i + 1) }
@@ -62,7 +68,7 @@ public data class DayEffort(
                 points.roundToInt(),
                 halves.map { (it / 2).toInt() },
                 (measured / 2).toInt(),
-                MetricQuality.of((measured * 50 / (to - from)).toInt(), sorted.size, minimum = 3),
+                MetricQuality.of((measured * 50 / (to - from)).toInt(), count, minimum = 3),
             )
         }
 

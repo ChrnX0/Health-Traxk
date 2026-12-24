@@ -38,6 +38,28 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
         _changes.update { it + 1 }
     }
 
+    private val worked = object : LinkedHashMap<Any, Lazy<Any>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Lazy<Any>>?) = size > 8
+    }
+    private var workedAt = 0L
+
+    /**
+     * What [work] makes of the data, kept under [key] until something new is stored. For the weeks that say what is usual: more than one
+     * screen goes by them, and two that ask at the same time have them read once.
+     */
+    internal fun <T : Any> kept(key: Any, work: () -> T): T {
+        val now = changes.value
+        val found = synchronized(worked) {
+            if (now > workedAt) {
+                worked.clear()
+                workedAt = now
+            }
+            worked.getOrPut(key) { lazy(work) }
+        }
+        @Suppress("UNCHECKED_CAST")
+        return found.value as T
+    }
+
     /**
      * Copies the database file (and its write-ahead log, if any) into [dir] as a consistent
      * snapshot for a backup: the log is folded in first, then the copy is made inside an exclusive
