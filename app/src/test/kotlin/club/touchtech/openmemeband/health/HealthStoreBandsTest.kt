@@ -391,7 +391,7 @@ class HealthStoreBandsTest {
         val desk = Band(2).lies(0, 1)
         worn.read()
         desk.read()
-        val files = store.rawFiles()
+        val files = store.rawFiles().toList()
         assertEquals(listOf(1, 2, 1, 2), files.map { it.band })
         assertEquals("the ids are the same", 2, files.distinctBy { it.id }.size)
         assertEquals("both go to Health Connect", 4, store.pendingHealthExportCount())

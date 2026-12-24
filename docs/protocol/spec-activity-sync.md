@@ -450,7 +450,7 @@ Whether the band replies to 45 or 46 is **Not yet confirmed on hardware**. OpenM
   3. every hour in the background while connected;
   4. 5 s after the band reports a finished workout (8/26 status 3), so the workout files exist;
   5. every 5 minutes while a screen watches the live stream (8/45), because the stream's calories don't match the band's own figure and the screens show the daily summary's instead;
-  6. 10 s after the band says that its wearer woke up (2/79, [spec-band-settings-extra.md](spec-band-settings-extra.md) §8).
+  6. 10 s after the band says that its wearer woke up (2/79, [spec-band-settings-extra.md](spec-band-settings-extra.md) §8). By its program, 3.2.7 never says it that way, so there the night comes with the hourly sync.
 - Only the second kind goes with reason 0 in 8/1, and not in the middle of the night (§7.1).
 - Avoid syncing while a file upload (watch face, icons) is using the link.
 

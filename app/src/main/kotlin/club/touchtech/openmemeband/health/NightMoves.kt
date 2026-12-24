@@ -6,6 +6,7 @@ import club.touchtech.openmemeband.protocol.activity.NightMotion
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.stillest
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** How much the wrist moved in a night, beside the nights before it. */
@@ -35,9 +36,9 @@ internal val NightMotion.anHour: Int get() = perHour.roundToInt()
 
 /** [NightMoves] for the night of [day] against each of the days [before] it. Null when too little of it is on record. Call off the main thread. */
 internal fun HealthStore.nightMoves(day: SleepDays.Day<HealthStore.Sleep>, before: List<SleepDays.Day<HealthStore.Sleep>>): NightMoves? {
-    val (night, quality) = nightMotion(day) ?: return null
-    val hourly = before.filter { it.date < day.date && it.date >= day.date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) }
-        .mapNotNull { earlier -> nightMotion(earlier)?.let { (motion, _) -> earlier.date to motion } }.toMap()
+    val nights = nightMotions(before.filter { it.date < day.date && it.date >= day.date.minusDays(PersonalRange.WINDOW_DAYS.toLong()) } + day)
+    val (night, quality) = nights[day.date] ?: return null
+    val hourly = (nights - day.date).mapValues { (_, motion) -> motion.first }
     return NightMoves(
         night,
         quality,
@@ -48,17 +49,23 @@ internal fun HealthStore.nightMoves(day: SleepDays.Day<HealthStore.Sleep>, befor
 }
 
 /**
- * How the wrist moved in the night of [day], in all the stretches it was slept in, and how much of them is on record. Null when that is
- * too little to go by, for a night brought in from another app and on a day with only naps.
+ * How the wrist moved in the night of each of [days], in all the stretches it was slept in, and how much of them is on record. A day is left
+ * out when that is too little to go by, when its night was brought in from another app and when it has only naps. All are read at once.
  */
-internal fun HealthStore.nightMotion(day: SleepDays.Day<HealthStore.Sleep>): Pair<NightMotion, MetricQuality>? {
-    if (day.main.imported) return null
-    val stretches = day.stretches
-    val night = stretches.mapNotNull(::motionOf).reduceOrNull(NightMotion::plus) ?: return null
-    return (night to NightMotion.quality(night.seconds, stretches.sumOf { it.end - it.start })).takeIf { (_, quality) -> quality.usable }
+internal fun HealthStore.nightMotions(days: Collection<SleepDays.Day<HealthStore.Sleep>>): Map<LocalDate, Pair<NightMotion, MetricQuality>> {
+    val nights = days.filter { !it.main.imported }.associate { it.date to it.stretches }.filterValues { it.isNotEmpty() }
+    if (nights.isEmpty()) return emptyMap()
+    val told = motion(nights.values.minOf { it.first().start }, nights.values.maxOf { night -> night.maxOf { it.end } })
+    val found = LinkedHashMap<LocalDate, Pair<NightMotion, MetricQuality>>()
+    for ((date, stretches) in nights) {
+        val night = stretches.mapNotNull { motionOf(it, told) }.reduceOrNull(NightMotion::plus) ?: continue
+        val quality = NightMotion.quality(night.seconds, stretches.sumOf { it.end - it.start })
+        if (quality.usable) found[date] = night to quality
+    }
+    return found
 }
 
-/** The movement of one [sleep]: between the times the user gave it while the band's file is kept, and as the band told it without. */
-private fun HealthStore.motionOf(sleep: HealthStore.Sleep): NightMotion? =
+/** The movement of one [sleep]: between the times the user gave it while the band's file is kept, and as the band [told] it without. */
+private fun HealthStore.motionOf(sleep: HealthStore.Sleep, told: List<HealthStore.Motion>): NightMotion? =
     sleep.recorded?.let { NightMotion.compute(motionStretches(sleep.start, sleep.end), sleep.start, sleep.end) }
-        ?: motion(sleep.start, sleep.end).map { it.night }.reduceOrNull(NightMotion::plus)
+        ?: told.filter { it.start < sleep.end && it.end > sleep.start }.map { it.night }.reduceOrNull(NightMotion::plus)

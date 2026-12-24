@@ -216,6 +216,18 @@ class ActivitySyncerTest {
     }
 
     @Test
+    fun `files saved before an interruption are read at the next start, though one of them is damaged`() = runTest {
+        val night = 1_795_212_600L
+        store.writableDatabase.execSQL("INSERT INTO raw_files (key, ts, type, subtype, detail, bytes, parsed) VALUES ('damaged', 1, 0, 8, 0, X'00', 0)")
+        store.putRaw(allDaySleep(night, night))
+        val before = store.changes.value
+        start()
+        assertEquals(listOf(night), store.sleeps(0, Long.MAX_VALUE).map { it.start })
+        assertEquals("the screens hear of it", before + 1, store.changes.value)
+        assertTrue("and the band is still asked", syncer.sync(background = false))
+    }
+
+    @Test
     fun `every listed file is stored before the band may drop it`() = runTest {
         today = listOf(file(3_000))
         earlier = listOf(file(2_000), file(1_000))

@@ -76,13 +76,14 @@ abstract class RealUse : RealApp() {
     }
 
     /**
-     * The phone lies untouched for [hours]. Its clocks go on, but whatever waits with delay() stands still. The real clock can't be
-     * moved, so the marks the app made with it go back by as much.
+     * The phone lies untouched for [hours] and [minutes]. Its clocks go on, but whatever waits with delay() stands still. The real clock
+     * can't be moved, so the marks the app made with it go back by as much.
      */
-    protected fun asleep(hours: Long) {
-        ShadowSystemClock.simulateDeepSleep(Duration.ofHours(hours))
+    protected fun asleep(hours: Long, minutes: Long = 0) {
+        val away = Duration.ofHours(hours).plusMinutes(minutes)
+        ShadowSystemClock.simulateDeepSleep(away)
         val syncer = app.features.health.syncer
-        val back = Duration.ofHours(hours).toMillis()
+        val back = away.toMillis()
         ActivitySyncer::class.java.getDeclaredField("lastAuto").apply { isAccessible = true }.let { it.setLong(syncer, it.getLong(syncer) - back) }
         @Suppress("UNCHECKED_CAST")
         val status = ActivitySyncer::class.java.getDeclaredField("_status").apply { isAccessible = true }.get(syncer) as MutableStateFlow<ActivitySyncer.Status>

@@ -10,17 +10,16 @@ import club.touchtech.openmemeband.health.DiscoveryHistory
 import club.touchtech.openmemeband.health.EffortCalc
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.StandingCalc
-import club.touchtech.openmemeband.health.aggregate
+import club.touchtech.openmemeband.health.aggregates
 import club.touchtech.openmemeband.health.anHour
 import club.touchtech.openmemeband.health.asOne
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.dailySteps
 import club.touchtech.openmemeband.health.lowestOf
-import club.touchtech.openmemeband.health.nightMotion
+import club.touchtech.openmemeband.health.nightMotions
 import club.touchtech.openmemeband.health.sleeps
-import club.touchtech.openmemeband.health.summary
+import club.touchtech.openmemeband.health.summariesByDay
 import club.touchtech.openmemeband.health.timeInBed
-import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SportZones
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -96,9 +95,9 @@ internal class MeasureReader(
             Measure.ACTIVE -> ofDays { from -> ActiveCalc.byDay(store, from, last, zone, maxHeartRate) }
             Measure.STANDING -> ofDays { from -> StandingCalc.byDay(store, from, last, zone) }
             Measure.EFFORT -> limits?.let { zones -> ofDays { from -> EffortCalc.byDay(store, from, last, zone, zones) } }.orEmpty()
-            Measure.STRESS -> days.associateWith(::stress).of { it?.takeIf { n -> n > 0 } }
+            Measure.STRESS -> stress().of { it?.takeIf { n -> n > 0 } }
             Measure.UNTIL_ASLEEP -> ofNights { it.asOne.timeInBed?.untilAsleep }
-            Measure.MOVES -> ofNights { night -> store.nightMotion(night)?.let { (motion, _) -> motion.anHour } }
+            Measure.MOVES -> store.nightMotions(nights).of { (motion, _) -> motion.anHour }
             Measure.NIGHT_LOW -> ofNights { store.lowestOf(it.asOne) }
             Measure.SLEEP, Measure.RESTING_HR, Measure.HRV, Measure.BREATHING, Measure.SPO2 -> {
                 val some = readings[m.night].orEmpty()
@@ -108,9 +107,12 @@ internal class MeasureReader(
         }
     }
 
-    private fun stress(day: LocalDate): Int? {
-        val (from, to) = LocalDayWindow.bounds(day, zone)
-        return store.summary(day)?.avgStress ?: store.aggregate(from, to).avgStress
+    /** The band's average of each day or, where it gave none, that of what was measured in it. */
+    private fun stress(): Map<LocalDate, Int?> {
+        val given = if (days.isEmpty()) emptyMap() else store.summariesByDay(days.first(), days.last()).mapValues { it.value.avgStress }
+        val others = days.filter { given[it] == null }
+        val measured = others.zip(store.aggregates(others, zone)).toMap()
+        return days.associateWith { given[it] ?: measured[it]?.avgStress }
     }
 
     private fun ofDays(read: (from: LocalDate) -> Map<LocalDate, Int>) = days.firstOrNull()?.let(read).orEmpty().of { it }

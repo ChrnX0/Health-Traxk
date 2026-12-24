@@ -156,7 +156,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     5. Salvar o perfil e trocar o idioma, e exportar o diagnóstico: uma resposta a 8/0 ou a 2/6 desmentiria a leitura do programa.
   - A noite inteira (`health/HealthHub.kt`, `health/SleepReferences.kt`, mensagens 8/1 e 2/79). Lido no programa da 3.2.7 e nunca visto no pulso:
     1. Abrir o app no meio da noite e voltar a dormir: de manhã a noite vem numa peça só, com o tempo acordado no meio. Até dezembro de 2026 ela terminava na hora em que o app era aberto.
-    2. De manhã, olhar o widget antes de abrir o app: a noite já está nele. No diagnóstico, uma linha `Band: 2/79 BandState` uns 10 s antes da sincronização diz que a pulseira avisou que você acordou; sem ela, a noite veio pela sincronização de hora em hora.
+    2. De manhã, olhar o widget antes de abrir o app: a noite chega pela sincronização de hora em hora. O app sincroniza 10 s depois de a pulseira avisar que você acordou (2/79), mas, pelo programa, o 2/79 da 3.2.7 só fala do carregador. No diagnóstico, uma linha `Band: 2/79 BandState` sem ninguém ter mexido no carregador desmentiria essa leitura.
   - Alarme "Seg. a sex.": salvar um pelo app e ver na pulseira se ele mostra os cinco dias. Até 23/12/2026 o app mandava um valor que, pelo programa da 3.2.7, vira um alarme de uma vez só. Quem criou um alarme assim precisa abrir, escolher **Seg. a sex.** de novo e salvar.
   - O que se muda na própria pulseira. Que ela fica calada foi lido no programa da 3.2.7, e nunca visto no pulso:
     1. Com a página **Alarmes** aberta no app, mudar na pulseira o horário de um alarme: o novo aparece em até 10 s.

@@ -105,7 +105,7 @@ The app only swaps 3 and 4, and only when the band shows exactly one of them and
 - 2/78 reply, System.48: `{1 charging bool, 2 battery %, 3 worn bool, 4 asleep bool, 5 activity}`.
 - 2/79 from the band, System.49: `{1 charging, 2 worn, 3 asleep, 4 warning (unknown), 5 activity}`, where 1 is yes and 2 is no. A missing or other value means "no change".
 
-In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer.
+In firmware 3.2.7 (static reading), 2/78 is in the list of commands the band lets in, but no handler for it was found, so the band may never answer. And only one place of the program sends 2/79: the charger's, when it is connected or taken away, with field 1 alone. Neither sleep nor the band leaving the wrist is told that way.
 
 Read-only. The app asks once after the settings reads and again when the Control tab opens, but only if the band has already answered on this connection (`BandStateFeed`). Changes of worn and asleep are kept on the phone for 90 days, in `wear_log.json` and `sleep_signal_log.json`, to compare with the recorded nights and the charger (`TriggerTrial`). When 2/79 says that a wearer who slept is awake, the app syncs 10 s later, so the night arrives with nobody opening the app (`HealthHub.onAsleep`). **Not yet confirmed on hardware.**
 

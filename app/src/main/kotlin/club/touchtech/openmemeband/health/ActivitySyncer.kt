@@ -95,10 +95,9 @@ class ActivitySyncer(
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
     private val recoverSavedFiles = scope.launch(io, start = CoroutineStart.LAZY) {
-        val pending = store.pendingRawFiles()
-        pending.forEach(ingest::ingest)
-        if (pending.isNotEmpty()) {
-            LogBook.i("Activity: recovered ${pending.size} saved files after interruption")
+        val recovered = store.pendingRawFiles().onEach(ingest::ingest).count()
+        if (recovered > 0) {
+            LogBook.i("Activity: recovered $recovered saved files after interruption")
             store.notifyChanged()
         }
     }
