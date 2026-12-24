@@ -51,8 +51,6 @@ public class RrIntervals(
     public val size: Int get() = intervalsMs.size
 }
 
-internal typealias Packet = Triple<Int, Long, ByteArray>
-
 /** Sleep files: docs/protocol/spec-activity-sleep-workouts.md §2. */
 public object SleepParsers {
     public const val SUB_NAP: Int = 2
@@ -189,8 +187,6 @@ public object SleepParsers {
 
     // --- all-day sleep (subtype 8) ---
 
-    private val MAGIC = byteArrayOf(0xFB.toByte(), 0xFA.toByte(), 0xFC.toByte(), 0xFF.toByte())
-
     /** The parts of an all-day sleep file the parsers use; [packets] are the sleep-algorithm packets (§2.5). */
     private class AllDay(
         /** The header's validity bits that are set: 0 bed, 1 wake, then what each version added. */
@@ -224,7 +220,7 @@ public object SleepParsers {
         val base = when { v >= 5 -> 8; v >= 4 -> 3; else -> 2 }
         val candidates = (listOf(base, base + 1) + (base + 2..base + 7)).distinct()
         var series: List<Series>? = null
-        var packetsAt = -1
+        var packetsAt = seriesStart
         for (k in candidates) {
             val attempt = readSeries(p, seriesStart, validity, k, v, bed) ?: continue
             series = attempt.first
@@ -232,11 +228,8 @@ public object SleepParsers {
             if (k != base) notes += "all-day sleep v$v: series flags at bit $k"
             break
         }
-        if (series == null) {
-            notes += "all-day sleep v$v: series layout not recognised"
-            packetsAt = indexOf(p, MAGIC, seriesStart)
-        }
-        val packets = if (packetsAt >= 0) packets(p, packetsAt) else emptyList()
+        if (series == null) notes += "all-day sleep v$v: series layout not recognised"
+        val packets = readPackets(p, packetsAt, MARKERS).packets
         val valid = (0 until validitySize * 8).filter { bit(validity, it) }
         return AllDay(valid, finished, bed, wake, inBed, series, packets, notes)
     }
@@ -436,35 +429,12 @@ public object SleepParsers {
         } catch (_: IndexOutOfBoundsException) {
             return null
         }
-        val ok = r.remaining == 0 || (r.remaining >= 4 && (0 until 4).all { p[r.pos + it] == MAGIC[it] })
+        val ok = r.remaining == 0 || packetAt(p, r.pos)
         return if (ok) out to r.pos else null
     }
 
     /** Packet types that carry no payload: their length field holds flags, not a byte count. */
     private val MARKERS = setOf(0x02, 0x03, 0x09, 0x0C, 0x0D, 0x0E, 0x0F, 0x12)
-
-    /** Reads packets from [from], skipping to the next magic when the bytes in between don't line up. */
-    private fun packets(p: ByteArray, from: Int): List<Packet> {
-        val out = ArrayList<Packet>()
-        var at = indexOf(p, MAGIC, from)
-        while (at >= 0 && at + 17 <= p.size) {
-            val headerLength = Bytes.u8(p, at + 4).coerceAtLeast(17)
-            val ts = Bytes.u32(p, at + 5) or (Bytes.u32(p, at + 9) shl 32)
-            val type = Bytes.u8(p, at + 14)
-            val length = if (type in MARKERS) 0 else (Bytes.u8(p, at + 15) shl 8) or Bytes.u8(p, at + 16)
-            val start = at + headerLength
-            if (start + length > p.size) break
-            out += Triple(type, ts, p.copyOfRange(start, start + length))
-            val next = start + length
-            at = if (next + 4 <= p.size && (0 until 4).all { p[next + it] == MAGIC[it] }) next else indexOf(p, MAGIC, next)
-        }
-        return out
-    }
-
-    private fun indexOf(p: ByteArray, needle: ByteArray, from: Int): Int {
-        for (i in maxOf(from, 0)..p.size - needle.size) if (needle.indices.all { p[i + it] == needle[it] }) return i
-        return -1
-    }
 
     internal fun bit(bitmap: ByteArray, i: Int): Boolean = i / 8 < bitmap.size && (bitmap[i / 8].toInt() shr (7 - i % 8)) and 1 == 1
 }
