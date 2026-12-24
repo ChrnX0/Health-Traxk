@@ -125,9 +125,9 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
         item {
             BandSettingCard(stringResource(R.string.set_hr_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.MEASURING) }, tellsAnswer = false) { raw ->
                 val hr = HeartRateSettings.read(raw)
-                fun save(v: HeartRateSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                fun save(change: (HeartRateSettings) -> HeartRateSettings) = features.changeSetting(SettingKind.HEART_RATE) { change(HeartRateSettings.read(it)).applyTo(it) }
                 InnerGroup {
-                    InnerSwitch(stringResource(R.string.set_hr_on), null, checked = hr.enabled) { save(hr.copy(enabled = it)) }
+                    InnerSwitch(stringResource(R.string.set_hr_on), null, checked = hr.enabled) { on -> save { it.copy(enabled = on) } }
                 }
                 if (hr.enabled) {
                     ChoiceLabel(stringResource(R.string.set_hr_interval))
@@ -135,7 +135,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                     ChoicePills(
                         intervals.map { it to if (it == 0) stringResource(R.string.set_hr_smart) else stringResource(R.string.set_minutes, it) },
                         hr.intervalMinutes,
-                    ) { save(hr.copy(intervalMinutes = it)) }
+                    ) { minutes -> save { it.copy(intervalMinutes = minutes) } }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.enabled to it.intervalMinutes } }
             }
@@ -143,7 +143,7 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
         item {
             BandSettingCard(stringResource(R.string.settings_hr_alerts), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.ALERTS) }, tellsAnswer = false) { raw ->
                 val hr = HeartRateSettings.read(raw)
-                fun save(v: HeartRateSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                fun save(change: (HeartRateSettings) -> HeartRateSettings) = features.changeSetting(SettingKind.HEART_RATE) { change(HeartRateSettings.read(it)).applyTo(it) }
                 if (hr.alertsStopped) {
                     // Turning the measuring on isn't enough when it would come back every 30 minutes.
                     val rare = hr.intervalMinutes > HeartRateSettings.ALERTS_EVERY
@@ -153,44 +153,46 @@ internal fun HeartRatePage(features: FeaturesViewModel = viewModel()) {
                         stringResource(R.string.set_hr_alerts_stopped),
                         if (hr.enabled) stringResource(R.string.set_hr_alerts_rare, hr.intervalMinutes) else stringResource(R.string.set_hr_alerts_unmeasured),
                         if (rare) stringResource(R.string.set_hr_measure_every, HeartRateSettings.ALERTS_EVERY) else stringResource(R.string.set_hr_measure),
-                        onAction = { save(hr.copy(enabled = true, intervalMinutes = if (rare) HeartRateSettings.ALERTS_EVERY else hr.intervalMinutes)) },
+                        onAction = { save { it.copy(enabled = true, intervalMinutes = minOf(it.intervalMinutes, HeartRateSettings.ALERTS_EVERY)) } },
                         under = true,
                     )
                 }
                 InnerGroup {
-                    InnerSwitch(stringResource(R.string.set_hr_high), stringResource(R.string.set_hr_high_sub), checked = hr.highAlert) { save(hr.copy(highAlert = it)) }
+                    InnerSwitch(stringResource(R.string.set_hr_high), stringResource(R.string.set_hr_high_sub), checked = hr.highAlert) { on -> save { it.copy(highAlert = on) } }
                 }
                 if (hr.highAlert) {
                     // The value the band has now is always there, even one that is no longer offered.
                     val options = (HeartRateSettings.HIGH_THRESHOLDS + hr.highThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.highThreshold) { save(hr.copy(highThreshold = it)) }
+                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.highThreshold) { bpm -> save { it.copy(highThreshold = bpm) } }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.highAlert to it.highThreshold } }
                 InnerGroup {
-                    InnerSwitch(stringResource(R.string.set_hr_low), null, checked = hr.lowAlert) { save(hr.copy(lowAlert = it)) }
+                    InnerSwitch(stringResource(R.string.set_hr_low), null, checked = hr.lowAlert) { on -> save { it.copy(lowAlert = on) } }
                 }
                 if (hr.lowAlert) {
                     val options = (HeartRateSettings.LOW_THRESHOLDS + hr.lowThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { save(hr.copy(lowThreshold = it)) }
+                    ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, hr.lowThreshold) { bpm -> save { it.copy(lowThreshold = bpm) } }
                 }
                 AnswerLine(SettingKind.HEART_RATE, features) { r -> HeartRateSettings.read(r).let { it.lowAlert to it.lowThreshold } }
                 // Shown only on a band that has it.
                 WorkoutHeartRateAlert.read(raw)?.let { workout ->
-                    fun save(v: WorkoutHeartRateAlert) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                    fun save(change: (WorkoutHeartRateAlert) -> WorkoutHeartRateAlert) = features.changeSetting(SettingKind.HEART_RATE) {
+                        change(WorkoutHeartRateAlert.read(it) ?: workout).applyTo(it)
+                    }
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.control_workout_alert), stringResource(R.string.set_hr_workout_sub), checked = workout.enabled) { save(workout.copy(enabled = it)) }
+                        InnerSwitch(stringResource(R.string.control_workout_alert), stringResource(R.string.set_hr_workout_sub), checked = workout.enabled) { on -> save { it.copy(enabled = on) } }
                     }
                     if (workout.enabled) {
                         val options = (WorkoutHeartRateAlert.THRESHOLDS + workout.threshold).distinct().sorted()
-                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, workout.threshold) { save(workout.copy(threshold = it)) }
+                        ChoicePills(options.map { it to stringResource(R.string.set_bpm, it) }, workout.threshold) { bpm -> save { it.copy(threshold = bpm) } }
                     }
                     AnswerLine(SettingKind.HEART_RATE, features) { WorkoutHeartRateAlert.read(it) }
                 }
                 // Shown only on a band that offers the check.
                 IrregularRhythmSettings.read(raw)?.let { rhythm ->
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.set_hr_irregular), stringResource(R.string.set_hr_irregular_sub), checked = rhythm.enabled) {
-                            features.writeSetting(SettingKind.HEART_RATE, IrregularRhythmSettings(it).applyTo(raw))
+                        InnerSwitch(stringResource(R.string.set_hr_irregular), stringResource(R.string.set_hr_irregular_sub), checked = rhythm.enabled) { on ->
+                            features.changeSetting(SettingKind.HEART_RATE) { IrregularRhythmSettings(on).applyTo(it) }
                         }
                     }
                     AnswerLine(SettingKind.HEART_RATE, features) { IrregularRhythmSettings.read(it) }
@@ -257,24 +259,24 @@ internal fun SleepTrackingPage(features: FeaturesViewModel = viewModel()) {
             // Sleep tracking switches live in the heart-rate settings; only the ones this band offers are shown.
             BandSettingCard(stringResource(R.string.set_sleep_tracking_title), SettingKind.HEART_RATE, features, { heartDetails(it, HeartPart.SLEEP) }, part = { SleepTrackingSettings.read(it) }) { raw ->
                 val sleep = SleepTrackingSettings.read(raw)
-                fun save(v: SleepTrackingSettings) = features.writeSetting(SettingKind.HEART_RATE, v.applyTo(raw))
+                fun save(change: (SleepTrackingSettings) -> SleepTrackingSettings) = features.changeSetting(SettingKind.HEART_RATE) { change(SleepTrackingSettings.read(it)).applyTo(it) }
                 if (!sleep.anyOffered) {
                     BandStateRow(BandState.NOT_OFFERED, stringResource(R.string.set_unsupported_plain), stringResource(R.string.settings_state_not_offered_sub), null) {}
                 } else {
                     InnerGroup {
                         var first = true
-                        sleep.advanced?.let { on ->
+                        sleep.advanced?.let { now ->
                             first = false
-                            InnerSwitch(stringResource(R.string.set_sleep_advanced), stringResource(R.string.set_sleep_advanced_sub), checked = on) { save(sleep.copy(advanced = it)) }
+                            InnerSwitch(stringResource(R.string.set_sleep_advanced), stringResource(R.string.set_sleep_advanced_sub), checked = now) { on -> save { it.copy(advanced = on) } }
                         }
-                        sleep.breathingQuality?.let { on ->
+                        sleep.breathingQuality?.let { now ->
                             if (!first) InnerDivider()
                             first = false
-                            InnerSwitch(stringResource(R.string.set_sleep_breathing), stringResource(R.string.set_sleep_breathing_sub), checked = on) { save(sleep.copy(breathingQuality = it)) }
+                            InnerSwitch(stringResource(R.string.set_sleep_breathing), stringResource(R.string.set_sleep_breathing_sub), checked = now) { on -> save { it.copy(breathingQuality = on) } }
                         }
-                        sleep.respiratoryRate?.let { on ->
+                        sleep.respiratoryRate?.let { now ->
                             if (!first) InnerDivider()
-                            InnerSwitch(stringResource(R.string.set_sleep_resp_rate), null, checked = on) { save(sleep.copy(respiratoryRate = it)) }
+                            InnerSwitch(stringResource(R.string.set_sleep_resp_rate), null, checked = now) { on -> save { it.copy(respiratoryRate = on) } }
                         }
                     }
                 }
@@ -337,26 +339,26 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
         item {
             BandSettingCard(stringResource(R.string.set_spo2_title), SettingKind.SPO2, features, tellsAnswer = false) { raw ->
                 val spo2 = SpO2Settings.read(raw)
-                fun save(v: SpO2Settings) = features.writeSetting(SettingKind.SPO2, v.applyTo(raw))
+                fun save(change: (SpO2Settings) -> SpO2Settings) = features.changeSetting(SettingKind.SPO2) { change(SpO2Settings.read(it)).applyTo(it) }
                 val modes = SpO2Settings.modes(raw)
                 val allDayOrNever = 1 !in modes
                 if (allDayOrNever) {
                     InnerGroup {
-                        InnerSwitch(stringResource(R.string.set_spo2_measure), stringResource(R.string.set_spo2_measure_sub), checked = spo2.mode != 0) {
-                            save(spo2.copy(mode = if (it) 2 else 0))
+                        InnerSwitch(stringResource(R.string.set_spo2_measure), stringResource(R.string.set_spo2_measure_sub), checked = spo2.mode != 0) { on ->
+                            save { it.copy(mode = if (on) 2 else 0) }
                         }
                     }
                 } else {
                     ChoiceLabel(stringResource(R.string.settings_spo2_when))
-                    ChoicePills((modes + spo2.mode).distinct().sorted().map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { save(spo2.copy(mode = it)) }
+                    ChoicePills((modes + spo2.mode).distinct().sorted().map { it to stringResource(spo2ModeLabel(it)) }, spo2.mode) { mode -> save { it.copy(mode = mode) } }
                 }
                 AnswerLine(SettingKind.SPO2, features) { SpO2Settings.read(it).mode }
                 val frequency = SpO2Frequency.read(raw)
                 if (spo2.mode != 0 && frequency != null) {
                     ChoiceLabel(stringResource(R.string.set_spo2_frequency))
                     val options = (SpO2Frequency.OPTIONS + frequency.minutes).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_minutes, it) }, frequency.minutes) {
-                        features.writeSetting(SettingKind.SPO2, SpO2Frequency(it).applyTo(raw))
+                    ChoicePills(options.map { it to stringResource(R.string.set_minutes, it) }, frequency.minutes) { minutes ->
+                        features.changeSetting(SettingKind.SPO2) { SpO2Frequency(minutes).applyTo(it) }
                     }
                     AnswerLine(SettingKind.SPO2, features) { SpO2Frequency.read(it) }
                 }
@@ -371,12 +373,12 @@ internal fun BloodOxygenPage(features: FeaturesViewModel = viewModel()) {
                     }
                     InnerSwitch(stringResource(R.string.set_spo2_low), needs?.let { stringResource(it) }, checked = spo2.lowAlert, enabled = spo2.mode != 0) { on ->
                         if (!on) limit = spo2.lowThreshold
-                        save(spo2.copy(lowAlert = on, lowThreshold = limit ?: spo2.lowThreshold))
+                        save { it.copy(lowAlert = on, lowThreshold = limit ?: it.lowThreshold) }
                     }
                 }
                 if (spo2.lowAlert && spo2.mode != 0) {
                     val options = (SpO2Settings.LOW_THRESHOLDS + spo2.lowThreshold).distinct().sorted()
-                    ChoicePills(options.map { it to stringResource(R.string.set_percent, it) }, spo2.lowThreshold) { save(spo2.copy(lowThreshold = it)) }
+                    ChoicePills(options.map { it to stringResource(R.string.set_percent, it) }, spo2.lowThreshold) { percent -> save { it.copy(lowThreshold = percent) } }
                 }
                 AnswerLine(SettingKind.SPO2, features) { r -> SpO2Settings.read(r).let { s -> s.lowAlert to s.lowThreshold.takeIf { s.lowAlert } } }
             }
@@ -391,16 +393,16 @@ internal fun StressPage(features: FeaturesViewModel = viewModel()) {
         item {
             BandSettingCard(stringResource(R.string.set_stress_title), SettingKind.STRESS, features) { raw ->
                 val stress = StressSettings.read(raw)
-                fun save(v: StressSettings) = features.writeSetting(SettingKind.STRESS, v.applyTo(raw))
+                fun save(change: (StressSettings) -> StressSettings) = features.changeSetting(SettingKind.STRESS) { change(StressSettings.read(it)).applyTo(it) }
                 InnerGroup {
-                    InnerSwitch(stringResource(R.string.set_stress_all_day), null, checked = stress.allDay) { save(stress.copy(allDay = it)) }
+                    InnerSwitch(stringResource(R.string.set_stress_all_day), null, checked = stress.allDay) { on -> save { it.copy(allDay = on) } }
                     InnerDivider()
                     InnerSwitch(
                         stringResource(R.string.set_stress_relax),
                         stringResource(R.string.set_stress_relax_sub),
                         checked = stress.relaxReminder,
                         enabled = stress.allDay,
-                    ) { save(stress.copy(relaxReminder = it)) }
+                    ) { on -> save { it.copy(relaxReminder = on) } }
                 }
             }
         }
@@ -444,41 +446,41 @@ internal fun ScheduleTimesSheet(which: ScheduleSheet, features: FeaturesViewMode
             }
         } else if (which == ScheduleSheet.STANDING) {
             val stand = StandingSettings.read(raw)
-            fun save(v: StandingSettings) = features.writeSetting(kind, v.applyTo(raw))
+            fun save(change: (StandingSettings) -> StandingSettings) = features.changeSetting(kind) { change(StandingSettings.read(it)).applyTo(it) }
             InnerGroupOnSheet {
-                InnerSwitch(stringResource(R.string.set_stand_on), null, checked = stand.enabled) { save(stand.copy(enabled = it)) }
+                InnerSwitch(stringResource(R.string.set_stand_on), null, checked = stand.enabled) { on -> save { it.copy(enabled = on) } }
                 InnerDivider()
-                TimePickRow(stringResource(R.string.set_from), stand.start, enabled = stand.enabled) { save(stand.copy(start = it)) }
+                TimePickRow(stringResource(R.string.set_from), stand.start, enabled = stand.enabled) { time -> save { it.copy(start = time) } }
                 InnerDivider()
-                TimePickRow(stringResource(R.string.set_until), stand.end, enabled = stand.enabled) { save(stand.copy(end = it)) }
+                TimePickRow(stringResource(R.string.set_until), stand.end, enabled = stand.enabled) { time -> save { it.copy(end = time) } }
             }
             AnswerLine(kind, features) { StandingSettings.read(it) }
             // Shown only on a band that sent the pause times.
             StandingPause.read(raw)?.let { pause ->
-                fun savePause(v: StandingPause) = features.writeSetting(kind, v.applyTo(raw))
+                fun savePause(change: (StandingPause) -> StandingPause) = features.changeSetting(kind) { change(StandingPause.read(it) ?: pause).applyTo(it) }
                 InnerGroupOnSheet {
                     InnerSwitch(
                         stringResource(R.string.set_stand_pause),
                         stringResource(R.string.set_stand_pause_sub),
                         checked = pause.enabled,
                         enabled = stand.enabled,
-                    ) { savePause(pause.copy(enabled = it)) }
+                    ) { on -> savePause { it.copy(enabled = on) } }
                     InnerDivider()
-                    TimePickRow(stringResource(R.string.set_from), pause.start, enabled = stand.enabled && pause.enabled) { savePause(pause.withStart(it)) }
+                    TimePickRow(stringResource(R.string.set_from), pause.start, enabled = stand.enabled && pause.enabled) { time -> savePause { it.withStart(time) } }
                     InnerDivider()
-                    TimePickRow(stringResource(R.string.set_until), pause.end, enabled = stand.enabled && pause.enabled) { savePause(pause.withEnd(it)) }
+                    TimePickRow(stringResource(R.string.set_until), pause.end, enabled = stand.enabled && pause.enabled) { time -> savePause { it.withEnd(time) } }
                 }
                 AnswerLine(kind, features) { StandingPause.read(it) }
             }
         } else {
             val sleep = SleepModeSettings.read(raw)
-            fun save(v: SleepModeSettings) = features.writeSetting(kind, v.applyTo(raw))
+            fun save(change: (SleepModeSettings) -> SleepModeSettings) = features.changeSetting(kind) { change(SleepModeSettings.read(it)).applyTo(it) }
             InnerGroupOnSheet {
-                InnerSwitch(stringResource(R.string.set_sleep_on), null, checked = sleep.enabled) { save(sleep.copy(enabled = it)) }
+                InnerSwitch(stringResource(R.string.set_sleep_on), null, checked = sleep.enabled) { on -> save { it.copy(enabled = on) } }
                 InnerDivider()
-                TimePickRow(stringResource(R.string.set_from), sleep.start, enabled = sleep.enabled) { save(sleep.copy(start = it)) }
+                TimePickRow(stringResource(R.string.set_from), sleep.start, enabled = sleep.enabled) { time -> save { it.copy(start = time) } }
                 InnerDivider()
-                TimePickRow(stringResource(R.string.set_until), sleep.end, enabled = sleep.enabled) { save(sleep.copy(end = it)) }
+                TimePickRow(stringResource(R.string.set_until), sleep.end, enabled = sleep.enabled) { time -> save { it.copy(end = time) } }
             }
             AnswerLine(kind, features) { SleepModeSettings.read(it) }
         }

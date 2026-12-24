@@ -160,7 +160,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val widgets = WidgetsFeed(connection, scope)
     val screenshots = BandScreenshots(context, connection, scope, state, support)
 
-    internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
+    internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles) { context.lastSeen.value.value.bandKey }
 
     /** The band doesn't tell when an alarm of its own rings, so this goes by the times it gave of them. */
     private fun ownAlarmRings(): Boolean = alarms.last.value?.let { Alarms.mayRingNear(it.alarms, alarms.readAt, LocalDateTime.now(), OWN_ALARM_S, daysOff.held.value) } == true
