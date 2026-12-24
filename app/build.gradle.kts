@@ -57,6 +57,15 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // What the latest-debug release offers: the same app as debug, so that each one installs over the other and keeps the
+        // data. Android never compiles an app that can be debugged: that one opens later and takes twice the processor.
+        create("published") {
+            initWith(getByName("debug"))
+            versionNameSuffix = null
+            isDebuggable = false
+            // Lets a computer on the cable measure where the time goes (simpleperf, perfetto), without opening the app's files.
+            isProfileable = true
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
@@ -81,6 +90,8 @@ android {
             // Filled by bundleLicenses below.
             assets.directories.add("build/generated/licenses")
         }
+        // The app's name on the phone.
+        getByName("published") { res.directories.add("src/debug/res") }
     }
 
     testOptions {

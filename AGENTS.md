@@ -15,8 +15,10 @@ Use JDK 17, Android SDK 37.1, `build-tools;37.0.0`, and Node.js 22:
 
 ```bash
 bash tools/build-band-apps.sh
-./gradlew :protocol:test :app:testDebugUnitTest :app:assembleDebug
+./gradlew :protocol:test :app:testDebugUnitTest :app:assemblePublished :app:assembleDebug
 ```
+
+`published` is what the release offers: the same app as `debug` (package, signature, name), but not debuggable, because Android never compiles a debuggable app and it then opens later and takes twice the processor. Measure speed on `published`; use `debug` when a test needs `run-as`. Either one installs over the other and keeps the data.
 
 ## Non-negotiable Conventions
 
@@ -68,4 +70,4 @@ bash tools/build-band-apps.sh
   - New screens stage: a screen opens with a conclusion, then the number, then why, each beside the user's own normal. Ribbons are read through `ui/ribbon/RibbonSource` and drawn with `drawRibbon`; a gap in the readings stays a gap. `NewScreensRenderTest` and `NewTodayRenderTest` draw them with made-up data, and CI keeps the pictures as `rendered-screens`.
   - Wrist stage: `WristClock` (questions), `LifeModeSwitch` (alarms and sensor profile, put back when the mode ends) and dragging the alarm on Today's ribbon write to the band only after the user asks, confirm by reading it back, and stay marked as being tested until section 5 of the handoff is done.
   - Phase 9 (merged via PR #11): opt-in wind-down reminder and local comparison of sleep starts (025); one-minute resting observation with explicit posture and separately saved summary (033); selectable sleep/workout PDF with exact text preview and manual sharing (036, 107). Real-device verification is pending; received updates lack independent sensor timestamps and may repeat the same reading.
-- Releases: `.github/workflows/publish-apk.yml` publishes rolling prerelease `latest-debug` (`Health-Traxk-debug.apk` + `SHA256SUMS.txt`) on pushes to `main`.
+- Releases: `.github/workflows/publish-apk.yml` publishes rolling prerelease `latest-debug` on pushes to `main`: `Health-Traxk-debug.apk` (the `published` build; the name stays because everyone has that link), `Health-Traxk-debuggable.apk` (the `debug` build, for tests that need `run-as`) and `SHA256SUMS.txt`.

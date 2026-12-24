@@ -61,7 +61,7 @@ bash tools/build-band-apps.sh
 ./gradlew :protocol:test :app:assembleDebug
 ```
 
-O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original está desativado.
+O APK de desenvolvimento fica em `app/build/outputs/apk/debug/`. O das Releases sai de `./gradlew :app:assemblePublished`: é o mesmo app sem depuração, que abre mais rápido porque o Android só compila apps assim. Um instala por cima do outro e os dados ficam. As métricas ficam no aparelho. O app envia dados à Conexão Saúde quando a integração está ativada e a permissão existe. O peso de outras fontes é consultado com permissão e exibido com a origem, sem voltar para a Conexão Saúde; a pulseira recebe o que vale no perfil. O atualizador do projeto original está desativado.
 
 No Windows, execute o script dos miniapps com o Git Bash e use `gradlew.bat` no PowerShell. Configure `JAVA_HOME` para um JDK 17 e `ANDROID_HOME` para o SDK, ou informe o caminho do SDK em `local.properties`. O arquivo `local.properties` é específico do computador e não entra no Git.
 
