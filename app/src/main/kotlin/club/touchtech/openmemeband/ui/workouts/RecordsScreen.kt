@@ -163,7 +163,8 @@ private fun Cells(taken: List<Taken>, zone: ZoneId) = MeasureGrid(
         val until = t.next?.let { stringResource(R.string.records_until, shortDay(it.start, zone)) }
         Measure(stringResource(name(t.kind)), told(t.kind, t.value), listOfNotNull(beat(t.kind, t.before, t.measured), until).joinToString(" · "))
     },
-    maxColumns = 3, labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp,
+    // One alone has the whole line.
+    maxColumns = taken.size.coerceIn(1, 3), labelColor = Omb.colors.textSecondary, valueColor = Omb.colors.text, rowGap = 14.dp,
 )
 
 // ---------------------------------------------------------------- Words
