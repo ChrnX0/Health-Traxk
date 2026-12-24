@@ -52,21 +52,23 @@ def reports(folder):
 
 
 def divide(seconds, parts):
-    """The slowest classes, each in the part that it makes the least longer, as long as all of them end with the last one, which has the rest.
+    """The slowest classes, each in the part that it makes the least longer, until the last part can take the rest in the same time.
 
     Gradle deals the classes of a part to its processes in turns, by their names and whatever they take. How it deals those of the last
     part can't be told, because it goes through the files that have no tests as well: that took up to 1.2 times as long as equal shares.
     """
     slowest = sorted(seconds, key=seconds.get, reverse=True)
     for limit in count(int(seconds[slowest[0]])):
-        listed, rest = [[] for _ in range(parts - 1)], []
+        listed, rest = [[] for _ in range(parts - 1)], sum(seconds.values())
         for name in slowest:
+            if rest / PROCESSES * 1.2 <= limit:
+                part = {name: number for number, names in enumerate(listed, 1) for name in names}
+                return [(part[name], name) for name in slowest if name in part]
             lengths = [length(names + [name], seconds) for names in listed]
             shortest = min(lengths, default=limit + 1)
-            (listed[lengths.index(shortest)] if shortest <= limit else rest).append(name)
-        if sum(seconds[name] for name in rest) / PROCESSES * 1.2 <= limit:
-            part = {name: number for number, names in enumerate(listed, 1) for name in names}
-            return [(part[name], name) for name in slowest if name in part]
+            if shortest <= limit:
+                listed[lengths.index(shortest)].append(name)
+                rest -= seconds[name]
 
 
 def length(names, seconds):
