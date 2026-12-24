@@ -19,6 +19,6 @@
     <string name="records_empty">After your first workout, the longest distance, the longest duration and the biggest climb of each sport show up here.</string>
     <string name="records_how_same">Distance, duration and climb are the ones on each workout\'s page. Two marks that read the same, such as 10.1\u00A0km and 10.1\u00A0km, don\'t make a new record.</string>
     <string name="records_how_impossible">A distance or a climb that nobody can do is left out: on foot, faster than the world record for that distance; in other sports, over 72\u00A0km/h on average for the whole workout; and climbing more than 42\u00A0m per minute.</string>
-    <string name="records_how_gps">GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average. A record won by a little may be nothing more than that.</string>
+    <string name="records_how_gps" formatted="false">GPS has errors too: in a test of 8 sports watches, the distance was off by 3% to 6% on average. A record won by a little may be nothing more than that.</string>
     <string name="records_how_out">If a workout was left running or measured wrong, open its page and tap “Leave out of the records”.</string>
 </resources>

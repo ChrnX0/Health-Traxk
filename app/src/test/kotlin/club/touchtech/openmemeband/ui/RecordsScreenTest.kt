@@ -59,7 +59,7 @@ class RecordsScreenTest : RealApp() {
             "Maior duração … melhor de 2 treinos 1h 01m",
         )
         explain("Treino de força")
-        assertSees("Duas marcas que se leem iguais")
+        assertSees("Duas marcas que aparecem iguais")
         assertSees("O GPS também erra")
     }
 
