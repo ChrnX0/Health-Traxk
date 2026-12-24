@@ -191,9 +191,8 @@ class OpenDuringASyncTest : InTheMorning() {
         sync { store.putMinutes(offset, listOf(MinuteSample(at("08:00", 2), steps = 6_000))) }
         settle(1500)
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        val report = texts().single { it.startsWith("Relatório de saúde em PDF\n") }
+        val report = reviewedReport()
         val day = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag("pt-BR")).format(LocalDate.now().minusDays(2))
-        assertTrue(report, report.lines().any { it.startsWith("$day: ") && "Passos 6000" in it })
+        assertTrue(report, report.lines().any { it.startsWith("$day: ") && "Passos 6.000" in it })
     }
 }

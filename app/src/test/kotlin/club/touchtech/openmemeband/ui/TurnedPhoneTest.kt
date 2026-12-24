@@ -306,10 +306,10 @@ class TurnedPhoneTest : RealApp() {
         tap("Todas")
         tap("Relatório de saúde em PDF")
         tap("Revisar relatório")
-        assertSees("Revise antes de compartilhar")
-        assertFalse("Relatório de saúde em PDF\n" in savedState())
+        val report = reviewedReport()
+        assertFalse("Health-Traxk | Relatório de saúde" in savedState())
         rotate()
-        assertSees("Revise antes de compartilhar")
+        assertEquals(report, reviewedReport())
     }
 
     @Test

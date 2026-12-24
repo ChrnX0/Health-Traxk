@@ -288,7 +288,7 @@
     <string name="phase9_report_day">%1$s: %2$s</string>
     <string name="phase9_report_workout_summary">%1$s; %2$s across %3$s with duration.</string>
     <string name="phase9_report_workout_limit">Only workouts stored in the app are considered; missing records are not evidence of inactivity.</string>
-    <string name="phase9_report_context_label">Context provided by the user: %1$s</string>
+    <string name="phase9_report_context_label">Context provided by the user</string>
     <string name="phase9_report_preview">Review before sharing</string>
     <string name="phase9_report_error">Could not create or share the PDF. Try again.</string>
     <string name="phase9_report_edit">Edit</string>
@@ -1042,8 +1042,8 @@
     <string name="traxk_report_km">%1$s\u00A0km</string>
     <string name="traxk_report_avg_hr">average %1$d\u00A0bpm</string>
     <string name="traxk_report_max_hr">max %1$d\u00A0bpm</string>
-    <string name="traxk_report_reading_none">%1$s: no readings in this period.</string>
-    <string name="traxk_report_reading_average">%1$s: average %2$d, from %3$d to %4$d, on %5$d of %6$s.</string>
+    <string name="traxk_report_reading_none">no readings in this period.</string>
+    <string name="traxk_report_reading_average">average %1$s, from %2$s to %3$s, on %4$d of %5$s.</string>
     <string name="traxk_report_steps_today">The steps leave out today, which isn\'t over yet.</string>
     <string name="traxk_report_reading_note">Heart rate in bpm, oxygen in %. Wrist readings are estimates.</string>
     <string name="traxk_file_switching">Switching face</string>

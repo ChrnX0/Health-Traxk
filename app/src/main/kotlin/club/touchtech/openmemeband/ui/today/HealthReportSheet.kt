@@ -32,6 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import club.touchtech.openmemeband.health.byDay
 import club.touchtech.openmemeband.health.daysShown
@@ -44,6 +49,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.Counted
 import club.touchtech.openmemeband.health.HealthReportPdf
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.Report
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.alerts
@@ -62,6 +68,7 @@ import club.touchtech.openmemeband.ui.settings.ChoicePills
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.trends.diaryFactorLabel
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -95,7 +102,7 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     var excludedNights by rememberSaveable { mutableStateOf<Set<LocalDate>>(emptySet()) }
     var note by rememberSaveable { mutableStateOf("") }
     // Kept while the phone turns, and never written to disk: it is the person's health, in words.
-    var preview by retain { mutableStateOf<String?>(null) }
+    var preview by retain { mutableStateOf<Report?>(null) }
     var preparing by retain { mutableStateOf(false) }
     var sharing by retain { mutableStateOf(false) }
     var error by retain { mutableStateOf(false) }
@@ -105,26 +112,27 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
     val withNoticed = includeNoticed && noticedKinds.isNotEmpty()
 
     /** What the report says of everything there is when it's asked for: a sync can bring more while the choices are made. */
-    suspend fun write(): String {
+    suspend fun write(): Report {
         val today = LocalDate.now()
         val span = days
         val readings = if (withReadings) withContext(Dispatchers.IO) { reportDays(health.store, span, today, health.counted.value) } else null
         val first = today.minusDays(span - 1L)
         val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
-        val sections = mutableListOf(resources.getString(R.string.phase9_report_title), resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(today)), resources.getString(R.string.phase9_report_limits))
+        val number = NumberFormat.getIntegerInstance(locale)
+        val parts = mutableListOf<Report.Part>()
         if (includeSleep) {
             val selected = nights.orEmpty().map { it.session }.byDay(ZoneId.systemDefault()).filter { !it.main.nap }
             val report = HealthReportPeriod.sleep(today, span, selected.map { night ->
                 HealthReportPeriod.Night(night.date, night.sleptMinutes, if (night.main.imported) HealthReportPeriod.Origin.IMPORT else HealthReportPeriod.Origin.BAND)
             }, excludedNights)
-            sections += "\n" + resources.getString(R.string.phase9_report_sleep)
-            sections += report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, formatMinutes(average), resources.counted(R.plurals.count_nights, report.nightsWithDuration)) }
-                ?: resources.getString(R.string.phase9_report_no_average)
+            val lines = mutableListOf<Report.Line>()
+            lines += Report.Line(report.averageMinutes?.let { average -> resources.getString(R.string.phase9_report_average, formatMinutes(average), resources.counted(R.plurals.count_nights, report.nightsWithDuration)) }
+                ?: resources.getString(R.string.phase9_report_no_average))
             val earlier = report.earlier
             val recent = report.recent
             if (earlier != null && recent != null) {
-                sections += resources.getString(R.string.phase9_report_trend, formatMinutes(earlier.minutes), resources.counted(R.plurals.count_nights, earlier.nights),
-                    formatMinutes(recent.minutes), resources.counted(R.plurals.count_nights, recent.nights))
+                lines += Report.Line(resources.getString(R.string.phase9_report_trend, formatMinutes(earlier.minutes), resources.counted(R.plurals.count_nights, earlier.nights),
+                    formatMinutes(recent.minutes), resources.counted(R.plurals.count_nights, recent.nights)))
             }
             report.days.forEach { row ->
                 val duration = row.recordedMinutes
@@ -136,8 +144,9 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 }
                 val rendered = if (row.hasNight) resources.getString(R.string.phase9_report_with_source, value,
                     resources.getString(if (row.origin == HealthReportPeriod.Origin.IMPORT) R.string.phase9_report_source_import else R.string.phase9_report_source_band)) else value
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.day), rendered)
+                lines += Report.Line(rendered, of = dateFormat.format(row.day))
             }
+            parts += Report.Part(resources.getString(R.string.phase9_report_sleep), lines)
         }
         if (includeWorkouts) {
             val entries = workouts.orEmpty().map { workout ->
@@ -146,10 +155,10 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                 HealthReportPeriod.Workout(date, workout.durationS)
             }
             val summary = HealthReportPeriod.workouts(today, span, entries)
-            sections += "\n" + resources.getString(R.string.phase9_report_workouts)
-            sections += resources.getString(R.string.phase9_report_workout_summary, resources.counted(R.plurals.count_workouts_recorded, summary.workouts), resources.counted(R.plurals.count_minutes, summary.totalMinutes.toInt()), resources.counted(R.plurals.count_workouts, summary.withDuration))
+            val lines = mutableListOf<Report.Line>()
+            lines += Report.Line(resources.getString(R.string.phase9_report_workout_summary, resources.counted(R.plurals.count_workouts_recorded, summary.workouts), resources.counted(R.plurals.count_minutes, summary.totalMinutes.toInt()), resources.counted(R.plurals.count_workouts, summary.withDuration)))
             workouts.orEmpty().map { it to it.localDate() }.filter { (_, date) -> date in first..today }.sortedBy { it.first.start }.forEach { (workout, date) ->
-                val parts = listOfNotNull(
+                val told = listOfNotNull(
                     resources.getString(Sports.of(workout).nameRes),
                     workout.durationS?.let { resources.getString(R.string.traxk_report_minutes, it / 60) },
                     workout.shownDistance()?.takeIf { ReportWorkoutField.DISTANCE in workoutFields }
@@ -159,34 +168,35 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
                     workout.maxHr?.takeIf { it > 0 && ReportWorkoutField.HEART_RATE in workoutFields }
                         ?.let { resources.getString(R.string.traxk_report_max_hr, it) },
                     workout.kcal?.takeIf { it > 0 && ReportWorkoutField.CALORIES in workoutFields }
-                        ?.let { resources.getString(R.string.today_kcal, it.toString()) },
+                        ?.let { resources.getString(R.string.today_kcal, number.format(it)) },
                 )
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), parts.joinToString("\u00A0· "))
+                lines += Report.Line(told.joinToString("\u00A0· "), of = dateFormat.format(date))
             }
-            sections += resources.getString(R.string.phase9_report_workout_limit)
+            lines += Report.Line(resources.getString(R.string.phase9_report_workout_limit))
+            parts += Report.Part(resources.getString(R.string.phase9_report_workouts), lines)
         }
         if (readings != null) {
             val fields = ReportReading.entries.filter { it in readingFields }
-            sections += "\n" + resources.getString(R.string.traxk_report_readings)
+            val lines = mutableListOf<Report.Line>()
             fields.forEach { field ->
                 val recorded = readings.filter { field in it.values }
                 // Steps add up through the day, so today's would pull the average down.
                 val over = recorded.filter { field != ReportReading.STEPS || it.date != today }.ifEmpty { recorded }
                 val values = over.map { it.values.getValue(field) }
-                val name = resources.getString(field.label)
-                sections += if (values.isEmpty()) {
-                    resources.getString(R.string.traxk_report_reading_none, name)
+                val told = if (values.isEmpty()) {
+                    resources.getString(R.string.traxk_report_reading_none)
                 } else {
-                    resources.getString(R.string.traxk_report_reading_average, name, values.average().roundToInt(), values.min(), values.max(), values.size, resources.counted(R.plurals.count_days, span))
+                    resources.getString(R.string.traxk_report_reading_average, number.format(values.average().roundToInt()), number.format(values.min()), number.format(values.max()), values.size, resources.counted(R.plurals.count_days, span))
                 }
-                if (over.size < recorded.size) sections += resources.getString(R.string.traxk_report_steps_today)
+                lines += Report.Line(told, of = resources.getString(field.label))
+                if (over.size < recorded.size) lines += Report.Line(resources.getString(R.string.traxk_report_steps_today))
             }
             readings.forEach { row ->
-                val parts = fields.mapNotNull { field -> row.values[field]?.let { "${resources.getString(field.label)} $it" } }
-                val text = if (parts.isEmpty()) resources.getString(R.string.traxk_table_nothing) else parts.joinToString("\u00A0· ")
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(row.date), text)
+                val told = fields.mapNotNull { field -> row.values[field]?.let { "${resources.getString(field.label)}\u00A0${number.format(it)}" } }
+                lines += Report.Line(told.joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_table_nothing) }, of = dateFormat.format(row.date))
             }
-            sections += resources.getString(R.string.traxk_report_reading_note)
+            lines += Report.Line(resources.getString(R.string.traxk_report_reading_note))
+            parts += Report.Part(resources.getString(R.string.traxk_report_readings), lines)
         }
         if (withNoticed) {
             val zone = ZoneId.systemDefault()
@@ -194,42 +204,47 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             val episodes = withContext(Dispatchers.IO) {
                 health.store.alerts(first.atStartOfDay(zone).toEpochSecond(), today.plusDays(1).atStartOfDay(zone).toEpochSecond())
             }.filter { it.kind in noticedKinds }
-            sections += "\n" + resources.getString(R.string.occ_report)
-            if (episodes.isEmpty()) sections += resources.getString(R.string.occ_report_none)
+            val lines = mutableListOf<Report.Line>()
+            if (episodes.isEmpty()) lines += Report.Line(resources.getString(R.string.occ_report_none))
             episodes.groupBy { it.kind }.toSortedMap().forEach { (kind, all) ->
                 val times = resources.counted(R.plurals.alerts_rules_times, all.size)
                 val often = resources.getString(R.string.occ_times_in_days, times, resources.counted(R.plurals.count_days, all.distinctBy(::day).size))
-                sections += resources.getString(R.string.phase9_report_day, words.kind(kind), listOfNotNull(often, words.furthest(all)).joinToString("\u00A0· "))
+                lines += Report.Line(listOfNotNull(often, words.furthest(all)).joinToString("\u00A0· "), of = words.kind(kind))
             }
             episodes.forEach { e ->
-                val parts = listOfNotNull(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e)))
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(day(e)), parts.joinToString("\u00A0· "))
+                lines += Report.Line(listOfNotNull(words.kind(e.kind), words.hoursAndLimit(e), words.furthest(listOf(e))).joinToString("\u00A0· "), of = dateFormat.format(day(e)))
             }
-            sections += resources.getString(R.string.occ_report_note)
+            lines += Report.Line(resources.getString(R.string.occ_report_note))
             if (episodes.any { it.kind == BandAlertKind.IRREGULAR_RHYTHM }) {
                 val how = resources.getString(R.string.occ_rhythm_how_check) + " " + resources.getString(R.string.occ_rhythm_how_false)
-                sections += resources.getString(R.string.phase9_report_day, resources.getString(R.string.occ_rhythm), how)
+                lines += Report.Line(how, of = resources.getString(R.string.occ_rhythm))
             }
+            parts += Report.Part(resources.getString(R.string.occ_report), lines)
         }
         if (includeDiary) {
-            sections += "\n" + resources.getString(R.string.traxk_report_diary)
             val diary = SleepDiaryStore.all(context)
-            val entries = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= today }
-                .mapNotNull { date -> diary[date.toEpochDay()]?.let { date to it } }.toList()
-            if (entries.isEmpty()) sections += resources.getString(R.string.traxk_report_diary_none)
-            entries.forEach { (date, entry) ->
-                val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
-                val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
-                sections += resources.getString(R.string.phase9_report_day, dateFormat.format(date), (listOfNotNull(quality) + factors).joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) })
-            }
+            val lines = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= today }.mapNotNull { date ->
+                diary[date.toEpochDay()]?.let { entry ->
+                    val factors = SleepDiaryStore.Factor.entries.filter { it.key in entry.factors }.map { resources.getString(diaryFactorLabel(it)) }
+                    val quality = entry.quality?.let { resources.getString(R.string.traxk_report_quality, it) }
+                    Report.Line((listOfNotNull(quality) + factors).joinToString("\u00A0· ").ifEmpty { resources.getString(R.string.traxk_report_no_grade) }, of = dateFormat.format(date))
+                }
+            }.toList()
+            parts += Report.Part(resources.getString(R.string.traxk_report_diary), lines.ifEmpty { listOf(Report.Line(resources.getString(R.string.traxk_report_diary_none))) })
         }
-        if (note.isNotBlank()) sections += "\n" + resources.getString(R.string.phase9_report_context_label, note.trim())
-        return sections.joinToString("\n")
+        if (note.isNotBlank()) parts += Report.Part(resources.getString(R.string.phase9_report_context_label), note.trim().lines().map { Report.Line(it) })
+        return Report(
+            title = resources.getString(R.string.traxk_health_pdf_title),
+            period = resources.getString(R.string.phase9_report_range, dateFormat.format(first), dateFormat.format(today)),
+            about = listOf(resources.getString(R.string.phase9_report_limits)),
+            parts = parts,
+        )
     }
 
     OmbSheet(onDismiss) {
         Text(stringResource(R.string.phase9_report_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-        if (preview == null) {
+        val reviewed = preview
+        if (reviewed == null) {
             Text(stringResource(R.string.phase9_report_intro), style = Omb.text.body, color = Omb.colors.textSecondary)
             if ((includeSleep && nights == null) || (includeWorkouts && workouts == null)) Text(stringResource(R.string.phase9_report_loading), style = Omb.text.body, color = Omb.colors.textSecondary)
             ChoicePills(listOf(7, 30).map { it to stringResource(R.string.phase9_report_days, it) }, days) {
@@ -288,20 +303,39 @@ internal fun HealthReportSheet(health: HealthViewModel, onDismiss: () -> Unit) {
             )
         } else {
             Text(stringResource(R.string.phase9_report_preview), style = Omb.text.cardTitle, color = Omb.colors.text)
-            Text(preview.orEmpty(), style = Omb.text.body, color = Omb.colors.text)
+            ReportText(reviewed)
             if (error) Text(stringResource(R.string.phase9_report_error), style = Omb.text.body, color = Omb.colors.textSecondary)
             val guardExport = rememberSensitiveExport()
             PillButton(stringResource(R.string.phase9_report_share), {
-                val selected = preview
-                if (selected != null) guardExport {
+                guardExport {
                     sharing = true
+                    error = false
                     scope.launch {
-                        try { HealthReportPdf.share(context.applicationContext, selected) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
+                        try { HealthReportPdf.share(context.applicationContext, reviewed) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { error = true }
                         finally { sharing = false }
                     }
                 }
             }, Modifier.fillMaxWidth(), large = true, enabled = !sharing)
             PillButton(stringResource(R.string.phase9_report_edit), { preview = null; error = false }, Modifier.fillMaxWidth(), style = PillStyle.OUTLINED, enabled = !sharing)
+        }
+    }
+}
+
+/** What will be shared, a line at a time: a screen reader stops at each, and can go from title to title. */
+@Composable
+private fun ReportText(report: Report) {
+    val c = Omb.colors
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(report.title, Modifier.semantics { heading() }, style = Omb.text.cardTitle, color = c.text)
+        (listOf(report.period) + report.about).forEach { Text(it, style = Omb.text.body, color = c.text) }
+        report.parts.forEach { part ->
+            Text(part.title, Modifier.padding(top = 12.dp).semantics { heading() }, style = Omb.text.cardTitle, color = c.text)
+            part.lines.forEach { line ->
+                val of = line.of
+                val said = if (of == null) AnnotatedString(line.text)
+                else AnnotatedString(stringResource(R.string.phase9_report_day, of, line.text), listOf(AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 0, of.length)))
+                Text(said, style = Omb.text.body, color = c.text)
+            }
         }
     }
 }

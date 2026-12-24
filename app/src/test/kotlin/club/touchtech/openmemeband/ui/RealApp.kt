@@ -511,6 +511,16 @@ abstract class RealApp {
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
+    /** The report for the doctor as it is read before it's shared: each of its texts on a line, with an empty one before a title. */
+    protected fun reviewedReport(): String {
+        assertSees("Revise antes de compartilhar")
+        val all = nodes()
+        val first = all.indexOfFirst { words(it) == "Health-Traxk | Relatório de saúde" }
+        assertTrue("no report: ${texts()}", first >= 0)
+        return all.subList(first, all.indexOfFirst { words(it) == "Compartilhar PDF" })
+            .joinToString("\n") { if (it.config.contains(SemanticsProperties.Heading)) "\n${words(it)}" else words(it) }.trim()
+    }
+
     /** The colour in which [text], or the first one that has it, is written. */
     protected fun colour(text: String): Color {
         assertSees(text)
