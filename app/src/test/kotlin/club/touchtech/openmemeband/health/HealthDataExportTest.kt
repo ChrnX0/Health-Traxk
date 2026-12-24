@@ -58,8 +58,11 @@ class HealthDataExportTest {
         }
     }
 
-    private fun json(counted: Map<LocalDate, Counted> = emptyMap()): JSONObject =
-        JSONObject(File(folder.root, "health.json").also { HealthDataExport.writeJson(store, it, counted) }.readText()).getJSONObject("tables")
+    private fun json(counted: Map<LocalDate, Counted> = emptyMap()): JSONObject {
+        val zip = File(folder.root, "health-json.zip").also { HealthDataExport.writeJson(store, it, counted) }
+        val text = ZipFile(zip).use { it.getInputStream(it.getEntry("health-traxk-health.json")).bufferedReader().readText() }
+        return JSONObject(text).getJSONObject("tables")
+    }
 
     /** The days as the spreadsheet has them, each by the name of its column. */
     private fun days(counted: Map<LocalDate, Counted> = emptyMap()): List<Map<String, String>> {

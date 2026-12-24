@@ -114,6 +114,40 @@ public object MiFitnessImportAudit {
         public fun sleepScoreState(bedtime: Long): Boolean?
     }
 
+    /**
+     * What is known of each minute: the fields it has and its largest counts. A file has years of minutes, so a day is an array or two:
+     * a map with an entry for each minute took 60 MB a year.
+     */
+    private class Minutes {
+        private val fields = HashMap<Long, ByteArray>()
+
+        /** Steps, distance and energy of each minute one after the other, [NONE] for the ones not known. Only for days with any. */
+        private val counts = HashMap<Long, IntArray>()
+
+        operator fun get(time: Long): Pair<Int, Counts>? {
+            val (day, minute) = place(time)
+            val mask = fields[day]?.get(minute)?.toInt()?.takeIf { it != 0 } ?: return null
+            val ofDay = counts[day]
+            fun count(i: Int) = ofDay?.get(minute * 3 + i)?.takeIf { it != NONE }
+            return mask to Counts(count(0), count(1), count(2))
+        }
+
+        operator fun set(time: Long, known: Pair<Int, Counts>) {
+            val (day, minute) = place(time)
+            fields.getOrPut(day) { ByteArray(PER_DAY) }[minute] = known.first.toByte()
+            listOf(known.second.steps, known.second.distanceM, known.second.kcal).forEachIndexed { i, count ->
+                if (count != null) counts.getOrPut(day) { IntArray(3 * PER_DAY) { NONE } }[minute * 3 + i] = count
+            }
+        }
+
+        private fun place(time: Long) = time.floorDiv(86_400L) to time.mod(86_400L).toInt() / 60
+
+        private companion object {
+            const val PER_DAY = 1_440
+            const val NONE = Int.MIN_VALUE
+        }
+    }
+
     public class Accumulator(
         private val existing: ExistingLookup,
         private val dayStartResolver: (Long) -> Long,
@@ -126,7 +160,7 @@ public object MiFitnessImportAudit {
         private val pendingByCategory = IntArray(Category.entries.size)
         private val duplicateByCategory = IntArray(Category.entries.size)
 
-        private val pendingMinutes = HashMap<Long, Pair<Int, Counts>>()
+        private val pendingMinutes = Minutes()
         private val pendingSummaries = HashMap<Long, Pair<Int, Counts>>()
         private val pendingManual = HashSet<Pair<Long, Int>>()
         private val pendingVo2 = HashSet<Long>()

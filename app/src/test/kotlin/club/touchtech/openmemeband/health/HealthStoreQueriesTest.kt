@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.health
 
+import android.database.AbstractWindowedCursor
 import android.database.sqlite.SQLiteDatabase
 import club.touchtech.openmemeband.ui.today.reportDays
 import club.touchtech.openmemeband.ui.today.ReportReading
@@ -762,14 +763,36 @@ class HealthStoreQueriesTest {
     fun `a dump gives the columns even when empty and refuses other tables`() {
         var columns = emptyList<String>()
         val rows = mutableListOf<Long>()
-        store.dump("vo2max", "ts", { columns = it.toList() }) { rows += it.getLong(0) }
+        store.dump("vo2max", { columns = it.toList() }) { rows += it.getLong(0) }
         assertEquals(listOf("ts", "value", "level"), columns)
         assertTrue(rows.isEmpty())
         store.importBatch { it.vo2(9, 40, null); it.vo2(8, 41, null) }
-        store.dump("vo2max", "ts", { }) { rows += it.getLong(0) }
+        store.dump("vo2max", { }) { rows += it.getLong(0) }
         assertEquals(listOf(8L, 9L), rows)
-        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", "ts", { }) { } }
-        HealthStore.EXPORT_TABLES.forEach { store.dump(it, "1", { }) { } }
+        assertThrows(IllegalArgumentException::class.java) { store.dump("raw_files", { }) { } }
+        HealthStore.EXPORT_TABLES.forEach { store.dump(it, { }) { } }
+    }
+
+    @Test
+    fun `a long table is dumped whole and in order, without going back to its first row for each part`() {
+        fun fill(table: String, columns: String, values: String) = store.writableDatabase.execSQL(
+            "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 11999) INSERT INTO $table ($columns) SELECT $values FROM n",
+        )
+        fill("minutes", "ts, tz, steps", "$day + i * 60, -10800, i % 90")
+        // Two readings a second, from the band and from the phone, in three workouts.
+        fill("route", "workout, ts, source", "$day + i / 4000 * 9000, $day + i / 4000 * 9000 + i / 2, i % 2")
+        listOf("minutes" to "ts", "route" to "workout, ts, source").forEach { (table, key) ->
+            val wanted = store.readableDatabase.rawQuery("SELECT $key FROM $table ORDER BY $key", null).use { c -> c.map { r -> List(c.columnCount) { r.getLong(it) } } }
+            val seen = mutableListOf<List<Long>>()
+            var again = 0
+            store.dump(table, { }) { c ->
+                if ((c as AbstractWindowedCursor).window.startPosition > 0) again++
+                seen += key.split(", ").map { c.getLong(c.getColumnIndexOrThrow(it)) }
+            }
+            assertEquals(table, 12_000, seen.size)
+            assertEquals(table, wanted, seen)
+            assertEquals("rows of $table that Android read the table again for", 0, again)
+        }
     }
 
     @Test

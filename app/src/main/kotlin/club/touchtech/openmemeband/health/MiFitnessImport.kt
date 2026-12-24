@@ -16,6 +16,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.BitSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,10 +59,10 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
     private var pending: PendingImport? = null
 
     private class Counts {
-        /** By time: one minute or day can come in several rows, and in several files. */
-        val minuteTimes = HashSet<Long>()
+        /** By time: one minute or day can come in several rows, and in several files. Of the millions of minutes, a bit for each since 1970. */
+        val minuteTimes = BitSet()
         val dayStarts = HashSet<Long>()
-        val minutes get() = minuteTimes.size
+        val minutes get() = minuteTimes.cardinality()
         val days get() = dayStarts.size
         var manual = 0
         var sleeps = 0
@@ -86,11 +87,11 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
             val zone = ZoneId.systemDefault()
             try {
                 val snapshot = store.readImportAuditSnapshot()
-                val minuteCache = HashMap<Long, StoredFields>()
+                val storedMinutes = HashMap<Long, StoredFields>()
                 val accumulator = MiFitnessImportAudit.Accumulator(
                     existing = snapshot.toLookup(
                         dayRow = { summaryRow(store.readableDatabase, Instant.ofEpochSecond(it).atZone(zone).toLocalDate())?.ts },
-                    ) { minuteCache[it] ?: StoredFields.NONE },
+                    ) { storedMinutes[it] ?: StoredFields.NONE },
                     dayStartResolver = { anchor -> dayStart(anchor, zone) },
                 )
                 for (uri in uris) {
@@ -103,11 +104,11 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                             continue
                         }
                         context.contentResolver.openInputStream(uri)?.use {
-                            auditTable(table, it, accumulator, stats, minuteCache)
+                            auditTable(table, it, accumulator, stats, storedMinutes)
                         }
                     } else {
                         context.contentResolver.openInputStream(uri)?.use {
-                            auditZip(it, password, accumulator, stats, minuteCache)
+                            auditZip(it, password, accumulator, stats, storedMinutes)
                         }
                     }
                 }
@@ -242,7 +243,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         password: CharArray,
         accumulator: MiFitnessImportAudit.Accumulator,
         stats: MiFitnessExport.Stats,
-        minuteCache: MutableMap<Long, StoredFields>,
+        storedMinutes: MutableMap<Long, StoredFields>,
     ) {
         ZipInputStream(BufferedInputStream(input, 1 shl 16), password.takeIf { it.isNotEmpty() }).use { zip ->
             while (true) {
@@ -259,18 +260,19 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
                     object : FilterInputStream(zip) { override fun close() = Unit },
                     accumulator,
                     stats,
-                    minuteCache,
+                    storedMinutes,
                 )
             }
         }
     }
 
+    /** [storedMinutes] is what the store has of the minutes of each batch, for as long as [accumulator] looks at it: a file has millions. */
     private fun auditTable(
         table: MiFitnessExport.Table,
         input: InputStream,
         accumulator: MiFitnessImportAudit.Accumulator,
         stats: MiFitnessExport.Stats,
-        minuteCache: MutableMap<Long, StoredFields>,
+        storedMinutes: MutableMap<Long, StoredFields>,
     ) {
         accumulator.recordTableFound()
         _state.update { it.copy(step = context.getString(label(table))) }
@@ -278,14 +280,8 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         val batch = ArrayList<ExportRecord>(AUDIT_BATCH)
         fun flush() {
             if (batch.isEmpty()) return
-            val uncachedMinuteTimes = batch.mapNotNull { (it as? ExportRecord.Minute)?.time }
-                .filter { it !in minuteCache }
-            if (uncachedMinuteTimes.isNotEmpty()) {
-                val fetched = store.minuteFields(uncachedMinuteTimes)
-                for (t in uncachedMinuteTimes) {
-                    minuteCache[t] = fetched[t] ?: StoredFields.NONE
-                }
-            }
+            storedMinutes.clear()
+            storedMinutes += store.minuteFields(batch.mapNotNull { (it as? ExportRecord.Minute)?.time })
             batch.forEach(accumulator::inspect)
             batch.clear()
             _state.update { it.copy(records = stats.records) }
@@ -353,7 +349,7 @@ class MiFitnessImport(private val context: Context, private val store: HealthSto
         when (r) {
             is ExportRecord.Minute -> {
                 if (w.minute(r.time, offset(zone, r.time), r.steps, r.distanceM, r.kcal, r.heartRate, r.spo2, r.stress)) {
-                    counts.minuteTimes += r.time
+                    counts.minuteTimes.set((r.time / 60).toInt())
                 }
             }
             is ExportRecord.Manual -> if (w.manual(r.time, r.kind, r.value)) counts.manual++

@@ -201,13 +201,26 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
     internal data class PendingHealthExport(val sequence: Long, val fileTimes: List<Long>)
 
-    /** Streams every row of a derived table, oldest first, for the CSV export. [header] runs even when the table is empty. */
-    fun dump(table: String, orderBy: String, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
+    /**
+     * Every row of a derived table, one by one and in the order of its key, for the exports. [header] runs even when the table is empty.
+     *
+     * Android hands an answer over 2 MB at a time, and for each part it reads the table again from the first row. So that years of minutes
+     * don't take minutes, the table is asked for in pieces that fit in one part, each from where the last one ended.
+     */
+    fun dump(table: String, header: (columns: Array<String>) -> Unit, row: (Cursor) -> Unit) {
         require(table in EXPORT_TABLES)
-        readableDatabase.rawQuery("SELECT * FROM $table ORDER BY $orderBy", null).use { c ->
-            header(c.columnNames)
-            while (c.moveToNext()) row(c)
-        }
+        val key = readableDatabase.rawQuery("SELECT name FROM pragma_table_info(?) WHERE pk > 0 ORDER BY pk", arrayOf(table))
+            .use { c -> c.map { it.getString(0) } }
+        val order = key.joinToString()
+        var after = ""
+        do {
+            val rows = readableDatabase.rawQuery("SELECT * FROM $table $after ORDER BY $order LIMIT $DUMP_ROWS", null).use { c ->
+                if (after.isEmpty()) header(c.columnNames)
+                while (c.moveToNext()) row(c)
+                if (c.moveToLast()) after = "WHERE ($order) > (${key.joinToString { c.getLong(c.getColumnIndexOrThrow(it)).toString() }})"
+                c.count
+            }
+        } while (rows == DUMP_ROWS)
     }
 
     /** The oldest time anything was recorded, or null when the store is empty. */
@@ -592,6 +605,9 @@ class HealthStore internal constructor(internal val context: Context) : SQLiteOp
 
         /** The `file` value on workouts started from the phone. */
         const val PHONE_FILE = "phone-workout"
+
+        /** What [dump] reads at a time: a minute has 22 columns of 16 bytes in Android's answer, so 5,890 of them fit in its 2 MB. */
+        private const val DUMP_ROWS = 5_000
 
         val EXPORT_TABLES = setOf(
             "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_fields", "workout_samples", "route", "vo2max", "hrv", "breathing",
