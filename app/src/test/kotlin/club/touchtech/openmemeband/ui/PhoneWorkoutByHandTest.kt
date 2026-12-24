@@ -17,8 +17,8 @@ import club.touchtech.openmemeband.data.BandTraining
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.PhoneLocation
 import club.touchtech.openmemeband.health.PhoneWorkout
+import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.service.WorkoutNotification
 import java.time.Duration
@@ -314,21 +314,21 @@ class PhoneWorkoutByHandTest : RealUse() {
         pick("Ioga")
         assertGone("precisão de 6 m")
         assertFalse("indoors there is no way to record", sees("Procurando o sinal"))
-        assertTrue("nobody needs it now", await { PhoneLocation.users.value.isEmpty() })
+        assertTrue("nobody needs it now", await { WorkoutGps.users.value.isEmpty() })
         pick("Corrida ao ar livre")
         fix(0, accuracy = 6f)
         tap("Fechar painel")
         assertGone("Trocar de esporte")
-        assertTrue("nor with the sheet closed", await { PhoneLocation.users.value.isEmpty() })
+        assertTrue("nor with the sheet closed", await { WorkoutGps.users.value.isEmpty() })
         tap(BEGIN)
         pick("Corrida ao ar livre")
         leave()
-        assertTrue("nor with the app out of sight", await { PhoneLocation.users.value.isEmpty() })
+        assertTrue("nor with the app out of sight", await { WorkoutGps.users.value.isEmpty() })
         comeBack()
-        assertTrue(await { PhoneLocation.users.value.isNotEmpty() })
+        assertTrue(await { WorkoutGps.users.value.isNotEmpty() })
         tap(GO)
         assertSees("AO VIVO")
-        assertTrue("the run needs it", await { PhoneLocation.users.value.isNotEmpty() })
+        assertTrue("the run needs it", await { WorkoutGps.users.value.isNotEmpty() })
     }
 
     @Test
@@ -348,11 +348,11 @@ class PhoneWorkoutByHandTest : RealUse() {
         assertSees("Procurando o sinal")
         flip(0)
         assertSees("o trajeto não é gravado")
-        assertTrue(await { PhoneLocation.users.value.isEmpty() })
+        assertTrue(await { WorkoutGps.users.value.isEmpty() })
         tap(GO)
         assertSees("AO VIVO")
         settle(1_000)
-        assertTrue("it was left out", PhoneLocation.users.value.isEmpty())
+        assertTrue("it was left out", WorkoutGps.users.value.isEmpty())
     }
 
     private fun turnGpsOn() = nodes().first { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }.config[SemanticsActions.OnClick].action!!()

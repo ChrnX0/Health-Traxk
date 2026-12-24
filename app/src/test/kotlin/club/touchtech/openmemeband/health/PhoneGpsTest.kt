@@ -62,7 +62,7 @@ class PhoneGpsTest {
     @After
     fun close() {
         Dispatchers.resetMain()
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         store.close()
     }
 
@@ -72,7 +72,7 @@ class PhoneGpsTest {
     private val general = mutableListOf<Boolean>()
 
     /** Whether the app's service says that the location is on. */
-    private val sharing get() = PhoneLocation.users.value.isNotEmpty()
+    private val sharing get() = WorkoutGps.users.value.isNotEmpty()
 
     private fun TestScope.gps(zones: (Int) -> List<Int>? = { null }): PhoneGps {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -86,7 +86,7 @@ class PhoneGpsTest {
         process?.cancel()
         val locations = context.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away.toLong()))
         return gps(zones).apply { start() }
     }
@@ -159,7 +159,7 @@ class PhoneGpsTest {
     @Test
     fun `the location somebody else turned on is not this one's to turn off`() = runTest {
         val gps = gps()
-        val other = PhoneLocation(context, backgroundScope) {}
+        val other = WorkoutGps(context, backgroundScope) {}
         other.start {}
         gps.onDisconnected()
         gps.onBand(open(sport = INDOOR))

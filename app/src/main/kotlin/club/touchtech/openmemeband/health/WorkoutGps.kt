@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
  * The phone's GPS, a fix a second, for as long as a workout needs it: [PhoneGps] for one begun on the wrist, [PhoneWorkout] for
  * one begun here. Each looks after its own, so that the end of one never takes the location from the other.
  */
-internal class PhoneLocation(private val context: Context, private val scope: CoroutineScope, private val onFix: (Location) -> Unit) {
+internal class WorkoutGps(private val context: Context, private val scope: CoroutineScope, private val onFix: (Location) -> Unit) {
     private val locations = context.getSystemService(LocationManager::class.java)
     private val listener = LocationListener { onFix(it) }
 
@@ -40,7 +40,7 @@ internal class PhoneLocation(private val context: Context, private val scope: Co
                 // A recent fix is as good as a new one, and there at once.
                 locations.getLastKnownLocation(provider)?.takeIf { System.currentTimeMillis() - it.time < 10_000 }?.let(onFix)
             }.onFailure {
-                users.update { it - this@PhoneLocation }
+                users.update { it - this@WorkoutGps }
                 LogBook.w("Workout: location updates failed", it)
                 onFailure()
             }
@@ -57,7 +57,7 @@ internal class PhoneLocation(private val context: Context, private val scope: Co
 
     companion object {
         /** The ones that have the location on: while there is any, the app's service has to say so. */
-        val users = MutableStateFlow(emptySet<PhoneLocation>())
+        val users = MutableStateFlow(emptySet<WorkoutGps>())
     }
 }
 

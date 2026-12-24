@@ -58,7 +58,7 @@ class PhoneWorkoutTest {
     private var gpsEnabled = true
 
     /** Whether the app's service says that the location is on. */
-    private val sharing get() = PhoneLocation.users.value.isNotEmpty()
+    private val sharing get() = WorkoutGps.users.value.isNotEmpty()
 
     /** What was not for this one, but for the workouts begun on the wrist. */
     private val passedOn = mutableListOf<WorkoutMessage>()
@@ -76,7 +76,7 @@ class PhoneWorkoutTest {
     @After
     fun close() {
         Dispatchers.resetMain()
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         store.close()
     }
 
@@ -230,7 +230,7 @@ class PhoneWorkoutTest {
         if (wrist.byPhone) wrist.sport = null
         val locations = context.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away.toLong()))
         phone().takeUp()
         runCurrent()

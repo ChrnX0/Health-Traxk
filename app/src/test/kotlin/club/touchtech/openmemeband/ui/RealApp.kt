@@ -37,9 +37,9 @@ import club.touchtech.openmemeband.features.FeatureSettings
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.ThemeMode
 import club.touchtech.openmemeband.health.HealthConnectAccess
-import club.touchtech.openmemeband.health.PhoneLocation
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepMarksStore
+import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
@@ -128,7 +128,7 @@ abstract class RealApp {
         for (dir in setOf(app.features.health.store.context.filesDir, app.filesDir)) dir.listFiles { f -> f.name.endsWith(".json") }?.forEach { it.delete() }
         SleepMarksStore.forgetCache()
         SleepAdjustmentsStore.forgetCache()
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         // The view models are made by one factory per process, which would keep handing them the app of the first test.
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
         wakeCompose()

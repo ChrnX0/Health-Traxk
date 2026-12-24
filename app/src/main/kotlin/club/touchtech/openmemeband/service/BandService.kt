@@ -21,7 +21,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
-import club.touchtech.openmemeband.health.PhoneLocation
+import club.touchtech.openmemeband.health.WorkoutGps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -91,7 +91,7 @@ class BandService : Service() {
         }
         scope.launch {
             // A workout that uses the phone's GPS needs the location type while it runs.
-            PhoneLocation.users.map { it.isNotEmpty() }.distinctUntilChanged().collect { on ->
+            WorkoutGps.users.map { it.isNotEmpty() }.distinctUntilChanged().collect { on ->
                 locationMode = on && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 showForeground()
             }

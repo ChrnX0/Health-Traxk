@@ -11,8 +11,8 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
-import club.touchtech.openmemeband.health.PhoneLocation
 import club.touchtech.openmemeband.health.PhoneWorkout.News
+import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
@@ -243,7 +243,7 @@ class PhoneWorkoutInUseTest : RealUse() {
         begin(RUNNING, bpm = 150)
         tap("Treinos")
         assertSees("AO VIVO")
-        assertTrue("the phone's location is off", await { PhoneLocation.users.value.isNotEmpty() })
+        assertTrue("the phone's location is off", await { WorkoutGps.users.value.isNotEmpty() })
         var metres = 0
         while (metres < 1_100 && (phone.state.value.live?.distanceM ?: 0) < 1_000) at(metres).also { metres += 4 }
         assertTrue("the band never announced the first kilometre: ${going?.shown}", await { going!!.kilometres.map { it.first } == listOf(1) })
@@ -254,7 +254,7 @@ class PhoneWorkoutInUseTest : RealUse() {
         assertTrue(shown("Corrida ao ar livre"), await { Regex("1,0[345] km") in shown("Corrida ao ar livre") })
         phone.finish()
         assertTrue("${stored()}", await { stored().size == 1 })
-        assertTrue("the location stays on", await { PhoneLocation.users.value.isEmpty() })
+        assertTrue("the location stays on", await { WorkoutGps.users.value.isEmpty() })
         assertTrue("${stored()}", stored().single().distanceM!! in 1_030..1_050)
     }
 

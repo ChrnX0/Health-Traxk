@@ -33,7 +33,7 @@ import org.robolectric.shadows.ShadowSystemClock
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
-class PhoneLocationTest {
+class WorkoutGpsTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val gps get() = shadowOf(context.getSystemService(LocationManager::class.java))
     private val found = mutableListOf<Double>()
@@ -48,15 +48,15 @@ class PhoneLocationTest {
     @After
     fun close() {
         Dispatchers.resetMain()
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
     }
 
-    private fun TestScope.location(context: Context = this@PhoneLocationTest.context): PhoneLocation {
+    private fun TestScope.location(context: Context = this@WorkoutGpsTest.context): WorkoutGps {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        return PhoneLocation(context, backgroundScope) { found += it.latitude }
+        return WorkoutGps(context, backgroundScope) { found += it.latitude }
     }
 
-    private fun PhoneLocation.turnOn() = start { failures++ }
+    private fun WorkoutGps.turnOn() = start { failures++ }
 
     private fun at(latitude: Double, secondsAgo: Long = 0) = Location(LocationManager.GPS_PROVIDER).apply {
         this.latitude = latitude
@@ -136,7 +136,7 @@ class PhoneLocationTest {
         runCurrent()
         one.stop()
         runCurrent()
-        assertEquals(setOf(other), PhoneLocation.users.value)
+        assertEquals(setOf(other), WorkoutGps.users.value)
         move(1.0)
         assertEquals(listOf(1.0), found)
     }

@@ -8,7 +8,7 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.SimulatedBand.Counters
 import club.touchtech.openmemeband.data.SimulatedBand.Telling
 import club.touchtech.openmemeband.features
-import club.touchtech.openmemeband.health.PhoneLocation
+import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.health.workoutsIn
 import club.touchtech.openmemeband.protocol.rules.Action
 import club.touchtech.openmemeband.protocol.rules.Audience
@@ -320,10 +320,10 @@ class WholeWorkoutTest : RealUse() {
     @Test
     fun `begun out of reach outdoors, it gets the phone's location once the band is back`() {
         begunAlone(RUNNING, "Corrida ao ar livre")
-        assertTrue(await { PhoneLocation.users.value.isNotEmpty() })
+        assertTrue(await { WorkoutGps.users.value.isNotEmpty() })
         band.finishWorkout()
         assertGone("AO VIVO")
-        assertTrue(await { PhoneLocation.users.value.isEmpty() })
+        assertTrue(await { WorkoutGps.users.value.isEmpty() })
     }
 
     private companion object {

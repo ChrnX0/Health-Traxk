@@ -21,7 +21,7 @@ import club.touchtech.openmemeband.data.StarNudge
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.health.ActivitySyncer
-import club.touchtech.openmemeband.health.PhoneLocation
+import club.touchtech.openmemeband.health.WorkoutGps
 import club.touchtech.openmemeband.service.BandService
 import club.touchtech.openmemeband.update.AppUpdater
 import club.touchtech.openmemeband.widget.BatteryWidget
@@ -109,7 +109,7 @@ abstract class RealUse : RealApp() {
         dropScreen()
         val locations = app.getSystemService(LocationManager::class.java)
         shadowOf(locations).requestLocationUpdateListeners.forEach(locations::removeUpdates)
-        PhoneLocation.users.value = emptySet()
+        WorkoutGps.users.value = emptySet()
         ShadowSystemClock.advanceBy(Duration.ofSeconds(away))
         // The same Application object stands for the new process, with nothing in it.
         for (name in listOf("manager", "features", "lastSeen", "starNudge", "updater")) {

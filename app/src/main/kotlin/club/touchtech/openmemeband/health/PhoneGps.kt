@@ -99,7 +99,7 @@ class PhoneGps(
         }
     }
 
-    private val location = PhoneLocation(context, scope, ::onFix)
+    private val location = WorkoutGps(context, scope, ::onFix)
     private var replied = false
     private val loan = GpsLoan()
     private var version = 2
