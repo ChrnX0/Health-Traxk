@@ -152,6 +152,9 @@ data class SleepPeriodData(
     val end: LocalDate get() = period.endOf(start)
     val past: List<SleepPeriodDay> get() = days.filter { !it.future }
 
+    /** How many nights there can be so far. Last night's, on [today], isn't missing before it comes. */
+    fun nightsDue(today: LocalDate): Int = past.count { it.date != today || it.night != null }
+
     fun average(pick: (SleepPeriodDay) -> Int?): Int? =
         past.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 }

@@ -296,7 +296,7 @@ fun MetricDetailScreen(
                             item(key = "day-coverage") {
                                 DetailCard {
                                     Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = Omb.colors.text)
-                                    Text(stringResource(R.string.traxk_cover_days, known, x.past.size), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                                    Text(stringResource(R.string.traxk_cover_days, known, x.daysDue { it.of(metric) != null }), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
                                 }
                             }
                             item(key = "table") {

@@ -275,6 +275,15 @@ class NightMotionScreenTest : RealApp() {
     }
 
     @Test
+    fun `last night still to come is no night without its movement`() {
+        val over = today.dayOfMonth - 1
+        (1..over).forEach { night(today.withDayOfMonth(it), restless(6)) }
+        show(date = today, period = Period.MONTH)
+        if (over >= 3) assertSees("Bem medido: 100% coberto")
+        assertEquals(over >= 3, sees(title))
+    }
+
+    @Test
     fun `two nights are no habit`() {
         aWeek(5, 12, null, null)
         show(date = week, period = Period.WEEK)

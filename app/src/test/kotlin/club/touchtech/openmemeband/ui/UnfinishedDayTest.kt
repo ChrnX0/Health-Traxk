@@ -13,6 +13,7 @@ import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.Tab
+import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.Period.Companion.firstDayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,6 +120,29 @@ class UnfinishedDayTest : InTheMorning() {
         tap("Mês")
         assertSees("Barras: a carga de cada dia")
         assertSees("Barras: o total de 7 dias em cada dia")
+    }
+
+    @Test
+    fun `today without a reading yet is not a day without data`() {
+        val over = today.dayOfMonth - 1
+        // All of the month's days that are over but one, when there are enough of them.
+        (1L..over).filter { over < 3 || it != 2L }.forEach { day(it, steps = 8_000) }
+        look()
+        go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
+        when {
+            over == 0 -> assertGone("Dias com dados")
+            over < 3 -> assertSees("Dias com dados: $over de $over.")
+            else -> assertSees("Dias com dados: ${over - 1} de $over.")
+        }
+    }
+
+    @Test
+    fun `today counts from its first reading on`() {
+        val over = today.dayOfMonth - 1
+        (0L..over).forEach { day(it, steps = 1_000) }
+        look()
+        go(Route.MetricDetail(Metric.STEPS, today, Period.MONTH))
+        assertSees("Dias com dados: ${over + 1} de ${over + 1}.")
     }
 
     // --- what another app counted ---

@@ -213,14 +213,28 @@ class NightInBedScreenTest : RealApp() {
         assertFalse(sees("Tempo para adormecer"))
     }
 
+    /** The month the test runs in, up to the night before last, but for its first night. */
+    private fun thisMonth(): Int {
+        val over = today.dayOfMonth - 1
+        (2..over).forEach { night(today.withDayOfMonth(it)) }
+        return over
+    }
+
     @Test
-    fun `the days to come are no missing nights`() {
-        // The month the test runs in, up to last night: 22 nights of 23 days, never of 31.
-        val nights = today.dayOfMonth - 1
-        (1..nights).forEach { night(today.withDayOfMonth(it)) }
+    fun `last night still to come and the days ahead are no missing nights`() {
+        // 22 nights of 23, never of 24 nor of 31.
+        val over = thisMonth()
         show(date = today, period = Period.MONTH)
-        if (nights >= 3) assertSees("${nights * 100 / today.dayOfMonth}% coberto")
-        assertEquals(nights >= 3, sees("Tempo para adormecer"))
+        if (over >= 4) assertSees("${(over - 1) * 100 / over}% coberto")
+        assertEquals(over >= 4, sees("Tempo para adormecer"))
+    }
+
+    @Test
+    fun `last night counts once it came, also without its time in bed`() {
+        val over = thisMonth()
+        night(today, lay = false)
+        show(date = today, period = Period.MONTH)
+        if (over >= 4) assertSees("${(over - 1) * 100 / (over + 1)}% coberto")
     }
 
     @Test

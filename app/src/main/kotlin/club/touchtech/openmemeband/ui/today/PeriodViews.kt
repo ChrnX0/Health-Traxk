@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.ui.today
 
 import androidx.annotation.StringRes
 import club.touchtech.openmemeband.protocol.activity.DailyAverage
+import club.touchtech.openmemeband.protocol.activity.DaysSoFar
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.largeText
@@ -79,6 +80,9 @@ internal class PeriodContext(
 
     /** Days up to today. */
     val past: List<PeriodDay> get() = days.filter { !it.future }
+
+    /** How many of [among] are held to [has]: a reading, a goal. Today, still under way, only once it has it. */
+    fun daysDue(among: List<PeriodDay> = past, has: (PeriodDay) -> Boolean): Int = DaysSoFar.of(among.map(has), among.indexOfFirst { it.date == today })
 
     fun average(pick: (PeriodDay) -> Int?): Int? = days.mapNotNull(pick).takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
 
