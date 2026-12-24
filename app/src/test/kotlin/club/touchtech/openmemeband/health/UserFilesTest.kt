@@ -77,8 +77,8 @@ class UserFilesTest {
     @Test
     fun `strength sets come back with body weight apart from a load`() {
         val s = StrengthLog.Session("1", 1, listOf(StrengthLog.Exercise("Row", listOf(StrengthLog.Entry(8, 42.5, 10), StrengthLog.Entry(12, null, 90)))), "ok")
-        StrengthLogStore.save(context, s)
-        StrengthLogStore.save(context, s.copy(id = "2"))
+        StrengthLogStore.change(context, 1) { s }
+        StrengthLogStore.change(context, 2) { s.copy(id = "2") }
         assertEquals(listOf(s, s.copy(id = "2")), StrengthLogStore.sessions(context))
         StrengthLogStore.delete(context, "1")
         assertEquals(listOf("2"), StrengthLogStore.sessions(context).map { it.id })
@@ -198,9 +198,9 @@ class UserFilesTest {
     fun `alert choices come back and HRV can't be left out of the recovery score`() {
         assertEquals(PersonalAlertNotifier.Choices(), PersonalAlertNotifier.choices(context))
         val choices = PersonalAlertNotifier.Choices(setOf(PersonalAlerts.Kind.HRV_DOWN), 5, 1380, 420)
-        PersonalAlertNotifier.set(context, choices)
+        PersonalAlertNotifier.change(context) { choices }
         assertEquals(choices, PersonalAlertNotifier.choices(context))
-        GuidancePrefs.setLeftOut(context, setOf(Readiness.Factor.HRV, Readiness.Factor.LOAD))
+        GuidancePrefs.changeLeftOut(context) { setOf(Readiness.Factor.HRV, Readiness.Factor.LOAD) }
         assertEquals(setOf(Readiness.Factor.LOAD), GuidancePrefs.leftOut(context))
     }
 

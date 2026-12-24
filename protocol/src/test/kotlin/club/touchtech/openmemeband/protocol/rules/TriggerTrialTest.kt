@@ -13,16 +13,17 @@ class TriggerTrialTest {
     private val day = 86_400L
     private val hour = 3_600L
     private fun night(i: Int) = Span(i * day + 23 * hour, i * day + 31 * hour)
-    private val worn = listOf(Entry(0, Event.ON))
     private fun said(i: Int, after: Long = 600, wake: Long = 300) =
         listOf(Entry(night(i).start + after, Event.ON), Entry(night(i).end + wake, Event.OFF))
 
+    private fun outcomeOf(said: List<Entry>) = TriggerTrial.asleep(said, listOf(night(0))).cases.single().outcome
+
     @Test
     fun `three nights told on time are enough`() {
-        val two = TriggerTrial.asleep(said(0) + said(1), worn, (0..1).map(::night))
+        val two = TriggerTrial.asleep(said(0) + said(1), (0..1).map(::night))
         assertEquals(2, two.seen)
         assertFalse(two.trusted)
-        val three = TriggerTrial.asleep(said(0) + said(1) + said(2), worn, (0..2).map(::night))
+        val three = TriggerTrial.asleep(said(0) + said(1) + said(2), (0..2).map(::night))
         assertTrue(three.trusted)
         assertEquals(600, three.medianDelaySeconds)
     }
@@ -31,37 +32,68 @@ class TriggerTrialTest {
     fun `a night the band stayed quiet, was late or never said good morning counts against it`() {
         val nights = (0..3).map(::night)
         val good = said(0) + said(1) + said(2)
-        assertEquals(Outcome.SILENT, TriggerTrial.asleep(good, worn, nights).cases.last().outcome)
-        assertFalse(TriggerTrial.asleep(good, worn, nights).trusted)
-        assertEquals(Outcome.SILENT, TriggerTrial.asleep(good + said(3, after = 4 * hour), worn, nights).cases.last().outcome)
-        assertEquals(Outcome.STUCK, TriggerTrial.asleep(good + said(3).take(1), worn, nights).cases.last().outcome)
+        assertEquals(Outcome.SILENT, TriggerTrial.asleep(good, nights).cases.last().outcome)
+        assertFalse(TriggerTrial.asleep(good, nights).trusted)
+        assertEquals(Outcome.SILENT, TriggerTrial.asleep(good + said(3, after = 4 * hour), nights).cases.last().outcome)
+        assertEquals(Outcome.STUCK, TriggerTrial.asleep(good + said(3).take(1), nights).cases.last().outcome)
+    }
+
+    @Test
+    fun `the band dates the start back, so it says so up to an hour after it`() {
+        assertEquals(Outcome.SEEN, outcomeOf(said(0, after = hour)))
+        assertEquals(Outcome.SILENT, outcomeOf(listOf(Entry(0, Event.OFF)) + said(0, after = 2 * hour)))
     }
 
     @Test
     fun `a night out of reach says nothing about the band`() {
-        val away = worn + Entry(night(3).start - hour, Event.UNKNOWN) + Entry(night(3).end + 2 * hour, Event.ON)
-        val trial = TriggerTrial.asleep(said(0) + said(1) + said(2), away, (0..3).map(::night))
+        val away = said(0) + said(1) + said(2) + Entry(night(3).start - hour, Event.UNKNOWN) + Entry(night(3).end + 2 * hour, Event.OFF)
+        val trial = TriggerTrial.asleep(away, (0..3).map(::night))
         assertEquals(Outcome.OUT_OF_REACH, trial.cases.last().outcome)
         assertTrue(trial.trusted)
     }
 
     @Test
     fun `out of reach only at the waking also says nothing`() {
-        val away = worn + Entry(night(3).end - hour, Event.UNKNOWN)
-        assertEquals(Outcome.OUT_OF_REACH, TriggerTrial.asleep(said(3).take(1), away, listOf(night(3))).cases.single().outcome)
+        assertEquals(Outcome.OUT_OF_REACH, outcomeOf(said(0).take(1) + Entry(night(0).end - hour, Event.UNKNOWN)))
+    }
+
+    @Test
+    fun `nor does a contact lost before the band is sure`() {
+        assertEquals(Outcome.OUT_OF_REACH, outcomeOf(listOf(Entry(0, Event.OFF), Entry(night(0).start + 3_000, Event.UNKNOWN))))
+    }
+
+    @Test
+    fun `the app closed after the waking takes nothing from the night`() {
+        assertEquals(Outcome.SEEN, outcomeOf(said(0) + Entry(night(0).end + 301, Event.UNKNOWN)))
+    }
+
+    @Test
+    fun `back to sleep soon after waking isn't a waking that was missed`() {
+        assertEquals(Outcome.SEEN, outcomeOf(said(0) + Entry(night(0).end + 1_800, Event.ON)))
     }
 
     @Test
     fun `asleep on the sofa with no sleep recorded is a false alarm`() {
         val noon = Entry(day + 12 * hour, Event.ON)
-        val trial = TriggerTrial.asleep(said(0) + said(1) + said(2) + noon + Entry(day + 13 * hour, Event.OFF), worn, (0..2).map(::night))
+        val trial = TriggerTrial.asleep(said(0) + said(1) + said(2) + noon + Entry(day + 13 * hour, Event.OFF), (0..2).map(::night))
         assertEquals(1, trial.falseAlarms)
         assertFalse(trial.trusted)
     }
 
     @Test
+    fun `a nap may be over before the band is sure of it`() {
+        val nights = (0..2).map(::night)
+        val nap = Span(day + 14 * hour, day + 15 * hour)
+        val quiet = TriggerTrial.asleep(said(0) + said(1) + said(2), nights + nap)
+        assertEquals(3, quiet.cases.size)
+        assertTrue(quiet.trusted)
+        val told = listOf(Entry(nap.start + 3_000, Event.ON), Entry(nap.end, Event.OFF))
+        assertEquals(0, TriggerTrial.asleep(said(0) + told + said(1) + said(2), nights + nap).falseAlarms, "nor is it a false alarm")
+    }
+
+    @Test
     fun `what comes after the last recorded night isn't judged yet`() {
-        val trial = TriggerTrial.asleep((0..3).flatMap { said(it) }, worn, (0..2).map(::night))
+        val trial = TriggerTrial.asleep((0..3).flatMap { said(it) }, (0..2).map(::night))
         assertEquals(0, trial.falseAlarms)
         assertTrue(trial.trusted)
     }
@@ -69,16 +101,17 @@ class TriggerTrialTest {
     @Test
     fun `only the last fourteen nights count`() {
         val nights = (0..19).map(::night)
-        val trial = TriggerTrial.asleep((6..19).flatMap { said(it) }, worn, nights)
+        val trial = TriggerTrial.asleep((6..19).flatMap { said(it) }, nights)
         assertEquals(14, trial.cases.size)
         assertTrue(trial.trusted)
     }
 
     @Test
-    fun `no nights, no trust`() = assertFalse(TriggerTrial.asleep(emptyList(), emptyList(), emptyList()).trusted)
+    fun `no nights, no trust`() = assertFalse(TriggerTrial.asleep(emptyList(), emptyList()).trusted)
 
     // --- off the wrist: a band on the charger can't be on the wrist ---
 
+    private val worn = listOf(Entry(0, Event.ON))
     private fun charge(i: Int) = i * day + 12 * hour
     private fun off(i: Int) = listOf(Entry(charge(i) - 60, Event.OFF), Entry(charge(i) + hour, Event.ON))
 

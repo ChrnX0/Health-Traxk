@@ -19,7 +19,7 @@ Where a picture of a watch face (and of a band app) can come from, when the phon
 
 - The main header's u32 at **0x20** is the absolute offset of the preview's image block.
 - Face header +0x04 holds the same offset for face 0. An AOD face has 0 or `FFFFFFFF` there, so AOD faces have no preview of their own.
-- A multi-style face has one preview: the first style.
+- A multi-style face has one for each style, at +0x04 of the face header of each normal record ([spec-face-rpk-formats.md](spec-face-rpk-formats.md) §1.6). The one at 0x20 is the first style's.
 
 ### 1.2 Image block
 
@@ -84,13 +84,15 @@ Decoding a 212 × 520 preview takes one pass over at most about 440 KB. The app 
   - `FaceInfo.7 backgroundColor` is a colour string.
   - `FaceInfo.8 backgroundImage` and `FaceInfo.12 backgroundImageList` are **MD5 strings** of photos the phone itself uploaded to a photo face. The band never returns the pixels.
   - `FaceInfo.17` (image group) is a list of `{md5, size}` pairs, also references to phone-uploaded photos.
-- **Subtypes.** The known type-4 subtypes are 0, 1, 2, 4, 5, 6, 10 and 11. None of them is "get preview".
+- **Subtypes.** The known type-4 subtypes are 0, 1, 2, 4, 5, 6, 10, 11, 12 and 13. None of them is "get preview".
 - **Data upload (type 22).** It has three messages: the upload request (22/0), the band's ack, and an upload control (22/1). All are for phone-to-band uploads. **No band-to-phone file transfer is known**, for faces or anything else.
 - **Band apps (type 20).** The list entry is `{1 package, 2 fingerprint, 3 versionCode, 4 canRemove, 5 name}`. No icon.
 
 ## 3. Built-in faces
 
 The band holds no picture of its built-in faces that it can send, and their files never pass through the phone. The only other source would be an online catalogue, which OpenMemeBand doesn't use. Shipping pictures of the built-in faces with the app is out: that's Xiaomi's artwork.
+
+The app paints them instead: the background colour of the style in use and one or two stripes of what stands out in it. Those colours were measured in the previews inside firmware 3.2.7 and are plain numbers in `FaceStyles`.
 
 ## 4. What OpenMemeBand does
 
@@ -101,8 +103,10 @@ The band holds no picture of its built-in faces that it can send, and their file
 | The band apps bundled in the APK | When the Faces & apps screen opens | OpenMemeBand's own apps, however they got onto the band |
 
 - Pictures are PNGs under the app's files dir (`face-previews/<faceId>.png`, `face-previews/apps/<package>.png`). Keys are checked to be digits or a package name before they become file names.
-- A face's preview is deleted when the app deletes that face from the band.
+- The styles of a face file are kept beside its picture (`face-previews/styles/`): their names, and one picture of each, up to 30. The list on the phone shows the one in use.
+- A face's preview and its styles are deleted when the app deletes that face from the band.
 - The app icon is the PNG that the `.rpk` manifest's `icon` names (at most 512 KB).
+- A face the band comes with is painted in the colours of its style (§3).
 - Every other face shows a plain tile.
 
 ## 5. Open questions

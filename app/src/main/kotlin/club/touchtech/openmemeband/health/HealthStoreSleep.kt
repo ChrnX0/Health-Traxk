@@ -190,7 +190,7 @@ fun HealthStore.hiddenSleeps(from: Long = 0L, to: Long = Long.MAX_VALUE): List<S
 }
 
 /** The sessions exactly as the band or an import recorded them. */
-private fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
+internal fun HealthStore.recordedSleeps(from: Long, to: Long): List<Sleep> = readableDatabase.rawQuery(
     "SELECT start, end_ts, tz, deep_min, light_min, rem_min, awake_min, score, avg_hr, avg_spo2, is_nap, source, file, in_bed FROM sleep " +
         "WHERE end_ts > ? AND start < ? ORDER BY start DESC",
     arrayOf(from.toString(), to.toString()),

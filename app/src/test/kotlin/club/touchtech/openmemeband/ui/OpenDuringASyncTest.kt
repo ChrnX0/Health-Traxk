@@ -105,7 +105,7 @@ class OpenDuringASyncTest : InTheMorning() {
     @Test
     fun `a set has the pulse that the band sends later`() {
         val start = at("08:00")
-        StrengthLogStore.save(app, StrengthLog.Session("$start", start, listOf(StrengthLog.Exercise("Supino", listOf(StrengthLog.Entry(8, 40.0, start + 300))))))
+        StrengthLogStore.change(app, start) { StrengthLog.add(it, "Supino", StrengthLog.Entry(8, 40.0, start + 300)) }
         see(Route.StrengthSession(start))
         assertSees("sem leitura de batimentos")
         sync { store.putMinutes(offset, listOf(MinuteSample(start + 240, heartRate = 128))) }

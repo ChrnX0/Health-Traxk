@@ -84,6 +84,7 @@ fun AlertsScreen() {
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     val records by viewModel.settingRecords.collectAsStateWithLifecycle()
     val capabilities by viewModel.capabilities.collectAsStateWithLifecycle()
+    val support by viewModel.bandSupport.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val link by context.bandManager.link.collectAsStateWithLifecycle()
     val connected = link is LinkState.Connected
@@ -111,6 +112,7 @@ fun AlertsScreen() {
     val camera = rememberCameraRemote()
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
+    val favouritesShown = support[BandSupport.FAVOURITES] != false
 
     PermissionSheets(perms) { perm, ok ->
         permTick++
@@ -157,7 +159,7 @@ fun AlertsScreen() {
                 row {
                     BandScreenRow(R.string.gaps_screen_on, R.string.gaps_screen_on_sub, screenOn, connected) { on ->
                         if (screenRaw != null) {
-                            viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnSettings(on).applyTo(screenRaw))
+                            viewModel.changeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS) { ScreenOnSettings(on).applyTo(it) }
                         } else {
                             viewModel.writeScreenOptions(MiscSettings(wakeScreen = on))
                         }
@@ -309,7 +311,7 @@ fun AlertsScreen() {
             cameraRemoteRows(camera)
         }
 
-        section(R.string.alerts_calendar_contacts) {
+        section(if (favouritesShown || sosShown) R.string.alerts_calendar_contacts else R.string.alerts_calendar_section) {
             row {
                 val n = events
                 SwitchListRow(
@@ -323,7 +325,7 @@ fun AlertsScreen() {
                     if (on && !calendarGranted) perms.ask(Perm.CALENDAR) else viewModel.update { it.copy(calendarOn = on) }
                 }
             }
-            row {
+            if (favouritesShown) row {
                 val n = starred
                 NavRow(
                     stringResource(R.string.alerts_favourites),

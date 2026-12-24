@@ -115,7 +115,7 @@ class NightNoticesTest {
     @Test
     fun `a night still being slept isn't a short one`() {
         clockReads(9)
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(Kind.SHORT_SLEEP, Kind.HRV_DOWN), days = 2))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(setOf(Kind.SHORT_SLEEP, Kind.HRV_DOWN), days = 2) }
         ordinaryNights(from = 24, to = 2)
         night(at(1, 1), at(1, 5), hrv = 20.0)
         night(at(0, 4), now - 6_000, hrv = 20.0)
@@ -130,7 +130,7 @@ class NightNoticesTest {
     @Test
     fun `a sync cut short after the morning's minutes says nothing about the night`() {
         clockReads(9)
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(setOf(Kind.SHORT_SLEEP), days = 2))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(setOf(Kind.SHORT_SLEEP), days = 2) }
         ordinaryNights(from = 24, to = 2)
         night(at(1, 1), at(1, 5))
         // The band files a night under the hour it began, and that of someone who fell asleep after midnight comes last.

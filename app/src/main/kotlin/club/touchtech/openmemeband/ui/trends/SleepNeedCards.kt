@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,8 +50,6 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
 import kotlin.math.abs
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /** From here on, sleeping longer on free days is worth a word: the size of the hidden debt in Kitamura et al. 2016. */
 private const val REBOUND_MINUTES = 60
@@ -220,7 +217,6 @@ internal fun freeNames(free: Set<DayOfWeek>): String {
 @Composable
 internal fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val locale = uiLocale()
     OmbSheet(onDismiss = onDismiss) {
         Text(stringResource(R.string.jetlag_free_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
@@ -230,7 +226,8 @@ internal fun FreeDaysSheet(free: Set<DayOfWeek>, onDismiss: () -> Unit) {
                 row {
                     SwitchListRow(
                         day.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.titlecase(locale) }, null, day in free,
-                        onChange = { on -> scope.launch(Dispatchers.IO) { WorkWeekStore.setFree(context.applicationContext, if (on) free + day else free - day) } },
+                        // Here and now, and not in the background: two days chosen one after the other are kept in that order.
+                        onChange = { on -> WorkWeekStore.change(context) { if (on) it + day else it - day } },
                     )
                 }
             }

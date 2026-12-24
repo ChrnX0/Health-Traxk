@@ -504,7 +504,7 @@ class OpenedFromOutsideTest : InTheMorning() {
     private fun lastDays() {
         nights()
         for (back in 40L downTo 0) store.putSummary(DailySummary(at("00:00", back), offset(), restingHr = if (back < 2) 70 else 54 + (back % 3).toInt()), at("08:00", back))
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2) }
         PersonalAlertNotifier.check(app, store)
     }
 

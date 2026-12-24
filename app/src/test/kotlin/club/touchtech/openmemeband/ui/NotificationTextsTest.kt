@@ -110,7 +110,7 @@ class NotificationTextsTest : InTheMorning() {
             WristClock.check(app)
         }
         for (mode in LifeMode.entries) for (alarms in listOf(emptyList(), listOf(1))) keep("last day of $mode, alarms off: $alarms") {
-            LifeModeStore.save(app, LifeModes.Period("$mode$alarms", mode, today - 3, today - 1, alarms = alarms, sensors = true))
+            LifeModeStore.save(app, LifeModes.Period("$mode$alarms", mode, today - 3, today - 1, alarms = alarms.map { LifeModes.Off(it) }, sensors = true))
             WristClock.check(app)
         }
         for (ringer in listOf(AudioManager.RINGER_MODE_NORMAL, AudioManager.RINGER_MODE_SILENT)) {
@@ -132,7 +132,7 @@ class NotificationTextsTest : InTheMorning() {
         keep("sleep") { SleepBriefing.deliver(app) }
         SentinelMorning.setEnabled(app, true)
         keep("far from the usual") { SentinelMorning.check(app, store) }
-        PersonalAlertNotifier.set(app, PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2))
+        PersonalAlertNotifier.change(app) { PersonalAlertNotifier.Choices(PersonalAlerts.Kind.entries.toSet(), days = 2) }
         twoBadDays()
         keep("alert") { PersonalAlertNotifier.check(app, store) }
         // Many of them, the last one at the widest hours.

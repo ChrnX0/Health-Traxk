@@ -33,7 +33,7 @@
     <string name="ux_fold_open">Open</string>
     <string name="ux_fold_closed">Closed</string>
     <string name="ux_sleep_compare">Compare with other nights</string>
-    <string name="ux_sleep_compare_sub">Your pattern, weekends, last 4 weeks and what changes your sleep</string>
+    <string name="ux_sleep_compare_sub">Your pattern, weekends, last 4\u00A0weeks and what changes your sleep</string>
     <string name="ux_sleep_readings">The night\'s readings</string>
     <string name="ux_sleep_readings_sub">Breathing, times awake and how much was recorded</string>
     <string name="ux_diary_more">Add details</string>
@@ -43,7 +43,7 @@
     <string name="ux_workouts_zones">Heart zones</string>
     <string name="ux_workouts_week_none">No workouts yet</string>
     <string name="ux_workouts_usual">Your usual week: %1$s</string>
-    <string name="ux_workouts_weeks">Last %1$d weeks</string>
+    <string name="ux_workouts_weeks">Last %1$d\u00A0weeks</string>
     <string name="ux_workout_compare">Compare</string>
     <string name="ux_workout_export">Export and route privacy</string>
     <string name="ux_workout_export_sub">GPX, TCX or FIT, hiding the start and the end</string>
@@ -81,7 +81,7 @@
     <string name="ux_symptom_cold">Stuffy nose</string>
     <string name="ux_symptom_anxious">Anxiety</string>
     <string name="ux_symptom_why">What the diary shows</string>
-    <string name="ux_symptom_why_sub">With %1$d days noted, the app sets sleep, resting heart rate and training side by side for days with and without the symptom.</string>
+    <string name="ux_symptom_why_sub">With %1$d\u00A0days noted, the app sets sleep, resting heart rate and training side by side for days with and without the symptom.</string>
     <string name="ux_mode_what">What is going on?</string>
     <string name="ux_mode_sick_sub">Flu, fever or recovery</string>
     <string name="ux_mode_travel_sub">Another time zone or out of routine</string>

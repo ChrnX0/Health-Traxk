@@ -17,8 +17,10 @@ internal object RhythmLibrary {
     private val file = JsonFile("vibrations.json")
     val changes: StateFlow<Long> = file.changes
 
-    fun all(context: Context): Map<String, List<VibrationSegment>> =
-        file.read(context).objects(RHYTHMS) { entry -> entry.getString("name") to rhythm(entry.getJSONArray("segments")) }.toMap()
+    fun all(context: Context): Map<String, List<VibrationSegment>> = all(file.read(context))
+
+    private fun all(root: JSONObject): Map<String, List<VibrationSegment>> =
+        root.objects(RHYTHMS) { entry -> entry.getString("name") to rhythm(entry.getJSONArray("segments")) }.toMap()
 
     fun keep(context: Context, name: String, rhythm: List<VibrationSegment>) = change(context) { it + (name to rhythm) }
 
@@ -26,11 +28,9 @@ internal object RhythmLibrary {
 
     fun rename(context: Context, from: String, to: String) = change(context) { all -> all.entries.associate { (name, rhythm) -> (if (name == from) to else name) to rhythm } }
 
-    private fun change(context: Context, edit: (Map<String, List<VibrationSegment>>) -> Map<String, List<VibrationSegment>>) {
-        val new = edit(all(context))
-        file.edit(context) { root ->
-            root.put(RHYTHMS, JSONArray(new.map { (name, rhythm) -> JSONObject().put("name", name).put("segments", JSONArray(rhythm.map(::entry))) }))
-        }
+    /** The band answers on another thread than the one a rhythm is kept on, so what is there is read inside [JsonFile.edit]. */
+    private fun change(context: Context, edit: (Map<String, List<VibrationSegment>>) -> Map<String, List<VibrationSegment>>) = file.edit(context) { root ->
+        root.put(RHYTHMS, JSONArray(edit(all(root)).map { (name, rhythm) -> JSONObject().put("name", name).put("segments", JSONArray(rhythm.map(::entry))) }))
     }
 
     private fun entry(segment: VibrationSegment) = JSONObject().put("ms", segment.ms).apply { segment.strength?.let { put("strength", it.name) } }

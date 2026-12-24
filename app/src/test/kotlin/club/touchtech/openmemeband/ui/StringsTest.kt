@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.holding
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -43,7 +44,7 @@ class StringsTest {
     /** Every page, score and notice holds a night against [PersonalRange]. A text with another stretch of time, a median or an average would tell of another calculation. */
     @Test
     fun `what is usual for a night is told as the one range it is`() {
-        val weeks = "${PersonalRange.WINDOW_DAYS / 7} (weeks|semanas)"
+        val weeks = "${PersonalRange.WINDOW_DAYS / 7}\\\\u00A0(weeks|semanas)"
         val timed = listOf(
             "low_within", "low_above", "low_below", "low_how_usual", "move_within", "move_above", "move_below",
             "truth_breathing_within", "truth_breathing_above", "truth_breathing_below", "truth_breathing_how_usual",
@@ -57,13 +58,22 @@ class StringsTest {
             "traxk_morning_sleep_short", "traxk_morning_sleep_long", "traxk_morning_sleep_on_target", "traxk_morning_evidence_sleep",
             "traxk_alert_resting", "traxk_alert_hrv", "traxk_alert_resting_body", "traxk_alert_hrv_body", "traxk_learned_range",
         )
-        val another = Regex("\\d (days|dias|nights|noites)|median|averag|média|baseline|padrão recente|referência", RegexOption.IGNORE_CASE)
+        val another = Regex("\\d(\\\\u00A0| )(days|dias|nights|noites)|median|averag|média|baseline|padrão recente|referência", RegexOption.IGNORE_CASE)
         val wrong = listOf("values", "values-pt-rBR").flatMap { folder ->
             val all = strings(folder)
             (timed.filter { !Regex(weeks).containsMatchIn(all[it].orEmpty()) } + (timed + short).filter { name -> all[name]?.let(another::containsMatchIn) ?: true })
                 .distinct().map { "$folder $it: ${all[it]}" }
         }
         assertEquals("", wrong.joinToString("\n"))
+    }
+
+    /** Only the words to search a setting by have it as people type it. */
+    @Test
+    fun `an oxygen measure has its small 2`() {
+        val found = listOf("values", "values-pt-rBR").flatMap { f ->
+            strings(f).filter { (name, text) -> !name.startsWith("control_words") && Regex("(VO|SpO)2").containsMatchIn(text) }.map { "$f ${it.key}: ${it.value}" }
+        }
+        assertEquals(emptyList<String>(), found)
     }
 
     @Test
@@ -74,10 +84,10 @@ class StringsTest {
         assertEquals(listOf("values", "values-pt-rBR").map { "$it trends_dur_hm: %1\$dh\\u00A0%2\$02dm" }, found)
     }
 
-    /** "131" at the end of a line and "bpm" on the next, or "6:10" and "PM": the space between them is one that doesn't break. */
+    /** "131" at the end of a line and "bpm" on the next, "6:10" and "PM", or "6" and "weeks": the space between them is one that doesn't break. */
     @Test
     fun `a number keeps its unit`() {
-        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d)\\+? (${RealApp.UNITS})(?![\\p{L}\\d/])")
+        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d)\\+? (${RealApp.UNITS}|${RealApp.TIMES})(?![\\p{L}\\d/])")
         val found = listOf("values", "values-pt-rBR").flatMap { folder ->
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
                 file.readLines().filter { ("<string " in it || "<item " in it) && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
@@ -118,6 +128,52 @@ class StringsTest {
         val texts = listOf("values", "values-pt-rBR").flatMap { f -> strings(f).filterValues(loose::containsMatchIn).map { "$f ${it.key}: ${it.value}" } }
         val found = texts + code().filter { (_, line) -> loose.containsMatchIn(line) }.map { (file, line) -> "$file: $line" }
         assertEquals("write \\uFEFF after the dots in", "", found.joinToString("\n"))
+    }
+
+    /** "28:00" at the end of a line and "· 140 bpm" on the next: the mark between two facts, or between the ends of a range, belongs to the words before it. */
+    @Test
+    fun `a mark between two facts stays with the first`() {
+        val (inTexts, inCode) = listOf("${RealApp.MARKS}/", RealApp.MARKS).map { Regex(" [$it]( |\"|\$)") }
+        val texts = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { ("<string " in it || "<item " in it) && inTexts.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        val found = texts + code().filter { (_, line) -> inCode.containsMatchIn(line.substringBefore(" // ")) }.map { (file, line) -> "$file: $line" }
+        assertEquals("write \\u00A0 before the mark in", "", found.joinToString("\n"))
+    }
+
+    /** "Resting 54 · average" at the end of a line and "81" alone on the next: a word stays with the number that it speaks of. */
+    @Test
+    fun `a word between two marks stays with its number`() {
+        val loose = Regex("(>|· )[\\p{L}-]+[:.]? %(\\d\\\$)?d(?=\\\\u00A0·|<)")
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { "\\u00A0·" in it && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        assertEquals("write \\u00A0 before the number in", "", found.joinToString("\n"))
+    }
+
+    /** "REM 1h 59m · 5" at the end of a line and "nights" on the next. */
+    @Test
+    fun `a counted noun stays with its number`() {
+        val loose = Regex(">%(\\d\\\$)?[ds] [\\p{L}-]+</item>")
+        val found = listOf("values", "values-pt-rBR").flatMap { folder ->
+            File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
+                file.readLines().filter { loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
+            }
+        }
+        assertEquals("write \\u00A0 after the number in", "", found.joinToString("\n"))
+    }
+
+    /** With "Mais" held to the 3 and not the 3 to "treinos", the number was alone at the end of its line. */
+    @Test
+    fun `a count inside a sentence is held to its noun and to nothing else`() {
+        assertEquals("Mais 3\u00A0treinos", "Mais 3 treinos".holding(3))
+        assertEquals("+5\u00A0pontos", "+5 pontos".holding(5))
+        assertEquals("7\u00A0noites conferidas", "7\u00A0noites conferidas".holding(7))
+        assertEquals("Falta 1\u00A0min para o recomendado.", "Falta 1\u00A0min para o recomendado.".holding(1))
     }
 
     /** Android's own dates with an hour have a space that breaks before AM or PM. */

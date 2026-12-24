@@ -117,7 +117,7 @@ class Message(data: ByteArray) {
  * [connect] puts it straight into a logged-in session. [turnOn] only puts it in reach: the app's own service then has to find
  * it and log in, as on a phone.
  */
-class SimulatedBand(private val app: OpenMemeBandApp, private val address: String = ADDRESS) {
+class SimulatedBand(private val app: OpenMemeBandApp, private val address: String = ADDRESS, private val serial: String = "SIMULATED/0001") {
     @Volatile var writes = Answers.YES
 
     @Volatile var reads = Answers.YES
@@ -215,7 +215,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** It wants the days off of this year and of the next, as it does when a day has gone by since it was last told. */
     fun askForDaysOff() = LocalDate.now().year.let { year -> listOf(year, year + 1) }.forEach { year -> send(17, 7) { it.message(19, Fields().message(7, Fields().int(1, year))) } }
 
-    /** Id and the alarm's own message. */
+    /** Id and the alarm's own message. The id is its place in the band's list, 0 to 9: see [place]. */
     val alarms = mutableListOf(1 to alarm(6, 30, on = true), 2 to alarm(9, 0, on = false))
 
     /** The alarm that rings on it now. */
@@ -223,9 +223,30 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     val tasks = mutableListOf(1 to task("Pagar a conta de luz"))
     val clocks = mutableListOf("C173")
 
-    class Face(val id: String, val name: String, var current: Boolean, val removable: Boolean)
+    /** The look of one that has [styles] can be chosen. One that is [builtIn] came with the band, which also says that it can be removed. */
+    class Face(
+        val id: String,
+        val name: String,
+        @Volatile var current: Boolean,
+        val removable: Boolean,
+        val styles: List<String> = emptyList(),
+        val version: Int = 1,
+        val builtIn: Boolean = false,
+        /** Place → what is in it. */
+        val slots: MutableMap<String, String> = mutableMapOf(),
+        val positions: Int = 1,
+    ) {
+        /** Which of [styles] is in use. */
+        @Volatile var style = 0
+        @Volatile var position = 0
+        @Volatile var colour = 0
 
-    val faces = mutableListOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true))
+        /** Deleted, as far as the phone hears. */
+        @Volatile var hidden = false
+    }
+
+    val faces = CopyOnWriteArrayList(listOf(Face("101", "Clássico", current = true, removable = false), Face("903", "Montanha azul", current = false, removable = true)))
+    private val looks = BandFaces(this)
 
     class QuickApp(val id: String, val name: String, val removable: Boolean = true)
 
@@ -272,8 +293,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     @Volatile var worn = true
         private set
 
-    @Volatile var asleep = false
-        private set
+    /** It takes its wearer for asleep. */
+    val asleep: Boolean get() = bedtime.asleep
 
     /** Put on the charger or taken off it. The band says so by itself, but not how full it is. */
     fun charge(on: Boolean) {
@@ -282,11 +303,8 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         send(2, 79) { it.message(4, Fields().message(49, Fields().int(1, yesNo(on)).int(2, yesNo(worn)))) }
     }
 
-    /** Falls asleep or wakes up, as the band sees it. */
-    fun sleep(on: Boolean) {
-        asleep = on
-        send(2, 79) { it.message(4, Fields().message(49, Fields().int(3, yesNo(on)))) }
-    }
+    /** Falls asleep or wakes up, as the band sees it. A real one gives no word on that: all it does is ask about the phone. */
+    fun sleep(on: Boolean) = if (on) bedtime.sleep() else bedtime.getUp()
 
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 
@@ -370,6 +388,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     fun alarmOn(id: Int): Boolean = Message(alarms.first { it.first == id }.second).int(5) == 1
 
+    /** The id that the alarm at [hour]:[minute] has by now. */
+    fun alarmAt(hour: Int, minute: Int): Int? = alarms.firstOrNull { (_, own) -> Message(own).message(2)!!.let { it.int(1) == hour && it.int(2) == minute } }?.first
+
     /** How alarm [id] repeats, and its days when it has days of its own. */
     fun alarmRepeat(id: Int): Pair<Int?, Int?> = Message(alarms.first { it.first == id }.second).let { it.int(3) to it.int(4) }
 
@@ -403,6 +424,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 reader.feed(bytes).filter { it.type == FrameType.DATA }.forEach { frame ->
                     session.onBytes(SppV2Frame.ack(frame.sequence).encode())
                     val data = DataPayload.decode(frame.payload)
+                    if (data.channel == DataPayload.CHANNEL_DATA) receivePart(data.body)
                     if (data.channel == DataPayload.CHANNEL_COMMAND) receive(if (data.encrypted) keys.encryptStream(data.body) else data.body)
                 }
             },
@@ -412,7 +434,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         field(session, "stage").set(session, Stage.READY)
         field(connection, "session").set(connection, session)
         field(connection, "addressInUse").set(connection, address)
-        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", "SIMULATED"), battery)
+        state().value = LinkState.Connected(DeviceInfo(model, "3.2.7", serial), battery)
         (field(connection, "_batteryReadAt").get(connection) as MutableStateFlow<Long?>).value = System.currentTimeMillis() - batteryAge
         (field(connection, "_capabilities").get(connection) as MutableStateFlow<BandCapabilities?>).value = BandCapabilities(capabilities)
         (field(connection, "_ready").get(connection) as MutableSharedFlow<Unit>).tryEmit(Unit)
@@ -521,6 +543,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         }
     }
 
+    /** One part of a file that the app sends. */
+    internal fun receivePart(bytes: ByteArray) = looks.part(bytes)
+
     internal fun receive(command: ByteArray) {
         val request = Message(command)
         val type = request.int(1) ?: 0
@@ -546,6 +571,13 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun answer(type: Int, subtype: Int, r: Message) {
+        if (model == BAND_10) when ("$type/$subtype") {
+            // Nothing in the program of firmware 3.2.7 takes these: its list of workouts is always the same, and all it asks the phone's
+            // contacts is who calls (docs/protocol/spec-display-layout.md §4, spec-calendar-contacts.md).
+            "2/40", "21/0", "21/1", "21/7" -> return
+            // Nor does it have pictures of its screen, and this it does say (docs/protocol/spec-screenshots.md).
+            "2/108", "2/113" -> return send(type, subtype) { it.int(STATUS, 1) }
+        }
         settings.firstOrNull { it.type == type && it.get == subtype }?.let { s ->
             if (model == BAND_10) when (s) {
                 // docs/protocol/spec-display-layout.md §1 and §5a, spec-band-settings-extra.md §2.
@@ -570,7 +602,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         (fromPhone.take("$type/$subtype", r) ?: weather.take("$type/$subtype", r))?.let { return write(type, subtype, change = it) }
         when ("$type/$subtype") {
             "2/1" -> send(type, subtype) { it.message(4, Fields().message(2, Fields().message(1, Fields().int(1, battery.levelPercent).int(2, if (battery.charging == true) 1 else 2)))) }
-            "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, "SIMULATED/0001").text(2, "3.2.7").text(3, "").text(4, model))) }
+            "2/2" -> send(type, subtype) { it.message(4, Fields().message(3, Fields().text(1, serial).text(2, "3.2.7").text(3, "").text(4, model))) }
             "2/78" -> read(type, subtype) { it.message(4, Fields().message(48, Fields().bool(1, battery.charging == true).int(2, battery.levelPercent).bool(3, worn).bool(4, asleep))) }
             "8/1", "8/2" -> {
                 // Someone who asks for the day's files is up: the night it is recording ends there (docs/protocol/spec-activity-sync.md §4.1).
@@ -629,14 +661,18 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "2/83" -> read(type, subtype) { it.message(4, Fields().message(53, widgets.list())) }
             "2/84" -> write(type, subtype) { widgets.take(r.message(4)) }
             "2/85" -> read(type, subtype) { it.message(4, Fields().message(54, widgets.all())) }
-            "4/0" -> read(type, subtype) { out ->
-                out.message(6, Fields().message(1, Fields().apply { faces.forEach { message(1, Fields().text(1, it.id).text(2, it.name).bool(3, it.current).bool(4, it.removable)) } }))
+            "4/0" -> read(type, subtype) { it.message(6, looks.list()) }
+            "4/1", "4/2" -> write(type, subtype, ok = { it.message(6, Fields().bool(4, true)) }, no = { it.message(6, Fields().bool(4, false)) }) {
+                r.message(6)?.text(2).let { if (subtype == 1) looks.wear(it) else looks.delete(it) }
             }
-            "4/1", "4/2" -> if (writes != Answers.SILENCE) {
-                val id = r.message(6)?.text(2)
-                if (writes == Answers.YES) if (subtype == 1) faces.forEach { it.current = it.id == id } else faces.removeAll { it.id == id }
-                send(type, subtype) { it.message(6, Fields().bool(4, writes != Answers.NO)) }
+            "4/4" -> send(type, subtype) { it.message(6, Fields().int(5, looks.prepare(r.message(6)?.message(6)))) }
+            "4/11" -> {
+                val asked = r.message(6)?.message(12)
+                fun answer(code: Int): (Fields) -> Unit = { it.message(6, Fields().message(13, Fields().text(1, asked?.text(1).orEmpty()).int(2, code))) }
+                var code = BandFaces.DONE
+                write(type, subtype, ok = { answer(code)(it) }, no = answer(BandFaces.REFUSED)) { code = looks.edit(asked) }
             }
+            "22/0" -> send(type, subtype) { it.message(24, looks.announced(r.message(24)?.message(1))) }
             // Erase everything and unpair: a real band answers by going away.
             "2/0" -> Unit
             "20/0" -> read(type, subtype) { out ->
@@ -653,16 +689,21 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
             "7/1" -> r.message(9)?.message(4)?.all(1)?.forEach { notices.remove(Message(it).int(1) ?: 0) }
             "7/9" -> read(type, subtype) { out -> out.message(9, Fields().message(9, Fields().int(1, 1).apply { replies.forEach { text(2, it) } }.int(3, 5))) }
             "7/12" -> write(type, subtype) { replies = r.message(9)!!.message(9)!!.all(2).map { String(it) } }
-            "17/0" -> read(type, subtype) { out -> out.message(19, Fields().message(1, listing(alarms, 10).bool(3, alarmsByDaysOff).bool(4, true))) }
+            "17/0" -> read(type, subtype) { out ->
+                out.message(19, Fields().message(1, listing(alarms.sortedBy { it.first }, ALARMS).bool(3, alarmsByDaysOff).bool(4, true)))
+            }
             "17/6" -> {
                 var status = 0
                 write(type, subtype, ok = { it.int(STATUS, status) }) { status = daysOff.take(r.message(19)) }
             }
-            "17/1" -> write(type, subtype) { alarms += nextId++ to kept(r.message(19)!!.message(2)!!) }
-            "17/2", "17/5" -> write(type, subtype) {
+            "17/1" -> place(subtype, r.message(19)!!.message(2)!!)
+            "17/2" -> r.message(19)!!.message(3)!!.let { place(subtype, it.message(2)!!, out = it.int(1)) }
+            "17/5" -> {
                 val info = r.message(19)!!.message(3)!!
                 val at = alarms.indexOfFirst { it.first == info.int(1) }
-                if (at >= 0) alarms[at] = alarms[at].first to kept(info.message(2)!!)
+                // One that it doesn't have comes back as an alarm with nothing in it, and with no error.
+                if (at < 0) return send(type, subtype) { it.message(19, Fields().message(3, Fields().int(1, 0).bytes(2, alarm(0, 0, on = false)))) }
+                write(type, subtype) { alarms[at] = alarms[at].first to kept(info.message(2)!!) }
             }
             "17/4" -> write(type, subtype) { remove(alarms, r.message(19)!!.message(5)!!) }
             // Nothing comes back until the alarm ends there.
@@ -683,6 +724,21 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun listing(items: List<Pair<Int, ByteArray>>, max: Int) = Fields().apply { items.forEach { (id, own) -> message(1, Fields().int(1, id).bytes(2, own)) } }.int(2, max)
+
+    /**
+     * Firmware 3.2.7 puts an alarm in the first free place of its list, also one that it takes [out] to change. That place is its id, which
+     * the answer tells (docs/protocol/spec-weather-music-schedule.md §3.3). What it says with no place left wasn't read.
+     */
+    private fun place(subtype: Int, asked: Message, out: Int? = null) {
+        // Asked to change one that it doesn't have, it says 3 where the new id goes, as if that were it.
+        if (out != null && alarms.none { it.first == out }) return send(17, subtype) { it.message(19, Fields().int(4, 3)) }
+        val free = (0 until ALARMS).firstOrNull { place -> place == out || alarms.none { it.first == place } }
+            ?: return send(17, subtype) { it.int(STATUS, 1) }
+        write(17, subtype, ok = { it.int(STATUS, 0).message(19, Fields().int(4, free)) }) {
+            alarms.removeAll { it.first == out }
+            alarms += free to kept(asked)
+        }
+    }
 
     /** [asked] as firmware 3.2.7 keeps an alarm: by its days, and any repeat it has no days for, 4 included, as one that rings once. */
     private fun kept(asked: Message): ByteArray {
@@ -713,6 +769,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
 
     companion object {
         const val STATUS = 100
+
+        /** How many alarms it has room for. */
+        private const val ALARMS = 10
 
         /** The field with everything about health. The band answers a write to it with this field, empty for a yes, and without a [STATUS]. */
         private const val HEALTH = 10

@@ -79,27 +79,32 @@ internal class DrawnTexts private constructor(private val page: Bitmap) : Canvas
         return (covered + over).map { it.replace('\u00a0', ' ') }.distinct()
     }
 
-    /** How many points of the letters of [line] aren't seen on the page: drawn again on an [empty] one, the same letters are solid there. */
+    /**
+     * How many points of the letters of [line] aren't seen on the page: drawn again on an [empty] one, the same letters are solid there.
+     * A letter halfway between two points takes one or the other, not always the same on the two pages: only what it has both ways counts.
+     */
     private fun hidden(line: Line, empty: Bitmap): Int {
         val at = Rect().also { line.box.roundOut(it) }
         if (!at.intersect(0, 0, page.width, page.height)) return 0
         fun points(of: Bitmap) = IntArray(at.width() * at.height()).also { of.getPixels(it, 0, at.width(), at.left, at.top, at.width(), at.height()) }
         val seen = points(page)
         return (if (line.paint.letterSpacing == 0f) listOf(0) else EDGES).minOf { edge ->
-            val letters = Canvas(empty).run {
-                clipRect(at)
-                save()
-                setMatrix(line.matrix)
-                drawTextRun(line.text, 0, line.text.length, 0, line.text.length, line.x, line.y, false, Paint(line.paint).apply { flags = flags or edge })
-                restore()
-                points(empty).also { drawColor(0, PorterDuff.Mode.CLEAR) }
+            val letters = listOf(-HALFWAY, HALFWAY).map { aside ->
+                Canvas(empty).run {
+                    clipRect(at)
+                    save()
+                    setMatrix(line.matrix)
+                    drawTextRun(line.text, 0, line.text.length, 0, line.text.length, line.x + aside, line.y, false, Paint(line.paint).apply { flags = flags or edge })
+                    restore()
+                    points(empty).also { drawColor(0, PorterDuff.Mode.CLEAR) }
+                }
             }
             // Not where two see-through letters touch, which is darker.
-            val solid = letters.indices.filter { abs(Color.alpha(letters[it]) - line.paint.alpha) <= 2 }
+            val solid = seen.indices.filter { letters.all { way -> abs(Color.alpha(way[it]) - line.paint.alpha) <= 2 } }
             // Text that lets its ground through, or is dimmed with all of its row, has another colour than its own: the one that most of it has.
             val own = line.paint.color.takeIf { ink -> solid.count { !far(seen[it], ink) } > solid.size / 20 }
             val ink = own ?: most(solid.map { seen[it] })
-            val ground = most(letters.indices.filter { Color.alpha(letters[it]) == 0 }.map { seen[it] })
+            val ground = most(seen.indices.filter { letters.all { way -> Color.alpha(way[it]) == 0 } }.map { seen[it] })
             if (ink == ground) solid.size else solid.count { far(seen[it], ink!!) }
         }
     }
@@ -111,6 +116,9 @@ internal class DrawnTexts private constructor(private val page: Bitmap) : Canvas
     companion object {
         /** Android trims the space between spaced letters at the start and at the end of a line, and doesn't say so to who draws a copy. */
         private val EDGES = listOf(0, Paint.TEXT_RUN_FLAG_LEFT_EDGE, Paint.TEXT_RUN_FLAG_RIGHT_EDGE, Paint.TEXT_RUN_FLAG_LEFT_EDGE or Paint.TEXT_RUN_FLAG_RIGHT_EDGE)
+
+        /** Enough to send a letter that is halfway between two points to either of them, and leave all the others where they are. */
+        private const val HALFWAY = 0.02f
 
         /** What can't be read whole in [window]. */
         fun unread(window: View): List<String> {

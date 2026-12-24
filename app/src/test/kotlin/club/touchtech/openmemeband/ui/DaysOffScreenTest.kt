@@ -111,14 +111,14 @@ class DaysOffScreenTest : RealApp() {
         assertSees("Finais de semana")
         tap("Salvar na pulseira")
         assertSees("Alarme salvo na pulseira")
-        assertEquals(DAYS_OFF, band.alarmRepeat(1).first)
+        assertEquals(DAYS_OFF, band.alarmRepeat(band.alarmAt(6, 30)!!).first)
         assertTrue(await { band.daysOff.years.keys == bothYears })
         assertSees("06:30 Dias de folga")
     }
 
     @Test
     fun `the days shown for such an alarm are those of one's own week, and touching one makes it an alarm for certain days`() {
-        WorkWeekStore.setFree(app, setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY))
+        WorkWeekStore.change(app) { setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY) }
         openWithBand()
         go(Route.Alarms)
         tap("06:30 Todos os dias")
@@ -130,7 +130,7 @@ class DaysOffScreenTest : RealApp() {
         assertEquals(listOf("segunda-feira", "sábado", "domingo"), chosenDays())
         tap("Salvar na pulseira")
         assertSees("Alarme salvo na pulseira")
-        assertEquals("Monday, Saturday and Sunday", 5 to 0b1100001, band.alarmRepeat(1))
+        assertEquals("Monday, Saturday and Sunday", 5 to 0b1100001, band.alarmRepeat(band.alarmAt(6, 30)!!))
         assertFalse("${band.commands}", "17/6" in band.commands)
     }
 
@@ -358,7 +358,7 @@ class DaysOffScreenTest : RealApp() {
         assertSees("07:00")
         assertTrue(chosen("Dias de folga"))
         tap("Salvar na pulseira")
-        assertTrue(await { band.alarms.last().first >= 10 && band.alarmRepeat(band.alarms.last().first).first == DAYS_OFF })
+        assertTrue(await { band.alarmAt(7, 0)?.let { band.alarmRepeat(it).first } == DAYS_OFF })
     }
 
     private fun openDaysOff(onBand: Boolean) {
