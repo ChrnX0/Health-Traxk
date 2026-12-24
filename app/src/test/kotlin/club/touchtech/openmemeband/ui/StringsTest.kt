@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.holding
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -164,6 +165,15 @@ class StringsTest {
             }
         }
         assertEquals("write \\u00A0 after the number in", "", found.joinToString("\n"))
+    }
+
+    /** With "Mais" held to the 3 and not the 3 to "treinos", the number was alone at the end of its line. */
+    @Test
+    fun `a count inside a sentence is held to its noun and to nothing else`() {
+        assertEquals("Mais 3\u00A0treinos", "Mais 3 treinos".holding(3))
+        assertEquals("+5\u00A0pontos", "+5 pontos".holding(5))
+        assertEquals("7\u00A0noites conferidas", "7\u00A0noites conferidas".holding(7))
+        assertEquals("Falta 1\u00A0min para o recomendado.", "Falta 1\u00A0min para o recomendado.".holding(1))
     }
 
     /** Android's own dates with an hour have a space that breaks before AM or PM. */
