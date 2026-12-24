@@ -420,6 +420,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
         )
         ChartScrub(
             slots = hours,
+            name = stringResource(R.string.traxk_readings_coverage),
             modifier = Modifier.fillMaxWidth(),
             tip = { hour ->
                 val base = stringResource(R.string.traxk_readings_hour, clock.ofDay(day.date, hour * 3600), counted(R.plurals.count_readings, counts[hour] ?: 0))

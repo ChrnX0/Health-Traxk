@@ -27,8 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -332,11 +330,11 @@ private fun ExternalChart(kind: ExternalKind, points: List<ExternalDays.Point?>)
     val room = ((top - bottom) * 0.1).takeIf { it > 0 } ?: 1.0
     val high = top + if (bars) 0.0 else room
     val low = if (bars) 0.0 else bottom - room
-    val about = externalName(kind.key)
     ChartScrub(
         slots = points.size,
+        name = externalName(kind.key),
         tip = { i -> points[i]?.let { p -> "${if (p.from == p.to) dayText(p.to) else "${dayText(p.from)}\u00A0– ${dayText(p.to)}"}\u00A0· ${externalText(kind.key, p.value, p.second)}" } },
-        modifier = Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = about },
+        modifier = Modifier.fillMaxWidth().height(180.dp),
         guide = if (bars) null else c.text,
     ) { picked ->
         Canvas(Modifier.fillMaxSize()) {

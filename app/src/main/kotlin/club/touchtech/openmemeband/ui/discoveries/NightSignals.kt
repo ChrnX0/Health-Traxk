@@ -15,8 +15,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.discovery.DiscoveryReport
@@ -103,8 +101,9 @@ private fun NightDots(metric: NightMetric, readings: List<Reading>, newest: Read
     val span = (high - low).takeIf { it > 0 } ?: 1.0
     ChartScrub(
         slots = nights,
+        name = about,
         tip = { i -> byDay[first + i]?.let { "${dayText(first + i)}\u00A0· ${amount(metric, it)}" } },
-        modifier = Modifier.fillMaxWidth().height(56.dp).semantics { contentDescription = about },
+        modifier = Modifier.fillMaxWidth().height(56.dp),
         guide = c.text,
     ) {
         Canvas(Modifier.fillMaxSize()) {

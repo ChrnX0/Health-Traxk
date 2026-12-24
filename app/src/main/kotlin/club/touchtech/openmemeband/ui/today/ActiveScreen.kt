@@ -238,16 +238,16 @@ private fun DayColumns(week: ActiveWeek) {
     val c = Omb.colors
     val days = week.days
     val top = maxOf(days.maxOf { it.minutes?.points ?: 0 }, DAY_SCALE).toFloat()
-    val spoken = stringResource(R.string.active_per_day)
     val strength = stringResource(R.string.active_strength)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ChartScrub(
             slots = days.size,
+            name = stringResource(R.string.active_per_day),
             tip = { i -> days.getOrNull(i)?.takeIf { !it.date.isAfter(week.today) }?.let { stringResource(R.string.today_sub, shortDay(it.date), split(it.minutes)) } },
             modifier = Modifier.fillMaxWidth(),
             mirrorInRtl = true,
         ) { picked ->
-            Columns(days.size, 140.dp, DAY_GAP, spoken) { i ->
+            Columns(days.size, 140.dp, DAY_GAP) { i ->
                 val minutes = days[i].minutes
                 fun Color.lit() = dimmedUnless(i == picked, picked != null)
                 when {
@@ -333,6 +333,7 @@ private fun WeeksCard(weeks: List<ActiveWeek>, onWeek: (LocalDate) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartScrub(
                 slots = weeks.size,
+                name = stringResource(R.string.active_by_week_spoken, weeks.size),
                 tip = { i ->
                     weeks.getOrNull(i)?.let { week ->
                         val says = stringResource(R.string.today_sub, dateRange(week.days.first().date, week.days.last().date), weekText(week))
@@ -344,7 +345,7 @@ private fun WeeksCard(weeks: List<ActiveWeek>, onWeek: (LocalDate) -> Unit) {
                 mirrorInRtl = true,
                 onOpen = { i -> if (i in 0 until weeks.lastIndex) onWeek(weeks[i].days.first().date) },
             ) { picked ->
-                Columns(weeks.size, 110.dp, 5.dp, stringResource(R.string.active_by_week_spoken, weeks.size), line = ActiveWeek.MINIMUM / top) { i ->
+                Columns(weeks.size, 110.dp, 5.dp, line = ActiveWeek.MINIMUM / top) { i ->
                     val color = when {
                         !weeks[i].quality.usable -> c.textSecondary.copy(alpha = 0.3f)
                         i == weeks.lastIndex -> c.move

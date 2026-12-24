@@ -331,7 +331,7 @@ class ScreenTour {
 
     /** The next value of the chart on the card that has [label], as a screen reader asks for it. */
     private fun pick(label: String) {
-        val chart = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.lastOrNull { n -> !n.config.getOrNull(SemanticsActions.CustomActions).isNullOrEmpty() && all(n).any { label in words(it) } }
+        val chart = roots().flatMap { all(it.semanticsOwner.rootSemanticsNode) }.lastOrNull { n -> SemanticsActions.CustomActions in n.config && listOfNotNull(n, n.parent).any { label in words(it) } }
         if (chart == null) println("TOUR no chart '$label'") else chart.config[SemanticsActions.CustomActions].first().action()
     }
 

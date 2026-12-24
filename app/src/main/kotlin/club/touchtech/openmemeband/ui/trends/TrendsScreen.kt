@@ -566,6 +566,7 @@ private fun NightlyChart(t: Trends, goalHours: Int) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = goalWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DayBars(
                 values = nights,
+                name = stringResource(R.string.trends_sleep_avg),
                 height = barMax,
                 gap = if (week) 10.dp else if (t.roomy) 6.dp else 2.dp,
                 corner = if (week) 10.dp else if (t.roomy) 6.dp else 3.dp,
@@ -653,6 +654,7 @@ private fun StepsTile(t: Trends, goal: Int, modifier: Modifier, onClick: () -> U
         TileMeta(stringResource(averageLabel(t) { it.steps }))
         DayBars(
             values = bars,
+            name = stringResource(R.string.trends_steps),
             height = 56.dp,
             gap = if (week) 4.dp else 1.5.dp,
             corner = if (week) 6.dp else 2.dp,
@@ -691,6 +693,7 @@ private fun RestingTile(t: Trends, previous: Int?, modifier: Modifier, onClick: 
         val resting = t.days.map { it.restingHr }
         ChartScrub(
             slots = if (resting.all { it == null }) 0 else resting.size,
+            name = stringResource(R.string.trends_resting_hr),
             tip = { i -> dayTip(t, i, resting.getOrNull(i)?.let { stringResource(R.string.today_bpm_value, it) }) },
             modifier = Modifier.fillMaxWidth(),
             center = { i -> if (resting.size <= 1) 0.5f else i / (resting.size - 1f) },
@@ -756,6 +759,7 @@ private fun StressTile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
         TileMeta(stringResource(R.string.truth_daily_average))
         DayBars(
             values = bars,
+            name = stringResource(R.string.trends_stress),
             height = 40.dp,
             gap = if (week) 4.dp else 1.5.dp,
             corner = if (week) 6.dp else 2.dp,
@@ -783,6 +787,7 @@ private fun Spo2Tile(t: Trends, modifier: Modifier, onClick: () -> Unit) {
         TileMeta(stringResource(R.string.truth_daily_average))
         DayBars(
             values = values,
+            name = stringResource(R.string.trends_spo2),
             height = 40.dp,
             gap = if (t.range == TrendRange.WEEK) 6.dp else 2.dp,
             corner = 6.dp,

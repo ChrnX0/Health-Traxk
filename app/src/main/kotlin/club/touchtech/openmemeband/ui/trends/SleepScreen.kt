@@ -1385,6 +1385,7 @@ private fun SleepStagesPlot(
 
         ChartScrub(
             slots = spans.size,
+            name = stringResource(R.string.sleep_stages_title),
             tip = { i ->
                 spans.getOrNull(i)?.let { st ->
                     // Sleep the band didn't stage is drawn with light sleep but isn't called it.
@@ -1451,6 +1452,7 @@ private fun SleepReadingPlot(
     val names = stageLaneStart()
     ChartScrub(
         slots = samples.size,
+        name = title,
         tip = { i ->
             val reading = samples[i]
             stringResource(R.string.traxk_sleep_sample_at, title, reading.value, clockFormat.format(Instant.ofEpochSecond(reading.time)))

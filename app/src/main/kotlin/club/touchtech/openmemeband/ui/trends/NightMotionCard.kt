@@ -17,8 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.HealthStore
@@ -99,7 +97,6 @@ internal fun MotionLane(stretches: List<MotionStretch>, session: HealthStore.Sle
     val span = (session.end - session.start).toFloat()
     fun at(time: Long) = (time - session.start) / span
     val height = stageLaneHeight()
-    val description = stringResource(R.string.move_chart)
     val ground = c.textSecondary.copy(alpha = 0.3f)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.width(stageLaneWidth()).height(height), contentAlignment = Alignment.CenterStart) {
@@ -107,13 +104,14 @@ internal fun MotionLane(stretches: List<MotionStretch>, session: HealthStore.Sle
         }
         ChartScrub(
             slots = bars.size,
+            name = stringResource(R.string.move_chart),
             tip = { i -> bars.getOrNull(i)?.let { told(it, clock) } },
             modifier = Modifier.weight(1f),
             center = { i -> bars[i].let { (at(it.start) + at(it.end)) / 2 } },
             slotAt = { f -> bars.indexOfLast { at(it.start) <= f } },
             lead = stageLaneStart(),
         ) { picked ->
-            Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
+            Canvas(Modifier.fillMaxWidth().height(height)) {
                 val unit = size.height / 26
                 bars.forEachIndexed { i, bar ->
                     val moving = bar.moving ?: return@forEachIndexed

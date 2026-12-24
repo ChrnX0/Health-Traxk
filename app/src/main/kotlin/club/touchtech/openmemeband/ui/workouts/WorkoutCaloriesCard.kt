@@ -45,11 +45,12 @@ internal fun WorkoutCaloriesCard(calories: WorkoutCalories, active: Int, total: 
         CardHead(title, stringResource(R.string.wcal_avg_max, oneDecimal(calories.perMinute), oneDecimal(highest)), R.drawable.ic_local_fire_department, c.move)
         ChartScrub(
             slots = rates.size,
+            name = title,
             tip = { i -> rates.getOrNull(i)?.let { stringResource(R.string.workouts_value_level, clock(i * calories.stretchS), rate(it)) } },
             modifier = Modifier.fillMaxWidth(),
             mirrorInRtl = true,
         ) { picked ->
-            Columns(rates.size, 96.dp, 2.dp, title, line = usual?.let { it.perMinute.toFloat() / top }) { i ->
+            Columns(rates.size, 96.dp, 2.dp, line = usual?.let { it.perMinute.toFloat() / top }) { i ->
                 rates[i]?.let { listOf(it.toFloat() / top to c.move.standingOut(i == calories.peak, i == picked, picked != null)) }.orEmpty()
             }
         }
