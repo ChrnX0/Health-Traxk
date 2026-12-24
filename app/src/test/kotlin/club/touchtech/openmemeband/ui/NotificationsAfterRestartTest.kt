@@ -14,6 +14,10 @@ import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -163,6 +167,28 @@ class NotificationsAfterRestartTest : RealUse() {
         listen()
         comes(3)
         wristShows("mensagem 1", "mensagem 2", "mensagem 3")
+    }
+
+    /** The app reads its settings before it looks, and on a busy phone that takes a while: by then Android may have let go of that listener. */
+    @Test
+    fun `a listener that was let go of has no say in what is on the phone`() {
+        start()
+        comes(1)
+        wristShows("mensagem 1")
+        val rest = CountDownLatch(1)
+        repeat(Runtime.getRuntime().availableProcessors().coerceAtLeast(2)) { CoroutineScope(Dispatchers.Default).launch { rest.await() } }
+        try {
+            listen()
+            listener!!.onListenerDisconnected()
+            listen()
+            comes(2)
+        } finally {
+            rest.countDown()
+        }
+        wristShows("mensagem 1", "mensagem 2")
+        settle(1_200)
+        assertEquals("something left the wrist: ${band.commands}", 0, band.commands.count { it == "7/1" })
+        wristShows("mensagem 1", "mensagem 2")
     }
 
     @Test
