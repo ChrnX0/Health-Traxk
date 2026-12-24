@@ -388,7 +388,7 @@ internal fun GuidancePage() {
                         checked = on,
                         // One topic always stays: with none, the switch for the whole notification is the way.
                         enabled = !on || morning.topics.size > 1,
-                    ) { GuidancePrefs.setMorning(context, morning.copy(topics = if (it) morning.topics + topic else morning.topics - topic)) }
+                    ) { wanted -> GuidancePrefs.changeMorning(context) { it.copy(topics = if (wanted) it.topics + topic else it.topics - topic) } }
                 }
                 if (morning.topics.size == 1) BodyNote(stringResource(R.string.traxk_guide_one_topic))
                 ChoiceLabel(stringResource(R.string.traxk_guide_frequency))
@@ -399,9 +399,9 @@ internal fun GuidancePage() {
                         Guidance.Frequency.CHANGES to stringResource(R.string.traxk_guide_changes),
                     ),
                     morning.frequency,
-                ) { GuidancePrefs.setMorning(context, morning.copy(frequency = it)) }
-                InnerSwitch(stringResource(R.string.traxk_guide_short), null, morning.short) {
-                    GuidancePrefs.setMorning(context, morning.copy(short = it))
+                ) { frequency -> GuidancePrefs.changeMorning(context) { it.copy(frequency = frequency) } }
+                InnerSwitch(stringResource(R.string.traxk_guide_short), null, morning.short) { short ->
+                    GuidancePrefs.changeMorning(context) { it.copy(short = short) }
                 }
             }
         }
@@ -502,8 +502,8 @@ private fun ReadinessChoiceCard() {
                 else stringResource(R.string.traxk_ready_out),
                 checked = on,
                 enabled = factor != Readiness.Factor.HRV,
-            ) {
-                GuidancePrefs.setLeftOut(context, if (it) leftOut - factor else leftOut + factor)
+            ) { counts ->
+                GuidancePrefs.changeLeftOut(context) { if (counts) it - factor else it + factor }
                 HealthStore.get(context).notifyChanged()
             }
         }
@@ -526,7 +526,7 @@ private fun PersonalAlertsCard() {
     var answered by remember { mutableIntStateOf(0) }
     val allowed = remember(tick, answered) { PersonalAlertNotifier.allowed(context) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answered++ }
-    fun save(value: PersonalAlertNotifier.Choices) = PersonalAlertNotifier.set(context, value)
+    fun save(change: (PersonalAlertNotifier.Choices) -> PersonalAlertNotifier.Choices) = PersonalAlertNotifier.change(context, change)
 
     SettingsCard(stringResource(R.string.traxk_alert_title)) {
         BodyNote(stringResource(R.string.traxk_alert_sub))
@@ -542,22 +542,22 @@ private fun PersonalAlertsCard() {
                 null,
                 checked = kind in choices.kinds,
             ) { on ->
-                save(choices.copy(kinds = if (on) choices.kinds + kind else choices.kinds - kind))
+                save { it.copy(kinds = if (on) it.kinds + kind else it.kinds - kind) }
                 if (on && !allowed && Build.VERSION.SDK_INT >= 33) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
         if (choices.kinds.isNotEmpty()) {
             if (!allowed) BodyNote(stringResource(R.string.traxk_alert_need_perm))
             ChoiceLabel(stringResource(R.string.traxk_alert_days))
-            ChoicePills(PersonalAlerts.DAY_CHOICES.map { it to stringResource(R.string.traxk_alert_days_n, it) }, choices.days) {
-                save(choices.copy(days = it))
+            ChoicePills(PersonalAlerts.DAY_CHOICES.map { it to stringResource(R.string.traxk_alert_days_n, it) }, choices.days) { days ->
+                save { it.copy(days = days) }
             }
             ChoiceLabel(stringResource(R.string.traxk_alert_quiet))
-            TimePickRow(stringResource(R.string.traxk_alert_quiet_from), DayTime(choices.quietFrom / 60, choices.quietFrom % 60)) {
-                save(choices.copy(quietFrom = it.hour * 60 + it.minute))
+            TimePickRow(stringResource(R.string.traxk_alert_quiet_from), DayTime(choices.quietFrom / 60, choices.quietFrom % 60)) { time ->
+                save { it.copy(quietFrom = time.hour * 60 + time.minute) }
             }
-            TimePickRow(stringResource(R.string.traxk_alert_quiet_until), DayTime(choices.quietUntil / 60, choices.quietUntil % 60)) {
-                save(choices.copy(quietUntil = it.hour * 60 + it.minute))
+            TimePickRow(stringResource(R.string.traxk_alert_quiet_until), DayTime(choices.quietUntil / 60, choices.quietUntil % 60)) { time ->
+                save { it.copy(quietUntil = time.hour * 60 + time.minute) }
             }
         }
     }

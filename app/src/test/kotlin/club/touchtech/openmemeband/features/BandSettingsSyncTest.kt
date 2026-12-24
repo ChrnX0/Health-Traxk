@@ -10,6 +10,7 @@ import club.touchtech.openmemeband.protocol.features.IrregularRhythmSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import java.time.Duration
+import kotlin.concurrent.thread
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -240,6 +241,49 @@ class BandSettingsSyncTest {
         assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, now), link.sent.last())
         advanceTimeBy(1_001)
         assertEquals("only once", 1, link.count("8/11"))
+    }
+
+    /** A page has both alerts from one reading: with the second made on that, the first would go back. */
+    @Test
+    fun `two changes made from the same drawing are both kept`() = runTest {
+        val settings = sync()
+        assertFalse("not told yet", settings.change(SettingKind.HEART_RATE, ::highAlert))
+        assertEquals(emptyList<String>(), link.commands)
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        assertTrue(settings.change(SettingKind.HEART_RATE, ::highAlert))
+        assertTrue(settings.change(SettingKind.HEART_RATE) { HeartRateSettings.read(it).copy(lowAlert = true).applyTo(it) })
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist))
+        val now = settings.values.value.getValue(SettingKind.HEART_RATE)
+        assertEquals(HeartRateSettings.read(onWrist).copy(highAlert = true, lowAlert = true), HeartRateSettings.read(now))
+        assertEquals("the wrist's own choice", IrregularRhythmSettings(true), IrregularRhythmSettings.read(now))
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, now), link.sent.last())
+    }
+
+    /** The band told something newer that the page hadn't drawn yet. */
+    @Test
+    fun `a change is made on what the band told last`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist))
+        settings.change(SettingKind.HEART_RATE, ::highAlert)
+        assertArrayEquals(DeviceSettings.write(SettingKind.HEART_RATE, highAlert(onWrist)), link.sent.last())
+    }
+
+    /** The band's answers come on another thread than the one of the page. */
+    @Test
+    fun `an answer that comes in the middle of a change waits for it`() = runTest {
+        val settings = sync()
+        settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, heart))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(5))
+        val answer = thread(start = false) { settings.onBand(Incoming.Setting(SettingKind.HEART_RATE, onWrist)) }
+        settings.change(SettingKind.HEART_RATE) { raw ->
+            answer.start()
+            answer.join(200)
+            highAlert(raw)
+        }
+        answer.join()
+        assertArrayEquals("the wrist's choice and the one made here", DeviceSettings.write(SettingKind.HEART_RATE, highAlert(onWrist)), link.sent.last())
     }
 
     /** 120, then 110, then 120 again, while the wrist had chosen 140: here the last word is 120, though it is what was shown before. */
