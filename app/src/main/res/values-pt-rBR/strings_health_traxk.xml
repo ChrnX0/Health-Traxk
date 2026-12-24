@@ -239,6 +239,15 @@
     <string name="traxk_ai_send">Enviar para %1$s</string>
     <string name="traxk_ai_http">O provedor retornou HTTP %1$d. Confira a chave, o modelo e a cota antes de tentar novamente.</string>
     <string name="traxk_ai_failed">Não foi possível obter a resposta. Confira a conexão e tente novamente.</string>
+    <!-- What the assistant is told besides the question. It answers in the language that it is told in. -->
+    <string name="traxk_ai_told">Responda em português do Brasil. Analise somente os dados fornecidos. Diferencie medições e estimativas, interprete null como ausência de dado e não trate a duração da sessão como tempo dormido. Informe limitações. Não diagnostique ou prescreva tratamentos.</string>
+    <string name="traxk_ai_told_search">Responda em português do Brasil, cite fontes e informe limitações. Não diagnostique nem prescreva tratamentos.</string>
+    <string name="traxk_ai_told_short">Responda em no máximo cinco frases.</string>
+    <string name="traxk_ai_told_encouraging">Use um tom encorajador, sem omitir problemas nem limitações.</string>
+    <string name="traxk_ai_told_detailed">Explique em detalhe, citando os números usados em cada conclusão.</string>
+    <string name="traxk_ai_told_question">Pergunta:</string>
+    <string name="traxk_ai_told_data">Sessão de sono (JSON):</string>
+    <string name="traxk_ai_sources">Fontes:</string>
     <string name="traxk_share_sleep">Compartilhar esta sessão em JSON</string>
     <string name="traxk_sleep_pattern">Seu padrão de sono</string>
     <string name="traxk_sleep_pattern_history">Referência de %1$s em %2$s com estágios registrados.</string>

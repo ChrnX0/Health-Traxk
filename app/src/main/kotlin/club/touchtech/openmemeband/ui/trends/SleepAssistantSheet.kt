@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.then
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedSecureTextField
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.health.AssistantHistoryStore
 import club.touchtech.openmemeband.health.AssistantVault
+import club.touchtech.openmemeband.health.AssistantWording
 import club.touchtech.openmemeband.health.GuidancePrefs
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.SleepAssistant
@@ -54,6 +54,7 @@ import club.touchtech.openmemeband.health.SleepAssistantHttpError
 import club.touchtech.openmemeband.health.SleepAssistantProvider
 import club.touchtech.openmemeband.health.SleepReportExport
 import club.touchtech.openmemeband.protocol.activity.AssistantAnswerComparison
+import club.touchtech.openmemeband.protocol.activity.AssistantAnswerText
 import club.touchtech.openmemeband.protocol.activity.AssistantCostEstimate
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.features.clipWords
@@ -163,7 +164,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
     val canCompare = provider.usesSleepReport && baseData != null
     val comparing = compare && canCompare
 
-    val tone = remember { GuidancePrefs.tone(context) }
+    val wording = remember(resources) { AssistantWording.of(resources, GuidancePrefs.tone(context)) }
 
     fun recordAndRefresh(target: SleepAssistantProvider, model: String, asComparison: Boolean) {
         AssistantHistoryStore.record(context, target, model, includeDates, asComparison)
@@ -172,7 +173,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
 
     // Same question, same payload string, two providers at once; each failure stays with its provider.
     suspend fun ask(target: ProviderCredentials, payload: String, text: String): ProviderOutcome = try {
-        ProviderOutcome(target.provider, target.cleanModel, SleepAssistant.ask(target.provider, target.cleanKey, target.cleanModel, text, payload, tone), null)
+        ProviderOutcome(target.provider, target.cleanModel, SleepAssistant.ask(target.provider, target.cleanKey, target.cleanModel, text, payload, wording), null)
     } catch (failure: CancellationException) {
         throw failure
     } catch (failure: SleepAssistantHttpError) {
@@ -292,7 +293,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                         scope.launch {
                             try {
                                 recordAndRefresh(primary.provider, primary.cleanModel, asComparison = false)
-                                reply = SleepAssistant.ask(primary.provider, primary.cleanKey, primary.cleanModel, text, payload, tone)
+                                reply = SleepAssistant.ask(primary.provider, primary.cleanKey, primary.cleanModel, text, payload, wording)
                             } catch (failure: CancellationException) {
                                 throw failure
                             } catch (failure: SleepAssistantHttpError) {
@@ -315,11 +316,11 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
         }
         error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
         reply?.let { answer ->
-            SelectionContainer { Text(answer, style = Omb.text.body, color = Omb.colors.text) }
+            AnswerText(answer)
             // Idea 044: the answer goes to the field to be cut down to the one thing worth trying.
             TextButton(onClick = {
                 onDismiss()
-                navigator.push(Route.Tips(answer.trim().clipWords(500)))
+                navigator.push(Route.Tips(AssistantAnswerText.plain(answer).clipWords(500)))
             }) { Text(stringResource(R.string.traxk_tip_add)) }
         }
         comparison?.let { ComparisonResults(it, currentReference = reference) }
@@ -481,12 +482,12 @@ private fun ComparisonResults(outcome: ComparisonOutcome, currentReference: Stri
         Text(stringResource(R.string.phase10_ai_compare_answer_title, result.provider.label, result.model),
             style = Omb.text.cardTitle, color = Omb.colors.text)
         result.error?.let { Text(it, style = Omb.text.body, color = Omb.colors.error) }
-        result.answer?.let { SelectionContainer { Text(it, style = Omb.text.body, color = Omb.colors.text) } }
+        result.answer?.let { AnswerText(it) }
     }
     val a = first.answer
     val b = second.answer
     if (a == null || b == null) return
-    val result = remember(a, b) { AssistantAnswerComparison.compare(a, b) }
+    val result = remember(a, b) { AssistantAnswerComparison.compare(AssistantAnswerText.plain(a), AssistantAnswerText.plain(b)) }
     Text(stringResource(R.string.phase10_ai_compare_local_title), style = Omb.text.cardTitle, color = Omb.colors.text)
     Text(stringResource(R.string.phase10_ai_compare_disclaimer), style = Omb.text.meta, color = Omb.colors.textSecondary)
     Text(

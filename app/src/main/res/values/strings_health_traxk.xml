@@ -186,6 +186,15 @@
     <string name="traxk_ai_send">Send to %1$s</string>
     <string name="traxk_ai_http">Provider returned HTTP %1$d. Check the key, model and quota before trying again.</string>
     <string name="traxk_ai_failed">Could not get a response. Check your connection and try again.</string>
+    <!-- What the assistant is told besides the question. It answers in the language that it is told in. -->
+    <string name="traxk_ai_told">Answer in English. Look only at the data provided. Tell measurements from estimates, read null as missing data, and don’t take the length of the session for time asleep. State the limitations. Don’t diagnose or prescribe treatment.</string>
+    <string name="traxk_ai_told_search">Answer in English, cite sources and state the limitations. Don’t diagnose or prescribe treatment.</string>
+    <string name="traxk_ai_told_short">Answer in five sentences at most.</string>
+    <string name="traxk_ai_told_encouraging">Use an encouraging tone, without leaving out problems or limitations.</string>
+    <string name="traxk_ai_told_detailed">Explain in detail, quoting the numbers behind each conclusion.</string>
+    <string name="traxk_ai_told_question">Question:</string>
+    <string name="traxk_ai_told_data">Sleep session (JSON):</string>
+    <string name="traxk_ai_sources">Sources:</string>
     <string name="traxk_share_sleep">Share this session as JSON</string>
     <string name="traxk_sleep_pattern">Your sleep pattern</string>
     <string name="traxk_sleep_pattern_history">Reference: %1$s over %2$s with recorded stages.</string>

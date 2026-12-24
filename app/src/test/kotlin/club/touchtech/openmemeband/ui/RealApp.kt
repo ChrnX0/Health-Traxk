@@ -478,10 +478,15 @@ abstract class RealApp {
     /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
     protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
 
+    /** How [text] is laid out on screen. */
+    protected fun laid(text: String): TextLayoutResult {
+        assertSees(text)
+        return layouts().first { (n, _) -> words(n) == text }.second
+    }
+
     /** [text] as it is broken on screen, line by line. */
     protected fun lines(text: String): List<String> {
-        assertSees(text)
-        val laid = layouts().first { (n, _) -> words(n) == text }.second
+        val laid = laid(text)
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
