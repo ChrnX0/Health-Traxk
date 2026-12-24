@@ -437,6 +437,14 @@ class WholeTextsTest : RealUse() {
     fun `without the band its card and its reasons are whole with the largest text`() = withoutTheBand(2f)
 
     @Test
+    fun `the parts of the band have their names whole with the largest text in bold`() {
+        show(fontScale = 2f, bold = true)
+        go(Tab.BAND)
+        assertSees("Sensores")
+        assertWhole("Controle")
+    }
+
+    @Test
     fun `a button beside a text goes under it before a word is split`() {
         aDay()
         put("workouts", "start" to at(8, 10), "end_ts" to at(8, 50), "sport" to WALK, "file_subtype" to 8, "duration_s" to 2_400)

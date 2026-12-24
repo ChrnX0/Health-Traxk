@@ -16,10 +16,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -28,6 +30,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import club.touchtech.openmemeband.MainActivity
@@ -51,6 +55,7 @@ import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -166,10 +171,29 @@ abstract class RealApp {
         Choreographer::class.java.getDeclaredField("mFrameScheduled").apply { isAccessible = true }.setBoolean(Choreographer.getInstance(), false)
     }
 
+    /**
+     * What the screens of this test work at in the background. Closing a screen doesn't stop a reader halfway, and its work is over only
+     * once the reader is. A thread can't tell that: one that waits for its turn at the database looks like one with nothing to do.
+     */
+    private val work = mutableSetOf<Job>()
+
+    /** To be called while the screen is there. */
+    private fun noteWork() {
+        val page = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        work += (page.compositionContext as Recomposer).effectCoroutineContext.job
+        work += activity.lifecycleScope.coroutineContext.job
+        val models = activity.viewModelStore
+        models.keys().forEach { key -> models[key]?.let { work += it.viewModelScope.coroutineContext.job } }
+    }
+
     @After
     fun close() {
         val opened = ::controller.isInitialized
-        if (opened) controller.pause().stop().destroy()
+        if (opened && !activity.isDestroyed) {
+            noteWork()
+            controller.pause().stop().destroy()
+        }
+        val over = await { work.all { it.isCompleted } }
         repeat(2) {
             finishWork()
             // Compose asks for frames through one object per process: a request left open here would stop the next test.
@@ -186,29 +210,35 @@ abstract class RealApp {
         Thread.setDefaultUncaughtExceptionHandler(handlerBefore)
         assertTrue("the app would have closed: ${crashes.joinToString("\n")}", crashes.isEmpty())
         assertTrue("a part of the app stopped: ${stopped.joinToString("\n")}", stopped.isEmpty())
+        assertTrue("a screen was closed and what it was doing never ended: ${atWork()}", over)
     }
 
     /**
-     * Lets the app finish what it is working on. Closing a screen doesn't stop its reader halfway, and between two tests Robolectric
-     * has no Android at all for a moment: a reader caught there fails, and the next test hears that the app would have closed.
-     * A thread that only waits, as the one that listens to the band, is left alone.
+     * Lets the app finish what it is working on with no screen, such as a widget. Between two tests Robolectric has no Android at all for
+     * a moment: a reader caught there fails, and the next test hears that the app would have closed. A thread that only waits, as the one
+     * that listens to the band, is left alone, but not one that waits for its turn at the database.
      */
     private fun finishWork() {
         val limit = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-        val code = OpenMemeBandApp::class.java.packageName
         var quiet = 0
         // One piece of work can hand over to another just as nobody looks: it takes three looks with nothing going on.
         while (quiet < 3 && System.nanoTime() < limit) {
-            val busy = Thread.getAllStackTraces().any { (thread, at) ->
-                thread.name.startsWith("DefaultDispatcher") && thread.state == Thread.State.RUNNABLE && at.any { it.className.startsWith(code) }
-            }
-            quiet = if (busy) 0 else quiet + 1
+            quiet = if (atWork().isEmpty()) quiet + 1 else 0
             Thread.sleep(3)
         }
     }
 
+    /** Where the app's own code is in each thread that works for it now. */
+    private fun atWork(): List<StackTraceElement> {
+        val code = OpenMemeBandApp::class.java.packageName
+        return Thread.getAllStackTraces().filter { (thread, at) ->
+            thread.name.startsWith("DefaultDispatcher") && (thread.state == Thread.State.RUNNABLE || at.any { it.className == DATABASE_QUEUE })
+        }.mapNotNull { (_, at) -> at.firstOrNull { it.className.startsWith(code) } }
+    }
+
     /** What Android does when the phone is turned: a new activity from the saved state of the old one. */
     protected fun rotate() {
+        noteWork()
         controller.recreate()
         activity = controller.get()
         settle(1200)
@@ -228,6 +258,7 @@ abstract class RealApp {
 
     /** The app is gone, and its screen with it, without the calls that end a screen in order. [open] makes another. */
     protected fun dropScreen() {
+        noteWork()
         controller.stop().destroy()
         ViewModelProvider.AndroidViewModelFactory::class.java.getDeclaredField("_instance").apply { isAccessible = true }.set(null, null)
     }
@@ -300,7 +331,7 @@ abstract class RealApp {
         n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text },
         n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty(),
         n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" "),
-    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ')
+    ).filter { it.isNotEmpty() }.joinToString(" ").replace('\u00a0', ' ').replace("\uFEFF", "")
 
     protected fun texts(): List<String> = nodes().map(::words).filter { it.isNotEmpty() }
 
@@ -310,14 +341,17 @@ abstract class RealApp {
      */
     protected fun cutTexts(): List<String> = laidOut { it.multiParagraph.height > it.size.height + 1 || it.multiParagraph.didExceedMaxLines }
 
-    /** Words too wide for their column, which go on in the next line, with a hyphen or without: "recupera-" and "ção". A name such as com.example.app isn't one. */
+    /**
+     * Words too wide for their column, which go on in the next line, with a hyphen or without: "recupera-" and "ção". A name such as com.example.app isn't one.
+     * "…7K2F" parted from its dots is: at the end of a line they say that the text was cut.
+     */
     protected fun brokenWords(): List<String> = laidOut { laid ->
         val text = laid.layoutInput.text.text
         (0 until laid.lineCount - 1).any { line ->
             val end = laid.getLineEnd(line)
             val before = text.take(end).takeLastWhile { !it.isWhitespace() }
             val after = text.drop(end).takeWhile { !it.isWhitespace() }
-            before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true
+            if (before.endsWith('…')) after.isNotEmpty() else before.isNotEmpty() && before.all { it.isLetter() } && after.firstOrNull()?.isLetter() == true
         }
     }
 
@@ -512,6 +546,9 @@ abstract class RealApp {
 
         /** How the log tells that a task ended with an error, or that a message of the band was lost to one. */
         private val STOPPED = Regex("Feature task failed|Handling \\w+ failed")
+
+        /** Where a thread waits for a connection to the database, which has only one. */
+        private const val DATABASE_QUEUE = "android.database.sqlite.SQLiteConnectionPool"
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
         const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"

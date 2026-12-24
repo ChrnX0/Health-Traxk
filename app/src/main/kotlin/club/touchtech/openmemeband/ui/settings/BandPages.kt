@@ -41,6 +41,7 @@ import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SensorProfiles
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.band.serialTail
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -227,7 +228,7 @@ internal fun BandConditionPage() {
 
     PushedScreen(stringResource(R.string.traxk_band_state_title), onBack = { navigator.back() }) {
         settingsSection(R.string.traxk_band_state_now) {
-            row { ListRow(stringResource(R.string.traxk_band_state_model), listOfNotNull(seen.model, seen.serialTail).joinToString(" · ").ifEmpty { unknown }) }
+            row { ListRow(stringResource(R.string.traxk_band_state_model), listOfNotNull(seen.model, serialTail(seen.serialTail)).joinToString(" · ").ifEmpty { unknown }) }
             row { ListRow(stringResource(R.string.traxk_firmware_title), seen.firmware ?: unknown) }
             row {
                 val level = seen.battery

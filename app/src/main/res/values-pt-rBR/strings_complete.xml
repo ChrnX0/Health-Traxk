@@ -688,7 +688,7 @@
     <string name="set_try_again">Tentar novamente</string>
     <string name="set_until">Até</string>
     <string name="settings_band_and_key">Pulseira e chave de autenticação</string>
-    <string name="settings_band_key">%1$s · chave …%2$s</string>
+    <string name="settings_band_key">%1$s · chave …\uFEFF%2$s</string>
     <string name="settings_band_no_key">%1$s · sem chave</string>
     <string name="settings_band_none">Nenhuma pulseira configurada</string>
     <string name="settings_cm">%1$d\u00A0cm</string>

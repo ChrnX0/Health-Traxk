@@ -9,7 +9,11 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.text.format.DateUtils
+import android.util.SizeF
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import club.touchtech.openmemeband.MainActivity
 import club.touchtech.openmemeband.R
@@ -83,10 +87,12 @@ internal object HomeWidgets {
     fun start(context: Context) {
         context.registerComponentCallbacks(object : ComponentCallbacks {
             private var language = context.resources.configuration.locales
+            private var textSize = context.resources.configuration.fontScale
 
             override fun onConfigurationChanged(newConfig: Configuration) {
-                if (newConfig.locales == language) return
+                if (newConfig.locales == language && newConfig.fontScale == textSize) return
                 language = newConfig.locales
+                textSize = newConfig.fontScale
                 refresh(context, BatteryWidget::class.java)
                 refresh(context, SleepWidget::class.java)
             }
@@ -172,13 +178,43 @@ internal object HomeWidgets {
         return DateUtils.formatDateRange(context, Formatter(StringBuilder(), context.resources.configuration.locales[0]), millis, millis, flags, zone).toString()
     }
 
-    private fun views(context: Context, icon: Int, title: Int, value: String, detail: String) =
-        RemoteViews(context.packageName, R.layout.home_widget).apply {
+    /** A layout for a shape of room, and the height in dp of each of its lines at the usual text size, as the file has them in sp. */
+    private enum class Shape(val layout: Int, vararg val lines: Pair<Int, Int>) {
+        HIGH(R.layout.home_widget, R.id.widget_title to 16, R.id.widget_line to 30, R.id.widget_detail to 30),
+        LOW(R.layout.home_widget_low, R.id.widget_line to 26, R.id.widget_detail to 15),
+        SMALL(R.layout.home_widget_small, R.id.widget_line to 19, R.id.widget_detail to 25),
+    }
+
+    /**
+     * What the widget says, laid out for each shape of room: the launcher takes the nearest that fits, and another by itself when the
+     * room changes. Android 10 and 11 tell only the phone lying down from the phone upright.
+     */
+    private fun views(context: Context, icon: Int, title: Int, value: String, detail: String): RemoteViews {
+        val name = context.getString(title)
+        fun laidOut(shape: Shape) = RemoteViews(context.packageName, shape.layout).apply {
             setImageViewResource(R.id.widget_icon, icon)
-            setTextViewText(R.id.widget_title, context.getString(title))
             setTextViewText(R.id.widget_value, value)
+            // The small one has room only for the icon: TalkBack says the name.
+            if (shape == Shape.SMALL) setContentDescription(R.id.widget_value, "$name: $value") else setTextViewText(R.id.widget_title, name)
             setTextViewText(R.id.widget_detail, detail)
+            setViewVisibility(R.id.widget_detail, if (detail.isEmpty()) View.GONE else View.VISIBLE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Since Android 14 a height of 30 sp grows less than one of 16 with the text: the name would take its room from the value.
+                val larger = context.resources.configuration.fontScale
+                for ((line, height) in shape.lines) setViewLayoutHeight(line, height * larger, TypedValue.COMPLEX_UNIT_DIP)
+            }
             val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return RemoteViews(laidOut(Shape.LOW), laidOut(Shape.HIGH))
+        return RemoteViews(
+            mapOf(
+                SizeF(40f, 40f) to laidOut(Shape.SMALL),
+                SizeF(180f, 40f) to laidOut(Shape.LOW),
+                // Twice, or the low one would be nearer to a wide widget than this one.
+                SizeF(40f, 76f) to laidOut(Shape.HIGH),
+                SizeF(180f, 76f) to laidOut(Shape.HIGH),
+            ),
+        )
+    }
 }
