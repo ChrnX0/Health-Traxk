@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -64,6 +63,7 @@ import club.touchtech.openmemeband.ui.alerts.rememberResumeTick
 import club.touchtech.openmemeband.ui.band.rememberNow
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PermissionSheet
 import club.touchtech.openmemeband.ui.components.PermissionSpec
@@ -334,8 +334,6 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, failed: Boo
                         if (place != null) stringResource(R.string.bandsettings_weather_place_now, place.name) else stringResource(R.string.feat_weather_no_place),
                         style = Omb.text.chip,
                         color = c.onPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Text(
@@ -375,7 +373,7 @@ private fun WeatherHero(s: FeatureState, snapshot: WeatherSnapshot?, failed: Boo
 
 @Composable
 private fun HeroChip(text: String, container: Color, content: Color, bold: Boolean = false) {
-    Box(Modifier.heightIn(min = 30.dp).clip(CircleShape).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.heightIn(min = 30.dp).clip(OmbShapes.label).background(container).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
         Text(text, style = Omb.text.rowSub.copy(fontWeight = if (bold) Omb.text.rowTitle.fontWeight else Omb.text.meta.fontWeight), color = content)
     }
 }
@@ -425,7 +423,7 @@ private fun MusicCard(
                         ArtDisc()
                         Text(stringResource(R.string.bandsettings_music_nothing), style = Omb.text.rowSub, color = c.textSecondary)
                     }
-                    else -> NowPlayingRow(now, onPrevious, onPlayPause, onNext)
+                    else -> NowPlaying(now, onPrevious, onPlayPause, onNext)
                 }
             }
         }
@@ -440,54 +438,45 @@ private fun ArtDisc() {
     }
 }
 
+/** The song and its artist on the whole line, with the buttons under them: beside the three, a title had a third of it. */
 @Composable
-private fun NowPlayingRow(now: NowPlayingUi, onPrevious: () -> Unit, onPlayPause: () -> Unit, onNext: () -> Unit) {
+private fun NowPlaying(now: NowPlayingUi, onPrevious: () -> Unit, onPlayPause: () -> Unit, onNext: () -> Unit) {
     val c = Omb.colors
-    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ArtDisc()
-        Column(Modifier.weight(1f)) {
-            Text(
-                now.title.ifBlank { stringResource(R.string.bandsettings_music_unknown_title) },
-                style = Omb.text.rowTitle,
-                color = c.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                stringResource(
-                    R.string.bandsettings_music_now,
-                    now.artist,
-                    stringResource(if (now.playing) R.string.bandsettings_music_playing else R.string.bandsettings_music_paused),
-                    now.volumePercent,
-                ).removePrefix(" · "),
-                style = Omb.text.rowSub,
-                color = c.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            MediaButton(R.drawable.ic_skip_previous, stringResource(R.string.bandsettings_music_previous), onPrevious)
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(c.onRoseContainer).clickable(role = Role.Button, onClick = onPlayPause),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painterResource(if (now.playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    stringResource(if (now.playing) R.string.bandsettings_music_pause else R.string.bandsettings_music_play),
-                    Modifier.size(20.dp),
-                    tint = c.roseContainer,
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ArtDisc()
+            Column(Modifier.weight(1f)) {
+                Text(now.title.ifBlank { stringResource(R.string.bandsettings_music_unknown_title) }, style = Omb.text.rowTitle, color = c.text)
+                Text(
+                    stringResource(
+                        R.string.bandsettings_music_now,
+                        now.artist,
+                        stringResource(if (now.playing) R.string.bandsettings_music_playing else R.string.bandsettings_music_paused),
+                        now.volumePercent,
+                    ).removePrefix(" · "),
+                    style = Omb.text.rowSub,
+                    color = c.textSecondary,
                 )
             }
+        }
+        Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            MediaButton(R.drawable.ic_skip_previous, stringResource(R.string.bandsettings_music_previous), onPrevious)
+            MediaButton(
+                if (now.playing) R.drawable.ic_pause else R.drawable.ic_play_arrow,
+                stringResource(if (now.playing) R.string.bandsettings_music_pause else R.string.bandsettings_music_play),
+                onPlayPause,
+                ground = c.onRoseContainer,
+                tint = c.roseContainer,
+            )
             MediaButton(R.drawable.ic_skip_next, stringResource(R.string.bandsettings_music_next), onNext)
         }
     }
 }
 
 @Composable
-private fun MediaButton(icon: Int, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), description, Modifier.size(22.dp), tint = Omb.colors.text)
+private fun MediaButton(icon: Int, description: String, onClick: () -> Unit, ground: Color = Color.Transparent, tint: Color = Omb.colors.text) {
+    Box(Modifier.size(48.dp).clip(CircleShape).background(ground).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), description, Modifier.size(24.dp), tint = tint)
     }
 }
 

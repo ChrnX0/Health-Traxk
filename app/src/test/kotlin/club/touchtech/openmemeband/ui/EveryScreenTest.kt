@@ -8,7 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Control and settings, screen by screen: nothing is cut or torn, and a screen reader has words for all that can be tapped. */
+/** Control and settings, screen by screen: nothing is cut, torn or covered, and a screen reader has words for all that can be tapped. */
 class EveryScreenTest : RealApp() {
     private val routes = listOf(
         Route.LifeModes, Route.Alarms, Route.DaysOff, Route.PhoneAlarm, Route.Tasks, Route.WorldClocks, Route.FacesApps, Route.Navigation, Route.QrCodes, Route.TraxkBand,
@@ -29,7 +29,7 @@ class EveryScreenTest : RealApp() {
         settle(1500)
         val found = mutableListOf<String>()
         fun note(where: String) {
-            badTexts().forEach { found += "$where $it" }
+            (badTexts() + unreadTexts()).forEach { found += "$where $it" }
             unnamed().forEach { found += "$where has no name for $it" }
         }
         tap(control)

@@ -666,6 +666,8 @@ class SimulatedBand(private val app: OpenMemeBandApp) {
 
         fun alarm(hour: Int, minute: Int, on: Boolean) = Fields().message(2, time(hour, minute)).int(3, 1).bool(5, on).int(7, 2).encode()
 
-        fun task(text: String, year: Int = 2030) = Fields().message(1, Fields().int(1, year).int(2, 12).int(3, 28)).message(2, time(15, 0)).int(3, 0).int(4, 1).text(5, text).int(7, 2).int(8, 1).encode()
+        /** On 28 December of [year], at 15:00. With [days] of the week, bit 0 for Monday, it comes back on each of them from then on. */
+        fun task(text: String, year: Int = 2030, days: Int = 0) = Fields().message(1, Fields().int(1, year).int(2, 12).int(3, 28)).message(2, time(15, 0))
+            .int(3, if (days == 0) 0 else 5).int(4, days.coerceAtLeast(1)).text(5, text).int(7, 2).int(8, 1).encode()
     }
 }

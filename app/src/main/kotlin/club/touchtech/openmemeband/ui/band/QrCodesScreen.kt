@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,7 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -235,11 +236,8 @@ private fun CodeRow(code: SavedCode, onClick: () -> Unit, handle: @Composable ()
     ) {
         CodeThumb(code.band, 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(code.name.ifBlank { stringResource(type.label) }, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TypeBadge(type)
-                if (detail != null) Text(detail, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(code.name.ifBlank { stringResource(type.label) }, style = Omb.text.rowTitle, color = c.text)
+            TypeAndDetail(type, detail, 6.dp)
         }
         handle()
     }
@@ -455,9 +453,15 @@ private const val SMALL_PX = 4
 @Composable
 private fun TypeLine(text: String, format: String) {
     val type = CodeType.of(text, format)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    TypeAndDetail(type, codeDetail(type, text), 8.dp)
+}
+
+/** A badge and the number, site or name that the code holds, which has a line of its own when it doesn't fit in the rest of this one. */
+@Composable
+private fun TypeAndDetail(type: CodeType, detail: String?, gap: Dp) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         TypeBadge(type)
-        codeDetail(type, text)?.let { Text(it, style = Omb.text.rowSub, color = Omb.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        if (detail != null) Text(detail, style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = Omb.colors.textSecondary)
     }
 }
 

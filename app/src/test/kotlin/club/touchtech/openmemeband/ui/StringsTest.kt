@@ -50,7 +50,7 @@ class StringsTest {
     /** "131" at the end of a line and "bpm" on the next, or "6:10" and "PM": the space between them is one that doesn't break. */
     @Test
     fun `a number keeps its unit`() {
-        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d) (${RealApp.UNITS})(?![\\p{L}\\d/])")
+        val loose = Regex("(%(\\d\\\$)?[\\d.,]*[dsf]|\\d)\\+? (${RealApp.UNITS})(?![\\p{L}\\d/])")
         val found = listOf("values", "values-pt-rBR").flatMap { folder ->
             File(res, folder).listFiles { f -> f.name.startsWith("strings") }!!.flatMap { file ->
                 file.readLines().filter { ("<string " in it || "<item " in it) && loose.containsMatchIn(it) }.map { "$folder/${file.name}: ${it.trim()}" }
@@ -68,13 +68,20 @@ class StringsTest {
     /** The same for what the screens put together themselves: "$metres m", or the pattern "h:mm a". */
     @Test
     fun `a number keeps its unit in the code of the screens`() {
-        val loose = Regex("(\\}|\\$\\w+|%[\\d.,]*[dsf]|\\d|h:mm) (${RealApp.UNITS}|a)(?![\\p{L}\\d/])")
+        val loose = Regex("(\\}|\\$\\w+|%[\\d.,]*[dsf]|\\d|h:mm)\\+? (${RealApp.UNITS}|a)(?![\\p{L}\\d/])")
         // A unit can come from the texts as well: "$value ${stringResource(R.string.unit)}", or the same with a plus.
         val units = Regex("<string name=\"(\\w+)\">(${RealApp.UNITS})</string>")
         val names = File(res, "values").listFiles { f -> f.name.startsWith("strings") }!!.flatMap { f -> units.findAll(f.readText()).map { it.groupValues[1] } }.joinToString("|")
         val joined = Regex(" (\\$\\{|\" \\+ )[\\w.]*\\(R\\.string\\.($names)\\)")
         val found = code().filter { (_, line) -> joined.containsMatchIn(line) || written.findAll(line.substringBefore(" // ")).any { loose.containsMatchIn(it.value) } }
         assertEquals("write \\u00A0 before the unit in", "", found.joinToString("\n") { (file, line) -> "$file: $line" })
+    }
+
+    /** Dots stand where someone's words are missing. Only a meeting on the ribbon ends in them: the calendar takes a title of any length. */
+    @Test
+    fun `no text ends in dots`() {
+        val found = code().filter { (file, line) -> "TextOverflow." in line && file != "LivingRibbon.kt" }
+        assertEquals("let the text go on in the next line in", "", found.joinToString("\n") { (file, line) -> "$file: $line" })
     }
 
     /** Android's own dates with an hour have a space that breaks before AM or PM. */

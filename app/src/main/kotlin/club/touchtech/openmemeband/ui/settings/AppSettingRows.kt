@@ -52,6 +52,7 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.formatInt
 import club.touchtech.openmemeband.widget.HomeWidgets
 import kotlinx.coroutines.launch
 
@@ -111,10 +112,10 @@ internal fun dailyGoalsSummary(goals: List<DailyGoal>): String {
     if (goals.isEmpty()) return stringResource(R.string.settings_goals_none)
     val parts = goals.map { g ->
         when (g.kind) {
-            GoalKind.CALORIES -> stringResource(R.string.settings_goal_calories, g.target)
+            GoalKind.CALORIES -> stringResource(R.string.settings_goal_calories, formatInt(g.target))
             GoalKind.SLEEP -> stringResource(R.string.settings_goal_sleep, g.target)
             GoalKind.WORKOUT -> pluralStringResource(R.plurals.settings_goal_workouts, g.target, g.target)
-            GoalKind.STEPS -> stringResource(R.string.settings_goal_steps, "%,d".format(g.target))
+            GoalKind.STEPS -> stringResource(R.string.settings_goal_steps, formatInt(g.target))
             GoalKind.STANDING -> stringResource(R.string.settings_goal_standing, g.target)
             GoalKind.DISTANCE -> stringResource(R.string.settings_goal_distance, g.target)
         }

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
 import club.touchtech.openmemeband.features.NotificationForwarder
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
@@ -227,7 +228,7 @@ private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: 
 internal fun AllowedChip() {
     val c = Omb.colors
     Row(
-        Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.mintContainer).padding(horizontal = 10.dp),
+        Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.mintContainer).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -239,7 +240,7 @@ internal fun AllowedChip() {
 @Composable
 private fun SmallPill(text: String, bg: Color, fg: Color, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 32.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.heightIn(min = 32.dp).clip(OmbShapes.label).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

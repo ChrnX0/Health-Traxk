@@ -48,6 +48,6 @@ internal fun QualityMark(quality: MetricQuality, modifier: Modifier = Modifier, 
                 )
             }
         }
-        if (label) Text(stringResource(word), style = Omb.text.meta, color = c.textSecondary, maxLines = 1)
+        if (label) Text(stringResource(word), style = Omb.text.meta, color = c.textSecondary)
     }
 }

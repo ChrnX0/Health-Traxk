@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -88,7 +87,7 @@ fun DetailCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 
 /** "By hour" on the left, a note ("Peak 1,520 at 14:00") or a legend on the right. */
 @Composable
-fun CardHeader(title: String, note: String? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
+fun CardHeader(title: String, note: String? = null) {
     val below = largeText
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
@@ -96,7 +95,6 @@ fun CardHeader(title: String, note: String? = null, trailing: (@Composable RowSc
             if (note != null && below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary)
         }
         if (note != null && !below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary, textAlign = TextAlign.End)
-        trailing?.invoke(this)
     }
 }
 

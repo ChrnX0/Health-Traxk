@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -414,7 +415,9 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
             color = c.text,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            rows.forEach { GoalRow(it, range) }
+            // One width for all, so that the days of one stand under those of the other.
+            val nameWidth = labelWidth(rows.map { stringResource(it.goal.kind.label()) }, Omb.text.chip).coerceAtLeast(72.dp)
+            rows.forEach { GoalRow(it, range, nameWidth) }
         }
         val paused = rows.firstOrNull()?.paused?.count { it } ?: 0
         if (paused > 0) Text(stringResource(R.string.traxk_pause_trend, paused), style = Omb.text.meta, color = c.textSecondary)
@@ -422,7 +425,7 @@ private fun GoalsCard(rows: List<GoalDays>, range: TrendRange) {
 }
 
 @Composable
-private fun GoalRow(row: GoalDays, range: TrendRange) {
+private fun GoalRow(row: GoalDays, range: TrendRange, nameWidth: Dp) {
     val c = Omb.colors
     val faint = c.move.copy(alpha = 0.18f)
     val hit = c.move
@@ -484,7 +487,7 @@ private fun GoalRow(row: GoalDays, range: TrendRange) {
             Box(Modifier.size(32.dp).clip(CircleShape).background(faint), contentAlignment = Alignment.Center) {
                 Icon(painterResource(row.goal.kind.icon()), null, Modifier.size(18.dp), tint = c.move)
             }
-            Text(name, style = Omb.text.chip, color = c.text, maxLines = 1, modifier = if (below) Modifier.weight(1f) else Modifier.width(72.dp))
+            Text(name, style = Omb.text.chip, color = c.text, maxLines = 1, modifier = if (below) Modifier.weight(1f) else Modifier.width(nameWidth))
             if (!below) marks(Modifier.weight(1f))
             Text(
                 if (row.met == null) stringResource(R.string.trends_goal_unknown) else stringResource(R.string.trends_goal_count, row.count, days),

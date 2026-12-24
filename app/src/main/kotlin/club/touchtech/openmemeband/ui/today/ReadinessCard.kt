@@ -1,6 +1,5 @@
 package club.touchtech.openmemeband.ui.today
 
-import club.touchtech.openmemeband.ui.components.largeText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,13 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,13 +29,14 @@ import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.NightlyHrv
 import club.touchtech.openmemeband.protocol.activity.Readiness
-import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.InfoChip
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.ui.trends.MetricInfo
 import club.touchtech.openmemeband.ui.trends.MetricInfoDialog
+import club.touchtech.openmemeband.ui.trends.TileTitle
+import club.touchtech.openmemeband.ui.trends.TopWithLevel
 import kotlin.math.roundToInt
 
 /**
@@ -60,19 +55,9 @@ fun ReadinessCard(r: ReadinessDay) {
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.surfaceContainer).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(painterResource(R.drawable.ic_self_improvement), null, Modifier.size(18.dp), tint = c.primary)
-                    Text(title, style = Omb.text.tileLabel, color = c.text)
-                }
-                if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
-                if (score != null && largeText) ReadinessLevelChip(score.level)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (score != null && !largeText) ReadinessLevelChip(score.level)
-                InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onClick = { showInfo = true })
-            }
+        TopWithLevel(title, { score?.let { ReadinessLevelChip(it.level) } }, { showInfo = true }) {
+            TileTitle(R.drawable.ic_self_improvement, title, c.primary, c.text)
+            if (score != null) Text(score.value.toString(), style = OmbType.figureXL, color = c.text)
         }
         if (score == null) {
             val text = if (r.hrvBaseline == null) {
@@ -157,7 +142,7 @@ internal fun ReadinessLevelChip(level: Readiness.Level) {
         Readiness.Level.STEADY -> Triple(R.string.readiness_steady, c.primaryContainer, c.onPrimaryContainer)
         Readiness.Level.TAKE_IT_EASY -> Triple(R.string.readiness_take_it_easy, c.sunContainer, c.onSunContainer)
     }
-    Box(Modifier.heightIn(min = 28.dp).clip(CircleShape).background(container).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(stringResource(label), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content, maxLines = 1)
+    Box(Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(label), style = Omb.text.meta.copy(fontWeight = FontWeight.ExtraBold), color = content)
     }
 }

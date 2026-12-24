@@ -4,17 +4,14 @@ import android.content.Intent
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
-import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.os.Binder
 import android.os.Looper
 import club.touchtech.openmemeband.data.FakeBandLink
 import club.touchtech.openmemeband.data.Message
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.Music
 import club.touchtech.openmemeband.ui.bandsettings.NowPlayingViewModel
-import java.lang.reflect.Proxy
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,7 +25,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowMediaSessionManager
 import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /**
  * What is playing is told in two places, the band and the Weather & music screen, and both also command it. JUnit 4, for
@@ -156,32 +152,10 @@ class WhatIsPlayingTest {
      * who watches the list is told when a player appears and when its sound starts on this phone, never when it says that it
      * plays. [pressed] is what it was asked to do.
      */
-    private inner class Player(private val name: String) {
+    private inner class Player(name: String) {
         val pressed = mutableListOf<String>()
         private var state = PlaybackState.STATE_NONE
-        private val binder = Binder()
-        private val controller = run {
-            val type = Class.forName("android.media.session.ISessionController")
-            val session = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { me, method, args ->
-                when (method.name) {
-                    "asBinder" -> binder
-                    "getPackageName" -> name
-                    "hashCode" -> System.identityHashCode(me)
-                    "equals" -> me === args[0]
-                    "toString" -> name
-                    "play", "pause", "next", "previous" -> null.also { pressed += method.name }
-                    else -> null
-                }
-            }
-            MediaController(
-                app,
-                ReflectionHelpers.callConstructor(
-                    MediaSession.Token::class.java,
-                    ClassParameter.from(Int::class.javaPrimitiveType, 10_000),
-                    ClassParameter.from(type, session),
-                ),
-            )
-        }
+        private val controller = mediaApp(app, name) { pressed += it }
 
         fun opens() {
             list.add(controller)
