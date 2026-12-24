@@ -127,8 +127,8 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
                     Ring(d.fraction, d.color, Modifier.size(84.dp))
                     Text(d.figure, style = if (d.figure.length > 5) Omb.text.figureS else Omb.text.figureM, color = c.text, maxLines = 1)
                 }
-                Text(d.name, Modifier.padding(top = 8.dp), style = Omb.text.chip, color = c.text, maxLines = 1)
-                Text(d.note, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 1)
+                Text(d.name, Modifier.padding(top = 8.dp), style = Omb.text.chip, color = c.text, textAlign = TextAlign.Center)
+                Text(d.note, style = Omb.text.rowSub, color = c.textSecondary, textAlign = TextAlign.Center)
             }
         }
     }

@@ -89,7 +89,9 @@ abstract class RealApp {
         Thread.setDefaultUncaughtExceptionHandler { thread, error -> crashes += "${thread.name}: ${error.stackTraceToString()}" }
     }
 
-    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411) {
+    /** [bold] is Android's own choice of heavier letters, which are also wider. */
+    protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411, bold: Boolean = false) {
+        app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-notnight-xhdpi")
         readOnePicture(app.cacheDir)
@@ -320,6 +322,9 @@ abstract class RealApp {
     protected fun badTexts(): List<String> =
         cutTexts().map { "cuts '$it'" } + brokenWords().map { "tears a word of '$it'" } + looseUnits().map { "may part a number of '$it'" }
 
+    /** Texts that can't be read whole where they are drawn, also those inside a chart: covered, cut by a round corner, or two in one place. */
+    protected fun unreadTexts(): List<String> = windows().flatMap(DrawnTexts::unread)
+
     /** [text] as it is broken on screen, line by line. */
     protected fun lines(text: String): List<String> {
         assertSees(text)
@@ -327,8 +332,11 @@ abstract class RealApp {
         return (0 until laid.lineCount).map { laid.layoutInput.text.text.substring(laid.getLineStart(it), laid.getLineEnd(it)).trim().replace('\u00a0', ' ') }
     }
 
-    /** As [all], with the texts of a row or a button each on its own. What a screen reader isn't told of stays out: the page behind this one. */
-    private fun apart(n: SemanticsNode): List<SemanticsNode> = listOf(n) + if (n.config.isClearingSemantics) emptyList() else n.children.flatMap(::apart)
+    /** As [all], with the texts of a row or a button each on its own, also where a screen reader is told a sentence in their place. The page behind this one stays out: it is as large as the window. */
+    private fun apart(n: SemanticsNode): List<SemanticsNode> {
+        val behind = n.config.isClearingSemantics && n.size.height > (n.root as View).height * 0.8f
+        return listOf(n) + if (behind) emptyList() else n.children.flatMap(::apart)
+    }
 
     /** Every text with its layout. Of those read together, [nodes] only has the layout of the first. */
     private fun layouts(): List<Pair<SemanticsNode, TextLayoutResult>> =
@@ -399,8 +407,10 @@ abstract class RealApp {
     }
 
     /** A finger on the node called [label], moved by [dy] dp before it lifts. */
-    protected fun touch(label: String, dy: Float = 0f) {
-        val node = find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }
+    protected fun touch(label: String, dy: Float = 0f) = finger(find(label) { it.config.getOrNull(SemanticsActions.OnClick) != null }, dy)
+
+    /** A finger on [node], moved by [dy] dp; [held] looks at the screen before it lifts. */
+    protected fun finger(node: SemanticsNode, dy: Float, held: () -> Unit = {}) {
         val view = node.root as View
         val at = node.boundsInRoot.center
         val down = SystemClock.uptimeMillis()
@@ -415,6 +425,7 @@ abstract class RealApp {
             send(MotionEvent.ACTION_MOVE, at.y + step * i)
         }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+        held()
         send(MotionEvent.ACTION_UP, at.y + step * 8)
         settle(400)
     }
@@ -485,7 +496,7 @@ abstract class RealApp {
 
         /** What the app writes after a number, or after an hour, and that never goes to the next line without it. */
         const val UNITS = "min|h|s|ms|km|m|cm|kcal|bpm|kg|g|°C|rpm|spm|ppm|km/h|W|ml|m[lL]/kg/min|mg/dL|mmHg|MB|AM|PM|/km"
-        private val LOOSE_UNIT = Regex("\\d ($UNITS)(?![\\p{L}\\d/])")
+        private val LOOSE_UNIT = Regex("\\d\\+? ($UNITS)(?![\\p{L}\\d/])")
     }
 }
 

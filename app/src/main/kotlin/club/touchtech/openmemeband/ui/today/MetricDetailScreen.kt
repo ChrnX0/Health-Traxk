@@ -5,7 +5,6 @@ import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.RestingBurn
 import club.touchtech.openmemeband.protocol.activity.Shares
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.components.fitSideBySide
@@ -109,6 +108,7 @@ import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
+import club.touchtech.openmemeband.ui.trends.SealedTitle
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -403,10 +403,7 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
         MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch)
     }
     DetailCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.traxk_readings_coverage), Modifier.weight(1f), style = Omb.text.cardTitle, color = c.text)
-            QualityMark(mark)
-        }
+        SealedTitle(mark) { Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text) }
         Text(
             pluralStringResource(R.plurals.traxk_readings_summary, readings.size, formatInt(readings.size), counts.size, counted(R.plurals.count_hours, hoursSoFar(hours, isToday))),
             style = Omb.text.rowSub,

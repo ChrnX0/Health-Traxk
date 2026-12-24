@@ -8,9 +8,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -41,9 +43,10 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.ui.components.ChartScrub
+import club.touchtech.openmemeband.ui.components.InfoButton
 import club.touchtech.openmemeband.ui.components.QualityMark
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.dimmedUnless
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ago
@@ -96,20 +99,28 @@ internal fun TileTitle(@DrawableRes icon: Int, label: String, iconTint: Color, l
     }
 }
 
-/** A card's [TileTitle] with its [quality] at the end; under it when the text is large, where a long word would break. */
+/** A card's [TileTitle] with its [quality]. */
 @Composable
-internal fun SealedTitle(@DrawableRes icon: Int, label: String, iconTint: Color, quality: MetricQuality?) {
-    val c = Omb.colors
-    if (largeText) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TileTitle(icon, label, iconTint, c.text)
-            quality?.let { QualityMark(it) }
+internal fun SealedTitle(@DrawableRes icon: Int, label: String, iconTint: Color, quality: MetricQuality?) = SealedTitle(quality) { TileTitle(icon, label, iconTint, Omb.colors.text) }
+
+/** A card's [title] with its [quality] at the end of the line, or under it where the line has no room for both. */
+@Composable
+internal fun SealedTitle(quality: MetricQuality?, title: @Composable () -> Unit) =
+    TextWithSide(Modifier.fillMaxWidth(), gap = 8.dp, oneLine = true, under = Alignment.Start, side = { Box { quality?.let { QualityMark(it) } } }, texts = title)
+
+/**
+ * The top of a card: [texts], which are its title and its figure, the [level] that says the figure in a word, and the button that explains
+ * what [about] is. Where the title's line has no room for the level, it goes under them.
+ */
+@Composable
+internal fun TopWithLevel(about: String, level: @Composable () -> Unit, onInfo: () -> Unit, texts: @Composable ColumnScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // As tall as the button, for the word to stay level with it.
+        val side: @Composable () -> Unit = { Box(Modifier.heightIn(min = 32.dp), contentAlignment = Alignment.Center) { level() } }
+        TextWithSide(Modifier.weight(1f), gap = 6.dp, oneLine = true, beside = Alignment.Top, under = Alignment.Start, side = side) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = texts)
         }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { TileTitle(icon, label, iconTint, c.text) }
-            quality?.let { QualityMark(it) }
-        }
+        InfoButton(stringResource(R.string.info_about, about), Omb.colors.textSecondary, onInfo)
     }
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.BandCodes
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.theme.Omb
 import java.net.URI
 import java.net.URLDecoder
@@ -104,12 +105,12 @@ private fun typeColours(type: CodeType): Pair<Color, Color> {
 internal fun TypeBadge(type: CodeType, modifier: Modifier = Modifier) {
     val (bg, fg) = typeColours(type)
     Row(
-        modifier.heightIn(min = 22.dp).clip(CircleShape).background(if (type == CodeType.TEXT) Omb.colors.surface else bg).padding(horizontal = 8.dp),
+        modifier.heightIn(min = 22.dp).clip(OmbShapes.label).background(if (type == CodeType.TEXT) Omb.colors.surface else bg).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(painterResource(type.icon), null, Modifier.size(12.dp), tint = fg)
-        Text(stringResource(type.label), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg, maxLines = 1)
+        Text(stringResource(type.label), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = fg)
     }
 }
 

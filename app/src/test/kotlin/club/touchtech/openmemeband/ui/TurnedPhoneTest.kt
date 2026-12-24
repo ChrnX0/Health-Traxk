@@ -1,8 +1,11 @@
 package club.touchtech.openmemeband.ui
 
+import android.view.ViewConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.data.SimulatedBand
+import club.touchtech.openmemeband.features.DailyGoal
+import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -127,6 +130,25 @@ class TurnedPhoneTest : RealApp() {
         assertSees("600")
         touch("Mais")
         assertSees("650")
+    }
+
+    /** Its neighbours are as tall as their texts, and each gives way by its own height. */
+    @Test
+    fun `a goal that is dragged takes the place of the next and stays under the finger`() {
+        app.features.update { s -> s.copy(dailyGoals = listOf(GoalKind.CALORIES, GoalKind.STANDING, GoalKind.WORKOUT).map { DailyGoal(it, it.min) }) }
+        open(fontScale = 2f, width = 384)
+        tap("Editar")
+        assertSees("Horas em que ficou em pé")
+        fun top(goal: String) = nodes().first { words(it) == goal }.boundsInRoot.top
+        val before = top("Calorias")
+        finger(nodes().first { words(it) == "Arraste para reordenar" }, dy = 190f) {
+            assertTrue("Em pé has not given way", top("Em pé") < top("Calorias"))
+            // Android takes the first steps of a finger to tell a drag from a tap.
+            val moved = 190f * activity.resources.displayMetrics.density - ViewConfiguration.get(activity).scaledTouchSlop
+            assertEquals("away from the finger", before + moved, top("Calorias"), 2f)
+        }
+        tap("Salvar metas")
+        assertEquals(listOf(GoalKind.STANDING, GoalKind.CALORIES, GoalKind.WORKOUT), app.features.state.value.dailyGoals.map { it.kind })
     }
 
     @Test

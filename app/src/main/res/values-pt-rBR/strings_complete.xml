@@ -369,7 +369,7 @@
     <string name="bandsettings_music_needs_access">Precisa do acesso às notificações para ver o que está tocando.</string>
     <string name="bandsettings_music_next">Próxima</string>
     <string name="bandsettings_music_nothing">Nada tocando agora</string>
-    <string name="bandsettings_music_now">%1$s · %2$s · vol. %3$d%%</string>
+    <string name="bandsettings_music_now">%1$s · %2$s · vol.\u00A0%3$d%%</string>
     <string name="bandsettings_music_pause">Pausar</string>
     <string name="bandsettings_music_paused">pausado</string>
     <string name="bandsettings_music_play">Reproduzir</string>
@@ -706,7 +706,7 @@
         <item quantity="other">Compartilhar registros · %1$d mensagens não tratadas</item>
     </plurals>
     <string name="settings_footer">Health-Traxk %1$s · código aberto (GPLv3)</string>
-    <string name="settings_goal_calories">%1$d\u00A0kcal</string>
+    <string name="settings_goal_calories">%1$s\u00A0kcal</string>
     <string name="settings_goal_distance">%1$d\u00A0km</string>
     <string name="settings_goal_sleep">%1$d\u00A0h de sono</string>
     <string name="settings_goal_standing">%1$d\u00A0h em pé</string>
@@ -1059,7 +1059,7 @@
     <string name="workouts_zone_marathon">Maratona</string>
     <string name="workouts_zone_percent">%1$d%%</string>
     <string name="workouts_zone_range">%1$d – %2$d\u00A0bpm</string>
-    <string name="workouts_zone_range_above">%1$d+ bpm</string>
+    <string name="workouts_zone_range_above">%1$d+\u00A0bpm</string>
     <string name="workouts_zone_threshold">Limiar</string>
     <string name="workouts_zone_vo2max">VO2 máximo</string>
     <string name="workouts_zone_warm_up">Aquecimento</string>

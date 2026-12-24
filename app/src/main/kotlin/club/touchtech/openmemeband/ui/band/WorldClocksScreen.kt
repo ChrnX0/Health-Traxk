@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,10 +47,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.City
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -156,7 +158,7 @@ private fun HomeClock(now: ZonedDateTime) {
             }
         }
         Box(
-            Modifier.heightIn(min = 28.dp).clip(CircleShape).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
+            Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(c.onPrimary.copy(alpha = 0.18f)).padding(horizontal = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(utcOffsetLabel(zone), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.onPrimary)
@@ -173,24 +175,28 @@ private fun ClockRow(code: String, city: City?, now: ZonedDateTime, onRemove: ()
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(city?.name ?: code, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val time = @Composable {
             if (city != null) {
-                val diff = zoneDifference(city.zone, home)
-                val sub = utcOffsetLabel(city.zone) + " · " + when {
-                    diff == null -> stringResource(R.string.band_same_time)
-                    diff.second -> stringResource(R.string.band_ahead, diff.first)
-                    else -> stringResource(R.string.band_behind, diff.first)
+                val t = now.withZoneSameInstant(city.zone)
+                val clock = clockText(t.hour, t.minute, is24Hour(), locale())
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(clock.time, style = Omb.text.figureL.copy(fontSize = 30.sp), color = c.text)
+                    if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.meta, color = c.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
                 }
-                Text(sub, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (city != null) {
-            val t = now.withZoneSameInstant(city.zone)
-            val clock = clockText(t.hour, t.minute, is24Hour(), locale())
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(clock.time, style = Omb.text.figureL.copy(fontSize = 30.sp), color = c.text)
-                if (clock.amPm != null) Text(" " + clock.amPm, style = Omb.text.meta, color = c.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
+        TextWithSide(Modifier.weight(1f), gap = 8.dp, side = time) {
+            Column {
+                Text(city?.name ?: code, style = Omb.text.rowTitle, color = c.text)
+                if (city != null) {
+                    val diff = zoneDifference(city.zone, home)
+                    val sub = utcOffsetLabel(city.zone) + " · " + when {
+                        diff == null -> stringResource(R.string.band_same_time)
+                        diff.second -> stringResource(R.string.band_ahead, diff.first)
+                        else -> stringResource(R.string.band_behind, diff.first)
+                    }
+                    Text(sub, style = Omb.text.rowSub, color = c.textSecondary)
+                }
             }
         }
         val remove = stringResource(R.string.wc_remove)
@@ -281,8 +287,8 @@ private fun CityRow(city: City, onAdd: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(city.name, style = Omb.text.rowTitle, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(utcOffsetLabel(city.zone) + " · " + city.zone.id, style = Omb.text.rowSub, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(city.name, style = Omb.text.rowTitle, color = c.text)
+            Text(utcOffsetLabel(city.zone) + " · " + city.zone.id, style = Omb.text.rowSub.copy(hyphens = Hyphens.None), color = c.textSecondary)
         }
         Box(Modifier.size(36.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = c.onPrimaryContainer)

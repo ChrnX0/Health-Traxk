@@ -16,7 +16,7 @@
     <!-- Goals and profile -->
     <string name="settings_daily_goals">Daily goals</string>
     <string name="settings_goals_none">None set</string>
-    <string name="settings_goal_calories">calories %1$d</string>
+    <string name="settings_goal_calories">calories %1$s</string>
     <string name="settings_goal_sleep">sleep %1$d\u00A0h</string>
     <plurals name="settings_goal_workouts">
         <item quantity="one">%1$d workout</item>

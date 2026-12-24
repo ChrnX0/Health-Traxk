@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
 import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -121,7 +121,7 @@ internal fun ControlGroup.colors(): Pair<Color, Color> {
 /** The "being tested" seal: sent the way the band expects, never seen working on this firmware. */
 @Composable
 internal fun TestingSeal() {
-    Box(Modifier.clip(CircleShape).background(Omb.colors.sunContainer).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    Box(Modifier.clip(OmbShapes.label).background(Omb.colors.sunContainer).padding(horizontal = 8.dp, vertical = 2.dp)) {
         Text(stringResource(R.string.control_testing), style = Omb.text.meta, color = Omb.colors.onSunContainer)
     }
 }

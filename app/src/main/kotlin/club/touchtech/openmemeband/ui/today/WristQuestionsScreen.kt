@@ -30,6 +30,7 @@ import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
 import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
@@ -84,10 +85,14 @@ internal fun WristQuestionsScreen() {
                     ChoicePills(
                         listOf(true to stringResource(R.string.wrist_yes), false to stringResource(R.string.wrist_no), null to stringResource(R.string.wrist_unanswered)), now,
                     ) { WristClock.answer(context, q.id, today.toEpochDay(), it) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)), { picking = q.id }, Modifier.weight(1f, fill = false), style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
-                        TextButton(onClick = { deleting = q.id }) { Text(stringResource(R.string.alarms_delete)) }
-                        OmbSwitch(q.text, q.on, { save(q.copy(on = it)) })
+                    val end = @Composable {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { deleting = q.id }) { Text(stringResource(R.string.alarms_delete)) }
+                            OmbSwitch(q.text, q.on, { save(q.copy(on = it)) })
+                        }
+                    }
+                    TextWithSide(Modifier.fillMaxWidth(), gap = 8.dp, oneLine = true, side = end) {
+                        PillButton(stringResource(R.string.wrist_every_day, clock.ofDay(today, q.minute * 60)), { picking = q.id }, style = PillStyle.TONAL, icon = R.drawable.ic_schedule)
                     }
                 }
             }

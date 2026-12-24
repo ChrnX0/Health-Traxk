@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +67,7 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.lists.FilledField
@@ -229,12 +229,12 @@ private fun DuplicatesDialog(groups: List<List<BandTask>>, onConfirm: () -> Unit
         ) {
             groups.take(shown).forEach { group ->
                 val r = group.first()
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
+                val copies = stringResource(R.string.band_dupes_group, group.size)
+                TextWithSide(gap = 8.dp, side = { Text(copies, style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary) }) {
+                    Column {
                         TaskTitle(r, Omb.text.chip, if (r.title.isBlank()) c.textSecondary else c.text)
-                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        taskSubtitle(r)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
                     }
-                    Text(stringResource(R.string.band_dupes_group, group.size), style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight), color = c.textSecondary)
                 }
             }
             if (groups.size > shown) Text(stringResource(R.string.band_dupes_more, groups.size - shown), style = Omb.text.meta, color = c.textSecondary)
@@ -264,18 +264,13 @@ private fun NextUpCard(t: BandTask, onTick: ((Boolean) -> Unit)?, onClick: () ->
     }
 }
 
+/** Always whole: the band takes no title longer than [Tasks.TITLE_MAX] letters. */
 @Composable
 private fun TaskTitle(t: BandTask, style: TextStyle, color: Color) {
     if (t.title.isBlank()) {
-        Text(stringResource(R.string.band_task_untitled), style = style.copy(fontStyle = FontStyle.Italic), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.band_task_untitled), style = style.copy(fontStyle = FontStyle.Italic), color = color)
     } else {
-        Text(
-            t.title,
-            style = style.copy(textDecoration = if (t.done) TextDecoration.LineThrough else null),
-            color = color,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(t.title, style = style.copy(textDecoration = if (t.done) TextDecoration.LineThrough else null), color = color)
     }
 }
 

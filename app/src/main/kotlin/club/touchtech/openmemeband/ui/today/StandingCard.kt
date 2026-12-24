@@ -16,9 +16,9 @@ import club.touchtech.openmemeband.protocol.activity.MetricQuality
 import club.touchtech.openmemeband.protocol.activity.StandingDay
 import club.touchtech.openmemeband.protocol.activity.StandingDay.Hour
 import club.touchtech.openmemeband.ui.components.Explain
-import club.touchtech.openmemeband.ui.components.QualityMark
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.trends.SealedTitle
 
 /**
  * A day's hours on one's feet: how many, which, and how many are [usual]. [count] is the newest the band said and
@@ -31,7 +31,7 @@ internal fun StandingCard(count: Int, synced: Int?, day: StandingDay?, usual: In
     val waiting = count - (day?.standing ?: synced ?: 0)
     val hours = if (waiting > 0) day?.behind() else day
     DetailCard {
-        CardHeader(stringResource(R.string.prof_standing)) { hours?.quality?.let { QualityMark(it) } }
+        SealedTitle(hours?.quality) { Text(stringResource(R.string.prof_standing), style = Omb.text.cardTitle, color = c.text) }
         Column {
             // The goal isn't a total: past it, "18 of 12 h" reads as a mistake.
             if (count > goal) {
@@ -110,7 +110,7 @@ internal fun LazyListScope.standingPeriod(x: PeriodContext) {
         val clock = rememberClock()
         val shares = StandingDay.byHour(days.mapNotNull { it.standing })
         DetailCard {
-            CardHeader(stringResource(R.string.prof_standing)) { QualityMark(quality) }
+            SealedTitle(quality) { Text(stringResource(R.string.prof_standing), style = Omb.text.cardTitle, color = c.text) }
             Column {
                 FigureOf((x.dailyAverage(count) ?: 0).toString(), stringResource(R.string.stand_a_day), c.text, size = 40)
                 // The figure says it is of a day; an average without today says that too.

@@ -48,7 +48,6 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.countForm
 import club.touchtech.openmemeband.ui.components.chartCard
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.ReadinessLevelChip
 import club.touchtech.openmemeband.ui.today.ShortDate
@@ -146,8 +145,8 @@ private fun Meta(text: String, color: Color) {
 
 @Composable
 private fun LevelChip(text: String, container: Color, content: Color) {
-    Box(Modifier.heightIn(min = 28.dp).clip(CircleShape).background(container).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = content, maxLines = 1)
+    Box(Modifier.heightIn(min = 28.dp).clip(OmbShapes.label).background(container).padding(horizontal = 10.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = Omb.text.meta.copy(fontWeight = FontWeight.Bold), color = content)
     }
 }
 
@@ -166,22 +165,11 @@ private fun ReadinessTrendCard(t: Trends, r: ReadinessSnapshot, onInfo: () -> Un
     val week = t.roomy
     val score = r.latest.score ?: return
     val title = stringResource(R.string.readiness_title)
-    // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
-    val chip: @Composable () -> Unit = {
-        ReadinessLevelChip(score.level)
-    }
     Card(c.surfaceContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_self_improvement, title, iconTint = c.primary, labelColor = c.text)
-                Text(score.value.toString(), style = tileFigure, color = c.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!largeText) chip()
-                InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
-            }
+        TopWithLevel(title, { ReadinessLevelChip(score.level) }, onInfo) {
+            TileTitle(R.drawable.ic_self_improvement, title, iconTint = c.primary, labelColor = c.text)
+            Text(score.value.toString(), style = tileFigure, color = c.text)
         }
-        if (largeText) chip()
         val colors = Readiness.Level.entries.associateWith { readinessColor(it) }
         if (r.days.count { it != null } > 1) {
             DayBars(
@@ -206,23 +194,14 @@ private fun LoadCard(t: Trends, days: List<Int?>, load: LoadSnapshot, onInfo: ()
     val locale = uiLocale()
     val week = t.roomy
     val max = (t.bars(days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-    val infoTitle = stringResource(R.string.trends_load_info_title)
-    // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
     val chip: @Composable () -> Unit = {
         loadLevelLabel(load.level)?.let { LevelChip(stringResource(it), c.primaryContainer, c.onPrimaryContainer) }
     }
     Card(c.surfaceContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_fitness_center, stringResource(R.string.trends_load_title), iconTint = c.primary, labelColor = c.text)
-                Text(load.week?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!largeText) chip()
-                InfoButton(stringResource(R.string.info_about, infoTitle), c.textSecondary, onInfo)
-            }
+        TopWithLevel(stringResource(R.string.trends_load_info_title), chip, onInfo) {
+            TileTitle(R.drawable.ic_fitness_center, stringResource(R.string.trends_load_title), iconTint = c.primary, labelColor = c.text)
+            Text(load.week?.toString() ?: stringResource(R.string.trends_none), style = tileFigure, color = c.text)
         }
-        if (largeText) chip()
         if (days.any { it != null }) {
             DayBars(
                 values = t.bars(days),
@@ -245,7 +224,6 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
     val c = Omb.colors
     val fatigueColor = c.energy
     val title = stringResource(R.string.trends_form_title)
-    // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
     val chip: @Composable () -> Unit = {
         f.zone?.let { z ->
             val (label, container, content) = when (z) {
@@ -259,17 +237,10 @@ private fun FitnessCard(t: Trends, f: FitnessSnapshot, onInfo: () -> Unit) {
         }
     }
     Card(c.surfaceContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
-                Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!largeText) chip()
-                InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
-            }
+        TopWithLevel(title, chip, onInfo) {
+            TileTitle(R.drawable.ic_nav_trends, title, iconTint = c.primary, labelColor = c.text)
+            Text(if (f.form > 0) "+${f.form}" else f.form.toString(), style = tileFigure, color = c.text)
         }
-        if (largeText) chip()
         if (f.fitnessDays.count { it != null } > 1) {
             val n = f.fitnessDays.size
             ChartScrub(
@@ -392,7 +363,6 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
     val week = t.roomy
     val max = (t.bars(h.days).filterNotNull().maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
     val title = stringResource(R.string.trends_hrv_title)
-    // Beside the title while both fit; under it with enlarged text, where it squeezed the title letter by letter.
     val chip: @Composable () -> Unit = {
         when (h.position) {
             PersonalRange.Position.WITHIN -> LevelChip(stringResource(R.string.trends_hrv_within), c.primaryContainer, c.onPrimaryContainer)
@@ -402,25 +372,18 @@ private fun HrvCard(t: Trends, h: HrvSnapshot, onInfo: () -> Unit) {
         }
     }
     Card(c.surfaceContainer) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
-                    Text(
-                        stringResource(R.string.trends_hrv_unit),
-                        style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
-                        color = c.textSecondary,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!largeText) chip()
-                InfoButton(stringResource(R.string.info_about, title), c.textSecondary, onInfo)
+        TopWithLevel(title, chip, onInfo) {
+            TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(h.last.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
+                Text(
+                    stringResource(R.string.trends_hrv_unit),
+                    style = Omb.text.meta.copy(fontWeight = FontWeight.Bold),
+                    color = c.textSecondary,
+                    modifier = Modifier.alignByBaseline(),
+                )
             }
         }
-        if (largeText) chip()
         if (h.days.count { it != null } > 1) {
             DayBars(
                 values = t.bars(h.days),
@@ -491,7 +454,8 @@ private fun Vo2Tile(v: Vo2Snapshot, modifier: Modifier, onInfo: () -> Unit) {
     ) {
         TileTitle(R.drawable.ic_monitor_heart, title, iconTint = c.heart, labelColor = c.text)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // The unit goes under the figure where it has no room beside it. In two lines of its own it left the card too short for the date.
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(v.value.toString(), style = tileFigure, color = c.text, modifier = Modifier.alignByBaseline())
                 Text(
                     stringResource(R.string.trends_vo2_unit),

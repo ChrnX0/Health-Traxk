@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -247,15 +248,15 @@ private fun FilterChip(label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 48.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(24.dp))
             .background(Omb.colors.surfaceContainer)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 12.dp, end = 14.dp),
+            .padding(start = 12.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(painterResource(R.drawable.ic_tune), null, Modifier.size(16.dp), tint = Omb.colors.text)
-        Text(label, style = Omb.text.chip, color = Omb.colors.text, maxLines = 1)
+        Text(label, style = Omb.text.chip, color = Omb.colors.text)
     }
 }
 
@@ -313,7 +314,7 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
                 Box(
                     Modifier
                         .heightIn(min = 24.dp)
-                        .clip(CircleShape)
+                        .clip(OmbShapes.label)
                         .background(if (c.isDark) c.onPrimary else c.sunContainer)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,

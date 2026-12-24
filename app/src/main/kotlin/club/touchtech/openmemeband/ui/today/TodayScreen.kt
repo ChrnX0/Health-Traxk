@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.today
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.LineHeightStyle
 import club.touchtech.openmemeband.protocol.activity.Wellbeing
@@ -65,6 +66,7 @@ import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.health.ActivitySyncer
 import club.touchtech.openmemeband.ui.components.PillButton
+import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ConnectionBanner
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -732,32 +734,56 @@ private fun GoalCard(progress: List<GoalProgress>, headline: String, onEdit: () 
             }
         }
         if (progress.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val room = (maxWidth - 8.dp * (progress.size - 1)) / progress.size - 20.dp
+                val words = progress.flatMap { goalOf(it.goal).split(' ') }
+                if (labelWidth(progress.map { it.figure() }, goalFigure) <= room && labelWidth(words, Omb.text.meta) <= room) {
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        progress.forEach { p -> GoalRingTile(p, Modifier.weight(1f).fillMaxHeight()) }
+                    }
+                } else {
+                    // One under the other, where a number or a word would be cut in its share of the line.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        progress.forEach { p -> GoalRingTile(p, Modifier.fillMaxWidth(), wide = true) }
+                    }
+                }
             }
         }
     }
 }
 
+private val goalFigure = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.025).em)
+
+/** A goal's ring over its number and what was asked for, or with [wide] beside them. */
 @Composable
-private fun GoalRingTile(p: GoalProgress, modifier: Modifier) {
+private fun GoalRingTile(p: GoalProgress, modifier: Modifier, wide: Boolean = false) {
     val c = Omb.colors
     val met = p.met
     val bg = if (met) c.primaryContainer else c.surface
     val fg = if (met) c.onPrimaryContainer else c.text
     val track = c.primary.copy(alpha = 0.18f)
     val arc = c.primary
-    Column(
-        modifier.clip(OmbShapes.tile).background(bg).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    val ring = @Composable {
         Box(contentAlignment = Alignment.Center) {
             GoalRing(p.fraction, track, arc)
             Icon(painterResource(if (met) R.drawable.ic_check else p.goal.kind.icon), null, Modifier.size(22.dp), tint = fg)
         }
-        Text(p.figure(), style = OmbType.figureL.copy(fontSize = 26.sp, letterSpacing = (-0.025).em), color = fg, maxLines = 1)
-        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, maxLines = 2, textAlign = TextAlign.Center)
+    }
+    val texts = @Composable {
+        Text(p.figure(), style = goalFigure, color = fg, maxLines = 1)
+        Text(goalOf(p.goal), style = Omb.text.meta, color = fg, textAlign = if (wide) TextAlign.Start else TextAlign.Center)
+    }
+    val tile = modifier.clip(OmbShapes.tile).background(bg).padding(10.dp)
+    if (wide) {
+        Row(tile, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            ring()
+            Column { texts() }
+        }
+    } else {
+        Column(tile, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ring()
+            texts()
+        }
     }
 }
 
