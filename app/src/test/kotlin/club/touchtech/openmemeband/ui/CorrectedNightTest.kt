@@ -37,7 +37,7 @@ class CorrectedNightTest : InTheMorning() {
         runBlocking { app.features.update { it.copy(sendSleepToBand = false) } }
     }
 
-    /** Three weeks of nights that aren't all alike, and the pulse since the last one: up to now, or how much of the day has it goes down as the test runs. */
+    /** Three weeks of nights that aren't all alike, and the pulse since the last one. */
     private fun before() {
         for (back in 1L..21) night(back, if (back % 3 == 0L) "22:40" to "06:20" else "23:20" to "06:50")
         val from = at("22:00")
@@ -62,7 +62,8 @@ class CorrectedNightTest : InTheMorning() {
                 if (now == last) break
                 last = now
             }
-            last.filter { "Ajustado manualmente" !in it }.forEach { add("$where: $it") }
+            // How much of the day has a pulse goes down by itself: these rounds take minutes, and the last pulse is from before the first.
+            last.filter { "Ajustado manualmente" !in it && "% coberto" !in it }.forEach { add("$where: $it") }
         }
         note("Hoje")
         tap("Histórico")

@@ -99,8 +99,16 @@ android {
             it.maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
             // Two engines run here (Jupiter, and vintage for Robolectric): the log shows that both did.
             it.testLogging.events("passed", "failed", "skipped")
-            // What was on the screen when a test failed. GitHub keeps this log and nothing else.
+            // What was on the screen when a test failed, in the log that GitHub keeps.
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
+            // -PtestPart=2 runs one part of the tests: GitHub runs them all at once, each on a machine of its own.
+            // The last part has every class that test-parts.txt doesn't name, so a new one is never left out.
+            providers.gradleProperty("testPart").orNull?.toInt()?.let { part ->
+                val listed = file("test-parts.txt").readLines().filterNot { line -> line.startsWith("#") }
+                    .associate { line -> line.substringAfter(' ') to line.substringBefore(' ').toInt() }
+                val last = listed.values.max() + 1
+                it.exclude { file -> !file.isDirectory && (listed[file.name.substringBefore('.')] ?: last) != part }
+            }
         }
     }
 }
