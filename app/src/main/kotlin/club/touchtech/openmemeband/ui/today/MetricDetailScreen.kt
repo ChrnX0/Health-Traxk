@@ -392,17 +392,20 @@ private fun ReadingCoverageCard(metric: Metric, day: DayData, readings: List<Vit
     val hours = (day.daySeconds + 3599) / 3600
     val counts = remember(readings) { readings.groupingBy { it.second / 3600 }.eachCount() }
     val sources = remember(readings) { readings.groupingBy { it.origin }.eachCount() }
-    val quality = remember(readings, day.daySeconds) {
-        SampleQuality.evaluate(readings.map { it.second }, day.daySeconds)
+    // The hours of today still to come are not missing readings.
+    val until = remember(readings, day.daySeconds, isToday) {
+        if (isToday) LocalTime.now().toSecondOfDay().coerceIn(1, day.daySeconds) else day.daySeconds
+    }
+    // The band measures oxygen and stress far less often than the pulse, so one reading an hour is enough for them.
+    val hourly = metric != Metric.HEART_RATE
+    val stretch = if (hourly) 3600 else 600
+    val quality = remember(readings, until, hourly) {
+        SampleQuality.evaluate(readings.map { it.second }, until, sparseHourMaxSamples = if (hourly) 0 else 2)
     }
     val latest = readings.last()
     var more by rememberSaveable { mutableStateOf(false) }
-    // The band measures oxygen and stress far less often than the pulse, so each hour counts once for them.
-    val stretch = if (metric == Metric.HEART_RATE) 600 else 3600
-    val mark = remember(readings, day.daySeconds, isToday) {
-        // The hours of today still to come are not missing readings.
-        val until = if (isToday) LocalTime.now().toSecondOfDay().toLong().coerceIn(1, day.daySeconds.toLong()) else day.daySeconds.toLong()
-        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until, stretch, open = isToday)
+    val mark = remember(readings, until, isToday) {
+        MetricQuality.ofReadings(readings.map { it.second.toLong() }, 0, until.toLong(), stretch, open = isToday)
     }
     DetailCard {
         SealedTitle(mark) { Text(stringResource(R.string.traxk_readings_coverage), style = Omb.text.cardTitle, color = c.text) }

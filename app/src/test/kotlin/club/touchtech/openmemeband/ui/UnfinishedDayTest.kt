@@ -215,4 +215,25 @@ class UnfinishedDayTest : InTheMorning() {
         go(Route.MetricDetail(Metric.STEPS))
         assertSees("Horas com leitura: 9 de 9.")
     }
+
+    @Test
+    fun `the hours still to come don't make the readings of a morning sparse`() {
+        clockReads(6)
+        store.putMinutes(0, (0 until 36).map { MinuteSample(at("0${it / 6}:${it % 6}0"), heartRate = 60) })
+        look()
+        go(Route.MetricDetail(Metric.HEART_RATE))
+        tap("Sobre estas leituras")
+        assertSees("Qualidade das amostras: boa continuidade")
+    }
+
+    @Test
+    fun `oxygen read once an hour isn't sparse where the same card calls it well measured`() {
+        store.putMinutes(0, (0..8).map { MinuteSample(at("0$it:30"), spo2 = 96) })
+        look()
+        go(Route.MetricDetail(Metric.SPO2))
+        assertSees("Bem medido:")
+        tap("Sobre estas leituras")
+        assertSees("Qualidade das amostras: boa continuidade")
+        assertFalse(texts().any { "Horas com poucas leituras" in it })
+    }
 }
