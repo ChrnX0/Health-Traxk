@@ -7,7 +7,7 @@ import club.touchtech.openmemeband.protocol.activity.PulseDrop
 import club.touchtech.openmemeband.protocol.activity.PulseFalls
 
 /** How the heart rate came down in a workout: in its [rests], and [after] its end. */
-class WorkoutFalls(val rests: PulseFalls?, val after: HeartRateRecovery?) {
+data class WorkoutFalls(val rests: PulseFalls?, val after: HeartRateRecovery?) {
     /** What this workout can be held against others by; null when nothing was read closely enough. */
     val drop: PulseDrop? = PulseDrop.of(rests, after)
 

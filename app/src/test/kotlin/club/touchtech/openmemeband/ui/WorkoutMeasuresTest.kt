@@ -17,6 +17,8 @@ import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.Tab
 import club.touchtech.openmemeband.ui.settings.TrackImportViewModel
+import club.touchtech.openmemeband.ui.workouts.WorkoutsViewModel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -361,6 +363,29 @@ class WorkoutMeasuresTest : RealApp() {
             assertEquals(said, emptyList<String>(), brokenWords())
             assertEquals(said, emptyList<String>(), unnamed())
         }
+    }
+
+    /** The page holds what it has read against what comes next, and compares the workout with all the others again when they differ. */
+    @Test
+    fun `the same readings are never told as something new`() {
+        val minutes = 11
+        store.putSets(start, 30, 32, 28, 31)
+        store.putWorkoutFields(start, mapOf(WorkoutField.ACTIVE_KCAL.id to minutes * 6))
+        seconds(start, 0 to burnt(minutes, every = 10))
+        val run = start + 7_200
+        aRun(run)
+        store.putSamples(run, List(1_800) { HealthStore.Sample(run + it, 120 + it / 60, 2.8, 168) })
+        store.putRoute(run, List(181) { HealthStore.Point(run + it * 10, -23.55 + it * 0.00025, -46.63, 760.0, 5.0) }, source = 1)
+        open(height = 6000, width = 384)
+        val page = WorkoutsViewModel(app)
+        fun twice(at: Long) = runBlocking { page.workout(at)!!.let { page.extras(it) to page.extras(it) } }
+
+        val (sets, setsAgain) = twice(start)
+        assertTrue("rests, calories and zones: ${sets.falls.any}, ${sets.calories}, ${sets.zones}", sets.falls.any && sets.calories != null && sets.zones != null)
+        assertTrue("a strength workout", sets == setsAgain)
+        val (ran, ranAgain) = twice(run)
+        assertTrue("a way with kilometres: ${ran.splits.size}", ran.route.size == 181 && ran.splits.size >= 5)
+        assertTrue("a run", ran == ranAgain)
     }
 
     @Test
