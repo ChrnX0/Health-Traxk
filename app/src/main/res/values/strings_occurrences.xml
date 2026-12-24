@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the band notices by itself: a pulse, oxygen or stress beyond the limit of its alert, and an irregular rhythm. -->
+<resources>
+    <string name="occ_beyond">Beyond the limit</string>
+    <string name="occ_high_hr">High heart rate</string>
+    <string name="occ_low_hr">Low heart rate</string>
+    <string name="occ_low_spo2">Low blood oxygen</string>
+    <string name="occ_high_stress">High stress</string>
+    <string name="occ_rhythm">Irregular rhythm</string>
+    <string name="occ_limit">%1$s · limit\u00A0of\u00A0%2$s</string>
+    <string name="occ_up_to">up to %1$s</string>
+    <string name="occ_down_to">down to %1$s</string>
+    <string name="occ_times_in_days">%1$s on %2$s</string>
+    <string name="occ_notice_times">%1$s in the last 7\u00A0days.</string>
+    <string name="occ_how_on">The band keeps these only while the alert is on.</string>
+    <string name="occ_how_pulse">It takes 10 minutes in a row beyond the limit, at rest and outside a workout.</string>
+    <string name="occ_how_spo2">It takes 10 minutes or more below the limit, outside sleep.</string>
+    <string name="occ_how_stress">It takes three readings at or above the limit within 10 minutes, outside sleep.</string>
+    <string name="occ_how_joined">Two less than 15 minutes apart appear as one.</string>
+    <string name="occ_rhythm_note">The band noticed this at rest. It isn’t a diagnosis: talk to a health professional about it, and if you feel unwell, get help right away.</string>
+    <string name="occ_rhythm_how_check">The band checks by itself, only on the wrist and after about 2 minutes without movement. It keeps just when it began and ended.</string>
+    <string name="occ_rhythm_how_false">Movement and beats out of time can show up here too.</string>
+    <string name="occ_rhythm_how_none">A day without this part doesn’t mean the rhythm was normal all along.</string>
+    <string name="occ_check_sub">The app tells you on the phone and on the band after it syncs. It uses more battery. It isn’t a diagnosis.</string>
+    <string name="occ_check_how_battery">While it checks, it measures the heart rate every minute, even with another interval chosen. That is why it uses more battery.</string>
+    <string name="occ_check_how_hidden">On the models sold outside China, the band doesn’t show this option and doesn’t tell you by itself. The app does, with one sound a day at most. In quiet hours the notice stays on the phone, without sound.</string>
+    <string name="occ_check_how_untold">The band doesn’t say whether the check is on. What shows here is the last choice made in this app.</string>
+    <string name="occ_check_how_false">Movement and beats out of time can look like an irregular rhythm. A day without a notice doesn’t mean the rhythm was normal all along. If you feel unwell, get help.</string>
+    <string name="occ_check_allow">Allow notifications to receive this notice.</string>
+    <string name="occ_report">Events noticed by the band</string>
+    <string name="occ_report_none">No event was kept in this period.</string>
+    <string name="occ_report_note">The band only keeps these with the alert of each measurement on. No record doesn\'t mean that nothing happened.</string>
+</resources>

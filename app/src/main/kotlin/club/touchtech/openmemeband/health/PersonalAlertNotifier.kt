@@ -15,6 +15,7 @@ import club.touchtech.openmemeband.protocol.activity.PersonalAlerts
 import club.touchtech.openmemeband.protocol.activity.PersonalAlerts.Kind
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.says
+import club.touchtech.openmemeband.showsNotices
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -111,11 +112,7 @@ internal object PersonalAlertNotifier {
         return result
     }
 
-    fun allowed(context: Context): Boolean {
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
-        val channel = context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL)
-        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
-    }
+    fun allowed(context: Context): Boolean = context.showsNotices(CHANNEL)
 
     private fun post(context: Context, due: Map<Kind, Int>): Boolean {
         val system = context.getSystemService(NotificationManager::class.java) ?: return false

@@ -401,7 +401,7 @@ System settings use type 2 with the body in `Command.4`. Monitoring settings use
 | DND sync toggle | 2/14 (`34 {1:2}`) | 2/15 | System.35.2 | `{1 enabled 0/1}` |
 | Band's own DND schedule | — | — | | No command known. 2/64 `System.45 {1:1}` is related to DND; purpose not known. |
 | Raise to wake | 2/24 | 2/25 | System.7 | `{1 mode, 2 start Time, 3 end Time, 4 sensitivity}`. Mode: 0 = all day, 1 = scheduled, 2 = off (3 also exists). Sensitivity is 0–2. A test Band 10 never answers 2/24. |
-| Language | — | 2/6 | System.20 | `{1 code}`: lowercase locale such as `en_us`, `en_in`, `pt_pt`. Send the phone locale. |
+| Language | — | 2/6 | System.20 | `{1 code}`: lowercase locale such as `en_us`, `en_in`, `pt_pt`. Send the phone locale. Firmware 3.2.7 doesn't answer (static reading). |
 | 12/24-hour | — | 2/3 (clock set) | System.4 field 4 | `isNot24hour` bool, inside the Clock message ([transport.md](transport.md) §4) |
 | Units (metric/imperial) | — | — | | No command known. The temperature unit is weather pref 10/10. |
 | Display items (app list) | 2/29 | 2/30 | System.10 | `{1 repeated {1 code, 2 name, 3 disabled, 4 isSettings u32, 5 u32 = 1, 6 inMoreSection}}`. Send all items, enabled ones first in order. See [spec-display-layout.md](spec-display-layout.md). |

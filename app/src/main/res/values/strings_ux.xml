@@ -51,6 +51,7 @@
     <string name="ux_coverage_more">About these readings</string>
     <string name="ux_needs_band">Needs the band</string>
     <string name="ux_explain">How this is worked out</string>
+    <string name="ux_how_it_works">How it works</string>
     <string name="ux_disc_all_usual">Last night was usual for you</string>
     <string name="ux_disc_some_out">%1$d of %2$d signals outside your usual last night</string>
     <string name="ux_disc_within">In your usual: %1$s to %2$s</string>

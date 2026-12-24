@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.data.Answers
 import club.touchtech.openmemeband.data.Fields
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
@@ -53,7 +56,11 @@ import club.touchtech.openmemeband.features.mediaApp
 import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.ReadinessDay
 import club.touchtech.openmemeband.health.WristQuestionStore
+import club.touchtech.openmemeband.health.putAlerts
 import club.touchtech.openmemeband.health.putExternal
+import club.touchtech.openmemeband.protocol.activity.AlertReading
+import club.touchtech.openmemeband.protocol.activity.BandAlert
+import club.touchtech.openmemeband.protocol.activity.BandAlertKind
 import club.touchtech.openmemeband.protocol.activity.FitnessFatigue
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.activity.Training
@@ -137,6 +144,19 @@ class WholeTextsTest : RealUse() {
             "kcal" to 361, "avg_hr" to 132, "max_hr" to 155, "vo2_max" to 46, *more,
         )
         put("summaries", "ts" to at(0), "steps" to 6_300, "active_kcal" to 252, "resting_hr" to 55, "recovery_hours" to 18, "updated_at" to at(22))
+    }
+
+    /** One of each kind the band notices by itself on [day], at the hours that take the most room, and [more] of the first. */
+    private fun noticed(day: LocalDate = today, more: Int = 0) {
+        fun kept(kind: BandAlertKind, from: Long, to: Long, limit: Int?, value: Int) = app.features.health.store.putAlerts(
+            listOf(BandAlert(kind, from, to, limit, listOf(AlertReading(from, value)))), zone.rules.getOffset(Instant.ofEpochSecond(from)).totalSeconds, band = 1,
+        )
+        kept(BandAlertKind.HIGH_HEART_RATE, at(10, 10, day), at(12, 50, day), 100, 128)
+        kept(BandAlertKind.LOW_HEART_RATE, at(10, 25, day), at(12, 55, day), 50, 44)
+        kept(BandAlertKind.LOW_SPO2, at(10, 10, day), at(12, 50, day), 90, 84)
+        kept(BandAlertKind.HIGH_STRESS, at(10, 10, day), at(12, 50, day), 80, 100)
+        kept(BandAlertKind.IRREGULAR_RHYTHM, at(10, 10, day), at(12, 50, day), null, 0)
+        repeat(more) { kept(BandAlertKind.HIGH_HEART_RATE, at(13 + it, 30, day), at(13 + it, 50, day), 100, 128) }
     }
 
     private fun show(language: String = "pt-rBR", fontScale: Float = 1f, twelve: Boolean = false, bold: Boolean = false) {
@@ -232,6 +252,7 @@ class WholeTextsTest : RealUse() {
     /** Every tab and every page with numbers of the band's: nothing cut, torn, or left without its unit. */
     private fun everyNumber(language: String, fontScale: Float, twelve: Boolean = false, bold: Boolean = false) {
         aDay()
+        noticed()
         show(language, fontScale, twelve, bold)
         val found = mutableListOf<String>()
         fun note(where: Any) = wrong().forEach { found += "$where $it" }
@@ -829,6 +850,65 @@ class WholeTextsTest : RealUse() {
         wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Medir a cada 10 min") {
             go(Route.SettingsSub(SettingsPage.BLOOD_OXYGEN))
             assertSees("Só funciona com a medição ligada")
+        }
+    }
+
+    /** With no answer from the band and a phone that may not notify it has the most to say, on its page and on Controle. */
+    @Test
+    fun `the check for an irregular rhythm is whole with all it has to say`() {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        band.writes = Answers.SILENCE
+        wholeAtEverySize(Route.SettingsSub(SettingsPage.HEART_RATE), "Verificar ritmo irregular") {
+            val check = find("Verificar ritmo irregular") { it.config.contains(SemanticsProperties.ToggleableState) }
+            if (check.config[SemanticsProperties.ToggleableState] == ToggleableState.Off) check.config[SemanticsActions.OnClick].action!!()
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertSees("Permita notificações para receber este aviso")
+            explain("Ritmo irregular", label = "Como funciona")
+            assertSees("Movimento e batidas fora de hora podem parecer ritmo irregular")
+            assertWhole("the check, all open")
+            back()
+            tap("Controle")
+            tap("O que ela mede")
+            assertSees("sem resposta. Vai de novo na próxima conexão")
+            assertWhole("the check on Controle")
+            // One group at a time: both are taller than the window.
+            tap("O que ela mede")
+            tap("Você e suas metas")
+            assertSees("A pulseira não confirma este envio")
+        }
+    }
+
+    /** Six on one day, folded and opened, then the month they are in. */
+    @Test
+    fun `what the band noticed by itself is whole, with how it was reached`() {
+        atHour(22, 20)
+        noticed(more = 4)
+        wholeAtEverySize(Route.MetricDetail(Metric.HEART_RATE), "6 vezes") {
+            tap("Fora do limite")
+            explain("Frequência baixa")
+            explain("Ritmo irregular")
+            assertSees("fora de um treino")
+            assertSees("batidas fora de hora")
+            assertWhole("the day, all open")
+            go(Route.MetricDetail(Metric.HEART_RATE, period = Period.MONTH))
+            assertSees("Frequência alta · 5 vezes")
+        }
+    }
+
+    /** With every part in it: while it is chosen, and as it is read before it is shared. */
+    @Test
+    fun `the report for the doctor is whole with all that can go in it`() {
+        aDay()
+        noticed()
+        wholeAtEverySize(Tab.TODAY, "Todas") {
+            tap("Todas")
+            tap("Relatório de saúde em PDF")
+            listOf("Leituras diárias", "Ocorrências notadas pela pulseira", "Diário: como foi a noite e os fatores").forEach(::tap)
+            assertSees("Saturação baixa")
+            assertWhole("the choices of the report")
+            tap("Revisar relatório")
+            assertSees("Frequência alta · 10:10 – 12:50 · limite de 100 bpm · até 128 bpm")
+            assertWhole("the report")
         }
     }
 

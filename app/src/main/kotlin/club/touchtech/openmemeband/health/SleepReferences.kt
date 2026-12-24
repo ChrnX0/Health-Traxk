@@ -2,6 +2,7 @@ package club.touchtech.openmemeband.health
 
 import android.content.Context
 import club.touchtech.openmemeband.health.SleepDiaryStore.isAtypicalContext
+import club.touchtech.openmemeband.protocol.activity.MiddleOfTheNight
 import club.touchtech.openmemeband.protocol.activity.SleepDays
 import club.touchtech.openmemeband.protocol.activity.SleepTiming
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
@@ -9,6 +10,7 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /** How long the user usually sleeps and from when, as every page, notice and the band tell it: by [usualSleep] and [usualBefore] a night. */
 internal data class SleepReferences(
@@ -52,6 +54,28 @@ internal fun List<SleepDays.Day<HealthStore.Sleep>>.usualBefore(date: LocalDate,
 
 internal fun List<SleepDays.Day<HealthStore.Sleep>>.timing(): SleepTiming? =
     SleepTiming.from(map { SleepTiming.localMinute(it.first.start, it.first.tz) })
+
+private fun List<SleepDays.Day<HealthStore.Sleep>>.wakingUp(): SleepTiming? =
+    SleepTiming.from(map { SleepTiming.localMinute(it.last.end, it.last.tz) })
+
+/**
+ * Whether the user mostly goes back to sleep after a look at the phone [now], see [MiddleOfTheNight]. It goes by the nights
+ * before a day of the same kind, off or not, as far as there are enough of them.
+ */
+internal fun HealthStore.inTheMiddleOfTheNight(context: Context, now: ZonedDateTime = ZonedDateTime.now()): Boolean {
+    // From noon on, the night that comes is the one before tomorrow.
+    val morning = now.plusHours(12).toLocalDate()
+    val until = now.toEpochSecond()
+    val usual = sleeps(until - (SleepReferences.DAYS + 2) * 86_400L, until).byDay(now.zone).usualBefore(morning, unusualDays(context))
+    val calendar = DaysOffStore.calendar(context)
+    val minute = now.hour * 60 + now.minute
+    for (nights in listOf(usual.filter { calendar.works(it.date) == calendar.works(morning) }, usual)) {
+        val bedtime = nights.timing() ?: continue
+        val wake = nights.wakingUp() ?: continue
+        return MiddleOfTheNight.contains(minute, bedtime.typicalMinute, wake.typicalMinute)
+    }
+    return MiddleOfTheNight.contains(minute)
+}
 
 /** The mornings, in epoch days, the user said weren't ordinary: in the sleep diary, or by a life mode such as a trip. */
 internal fun unusualDays(context: Context): Set<Long> =

@@ -158,6 +158,7 @@ internal fun NewTodayTab(
         if (p == null) {
             item(key = "loading") { Text(stringResource(R.string.day_loading), Modifier.padding(16.dp), style = Omb.text.body, color = Omb.colors.textSecondary) }
         } else {
+            if (p.rhythm.isNotEmpty()) item(key = "rhythm") { RhythmRow(p.rhythm) { navigator.push(Route.MetricDetail(Metric.HEART_RATE, p.date)) } }
             item(key = "story") {
                 StoryCard(p, extras, steps, counted?.takeIf { it.date == day && it.stats.steps != null }?.at, now.takeIf { isToday }, settings.todayTone)
             }
