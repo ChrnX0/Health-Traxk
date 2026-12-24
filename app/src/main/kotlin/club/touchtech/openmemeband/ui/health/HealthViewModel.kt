@@ -16,6 +16,7 @@ import club.touchtech.openmemeband.health.ExternalRow
 import club.touchtech.openmemeband.health.HealthDataExport
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.PhoneDay
+import club.touchtech.openmemeband.health.RecordingStore
 import club.touchtech.openmemeband.health.RouteExport
 import club.touchtech.openmemeband.health.SleepPdfReport
 import club.touchtech.openmemeband.health.SleepReportExport
@@ -417,7 +418,7 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteSleepData(fromSeconds: Long, toSeconds: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            val count = store.deleteSleepRange(fromSeconds, toSeconds)
+            val count = store.deleteSleepRange(fromSeconds, toSeconds) + RecordingStore.deleteRange(getApplication(), fromSeconds, toSeconds)
             tell(getApplication<Application>().getString(R.string.traxk_delete_done_count, count))
         }
     }
