@@ -253,6 +253,7 @@ internal fun SetupStepThree(
     if (editingProfile) {
         ProfileEditorSheet(
             featuresSettings.profile,
+            featuresSettings.weights.now?.kg,
             featuresSettings.dailyGoals,
             onSave = {
                 features.saveProfile(it)

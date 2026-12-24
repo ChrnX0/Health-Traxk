@@ -26,6 +26,12 @@ class BandFromPhone(private val asks: (code: String, name: String) -> Unit) {
     @Volatile var stepGoal: Int? = null
         private set
 
+    /** What it was told of its wearer, in kg and cm. */
+    @Volatile var weight: Float? = null
+        private set
+    @Volatile var height: Int? = null
+        private set
+
     /** Code and name of each place, in the order it shows them. At first, what another app left on it. */
     val places = CopyOnWriteArrayList(listOf("accu:3352053" to "Elsewhere", "omb:0000" to "Weather"))
 
@@ -49,7 +55,7 @@ class BandFromPhone(private val asks: (code: String, name: String) -> Unit) {
         "12/1" -> { { events = calendar(r.message(14)!!.message(2)!!) } }
         "21/7" -> { { favourites = r.message(23)!!.message(4)!!.all(1).map(::Message).map { it.text(1).orEmpty() to it.text(2).orEmpty() } } }
         "2/6" -> { { language = r.message(4)!!.message(20)!!.text(1) } }
-        "8/0" -> { { stepGoal = r.message(10)!!.message(1)!!.int(7) } }
+        "8/0" -> { { r.message(10)!!.message(1)!!.let { stepGoal = it.int(7); height = it.int(1); weight = it.float(2) } } }
         "10/0" -> { { r.message(12)!!.message(1)!!.let { w -> file(w.message(1)!!)?.let { (code, meta) -> now[code] = Weather(meta.text(1)!!, meta.text(3)!!, signed(w.message(3)!!.int(2))) } } } }
         "10/1" -> { { r.message(12)!!.message(2)!!.let { f -> file(f.message(1)!!)?.let { (code, _) -> days[code] = f.message(2)!!.all(1).map { signed(Message(it).message(3)!!.int(1)) } } } } }
         "10/2" -> { {} }

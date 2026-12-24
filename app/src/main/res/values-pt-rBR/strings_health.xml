@@ -79,7 +79,7 @@
     <string name="today_active_calories">Calorias ativas</string>
     <string name="today_total_burned">Gasto total estimado</string>
     <string name="today_resting_estimated">Repouso estimado</string>
-    <string name="today_resting_how">O repouso sai do peso, da altura, da idade e do sexo do seu perfil, pela equação de Mifflin-St Jeor. Em 1 de cada 5 pessoas ela erra mais de 10%.</string>
+    <string name="today_resting_how">O repouso sai do seu peso no dia e da altura, da idade e do sexo do seu perfil, pela equação de Mifflin-St Jeor. Em 1 de cada 5 pessoas ela erra mais de 10%.</string>
     <string name="today_calories_by_hour">Calorias por hora</string>
     <string name="today_this_week">Esta semana</string>
     <string name="today_this_month">Este mês</string>

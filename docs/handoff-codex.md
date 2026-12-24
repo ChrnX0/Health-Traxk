@@ -266,6 +266,7 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Correção de dados e conexão: atualizar os miniapps Navegação e QR pelo app e ver as frases no pulso; terminar uma rota do Maps e conferir que a última instrução some; pausar um treino com GPS e conferir a distância; conferir na Conexão Saúde se uma noite regravada aparece uma vez só; fazer um backup no Drive com a conta Google real.
     - Em **Dados → Conexão Saúde**, autorizar as permissões novas, também a leitura em segundo plano e o histórico, e ver se a página mostra data de envio e de leitura.
     - Em **Outros apps**, conferir peso, passos e sono do Samsung Health com o próprio app; apagar um registro lá, trocar os dados de novo e ver se ele some aqui.
+    - Subir em uma balança cujo app grave na Conexão Saúde e ver o mesmo peso na tela **Hoje**, em **Perfil e metas** (com "Medido por") e na conta de **Calorias**. Digitar outro peso no perfil: ele vale até a próxima pesagem.
     - Conferir em outro app a intensidade da atividade e, num treino de força, os segmentos (cada um inclui até 3 min de descanso antes da série). Conferir também o plano de treino e uma respiração guiada.
     - Fazer um treino gravado pela pulseira e pelo Samsung Health e ver qual fica com **Não repetir treinos** ligado, que agora é o padrão.
     - Deixar o app fechado por um dia e ver se a leitura em segundo plano aconteceu.

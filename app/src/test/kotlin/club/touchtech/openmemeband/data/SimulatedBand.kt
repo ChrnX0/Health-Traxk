@@ -17,6 +17,8 @@ import club.touchtech.openmemeband.protocol.transport.FrameType
 import club.touchtech.openmemeband.protocol.transport.SppV2Frame
 import club.touchtech.openmemeband.protocol.transport.SppV2Reader
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -105,6 +107,7 @@ class Message(data: ByteArray) {
     fun message(field: Int) = bytes(field)?.let(::Message)
     fun all(field: Int) = fields.filter { it.first == field }.mapNotNull { it.second as? ByteArray }
     fun text(field: Int) = bytes(field)?.let { String(it) }
+    fun float(field: Int) = bytes(field)?.let { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).getFloat() }
 }
 
 /**

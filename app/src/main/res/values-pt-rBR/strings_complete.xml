@@ -601,6 +601,7 @@
     <string name="prof_steps">Passos diários</string>
     <string name="prof_title">Perfil e metas</string>
     <string name="prof_weight">Peso (kg)</string>
+    <string name="prof_weight_measured">Medido por %1$s</string>
     <string name="qr_limit">A pulseira guarda até %1$d. Use textos curtos; os longos são cortados.</string>
     <string name="qr_title">Respostas rápidas por SMS</string>
     <string name="qrc_add">Adicionar código</string>

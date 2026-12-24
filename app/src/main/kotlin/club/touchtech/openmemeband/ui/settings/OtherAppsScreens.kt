@@ -62,6 +62,7 @@ import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.wholeHours
 import club.touchtech.openmemeband.ui.trends.hm
 import club.touchtech.openmemeband.ui.trends.uiLocale
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -370,6 +371,20 @@ internal fun otherAppName(source: String): String {
     return remember(source) { runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(source, 0)).toString() } }.getOrDefault(source) }
 }
 
+/** Who measured something and on which day, kept in one piece when the line breaks: "Omron Connect · Dec 24, 2026". */
+@Composable
+internal fun sourceText(app: String, at: Long): String {
+    val day = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()))
+    return stringResource(R.string.today_sub, otherAppName(app), day.replace(' ', '\u00A0'))
+}
+
+/** A weight as every page writes it, without its unit: to the tenth, and half of one goes up, as in the field where it is typed. */
+@Composable
+internal fun weightText(kg: Float): String {
+    val locale = uiLocale()
+    return remember(kg, locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; roundingMode = RoundingMode.HALF_UP }.format(kg) }
+}
+
 @Composable
 internal fun number(value: Double, decimals: Int): String {
     val locale = uiLocale()
@@ -405,7 +420,8 @@ private fun rowNote(key: String, row: ExternalRow): String? {
 /** [value] as the user reads it, with its unit. */
 @Composable
 internal fun externalText(key: String, value: Double, second: Double?): String = when (key) {
-    "weight", "lean_mass", "body_water", "bone_mass" -> stringResource(R.string.hcx_u_kg, number(value, 1))
+    "weight" -> stringResource(R.string.hcx_u_kg, weightText(value.toFloat()))
+    "lean_mass", "body_water", "bone_mass" -> stringResource(R.string.hcx_u_kg, number(value, 1))
     "body_fat" -> stringResource(R.string.hcx_u_percent, number(value, 1))
     "spo2" -> stringResource(R.string.hcx_u_percent, number(value, 0))
     "height" -> stringResource(R.string.hcx_u_cm, number(value, 0))

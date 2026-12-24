@@ -82,10 +82,7 @@ class HealthConnectExport internal constructor(
         val lastExportMillis: Long?,
         val lastCount: Int?,
     )
-    data class ExternalWeight(val kilograms: Double, val time: Instant, val sourcePackage: String)
-
-    data class ExternalPressure(val systolic: Double, val diastolic: Double, val time: Instant, val sourcePackage: String)
-    data class ExternalVitals(val weight: ExternalWeight? = null, val pressure: ExternalPressure? = null)
+    data class ExternalPressure(val systolic: Double, val diastolic: Double, val at: Long, val sourcePackage: String)
 
     private val prefs = context.getSharedPreferences("health_connect", Context.MODE_PRIVATE)
     private val _status = MutableStateFlow(Status(prefs.getLong("last", 0L).takeIf { it > 0 }, prefs.getString("result", null)))
@@ -98,19 +95,12 @@ class HealthConnectExport internal constructor(
         MetricStatus(spec.key, spec.permission, at, count)
     }
 
-    /** The newest weight and blood pressure other apps recorded, from the copy [HealthConnectMirror] keeps. */
-    fun latestVitals(): ExternalVitals {
-        if (!enabled) return ExternalVitals()
+    /** The newest blood pressure other apps recorded, from the copy [HealthConnectMirror] keeps. */
+    fun latestPressure(): ExternalPressure? {
+        if (!enabled) return null
         val now = Instant.now().epochSecond
-        return ExternalVitals(
-            weight = store.external("weight", now - RECENT_DAYS * 86_400, now, 1).firstOrNull()?.weight(),
-            pressure = store.external("pressure", now - RECENT_DAYS * 86_400, now, 1).firstOrNull()?.pressure(),
-        )
+        return store.external("pressure", now - RECENT_DAYS * 86_400, now, 1).firstOrNull()?.let { ExternalPressure(it.value, it.value2 ?: 0.0, it.start, it.app) }
     }
-
-    private fun ExternalRow.weight() = ExternalWeight(value, Instant.ofEpochSecond(start), app)
-
-    private fun ExternalRow.pressure() = ExternalPressure(value, value2 ?: 0.0, Instant.ofEpochSecond(start), app)
 
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
@@ -853,7 +843,7 @@ class HealthConnectExport internal constructor(
         private const val CHUNK = 1000
 
         /** How old another app's weight or pressure may be for Today. */
-        private const val RECENT_DAYS = 30L
+        const val RECENT_DAYS = 30L
 
         /** How far back a planned workout is still kept up to date. */
         private const val PLAN_DAYS = 30L

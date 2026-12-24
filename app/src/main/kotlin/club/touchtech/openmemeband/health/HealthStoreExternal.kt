@@ -3,6 +3,8 @@ package club.touchtech.openmemeband.health
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import club.touchtech.openmemeband.protocol.activity.Weighing
+import club.touchtech.openmemeband.protocol.activity.Weights
 
 // What is in Health Connect: other apps' records, kept apart from everything the band recorded, and which of
 // the app's own records are there. One subject of [HealthStore], which holds the database itself.
@@ -72,6 +74,10 @@ internal fun HealthStore.external(kind: String, from: Long, to: Long, limit: Int
     "SELECT $EXTERNAL_COLUMNS FROM external_records WHERE kind = ? AND start >= ? AND start < ? ORDER BY start DESC LIMIT ?",
     arrayOf(kind, from.toString(), to.toString(), limit.toString()),
 ).use { c -> c.map { it.external() } }
+
+/** The last [limit] weights other apps measured, newest first, without the ones nobody has. */
+internal fun HealthStore.weighings(limit: Int = Int.MAX_VALUE): List<Weighing> =
+    external("weight", 0, System.currentTimeMillis() / 1000 + 1, limit).map { Weighing(it.value.toFloat(), it.start, it.app) }.filter { it.kg in Weights.RANGE }
 
 /** The newest record of every kind that has one, up to [until]. */
 internal fun HealthStore.newestExternal(until: Long): Map<String, ExternalRow> = readableDatabase.rawQuery(
