@@ -404,10 +404,10 @@ class HealthViewModel(application: Application) : AndroidViewModel(application) 
         val pendingHealthConnect: Int,
     )
 
-    suspend fun counts(): Map<String, Int> = withContext(Dispatchers.IO) { store.counts() }
+    suspend fun counts(vararg tables: String): Map<String, Int> = withContext(Dispatchers.IO) { store.counts(*tables) }
 
     suspend fun syncQueueSummary(): SyncQueueSummary = withContext(Dispatchers.IO) {
-        val rawCount = store.counts()["raw_files"] ?: 0
+        val rawCount = store.counts("raw_files")["raw_files"] ?: 0
         SyncQueueSummary(
             rawFiles = rawCount,
             unparsedFiles = store.unparsedRawCount(),

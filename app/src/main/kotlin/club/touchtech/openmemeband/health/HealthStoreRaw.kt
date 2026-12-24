@@ -95,52 +95,45 @@ internal fun HealthStore.acknowledgeHealthExport(sequence: Long) {
     if (sequence > 0L) writableDatabase.delete("health_export_pending", "seq <= ?", arrayOf(sequence.toString()))
 }
 
-/** Raw files, oldest first. [onlyUnparsed] for retrying after an upgrade. */
-fun HealthStore.rawFiles(onlyUnparsed: Boolean = false): List<ActivityFile> =
-    readableDatabase.rawQuery(
-        "SELECT bytes, band FROM raw_files ${if (onlyUnparsed) "WHERE parsed != 1" else ""} ORDER BY ts, detail DESC",
-        null,
-    ).use { c -> c.map { it.activityFile() } }
-
-/** Files committed before an interruption, with parsing still pending. */
-fun HealthStore.pendingRawFiles(): List<ActivityFile> =
-    readableDatabase.rawQuery("SELECT bytes, band FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
-        .use { c -> c.map { it.activityFile() } }
-
 /**
- * The all-day sleep files (the ones with RR intervals), oldest first: all of them, or those near enough to [start] to [end] to hold a
- * sleep of then. Each is read as it is asked for, so years of them don't have to fit in memory; a damaged one is left out.
+ * The stored files that [where] picks, in [order]. Each is read as it is asked for, so years of them don't have to fit in memory; one
+ * that is damaged, or gone meanwhile, is left out.
  */
-fun HealthStore.allDaySleepRawFiles(start: Long = 0L, end: Long = Long.MAX_VALUE / 2): Sequence<ActivityFile> =
-    readableDatabase.rawQuery(
-        "SELECT key FROM raw_files WHERE type = 0 AND subtype IN (7, 8) AND ts >= ? AND ts <= ? ORDER BY ts",
-        arrayOf((start - SleepParsers.NEAR_FILE_S).toString(), (end + SleepParsers.NEAR_FILE_S).toString()),
-    ).use { c -> c.map { it.getString(0) } }.asSequence().mapNotNull(::rawFile)
+private fun HealthStore.stored(where: String, vararg args: Long, order: String = "ts, detail DESC, rowid"): Sequence<ActivityFile> =
+    readableDatabase.rawQuery("SELECT key FROM raw_files WHERE $where ORDER BY $order", Array(args.size) { args[it].toString() })
+        .use { c -> c.map { it.getString(0) } }.asSequence().mapNotNull(::rawFile)
+
+/** As [stored], of the sleep files of [subtypes] near enough to [start] to [end] to hold a sleep of then. */
+private fun HealthStore.sleepFiles(subtypes: String, start: Long, end: Long): Sequence<ActivityFile> = stored(
+    "type = 0 AND subtype IN ($subtypes) AND ts >= ? AND ts <= ?",
+    start - SleepParsers.NEAR_FILE_S, end + SleepParsers.NEAR_FILE_S, order = "ts, rowid",
+)
+
+/** Raw files, oldest first, one at a time. [onlyUnparsed] for retrying after an upgrade. */
+fun HealthStore.rawFiles(onlyUnparsed: Boolean = false): Sequence<ActivityFile> = stored(if (onlyUnparsed) "parsed != 1" else "1")
+
+/** Files committed before an interruption, with parsing still pending, one at a time. Said in the words of the index, or it doesn't serve. */
+fun HealthStore.pendingRawFiles(): Sequence<ActivityFile> = stored("parsed != 1 AND parsed = 0")
+
+/** The all-day sleep files (the ones with RR intervals), oldest first and one at a time: all, or those that can hold a sleep from [start] to [end]. */
+fun HealthStore.allDaySleepRawFiles(start: Long = 0L, end: Long = Long.MAX_VALUE / 2): Sequence<ActivityFile> = sleepFiles("7, 8", start, end)
+
+/** Every file that can hold a sleep from [start] to [end], oldest first and one at a time. */
+internal fun HealthStore.sleepRawFiles(start: Long, end: Long): Sequence<ActivityFile> = sleepFiles("2, 3, 7, 8", start, end)
 
 /**
  * Passes every stored sleep file to [ingest] again, oldest first, without emptying anything: nights an earlier version
  * let a shorter sleep take the place of come back, and what no file holds stays. Returns how many files were read.
  */
-internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int {
-    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype IN (2, 3, 7, 8) ORDER BY ts", null)
-        .use { c -> c.map { it.getString(0) } }
-    var files = 0
-    for (key in keys) {
-        val file = rawFile(key) ?: continue
-        ingest(file)
-        queueHealthExport(file.id, file.band)
-        files++
-    }
-    return files
-}
+internal fun HealthStore.rereadSleepFiles(ingest: (ActivityFile) -> Unit): Int = stored("type = 0 AND subtype IN (2, 3, 7, 8)", order = "ts, rowid").onEach {
+    ingest(it)
+    queueHealthExport(it.id, it.band)
+}.count()
 
-/** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
-fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
-    readableDatabase.rawQuery(
-        "SELECT bytes, band, received_at FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) " +
-            "OR (type = 0 AND subtype = 8) ORDER BY ts",
-        null,
-    ).use { c -> c.map { it.activityFile() to it.getLong(2) / 1000 } }
+/** Raw daily summaries, workout summaries and all-day sleep files, oldest first and one at a time, with when each arrived (Unix s). */
+fun HealthStore.trainingRawFiles(): Sequence<Pair<ActivityFile, Long>> = stored(
+    "(type = 0 AND subtype = 0 AND detail = 1) OR (type = 1 AND detail = 1) OR (type = 0 AND subtype = 8)", order = "ts, rowid",
+).mapNotNull { file -> receivedAt(file.id, file.band)?.let { file to it } }
 
 /**
  * Fills what earlier versions read from the band's files and dropped: the schema-9 columns of the stored minutes, and
@@ -148,13 +141,9 @@ fun HealthStore.trainingRawFiles(): List<Pair<ActivityFile, Long>> =
  * don't have to fit in memory. Returns how many minutes and how many workouts were filled.
  */
 internal fun HealthStore.fillDropped(): Pair<Int, Int> {
-    val keys = readableDatabase.rawQuery(
-        "SELECT key FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 0) OR (type = 1 AND detail = 0) ORDER BY ts", null,
-    ).use { c -> c.map { it.getString(0) } }
     var minutes = 0
     var workouts = 0
-    for (key in keys) {
-        val file = rawFile(key) ?: continue
+    for (file in stored("(type = 0 AND subtype = 0 AND detail = 0) OR (type = 1 AND detail = 0)", order = "ts, rowid")) {
         when (file.id.kind) {
             ActivityKind.DAILY_DETAILS -> runCatching { DailyDetailsParser.parse(file) }.getOrNull()?.let { minutes += backfillMinuteExtras(it.value) }
             ActivityKind.WORKOUT_DETAILS -> runCatching { WorkoutParsers.details(file) }.getOrNull()?.let {
@@ -174,18 +163,14 @@ internal data class FilledFields(val days: Int, val nights: Int, val workouts: I
  * began in bed, and every field of a workout's summary. Only what is empty and still comes from that file; nothing else changes.
  */
 internal fun HealthStore.fillSummaryFields(): FilledFields {
-    val keys = readableDatabase.rawQuery(
-        "SELECT key FROM raw_files WHERE (type = 0 AND subtype = 0 AND detail = 1) OR (type = 0 AND subtype IN (7, 8)) OR (type = 1 AND detail = 1) ORDER BY ts",
-        null,
-    ).use { c -> c.map { it.getString(0) } }
+    val files = stored("(type = 0 AND subtype = 0 AND detail = 1) OR (type = 0 AND subtype IN (7, 8)) OR (type = 1 AND detail = 1)", order = "ts, rowid")
     var days = 0
     var nights = 0
     var workouts = 0
-    for (key in keys) {
-        val file = rawFile(key) ?: continue
+    for (file in files) {
         when (file.id.kind) {
             ActivityKind.DAILY_SUMMARY -> runCatching { DailySummaryParser.parse(file) }.getOrNull()?.let { if (fillExtremeTimes(it.value)) days++ }
-            ActivityKind.WORKOUT_SUMMARY -> runCatching { WorkoutParsers.summary(file) }.getOrNull()?.let { if (fillWorkoutFields(key, it.value.fields)) workouts++ }
+            ActivityKind.WORKOUT_SUMMARY -> runCatching { WorkoutParsers.summary(file) }.getOrNull()?.let { if (fillWorkoutFields(file.key, it.value.fields)) workouts++ }
             else -> runCatching { SleepParsers.parse(file) }.getOrNull()?.let { if (fillInBed(file, it.value)) nights++ }
         }
     }
@@ -198,11 +183,8 @@ internal fun HealthStore.fillSummaryFields(): FilledFields {
  * finds go to Health Connect again. Returns how many.
  */
 internal fun HealthStore.fillMotion(): Int {
-    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype IN (7, 8) ORDER BY ts DESC", null)
-        .use { c -> c.map { it.getString(0) } }
     var nights = 0
-    for (key in keys) {
-        val file = rawFile(key) ?: continue
+    for (file in stored("type = 0 AND subtype IN (7, 8)", order = "ts DESC, rowid")) {
         val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: continue
         val stored = SleepIngest.motion(this, file, sessions.asReversed(), newer = false)
         if (stored > 0) queueHealthExport(file.id, file.band)
@@ -212,15 +194,11 @@ internal fun HealthStore.fillMotion(): Int {
 }
 
 /** Reads every stored minute file again for [recoverMinutes]. What it finds goes to Health Connect again. Returns how many minutes. */
-internal fun HealthStore.recoverMinutes(): Int {
-    val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 0 AND subtype = 0 AND detail = 0 ORDER BY ts", null)
-        .use { c -> c.map { it.getString(0) } }
-    return keys.sumOf { key ->
-        val file = rawFile(key) ?: return@sumOf 0
+internal fun HealthStore.recoverMinutes(): Int =
+    stored("type = 0 AND subtype = 0 AND detail = 0", order = "ts, rowid").sumOf { file ->
         val samples = runCatching { DailyDetailsParser.parse(file) }.getOrNull()?.value ?: return@sumOf 0
         recoverMinutes(file.id.zoneOffsetSeconds, samples).also { if (it > 0) queueHealthExport(file.id, file.band) }
     }
-}
 
 /** One stored file, read on its own so years of them don't have to fit in memory; null when it is gone or damaged. */
 private fun HealthStore.rawFile(key: String): ActivityFile? =
