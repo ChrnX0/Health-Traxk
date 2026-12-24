@@ -23,6 +23,7 @@ import club.touchtech.openmemeband.health.restingHrs
 import club.touchtech.openmemeband.health.route
 import club.touchtech.openmemeband.health.samples
 import club.touchtech.openmemeband.health.shownDistance
+import club.touchtech.openmemeband.health.suggestionReadings
 import club.touchtech.openmemeband.health.told
 import club.touchtech.openmemeband.health.workout
 import club.touchtech.openmemeband.health.workoutDetailsFile
@@ -197,9 +198,8 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     ) { _, _, maxHr ->
         val now = System.currentTimeMillis() / 1000
         val from = now - SUGGEST_DAYS * 86_400
-        val readings = health.store.minutes(from, now).map { WorkoutSuggestions.Reading(it.time, it.steps, it.hr, it.distance, it.activeKcal) }
         val dismissed = WorkoutSuggestionStore.dismissed(getApplication())
-        WorkoutSuggestions.detect(readings, health.store.recordedSpans(from, now), maxHr)
+        WorkoutSuggestions.detect(health.store.suggestionReadings(from, now), health.store.recordedSpans(from, now), maxHr)
             // One still going on would only be half a workout.
             .filter { it.end <= now - SETTLED_S }
             .filter { s -> dismissed.none { it.first < s.end && it.last > s.start } }

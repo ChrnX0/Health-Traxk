@@ -24,6 +24,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.LocalDayWindow
+import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.update
@@ -368,6 +369,12 @@ fun HealthStore.minutes(from: Long, to: Long): List<Minute> = readableDatabase.r
             readingOrigin(it.getInt(10)), readingOrigin(it.getInt(11)), readingOrigin(it.getInt(12)))
     }
 }
+
+/** What [WorkoutSuggestions] looks at of each minute in [from, to). Whole [minutes] of two weeks are more than Android hands over at a time. */
+fun HealthStore.suggestionReadings(from: Long, to: Long): List<WorkoutSuggestions.Reading> = readableDatabase.rawQuery(
+    "SELECT ts, steps, hr, distance, active_kcal FROM minutes WHERE ts >= ? AND ts < ? ORDER BY ts",
+    arrayOf(from.toString(), to.toString()),
+).use { c -> c.map { WorkoutSuggestions.Reading(it.getLong(0), it.int(1), it.int(2), it.int(3), it.int(4)) } }
 
 /**
  * The minutes in [from, to) worth asking [ActivityIntensity.levels] about, each with its time zone: those the band calls

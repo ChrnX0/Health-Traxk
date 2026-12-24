@@ -18,6 +18,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepMarks
 import club.touchtech.openmemeband.protocol.activity.SleepSession
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.protocol.activity.WorkoutSuggestions
 import club.touchtech.openmemeband.protocol.data.Span
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessExport
 import club.touchtech.openmemeband.protocol.mifitness.MiFitnessImportAudit
@@ -1096,6 +1097,25 @@ class HealthStoreQueriesTest {
             store.maybeActive(at(0), at(7), maxHeartRate = 180),
         )
         assertEquals("without a highest rate only the steps tell", listOf(at(0), at(2), at(3), at(6)), store.maybeActive(at(0), at(7), null).map { it.first.time })
+    }
+
+    @Test
+    fun `the readings a workout is suggested from say of each minute what the whole ones do`() {
+        store.putMinutes(
+            0,
+            listOf(
+                MinuteSample(day, steps = 110, distanceM = 80, activeKcal = 4, heartRate = 130), MinuteSample(day + 60, steps = 0), MinuteSample(day + 120, stress = 20),
+                MinuteSample(day + 180, steps = 9),
+            ),
+        )
+        assertEquals(
+            listOf(WorkoutSuggestions.Reading(day, 110, 130, 80, 4), WorkoutSuggestions.Reading(day + 60, 0, null, null, null), WorkoutSuggestions.Reading(day + 120, null, null, null, null)),
+            store.suggestionReadings(day, day + 180),
+        )
+        assertEquals(
+            store.minutes(day, day + 181).map { WorkoutSuggestions.Reading(it.time, it.steps, it.hr, it.distance, it.activeKcal) },
+            store.suggestionReadings(day, day + 181),
+        )
     }
 
     @Test
