@@ -29,6 +29,7 @@ import club.touchtech.openmemeband.protocol.features.SpO2Frequency
 import club.touchtech.openmemeband.protocol.features.SpO2Settings
 import club.touchtech.openmemeband.protocol.features.StandingPause
 import club.touchtech.openmemeband.protocol.features.StandingSettings
+import club.touchtech.openmemeband.ui.alerts.Access
 import club.touchtech.openmemeband.ui.bandsettings.otherCities
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
@@ -62,6 +63,8 @@ internal class ControlFacts(
     val vibrationPatterns: Boolean,
     /** False once the band has said that its alarms don't go by days off. */
     val daysOff: Boolean,
+    /** What Android keeps from the app. */
+    val denied: Set<Access>,
 ) {
     /** What the band has now, or had when it was last read. */
     fun raw(kind: SettingKind): ByteArray? =
@@ -110,6 +113,8 @@ internal class ControlItem(
     /** Why it is missing, for the search. */
     @StringRes val missing: Int = R.string.control_missing,
     val flip: Flip? = null,
+    /** On, and still nothing comes of it: Android doesn't allow what it needs. The row says so instead of its value. */
+    val blocked: (ControlFacts) -> Boolean = { false },
     val value: (@Composable (ControlFacts) -> String?)? = null,
 ) {
     val onPhone: Boolean get() = key != null && key in PhoneSettings.byKey
@@ -134,6 +139,9 @@ internal fun SettingRecords.hasTaken(change: SettingChange, part: ((ByteArray) -
 }
 
 private fun page(p: SettingsPage) = Opens.Screen(Route.SettingsSub(p))
+
+/** A setting that is [on] and has to wait for [access]. */
+private fun without(access: Access, on: (FeatureState) -> Boolean): (ControlFacts) -> Boolean = { access in it.denied && on(it.s) }
 
 /** A switch the phone keeps. */
 private fun phoneFlip(key: String): Flip {
@@ -243,7 +251,7 @@ internal object ControlCatalog {
         // ---------------------------------------------------------------- Alerts and touch
         ControlItem(AUTOMATIONS, R.string.rules_title, ControlGroup.ALERTS, R.drawable.ic_bolt, R.string.control_words_automations, Opens.Screen(Route.Automations)),
         ControlItem("wrist_questions", R.string.wrist_title, ControlGroup.ALERTS, R.drawable.ic_check_circle, R.string.control_words_wrist, Opens.Screen(Route.WristQuestions), value = { stringResource(R.string.wrist_row_sub) }),
-        ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts)),
+        ControlItem(ALERTS, R.string.band_row_alerts, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_alerts, Opens.Screen(Route.Alerts), blocked = without(Access.NOTIFICATIONS) { it.notificationsOn }),
         ControlItem("alarms", R.string.band_alarms, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_alarms, Opens.Screen(Route.Alarms), listed = false),
         ControlItem(
             "days_off", R.string.daysoff_title, ControlGroup.ALERTS, R.drawable.ic_calendar_today, R.string.control_words_days_off, Opens.Screen(Route.DaysOff), listed = false,
@@ -293,7 +301,7 @@ internal object ControlCatalog {
         phoneSwitch("follow_dnd", R.string.alerts_follow_dnd, ControlGroup.ALERTS, R.drawable.ic_notifications, R.string.control_words_dnd, PhoneSettings.FOLLOW_DND, Route.Alerts),
         phoneSwitch("find_phone", R.string.alerts_find_phone, ControlGroup.ALERTS, R.drawable.ic_phone_android, R.string.control_words_find_phone, PhoneSettings.FIND_PHONE, Route.Alerts),
         // These need an Android permission, which their own screen asks for.
-        phoneValue("calls", R.string.alerts_calls_on, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_calls, PhoneSettings.CALLS, Route.Alerts),
+        phoneValue("calls", R.string.alerts_calls_on, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_calls, PhoneSettings.CALLS, Route.Alerts, blocked = without(Access.CALLS) { it.callsOn }),
         phoneValue("answer", R.string.alerts_answer, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_answer, PhoneSettings.ANSWER, Route.Alerts),
         phoneValue("phone_alarm", R.string.phonealarm_title, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_phone_alarm, PhoneSettings.PHONE_ALARM, Route.PhoneAlarm, proof = PhoneSettings.PHONE_ALARM),
         phoneValue("mute", R.string.alerts_mute, ControlGroup.ALERTS, R.drawable.ic_notifications_active, R.string.control_words_mute, PhoneSettings.SILENT, Route.Alerts),
@@ -363,17 +371,17 @@ internal object ControlCatalog {
             proof = BandListKeys.CITIES, value = { otherCities(it.s) },
         ),
         phoneSwitch("fahrenheit", R.string.bandsettings_weather_f, ControlGroup.CARRIES, R.drawable.ic_thermostat, R.string.control_words_fahrenheit, PhoneSettings.FAHRENHEIT, Route.WeatherMusic),
-        phoneValue("music", R.string.bandsettings_music_title, ControlGroup.CARRIES, R.drawable.ic_music_note, R.string.control_words_music, PhoneSettings.MUSIC, Route.WeatherMusic),
+        phoneValue("music", R.string.bandsettings_music_title, ControlGroup.CARRIES, R.drawable.ic_music_note, R.string.control_words_music, PhoneSettings.MUSIC, Route.WeatherMusic, blocked = without(Access.NOTIFICATIONS) { it.musicOn }),
         ControlItem(
             "navigation", R.string.bandsettings_nav_send, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, Opens.Screen(Route.Navigation),
-            key = PhoneSettings.NAVIGATION, flip = phoneFlip(PhoneSettings.NAVIGATION),
+            key = PhoneSettings.NAVIGATION, flip = phoneFlip(PhoneSettings.NAVIGATION), blocked = without(Access.NOTIFICATIONS) { it.navOn },
         ),
         phoneSwitch("navigation_open", R.string.bandsettings_nav_auto, ControlGroup.CARRIES, R.drawable.ic_navigation, R.string.control_words_navigation, PhoneSettings.NAVIGATION_OPEN, Route.Navigation),
         ControlItem("qr", R.string.control_qr_title, ControlGroup.CARRIES, R.drawable.ic_qr_code, R.string.control_words_qr, Opens.Screen(Route.QrCodes), value = { stringResource(R.string.control_qr_sub) }),
-        phoneValue("calendar", R.string.alerts_calendar, ControlGroup.CARRIES, R.drawable.ic_calendar_today, R.string.control_words_calendar, PhoneSettings.CALENDAR, Route.Alerts),
+        phoneValue("calendar", R.string.alerts_calendar, ControlGroup.CARRIES, R.drawable.ic_calendar_today, R.string.control_words_calendar, PhoneSettings.CALENDAR, Route.Alerts, blocked = without(Access.CALENDAR) { it.calendarOn }),
         ControlItem(
             "favourites", R.string.alerts_favourites, ControlGroup.CARRIES, R.drawable.ic_contacts, R.string.control_words_favourites, Opens.Screen(Route.FavouriteContacts), listed = false,
-            key = PhoneSettings.FAVOURITES, value = { onOff(it.s.favouritesOn) },
+            key = PhoneSettings.FAVOURITES, blocked = without(Access.CONTACTS) { it.favouritesOn }, value = { onOff(it.s.favouritesOn) },
         ),
         ControlItem(
             "cycle", R.string.cycle_title, ControlGroup.CARRIES, R.drawable.ic_water_drop, R.string.control_words_cycle, Opens.Screen(Route.Cycle),
@@ -448,6 +456,10 @@ internal object ControlCatalog {
     private fun phoneSwitch(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null) =
         ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, flip = phoneFlip(key))
 
-    private fun phoneValue(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null) =
-        ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, value = { plainValue(key, PhoneSettings.byKey.getValue(key).get(it.s)) })
+    private fun phoneValue(
+        id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null, blocked: (ControlFacts) -> Boolean = { false },
+    ) = ControlItem(
+        id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, blocked = blocked,
+        value = { plainValue(key, PhoneSettings.byKey.getValue(key).get(it.s)) },
+    )
 }
