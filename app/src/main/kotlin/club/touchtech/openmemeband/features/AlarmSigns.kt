@@ -114,7 +114,7 @@ internal class AlarmSigns {
     fun clockRings(now: Long) = saidAt?.let { Elapsed.within(now, it, LONGEST_MS) } == true
 
     fun look(now: Long): PhoneRinging? {
-        val one = ringing ?: begin(now) ?: return null
+        val one = ringing ?: begin(now)?.let { PhoneRinging(it / 1_000) } ?: return null
         val said = clockRings(now)
         val heard = one.heard || said || (soundOn && soundAt?.let { it >= one.since * 1_000 - SAME_MS } == true)
         ringing = one.copy(heard = heard)
@@ -139,13 +139,11 @@ internal class AlarmSigns {
             .maxWithOrNull(compareBy({ it.rings }, { it.postedAt }))?.key
     }
 
-    private fun begin(now: Long): PhoneRinging? {
-        saidAt?.takeIf { clockRings(now) }?.let { return PhoneRinging(it / 1_000, heard = true) }
-        val note = notes.values.filter { shows(it) && Elapsed.within(now, it.postedAt, FRESH_MS) }.minByOrNull { it.postedAt }
-        if (note != null) return PhoneRinging(note.postedAt / 1_000)
-        val sound = soundAt?.takeIf { soundOn && isAnAlarm(it) } ?: return null
-        return PhoneRinging(sound / 1_000, heard = true)
-    }
+    /** When what rings now began; null when nothing does. */
+    private fun begin(now: Long): Long? =
+        saidAt?.takeIf { clockRings(now) }
+            ?: notes.values.filter { shows(it) && Elapsed.within(now, it.postedAt, FRESH_MS) }.minOfOrNull { it.postedAt }
+            ?: soundAt?.takeIf { soundOn && isAnAlarm(it) }
 
     private fun end(now: Long) {
         spent += notes.values.filter(::shows).map { it.key }

@@ -4,6 +4,13 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Looper
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,6 +25,7 @@ import org.robolectric.annotation.Config
 /** The phone's next alarm, among the other times that apps give Android as if they were one. JUnit 4, for Robolectric. */
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [34])
+@OptIn(ExperimentalCoroutinesApi::class)
 class NextPhoneAlarmTest {
     private val context: Application get() = RuntimeEnvironment.getApplication()
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
@@ -96,6 +104,22 @@ class NextPhoneAlarmTest {
     fun `on an older Android all that Samsung's clock keeps there counts`() {
         asks("com.sec.android.app.clockpackage", aMessage())
         assertEquals(SEVEN, alarms.nextPhoneAlarm())
+    }
+
+    private val listeners get() = shadowOf(context).registeredReceivers.filter { it.intentFilter.hasAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED) }
+
+    @Test
+    fun `whoever waits for a change is told of each, and then lets go`() = runTest {
+        var told = 0
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) { context.nextPhoneAlarmChanges().collect { told++ } }
+        assertEquals("only Android says so", ContextCompat.RECEIVER_NOT_EXPORTED, listeners.single().flags)
+        repeat(2) {
+            context.sendBroadcast(Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(2, told)
+        waiting.cancelAndJoin()
+        assertEquals(emptyList<Any>(), listeners)
     }
 
     private companion object {

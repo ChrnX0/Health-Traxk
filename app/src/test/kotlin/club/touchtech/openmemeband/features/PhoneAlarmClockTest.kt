@@ -538,6 +538,19 @@ class PhoneAlarmClockTest {
         assertEquals(5, asked.size)
     }
 
+    @Test
+    fun `asked for something else, it is no longer asked for the first`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        nextAlarm(SEVEN + 300_000)
+        clock.press(AlarmButton.SNOOZE)
+        runCurrent()
+        clock.press(AlarmButton.OFF)
+        seconds(3)
+        assertEquals(listOf("AlarmSnooze") + List(4) { "AlarmStopAlert" }, asked)
+    }
+
     /** Two alarms close together: the clock ends the first one for the second. */
     @Test
     fun `what was pressed is not for the next alarm`() = runTest {

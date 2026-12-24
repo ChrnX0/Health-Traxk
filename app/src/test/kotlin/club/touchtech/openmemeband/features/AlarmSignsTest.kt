@@ -474,6 +474,15 @@ class AlarmSignsTest {
         assertEquals(rings(since = 0, heard = true), signs.look(at(2)))
     }
 
+    /** Plugged to a monitor, the phone shows an alarm of Samsung's clock with its two buttons. */
+    @Test
+    fun `one seen before the clock spoke is the same alarm, and counts as heard from then on`() {
+        signs.posted(ringing(0))
+        assertEquals(rings(since = 0, heard = false), signs.look(at(0)))
+        assertTrue(signs.clockSays(rings = true, now = at(2)))
+        assertEquals(rings(since = 0, heard = true), signs.look(at(2)))
+    }
+
     /** Its sound fades a moment after its page closed. */
     @Test
     fun `what still sounds when the clock says it is over is no alarm`() {
@@ -545,6 +554,8 @@ class AlarmSignsTest {
         assertEquals(rings(since = 0, heard = true), signs.look(at(300)))
         assertEquals(at(302), signs.nextLook())
         assertNull(signs.look(at(302)))
+        assertNull(signs.nextLook(), "it is over for good")
+        assertNull(signs.look(at(303)), "what was said long ago begins nothing")
     }
 
     @Test
