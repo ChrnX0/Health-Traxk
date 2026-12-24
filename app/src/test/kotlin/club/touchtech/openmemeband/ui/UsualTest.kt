@@ -68,6 +68,7 @@ class UsualTest : InTheMorning() {
         open()
         tap("Ver medições e referências")
         val hoje = listOf(said("Mediana de"), "from ${page.cached(today)?.facts?.bedtimeMinute} on the ribbon")
+        tap("Alça do painel")
         go(Route.Sleep())
         tap("Comparar com outras noites")
         val sleep = listOf(said("Referência de"), said("Início habitual do sono"))

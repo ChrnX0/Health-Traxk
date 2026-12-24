@@ -62,13 +62,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.features.DailyGoal
 import club.touchtech.openmemeband.features.GoalKind
 import club.touchtech.openmemeband.protocol.features.SettingKind
-import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.AppMessages
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -100,8 +100,8 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
     var send by rememberSaveable { mutableStateOf(settings.sendGoalsToBand) }
     val bandBuzz = vm.goalAlert(values)
     var buzz by rememberSaveable(bandBuzz) { mutableStateOf(bandBuzz) }
-    val snackbar = LocalSnackbar.current
-    val messages = mapOf(
+    val messages: AppMessages = viewModel()
+    val texts = mapOf(
         TodayViewModel.SaveResult.SAVED to stringResource(R.string.today_goals_saved),
         TodayViewModel.SaveResult.SENT to stringResource(R.string.today_goals_sent),
         TodayViewModel.SaveResult.SEND_LATER to stringResource(R.string.today_goals_send_later),
@@ -156,8 +156,7 @@ fun DailyGoalsSheet(vm: TodayViewModel, onDismiss: () -> Unit) {
                 stringResource(R.string.today_goals_save),
                 onClick = {
                     val result = vm.saveGoals(goals.toList(), send, buzz.takeIf { connected })
-                    val message = messages.getValue(result)
-                    vm.viewModelScope.launch { snackbar.showSnackbar(message) }
+                    messages.show(texts.getValue(result))
                     onDismiss()
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp),
