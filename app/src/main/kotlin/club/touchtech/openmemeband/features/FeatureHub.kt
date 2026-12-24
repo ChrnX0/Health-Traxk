@@ -511,6 +511,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
             is Incoming.HolidayCalendarRequest -> daysOff.onBand(event)
+            is Incoming.PhoneAlarmAnswer -> Unit
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
