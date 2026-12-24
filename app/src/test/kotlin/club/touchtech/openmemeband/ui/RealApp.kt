@@ -122,6 +122,7 @@ abstract class RealApp {
 
     /** [bold] is Android's own choice of heavier letters, which are also wider. A [width] above the [height] is a phone lying down. */
     protected fun open(language: String = "pt-rBR", height: Int = 3600, fontScale: Float = 1f, setup: Boolean = false, width: Int = 411, bold: Boolean = false) {
+        endScreen()
         app.resources.configuration.fontWeightAdjustment = if (bold) 300 else 0
         RuntimeEnvironment.setFontScale(fontScale)
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-notnight-xhdpi")
@@ -211,13 +212,20 @@ abstract class RealApp {
         models.keys().forEach { key -> models[key]?.let { work += it.viewModelScope.coroutineContext.job } }
     }
 
+    /**
+     * Android has one screen of the app. One left from an [open] before this one would go on beside it, in the tests after this one too,
+     * and take what is shared with the app or asked of it.
+     */
+    private fun endScreen() {
+        if (!::controller.isInitialized || activity.isDestroyed) return
+        noteWork()
+        controller.pause().stop().destroy()
+    }
+
     @After
     fun close() {
         val opened = ::controller.isInitialized
-        if (opened && !activity.isDestroyed) {
-            noteWork()
-            controller.pause().stop().destroy()
-        }
+        endScreen()
         val over = await { work.all { it.isCompleted } }
         repeat(2) {
             finishWork()
