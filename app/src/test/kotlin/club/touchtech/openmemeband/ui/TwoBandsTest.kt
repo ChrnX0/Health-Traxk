@@ -106,8 +106,8 @@ class TwoBandsTest : RealUse() {
         assertDay(today, "8.000", "6,0", "400")
     }
 
-    @Test
-    fun `a day that the version before had lost is back after the update`() {
+    /** Yesterday as the version before left it: the zeros of the band on the desk over the walk of the one on the wrist. */
+    private fun lostDay(): LocalDate {
         val yesterday = LocalDate.now().minusDays(1)
         band.walked(yesterday, 10, minutes = 100)
         use()
@@ -120,8 +120,24 @@ class TwoBandsTest : RealUse() {
         )
         app.getSharedPreferences("activity_sync", Context.MODE_PRIVATE).edit().remove("minutes_recovered").commit()
         assertDay(yesterday, "12", "0,0", "0")
+        return yesterday
+    }
+
+    @Test
+    fun `a day that the version before had lost is back after the update`() {
+        val yesterday = lostDay()
         closedByAndroid()
         open()
         assertDay(yesterday, "8.012", "6,0", "400")
+    }
+
+    @Test
+    fun `a lost day found while its page is open shows on it`() {
+        val yesterday = lostDay()
+        go(Route.MetricDetail(Metric.STEPS, yesterday))
+        assertSees("12 de 8.000 passos")
+        // What the app does as it opens. Months of files take longer to read again than a page to open.
+        app.features.health.syncer.recoverMinutesOnce()
+        assertSees("8.012 de 8.000 passos")
     }
 }
