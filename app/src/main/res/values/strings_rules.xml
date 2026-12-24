@@ -17,7 +17,7 @@
     <string name="rules_when_off">take the band off</string>
     <string name="rules_when_workout">start a workout</string>
     <string name="rules_minutes">%1$d minutes</string>
-    <string name="rules_bpm">%1$d bpm</string>
+    <string name="rules_bpm">%1$d\u00A0bpm</string>
     <string name="rules_do_calls">let only calls through</string>
     <string name="rules_do_nobody">let nothing through</string>
     <string name="rules_do_people">let only %1$s through</string>
@@ -53,8 +53,8 @@
     <string name="rules_note_meeting">Meetings are calendar events with a time. All-day, cancelled, declined and free ones don\'t count, nor those longer than 8 hours.</string>
     <string name="rules_note_heart">The heart rule needs live readings, which the band only sends while a screen with live heart rate is open in the app. It is not a medical alert.</string>
     <string name="rules_heart_title">Your heart is fast while you\'re still</string>
-    <string name="rules_heart_body">Above %1$d bpm for %2$d minutes. Tap to see your heart rate.</string>
-    <string name="rules_heart_breathe_body">Above %1$d bpm for %2$d minutes. Tap to breathe for a while.</string>
+    <string name="rules_heart_body">Above %1$d\u00A0bpm for %2$d minutes. Tap to see your heart rate.</string>
+    <string name="rules_heart_breathe_body">Above %1$d\u00A0bpm for %2$d minutes. Tap to breathe for a while.</string>
     <plurals name="rules_row_on">
         <item quantity="one">%1$d on</item>
         <item quantity="other">%1$d on</item>

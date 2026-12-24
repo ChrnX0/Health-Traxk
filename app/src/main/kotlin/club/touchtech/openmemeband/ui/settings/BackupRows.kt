@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,7 +119,7 @@ internal fun RestoreConfirmSheet(summary: AppBackup.Summary, cancel: () -> Unit)
     OmbSheet(onDismiss = cancel) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.restore_confirm_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
-            val made = DateUtils.formatDateTime(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
+            val made = dateTimeText(context, summary.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
             Text(stringResource(R.string.restore_confirm_from, made, summary.versionName), style = Omb.text.body, color = Omb.colors.textSecondary)
             Text(stringResource(R.string.restore_confirm_body), style = Omb.text.body, color = Omb.colors.textSecondary)
         }

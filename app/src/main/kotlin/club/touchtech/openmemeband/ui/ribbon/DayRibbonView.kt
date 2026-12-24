@@ -30,15 +30,14 @@ import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.DayRibbon.MomentKind
-import club.touchtech.openmemeband.ui.band.is24Hour
 import club.touchtech.openmemeband.ui.band.locale
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbColors
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.timeFormat
 import club.touchtech.openmemeband.ui.workouts.sportName
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** Below, at and above the user's normal. Each stays at 3:1 or more on its own background. */
 internal data class RibbonColors(val low: Color, val normal: Color, val high: Color, val unknown: Color) {
@@ -58,7 +57,7 @@ internal fun ribbonColors(c: OmbColors) =
 
 @Composable
 private fun clock(): (Long) -> String {
-    val format = DateTimeFormatter.ofPattern(if (is24Hour()) "HH:mm" else "h:mm a", locale())
+    val format = timeFormat()
     return { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).format(format) }
 }
 

@@ -1,19 +1,10 @@
 package club.touchtech.openmemeband.ui.bandsettings
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,19 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.features.AodSettings
 import club.touchtech.openmemeband.protocol.features.DayTime
-import club.touchtech.openmemeband.ui.alerts.TimeField
+import club.touchtech.openmemeband.ui.alerts.TimeFields
 import club.touchtech.openmemeband.ui.alerts.TimePickerDialog
-import club.touchtech.openmemeband.ui.alerts.clockText
+import club.touchtech.openmemeband.ui.components.WideSegmented
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /**
@@ -57,33 +46,9 @@ internal fun AodCard(aod: AodSettings, onSave: (AodSettings) -> Unit) {
             AodSettings.SMART to R.string.bandsettings_aod_smart,
             AodSettings.SCHEDULED to R.string.bandsettings_aod_scheduled,
         )
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
-            options.forEach { (mode, label) ->
-                val on = mode == aod.mode
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(if (on) c.primary else c.surface)
-                        .selectable(selected = on, role = Role.RadioButton) { if (!on) onSave(aod.copy(mode = mode)) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(label),
-                        style = if (on) Omb.text.chip else Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
-                        color = if (on) c.onPrimary else c.onPrimaryContainer,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-                    )
-                }
-            }
-        }
+        WideSegmented(options.map { (mode, label) -> mode to stringResource(label) }, aod.mode, track = c.surface) { onSave(aod.copy(mode = it)) }
         when (aod.mode) {
-            AodSettings.SCHEDULED -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeField(stringResource(R.string.set_from), clockText(aod.start.hour * 60 + aod.start.minute), Modifier.weight(1f)) { picking = true }
-                TimeField(stringResource(R.string.set_until), clockText(aod.end.hour * 60 + aod.end.minute), Modifier.weight(1f)) { picking = false }
-            }
+            AodSettings.SCHEDULED -> TimeFields(aod.start.hour * 60 + aod.start.minute, aod.end.hour * 60 + aod.end.minute) { picking = it }
             AodSettings.SMART -> Text(stringResource(R.string.bandsettings_aod_smart_note), style = Omb.text.rowSub, color = c.onPrimaryContainer)
             AodSettings.OFF -> Unit
             else -> Text(stringResource(R.string.bandsettings_aod_unknown, aod.mode), style = Omb.text.rowSub, color = c.onPrimaryContainer)

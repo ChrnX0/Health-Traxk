@@ -143,9 +143,9 @@
     <string name="trends_hrv_above">Higher than usual</string>
     <!-- "Monday night" -->
     <string name="trends_hrv_night">%1$s night</string>
-    <string name="trends_hrv_week">7-day average %1$d ms</string>
+    <string name="trends_hrv_week">7-day average %1$d\u00A0ms</string>
     <!-- "Your usual range 38–55 ms" -->
-    <string name="trends_hrv_range">Your range over the last 60 days is %1$d–%2$d ms</string>
+    <string name="trends_hrv_range">Your range over the last 60 days is %1$d–%2$d\u00A0ms</string>
     <!-- Shown until there are enough nights for a usual range: "9 nights so far; your usual range shows after 14" -->
     <plurals name="trends_hrv_range_pending">
         <item quantity="one">%1$d night so far · your usual range shows after %2$d</item>
@@ -172,7 +172,7 @@
     <string name="info_vo2_what">Your band’s estimate of aerobic capacity (maximum oxygen uptake), updated from outdoor runs and brisk walks with heart rate and pace.</string>
     <string name="info_vo2_how">Wrist-based estimates can shift with heat, hills, fatigue or GPS noise. Look at changes over months rather than week-to-week numbers, and remember the age bands are only broad averages.</string>
     <!-- Sleep screen: overnight HRV in ms -->
-    <string name="sleep_hrv_value">%1$d ms</string>
+    <string name="sleep_hrv_value">%1$d\u00A0ms</string>
     <string name="sleep_hrv">Overnight HRV</string>
     <!-- Sleep screen: card on a night with stages but no beat-to-beat data from the band -->
     <string name="sleep_no_beats_title">No HRV for this night</string>
@@ -193,7 +193,7 @@
     <string name="sleep_nap">Nap</string>
     <string name="sleep_extra">Extra sleep</string>
     <string name="sleep_nap_on">Nap · %1$s</string>
-    <string name="sleep_nap_hr">Avg %1$d bpm</string>
+    <string name="sleep_nap_hr">Avg %1$d\u00A0bpm</string>
     <string name="sleep_total_with_naps">Total with naps: %1$s</string>
     <string name="sleep_avg_per_night">Average per night</string>
     <string name="sleep_avg_score">Avg score</string>
@@ -232,5 +232,5 @@
     <string name="sleep_pct_night">%1$d%% of the night</string>
     <string name="sleep_avg_hr">Avg heart rate</string>
     <string name="sleep_avg_spo2">Avg SpO₂</string>
-    <string name="sleep_bpm">%1$d bpm</string>
+    <string name="sleep_bpm">%1$d\u00A0bpm</string>
 </resources>

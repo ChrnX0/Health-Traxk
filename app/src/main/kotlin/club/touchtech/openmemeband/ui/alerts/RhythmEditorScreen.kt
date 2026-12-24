@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -205,11 +206,11 @@ fun RhythmEditorScreen(event: Int?) {
 private fun Timeline(rhythm: List<VibrationSegment>) {
     val words = if (rhythm.isEmpty()) null else rhythmWords(rhythm)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth().height(72.dp).clip(OmbShapes.group).background(Omb.colors.surface).padding(12.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(OmbShapes.group).background(Omb.colors.surface).padding(12.dp), contentAlignment = Alignment.Center) {
             if (words == null) {
                 Text(stringResource(R.string.vib_empty), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             } else {
-                RhythmBar(rhythm, Modifier.fillMaxSize().semantics { contentDescription = words }, atLeastMs = WINDOW_MS)
+                RhythmBar(rhythm, Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = words }, atLeastMs = WINDOW_MS)
             }
         }
         if (words != null) {

@@ -64,6 +64,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.ListsEntryViewModel
 import club.touchtech.openmemeband.ui.lists.SosAlertsRow
@@ -206,10 +207,7 @@ fun AlertsScreen() {
             }
             if (s.quietHours.enabled) {
                 row {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimeField(stringResource(R.string.alerts_from), clockText(s.quietHours.startMinute), Modifier.weight(1f)) { picking = true }
-                        TimeField(stringResource(R.string.alerts_until), clockText(s.quietHours.endMinute), Modifier.weight(1f)) { picking = false }
-                    }
+                    Box(Modifier.padding(16.dp)) { TimeFields(s.quietHours.startMinute, s.quietHours.endMinute) { picking = it } }
                 }
             }
             row {
@@ -449,19 +447,24 @@ private fun Hero(
                 }
             }
             val n = s.allowedApps.size
-            Text(
-                if (n == 0) stringResource(R.string.alerts_no_apps) else pluralStringResource(R.plurals.alerts_apps_count, n, n),
-                style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
-                color = c.onPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            PillButton(
-                stringResource(R.string.feat_choose_apps),
-                onChoose,
-                Modifier.heightIn(min = 40.dp),
-                container = if (c.isDark) c.onPrimary else c.sunContainer,
-                content = if (c.isDark) c.primary else c.onSunContainer,
-            )
+            TextWithSide(
+                Modifier.weight(1f),
+                side = {
+                    PillButton(
+                        stringResource(R.string.feat_choose_apps),
+                        onChoose,
+                        Modifier.heightIn(min = 40.dp),
+                        container = if (c.isDark) c.onPrimary else c.sunContainer,
+                        content = if (c.isDark) c.primary else c.onSunContainer,
+                    )
+                },
+            ) {
+                Text(
+                    if (n == 0) stringResource(R.string.alerts_no_apps) else pluralStringResource(R.plurals.alerts_apps_count, n, n),
+                    style = Omb.text.chip.copy(fontWeight = Omb.text.meta.fontWeight),
+                    color = c.onPrimary,
+                )
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui.components
 
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -128,9 +130,9 @@ fun TabScreen(
     )
 }
 
-/** The user picked a font size at which side-by-side text no longer fits. */
+/** The user picked a font size at which side-by-side text no longer fits: any above Android's first step over the usual one. */
 internal val largeText: Boolean
-    @Composable get() = LocalDensity.current.fontScale >= 1.3f
+    @Composable get() = LocalDensity.current.fontScale > 1.15f
 
 /** Two cards at regular widths, one per row when the available text area is narrow. */
 @Composable
@@ -150,19 +152,76 @@ fun AdaptiveCards(first: @Composable (Modifier) -> Unit, second: @Composable (Mo
     }
 }
 
-/** Closing buttons of a sheet, with [leading] (delete) on the other side. With large text, one per line. */
+/** Two fields side by side, or one under the other where one of [texts], in [style], would be cut or split. [inset] is what a field holds beside its text. */
+@Composable
+internal fun AdaptiveFields(texts: List<String>, style: TextStyle, gap: Dp, inset: Dp, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (fitSideBySide(texts, style, maxWidth, gap, inset)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                first(Modifier.weight(1f))
+                second(Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                first(Modifier.fillMaxWidth())
+                second(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** [start] and [end] at the two ends of a line; [end] goes under it when large text leaves no room for both. */
+@Composable
+fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(end = 12.dp)) { start() }
+        end()
+    }
+}
+
+/** [side] at the right of [texts], or under them when a word of theirs would be split to make room for it. */
+@Composable
+fun TextWithSide(modifier: Modifier = Modifier, gap: Dp = 12.dp, side: @Composable () -> Unit, texts: @Composable () -> Unit) =
+    Layout(listOf(texts, side), modifier) { (first, second), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val end = second.single().measure(loose)
+        val space = if (end.width == 0) 0 else gap.roundToPx()
+        val beside = loose.offset(horizontal = -end.width - space)
+        val under = end.width > 0 && first.single().minIntrinsicWidth(Constraints.Infinity) > beside.maxWidth
+        val text = first.single().measure(if (under) loose else beside)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else text.width + space + end.width
+        val height = if (under) text.height + 4.dp.roundToPx() + end.height else maxOf(text.height, end.height)
+        layout(width, height) {
+            text.placeRelative(0, if (under) 0 else Alignment.CenterVertically.align(text.height, height))
+            end.placeRelative(width - end.width, if (under) height - end.height else Alignment.CenterVertically.align(end.height, height))
+        }
+    }
+
+/** Closing buttons of a sheet, with [leading] (delete) on the other side. When a line has no room for the words of all, [leading] goes under the others, and then each to a line. */
 @Composable
 fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable () -> Unit) {
-    if (largeText) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            buttons()
-            leading?.invoke()
-        }
-    } else {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            leading?.invoke()
-            Spacer(Modifier.weight(1f))
-            buttons()
+    val other: @Composable () -> Unit = leading ?: {}
+    Layout(listOf(other, buttons), Modifier.fillMaxWidth()) { (first, rest), constraints ->
+        val gap = 8.dp.roundToPx()
+        fun wide(line: List<Measurable>) = line.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (line.size - 1)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else wide(first + rest)
+        val lines = when {
+            wide(first + rest) <= width -> listOf(first + rest)
+            wide(rest) <= width -> listOf(rest, first)
+            else -> (rest + first).map { listOf(it) }
+        }.map { line -> line.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) } }
+        val heights = lines.map { line -> line.maxOfOrNull { it.height } ?: 0 }
+        layout(width, heights.sum() + gap * (lines.size - 1)) {
+            var y = 0
+            lines.forEachIndexed { i, line ->
+                var x = width - line.sumOf { it.width } - gap * (line.size - 1)
+                line.forEachIndexed { n, button ->
+                    val aside = if (lines.size == 1) n < first.size else i >= lines.size - first.size
+                    button.placeRelative(if (aside) 0 else x, y + (heights[i] - button.height) / 2)
+                    x += button.width + gap
+                }
+                y += heights[i] + gap
+            }
         }
     }
 }
@@ -170,8 +229,8 @@ fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable
 /** The header of a tab root: big title, optional sync line, optional trailing control. */
 @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    TextWithSide(Modifier.fillMaxWidth().padding(4.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
+        Column {
             Text(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
             if (subtitle != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -180,7 +239,6 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
                 }
             }
         }
-        trailing()
     }
 }
 
@@ -201,7 +259,10 @@ fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, ac
     }
     val texts: @Composable () -> Unit = {
         Column(Modifier.padding(start = 4.dp)) {
-            Text(title, style = Omb.text.barTitle, color = Omb.colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            Text(
+                title, style = Omb.text.barTitle, color = Omb.colors.text, maxLines = if (largeText) 3 else 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
             if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
@@ -321,17 +382,36 @@ fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leading?.invoke()
-        Column(Modifier.weight(1f)) {
-            val alpha = if (enabled) 1f else 0.5f
-            val name = @Composable { Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
-            if (mark == null) name() else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                name()
-                mark()
+        TextWithSide(
+            Modifier.weight(1f),
+            side = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { trailing?.invoke(this) } },
+        ) {
+            Column {
+                val alpha = if (enabled) 1f else 0.5f
+                val name = @Composable { Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
+                if (mark == null) name() else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    name()
+                    mark()
+                }
+                if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
             }
-            if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary.copy(alpha = alpha))
         }
-        trailing?.invoke(this)
     }
+}
+
+/** A [ListRow] with [figure] at its end; with large text beside the title or under it, or the words would be left with no room. */
+@Composable
+fun FigureRow(
+    title: String,
+    subtitle: String?,
+    figure: String,
+    style: TextStyle = Omb.text.figureS,
+    color: Color = Omb.colors.text,
+    onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val value = @Composable { Text(figure, style = style, color = color) }
+    ListRow(title, subtitle, onClick = onClick, leading = leading, mark = value.takeIf { largeText }, trailing = if (largeText) null else ({ value() }))
 }
 
 /** For a row that is ticked as a whole: a screen reader says it is a checkbox, and whether it is on. */
@@ -506,6 +586,35 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = Omb.text.chip, color = if (on) Omb.colors.onPrimary else Omb.colors.textSecondary, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+/** A segmented choice as wide as its card, each option with the same share: two to a line with large text, so no name is cut. */
+@Composable
+internal fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, track: Color = Omb.colors.surfaceContainer, onSelect: (T) -> Unit) {
+    val c = Omb.colors
+    Column(
+        Modifier.fillMaxWidth().clip(if (largeText) RoundedCornerShape(28.dp) else CircleShape).background(track).padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.chunked(if (largeText) 2 else options.size).forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                line.forEach { (value, label) ->
+                    val on = value == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 36.dp)
+                            .clip(CircleShape)
+                            .background(if (on) c.primary else Color.Transparent)
+                            .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
+                    }
+                }
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * How wide the longest of [labels] is in [style], for a column of names or numbers beside a chart.
@@ -21,3 +22,8 @@ internal fun labelWidth(labels: List<String>, style: TextStyle): Dp {
         with(density) { ((labels.maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0) + 1).toDp() }
     }
 }
+
+/** Whether each of [figures] is whole in its share of [width], side by side with [gap] between them and [inset] inside each. */
+@Composable
+internal fun fitSideBySide(figures: List<String>, style: TextStyle, width: Dp, gap: Dp, inset: Dp = 0.dp): Boolean =
+    labelWidth(figures, style) <= (width - gap * (figures.size - 1)) / figures.size - inset

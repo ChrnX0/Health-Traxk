@@ -79,7 +79,7 @@ class WorkoutNotificationTest {
 
     private fun shown(): Notification? = shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(41360)
     private fun words() = shown()?.text()
-    private fun Notification.text() = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT).mapNotNull { extras.getCharSequence(it) }.joinToString(" | ")
+    private fun Notification.text() = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT).mapNotNull { extras.getCharSequence(it) }.joinToString(" | ").replace('\u00a0', ' ')
 
     @Test
     fun `the pulse on screen is in the notification too`() = runTest {

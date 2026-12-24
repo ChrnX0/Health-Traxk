@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +26,7 @@ import club.touchtech.openmemeband.protocol.discovery.PersonalRange
 import club.touchtech.openmemeband.protocol.discovery.Reading
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.settings.BodyNote
 import club.touchtech.openmemeband.ui.settings.SettingsCard
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -81,9 +81,8 @@ private fun SignalLine(u: DiscoveryReport.Usual, readings: List<Reading>, old: B
     val said = if (old) stringResource(R.string.disc_dated, dayText(u.newest.day), state) else state
     val outside = range != null && range.position(u.newest.value) != PersonalRange.Position.WITHIN
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(name, Modifier.weight(1f), style = Omb.text.rowTitle, color = c.text)
-            Text(value, style = Omb.text.figureS, color = c.text)
+        TextWithSide(Modifier.fillMaxWidth(), side = { Text(value, style = Omb.text.figureS, color = c.text) }) {
+            Text(name, style = Omb.text.rowTitle, color = c.text)
         }
         NightDots(u.metric, readings, u.newest, range, "$name: $value. $said", if (outside) c.energy else u.metric.tint())
         Text(said, style = Omb.text.rowSub, color = if (outside) c.energy else c.textSecondary)

@@ -39,13 +39,13 @@
     <string name="day_metric_hrv">Variação do coração (VFC)</string>
     <string name="day_metric_breathing">Respiração dormindo</string>
     <string name="day_metric_oxygen">Oxigênio dormindo</string>
-    <string name="day_unit_bpm">%1$d bpm</string>
-    <string name="day_unit_ms">%1$d ms</string>
+    <string name="day_unit_bpm">%1$d\u00A0bpm</string>
+    <string name="day_unit_ms">%1$d\u00A0ms</string>
     <string name="day_unit_percent">%1$d%%</string>
     <string name="day_unit_breaths">%1$s por min</string>
     <string name="day_section">Seu dia</string>
     <string name="day_now">agora</string>
-    <string name="day_now_pulse">agora, %1$d bpm</string>
+    <string name="day_now_pulse">agora, %1$d\u00A0bpm</string>
     <string name="day_label_asleep">Dormiu</string>
     <string name="day_label_awake">Acordou</string>
     <string name="day_label_pulse">Coração alto</string>

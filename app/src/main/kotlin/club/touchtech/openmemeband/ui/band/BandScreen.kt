@@ -4,7 +4,6 @@ import club.touchtech.openmemeband.ui.components.FitText
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.heightIn
-import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -58,6 +57,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.rememberMillis
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.ago
 import club.touchtech.openmemeband.ui.today.currentZone
 import java.time.Instant
 import java.time.LocalDateTime
@@ -151,15 +151,11 @@ internal fun DeviceCard(
                             Box(Modifier.width(64.dp).height(12.dp).clip(CircleShape).background(c.surface)) {
                                 if (battery != null) Box(Modifier.fillMaxWidth(battery.coerceIn(0, 100) / 100f).fillMaxHeight().clip(CircleShape).background(c.primary))
                             }
-                            val ago = if (link == null) lastSeen.batteryAt?.let { at ->
-                                DateUtils.getRelativeTimeSpanString(at, now.toInstant().toEpochMilli(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-                            } else null
+                            val ago = if (link == null) lastSeen.batteryAt?.let { ago(it, now.toInstant().toEpochMilli(), short = true) } else null
                             Text(
                                 (battery?.let { stringResource(R.string.conn_battery_value, it) } ?: "– –") + (ago?.let { " · $it" } ?: ""),
                                 style = Omb.text.figureS.copy(fontSize = 15.sp, letterSpacing = 0.sp),
                                 color = c.onPrimaryContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                             if (charging) Icon(painterResource(R.drawable.ic_bolt), stringResource(R.string.band_charging), Modifier.size(16.dp), tint = c.onPrimaryContainer)
@@ -366,9 +362,7 @@ internal fun AlarmsTile(book: AlarmBook?, readAt: () -> LocalDateTime?, daysOff:
             book == null -> Text(unreadText(mode), style = Omb.text.meta, color = c.textSecondary)
             next == null -> Text(stringResource(R.string.band_no_alarms_on), style = Omb.text.meta, color = c.textSecondary)
             else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                alarmRepeatText(next)?.let {
-                    Text(it, style = Omb.text.meta, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                alarmRepeatText(next)?.let { Text(it, style = Omb.text.meta, color = c.textSecondary) }
                 Text(
                     pluralStringResource(R.plurals.band_alarms_on, on, on),
                     style = Omb.text.meta,
@@ -439,14 +433,7 @@ internal fun FacesTile(
             )
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            sub,
-            style = Omb.text.meta,
-            color = c.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Text(sub, Modifier.fillMaxWidth(), style = Omb.text.meta, color = c.textSecondary)
     }
 }
 

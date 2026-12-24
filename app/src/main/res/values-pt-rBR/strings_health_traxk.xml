@@ -1,7 +1,7 @@
 <resources>
     <string name="traxk_route_share_title">Revisar exportação %1$s</string>
     <string name="traxk_route_full">Rota completa</string>
-    <string name="traxk_route_radius">Ocultar %1$d m nas extremidades</string>
+    <string name="traxk_route_radius">Ocultar %1$d\u00A0m nas extremidades</string>
     <string name="traxk_route_no_positions">Sem coordenadas</string>
     <plurals name="traxk_route_preview_count">
         <item quantity="one">%1$d ponto de localização no arquivo</item>
@@ -14,7 +14,7 @@
     <string name="traxk_sleep_compare_periods">Comparar períodos de sono</string>
     <string name="traxk_sleep_compare_since">A partir de %1$s</string>
     <string name="traxk_sleep_compare_missing">Menos de três noites com duração conhecida.</string>
-    <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Variação habitual do horário de dormir · %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Com disposição em %1$d de %2$d manhã avaliada</item>
         <item quantity="many">Com disposição em %1$d de %2$d manhãs avaliadas</item>
@@ -82,7 +82,7 @@
     <string name="traxk_sleep_evidence_oxygen_bands">Distribuição das leituras de SpO₂</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
     <string name="traxk_sleep_evidence_heart_by_stage">Frequência cardíaca mediana por estágio</string>
-    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f bpm · %3$s</string>
+    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f\u00A0bpm · %3$s</string>
     <string name="traxk_sleep_pdf_export">Compartilhar PDF do sono</string>
     <string name="traxk_sleep_pdf_title">Health-Traxk | Relatório de sono</string>
     <string name="traxk_sleep_pdf_range">%1$s a %2$s</string>
@@ -91,9 +91,9 @@
     <string name="traxk_sleep_pdf_missing">Sem registro de sessão principal.</string>
     <string name="traxk_sleep_pdf_window">Intervalo no fuso registrado: %1$s a %2$s</string>
     <string name="traxk_sleep_pdf_missing_duration">Duração do sono registrado indisponível.</string>
-    <string name="traxk_sleep_pdf_heart_rate">Frequência cardíaca média registrada: %1$d bpm</string>
+    <string name="traxk_sleep_pdf_heart_rate">Frequência cardíaca média registrada: %1$d\u00A0bpm</string>
     <string name="traxk_sleep_pdf_oxygen">SpO₂ média registrada: %1$d%%</string>
-    <string name="traxk_sleep_pdf_hrv">RMSSD noturno calculado pelos intervalos de pulso: %1$.1f ms</string>
+    <string name="traxk_sleep_pdf_hrv">RMSSD noturno calculado pelos intervalos de pulso: %1$.1f\u00A0ms</string>
     <string name="traxk_quick_replies_saved">Respostas rápidas salvas na pulseira.</string>
     <string name="traxk_profile_waiting">Dados salvos. O perfil e as metas serão enviados quando a pulseira conectar.</string>
     <string name="traxk_ai_preview_report">Conferir relatório para exportação</string>
@@ -114,7 +114,7 @@
     <string name="traxk_integrations_invalid">Informe um endereço HTTPS válido para o webhook.</string>
     <string name="traxk_integrations_enable">Salvar e ativar</string>
     <string name="traxk_pressure">Pressão arterial</string>
-    <string name="traxk_pressure_mm_hg">%1$d/%2$d mmHg</string>
+    <string name="traxk_pressure_mm_hg">%1$d/%2$d\u00A0mmHg</string>
     <string name="traxk_link_history">Histórico de conexão</string>
     <string name="traxk_link_history_empty">Nenhuma interrupção registrada.</string>
     <string name="traxk_link_history_open">Tentativa de abrir o Bluetooth por %1$s</string>
@@ -166,7 +166,7 @@
     <string name="traxk_readings_source_import">Importação do Mi Fitness</string>
     <string name="traxk_readings_source_unknown">Origem indisponível</string>
     <string name="traxk_sleep_source_band">Origem: registro da pulseira. Os estágios são estimados por ela.</string>
-    <string name="traxk_sleep_reading_source">Leituras: arquivo contínuo da pulseira, tipo %1$d, versão %2$d; intervalo de %3$d s.</string>
+    <string name="traxk_sleep_reading_source">Leituras: arquivo contínuo da pulseira, tipo %1$d, versão %2$d; intervalo de %3$d\u00A0s.</string>
     <string name="traxk_sleep_evidence_missing">%1$s: sem leituras disponíveis para esta noite.</string>
     <string name="traxk_readings_single_hours">Horas com apenas uma leitura: %1$d. Isso indica cobertura, não a precisão da medição.</string>
     <string name="traxk_sleep_week_pattern">Horários típicos por dia de despertar · últimas 2 semanas</string>
@@ -216,8 +216,8 @@
     <string name="traxk_pattern_learning">As comparações aparecem à medida que novas leituras são sincronizadas.</string>
     <string name="traxk_pattern_evidence">Ver medições e referências</string>
     <string name="traxk_pattern_sleep_reference">Mediana de %1$s · %2$s nos 14 dias anteriores</string>
-    <string name="traxk_pattern_rest_reference">Média de %1$d bpm · %2$s nos 30 dias anteriores</string>
-    <string name="traxk_pattern_hrv_reference">Média de %1$d ms · %2$s nos 30 dias anteriores</string>
+    <string name="traxk_pattern_rest_reference">Média de %1$d\u00A0bpm · %2$s nos 30 dias anteriores</string>
+    <string name="traxk_pattern_hrv_reference">Média de %1$d\u00A0ms · %2$s nos 30 dias anteriores</string>
     <string name="traxk_pattern_missing">Sem leitura aproveitável nesta data</string>
     <string name="traxk_pattern_no_reference">Histórico insuficiente para calcular a referência</string>
     <string name="traxk_pattern_method">A duração do sono usa os totais por estágio. A frequência em repouso vem do resumo. A VFC é calculada a partir dos intervalos entre batimentos. As comparações são atualizadas no celular após sincronizar.</string>
@@ -258,7 +258,7 @@
     <string name="traxk_sync_details">Detalhes</string>
     <string name="traxk_sync_panel">Sincronização</string>
     <string name="traxk_weight">Último peso</string>
-    <string name="traxk_weight_kg">%1$.1f kg</string>
+    <string name="traxk_weight_kg">%1$.1f\u00A0kg</string>
     <string name="traxk_weight_origin">Fonte do peso: %1$s</string>
     <string name="traxk_hc_disabled">Sincronização desativada</string>
     <string name="traxk_hc_permissions">Autorize o envio de dados de saúde.</string>
@@ -305,6 +305,6 @@
     <string name="traxk_hc_failed">Falha ao enviar para a Conexão Saúde</string>
     <string name="traxk_hc_waiting">Aguardando o primeiro envio à Conexão Saúde</string>
     <string name="traxk_hc_last">Último envio à Conexão Saúde em %1$s</string>
-    <string name="traxk_external_weight">Peso de %1$.1f kg em %2$s · %3$s</string>
+    <string name="traxk_external_weight">Peso de %1$.1f\u00A0kg em %2$s · %3$s</string>
     <string name="calendar_no_title">(sem título)</string>
 </resources>

@@ -64,6 +64,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.BandNotificationListener
+import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTimePickerDialog
 import club.touchtech.openmemeband.ui.components.PermissionSheet
@@ -176,7 +177,7 @@ fun AlertsTopBar(
                 title,
                 style = Omb.text.barTitle.copy(fontSize = titleSize.sp),
                 color = Omb.colors.text,
-                maxLines = 2,
+                maxLines = if (largeText) 3 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
@@ -246,6 +247,16 @@ fun TimeField(label: String, time: String, modifier: Modifier = Modifier, enable
             Text(label, style = Omb.text.meta, color = c.textSecondary)
             Text(time, style = Omb.text.figureM, color = c.text)
         }
+    }
+}
+
+/** From when until when something works, both in minutes after midnight. */
+@Composable
+fun TimeFields(start: Int, end: Int, onPick: (start: Boolean) -> Unit) {
+    val hours = listOf(clockText(start), clockText(end))
+    // Beside the hour, a field holds its icon, the gap after it and 14 dp at each side.
+    AdaptiveFields(hours, Omb.text.figureM, gap = 8.dp, inset = 58.dp, { TimeField(stringResource(R.string.set_from), hours[0], it) { onPick(true) } }) {
+        TimeField(stringResource(R.string.set_until), hours[1], it) { onPick(false) }
     }
 }
 

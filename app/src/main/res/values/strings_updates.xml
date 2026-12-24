@@ -39,7 +39,7 @@
     <string name="upd_download_install">Download &amp; install</string>
     <string name="upd_later">Later</string>
     <string name="upd_close">Close</string>
-    <string name="upd_size_mb">%1$s MB</string>
+    <string name="upd_size_mb">%1$s\u00A0MB</string>
 
     <!-- Install permission -->
     <string name="upd_perm_eyebrow">Needed to update</string>

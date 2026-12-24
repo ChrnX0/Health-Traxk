@@ -65,7 +65,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -90,7 +89,9 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.corners
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.nearbyPermissionSpec
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
 import club.touchtech.openmemeband.ui.nav.nav
@@ -99,6 +100,7 @@ import club.touchtech.openmemeband.ui.setup.KeyValidation
 import club.touchtech.openmemeband.ui.setup.SetupUiState
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.code
 import kotlinx.coroutines.launch
 
 /** What happens after the key is saved. */
@@ -379,7 +381,7 @@ private fun DeviceGroup(title: String, devices: List<PairedDevice>, current: Str
                     }
                     Column(Modifier.weight(1f)) {
                         Text(device.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
-                        Text(device.address, style = Omb.text.rowSub.copy(fontFamily = FontFamily.Monospace), color = c.textSecondary)
+                        Text(device.address, style = Omb.text.rowSub.code(), color = c.textSecondary)
                     }
                     if (device.address.equals(current, ignoreCase = true)) {
                         Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = c.primary)
@@ -414,18 +416,19 @@ private fun StepTwo(state: SetupUiState, setup: SetupViewModel, totalSteps: Int,
             Box(Modifier.size(36.dp).clip(CircleShape).background(c.mintContainer), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = c.onMintContainer)
             }
-            Column(Modifier.weight(1f)) {
-                Text(state.band?.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_bluetooth), null, Modifier.size(14.dp), tint = c.textSecondary)
-                    Text(
-                        stringResource(if (allowed) R.string.settings_setup_paired else R.string.settings_setup_paired_no_nearby),
-                        style = Omb.text.rowSub,
-                        color = c.textSecondary,
-                    )
+            TextWithSide(Modifier.weight(1f), side = { PillButton(stringResource(R.string.band_change), onChange, style = PillStyle.TEXT) }) {
+                Column {
+                    Text(state.band?.name ?: stringResource(R.string.band_unnamed), style = Omb.text.rowTitle, color = c.text)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(R.drawable.ic_bluetooth), null, Modifier.size(14.dp), tint = c.textSecondary)
+                        Text(
+                            stringResource(if (allowed) R.string.settings_setup_paired else R.string.settings_setup_paired_no_nearby),
+                            style = Omb.text.rowSub,
+                            color = c.textSecondary,
+                        )
+                    }
                 }
             }
-            PillButton(stringResource(R.string.band_change), onChange, style = PillStyle.TEXT)
         }
         KeyStep(state, setup)
         HelpCard(
@@ -467,7 +470,7 @@ private fun KeyHelpSheet(onDismiss: () -> Unit) {
 private fun StepHead(number: String, title: String, sub: String) {
     val c = Omb.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (largeText) 44.dp else 36.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
             Text(number, style = Omb.text.rowTitle, color = c.onPrimary)
         }
         Column(Modifier.weight(1f)) {
@@ -517,7 +520,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                     BasicTextField(
                         state = key,
                         inputTransformation = KeyInput,
-                        textStyle = Omb.text.chip.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.4.sp, color = c.text),
+                        textStyle = Omb.text.chip.code().copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.4.sp, color = c.text),
                         cursorBrush = SolidColor(c.primary),
                         outputTransformation = groups,
                         keyboardOptions = KeyboardOptions(
@@ -534,7 +537,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                                 if (key.text.isEmpty()) {
                                     Text(
                                         stringResource(R.string.settings_setup_key_placeholder),
-                                        style = Omb.text.chip.copy(fontFamily = FontFamily.Monospace, fontSize = 16.sp),
+                                        style = Omb.text.chip.code().copy(fontSize = 16.sp),
                                         color = c.textSecondary.copy(alpha = 0.6f),
                                     )
                                 }
@@ -725,7 +728,7 @@ private fun ImportChoiceSheet(options: List<FoundKey>, onPick: (FoundKey) -> Uni
                     Modifier.fillMaxWidth().clickable { onPick(option) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(option.label(), style = Omb.text.rowTitle, color = c.text)
-                    if (option.model.isNotBlank()) Text(option.model, style = Omb.text.rowSub.copy(fontFamily = FontFamily.Monospace), color = c.textSecondary)
+                    if (option.model.isNotBlank()) Text(option.model, style = Omb.text.rowSub.code(), color = c.textSecondary)
                 }
             }
         }

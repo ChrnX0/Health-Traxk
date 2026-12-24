@@ -26,6 +26,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,7 +64,7 @@ internal fun SyncIntegrationsPage() {
             SettingsCard(null) {
                 BodyNote(stringResource(R.string.traxk_integrations_privacy))
                 status.lastDelivery?.let { time ->
-                    val formatted = DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+                    val formatted = dateTimeText(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
                     BodyNote(stringResource(R.string.traxk_integrations_sent, formatted))
                 }
                 if (status.failure) BodyNote(stringResource(R.string.traxk_integrations_failed), error = true)

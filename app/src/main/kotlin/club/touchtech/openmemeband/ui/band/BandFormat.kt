@@ -48,7 +48,7 @@ internal fun serialTail(serial: String?): String? = serial?.trim()?.takeIf { it.
 
 /** A clock time in the phone's 12/24-hour style: "06:30" or "6:30" plus the AM/PM marker. */
 data class ClockText(val time: String, val amPm: String?) {
-    override fun toString(): String = if (amPm == null) time else "$time $amPm"
+    override fun toString(): String = if (amPm == null) time else "$time\u00A0$amPm"
 }
 
 @Composable
@@ -91,9 +91,9 @@ internal fun zoneDifference(zone: ZoneId, home: ZoneId, at: Instant = Instant.no
     val h = abs(diff) / 3600
     val m = abs(diff) % 3600 / 60
     val text = when {
-        m == 0 -> "$h h"
-        h == 0 -> "$m min"
-        else -> "$h h $m min"
+        m == 0 -> "$h\u00A0h"
+        h == 0 -> "$m\u00A0min"
+        else -> "$h\u00A0h $m\u00A0min"
     }
     return text to (diff > 0)
 }

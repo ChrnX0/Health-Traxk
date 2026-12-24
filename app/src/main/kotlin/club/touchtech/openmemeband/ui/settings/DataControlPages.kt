@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,8 +68,10 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.code
 import club.touchtech.openmemeband.ui.today.readinessFactorName
 import club.touchtech.openmemeband.ui.today.formatMinutes
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -177,7 +178,7 @@ private fun levelLabel(access: Access, level: Level) = stringResource(
 )
 
 internal fun dateTime(context: Context, millis: Long): String =
-    DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+    dateTimeText(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
 
 /** Asks before something that can't be taken back. */
 @Composable
@@ -261,7 +262,7 @@ internal fun DiagnosticsPage() {
     val parts by produceState<Map<LogExport.Part, String>?>(null) { value = LogExport.collect(context) }
     var chosen by remember { mutableStateOf(LogExport.DEFAULT) }
     var open by rememberSaveable { mutableStateOf<LogExport.Part?>(null) }
-    val mono = Omb.text.meta.copy(fontFamily = FontFamily.Monospace)
+    val mono = Omb.text.meta.code()
 
     PushedScreen(stringResource(R.string.traxk_report_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.traxk_report_intro)) }
@@ -437,7 +438,7 @@ internal fun GuidancePage() {
                 val hrv = learned?.day?.hrvBaseline
                 ListRow(
                     title = stringResource(R.string.traxk_learned_hrv),
-                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()} ms", counted(R.plurals.count_days, it.nights)) }
+                    subtitle = hrv?.let { stringResource(R.string.traxk_learned_value, "${it.typical.roundToInt()}\u00A0ms", counted(R.plurals.count_days, it.nights)) }
                         ?: stringResource(R.string.traxk_learned_none),
                 )
             }
@@ -445,7 +446,7 @@ internal fun GuidancePage() {
                 val resting = learned?.day?.restingBaseline
                 ListRow(
                     title = stringResource(R.string.traxk_learned_resting),
-                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()} bpm", counted(R.plurals.count_days, it.days)) }
+                    subtitle = resting?.let { stringResource(R.string.traxk_learned_value, "${it.mean.roundToInt()}\u00A0bpm", counted(R.plurals.count_days, it.days)) }
                         ?: stringResource(R.string.traxk_learned_none),
                 )
             }

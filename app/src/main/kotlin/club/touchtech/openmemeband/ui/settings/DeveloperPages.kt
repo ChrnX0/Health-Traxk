@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +36,7 @@ import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.code
 
 /** Diagnostics & developer: share logs, and the band message inspector. */
 @Composable
@@ -86,7 +86,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
     var subtype by rememberSaveable { mutableStateOf("") }
     var notConnected by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    val mono = Omb.text.rowSub.copy(fontFamily = FontFamily.Monospace)
+    val mono = Omb.text.rowSub.code()
 
     PushedScreen(stringResource(R.string.inspector_title), onBack = { navigator.back() }) {
         item { Footnote(stringResource(R.string.inspector_hint)) }
@@ -149,7 +149,7 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         Text("${cmd.time}  ${cmd.type}/${cmd.subtype}", style = mono, color = Omb.colors.text)
-                        if (expanded == id) Text(cmd.dump, style = Omb.text.meta.copy(fontFamily = FontFamily.Monospace), color = Omb.colors.textSecondary)
+                        if (expanded == id) Text(cmd.dump, style = Omb.text.meta.code(), color = Omb.colors.textSecondary)
                     }
                 }
             }

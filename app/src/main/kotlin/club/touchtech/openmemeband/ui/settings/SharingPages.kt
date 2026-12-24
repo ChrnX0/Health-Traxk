@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
@@ -63,6 +62,7 @@ import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.lists.FilledField
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.code
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -208,7 +208,7 @@ internal fun MovePhonePage(vm: PhoneMoveViewModel = viewModel()) {
                         is PhoneMoveViewModel.State.Waiting -> {
                             BodyNote(stringResource(if (s.sent > 0f) R.string.traxk_move_sending else R.string.traxk_move_type_code))
                             SelectionContainer {
-                                Text(s.code, style = Omb.text.sheetTitle.copy(fontFamily = FontFamily.Monospace), color = Omb.colors.text)
+                                Text(s.code, style = Omb.text.sheetTitle.code(), color = Omb.colors.text)
                             }
                             if (s.sent > 0f) {
                                 LinearProgressIndicator({ s.sent }, Modifier.fillMaxWidth(), color = Omb.colors.primary, trackColor = Omb.colors.surface)
@@ -424,7 +424,7 @@ private fun KeySheet(key: String, onDismiss: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.traxk_share_key), style = Omb.text.sheetTitle, color = Omb.colors.text)
             BodyNote(stringResource(R.string.traxk_share_key_body))
-            SelectionContainer { Text(key, style = Omb.text.body.copy(fontFamily = FontFamily.Monospace), color = Omb.colors.text) }
+            SelectionContainer { Text(key, style = Omb.text.body.code(), color = Omb.colors.text) }
             SelectionContainer { BodyNote(howToRead(context)) }
             PillButton(
                 stringResource(if (copied) R.string.traxk_share_copied else R.string.traxk_share_copy),

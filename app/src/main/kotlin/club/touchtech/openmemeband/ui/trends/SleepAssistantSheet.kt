@@ -60,6 +60,7 @@ import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.dateTimeText
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -340,7 +341,7 @@ internal fun SleepAssistantSheet(night: SleepDays.Day<HealthStore.Sleep>, health
                 Text(stringResource(R.string.traxk_ai_log_empty), style = Omb.text.meta, color = Omb.colors.textSecondary)
             } else {
                 logEntries.take(10).forEach { entry ->
-                    val whenText = DateUtils.formatDateTime(
+                    val whenText = dateTimeText(
                         context, entry.timestampMillis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                     )
                     val category = stringResource(

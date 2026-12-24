@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -75,6 +76,7 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
+import club.touchtech.openmemeband.ui.components.fitSideBySide
 import club.touchtech.openmemeband.ui.components.labelWidth
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.rememberSensitiveExport
@@ -261,19 +263,22 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
             w.shownPace()?.let { stringResource(R.string.workouts_avg_pace) to stringResource(R.string.workouts_value_pace, pace(it)) },
             w.avgHr?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_avg_hr) to stringResource(R.string.workouts_value_bpm, it) },
         ).take(3)
-        if (cells.isNotEmpty() && largeText) {
-            HeroStats(fg, *cells.toTypedArray())
-        } else if (cells.isNotEmpty()) {
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                cells.forEach { (label, value) ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
-                    ) {
-                        Text(label, style = Omb.text.meta, color = fg)
-                        Text(value, style = heroStatFigure, color = fg, maxLines = 1)
+        if (cells.isNotEmpty()) BoxWithConstraints {
+            // A long workout has figures wider than a third of a phone: "1.234 kcal", "12:15 /km".
+            if (largeText || !fitSideBySide(cells.map { it.second }, heroStatFigure, maxWidth, gap = 8.dp, inset = 24.dp)) {
+                HeroStats(fg, *cells.toTypedArray())
+            } else {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cells.forEach { (label, value) ->
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(wash).padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Text(label, style = Omb.text.meta, color = fg)
+                            Text(value, style = heroStatFigure, color = fg, maxLines = 1)
+                        }
                     }
+                    if (cells.size == 1) Spacer(Modifier.weight(1f))
                 }
-                if (cells.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -513,7 +518,7 @@ private fun SameRouteCard(w: HealthStore.Workout, others: List<HealthStore.Worko
         }
 
         @Composable
-        fun distance(x: HealthStore.Workout) = x.shownDistance()?.let { "${km(it, 2)} ${stringResource(R.string.workouts_unit_km)}" }
+        fun distance(x: HealthStore.Workout) = x.shownDistance()?.let { "${km(it, 2)}\u00A0${stringResource(R.string.workouts_unit_km)}" }
 
         @Composable
         fun bpm(value: Int?) = value?.takeIf { it > 0 }?.let { stringResource(R.string.workouts_value_bpm, it) }
@@ -578,9 +583,9 @@ private fun ComparisonCard(cmp: WorkoutComparison) {
         else -> "0:00"
     }
     fun signedMeters(meters: Int): String = when {
-        meters > 0 -> "+${meters} m"
-        meters < 0 -> "−${abs(meters)} m"
-        else -> "0 m"
+        meters > 0 -> "+${meters}\u00A0m"
+        meters < 0 -> "−${abs(meters)}\u00A0m"
+        else -> "0\u00A0m"
     }
     fun signedPace(secondsPerKm: Int): String = when {
         secondsPerKm > 0 -> "+${pace(secondsPerKm)}"
@@ -588,9 +593,9 @@ private fun ComparisonCard(cmp: WorkoutComparison) {
         else -> "0:00"
     }
     fun signedBpm(bpm: Int): String = when {
-        bpm > 0 -> "+$bpm bpm"
-        bpm < 0 -> "−${abs(bpm)} bpm"
-        else -> "0 bpm"
+        bpm > 0 -> "+$bpm\u00A0bpm"
+        bpm < 0 -> "−${abs(bpm)}\u00A0bpm"
+        else -> "0\u00A0bpm"
     }
     val cells = listOfNotNull(
         stringResource(R.string.workouts_time) to signedClock(cmp.durationDeltaSeconds),

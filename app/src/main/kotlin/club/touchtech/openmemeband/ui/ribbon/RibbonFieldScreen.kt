@@ -186,10 +186,10 @@ internal fun Field(columns: List<RibbonField.Column>, onOpen: (LocalDate) -> Uni
     val about = stringResource(R.string.field_about)
     val dayFormat = remember(language) { ShortDate.WEEKDAY.format(language) }
     val hours = listOf(0, 6, 12, 18, 24)
-    val marks = if (is24Hour()) hours.map { "$it h" } else axisHours()
+    val marks = if (is24Hour()) hours.map { "$it\u00A0h" } else axisHours()
     val gutter = labelWidth(marks, Omb.text.meta) + 6.dp
     val height = 340.dp
-    val line = with(LocalDensity.current) { (Omb.text.meta.fontSize * 1.4f).toDp() }
+    val line = with(LocalDensity.current) { Omb.text.meta.fontSize.toDp() } * 1.4f
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.width(gutter).height(height)) {

@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.band.wornAs
 import club.touchtech.openmemeband.ui.settings.dailyGoalsSummary
 import club.touchtech.openmemeband.ui.settings.formatDayTime
 import club.touchtech.openmemeband.ui.settings.spo2ModeLabel
+import club.touchtech.openmemeband.ui.today.dateTimeText
 
 @Composable
 internal fun onOff(on: Boolean): String = stringResource(if (on) R.string.control_on else R.string.settings_off)
@@ -52,7 +53,7 @@ internal fun onOff(on: Boolean): String = stringResource(if (on) R.string.contro
 @Composable
 internal fun momentText(millis: Long): String {
     val date = if (DateUtils.isToday(millis)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
-    return DateUtils.formatDateTime(LocalContext.current, millis, DateUtils.FORMAT_SHOW_TIME or date)
+    return dateTimeText(LocalContext.current, millis, DateUtils.FORMAT_SHOW_TIME or date)
 }
 
 @Composable

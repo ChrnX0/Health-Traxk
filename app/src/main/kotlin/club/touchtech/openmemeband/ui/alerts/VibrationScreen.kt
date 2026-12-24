@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +47,7 @@ import club.touchtech.openmemeband.ui.band.ConnectFirstStateRow
 import club.touchtech.openmemeband.ui.band.ExtendedFab
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
+import club.touchtech.openmemeband.ui.components.BothEnds
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.ListRow
@@ -119,10 +119,10 @@ fun VibrationScreen() {
                     }
                 }
                 item(key = "yours") {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionTitle(stringResource(R.string.vib_yours), Modifier.weight(1f))
-                        s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) }
-                    }
+                    BothEnds(
+                        start = { SectionTitle(stringResource(R.string.vib_yours)) },
+                        end = { s.maxPatterns?.let { CapacityChip(stringResource(R.string.band_capacity, s.customIds.size, it)) } },
+                    )
                 }
                 item(key = "list") {
                     if (listed.isEmpty()) {

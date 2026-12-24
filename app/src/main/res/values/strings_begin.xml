@@ -15,7 +15,7 @@
     <string name="begin_gps_precise">Needs the precise location permission</string>
     <string name="begin_gps_phone_off">Location is off on this phone. Tap to turn it on</string>
     <string name="begin_gps_looking">Looking for the signal…</string>
-    <string name="begin_gps_ready">Ready, accurate to %1$d m</string>
+    <string name="begin_gps_ready">Ready, accurate to %1$d\u00A0m</string>
     <string name="begin_gps_failed">This phone gave no location</string>
 
     <!-- Why it didn't start. -->

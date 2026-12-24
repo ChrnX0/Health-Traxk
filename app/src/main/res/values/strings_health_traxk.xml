@@ -1,7 +1,7 @@
 <resources>
     <string name="traxk_route_share_title">Review %1$s export</string>
     <string name="traxk_route_full">Full route</string>
-    <string name="traxk_route_radius">Hide %1$d m at each end</string>
+    <string name="traxk_route_radius">Hide %1$d\u00A0m at each end</string>
     <string name="traxk_route_no_positions">No coordinates</string>
     <plurals name="traxk_route_preview_count">
         <item quantity="one">%1$d location point in the export</item>
@@ -13,7 +13,7 @@
     <string name="traxk_sleep_compare_periods">Compare sleep periods</string>
     <string name="traxk_sleep_compare_since">Starting %1$s</string>
     <string name="traxk_sleep_compare_missing">Fewer than three nights with known sleep duration.</string>
-    <string name="traxk_sleep_compare_regularity">Typical bedtime variation · %1$d min (%2$s)</string>
+    <string name="traxk_sleep_compare_regularity">Typical bedtime variation · %1$d\u00A0min (%2$s)</string>
     <plurals name="traxk_sleep_compare_rested">
         <item quantity="one">Rested on %1$d of %2$d rated morning</item>
         <item quantity="other">Rested on %1$d of %2$d rated mornings</item>
@@ -80,7 +80,7 @@
     <string name="traxk_sleep_evidence_oxygen_bands">Blood oxygen distribution</string>
     <string name="traxk_sleep_evidence_oxygen_bin">%1$d–%2$d%%</string>
     <string name="traxk_sleep_evidence_heart_by_stage">Median heart rate by stage</string>
-    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f bpm · %3$s</string>
+    <string name="traxk_sleep_evidence_stage_row">%1$s · %2$.1f\u00A0bpm · %3$s</string>
     <string name="traxk_sleep_pdf_export">Share sleep PDF</string>
     <string name="traxk_sleep_pdf_title">Health-Traxk | Sleep report</string>
     <string name="traxk_sleep_pdf_range">%1$s to %2$s</string>
@@ -89,9 +89,9 @@
     <string name="traxk_sleep_pdf_missing">No primary sleep session recorded.</string>
     <string name="traxk_sleep_pdf_window">Session interval in the recorded time zone: %1$s to %2$s</string>
     <string name="traxk_sleep_pdf_missing_duration">Recorded sleep duration unavailable.</string>
-    <string name="traxk_sleep_pdf_heart_rate">Recorded mean heart rate: %1$d bpm</string>
+    <string name="traxk_sleep_pdf_heart_rate">Recorded mean heart rate: %1$d\u00A0bpm</string>
     <string name="traxk_sleep_pdf_oxygen">Recorded mean blood oxygen: %1$d%%</string>
-    <string name="traxk_sleep_pdf_hrv">Nocturnal RMSSD from pulse intervals: %1$.1f ms</string>
+    <string name="traxk_sleep_pdf_hrv">Nocturnal RMSSD from pulse intervals: %1$.1f\u00A0ms</string>
     <string name="traxk_quick_replies_saved">Quick replies saved on the band.</string>
     <string name="traxk_profile_waiting">Saved. Your profile and goals will sync when the band connects.</string>
     <string name="traxk_ai_preview_report">Review the export report</string>
@@ -112,7 +112,7 @@
     <string name="traxk_integrations_invalid">Enter a valid HTTPS webhook URL.</string>
     <string name="traxk_integrations_enable">Save and enable</string>
     <string name="traxk_pressure">Blood pressure</string>
-    <string name="traxk_pressure_mm_hg">%1$d/%2$d mmHg</string>
+    <string name="traxk_pressure_mm_hg">%1$d/%2$d\u00A0mmHg</string>
     <string name="traxk_link_history">Connection history</string>
     <string name="traxk_link_history_empty">No interruptions recorded yet.</string>
     <string name="traxk_link_history_open">Opening Bluetooth for %1$s</string>
@@ -129,7 +129,7 @@
     <string name="traxk_sleep_diary_comparison">Median sleep in the last 14 days · rested: %1$s (%2$s) · tired: %3$s (%4$s).</string>
     <string name="traxk_sleep_briefing_section">On this phone</string>
     <string name="traxk_sleep_briefing_title">Morning sleep summary</string>
-    <string name="traxk_sleep_briefing_subtitle">One notification from 7 AM to 2 PM when nighttime sleep has synced.</string>
+    <string name="traxk_sleep_briefing_subtitle">One notification from 7\u00A0AM to 2\u00A0PM when nighttime sleep has synced.</string>
     <string name="traxk_sleep_briefing_permission">Allow Health-Traxk notifications in Android Settings.</string>
     <string name="traxk_sleep_briefing_ready">Your sleep summary is ready</string>
     <string name="traxk_sleep_briefing_duration">Recorded sleep · %1$s</string>
@@ -163,8 +163,8 @@
     <string name="traxk_pattern_learning">Your comparisons will appear as more readings sync.</string>
     <string name="traxk_pattern_evidence">See readings and references</string>
     <string name="traxk_pattern_sleep_reference">Median %1$s · %2$s in the previous 14 days</string>
-    <string name="traxk_pattern_rest_reference">Average %1$d bpm · %2$s in the previous 30 days</string>
-    <string name="traxk_pattern_hrv_reference">Average %1$d ms · %2$s in the previous 30 days</string>
+    <string name="traxk_pattern_rest_reference">Average %1$d\u00A0bpm · %2$s in the previous 30 days</string>
+    <string name="traxk_pattern_hrv_reference">Average %1$d\u00A0ms · %2$s in the previous 30 days</string>
     <string name="traxk_pattern_missing">No usable reading for this date</string>
     <string name="traxk_pattern_no_reference">Not enough prior readings for a reference</string>
     <string name="traxk_pattern_method">Sleep duration uses the reported stage totals. Heart rate uses the resting summary. HRV is calculated from recorded beat intervals. Comparisons update locally after syncing.</string>
@@ -205,7 +205,7 @@
     <string name="traxk_sync_details">Details</string>
     <string name="traxk_sync_panel">Sync status</string>
     <string name="traxk_weight">Latest weight</string>
-    <string name="traxk_weight_kg">%1$.1f kg</string>
+    <string name="traxk_weight_kg">%1$.1f\u00A0kg</string>
     <string name="traxk_weight_origin">Weight source: %1$s</string>
     <string name="traxk_hc_disabled">Sync is off</string>
     <string name="traxk_hc_permissions">Grant permission to write health data.</string>
@@ -228,6 +228,6 @@
     <string name="traxk_hc_failed">Health Connect: export failed</string>
     <string name="traxk_hc_waiting">Health Connect: waiting for first export</string>
     <string name="traxk_hc_last">Health Connect: exported %1$s</string>
-    <string name="traxk_external_weight">Weight: %1$.1f kg · %2$s · %3$s</string>
+    <string name="traxk_external_weight">Weight: %1$.1f\u00A0kg · %2$s · %3$s</string>
     <string name="calendar_no_title">(no title)</string>
 </resources>

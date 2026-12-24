@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -68,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -221,16 +219,20 @@ private fun BuzzCard(rule: AppRule, edit: ((AppRule) -> AppRule) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.alerts_rules_cooldown), style = Omb.text.chip, color = c.text)
             val options = (COOLDOWNS + rule.cooldownSeconds).distinct().sorted()
-            Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).height(IntrinsicSize.Min).clip(CircleShape).background(c.surface).padding(4.dp)) {
+            // Each option is as wide as its words, or the longest would touch its edges; the ones that don't fit go to a second line.
+            FlowRow(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).padding(4.dp),
+                horizontalArrangement = if (largeText) Arrangement.Start else Arrangement.SpaceBetween,
+            ) {
                 options.forEach { seconds ->
                     val on = seconds == rule.cooldownSeconds
                     Box(
                         Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
+                            .heightIn(min = 36.dp)
                             .clip(CircleShape)
                             .background(if (on) c.primary else c.surface)
-                            .selectable(selected = on, role = Role.RadioButton) { edit { it.copy(cooldownSeconds = seconds) } },
+                            .selectable(selected = on, role = Role.RadioButton) { edit { it.copy(cooldownSeconds = seconds) } }
+                            .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(

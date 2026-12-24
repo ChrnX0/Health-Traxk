@@ -69,12 +69,12 @@ internal fun BedtimeRoutineSheet(health: HealthViewModel, onDismiss: () -> Unit)
         Text(stringResource(R.string.phase9_routine_explain), style = Omb.text.body, color = Omb.colors.textSecondary)
         Text(time(minute), style = Omb.text.cardTitle, color = Omb.colors.text)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { minute = Math.floorMod(minute - 60, 1440) }) { Text("−1 h") }
-            TextButton(onClick = { minute = Math.floorMod(minute + 60, 1440) }) { Text("+1 h") }
+            TextButton(onClick = { minute = Math.floorMod(minute - 60, 1440) }) { Text("−1\u00A0h") }
+            TextButton(onClick = { minute = Math.floorMod(minute + 60, 1440) }) { Text("+1\u00A0h") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { minute = Math.floorMod(minute - 15, 1440) }) { Text("−15 min") }
-            TextButton(onClick = { minute = Math.floorMod(minute + 15, 1440) }) { Text("+15 min") }
+            TextButton(onClick = { minute = Math.floorMod(minute - 15, 1440) }) { Text("−15\u00A0min") }
+            TextButton(onClick = { minute = Math.floorMod(minute + 15, 1440) }) { Text("+15\u00A0min") }
         }
         if (permissionDenied || (enabled && !notificationsAvailable)) Text(stringResource(R.string.phase9_routine_permission), color = Omb.colors.textSecondary)
         TextButton(onClick = {

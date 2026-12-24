@@ -38,9 +38,9 @@
     <string name="bandsettings_nav_shows_phone">Phone connected</string>
     <string name="bandsettings_nav_shows_arrived">Arrived</string>
     <string name="bandsettings_nav_note_access">Uses notification access to read Maps directions</string>
-    <string name="bandsettings_nav_preview_distance">120 m</string>
+    <string name="bandsettings_nav_preview_distance">120\u00A0m</string>
     <string name="bandsettings_nav_preview_street">Next street</string>
-    <string name="bandsettings_nav_preview_eta">14:52 · 2.4 km</string>
+    <string name="bandsettings_nav_preview_eta">14:52 · 2.4\u00A0km</string>
     <string name="bandsettings_nav_app">On the band</string>
     <string name="bandsettings_nav_version">Version</string>
     <string name="bandsettings_nav_version_value">%1$s (build %2$d)</string>
@@ -103,14 +103,14 @@
     <string name="bandsettings_weather_failed">Last update failed</string>
     <string name="bandsettings_weather_aqi">AQI %1$d · %2$s</string>
     <string name="bandsettings_weather_on">Weather on the band</string>
-    <string name="bandsettings_weather_on_sub">Now, hourly and 7-day · refreshed every 30 min</string>
+    <string name="bandsettings_weather_on_sub">Now, hourly and 7-day · refreshed every 30\u00A0min</string>
     <string name="bandsettings_weather_place">Place</string>
     <string name="bandsettings_weather_place_sub">%1$s · updated %2$s</string>
     <string name="bandsettings_weather_f">Show °F on the band</string>
     <string name="bandsettings_weather_f_on">On · the weather goes to the band in °F</string>
     <string name="bandsettings_weather_f_later">For the app now, and for the band once the weather is on with a place</string>
     <string name="bandsettings_weather_f_off">Off · the weather goes to the band in °C</string>
-    <string name="bandsettings_weather_privacy_short">Weather data by Open-Meteo.com (CC BY 4.0), air quality from CAMS. Only the place’s coordinates, rounded to about 1 km, go to Open-Meteo, and city searches send the typed text. Other weather places on the band are removed.</string>
+    <string name="bandsettings_weather_privacy_short">Weather data by Open-Meteo.com (CC BY 4.0), air quality from CAMS. Only the place’s coordinates, rounded to about 1\u00A0km, go to Open-Meteo, and city searches send the typed text. Other weather places on the band are removed.</string>
     <string name="bandsettings_weather_send">Send now</string>
     <string name="bandsettings_place_sheet_title">Weather place</string>
     <string name="bandsettings_place_search">Search a city</string>
@@ -123,7 +123,7 @@
     <string name="bandsettings_place_locating">Finding your location…</string>
     <string name="bandsettings_place_no_fix">Couldn’t get a location. Check that location is on, or search a city.</string>
     <string name="bandsettings_place_blocked">Location isn’t allowed for this app. Allow it in App info, or search a city.</string>
-    <string name="bandsettings_place_location_note">Your location is rounded to about 1 km and never logged.</string>
+    <string name="bandsettings_place_location_note">Your location is rounded to about 1\u00A0km and never logged.</string>
     <string name="bandsettings_place_or_search">Or pick a city</string>
     <string name="bandsettings_place_following">%1$s · follows you</string>
     <string name="bandsettings_place_following_wait">Follows you · waiting for a location</string>
@@ -139,7 +139,7 @@
     <string name="bandsettings_perm_bg_why1">The band’s weather updates when you travel</string>
     <string name="bandsettings_perm_bg_why2">Checked about every 30 minutes while the band is connected</string>
     <string name="bandsettings_perm_bg_allow">Allow all the time</string>
-    <string name="bandsettings_perm_loc_privacy">Rounded to about 1 km, never logged</string>
+    <string name="bandsettings_perm_loc_privacy">Rounded to about 1\u00A0km, never logged</string>
     <string name="bandsettings_music_title">Music controls on the band</string>
     <string name="bandsettings_music_sub">Play, pause, skip and volume from your wrist</string>
     <string name="bandsettings_music_now">%1$s · %2$s · vol %3$d%%</string>

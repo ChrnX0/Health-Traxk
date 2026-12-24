@@ -26,8 +26,6 @@
     <string name="alerts_quiet_off_sub">Priority apps still get through</string>
     <string name="alerts_follow_dnd">Follow Do Not Disturb</string>
     <string name="alerts_follow_dnd_sub">Priority apps still get through</string>
-    <string name="alerts_from">From</string>
-    <string name="alerts_until">Until</string>
     <string name="alerts_app_rules">App rules</string>
     <string name="alerts_calls">Calls</string>
     <string name="alerts_calls_on">Show incoming calls</string>
@@ -95,8 +93,8 @@
     <string name="alerts_rules_repeat">Buzz again while unread</string>
     <string name="alerts_rules_every">Every</string>
     <string name="alerts_rules_up_to">Up to</string>
-    <string name="alerts_rules_minutes">%1$d min</string>
-    <string name="alerts_rules_seconds">%1$d s</string>
+    <string name="alerts_rules_minutes">%1$d\u00A0min</string>
+    <string name="alerts_rules_seconds">%1$d\u00A0s</string>
     <plurals name="alerts_rules_times">
         <item quantity="one">%1$d time</item>
         <item quantity="other">%1$d times</item>
@@ -104,7 +102,7 @@
     <string name="alerts_rules_decrease">Less</string>
     <string name="alerts_rules_increase">More</string>
     <string name="alerts_rules_clear">Clear all rules</string>
-    <string name="alerts_rules_s_repeat">repeat %1$d× every %2$d min</string>
+    <string name="alerts_rules_s_repeat">repeat %1$d× every %2$d\u00A0min</string>
     <string name="alerts_rules_s_only">only if %1$d words</string>
     <string name="alerts_rules_s_never">never if %1$d words</string>
     <string name="alerts_rules_s_cooldown">at most every %1$s</string>

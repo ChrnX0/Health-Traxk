@@ -111,7 +111,7 @@ internal fun RestingSessionSheet(health: HealthViewModel, connected: Boolean, on
         }
         if (savedAt > 0) {
             val position = stringResource(if (prefs.getInt("posture", 0) == 0) R.string.phase9_rest_sitting else R.string.phase9_rest_lying)
-            val whenText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(savedAt))
+            val whenText = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(savedAt)).wholeHours()
             Text(stringResource(R.string.phase9_rest_last, whenText, position, prefs.getInt("count", 0), prefs.getInt("median", 0), prefs.getInt("min", 0), prefs.getInt("max", 0)), style = Omb.text.body, color = Omb.colors.textSecondary)
             Text(stringResource(R.string.phase9_rest_span, prefs.getLong("span", 0L)), style = Omb.text.body, color = Omb.colors.textSecondary)
             PillButton(stringResource(R.string.phase9_rest_delete), { prefs.edit().clear().apply(); savedAt = 0L }, style = PillStyle.OUTLINED)
