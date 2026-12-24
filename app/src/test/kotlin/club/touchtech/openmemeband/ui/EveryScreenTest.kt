@@ -22,9 +22,9 @@ class EveryScreenTest : RealApp() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "24")
     }
 
-    private fun look(fontScale: Float, language: String = "pt-rBR", control: String = "Controle") {
-        // As wide as a Galaxy S25+, and tall enough for every row of a list to be drawn.
-        open(language, height = 7000, fontScale = fontScale, width = 384)
+    // As wide as a Galaxy S25+, and tall enough for every row of a list to be drawn.
+    private fun look(fontScale: Float, language: String = "pt-rBR", control: String = "Controle", width: Int = 384, bold: Boolean = false) {
+        open(language, height = if (width < 384) 14_000 else 7000, fontScale = fontScale, width = width, bold = bold)
         SimulatedBand(app).connect()
         settle(1500)
         val found = mutableListOf<String>()
@@ -57,4 +57,14 @@ class EveryScreenTest : RealApp() {
         Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, "12")
         look(2f, "en-rUS", "Control")
     }
+
+    /** The phone's largest screen zoom leaves the app 320 dp. This is the least room of all for what changes only with large text. */
+    @Test
+    fun `in bold a little larger with the screen zoom at its largest`() = look(1.15f, width = 320, bold = true)
+
+    @Test
+    fun `with the screen zoom and the text at their largest`() = look(2f, width = 320)
+
+    @Test
+    fun `in English with the screen zoom and the text at their largest`() = look(2f, "en-rUS", "Control", width = 320)
 }

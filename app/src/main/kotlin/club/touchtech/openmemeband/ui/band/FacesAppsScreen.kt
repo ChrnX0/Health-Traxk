@@ -70,8 +70,8 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithAction
 import club.touchtech.openmemeband.ui.components.TextWithSide
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -527,22 +527,20 @@ private fun OurAppRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AppIcon(icon) { IconTile(fallback) }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = Omb.text.rowTitle, color = c.text)
-            Text(
-                if (update && bundled != null) stringResource(R.string.band_nav_app_update, bundled.manifest.versionName) else sub,
-                style = Omb.text.rowSub,
-                color = c.textSecondary,
-            )
-            if (update && largeText) {
-                PillButton(stringResource(R.string.band_update), onUpdate, Modifier.padding(top = 8.dp), enabled = enabled, icon = R.drawable.ic_sync)
+        TextWithAction(
+            Modifier.weight(1f),
+            action = { if (update) PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled, icon = R.drawable.ic_sync) },
+        ) {
+            Column {
+                Text(name, style = Omb.text.rowTitle, color = c.text)
+                Text(
+                    if (update && bundled != null) stringResource(R.string.band_nav_app_update, bundled.manifest.versionName) else sub,
+                    style = Omb.text.rowSub,
+                    color = c.textSecondary,
+                )
             }
         }
-        if (update && !largeText) {
-            PillButton(stringResource(R.string.band_update), onUpdate, enabled = enabled, icon = R.drawable.ic_sync)
-        } else if (!update) {
-            Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
-        }
+        if (!update) Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.textSecondary)
     }
 }
 

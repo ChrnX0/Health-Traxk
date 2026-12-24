@@ -26,14 +26,18 @@ import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.SelfTrial
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
+import club.touchtech.openmemeband.ui.nav.SettingsPage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Buttons that only show up with particular data: each is pressed, and what it promises is looked for. */
 class RareButtonsTest : RealApp() {
@@ -103,6 +107,25 @@ class RareButtonsTest : RealApp() {
         assertSees(s(R.string.effort_no_zones))
         tap(s(R.string.effort_open_profile))
         assertSees(s(R.string.settings_profile))
+    }
+
+    @Test
+    fun `the birthday is chosen in the calendar, in a year that has come`() {
+        val month = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
+        val born = today.minusYears(1).withDayOfMonth(15)
+        open()
+        runBlocking { app.features.update { it.copy(profile = it.profile?.copy(birthday = today)) } }
+        go(Route.SettingsSub(SettingsPage.PROFILE))
+        tap("Editar perfil e metas")
+        tap("Data de nascimento")
+        tap(month.format(today))
+        assertSees("${born.year}")
+        assertFalse("nobody was born in a year to come", sees("${today.year + 1}"))
+        tap("${born.year}")
+        tap("15 de ${month.format(born)}")
+        tap("OK")
+        tap("Salvar")
+        assertTrue("kept ${app.features.state.value.profile}", await { app.features.state.value.profile?.birthday == born })
     }
 
     @Test

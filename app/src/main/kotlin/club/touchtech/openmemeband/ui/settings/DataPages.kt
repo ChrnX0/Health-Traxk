@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,6 +46,7 @@ import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.health.DiscoveryStore
 import club.touchtech.openmemeband.health.SleepDiaryStore
 import club.touchtech.openmemeband.health.localizedHealthExport
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.today.ago
 import java.time.LocalDate
 import java.time.ZoneId
@@ -233,13 +233,11 @@ internal fun SyncedDataPage(health: HealthViewModel = viewModel()) {
         item {
             SettingsCard(null) {
                 val c = counts
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CountTile(c?.get("raw_files"), stringResource(R.string.settings_data_files), Modifier.weight(1f))
-                    CountTile(c?.get("minutes"), stringResource(R.string.settings_data_minutes), Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CountTile(c?.get("sleep"), stringResource(R.string.settings_data_sleeps), Modifier.weight(1f))
-                    CountTile(c?.get("workouts"), stringResource(R.string.settings_data_workouts), Modifier.weight(1f))
+                EvenColumns(most = 2, gap = 8.dp, lineGap = 12.dp) {
+                    CountTile(c?.get("raw_files"), stringResource(R.string.settings_data_files))
+                    CountTile(c?.get("minutes"), stringResource(R.string.settings_data_minutes))
+                    CountTile(c?.get("sleep"), stringResource(R.string.settings_data_sleeps))
+                    CountTile(c?.get("workouts"), stringResource(R.string.settings_data_workouts))
                 }
                 BodyNote(stringResource(R.string.h_data_body))
             }
@@ -385,8 +383,8 @@ private fun GranularDeleteCard(health: HealthViewModel) {
 }
 
 @Composable
-private fun CountTile(value: Int?, label: String, modifier: Modifier) {
-    Column(modifier.clip(OmbShapes.inner).background(Omb.colors.surface).padding(14.dp)) {
+private fun CountTile(value: Int?, label: String) {
+    Column(Modifier.clip(OmbShapes.inner).background(Omb.colors.surface).padding(14.dp)) {
         Text(value?.let { "%,d".format(it) } ?: "–", style = Omb.text.figureM, color = Omb.colors.text)
         Text(label, style = Omb.text.meta, color = Omb.colors.textSecondary)
     }
@@ -466,13 +464,11 @@ private fun ImportAuditCard(
 ) {
     SettingsCard(stringResource(R.string.traxk_import_audit_title)) {
         BodyNote(stringResource(R.string.traxk_import_audit_no_write))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CountTile(report.validRecords, stringResource(R.string.traxk_import_audit_valid), Modifier.weight(1f))
-            CountTile(report.pendingRecords, stringResource(R.string.traxk_import_audit_pending), Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CountTile(report.duplicateRecords, stringResource(R.string.traxk_import_audit_duplicates), Modifier.weight(1f))
-            CountTile(report.incompatibleRecords, stringResource(R.string.traxk_import_audit_incompatible), Modifier.weight(1f))
+        EvenColumns(most = 2, gap = 8.dp, lineGap = 12.dp) {
+            CountTile(report.validRecords, stringResource(R.string.traxk_import_audit_valid))
+            CountTile(report.pendingRecords, stringResource(R.string.traxk_import_audit_pending))
+            CountTile(report.duplicateRecords, stringResource(R.string.traxk_import_audit_duplicates))
+            CountTile(report.incompatibleRecords, stringResource(R.string.traxk_import_audit_incompatible))
         }
         if (report.categories.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

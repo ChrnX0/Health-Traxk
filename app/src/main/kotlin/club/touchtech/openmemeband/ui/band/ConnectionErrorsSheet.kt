@@ -47,7 +47,6 @@ import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.diagnostics.LogExport
-import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -55,6 +54,9 @@ import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
@@ -181,10 +183,9 @@ internal fun ConnectionErrorsSheet(link: LinkState, attempts: Attempts, onFix: (
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.roseContainer).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.surface)
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(errorTitle(current)), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onRoseContainer)
+                TextWithSide(below = 8.dp, leads = true, side = { IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.surface) }) {
+                    Column {
+                        WholeText(stringResource(errorTitle(current)), style = Omb.text.cardTitle.copy(fontSize = 20.sp, lineHeight = 1.2.em), color = c.onRoseContainer)
                         attempts.lastTriedAt?.let { at ->
                             val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
                             val time = clockText(t.hour, t.minute, is24Hour(), locale()).toString()
@@ -237,8 +238,6 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
         LinkError.UNSUPPORTED -> stringResource(R.string.band_details)
         else -> stringResource(fixLabel(e))
     }
-    val actionStyle = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight)
-    val below = largeText
     Row(
         Modifier
             .fillMaxWidth()
@@ -248,12 +247,15 @@ private fun ErrorRow(e: LinkError, expanded: Boolean, onAction: (() -> Unit)?) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.size(10.dp).rotate(45f).clip(RoundedCornerShape(2.dp)).background(c.onRoseContainer.copy(alpha = 0.6f)))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(errorTitle(e)), style = Omb.text.rowTitle, color = c.text)
-            Text(stringResource(errorSub(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.textSecondary)
-            if (expanded) Text(stringResource(errorNote(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.text, modifier = Modifier.padding(top = 4.dp))
-            if (action != null && below) Text(action, style = actionStyle, color = c.primary, modifier = Modifier.padding(top = 4.dp))
+        TextWithAction(
+            Modifier.weight(1f),
+            action = { if (action != null) Text(action, style = Omb.text.rowSub.copy(fontWeight = Omb.text.chip.fontWeight), color = c.primary) },
+        ) {
+            Column {
+                Text(stringResource(errorTitle(e)), style = Omb.text.rowTitle, color = c.text)
+                Text(stringResource(errorSub(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.textSecondary)
+                if (expanded) Text(stringResource(errorNote(e)), style = Omb.text.rowSub.copy(lineHeight = 1.38.em), color = c.text, modifier = Modifier.padding(top = 4.dp))
+            }
         }
-        if (action != null && !below) Text(action, style = actionStyle, color = c.primary, maxLines = 1)
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -74,6 +75,9 @@ import club.touchtech.openmemeband.ui.components.OmbSwitch
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.READ_SETTING_MS
 import club.touchtech.openmemeband.ui.components.ReadWhileOpen
+import club.touchtech.openmemeband.ui.components.anyDigits
+import club.touchtech.openmemeband.ui.components.labelWidth
+import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import kotlin.math.abs
@@ -175,19 +179,35 @@ private fun Modifier.bleed(each: Dp) = layout { measurable, constraints ->
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
+/**
+ * Whether the buttons of each goal have room beside its name, in a list [width] wide. The same for all of them, and with the most that each can
+ * be: a button must not go away from under the finger that holds it as the number grows.
+ */
 @Composable
-private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
+private fun stepperBeside(width: Dp): Boolean {
+    val needs = GoalKind.entries.map { kind ->
+        val words = maxOf(wordWidth(listOf(stringResource(kind.label)), Omb.text.cardTitle), wordWidth(listOf(stringResource(kind.unitLabel)), Omb.text.rowSub))
+        words + STEP_WIDTH * 2 + maxOf(NUMBER_WIDTH, labelWidth(anyDigits(formatInt(kind.max)), stepFigure))
+    }
+    // The rest is what the row has around them: its sides, the grip, the icon and three gaps.
+    return !largeText && needs.max() <= width - 126.dp
+}
+
+@Composable
+private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) = BoxWithConstraints(modifier) {
+    val beside = stepperBeside(maxWidth)
     val gap = with(LocalDensity.current) { 8.dp.toPx() }
     // Each row is as tall as its texts, so the one that is dragged goes past each of the others by a height of its own.
     val heights = remember { mutableMapOf<GoalKind, Int>() }
     var dragging by remember { mutableStateOf<GoalKind?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         goals.forEach { goal ->
             key(goal.kind) {
                 val isDragging = dragging == goal.kind
                 GoalRow(
                     goal = goal,
+                    beside = beside,
                     canRemove = goals.size > 1,
                     modifier = Modifier.zIndex(if (isDragging) 1f else 0f).graphicsLayer { translationY = if (isDragging) offset else 0f }.onSizeChanged { heights[goal.kind] = it.height },
                     grip = Modifier.pointerInput(goal.kind) {
@@ -225,7 +245,7 @@ private fun GoalRows(goals: MutableList<DailyGoal>, modifier: Modifier) {
 }
 
 @Composable
-private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, grip: Modifier, onChange: (Int) -> Unit, onRemove: () -> Unit) {
+private fun GoalRow(goal: DailyGoal, beside: Boolean, canRemove: Boolean, modifier: Modifier, grip: Modifier, onChange: (Int) -> Unit, onRemove: () -> Unit) {
     val c = Omb.colors
     val kind = goal.kind
     val (disc, onDisc) = kind.discColors()
@@ -251,10 +271,10 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
                 }
                 Text(
                     formatInt(goal.target),
-                    style = OmbType.figureM.copy(letterSpacing = 0.sp),
+                    style = stepFigure,
                     color = c.text,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 40.dp),
+                    modifier = Modifier.widthIn(min = NUMBER_WIDTH),
                     maxLines = 1,
                 )
                 StepButton(R.drawable.ic_add, stringResource(R.string.today_goals_more), enabled = goal.target < kind.max) { onChange((goal.target + kind.step).coerceAtMost(kind.max)) }
@@ -263,16 +283,19 @@ private fun GoalRow(goal: DailyGoal, canRemove: Boolean, modifier: Modifier, gri
         Column(Modifier.weight(1f)) {
             Text(stringResource(kind.label), style = Omb.text.cardTitle, color = c.text)
             Text(stringResource(kind.unitLabel), style = Omb.text.rowSub, color = c.textSecondary)
-            if (largeText) {
+            if (!beside) {
                 Spacer(Modifier.height(4.dp))
                 stepper()
             }
         }
-        if (!largeText) stepper()
+        if (beside) stepper()
     }
 }
 
 private const val HOLD_MS = 450L
+private val STEP_WIDTH = 40.dp
+private val NUMBER_WIDTH = 40.dp
+private val stepFigure get() = OmbType.figureM.copy(letterSpacing = 0.sp)
 
 /** A 40×44 stepper button; holding it repeats. */
 @Composable
@@ -283,7 +306,7 @@ private fun StepButton(icon: Int, description: String, enabled: Boolean = true, 
     val on by rememberUpdatedState(enabled)
     Box(
         Modifier
-            .width(40.dp)
+            .width(STEP_WIDTH)
             .height(44.dp)
             .semantics {
                 contentDescription = description

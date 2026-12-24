@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.protocol.activity.BodyEnergy
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.DataTableSheet
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.theme.LocalReduceMotion
 import club.touchtech.openmemeband.ui.theme.goTo
 import androidx.compose.foundation.background
@@ -94,6 +95,7 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.health.DayData
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.health.VitalReading
@@ -591,13 +593,13 @@ internal fun hourTip(clock: Clock, hour: Int, value: String): String = stringRes
 @Composable
 internal fun stepsText(steps: Int): String = formatInt(steps) + " " + stringResource(R.string.today_steps_lower)
 
-/** "8,412 of 10,000 steps": the big figure with its goal beside it. */
+/** "8,412 of 10,000 steps": the big figure with its goal beside it, or under it where a word of the goal would be split. */
 @Composable
-internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) {
-    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color = color, maxLines = 1)
-        Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
-    }
+internal fun FigureOf(figure: String, of: String, color: Color, size: Int = 56) = TextWithSide(
+    Modifier.semantics(mergeDescendants = true) {}, gap = 8.dp, below = 0.dp, beside = Alignment.Bottom, leads = true,
+    side = { Text(figure, style = OmbType.figureXL.copy(fontSize = size.sp, letterSpacing = (-1 / 28f).em), color = color, maxLines = 1) },
+) {
+    Text(of, style = Omb.text.cardTitle.copy(fontWeight = FontWeight.Bold), color = color, modifier = Modifier.padding(bottom = 8.dp))
 }
 
 /** "This week" with the goal tally, for steps and calories. */
@@ -665,7 +667,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                 Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.roseContainer).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                TextWithSide(Modifier.fillMaxWidth(), side = { if (liveHr != null) LivePill() }) {
                     FigureOf(
                         value?.toString() ?: "—",
                         when {
@@ -677,8 +679,6 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
                         c.onRoseContainer,
                         size = 64,
                     )
-                    Spacer(Modifier.weight(1f))
-                    if (liveHr != null) LivePill()
                 }
                 val range = if (d.minHr != null && d.maxHr != null) "${d.minHr}–${d.maxHr}" else null
                 HeroStats(
@@ -728,7 +728,8 @@ private fun LivePill() {
 internal fun HeroStats(
     color: Color, vararg stats: Pair<String, String?>, container: Color = Omb.colors.surface.copy(alpha = 0.7f),
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    if (largeText || !fitSideBySide(stats.map { it.second.orEmpty() }, OmbType.figureM, maxWidth, gap = 8.dp, inset = 24.dp)) {
+    val labelStyle = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold)
+    if (largeText || !fitSideBySide(stats.map { it.second.orEmpty() }, OmbType.figureM, maxWidth, gap = 8.dp, inset = 24.dp, labels = stats.map { it.first }, labelStyle = labelStyle)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stats.forEach { (label, value) ->
                 TextWithSide(
@@ -736,7 +737,7 @@ internal fun HeroStats(
                     gap = 8.dp,
                     side = { Text(value ?: "—", style = OmbType.figureM, color = color) },
                 ) {
-                    Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color)
+                    Text(label, style = labelStyle, color = color)
                 }
             }
         }
@@ -750,8 +751,8 @@ internal fun HeroStats(
 @Composable
 private fun HeroStat(label: String, value: String?, color: Color, container: Color, modifier: Modifier) {
     Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(container).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color, maxLines = 2)
-        Text(value ?: "—", style = OmbType.figureM, color = color, maxLines = 2)
+        Text(label, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = color)
+        Text(value ?: "—", style = OmbType.figureM, color = color)
     }
 }
 
@@ -982,14 +983,12 @@ private fun ZonesCard(values: List<Int>) {
     DetailCard {
         Text(stringResource(R.string.today_stress_levels), style = Omb.text.cardTitle, color = c.text)
         ShareBar(StressBand.entries.map { counts.getValue(it).toFloat() to it.color() }, 16.dp, 3.dp, roundEach = false)
-        StressBand.entries.chunked(if (largeText) 1 else 2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                pair.forEach { b ->
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Swatch(b.color(), size = 14.dp)
-                        Text(stringResource(b.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text, modifier = Modifier.weight(1f))
-                        Text(stringResource(R.string.today_percent, percents.getValue(b)), style = Omb.text.rowTitle, color = c.text)
-                    }
+        EvenColumns(most = 2, gap = 20.dp, lineGap = 14.dp) {
+            StressBand.entries.forEach { b ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Swatch(b.color(), size = 14.dp)
+                    Text(stringResource(b.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.today_percent, percents.getValue(b)), style = Omb.text.rowTitle, color = c.text)
                 }
             }
         }
@@ -1061,6 +1060,38 @@ private fun EnergyChartCard(d: DayData) {
 
 // ------------------------------------------------------------------ Blood oxygen
 
+/** The average, and the lowest with [lowestNote], when it was, beside it or under it. */
+@Composable
+internal fun OxygenHero(title: String, average: Int?, lowest: Int?, lowestNote: String?) {
+    val c = Omb.colors
+    TextWithSide(
+        Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp), below = 12.dp, under = Alignment.Start,
+        side = {
+            if (lowest != null) {
+                Column(
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text(stringResource(R.string.h_lowest), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
+                    Text(stringResource(R.string.today_percent, lowest), style = OmbType.figureM.copy(fontSize = 22.sp), color = c.onRoseContainer)
+                    Text(lowestNote.orEmpty(), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
+                }
+            }
+        },
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onWaterContainer)
+                Text(title, style = Omb.text.chip.copy(fontWeight = FontWeight.Bold), color = c.onWaterContainer)
+            }
+            Text(
+                average?.let { stringResource(R.string.today_percent, it) } ?: "—",
+                style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), color = c.onWaterContainer, maxLines = 1,
+            )
+        }
+    }
+}
+
 private fun LazyListScope.spo2Detail(x: DetailContext) {
     val d = x.d
     val spot = d.manual.lastOrNull { it.kind == ManualKind.SPO2 }
@@ -1080,48 +1111,15 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             item(key = "hero") {
                 val c = Omb.colors
                 val clock = rememberClock()
-                val average: @Composable (Modifier) -> Unit = { m ->
-                    Column(m) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(painterResource(R.drawable.ic_water_drop), null, Modifier.size(18.dp), tint = c.onWaterContainer)
-                            Text(
-                                stringResource(if (x.isToday) R.string.today_average_today else R.string.h_average),
-                                style = Omb.text.chip.copy(fontWeight = FontWeight.Bold),
-                                color = c.onWaterContainer,
-                            )
-                        }
-                        Text(
-                            d.avgSpo2?.let { stringResource(R.string.today_percent, it) } ?: "—",
-                            style = OmbType.figureXL.copy(fontSize = 64.sp, letterSpacing = (-0.0312).em), color = c.onWaterContainer, maxLines = 1,
-                        )
-                    }
-                }
-                val low: @Composable () -> Unit = {
-                    if (lowest != null) {
-                        val time = lowest.second?.let { clock.ofDay(d.date, it) } ?: stringResource(R.string.dayx_no_time)
-                        val asleep = lowest.second?.let(x::asleepAt) == true
-                        Column(
-                            Modifier.clip(RoundedCornerShape(20.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.End,
-                        ) {
-                            Text(stringResource(R.string.h_lowest), style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
-                            Text(stringResource(R.string.today_percent, lowest.value), style = OmbType.figureM.copy(fontSize = 22.sp), color = c.onRoseContainer)
-                            Text(if (asleep) stringResource(R.string.today_time_asleep, time) else time, style = Omb.text.rowSub.copy(fontWeight = FontWeight.Bold), color = c.text)
-                        }
-                    }
-                }
-                val hero = Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.waterContainer).padding(20.dp)
-                if (largeText) {
-                    Column(hero, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        average(Modifier)
-                        low()
-                    }
-                } else {
-                    Row(hero, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        average(Modifier.weight(1f))
-                        low()
-                    }
-                }
+                OxygenHero(
+                    stringResource(if (x.isToday) R.string.today_average_today else R.string.h_average),
+                    d.avgSpo2,
+                    lowest?.value,
+                    lowest?.let {
+                        val time = it.second?.let { at -> clock.ofDay(d.date, at) } ?: stringResource(R.string.dayx_no_time)
+                        if (it.second?.let(x::asleepAt) == true) stringResource(R.string.today_time_asleep, time) else time
+                    },
+                )
             }
             if (d.spo2.isNotEmpty()) item(key = "hours") { Spo2HoursCard(d, x.nowHour, sleepSpan, night?.session) } else item(key = "summary") { SummaryOnlyCard() }
         }
@@ -1250,8 +1248,11 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
         Modifier.fillMaxWidth().clip(OmbShapes.tile).background(c.mintContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextWithSide(
+            Modifier.fillMaxWidth(), beside = Alignment.Top,
+            side = { Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FigureOf(formatInt(active), stringResource(R.string.today_of_kcal, formatInt(goal)), c.onMintContainer, size = 64)
                 Text(
                     when {
@@ -1263,7 +1264,6 @@ private fun CaloriesHero(active: Int, x: DetailContext) {
                     color = c.onMintContainer.copy(alpha = 0.85f),
                 )
             }
-            Disc(R.drawable.ic_local_fire, c.onMintContainer.copy(alpha = 0.15f), c.onMintContainer, size = 48.dp, radius = 16.dp, iconSize = 24.dp)
         }
         Track(active / goal.toFloat(), c.onMintContainer.copy(alpha = 0.25f), c.onMintContainer, 10.dp)
         val settings by x.vm.settings.collectAsStateWithLifecycle()
@@ -1354,10 +1354,11 @@ private fun SourceRow(icon: Int, bg: Color, fg: Color, title: String, subtitle: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Disc(icon, bg, fg, size = 40.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.rowTitle, color = c.text)
-            Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+        TextWithSide(Modifier.weight(1f), side = { Text(formatInt(kcal), style = OmbType.figureM.copy(fontSize = 18.sp), color = c.text) }) {
+            Column {
+                WholeText(title, style = Omb.text.rowTitle, color = c.text)
+                WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+            }
         }
-        Text(formatInt(kcal), style = OmbType.figureM.copy(fontSize = 18.sp), color = c.text)
     }
 }

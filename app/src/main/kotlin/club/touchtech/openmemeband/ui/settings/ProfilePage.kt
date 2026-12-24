@@ -5,17 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,16 +49,16 @@ import club.touchtech.openmemeband.ui.components.PushedScreen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.control.GoalConflict
 import club.touchtech.openmemeband.ui.control.goalsDiffer
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.lists.OmbDatePicker
+import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.today.currentDate
 import club.touchtech.openmemeband.ui.today.formatInt
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -188,7 +186,6 @@ private fun ValueRow(label: String, value: String, note: String? = null) = TextW
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProfileEditorSheet(
     current: UserProfile?,
@@ -256,23 +253,8 @@ internal fun ProfileEditorSheet(
     }
 
     if (pickingDate) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = birthday.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
-            yearRange = 1900..LocalDate.now().year,
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= LocalDate.now().atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-            },
-        )
-        DatePickerDialog(
-            onDismissRequest = { pickingDate = false },
-            confirmButton = {
-                PillButton(stringResource(R.string.ok), {
-                    state.selectedDateMillis?.let { birthday = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                    pickingDate = false
-                }, style = PillStyle.TEXT)
-            },
-            dismissButton = { PillButton(stringResource(R.string.cancel), { pickingDate = false }, style = PillStyle.TEXT) },
-        ) { OmbDatePicker(state) }
+        val today = currentDate()
+        PickDateDialog(birthday, { birthday = it }, { pickingDate = false }, latest = today, years = 1900..today.year)
     }
 }
 
@@ -292,7 +274,7 @@ private fun TimeLikeRow(label: String, value: String, onClick: () -> Unit) {
 /** Pills on a sheet: unselected ones on the container colour so they show against the surface. */
 @Composable
 private fun <T> ChoicePillsOnSheet(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             val on = value == selected
             PillButton(
@@ -321,7 +303,8 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
         value = value,
         onValueChange = { v -> onChange(v.filter { it.isDigit() || (decimal && (it == '.' || it == ',')) }.take(7)) },
         singleLine = true,
-        label = { Text(label) },
+        // A second line of the name would be under the number.
+        label = { FitText(label, LocalTextStyle.current, LocalContentColor.current) },
         textStyle = Omb.text.rowTitle.copy(color = Omb.colors.text),
         shape = OmbShapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),

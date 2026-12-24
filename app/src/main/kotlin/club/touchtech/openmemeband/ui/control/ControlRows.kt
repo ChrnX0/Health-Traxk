@@ -37,6 +37,8 @@ import club.touchtech.openmemeband.features.SettingRecords
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSwitch
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 
@@ -128,7 +130,7 @@ internal fun TestingSeal() {
 
 @Composable
 internal fun StatusText(line: StatusLine, modifier: Modifier = Modifier) {
-    Text(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary, modifier = modifier)
+    WholeText(line.text, style = Omb.text.meta, color = if (line.problem) Omb.colors.error else Omb.colors.textSecondary, modifier = modifier)
 }
 
 /**
@@ -181,27 +183,33 @@ internal fun ControlRow(item: ControlItem, f: ControlFacts, vm: FeaturesViewMode
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconTile(item.icon, container, content)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(item.title), style = Omb.text.rowTitle, color = Omb.colors.text)
-                if (offered && item.testing(f)) TestingSeal()
+        TextWithSide(
+            Modifier.weight(1f),
+            side = {
+                if (flip != null && on != null) {
+                    OmbSwitch(stringResource(item.title), on, { flip.write(vm, f, it) })
+                } else if (canTap) {
+                    Icon(
+                        painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),
+                        null, Modifier.size(20.dp), tint = Omb.colors.textSecondary,
+                    )
+                }
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    WholeText(stringResource(item.title), style = Omb.text.rowTitle, color = Omb.colors.text)
+                    if (offered && item.testing(f)) TestingSeal()
+                }
+                if (!offered) {
+                    WholeText(stringResource(item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                } else {
+                    val text = if (item.blocked(f)) null else value ?: item.value?.invoke(f)
+                    if (!text.isNullOrEmpty()) WholeText(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+                    item.status(f)?.let { StatusText(it) }
+                }
+                if (found) WholeText(stringResource(item.group.title), style = Omb.text.meta, color = Omb.colors.primary)
             }
-            if (!offered) {
-                Text(stringResource(item.missing), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-            } else {
-                val text = if (item.blocked(f)) null else value ?: item.value?.invoke(f)
-                if (!text.isNullOrEmpty()) Text(text, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
-                item.status(f)?.let { StatusText(it) }
-            }
-            if (found) Text(stringResource(item.group.title), style = Omb.text.meta, color = Omb.colors.primary)
-        }
-        if (flip != null && on != null) {
-            OmbSwitch(stringResource(item.title), on, { flip.write(vm, f, it) })
-        } else if (canTap) {
-            Icon(
-                painterResource(if (opens == Opens.SendLanguage) R.drawable.ic_send else R.drawable.ic_chevron_right),
-                null, Modifier.size(20.dp), tint = Omb.colors.textSecondary,
-            )
         }
     }
 }

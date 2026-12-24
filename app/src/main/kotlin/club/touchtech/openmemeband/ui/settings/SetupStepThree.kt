@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.alerts.Chevron
 import club.touchtech.openmemeband.ui.band.errorNote
 import club.touchtech.openmemeband.ui.band.errorTitle
+import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.IconTile
 import club.touchtech.openmemeband.ui.components.Indicator
 import club.touchtech.openmemeband.ui.components.IndicatorDisc
@@ -386,14 +387,11 @@ private fun CantReachBanner(onRetry: () -> Unit) {
 /** Step 3's sticky footer: leaves setup for the app. */
 @Composable
 internal fun StepThreeFooter(onFinish: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    AtTheFoot(Modifier.padding(top = 16.dp)) {
         PillButton(
             stringResource(R.string.settings_setup_open_app),
             onFinish,
-            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp).heightIn(min = 56.dp),
             large = true,
         )
     }

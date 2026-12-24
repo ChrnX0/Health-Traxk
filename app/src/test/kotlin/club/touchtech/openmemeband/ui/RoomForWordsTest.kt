@@ -1,0 +1,251 @@
+package club.touchtech.openmemeband.ui
+
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import club.touchtech.openmemeband.ui.components.EvenColumns
+import club.touchtech.openmemeband.ui.components.FigureWithNotes
+import club.touchtech.openmemeband.ui.components.LabelsAlong
+import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
+import club.touchtech.openmemeband.ui.theme.Omb
+import club.touchtech.openmemeband.ui.theme.OpenMemeBandTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What makes room for whole words, each piece alone in a column that gets narrower. The pages that use them are in [WholeTexts] and [EveryScreenTest]. */
+class RoomForWordsTest : RealApp() {
+    private var width by mutableStateOf(300.dp)
+
+    private fun show(fontScale: Float = 1f, piece: @Composable () -> Unit) {
+        open(fontScale = fontScale)
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { Box(Modifier.requiredWidth(width)) { piece() } } }
+        settle(100)
+    }
+
+    private fun within(room: Dp) {
+        width = room
+        settle(100)
+    }
+
+    /** Where [text] is drawn, in dp, or null while it is left out. */
+    private fun at(text: String): Rect? = nodes().singleOrNull { words(it) == text && it.layoutInfo.isPlaced }?.boundsInRoot?.let { Rect(it.left / 2, it.top / 2, it.right / 2, it.bottom / 2) }
+
+    /** The part of its size at which [text] is drawn. */
+    private fun share(text: String): Float = nodes().single { words(it) == text }.let { it.boundsInRoot.height / it.size.height }
+
+    @Test
+    fun `a word wider than its line is drawn smaller, but never under the usual text size`() {
+        val file = "umarquivocomumnomemuitocompridoesemespacos"
+        var usual = 0f
+        show(fontScale = 2f) {
+            usual = with(LocalDensity.current) { 15.dp.toPx() / 15.sp.toPx() }
+            Column { listOf("Monitoramento", "do sono", file).forEach { WholeText(it, Omb.text.rowTitle, Omb.colors.text) } }
+        }
+        within(180.dp)
+        assertEquals(listOf("Monitoramento"), lines("Monitoramento"))
+        assertTrue("${share("Monitoramento")}", share("Monitoramento") in usual + 0.01f..0.99f)
+        assertTrue("${at("Monitoramento")}", at("Monitoramento")!!.right <= 180.5f)
+        assertEquals(1f, share("do sono"), 0.001f)
+        assertTrue("${lines(file)}", lines(file).size > 1)
+        assertEquals(usual, share(file), 0.02f)
+    }
+
+    @Test
+    fun `cells share a line only while each of their words is whole`() {
+        val names = listOf("Respirar", "Sintoma", "Repouso agora", "Tudo")
+        show { EvenColumns(most = 4, gap = 8.dp) { names.forEach { Text(it) } } }
+        val columns = (400 downTo 80 step 10).map { room ->
+            within(room.dp)
+            assertEquals("in $room dp", emptyList<String>(), badTexts())
+            val lines = names.map { at(it)!! }.groupBy { it.top }.values
+            lines.forEach { line -> assertEquals("in $room dp, the cells of a line differ in height", 1, line.map { it.height }.distinct().size) }
+            lines.first().size
+        }
+        // Never three and one alone under them.
+        assertEquals(listOf(4, 2, 1), columns.distinct())
+    }
+
+    @Test
+    fun `cells that stretch leave no empty place at the end of the last line`() {
+        val names = listOf("Agendado", "Sempre", "Desligado")
+        show { EvenColumns(most = 3, gap = 2.dp, stretch = true) { names.forEach { Text(it) } } }
+        val lines = (400 downTo 80 step 10).map { room ->
+            within(room.dp)
+            val lines = names.map { at(it)!! }.groupBy { it.top }.values
+            lines.forEach { line ->
+                assertEquals("in $room dp", 0f, line.first().left, 0f)
+                assertEquals("in $room dp", room.toFloat(), line.last().right, 1f)
+            }
+            lines.size
+        }
+        assertEquals(listOf(1, 2, 3), lines.distinct())
+    }
+
+    @Test
+    fun `labels under a chart never touch, and both ends always show`() {
+        val hours = listOf("12 AM", "6", "12 PM", "6 ", "12  AM")
+        show { LabelsAlong(hours, Omb.text.meta, Omb.colors.text) }
+        val shown = (300 downTo 40 step 5).map { room ->
+            within(room.dp)
+            val there = hours.mapNotNull(::at)
+            assertTrue("in $room dp", at(hours.first()) != null && at(hours.last()) != null)
+            assertTrue("in $room dp: $there", there.zipWithNext().all { (a, b) -> a.right + 5 <= b.left || a.bottom <= b.top })
+            assertEquals("in $room dp, the last one ends with the chart", room.toFloat(), there.last().right, 1f)
+            there.size
+        }
+        // All, then one in two, and then the ends.
+        assertEquals(listOf(5, 3, 2), shown.distinct())
+    }
+
+    @Test
+    fun `what is beside a text goes under it before a word is split, and a figure that leads goes above`() {
+        show {
+            Column {
+                TextWithSide(side = { Text("7h 20m") }) { Text("Monitoramento do sono") }
+                TextWithSide(leads = true, side = { Text("812") }) { Text("de 10.000 passos") }
+            }
+        }
+        within(300.dp)
+        assertTrue(at("7h 20m")!!.left > at("Monitoramento do sono")!!.right && at("812")!!.right < at("de 10.000 passos")!!.left)
+        within(130.dp)
+        assertEquals(emptyList<String>(), badTexts())
+        assertTrue(at("7h 20m")!!.top >= at("Monitoramento do sono")!!.bottom)
+        within(70.dp)
+        assertTrue(at("812")!!.bottom <= at("de 10.000 passos")!!.top)
+    }
+
+    @Test
+    fun `notes beside a figure go under it before it is split, as many to a line as there is room for`() {
+        val figure = "12.480"
+        val notes = listOf("8,4\u00A0km", "11 de 12\u00A0h de pé")
+        show { FigureWithNotes(figure = { Text(figure, style = Omb.text.figureL) }) { notes.forEach { Text(it) } } }
+        val ways = (400 downTo 110 step 10).map { room ->
+            within(room.dp)
+            assertEquals("in $room dp", emptyList<String>(), badTexts())
+            val (short, long) = notes.map { at(it.replace('\u00A0', ' '))!! }
+            val beside = short.top < at(figure)!!.bottom
+            for (note in listOf(short, long)) assertTrue("in $room dp", if (beside) note.right == room.toFloat() else note.top >= at(figure)!!.bottom)
+            beside to (short.top == long.top)
+        }
+        // At its right one above the other, then under it in one line, and then in two.
+        assertEquals(listOf(true to false, false to true, false to false), ways.distinct())
+        dropScreen()
+        show { Column { FigureWithNotes(figure = { Text(figure, style = Omb.text.figureL) }) {}; Text("Passos") } }
+        within(at(figure)!!.width.dp + 1.dp)
+        assertEquals("room for notes that aren't there", at(figure)!!.bottom, at("Passos")!!.top, 1f)
+    }
+
+    @Test
+    fun `an action goes under the start of its text before a word is split, and with large text before a line is`() {
+        val text = "Sem a pulseira"
+        val piece: @Composable () -> Unit = { TextWithAction(action = { Text("Conectar") }) { Text(text) } }
+        fun beside() = at("Conectar")!!.left > at(text)!!.right
+        fun under() = at("Conectar")!!.top >= at(text)!!.bottom && at("Conectar")!!.left == 0f
+        show(piece = piece)
+        within(170.dp)
+        assertTrue(beside() && lines(text).size > 1)
+        within(120.dp)
+        assertTrue(under())
+        assertEquals(emptyList<String>(), badTexts())
+        dropScreen()
+        show(fontScale = 1.5f, piece)
+        within(300.dp)
+        assertTrue(beside())
+        within(210.dp)
+        assertTrue(under())
+    }
+
+    @Test
+    fun `a text with nothing beside it has the whole line`() {
+        show {
+            Column {
+                TextWithAction(action = {}) { Text("Sem a pulseira") }
+                // Something that may hold buttons, and now has none.
+                TextWithSide(side = { Row {} }) { Text("Conexão perdida") }
+            }
+        }
+        for (text in listOf("Sem a pulseira", "Conexão perdida")) {
+            within(300.dp)
+            within(at(text)!!.width.dp + 1.dp)
+            assertEquals(listOf(text), lines(text))
+        }
+    }
+
+    @Test
+    fun `each piece also says how much room it needs before it is laid out`() {
+        // As in cards of the same height side by side, and in a row that moves sideways, where the width has no end.
+        val asked: @Composable (@Composable () -> Unit) -> Unit = { piece ->
+            Row(Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min)) { Box(Modifier.width(IntrinsicSize.Max)) { piece() } }
+        }
+        show {
+            Column {
+                asked { TextWithSide(side = { Text("7h 20m") }) { WholeText("Monitoramento do sono", Omb.text.rowTitle, Omb.colors.text) } }
+                asked { EvenColumns(most = 2, gap = 8.dp) { listOf("Respirar", "Repouso agora").forEach { Text(it) } } }
+                asked { LabelsAlong(listOf("00:00", "12:00", "24:00"), Omb.text.meta, Omb.colors.text) }
+                asked { FigureWithNotes(figure = { Text("12.480", style = Omb.text.figureL) }) { Text("8,4\u00A0km") } }
+            }
+        }
+        assertEquals(emptyList<String>(), badTexts())
+        assertTrue(at("7h 20m")!!.left > at("Monitoramento do sono")!!.right)
+        assertTrue(at("Repouso agora")!!.left > at("Respirar")!!.right && at("Respirar")!!.top >= at("7h 20m")!!.bottom)
+        assertTrue(at("12:00") != null && at("00:00")!!.top >= at("Respirar")!!.bottom)
+        assertTrue(at("8,4 km")!!.left > at("12.480")!!.right && at("12.480")!!.top >= at("00:00")!!.bottom)
+    }
+
+    /** The check that the other tests lean on. A range may go on after its dash, a unit after its slash, and the name of an app anywhere. */
+    @Test
+    fun `a number split in two or from its unit counts as torn`() {
+        val held = listOf("6h\u00A042m", "13.812", "1.614\u00A0kcal", "12:34:56", "24/12/2026")
+        val free = listOf("12.000–13.812", "46\u00A0ml/kg/min", "com.example.app")
+        var text by mutableStateOf("")
+        show { Text(text, style = Omb.text.figureL) }
+        (held + free).forEach {
+            text = it
+            within(300.dp)
+            assertEquals(emptyList<String>(), badTexts())
+            val said = it.replace('\u00A0', ' ')
+            within((at(said)!!.width * 0.8f).dp)
+            assertTrue("$it has one line", lines(said).size > 1)
+            assertEquals(if (it in held) listOf("tears a word of '$said'") else emptyList(), badTexts())
+        }
+    }
+
+    @Test
+    fun `a height asked of a text counts the lines that it has beside the rest`() {
+        show {
+            Column {
+                Box(Modifier.height(IntrinsicSize.Min)) { TextWithSide(side = { Text("7h 20m") }) { Text("Monitoramento do sono") } }
+                Text("De manhã")
+            }
+        }
+        val lines = listOf(300.dp, 220.dp, 120.dp).map { room ->
+            within(room)
+            assertEquals("in $room", emptyList<String>(), badTexts())
+            assertTrue("in $room", at("De manhã")!!.top >= maxOf(at("7h 20m")!!.bottom, at("Monitoramento do sono")!!.bottom))
+            lines("Monitoramento do sono").size to (at("7h 20m")!!.top >= at("Monitoramento do sono")!!.bottom)
+        }
+        // On one line, on two beside the figure, and on two over it.
+        assertEquals(listOf(1 to false, 2 to false, 2 to true), lines)
+    }
+}

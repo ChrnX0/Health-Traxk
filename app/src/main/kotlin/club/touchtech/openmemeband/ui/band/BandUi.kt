@@ -10,11 +10,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -52,6 +56,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.data.LinkState
 import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.ui.LocalSnackbar
+import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.BandCard
 import club.touchtech.openmemeband.ui.components.BandState
 import club.touchtech.openmemeband.ui.components.BandStateRow
@@ -230,31 +235,28 @@ internal fun ListStateCard(title: String, phase: ListPhase, onConnect: () -> Uni
 
 // ------------------------------------------------------------------ Pieces
 
-/** The designs' extended FAB: 56 high, 18 corners, primary, with a shadow. [dimmed], it is as grey as a button that is off, and still hides the list under it. */
+/** The designs' extended FAB, at the foot of its page: 56 high, 18 corners, primary, with a shadow. [dimmed], it is as grey as a button that is off, and still hides the list under it. */
 @Composable
 internal fun ExtendedFab(text: String, @DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, dimmed: Boolean = false) {
-    // Tell the shell, so snackbars show above this button rather than over it.
-    val fabs = club.touchtech.openmemeband.ui.LocalFabCount.current
-    androidx.compose.runtime.DisposableEffect(fabs) {
-        fabs.intValue++
-        onDispose { fabs.intValue-- }
-    }
     val c = Omb.colors
     val ink = if (dimmed) c.text.copy(alpha = 0.6f) else c.onPrimary
     val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier
-            .heightIn(min = 56.dp)
-            .shadow(6.dp, shape)
-            .clip(shape)
-            .background(if (dimmed) c.text.copy(alpha = 0.12f).compositeOver(c.surface) else c.primary)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 16.dp, end = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink)
-        Text(text, style = Omb.text.button, color = ink)
+    AtTheFoot(modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
+        Row(
+            Modifier
+                .padding(end = 16.dp, bottom = 24.dp)
+                .heightIn(min = 56.dp)
+                .shadow(6.dp, shape)
+                .clip(shape)
+                .background(if (dimmed) c.text.copy(alpha = 0.12f).compositeOver(c.surface) else c.primary)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(start = 16.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink)
+            Text(text, style = Omb.text.button, color = ink)
+        }
     }
 }
 
@@ -292,19 +294,20 @@ internal fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Seven 44 dp day circles, Monday first; filled when the day is in [mask]. */
+/** Seven day circles, Monday first; filled when the day is in [mask]. 44 dp each, or less where the seven have no room: the last one would be cut. */
 @Composable
-internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) {
+internal fun DayCircles(mask: Int, locale: Locale, onToggle: (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
     val c = Omb.colors
     val letters = dayLetters(locale)
     val names = java.time.DayOfWeek.entries.map { it.getDisplayName(java.time.format.TextStyle.FULL, locale) }
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    val size = minOf(44.dp, (maxWidth - 2.dp * 6) / 7)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         letters.forEachIndexed { i, letter ->
             val bit = 1 shl i
             val on = mask and bit != 0
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(size)
                     .clip(CircleShape)
                     .then(if (on) Modifier.background(c.primaryContainer) else Modifier.border(BorderStroke(1.dp, c.textSecondary.copy(alpha = 0.4f)), CircleShape))
                     .clickable(role = Role.Checkbox) { onToggle(bit) }

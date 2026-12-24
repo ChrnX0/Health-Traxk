@@ -80,6 +80,7 @@ import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.protocol.keyimport.FoundKey
 import club.touchtech.openmemeband.ui.LocalSnackbar
 import club.touchtech.openmemeband.ui.band.ConfirmDialog
+import club.touchtech.openmemeband.ui.components.AtTheFoot
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.OmbTopBar
@@ -528,7 +529,7 @@ private fun KeyStep(state: SetupUiState, setup: SetupViewModel) {
                             imeAction = ImeAction.Done,
                         ),
                         onKeyboardAction = { focus.clearFocus() },
-                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = KEY_LINES),
                         modifier = Modifier.fillMaxWidth().semantics { contentDescription = keyDescription },
                         decorator = { inner ->
                             Box {
@@ -643,6 +644,9 @@ private fun keyGroups(visible: Boolean) = OutputTransformation {
 
 private const val KEY_GROUP = 8
 
+/** The most lines that a key needs: with large text each group has its own, and one written as "00:11:22" has six. */
+private const val KEY_LINES = 6
+
 @Composable
 private fun HelpCard(title: String, body: String, actionHint: String? = null, onClick: (() -> Unit)? = null) {
     val c = Omb.colors
@@ -682,24 +686,23 @@ private fun HelpCard(title: String, body: String, actionHint: String? = null, on
 @Composable
 private fun SetupFooter(state: SetupUiState, onSave: () -> Unit, onConnect: () -> Unit) {
     val reconnectOnly = state.keyInput.isEmpty() && state.savedKey != null
-    Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        PillButton(
-            stringResource(if (reconnectOnly) R.string.settings_setup_connect else R.string.settings_setup_save),
-            if (reconnectOnly) onConnect else onSave,
-            Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            large = true,
-            enabled = reconnectOnly || state.keyValidation == KeyValidation.Valid,
-        )
-        Text(
-            stringResource(R.string.settings_setup_footer),
-            style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
-            color = Omb.colors.textSecondary,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-        )
+    AtTheFoot(Modifier.padding(top = 16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton(
+                stringResource(if (reconnectOnly) R.string.settings_setup_connect else R.string.settings_setup_save),
+                if (reconnectOnly) onConnect else onSave,
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                large = true,
+                enabled = reconnectOnly || state.keyValidation == KeyValidation.Valid,
+            )
+            Text(
+                stringResource(R.string.settings_setup_footer),
+                style = Omb.text.meta.copy(fontWeight = Omb.text.rowSub.fontWeight),
+                color = Omb.colors.textSecondary,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

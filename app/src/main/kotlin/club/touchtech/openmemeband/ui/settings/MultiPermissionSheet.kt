@@ -49,7 +49,8 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
-import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.TextWithAction
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** One line of a [MultiPermissionSheet]. */
@@ -110,7 +111,7 @@ fun MultiPermissionSheet(
 
     OmbSheet(onDone) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
+            WholeText(eyebrow.uppercase(), style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing), color = c.primary)
             Text(title, style = Omb.text.sheetTitle, color = c.text)
             Text(body, style = Omb.text.body, color = c.textSecondary)
         }
@@ -182,7 +183,7 @@ fun MultiPermissionSheet(
 
 @Composable
 private fun GroupTitle(text: String) {
-    Text(
+    WholeText(
         text.uppercase(),
         style = Omb.text.meta.copy(fontWeight = Omb.text.eyebrow.fontWeight, letterSpacing = Omb.text.eyebrow.letterSpacing),
         color = Omb.colors.textSecondary,
@@ -204,23 +205,24 @@ private fun PermRow(item: MultiPermissionItem, tile: Color, onTile: Color, why: 
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tile), contentAlignment = Alignment.Center) {
             Icon(painterResource(item.icon), null, Modifier.size(20.dp), tint = onTile)
         }
-        Column(Modifier.weight(1f)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(item.title, style = Omb.text.rowTitle, color = c.text)
-                if (item.needed) {
-                    Text(
-                        stringResource(R.string.settings_perms_needed),
-                        style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
-                        color = c.onPrimaryContainer,
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.primaryContainer).padding(horizontal = 6.dp),
-                    )
+        // A checkbox is small and stays at the side; a button or chip would squeeze the text.
+        TextWithAction(Modifier.weight(1f), action = { if (onClick == null) trailing() }) {
+            Column {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(item.title, style = Omb.text.rowTitle, color = c.text)
+                    if (item.needed) {
+                        Text(
+                            stringResource(R.string.settings_perms_needed),
+                            style = Omb.text.meta.copy(fontWeight = Omb.text.chip.fontWeight),
+                            color = c.onPrimaryContainer,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.primaryContainer).padding(horizontal = 6.dp),
+                        )
+                    }
                 }
+                Text(why, style = Omb.text.rowSub, color = c.textSecondary)
             }
-            Text(why, style = Omb.text.rowSub, color = c.textSecondary)
-            // A checkbox is small and stays at the side; a button or chip would squeeze the text.
-            if (largeText && onClick == null) Box(Modifier.padding(top = 8.dp)) { trailing() }
         }
-        if (!largeText || onClick != null) trailing()
+        if (onClick != null) trailing()
     }
 }
 

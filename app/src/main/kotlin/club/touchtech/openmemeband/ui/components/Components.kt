@@ -1,7 +1,12 @@
 package club.touchtech.openmemeband.ui.components
 
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.role
@@ -194,33 +199,81 @@ fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: 
     }
 }
 
-/** [side] at the right of [texts], or under them when a word of theirs, or with [oneLine] a line, would be split to make room for it. */
+/**
+ * [side] at the right of [texts], or [below] them when a word of theirs, or with [oneLine] a line, would be split to make room for it. A side that
+ * [leads], a figure for example, stands at their left, or above them.
+ */
 @Composable
 fun TextWithSide(
     modifier: Modifier = Modifier,
     gap: Dp = 12.dp,
+    below: Dp = 4.dp,
     oneLine: Boolean = false,
     beside: Alignment.Vertical = Alignment.CenterVertically,
     under: Alignment.Horizontal = Alignment.End,
+    leads: Boolean = false,
     side: @Composable () -> Unit,
     texts: @Composable () -> Unit,
 ) =
-    Layout(listOf(texts, side), modifier) { (first, second), constraints ->
+    // In the order in which a screen reader says them.
+    Layout(if (leads) listOf(side, texts) else listOf(texts, side), modifier, SidePolicy(gap, below, oneLine, beside, under, leads))
+
+/**
+ * An [action] beside [texts], or under them where one of their words would be split, and with large text where they would take more lines beside it.
+ */
+@Composable
+internal fun TextWithAction(modifier: Modifier = Modifier, action: @Composable () -> Unit, texts: @Composable () -> Unit) =
+    TextWithSide(modifier, below = 8.dp, oneLine = largeText, under = Alignment.Start, side = action, texts = texts)
+
+private data class SidePolicy(
+    val gap: Dp, val below: Dp, val oneLine: Boolean, val beside: Alignment.Vertical, val under: Alignment.Horizontal, val leads: Boolean,
+) : MultiContentMeasurePolicy {
+    private fun <T> List<List<T>>.parts() = if (leads) this[1].single() to this[0].singleOrNull() else this[0].single() to this[1].singleOrNull()
+
+    private fun IntrinsicMeasurable.needs() = if (oneLine) maxIntrinsicWidth(Constraints.Infinity) else minIntrinsicWidth(Constraints.Infinity)
+
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val (first, second) = measurables.parts()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         // A side with nothing in it leaves the whole line to the texts.
-        val end = second.singleOrNull()?.measure(loose)?.takeIf { it.width > 0 }
-        val left = if (end == null) loose else loose.offset(horizontal = -end.width - gap.roundToPx())
-        val needs = first.single().run { if (oneLine) maxIntrinsicWidth(Constraints.Infinity) else minIntrinsicWidth(Constraints.Infinity) }
-        val split = end != null && needs > left.maxWidth
-        val text = first.single().measure(if (split) loose else left)
-        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else text.width + if (end == null) 0 else gap.roundToPx() + end.width
+        val end = second?.measure(loose)?.takeIf { it.width > 0 }
+        val aside = if (end == null) 0 else end.width + gap.roundToPx()
+        val left = loose.offset(horizontal = -aside)
+        val split = end != null && first.needs() > left.maxWidth
+        val text = first.measure(if (split) loose else left)
+        val taken = if (split) maxOf(text.width, end.width) else text.width + aside
+        val width = if (constraints.hasBoundedWidth && !leads) constraints.maxWidth else maxOf(taken, constraints.minWidth)
         val tall = end?.height ?: 0
-        val height = if (split) text.height + 4.dp.roundToPx() + tall else maxOf(text.height, tall)
-        layout(width, height) {
-            text.placeRelative(0, if (split) 0 else beside.align(text.height, height))
-            if (split) end?.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall) else end?.placeRelative(width - end.width, beside.align(tall, height))
+        val height = if (split) text.height + below.roundToPx() + tall else maxOf(text.height, tall)
+        return layout(width, height) {
+            // A screen reader joins them in the order in which they are placed.
+            if (leads) end?.placeRelative(0, if (split) 0 else beside.align(tall, height))
+            text.placeRelative(if (leads && !split) aside else 0, if (!split) beside.align(text.height, height) else if (leads) height - text.height else 0)
+            when {
+                leads -> Unit
+                split -> end.placeRelative(under.align(end.width, width, LayoutDirection.Ltr), height - tall)
+                else -> end?.placeRelative(width - end.width, beside.align(tall, height))
+            }
         }
     }
+
+    // One under the other they need the least.
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<List<IntrinsicMeasurable>>, height: Int) =
+        measurables.maxOf { it.singleOrNull()?.minIntrinsicWidth(height) ?: 0 }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<List<IntrinsicMeasurable>>, width: Int) = heightIn(width, measurables)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<List<IntrinsicMeasurable>>, width: Int) = heightIn(width, measurables)
+
+    private fun IntrinsicMeasureScope.heightIn(width: Int, measurables: List<List<IntrinsicMeasurable>>): Int {
+        val (text, end) = measurables.parts()
+        val wide = end?.maxIntrinsicWidth(Constraints.Infinity)?.coerceAtMost(width) ?: 0
+        if (end == null || wide == 0) return text.maxIntrinsicHeight(width)
+        val left = if (width == Constraints.Infinity) width else (width - wide - gap.roundToPx()).coerceAtLeast(0)
+        val tall = end.maxIntrinsicHeight(wide)
+        return if (text.needs() > left) text.maxIntrinsicHeight(width) + below.roundToPx() + tall else maxOf(text.maxIntrinsicHeight(left), tall)
+    }
+}
 
 /** Closing buttons of a sheet, with [leading] (delete) on the other side. When a line has no room for the words of all, [leading] goes under the others, and then each to a line. */
 @Composable
@@ -256,7 +309,7 @@ fun SheetButtons(leading: (@Composable () -> Unit)? = null, buttons: @Composable
 fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.drawable.ic_sync, trailing: @Composable RowScope.() -> Unit = {}) {
     TextWithSide(Modifier.fillMaxWidth().padding(4.dp), gap = 8.dp, side = { Row(verticalAlignment = Alignment.CenterVertically, content = trailing) }) {
         Column {
-            Text(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
+            WholeText(title, style = Omb.text.screenTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
             if (subtitle != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (subtitleIcon != null) Icon(painterResource(subtitleIcon), null, Modifier.size(14.dp), tint = Omb.colors.textSecondary)
@@ -267,16 +320,29 @@ fun TabHeader(title: String, subtitle: String? = null, subtitleIcon: Int? = R.dr
     }
 }
 
-/** A 64 dp top bar with a back arrow, title (and optional subtitle) and trailing actions. */
+/** A 64 dp top bar with a back arrow, or an X that [closes], then an [icon], the title (and optional subtitle) and trailing actions. */
 @Composable
-fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun OmbTopBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    subtitle: String? = null,
+    closes: Boolean = false,
+    icon: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val back: @Composable () -> Unit = {
         if (onBack != null) {
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.nav_back), tint = Omb.colors.text)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(if (closes) R.drawable.ic_close else R.drawable.ic_arrow_back),
+                        stringResource(if (closes) R.string.alerts_picker_close else R.string.nav_back), tint = Omb.colors.text,
+                    )
+                }
+                icon?.invoke()
             }
         } else {
             Spacer(Modifier.width(8.dp))
@@ -284,8 +350,8 @@ fun OmbTopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, ac
     }
     val texts: @Composable () -> Unit = {
         Column(Modifier.padding(start = 4.dp)) {
-            Text(title, style = Omb.text.barTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
+            WholeText(title, style = Omb.text.barTitle, color = Omb.colors.text, modifier = Modifier.semantics { heading() })
+            if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = Omb.colors.textSecondary)
         }
     }
     val buttons: @Composable () -> Unit = {
@@ -322,7 +388,7 @@ fun PushedScreen(
     content: LazyListScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
-        OmbTopBar(title, onBack, subtitle, actions)
+        OmbTopBar(title, onBack, subtitle, actions = actions)
         PageCards(state, content)
     }
 }
@@ -431,7 +497,7 @@ private class CardKeys : LazyListScope {
 /** A section eyebrow above a group ("WHEN TO BUZZ"). */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
+    WholeText(
         text,
         style = Omb.text.cardTitle,
         color = Omb.colors.text,
@@ -502,12 +568,12 @@ fun ListRow(
         ) {
             Column {
                 val alpha = if (enabled) 1f else 0.5f
-                val name = @Composable { Text(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
+                val name = @Composable { WholeText(title, style = Omb.text.rowTitle, color = Omb.colors.text.copy(alpha = alpha)) }
                 if (mark == null) name() else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     name()
                     mark()
                 }
-                if (!subtitle.isNullOrEmpty()) Text(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
+                if (!subtitle.isNullOrEmpty()) WholeText(subtitle, style = Omb.text.rowSub, color = (if (problem) Omb.colors.error else Omb.colors.textSecondary).copy(alpha = alpha))
             }
         }
     }
@@ -657,14 +723,15 @@ fun PillButton(
         }
         if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), tint = tint)
         // Two buttons side by side can leave less room than the label needs: it wraps, it is never cut.
-        Text(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
+        WholeText(text, style = if (large) Omb.text.button else Omb.text.chip, color = tint, textAlign = TextAlign.Center)
     }
 }
 
-/** One line that gets smaller, never cut, when its place is narrower than the text. */
+/** One line that gets smaller, never cut, when its place is narrower than the text. Enlarged text may go back as far as its usual size. */
 @Composable
 fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
-    BasicText(text, modifier, style.copy(color = color), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
+    val least = with(LocalDensity.current) { minOf(11f, style.fontSize.value.dp.toSp().value).sp }
+    BasicText(text, modifier, style.copy(color = color), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = least, maxFontSize = style.fontSize, stepSize = 0.5.sp))
 }
 
 /** A small rounded chip with an optional leading icon (distance "6.1 km", "Deep 1h 31m"). */
@@ -705,30 +772,24 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     }
 }
 
-/** A segmented choice as wide as its card, each option with the same share: two to a line with large text, so no name is cut. */
+/** A segmented choice as wide as its card, each option with the same share: two to a line with large text, or one where a name has no room beside another. */
 @Composable
 internal fun <T> WideSegmented(options: List<Pair<T, String>>, selected: T, track: Color = Omb.colors.surfaceContainer, onSelect: (T) -> Unit) {
     val c = Omb.colors
-    Column(
-        Modifier.fillMaxWidth().clip(if (largeText) RoundedCornerShape(28.dp) else CircleShape).background(track).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        options.chunked(if (largeText) 2 else options.size).forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                line.forEach { (value, label) ->
-                    val on = value == selected
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .heightIn(min = 36.dp)
-                            .clip(CircleShape)
-                            .background(if (on) c.primary else Color.Transparent)
-                            .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, maxLines = 1)
-                    }
-                }
+    // Round enough for one line to be a pill, without cutting the corners of an option on another line.
+    val shape = RoundedCornerShape(if (largeText) 28.dp else 22.dp)
+    EvenColumns(if (largeText) 2 else options.size, gap = 2.dp, Modifier.clip(shape).background(track).padding(4.dp), stretch = true) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier
+                    .heightIn(min = 36.dp)
+                    .clip(CircleShape)
+                    .background(if (on) c.primary else Color.Transparent)
+                    .selectable(selected = on, role = Role.Tab) { if (!on) onSelect(value) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = Omb.text.chip, color = if (on) c.onPrimary else c.text, textAlign = TextAlign.Center)
             }
         }
     }
@@ -781,7 +842,7 @@ private fun Tone.colors(): Pair<Color, Color> = when (this) {
 /**
  * A status banner (connection states): disc, title and sub, one action. INFO banners have an
  * outlined action unless [actionFilled]; WARN and ERROR banners a filled one in the on-colour.
- * [under] puts the action under the texts, when they need the whole width.
+ * [under] puts the action under the texts, when they need the whole width. With large text it is always there, or it would jump as a wait counts down.
  */
 @Composable
 fun StatusBanner(
@@ -819,15 +880,13 @@ fun StatusBanner(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IndicatorDisc(indicator, mark = if (indicator == Indicator.COUNTDOWN) Omb.colors.primary else mark, disc = Omb.colors.surface, count = count)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.tileLabel, color = fg)
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = fg)
-            if (under) {
-                Spacer(Modifier.height(8.dp))
-                button()
+        TextWithAction(Modifier.weight(1f), action = { if (!under) button() }) {
+            Column {
+                WholeText(title, style = Omb.text.tileLabel, color = fg)
+                if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = fg)
+                if (under) Box(Modifier.padding(top = 8.dp)) { button() }
             }
         }
-        if (!under) button()
     }
 }
 
@@ -847,7 +906,6 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
             }
         }
     }
-    val below = largeText
     Row(
         Modifier.fillMaxWidth().clip(OmbShapes.inner).background(c.surface).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -859,15 +917,12 @@ fun BandStateRow(state: BandState, title: String, subtitle: String?, action: Str
             BandState.NOT_OFFERED -> IndicatorDisc(Indicator.DASHED, c.textSecondary, Color.Transparent, 40.dp)
             BandState.DIDNT_ANSWER -> IndicatorDisc(Indicator.DIAMOND, c.onRoseContainer, c.roseContainer, 40.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.chip, color = c.text)
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
-            if (action != null && below) {
-                Spacer(Modifier.height(8.dp))
-                button()
+        TextWithAction(Modifier.weight(1f), button) {
+            Column {
+                WholeText(title, style = Omb.text.chip, color = c.text)
+                if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
             }
         }
-        if (!below) button()
     }
 }
 
@@ -878,11 +933,12 @@ fun BandCard(title: String, modifier: Modifier = Modifier, where: String? = stri
         modifier.fillMaxWidth().clip(OmbShapes.group).background(Omb.colors.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = Omb.text.cardTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-            if (where != null && !largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
+        TextWithSide(
+            Modifier.fillMaxWidth(), oneLine = largeText, under = Alignment.Start,
+            side = { if (where != null) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary) },
+        ) {
+            WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
         }
-        if (where != null && largeText) Text(where, style = Omb.text.meta, color = Omb.colors.textSecondary)
         content()
     }
 }

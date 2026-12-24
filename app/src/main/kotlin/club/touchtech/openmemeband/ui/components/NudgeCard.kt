@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,12 +55,12 @@ fun NudgeCard(
         Box(Modifier.size(44.dp).clip(CircleShape).background(disc), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), null, Modifier.size(22.dp), tint = mark)
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.tileLabel, color = c.text)
-            if (subtitle != null) Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
-            if (action != null && largeText) PillButton(action, onAction, Modifier.padding(top = 8.dp))
+        TextWithAction(Modifier.weight(1f), action = { if (action != null) PillButton(action, onAction) }) {
+            Column {
+                WholeText(title, style = Omb.text.tileLabel, color = c.text)
+                if (subtitle != null) WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+            }
         }
-        if (action != null && !largeText) PillButton(action, onAction)
         Icon(
             painterResource(R.drawable.ic_close),
             closeLabel,

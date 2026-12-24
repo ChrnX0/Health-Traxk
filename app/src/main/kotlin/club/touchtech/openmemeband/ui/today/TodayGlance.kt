@@ -7,10 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -44,11 +43,15 @@ import club.touchtech.openmemeband.protocol.activity.DayRibbon
 import club.touchtech.openmemeband.protocol.activity.Readiness
 import club.touchtech.openmemeband.protocol.discovery.NightMetric
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.SectionTitle
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.largeText
+import club.touchtech.openmemeband.ui.components.wordWidth
 import club.touchtech.openmemeband.ui.ribbon.drawRibbon
 import club.touchtech.openmemeband.ui.ribbon.momentText
 import club.touchtech.openmemeband.ui.ribbon.ribbonColors
@@ -97,25 +100,39 @@ internal fun GlanceDials(extras: DayExtras?, steps: Int?, stepGoal: Int, onSleep
             steps?.let { it.toFloat() / stepGoal.coerceAtLeast(1) }, c.water, onClick = onSteps,
         ),
     )
-    if (largeText) {
-        Column(Modifier.fillMaxWidth()) {
-            dials.forEach { d ->
-                Row(
-                    Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
-                        .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Ring(d.fraction, d.color, Modifier.size(48.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(d.name, style = Omb.text.rowTitle, color = c.text)
-                        Text(d.note, style = Omb.text.rowSub, color = c.textSecondary)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val names = wordWidth(dials.map { it.name }, Omb.text.chip)
+        val notes = wordWidth(dials.map { it.note }, Omb.text.rowSub)
+        if (largeText || maxOf(names, notes) > maxWidth / dials.size) DialList(dials) else DialRow(dials)
+    }
+}
+
+/** One under the other, where a name has no room under its ring. */
+@Composable
+private fun DialList(dials: List<Dial>) {
+    val c = Omb.colors
+    Column(Modifier.fillMaxWidth()) {
+        dials.forEach { d ->
+            Row(
+                Modifier.fillMaxWidth().clip(OmbShapes.small).clickable(role = Role.Button, onClick = d.onClick).padding(10.dp)
+                    .clearAndSetSemantics { contentDescription = "${d.name}: ${listOf(d.spoken, d.note).distinct().joinToString(", ")}" },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Ring(d.fraction, d.color, Modifier.size(48.dp))
+                TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { Text(d.figure, style = Omb.text.figureM, color = c.text) }) {
+                    Column {
+                        WholeText(d.name, style = Omb.text.rowTitle, color = c.text)
+                        WholeText(d.note, style = Omb.text.rowSub, color = c.textSecondary)
                     }
-                    Text(d.figure, style = Omb.text.figureM, color = c.text)
                 }
             }
         }
-        return
     }
+}
+
+@Composable
+private fun DialRow(dials: List<Dial>) {
+    val c = Omb.colors
     Row(Modifier.fillMaxWidth()) {
         dials.forEach { d ->
             Column(
@@ -188,22 +205,18 @@ internal fun VitalGrid(vitals: List<Vital>, onOpen: ((NightMetric) -> Unit)? = n
         if (shown.any { it.position != null }) {
             Text(stringResource(R.string.ux_vital_reference), Modifier.padding(horizontal = 4.dp), style = Omb.text.meta, color = Omb.colors.textSecondary)
         }
-        shown.chunked(if (largeText) 1 else 2).forEach { pair ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { v -> VitalTile(v, Modifier.weight(1f).fillMaxHeight(), onOpen?.let { { it(v.metric) } }) }
-            }
-        }
+        EvenColumns(most = if (largeText) 1 else 2, gap = 10.dp) { shown.forEach { v -> VitalTile(v, onOpen?.let { { it(v.metric) } }) } }
     }
 }
 
 @Composable
-private fun VitalTile(v: Vital, modifier: Modifier, onClick: (() -> Unit)?) {
+private fun VitalTile(v: Vital, onClick: (() -> Unit)?) {
     val c = Omb.colors
     val range = v.range
     // Outside the usual asks for a second look, in the "take care" colour and in words. Inside stays quiet.
     val out = v.position != null && v.position != PersonalRange.Position.WITHIN
     Column(
-        modifier.clip(OmbShapes.tile).background(c.surfaceContainer)
+        Modifier.clip(OmbShapes.tile).background(c.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -279,8 +292,9 @@ internal fun ComingUp(ahead: List<DayAhead.Item>, onOpen: (DayItem) -> Unit) {
                 Icon(
                     painterResource(item.kind.icon), null, Modifier.size(18.dp), tint = c.primary,
                 )
-                Text(aheadText(item).replaceFirstChar { it.titlecase() }, Modifier.weight(1f), style = Omb.text.body, color = c.text)
-                Text(clock.at(item.start), style = Omb.text.figureS, color = c.text)
+                TextWithSide(Modifier.weight(1f), gap = 10.dp, below = 0.dp, side = { Text(clock.at(item.start), style = Omb.text.figureS, color = c.text) }) {
+                    WholeText(aheadText(item).replaceFirstChar { it.titlecase() }, style = Omb.text.body, color = c.text)
+                }
             }
         }
     }
@@ -302,9 +316,8 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(headline, Modifier.weight(1f), style = Omb.text.cardTitle, color = c.text)
-            PillButton(stringResource(R.string.ux_goals_edit), onEdit, style = PillStyle.TONAL)
+        TextWithSide(Modifier.fillMaxWidth(), gap = 8.dp, below = 8.dp, side = { PillButton(stringResource(R.string.ux_goals_edit), onEdit, style = PillStyle.TONAL) }) {
+            WholeText(headline, style = Omb.text.cardTitle, color = c.text)
         }
         progress.forEach { p ->
             val tint = p.goal.kind.tint()
@@ -313,14 +326,11 @@ internal fun GoalBars(progress: List<GoalProgress>, headline: String, onEdit: ()
                     Icon(painterResource(if (p.met) R.drawable.ic_check else p.goal.kind.icon), null, Modifier.size(18.dp), tint = tint)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (largeText) {
-                        Text(stringResource(p.goal.kind.label), style = Omb.text.chip, color = c.text)
-                        Text(stringResource(R.string.ux_goal_line, p.figure(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary)
-                    } else {
-                        Row {
-                            Text(stringResource(p.goal.kind.label), Modifier.weight(1f), style = Omb.text.chip, color = c.text)
-                            Text(stringResource(R.string.ux_goal_line, p.figure(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary)
-                        }
+                    TextWithSide(
+                        Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, oneLine = true, under = Alignment.Start,
+                        side = { Text(stringResource(R.string.ux_goal_line, p.figure(), goalOf(p.goal)), style = Omb.text.rowSub, color = c.textSecondary) },
+                    ) {
+                        WholeText(stringResource(p.goal.kind.label), style = Omb.text.chip, color = c.text)
                     }
                     Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                         val y = size.height / 2
@@ -350,23 +360,18 @@ internal fun ToolShortcuts(onBreathe: () -> Unit, onSymptom: () -> Unit, onRest:
     }
 }
 
-/** Three or four things one tap away, each an icon over its name (icon, name, action); two a row with large text. */
+/** Three or four things one tap away, each an icon over its name (icon, name, action); two a row where a name has no room. */
 @Composable
 internal fun Shortcuts(tools: List<Triple<Int, Int, () -> Unit>>) {
     val c = Omb.colors
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        tools.chunked(if (largeText) 2 else tools.size).forEach { line ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                line.forEach { (icon, label, onClick) ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().clip(OmbShapes.tile).background(c.surfaceContainer)
-                            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 14.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = c.primary)
-                        Text(stringResource(label), style = Omb.text.meta, color = c.text, textAlign = TextAlign.Center)
-                    }
-                }
+    EvenColumns(most = if (largeText) 2 else tools.size, gap = 10.dp) {
+        tools.forEach { (icon, label, onClick) ->
+            Column(
+                Modifier.clip(OmbShapes.tile).background(c.surfaceContainer).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(painterResource(icon), null, Modifier.size(24.dp), tint = c.primary)
+                Text(stringResource(label), style = Omb.text.meta, color = c.text, textAlign = TextAlign.Center)
             }
         }
     }

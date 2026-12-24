@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -100,7 +99,8 @@ private const val PICK_SHOWN_MS = 4_000L
  * a touch position, 0..1, into a slot (the nearest [center] by default). Both count from the left,
  * as a drawn chart does; [mirrorInRtl] is for charts laid out as a row, whose first slot is on the
  * right in a right-to-left layout. [guide] draws a vertical line through the picked slot, for line
- * charts.
+ * charts. [lead] is the room before the chart that the names of its lanes take: a bubble wider than
+ * the chart goes over them.
  *
  * With TalkBack or a keyboard the chart offers "next value" and "previous value" actions, which
  * step through the slots [tip] has something to say about; the picked one is read out as the
@@ -116,6 +116,7 @@ fun ChartScrub(
     tapToPick: Boolean = true,
     mirrorInRtl: Boolean = false,
     guide: Color? = null,
+    lead: Dp = 0.dp,
     onOpen: ((Int) -> Unit)? = null,
     content: @Composable (picked: Int?) -> Unit,
 ) {
@@ -263,19 +264,24 @@ fun ChartScrub(
         content(shown)
         if (shown != null && text != null) {
             val at = onScreen(shown)
-            // Sits just above the chart, centred on the slot and kept inside the chart's width.
+            // Sits just above the chart, centred on the slot and kept inside the chart's width, unless it needs more.
             Box(
                 Modifier.matchParentSize().layout { measurable, constraints ->
-                    // No wider than the chart, or the card would cut it off: a longer text goes on in the next line.
-                    val bubble = measurable.measure(Constraints(maxWidth = constraints.maxWidth))
                     // Cards of one height side by side ask how tall each is with no limit given, and there is no such size: the bubble takes no room.
                     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
                     val height = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
-                    val x = (width * at - bubble.width / 2f).roundToInt().coerceIn(0, (width - bubble.width).coerceAtLeast(0))
+                    // No wider than the chart and what leads to it, or the card would cut it off: a longer text goes on in the next line.
+                    val bubble = measurable.measure(if (constraints.hasBoundedWidth) Constraints(maxWidth = width + lead.roundToPx()) else Constraints())
+                    val spare = width - bubble.width
+                    val x = when {
+                        spare >= 0 -> (width * at - bubble.width / 2f).roundToInt().coerceIn(0, spare)
+                        layoutDirection == LayoutDirection.Ltr -> spare
+                        else -> 0
+                    }
                     layout(width, height) { bubble.place(x, -bubble.height - BUBBLE_GAP.roundToPx()) }
                 },
             ) {
-                Text(
+                WholeText(
                     text,
                     style = bubbleText,
                     color = Omb.colors.surface,
