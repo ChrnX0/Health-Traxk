@@ -58,7 +58,7 @@
     <string name="mode_confirmed">A pulseira confirmou.</string>
     <string name="mode_not_confirmed">A pulseira não confirmou tudo. Confira os despertadores e a medição.</string>
     <string name="mode_about">Metas e avisos voltam ao normal sozinhos depois do último dia. Despertadores e medição ficam na pulseira, então voltam com um toque seu: o app lembra você às 19h do último dia. As noites ficam marcadas para as descobertas e fora do seu sono habitual.</string>
-    <string name="mode_ends_title">%1$s: hoje é o último dia</string>
+    <string name="mode_ends_title">%1$s: último dia</string>
     <string name="mode_ends_alarms">Os despertadores da pulseira continuam desligados. Toque para ligar de novo.</string>
     <string name="mode_ends_sensors">A medição da pulseira continua mudada. Toque para voltar como estava.</string>
     <string name="sentinel_morning_title">Avisar de manhã</string>
@@ -66,7 +66,7 @@
     <string name="sentinel_morning_nights">O aviso de manhã precisa de %2$d noites conferidas. Você tem %1$d.</string>
     <string name="sentinel_morning_unanswered">Para ligar o aviso de manhã, diga antes se cada aviso passado tinha motivo.</string>
     <string name="sentinel_morning_wrong">Mais da metade dos avisos passados não tinha motivo, então o aviso de manhã fica desligado.</string>
-    <string name="sentinel_morning_heading">Sua última noite ficou longe do seu normal</string>
+    <string name="sentinel_morning_heading">Noite fora do normal</string>
     <plurals name="sentinel_morning_body">
         <item quantity="one">%1$d sinal do corpo mudou. Leve o dia como você se sentir e veja o que mudou.</item>
         <item quantity="other">%1$d sinais do corpo mudaram juntos. Leve o dia como você se sentir e veja o que mudou.</item>

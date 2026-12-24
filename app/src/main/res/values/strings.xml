@@ -119,7 +119,7 @@
     <string name="share_logs">Share logs</string>
     <string name="find_channel">Find phone</string>
     <string name="find_channel_desc">Shown only while the band is making the phone ring.</string>
-    <string name="find_phone_title">Your band is looking for this phone</string>
+    <string name="find_phone_title">Looking for this phone</string>
     <string name="find_phone_text">Tap \"Found it\" to stop ringing.</string>
     <string name="find_phone_found">Found it</string>
     <string name="feat_find_band">Find band</string>

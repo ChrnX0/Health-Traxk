@@ -20,6 +20,7 @@ import club.touchtech.openmemeband.protocol.activity.SleepBaseline
 import club.touchtech.openmemeband.protocol.activity.SleepEvidence
 import club.touchtech.openmemeband.protocol.activity.SleepSegment
 import club.touchtech.openmemeband.protocol.activity.WakeSchedule
+import club.touchtech.openmemeband.says
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.today.formatMinutes
 import java.time.DayOfWeek
@@ -124,8 +125,7 @@ internal object SleepBriefing {
         val card = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)))
-            .setStyle(Notification.BigTextStyle().bigText(text))
+            .says(context.getString(R.string.traxk_sleep_briefing_duration, formatMinutes(minutes)), whole = text)
             .setContentIntent(open)
             .setOnlyAlertOnce(told)
             .setAutoCancel(true)

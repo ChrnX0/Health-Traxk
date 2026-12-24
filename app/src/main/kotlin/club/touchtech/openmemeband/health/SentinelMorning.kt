@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.features.WristClock
 import club.touchtech.openmemeband.protocol.discovery.NightSentinel
+import club.touchtech.openmemeband.says
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -53,8 +54,7 @@ internal object SentinelMorning {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.sentinel_morning_heading))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .says(body)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setAutoCancel(true)

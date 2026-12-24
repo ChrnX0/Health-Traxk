@@ -17,6 +17,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.activity.BedtimeWindow
+import club.touchtech.openmemeband.says
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
@@ -69,7 +70,7 @@ internal object BedtimeReminder {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.phase9_routine_notification))
-            .setContentText(context.getString(R.string.phase9_routine_notification_body))
+            .says(context.getString(R.string.phase9_routine_notification_body))
             .setContentIntent(openApp(context, ID))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

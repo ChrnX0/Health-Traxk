@@ -21,6 +21,7 @@ import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.WristQuestionStore
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.protocol.activity.WristQuestions
+import club.touchtech.openmemeband.says
 import java.time.ZonedDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -83,8 +84,8 @@ internal object WristClock {
         post(
             context, q.id, ID_QUESTION,
             NotificationCompat.Builder(context, CHANNEL_QUESTIONS)
-                .setContentTitle(q.text)
-                .setContentText(context.getString(R.string.wrist_ask_phone))
+                .setContentTitle(context.getString(R.string.wrist_ask_phone))
+                .says(q.text)
                 .setContentIntent(open(context, RouteRequest.QUESTIONS))
                 .addAction(0, context.getString(R.string.wrist_yes), action(true))
                 .addAction(0, context.getString(R.string.wrist_no), action(false)),
@@ -111,13 +112,11 @@ internal object WristClock {
 
     private fun remindMode(context: Context, p: LifeModes.Period) {
         channel(context, CHANNEL_MODES, R.string.mode_title, NotificationManager.IMPORTANCE_DEFAULT)
-        val body = context.getString(if (p.alarms.isNotEmpty()) R.string.mode_ends_alarms else R.string.mode_ends_sensors)
         post(
             context, p.id, ID_MODE,
             NotificationCompat.Builder(context, CHANNEL_MODES)
                 .setContentTitle(context.getString(R.string.mode_ends_title, context.getString(LifeModeSwitch.name(p.mode))))
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .says(context.getString(if (p.alarms.isNotEmpty()) R.string.mode_ends_alarms else R.string.mode_ends_sensors))
                 .setContentIntent(open(context, RouteRequest.LIFE_MODE)),
         )
     }

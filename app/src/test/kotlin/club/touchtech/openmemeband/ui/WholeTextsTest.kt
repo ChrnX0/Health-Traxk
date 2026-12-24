@@ -20,8 +20,12 @@ import android.text.Layout
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -62,6 +66,7 @@ import club.touchtech.openmemeband.protocol.features.AppFile
 import club.touchtech.openmemeband.protocol.features.BandCodes
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.protocol.rules.AppRule
+import club.touchtech.openmemeband.ui.components.OmbSnackbar
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -827,6 +832,29 @@ class WholeTextsTest : RealUse() {
         go(Route.WristQuestions)
         assertSees("Every day at 10:00 PM")
         assertWhole("the questions in AM and PM")
+    }
+
+    /** Each kind of message that comes with a button: at the bottom for a few seconds, over whatever is on screen. */
+    @Test
+    fun `a message at the bottom is whole beside its button`() {
+        val messages = listOf(
+            R.string.band_change_refused to R.string.band_retry, R.string.band_dupes_failed to R.string.band_retry,
+            R.string.day_alarm_moved to R.string.band_undo, R.string.ready_applied to R.string.band_undo, R.string.restore_not_a_backup to null,
+        )
+        atEverySize {
+            messages.flatMap { (text, action) ->
+                val host = SnackbarHostState()
+                activity.setContent {
+                    OpenMemeBandTheme(reduceMotion = true) {
+                        LaunchedEffect(host) { host.showSnackbar(app.getString(text), action?.let(app::getString), duration = SnackbarDuration.Indefinite) }
+                        Box(Modifier.padding(16.dp)) { host.currentSnackbarData?.let { OmbSnackbar(it) } }
+                    }
+                }
+                settle(300)
+                assertSees(app.getString(text))
+                still().map { "${app.getString(text)}: $it" }
+            }
+        }
     }
 
     private companion object {

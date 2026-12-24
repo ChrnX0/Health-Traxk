@@ -11,6 +11,7 @@ import club.touchtech.openmemeband.RouteRequest
 import club.touchtech.openmemeband.protocol.rules.AutomationRule
 import club.touchtech.openmemeband.protocol.rules.Screen
 import club.touchtech.openmemeband.protocol.rules.Trigger
+import club.touchtech.openmemeband.says
 
 /**
  * Offers the screen a rule asks for. Android doesn't let an app open one by itself from the background,
@@ -40,8 +41,7 @@ internal object AutomationNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_band)
             .setContentTitle(context.getString(R.string.rules_heart_title))
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .says(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
