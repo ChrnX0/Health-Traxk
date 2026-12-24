@@ -14,8 +14,10 @@ import club.touchtech.openmemeband.features.BandSupport
 import club.touchtech.openmemeband.features.FeatureHub
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.FileJob
+import club.touchtech.openmemeband.features.LifeModeSwitch
 import club.touchtech.openmemeband.features.MiscSettingsFeed
 import club.touchtech.openmemeband.features.PhoneSettings
+import club.touchtech.openmemeband.features.SensorProfileSwitch
 import club.touchtech.openmemeband.features.SettingAnswer
 import club.touchtech.openmemeband.features.SettingChange
 import club.touchtech.openmemeband.features.SettingOutcome
@@ -24,10 +26,12 @@ import club.touchtech.openmemeband.features.withDailyGoals
 import club.touchtech.openmemeband.features.withProfile
 import club.touchtech.openmemeband.features.withProfileGoals
 import club.touchtech.openmemeband.protocol.features.MiscSettings
+import club.touchtech.openmemeband.protocol.features.SensorProfile
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.UserProfile
 import club.touchtech.openmemeband.ui.control.changeTitle
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -58,7 +62,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     val recentApps = hub.notifications.recentApps
     val misc = hub.misc.values
     val automations = hub.automations
-    val sensorProfiles = hub.sensorProfiles
+    val profileOnItsWay = hub.sensorProfiles.writing
     val widgets = hub.widgets
     val screenshots = hub.screenshots.status
     val capabilities = connection.capabilities
@@ -98,6 +102,12 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
         _toast.trySend(getApplication<Application>().getString(text, *args))
     }
 
+    /** [text] with the name of what it is about before it: it can be read on any page. */
+    private fun sayOf(@StringRes name: Int, @StringRes text: Int) = sayOf(name, getApplication<Application>().getString(text))
+
+    private fun sayOf(@StringRes name: Int, text: String) =
+        say(R.string.control_value, getApplication<Application>().getString(name), text.replaceFirstChar(Char::lowercase))
+
     /** What the user changed from here and the band hasn't settled. Changes made on their own (rules, sync) don't interrupt. */
     private val asked: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -108,6 +118,8 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     fun answerInSight(key: String, on: Boolean) {
         inSight[key] = (inSight[key] ?: 0) + if (on) 1 else -1
     }
+
+    private fun isInSight(key: String) = (inSight[key] ?: 0) > 0
 
     /** Sends a change to [key], and says how it ended once the band answers or gives up. */
     private fun ask(key: String, send: () -> Boolean) {
@@ -124,7 +136,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
             // A line counts as in sight only once it is drawn, and the band can answer before that.
             delay(DRAWN_MS)
             // Already told beside what was tapped.
-            if ((inSight[answer.key] ?: 0) > 0) return
+            if (isInSight(answer.key)) return
         }
         when (answer.outcome) {
             // The screen already shows the new value, and when the band confirmed it, except for these.
@@ -139,11 +151,10 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     /** Says how the work on a face or an app of the band ended, unless the card on the page that asked for it is there to tell. */
     private suspend fun filesEnded(end: FileJob.Finished) {
         delay(DRAWN_MS)
-        if ((inSight[FILES_JOB] ?: 0) > 0) return
-        val what = getApplication<Application>().getString(if (end.install) R.string.band_install_failed else R.string.band_row_faces)
+        if (isInSight(FILES_JOB)) return
         when (end) {
             is FileJob.Done -> _toast.trySend(end.message)
-            is FileJob.Failed -> say(R.string.control_value, what, end.message.replaceFirstChar(Char::lowercase))
+            is FileJob.Failed -> sayOf(if (end.install) R.string.band_install_failed else R.string.band_row_faces, end.message)
         }
         if (hub.files.job.value === end) hub.files.clearResult()
     }
@@ -274,6 +285,29 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     fun retrySetting(kind: SettingKind) = hub.bandSettings.retry(kind)
 
+    /** Puts [profile] on the band, or with null what the band had before one. The page shows when it is there, so only the rest is told. */
+    fun useSensorProfile(profile: SensorProfile?) {
+        viewModelScope.launch {
+            val end = (if (profile != null) hub.sensorProfiles.apply(profile) else hub.sensorProfiles.restore())?.await()
+            when (end) {
+                SensorProfileSwitch.End.PARTLY -> sayOf(R.string.traxk_sensor_title, R.string.traxk_sensor_failed)
+                SensorProfileSwitch.End.NOTHING -> sayOf(R.string.traxk_sensor_title, R.string.traxk_sensor_refused)
+                SensorProfileSwitch.End.DONE, null -> Unit
+            }
+        }
+    }
+
+    /** Starts a life mode, ends it or puts the band back after it. The line on their page says how it went; without that in sight, a message says what the band didn't confirm. */
+    internal fun changeMode(change: LifeModeSwitch.() -> Deferred<LifeModeSwitch.Status>?) {
+        viewModelScope.launch {
+            val end = hub.lifeModes.change()?.await() ?: return@launch
+            delay(DRAWN_MS)
+            if (isInSight(LIFE_MODE)) return@launch
+            if (end == LifeModeSwitch.Status.NOT_CONFIRMED) sayOf(R.string.mode_title, R.string.mode_not_confirmed)
+            hub.lifeModes.shown()
+        }
+    }
+
     /** Asks again for settings on the screen: the band doesn't tell when one is changed on the wrist. */
     fun readAgain(vararg kinds: SettingKind) = hub.bandSettings.readAgain(kinds.toList())
 
@@ -302,8 +336,9 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        /** In [answerInSight], the card of the work on a face or an app. */
+        /** In [answerInSight], the card of the work on a face or an app, and the line of the life modes. */
         const val FILES_JOB = "files_job"
+        const val LIFE_MODE = "life_mode"
 
         private const val WRITE_SPACING_MS = 400L
 

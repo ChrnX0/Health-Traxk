@@ -834,7 +834,8 @@
     <string name="traxk_sensor_will_change">Isto muda na pulseira:</string>
     <string name="traxk_sensor_from_to">%1$s → %2$s</string>
     <string name="traxk_sensor_send">Enviar à pulseira</string>
-    <string name="traxk_sensor_failed">O perfil não foi enviado por completo. Seus ajustes anteriores continuam guardados.</string>
+    <string name="traxk_sensor_failed">A pulseira não confirmou tudo. Seus ajustes de antes continuam guardados.</string>
+    <string name="traxk_sensor_refused">A pulseira recusou e ficou como estava.</string>
     <string name="traxk_sensor_note">Os alertas de frequência cardíaca e oxigênio mantêm os limites. Os de frequência cardíaca param com medições a cada 30 minutos, e o de oxigênio, com o oxigênio desligado.</string>
     <string name="traxk_band_state_title">Saúde da pulseira</string>
     <string name="traxk_band_state_row_sub">Autonomia, sincronização e conexão</string>

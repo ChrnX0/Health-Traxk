@@ -138,6 +138,9 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     /** Requests, as in [commands], that get lost on the way: the band does nothing and says nothing. */
     val deafTo = CopyOnWriteArraySet<String>()
 
+    /** Writes, as in [commands], that it says no to, whatever it says to the others. */
+    val refuses = CopyOnWriteArraySet<String>()
+
     /** A setting that is one message: read with [get], written with [set], inside field [outer] then [inner]. */
     class Setting(
         val type: Int,
@@ -288,6 +291,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     private fun yesNo(on: Boolean) = if (on) 1 else 2
 
     val memory = BandMemory()
+    val recordings = BandRecordings()
 
     /** Nobody has timed how often a real one says [counters]: every second, or only when one of them changes and whenever it is asked. */
     @Volatile var tellsOnlyChanges = false
@@ -499,12 +503,14 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
         radio.schedule({ deliver.invoke(connection, BandEvent.Unhandled(type, subtype, command)) }, answerMs, TimeUnit.MILLISECONDS)
     }
 
-    /** Sends a file in pieces, as the band does on channel 5. */
-    private fun sendFile(file: ActivityFile) {
+    private fun sendFile(file: ActivityFile) = sendFile(file.raw, DataPayload.CHANNEL_ACTIVITY)
+
+    /** Sends a file in pieces, as the band does on a channel of their own. */
+    private fun sendFile(raw: ByteArray, channel: Int) {
         val open = line ?: return
-        val pieces = file.raw.toList().chunked(PIECE)
+        val pieces = raw.toList().chunked(PIECE)
         pieces.forEachIndexed { i, piece ->
-            open.say(byteArrayOf(pieces.size.toByte(), (pieces.size shr 8).toByte(), (i + 1).toByte(), ((i + 1) shr 8).toByte()) + piece, DataPayload.CHANNEL_ACTIVITY)
+            open.say(byteArrayOf(pieces.size.toByte(), (pieces.size shr 8).toByte(), (i + 1).toByte(), ((i + 1) shr 8).toByte()) + piece, channel)
         }
     }
 
@@ -523,7 +529,7 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
     }
 
     private fun write(type: Int, subtype: Int, ok: (Fields) -> Unit = { it.int(STATUS, 0) }, no: (Fields) -> Unit = { it.int(STATUS, 1) }, change: () -> Unit) {
-        when (writes) {
+        when (if ("$type/$subtype" in refuses) Answers.NO else writes) {
             Answers.NO -> return send(type, subtype, no)
             Answers.SILENCE -> return
             Answers.YES -> change()
@@ -570,6 +576,12 @@ class SimulatedBand(private val app: OpenMemeBandApp, private val address: Strin
                 memory.acknowledged(id)
                 memory.unasked(id)?.let(::sendFile)
             }
+            "8/71", "8/72" -> recordings.listed(subtype == 71).forEach { ids -> send(type, subtype) { it.message(10, Fields().bytes(2, ids)) } }
+            // As with 8/3, the answer is the file.
+            "8/73" -> r.message(10)?.bytes(2)?.let(recordings::file)?.let { sendFile(it.raw, DataPayload.CHANNEL_STUDY) }
+            "8/75" -> r.message(10)?.bytes(3)?.let(recordings::stored)
+            "8/76" -> recordings.takes(r.message(10)?.message(60))?.let { asked -> write(type, subtype, no = { it.int(STATUS, 3) }) { recordings.study = asked } }
+            "8/78" -> read(type, subtype) { it.message(10, Fields().message(62, recordings.told())) }
             "10/5" -> read(type, subtype) { it.message(12, weather.listPlaces()) }
             "8/26" -> {
                 var code = 0

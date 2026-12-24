@@ -29,6 +29,7 @@ This flow is **Confirmed on a Band 10** (firmware 3.2.7), with one file requeste
 | 1 | protobuf commands (the sync commands in §4 travel here) |
 | 2 | bulk uploads, phone to band (watch faces, icons) |
 | **5** | **activity and health files, band to phone** |
+| 9 | files of a study, like the recording of a night, band to phone, in the same chunks as channel 5 ([spec-night-recording.md](spec-night-recording.md)) |
 
 The band uses other channel numbers for features that are out of scope here.
 

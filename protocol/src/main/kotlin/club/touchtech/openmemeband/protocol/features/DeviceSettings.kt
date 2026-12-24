@@ -42,6 +42,9 @@ public enum class SettingKind(
 
     // A bare bool in the notification service, not a message: see [DeviceSettings.request] and [DeviceSettings.write].
     SCREEN_ON_NOTIFICATIONS(7, 6, 7, 9, 7),
+
+    // One of the band's studies, told and written in messages that don't match: docs/protocol/spec-night-recording.md §3.
+    NIGHT_RECORDING(8, 78, 76, 10, 62),
     ;
 
     public companion object {
@@ -71,6 +74,7 @@ public object DeviceSettings {
             when (kind) {
                 SettingKind.SCREEN_ON_NOTIFICATIONS -> ProtoWriter().bool(kind.bodyField, ScreenOnSettings.read(raw).enabled)
                 SettingKind.WIDGETS -> ProtoWriter().message(kind.bodyField, WidgetList.numbers(raw))
+                SettingKind.NIGHT_RECORDING -> NightRecordingSettings.read(raw).toBand(System.currentTimeMillis() / 1000)
                 else -> ProtoWriter().bytes(kind.bodyField, raw)
             },
         )
@@ -116,6 +120,7 @@ public object DeviceSettings {
         // The value is a bare bool; keep it as a small message like the others. A false may be left out.
         if (kind == SettingKind.SCREEN_ON_NOTIFICATIONS) return ScreenOnSettings(group.bool(kind.bodyField) ?: false).applyTo(ByteArray(0))
         val body = group.bytes(kind.bodyField) ?: return null
+        if (kind == SettingKind.NIGHT_RECORDING) return NightRecordingSettings.fromBand(ProtoMessage.parse(body)).applyTo(ByteArray(0))
         // The lock reply can carry the PIN (field 2). Keep only the state so it never reaches memory dumps or logs.
         if (kind == SettingKind.OFF_WRIST_LOCK) return ProtoWriter().uint(1, ProtoMessage.parse(body).int(1) ?: 0).toByteArray()
         return body
@@ -155,6 +160,32 @@ public data class ScreenOnSettings(val enabled: Boolean) {
 
     public companion object {
         public fun read(raw: ByteArray): ScreenOnSettings = ScreenOnSettings(ProtoMessage.parse(raw).bool(1) ?: false)
+    }
+}
+
+/**
+ * Whether the band records the night for the study of apnea. The raw bytes are our own `{1: on}`, not the band's.
+ * See docs/protocol/spec-night-recording.md §3.
+ */
+public data class NightRecordingSettings(val enabled: Boolean) {
+    public fun applyTo(raw: ByteArray): ByteArray = ProtoPatch(raw).bool(1, enabled).toByteArray()
+
+    /** 8/76 takes a study only whole: its number, which is ours to choose, its type, on or off, and [now], Unix seconds. */
+    internal fun toBand(now: Long): ProtoWriter = ProtoWriter()
+        .message(F_SET, ProtoWriter().uint(1, STUDY).uint(2, TYPE_APNEA).bool(3, enabled).uint(4, now))
+
+    public companion object {
+        private const val F_SET = 60
+        private const val STUDY = 1
+
+        /** The band knows the study by this number in its settings, and by another in the names of the files. */
+        private const val TYPE_APNEA = 8
+
+        public fun read(raw: ByteArray): NightRecordingSettings = NightRecordingSettings(ProtoMessage.parse(raw).bool(1) ?: false)
+
+        /** What 8/78 says of the band's studies: `{1: type, 2: on}` each. */
+        internal fun fromBand(studies: ProtoMessage) =
+            NightRecordingSettings(studies.messages(1).any { it.int(1) == TYPE_APNEA && it.bool(2) == true })
     }
 }
 

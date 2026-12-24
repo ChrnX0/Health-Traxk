@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.features
 import android.content.Context
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.diagnostics.LogBook
+import club.touchtech.openmemeband.features.SensorProfileSwitch.End
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.WellbeingStore
 import club.touchtech.openmemeband.protocol.activity.LifeMode
@@ -14,14 +15,14 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -33,7 +34,7 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
 
     private val _status = MutableStateFlow(Status.IDLE)
     val status: StateFlow<Status> = _status.asStateFlow()
-    private var job: Job? = null
+    private var job: Deferred<Status>? = null
 
     fun shown() {
         if (_status.value != Status.WORKING) _status.value = Status.IDLE
@@ -41,16 +42,20 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
 
     fun start(mode: LifeMode, to: LocalDate, silence: Boolean, alarmsOff: Boolean, measure: Boolean) = run {
         val today = LocalDate.now().toEpochDay()
-        val off = if (alarmsOff) (readAlarms() ?: alarms.book.value?.alarms).orEmpty().filter { it.enabled }.mapNotNull { it.id } else emptyList()
+        val held = if (alarmsOff) readAlarms() ?: alarms.book.value?.alarms else emptyList()
+        val off = held.orEmpty().filter { it.enabled }.mapNotNull { it.id }
         // Saved before the first write, so a change cut halfway can still be put back.
         val period = LifeModes.Period(UUID.randomUUID().toString(), mode, today, to.toEpochDay(), silence, off, measure, since = LocalDateTime.now())
         LifeModeStore.save(context, period)
         WellbeingStore.save(context, Wellbeing.Pause(pauseId(period), period.from, period.to, context.getString(name(mode))))
         WristClock.schedule(context)
-        if (!period.owed) return@run null
-        val alarmsDone = set(off, enabled = false).size == off.size
-        val measured = !measure || measuring { sensors.apply(profile(mode)) }
-        alarmsDone && measured
+        // Null: the band left before it told which alarms there are to switch off.
+        if (!period.owed) return@run if (held == null) false else null
+        val on = set(off, enabled = false)
+        val measured = if (measure) sensors.apply(profile(mode))?.await() ?: End.NOTHING else End.DONE
+        // What the band has as before isn't owed. Without its answer it may have been changed, so it stays.
+        owe(period, off - on.orEmpty().toSet(), sensors = measure && measured != End.NOTHING)
+        held != null && on?.isEmpty() == true && measured == End.DONE
     }
 
     /** Ends [period] today on the phone; the band is put back in the same tap when it is in reach. */
@@ -77,11 +82,17 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
     private suspend fun restore(period: LifeModes.Period): Boolean {
         val held = if (period.alarms.isEmpty()) emptyList() else (readAlarms() ?: alarms.book.value?.alarms).orEmpty()
         val due = period.toSwitchOn(held, LocalDateTime.now())
-        val on = set(due, enabled = true)
-        val measured = !period.sensors || measuring { sensors.restore() }
+        val off = set(due, enabled = true) ?: due
+        val measured = !period.sensors || sensors.restore()?.await() == End.DONE
         // Only what the band confirmed stops being owed.
-        LifeModeStore.save(context, period.copy(alarms = due - on, sensors = period.sensors && !measured))
-        return on.size == due.size && measured
+        owe(period, off, sensors = !measured)
+        return off.isEmpty() && measured
+    }
+
+    /** Keeps what the band has to be put back from. The reminder can be given while the band is being asked, so the rest is as saved by now. */
+    private fun owe(period: LifeModes.Period, alarms: List<Int>, sensors: Boolean) {
+        val now = LifeModeStore.periods(context).firstOrNull { it.id == period.id } ?: period
+        LifeModeStore.save(context, now.copy(alarms = alarms, sensors = sensors))
     }
 
     /** The alarms the band has now: it says nothing when one is changed on the wrist, or goes off after ringing once. Null without an answer. */
@@ -92,37 +103,30 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
         return alarms.book.value?.alarms
     }
 
-    /** Switches [ids] one at a time and reads the list back. Returns those that are as asked, or no longer on the band. */
-    private suspend fun set(ids: List<Int>, enabled: Boolean): Set<Int> {
-        if (ids.isEmpty()) return emptySet()
+    /** Switches [ids] one at a time and reads the list back. Returns those that the band has the other way still, or null when it doesn't tell. */
+    private suspend fun set(ids: List<Int>, enabled: Boolean): List<Int>? {
+        if (ids.isEmpty()) return emptyList()
         ids.forEach { id ->
             val alarm = alarms.book.value?.alarms?.firstOrNull { it.id == id } ?: return@forEach
             if (alarm.enabled != enabled && alarms.setEnabled(alarm, enabled)) delay(WRITE_SPACING_MS)
         }
-        val now = readAlarms() ?: return emptySet()
-        return ids.filter { id -> now.firstOrNull { it.id == id }.let { it == null || it.enabled == enabled } }.toSet()
+        val now = readAlarms() ?: return null
+        return ids.filter { id -> now.any { it.id == id && it.enabled != enabled } }
     }
 
-    private suspend fun measuring(change: () -> Unit): Boolean {
-        change()
-        // The switch says "writing" a moment after it is asked.
-        withTimeoutOrNull(1_000) { sensors.status.first { it == SensorProfileSwitch.Status.WRITING } }
-        val end = withTimeoutOrNull(SENSORS_TIMEOUT_MS) { sensors.status.first { it != SensorProfileSwitch.Status.WRITING } }
-        return end == SensorProfileSwitch.Status.IDLE
-    }
-
-    /** [change] returns whether the band confirmed, or null when it wasn't asked for anything. */
-    private fun run(change: suspend () -> Boolean?) {
-        if (job?.isActive == true) return
-        job = scope.launch(Dispatchers.IO) {
+    /** [change] returns whether the band confirmed, or null when it wasn't asked for anything. The status it ended with comes back, or null while another change is on its way. */
+    private fun run(change: suspend () -> Boolean?): Deferred<Status>? {
+        if (job?.isActive == true) return null
+        return scope.async(Dispatchers.IO) {
             _status.value = Status.WORKING
             val ok = runCatching { change() }.onFailure { LogBook.w("Life mode change failed", it) }.getOrDefault(false)
-            _status.value = when (ok) {
+            val end = when (ok) {
                 null -> Status.IDLE
                 true -> Status.CONFIRMED
                 false -> Status.NOT_CONFIRMED
             }
-        }
+            end.also { _status.value = it }
+        }.also { job = it }
     }
 
     private fun pauseId(period: LifeModes.Period) = "mode-${period.id}"
@@ -130,7 +134,6 @@ internal class LifeModeSwitch(private val context: Context, private val scope: C
     companion object {
         private const val WRITE_SPACING_MS = 1_200L
         private const val READ_TIMEOUT_MS = 6_000L
-        private const val SENSORS_TIMEOUT_MS = 20_000L
 
         fun name(mode: LifeMode): Int = when (mode) {
             LifeMode.SICK -> R.string.mode_sick

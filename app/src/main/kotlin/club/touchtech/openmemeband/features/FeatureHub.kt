@@ -19,6 +19,7 @@ import club.touchtech.openmemeband.health.HealthHub
 import club.touchtech.openmemeband.health.LifeModeStore
 import club.touchtech.openmemeband.health.PhoneDay
 import club.touchtech.openmemeband.health.PhoneZone
+import club.touchtech.openmemeband.health.RecordingSyncer
 import club.touchtech.openmemeband.health.SentinelMorning
 import club.touchtech.openmemeband.health.SleepAdjustmentsStore
 import club.touchtech.openmemeband.health.SleepBandWriter
@@ -39,6 +40,7 @@ import club.touchtech.openmemeband.protocol.activity.WearLog
 import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
+import club.touchtech.openmemeband.protocol.features.NightRecordingSettings
 import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
@@ -108,7 +110,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val phoneUse = PhoneUseAnswers(context, connection, scope, proved = { settingMemory.proved(PhoneSettings.PHONE_USE) })
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
-    val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
+    val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings, settingMemory) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
     val files = BandFiles(context, connection, scope) { icons.busy }
     val bandApps = BandAppLink(connection, scope, files.apps)
@@ -374,6 +376,12 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         scope.launch { health.liveUpdates.collect { live -> live.heartRate?.takeIf { it > 0 }?.let { automations.on(Signal.Heart(it, live.steps)) } } }
         scope.launch { state.map { it.navOn }.distinctUntilChanged().collect { on -> if (!on) navigation.stop() } }
         scope.launch { health.syncer.completedWithData.collect { automations.checkTrials() } }
+        health.recordings.onRead = { band -> settingMemory.proved(RecordingSyncer.PROOF, band) }
+        scope.launch {
+            // Null while out of reach: the band is heard again each time it comes back.
+            bandSettings.values.map { all -> all[SettingKind.NIGHT_RECORDING]?.let { NightRecordingSettings.read(it).enabled } }
+                .distinctUntilChanged().filterNotNull().collect(health.recordings::onSwitch)
+        }
         scope.launch(Dispatchers.IO) {
             health.syncer.completedWithData.collect { runCatching { SentinelMorning.check(context, health.store) }.onFailure { LogBook.w("Morning check failed", it) } }
         }
@@ -583,7 +591,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
-            is Incoming.ActivityFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
+            is Incoming.ActivityFileIds, is Incoming.StudyFileIds, is Incoming.Realtime, is Incoming.Workout -> health.onBand(event)
             is Incoming.ContactLookup -> contacts.onBand(event)
             is Incoming.CameraRemoteState -> camera.onBand(event)
         }
