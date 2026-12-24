@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.lifecycle.ViewModelProvider
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
+import club.touchtech.openmemeband.health.putCpap
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
@@ -12,6 +13,7 @@ import club.touchtech.openmemeband.health.putWorkout
 import club.touchtech.openmemeband.protocol.activity.DailySummary
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.cpap.CpapNight
 import club.touchtech.openmemeband.ui.health.HealthViewModel
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
@@ -114,6 +116,33 @@ class LongListsTest : RealApp() {
         assertSees("Corrida ao ar livre")
         scroll(1_500)
         assertSamePlaceAfter(Route.Workout(startOf(40)))
+    }
+
+    private fun nightOf(place: Int) = LocalDate.now().minusDays(place + 2L)
+
+    /** Each used for a minute more than the one after it, which tells them apart. */
+    private fun fourMonthsOfTheCpap() = 120.also { nights -> store.putCpap((0 until nights).map { CpapNight(nightOf(it), usageMinutes = 300 + it, ahi = 1.0) }) }
+
+    @Test
+    fun `four months of nights of the CPAP`() {
+        val nights = fourMonthsOfTheCpap()
+        go(Route.Cpap)
+        assertSees("Últimos 30 dias")
+        fun nightsMade() = texts().filter { it.startsWith("Noite de ") && it.endsWith(" por hora") }.map { Regex("\\dh \\d\\dm").find(it)!!.value }
+        val seen = LinkedHashSet<String>()
+        var most = 0
+        down { nightsMade().let { seen += it; most = maxOf(most, it.size) } }
+        assertEquals((300 until 300 + nights).map { "${it / 60}h ${"%02d".format(it % 60)}m" }, seen.toList())
+        assertTrue("$most rows made at once", most <= 24)
+    }
+
+    @Test
+    fun `four months of nights of the CPAP, after a look at one of them`() {
+        fourMonthsOfTheCpap()
+        go(Route.Cpap)
+        assertSees("Últimos 30 dias")
+        scroll(3_000)
+        assertSamePlaceAfter(Route.CpapNight(nightOf(30)))
     }
 
     @Test

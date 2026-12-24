@@ -255,6 +255,7 @@ class CpapScreenTest : RealCpap() {
         myAir.offline = true
         tap("Ler agora")
         assertSees("Sem resposta do myAir")
+        assertSees("Confira a internet do celular. O app tenta de novo sozinho.")
         assertSees("7h 20m")
         myAir.offline = false
         tap("Tentar de novo")
@@ -269,7 +270,7 @@ class CpapScreenTest : RealCpap() {
         readAgain()
         page()
         assertSees("O myAir não aceitou o e-mail e a senha")
-        assertFalse("it would only be refused again", sees("Ler agora"))
+        assertFalse("it would only be refused again", sees("Ler agora") || sees("O app tenta de novo sozinho"))
         tap("Entrar de novo")
         assertOnSheet("Entrar no myAir")
         assertEquals(myAir.email, held("E-mail"))
@@ -344,6 +345,18 @@ class CpapScreenTest : RealCpap() {
         used(ago = 0)
         used(ago = 1)
         signedIn()
+        page()
+        assertSees("7h 20m")
+        settle(600)
+        assertFalse(sees("A noite passada não está no myAir"))
+    }
+
+    /** The morning after, before the app has asked again. */
+    @Test
+    fun `a reading from before last night was over doesn't say that it is missing`() {
+        used(ago = 1)
+        signedIn()
+        lastRead(daysAgo = 1)
         page()
         assertSees("7h 20m")
         settle(600)
@@ -434,6 +447,16 @@ class CpapScreenTest : RealCpap() {
         assertTrue("$said", said.any { "7h 20m" in it } && said.any { "5h 00m" in it } && said.none { "10h" in it })
         assertTrue("$said", said.filterNot { "h " in it }.let { rest -> rest.isNotEmpty() && rest.all { "sem noite no myAir" in it } })
         assertFalse(texts().any { "sem uso" in it })
+    }
+
+    /** myAir's day goes from noon to noon: a nap with the mask on, after lunch, is already of the night to come. */
+    @Test
+    fun `a nap of this afternoon is the last of the thirty days, after last night`() {
+        used(ago = 0)
+        used(ago = -1, minutes = 60)
+        signedIn()
+        page()
+        assertEquals(listOf("7h 20m", "1h 00m"), tips("Tempo de uso de cada noite").takeLast(2).map { it.substringAfterLast(" · ") })
     }
 
     @Test

@@ -94,6 +94,19 @@ class CpapWithSleepTest {
     }
 
     @Test
+    fun `events that came out of order are told in order`() {
+        store.putCpap(listOf(worn(evening, "08T23:00", "09T05:52", events = listOf(event("09T04:05"), event("08T23:50"), event("09T01:30")))))
+        assertEquals(listOf(at("08T23:50"), at("09T01:30"), at("09T04:05")), night()!!.events.map { it.time })
+    }
+
+    /** Something has to be left to draw it on. */
+    @Test
+    fun `a mask that came off at the moment it went on has a minute around it`() {
+        store.putCpap(listOf(worn(evening, "08T23:00", "08T23:00")))
+        assertEquals(Span(at("08T23:00"), at("08T23:01")), night()!!.hours)
+    }
+
+    @Test
     fun `without a sleep of the band the night stands alone`() {
         store.putCpap(listOf(worn(evening, "08T23:00", "09T05:52", events = listOf(event("09T01:30")))))
         val found = night()!!

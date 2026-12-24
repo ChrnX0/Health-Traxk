@@ -145,6 +145,17 @@ class CpapNightScreenTest : RealCpap() {
         assertFalse(sees(kinds) || sees("Cada evento"))
     }
 
+    /** Near the end of a long stretch, the middle of the short one after it is closer to the finger. */
+    @Test
+    fun `a touch tells of the stretch with the mask that is under it`() {
+        sleptInStages(ago = 1)
+        kept(CpapNight(evening(1), usageMinutes = 440, ahi = 0.0, breathing = emptyList(), machine = mask("23:50", "06:00", "06:10", "07:20")))
+        page()
+        // The chart goes from 23:40 to 7:30, 470 minutes: these are 5:20 and 6:50.
+        assertEquals("Máscara · 23:50 – 06:00 · 6h 10m", touched(chart, 340 / 470f))
+        assertEquals("Máscara · 06:10 – 07:20 · 1h 10m", touched(chart, 430 / 470f))
+    }
+
     @Test
     fun `a night of which only the summary came doesn't pass for one without events`() {
         used(ago = 1)

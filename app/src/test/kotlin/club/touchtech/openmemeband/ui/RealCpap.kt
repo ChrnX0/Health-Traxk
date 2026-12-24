@@ -5,6 +5,7 @@ import club.touchtech.openmemeband.data.SoftwareKeyStore
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.MyAirClient
+import club.touchtech.openmemeband.health.MyAirSyncer
 import club.touchtech.openmemeband.health.PretendMyAir
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.protocol.activity.SleepStage
@@ -12,6 +13,8 @@ import club.touchtech.openmemeband.ui.nav.Navigator
 import club.touchtech.openmemeband.ui.nav.Route
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -98,6 +101,13 @@ abstract class RealCpap : RealRecordings() {
     internal fun read() {
         val over = await { cpap.state.value.let { !it.running && (it.trouble != null || it.readAt != null && !it.older) } }
         assertTrue("still reading: ${cpap.state.value.copy(email = null)}", over)
+    }
+
+    /** The real clock can't be moved, so the mark of the last reading goes back. */
+    internal fun lastRead(daysAgo: Int) {
+        @Suppress("UNCHECKED_CAST")
+        val state = MyAirSyncer::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(cpap) as MutableStateFlow<MyAirSyncer.State>
+        state.update { it.copy(readAt = it.readAt!! - daysAgo * 86_400L) }
     }
 
     /** What the sign-in was gives no more nights: from now on myAir wants the account again. */
