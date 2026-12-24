@@ -134,8 +134,9 @@ class ScreenTour {
 
     private fun visit(app: OpenMemeBandApp, name: String, qualifiers: String, steps: List<String>) {
         phone = if ("lying" in qualifiers) Phone.LYING else if ("typing" in qualifiers) Phone.TYPING else null
-        val height = phone?.height ?: if ("tall" in qualifiers) 3600 else 891
-        val width = phone?.width ?: if ("zoomed" in qualifiers) 320 else if ("narrow" in qualifiers) 384 else 411
+        val zoomed = "zoomed" in qualifiers
+        val height = phone?.height ?: if ("tall" in qualifiers) 3600 else if ("half" in qualifiers) (if (zoomed) 342 else 400) else 891
+        val width = phone?.width ?: if (zoomed) 320 else if ("narrow" in qualifiers) 384 else 411
         val theme = if ("night" in qualifiers) "night" else "notnight"
         val language = if ("english" in qualifiers) "en-rUS" else "pt-rBR"
         RuntimeEnvironment.setQualifiers("+$language-w${width}dp-h${height}dp-${if (width > height) "land" else "port"}-$theme-xhdpi")

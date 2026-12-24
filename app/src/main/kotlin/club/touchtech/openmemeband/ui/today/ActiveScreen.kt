@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -53,6 +52,7 @@ import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.TableButton
 import club.touchtech.openmemeband.ui.components.TableRow
 import club.touchtech.openmemeband.ui.components.TextWithSide
@@ -88,7 +88,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
     val today = currentDate()
     val firstDay = remember { Period.firstDayOfWeek() }
     val still = LocalReduceMotion.current
-    Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager, should the screen stay open past midnight.
         key(today) {
             val pager = rememberPagerState(initialPage = Period.WEEK.pageOf(day ?: today, today, firstDay)) { Period.WEEK.pages }
@@ -97,6 +97,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
             val dates = dateRange(shown, Period.WEEK.endOf(shown))
             val newest = pager.currentPage == Period.WEEK.last
             val show: (LocalDate) -> Unit = { first -> scope.launch { pager.goTo(Period.WEEK.pageOf(first, today, firstDay), still) } }
+            Shows(shown)
             OmbTopBar(
                 title = stringResource(R.string.active_title),
                 onBack = { navigator.back() },
@@ -105,7 +106,7 @@ internal fun ActiveScreen(day: LocalDate?, vm: ActiveViewModel = viewModel()) {
                     PeriodArrows(Period.WEEK, canPrevious = pager.currentPage > 0, canNext = !newest) { step -> show(shown.plusWeeks(step.toLong())) }
                 },
             )
-            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), key = { it }, verticalAlignment = Alignment.Top) { page ->
+            HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
                 WeekPage(vm, Period.WEEK.startAt(page, today, firstDay), show)
             }
         }

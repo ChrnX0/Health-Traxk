@@ -422,7 +422,7 @@ abstract class RealApp {
         else -> emptyList()
     }
 
-    private fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+    protected fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
 
     private fun within(window: View): List<SemanticsNode> = found(window).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
 

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -92,6 +91,7 @@ import club.touchtech.openmemeband.ui.components.Explain
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PageCards
+import club.touchtech.openmemeband.ui.components.PageColumn
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
@@ -207,7 +207,7 @@ fun MetricDetailScreen(
         period = Period.DAY
     }
 
-    Column(Modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
+    PageColumn(Modifier.background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars)) {
         // A fresh pager per period (and per day, should the screen stay open past midnight).
         key(period, today) {
             val pager = rememberPagerState(initialPage = period.pageOf(day, today, firstDay)) { period.pages }
@@ -217,6 +217,7 @@ fun MetricDetailScreen(
             if (period == Period.DAY) SyncDayPager(pager, day, today, showDay)
             val wantsLive = metric == Metric.STEPS || metric == Metric.HEART_RATE || metric == Metric.CALORIES
             LiveWatch(health, wantsLive && connected && holdsToday)
+            Shows(period to shown)
 
             OmbTopBar(
                 title = title,
@@ -247,7 +248,7 @@ fun MetricDetailScreen(
                     },
                 )
             }
-            HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f), key = { it }, verticalAlignment = Alignment.Top) { page ->
+            HorizontalPager(pager, Modifier.page(), key = { it }, verticalAlignment = Alignment.Top) { page ->
                 val start = period.startAt(page, today, firstDay)
                 if (period == Period.DAY) {
                     val d = dayDataOf(health, start)
