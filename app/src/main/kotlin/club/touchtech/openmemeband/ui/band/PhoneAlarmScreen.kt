@@ -56,7 +56,7 @@ fun PhoneAlarmScreen(vm: PhoneAlarmViewModel = viewModel()) {
     val last = remember(changed) { WristRingStore.last(context) }
     val perms = rememberPermissionFlow()
     val resumed = rememberResumeTick()
-    val access = remember(resumed) { NotificationForwarder.hasAccess(context) }
+    val access = remember(resumed) { vm.clockSpeaks || NotificationForwarder.hasAccess(context) }
     PermissionSheets(perms)
 
     PushedScreen(stringResource(R.string.phonealarm_title), onBack = { navigator.back() }, actions = { if (!proven) TestingSeal() }) {
@@ -82,7 +82,7 @@ fun PhoneAlarmScreen(vm: PhoneAlarmViewModel = viewModel()) {
         item(key = "notes") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Footnote(stringResource(R.string.phonealarm_note_snooze))
-                Footnote(stringResource(R.string.phonealarm_note_noticed))
+                Footnote(stringResource(if (vm.clockSpeaks) R.string.phonealarm_note_others else R.string.phonealarm_note_noticed))
             }
         }
     }
@@ -137,6 +137,7 @@ private val WristRing.text: Int
         WristRing.OFF -> R.string.phonealarm_off
         WristRing.SNOOZED -> R.string.phonealarm_snoozed
         WristRing.WENT_ON -> R.string.phonealarm_went_on
+        WristRing.NO_SNOOZE -> R.string.phonealarm_no_snooze
         WristRing.NO_REPLY -> R.string.phonealarm_no_reply
         WristRing.REFUSED -> R.string.phonealarm_refused
         WristRing.OUT_OF_REACH -> R.string.phonealarm_out_of_reach
@@ -152,5 +153,5 @@ internal val WristRing.tried: Int
         WristRing.UNTOUCHED -> R.string.phonealarm_try_untouched
         WristRing.OUT_OF_REACH -> R.string.phonealarm_try_gone
         WristRing.OWN_ALARM -> R.string.phonealarm_try_own
-        WristRing.TOLD, WristRing.WENT_ON, WristRing.NO_REPLY, WristRing.REFUSED -> text
+        WristRing.TOLD, WristRing.WENT_ON, WristRing.NO_SNOOZE, WristRing.NO_REPLY, WristRing.REFUSED -> text
     }

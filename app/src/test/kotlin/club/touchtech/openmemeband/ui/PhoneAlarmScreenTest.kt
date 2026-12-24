@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import android.content.ComponentName
+import android.content.pm.PackageInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -41,6 +42,9 @@ class PhoneAlarmScreenTest : RealApp() {
         val listener = ComponentName(app, BandNotificationListener::class.java).flattenToString()
         Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", if (yes) listener else "")
     }
+
+    /** The clock that comes with Samsung's phones is on this one. */
+    private fun samsungs() = shadowOf(app.packageManager).installPackage(PackageInfo().apply { packageName = "com.sec.android.app.clockpackage" })
 
     private fun openPage(on: Boolean = false, access: Boolean = true, connected: Boolean = true, fontScale: Float = 1f, width: Int = 411) {
         allow(access)
@@ -151,6 +155,31 @@ class PhoneAlarmScreenTest : RealApp() {
     }
 
     @Test
+    fun `Samsung's clock says itself what it does and obeys the wrist, so no access is asked for`() {
+        samsungs()
+        openPage(access = false)
+        flip(0)
+        assertTrue("it is still off", await { app.features.state.value.phoneAlarm })
+        assertSees("Última vez")
+        assertFalse(sees("Permitir acesso às notificações"))
+        assertFalse(sees("Sem acesso às notificações"))
+    }
+
+    @Test
+    fun `what each clock can't do is told`() {
+        openPage()
+        assertSees("Quando não resta soneca, o despertador continua tocando até você desligar")
+        assertSees("Um timer do celular também pode tocar no pulso. Um despertador que só vibra pode passar despercebido.")
+        dropScreen()
+        samsungs()
+        open()
+        go(Route.PhoneAlarm)
+        assertSees("Quando não resta soneca, o despertador continua tocando até você desligar")
+        assertSees("Um timer do celular, ou um despertador de outro app, também pode tocar no pulso, mas o botão da pulseira pode não desligá-lo.")
+        assertFalse("it does notice one that only vibrates", sees("só vibra"))
+    }
+
+    @Test
     fun `before the first one it says that none was noticed`() {
         openPage()
         assertFalse("nobody asked it to look", sees("Última vez"))
@@ -168,6 +197,7 @@ class PhoneAlarmScreenTest : RealApp() {
             WristRing.OFF to "Desligado no pulso, e o celular parou",
             WristRing.SNOOZED to "Adiado no pulso, e o celular adiou junto",
             WristRing.WENT_ON to "Respondido no pulso, mas o celular continuou tocando",
+            WristRing.NO_SNOOZE to "Adiado no pulso, mas não dava para adiar no celular, que continuou tocando",
             WristRing.NO_REPLY to "A pulseira não respondeu. Pode não ter tocado",
             WristRing.REFUSED to "A pulseira recusou o pedido",
             WristRing.OUT_OF_REACH to "A pulseira estava fora de alcance",
@@ -297,7 +327,8 @@ class PhoneAlarmScreenTest : RealApp() {
 
     @Test
     fun `nothing is cut, on a narrow screen or with large text`() {
-        for (scale in listOf(1f, 1.5f)) {
+        for ((scale, samsungs) in listOf(1f to false, 1.5f to false, 1.5f to true)) {
+            if (samsungs) samsungs()
             openPage(on = true, access = false, fontScale = scale, width = 384)
             WristRingStore.keep(app, sevenPastMidnight(), WristRing.OWN_ALARM)
             assertSees("00:07")

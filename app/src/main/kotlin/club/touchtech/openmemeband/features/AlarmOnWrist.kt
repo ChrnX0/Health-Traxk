@@ -41,6 +41,9 @@ enum class WristRing {
     /** Answered on the wrist, and the phone went on ringing. */
     WENT_ON,
 
+    /** Put off on the wrist, and on the phone it couldn't be: it has no snooze left, or no button for it. */
+    NO_SNOOZE,
+
     /** The band never said how it ended. */
     NO_REPLY,
     REFUSED,
@@ -159,7 +162,7 @@ class AlarmOnWrist(
                     continue
                 }
                 if (rounds++ == 0) outcome = WristRing.TOLD
-                when (val answer = answer(shown)) {
+                when (answer(shown)) {
                     Answer.GONE -> Unit
                     Answer.REFUSED -> {
                         outcome = WristRing.REFUSED
@@ -170,12 +173,19 @@ class AlarmOnWrist(
                         outcome = WristRing.UNTOUCHED
                         delay(REST_MS)
                     }
-                    Answer.OFF, Answer.LATER -> {
-                        outcome = if (answer == Answer.OFF) WristRing.OFF else WristRing.SNOOZED
+                    Answer.OFF -> {
+                        outcome = WristRing.OFF
                         // The phone's alarm stops, and this ends with it.
-                        if (press(if (answer == Answer.OFF) AlarmButton.OFF else AlarmButton.SNOOZE)) delay(STOPS_MS)
+                        if (press(AlarmButton.OFF)) delay(STOPS_MS)
                         outcome = WristRing.WENT_ON
                         return
+                    }
+                    // Whoever puts it off counts on being woken later. While the phone rings on nothing else will, so the wrist does too.
+                    Answer.LATER -> {
+                        val pressed = press(AlarmButton.SNOOZE)
+                        outcome = if (pressed) WristRing.SNOOZED else WristRing.NO_SNOOZE
+                        delay(STOPS_MS)
+                        if (pressed) outcome = WristRing.WENT_ON
                     }
                 }
             }
@@ -234,7 +244,7 @@ class AlarmOnWrist(
         /** It shows for 3 s that the alarm was put off, and closing that would close the next ring too. */
         const val REST_MS = 5_000L
 
-        /** How long the phone is given to stop once its button was pressed. */
+        /** How long the phone is given to stop once its button was pressed. No shorter than [REST_MS]: after "put off" the wrist may ring again. */
         const val STOPS_MS = 5_000L
         const val LOOK_MS = 15_000L
         const val RETRY_MS = 1_000L

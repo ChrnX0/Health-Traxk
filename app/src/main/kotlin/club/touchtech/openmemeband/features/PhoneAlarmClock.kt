@@ -234,15 +234,32 @@ class PhoneAlarmClock(
         }
     }
 
-    /** Presses this button of the alarm that rings. False when the phone shows none by a name the app knows, and its clock takes no orders. */
+    /**
+     * Presses this button of the alarm that rings. False when there is no way to: the phone shows none by a name the app knows, and its
+     * clock takes no orders or has no snooze left.
+     */
     @Synchronized
     fun press(button: AlarmButton): Boolean {
         val signs = signs?.takeIf { _ringing.value != null } ?: return false
         val note = signs.withButton(button)?.takeUnless { signs.clockRings(now()) }?.let(shown::get)?.sbn?.notification
         val action = note?.actions.orEmpty().firstOrNull { alarmButton(it.title) == button }?.actionIntent
         if (action != null) return runCatching { action.touch(context) }.onFailure { LogBook.w("Couldn't press the alarm's button", it) }.isSuccess
-        if (hearsClock) ask(button)
-        return hearsClock
+        if (!hearsClock) return false
+        if (button == AlarmButton.SNOOZE && !ringsAgain()) {
+            saw("asked for a snooze, and the clock has none left")
+            return false
+        }
+        ask(button)
+        return true
+    }
+
+    /**
+     * Whether the alarm that rings can still be put off. Samsung's clock tells Android when it rings again as soon as it begins. After the
+     * last snooze it doesn't, and takes "put it off" for "turn it off": nothing would wake anyone any more.
+     */
+    private fun ringsAgain(): Boolean {
+        val next = alarms.nextPhoneAlarm() ?: return false
+        return next - now() in 1..LONGEST_SNOOZE_MS
     }
 
     /** The clock hears it only once the alarm is on the screen, which takes a moment on a phone that slept: it is said again until that one is over. */
@@ -276,5 +293,8 @@ class PhoneAlarmClock(
         /** As long as the phone is given to stop. */
         const val ASKS = 5
         const val ASK_MS = 1_000L
+
+        /** The longest in the clock's list. One set by hand may take an hour, and that far ahead another alarm is as likely. */
+        const val LONGEST_SNOOZE_MS = 30 * 60_000L
     }
 }

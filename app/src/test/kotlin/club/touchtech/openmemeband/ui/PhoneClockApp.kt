@@ -44,6 +44,9 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
     /** False for an alarm that goes on whatever is pressed. */
     var obeys = true
 
+    /** How many times an alarm can still be put off. One that can't be any more shows no button for it. */
+    var snoozesLeft = 3
+
     /** False while the phone wakes up: it rings already, and its page isn't on the screen yet. Only of Samsung's. */
     var pageOpens = true
 
@@ -98,6 +101,8 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
     /** Without [aloud] the phone only vibrates. */
     fun ring(aloud: Boolean = true) {
         rings = true
+        // Samsung's tells Android when it rings again as soon as it begins, and tomorrow's time when it can't be put off.
+        if (kind == Kind.SAMSUNG) setFor(System.currentTimeMillis() + if (snoozesLeft > 0) SNOOZE_MS else DAY_MS)
         if (aloud) plays(AudioAttributes.USAGE_ALARM)
         show(if (kind == Kind.SAMSUNG) notification(1, emptyList()) else androids())
         if (kind == Kind.SAMSUNG && pageOpens) openPage()
@@ -117,7 +122,10 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
         if (pageOpen) says("ALARM_STOPPED_IN_ALERT")
         pageOpen = false
         plays()
-        show(if (kind == Kind.SAMSUNG && button == Button.SNOOZE) notification(2, listOf(Button.OFF)) else null)
+        // With none left Samsung's takes "put it off" for "turn it off".
+        val putOff = button == Button.SNOOZE && snoozesLeft > 0
+        if (putOff) snoozesLeft--
+        show(if (kind == Kind.SAMSUNG && putOff) notification(2, listOf(Button.OFF)) else null)
     }
 
     private fun says(word: String) = app.sendBroadcast(Intent("com.samsung.sec.android.clockpackage.alarm.$word"))
@@ -141,7 +149,7 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
         }
     }
 
-    private fun androids() = notification(1, listOf(Button.SNOOZE, Button.OFF)) {
+    private fun androids() = notification(1, listOfNotNull(Button.SNOOZE.takeIf { snoozesLeft > 0 }, Button.OFF)) {
         setFullScreenIntent(PendingIntent.getActivity(app, 0, Intent("alarm").setPackage(kind.app), PendingIntent.FLAG_IMMUTABLE), true)
     }
 
@@ -153,5 +161,10 @@ class PhoneClockApp(private val app: Application, private val kind: Kind = Kind.
             n.addAction(Notification.Action.Builder(null, button.label, touch).build())
         }
         return StatusBarNotification(kind.app, kind.app, id, null, 1000, 0, 0, n.build(), Process.myUserHandle(), System.currentTimeMillis())
+    }
+
+    private companion object {
+        const val SNOOZE_MS = 5 * 60_000L
+        const val DAY_MS = 24 * 3_600_000L
     }
 }

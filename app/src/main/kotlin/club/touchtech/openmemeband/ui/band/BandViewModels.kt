@@ -355,6 +355,9 @@ class PhoneAlarmViewModel(application: Application) : BandScreenViewModel(applic
     val settings: StateFlow<FeatureState> = hub.state
     val tried: StateFlow<WristTry?> = hub.alarmOnWrist.tried
 
+    /** The phone's clock says itself when an alarm rings and obeys the app, which then needs no access to the notifications. */
+    val clockSpeaks: Boolean = hub.phoneAlarm.speaks
+
     /** Whether an alarm of the phone's has ever rung there. */
     val proven: StateFlow<Boolean> = hub.settingMemory.records.map { PhoneSettings.PHONE_ALARM in it.proven }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)

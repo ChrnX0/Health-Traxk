@@ -96,6 +96,9 @@ class PhoneAlarmClockTest {
         context.sendBroadcast(Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED))
     }
 
+    /** What a touch on the hour to go to bed opens, which Samsung's clock gives to Android as if it were an alarm. */
+    private fun bedtime() = intent("bedtime").also { shadowOf(it).setCreatorPackage(SAMSUNGS) }
+
     @Suppress("DEPRECATION") // the only public constructor
     private fun TestScope.note(
         app: String = CLOCK, id: Int = 1, category: String? = Notification.CATEGORY_ALARM, comesUp: Boolean = true, buttons: List<String> = listOf("Adiar", "Dispensar"),
@@ -174,7 +177,7 @@ class PhoneAlarmClockTest {
     /** Samsung's clock gives Android the hour to go to bed as if it were an alarm. */
     @Test
     fun `the time of something that is no alarm explains no sound`() = runTest {
-        nextAlarm(SEVEN, show = intent("bedtime").also { shadowOf(it).setCreatorPackage(SAMSUNGS) })
+        nextAlarm(SEVEN, show = bedtime())
         start()
         plays(AudioAttributes.USAGE_ALARM)
         assertNull(clock.ringing.value)
@@ -493,14 +496,36 @@ class PhoneAlarmClockTest {
         assertEquals(3, asked.size)
     }
 
+    /** As soon as an alarm begins it tells Android when it rings again: after the half hour that is the longest of its snoozes, at most. */
     @Test
-    fun `and to put it off`() = runTest {
+    fun `and to put it off, when it has a snooze left`() = runTest {
         samsungs()
         start()
         says("ALARM_STARTED_IN_ALERT")
+        nextAlarm(SEVEN + HALF_AN_HOUR)
         assertTrue(clock.press(AlarmButton.SNOOZE))
         runCurrent()
         assertEquals(listOf("AlarmSnooze"), asked)
+    }
+
+    /** It would take that for "turn it off", and nothing would ring again. */
+    @Test
+    fun `with no snooze left it isn't asked to put it off`() = runTest {
+        samsungs()
+        start()
+        says("ALARM_STARTED_IN_ALERT")
+        for (next in listOf(null, SEVEN, SEVEN + HALF_AN_HOUR + 1, SEVEN + 86_400_000)) {
+            nextAlarm(next)
+            assertFalse("the next one at $next", clock.press(AlarmButton.SNOOZE))
+        }
+        nextAlarm(SEVEN + 300_000, show = bedtime())
+        assertFalse("what comes next is no alarm", clock.press(AlarmButton.SNOOZE))
+        runCurrent()
+        assertEquals(emptyList<String>(), asked)
+        assertEquals("- 07:00:00 asked for a snooze, and the clock has none left", clock.report().last())
+        assertTrue("it can always be turned off", clock.press(AlarmButton.OFF))
+        runCurrent()
+        assertEquals(listOf("AlarmStopAlert"), asked)
     }
 
     @Test
@@ -578,9 +603,10 @@ class PhoneAlarmClockTest {
         samsungs()
         start()
         clock.onPosted(note())
+        assertTrue(clock.press(AlarmButton.SNOOZE))
         assertTrue(clock.press(AlarmButton.OFF))
         runCurrent()
-        assertEquals(listOf("$CLOCK 1 Dispensar"), pressed)
+        assertEquals("whatever Samsung's has left", listOf("$CLOCK 1 Adiar", "$CLOCK 1 Dispensar"), pressed)
         assertEquals(emptyList<String>(), asked)
     }
 
@@ -623,6 +649,7 @@ class PhoneAlarmClockTest {
         start()
         says("ALARM_STARTED_IN_ALERT")
         says("ALARM_STARTED_IN_ALERT") // its page came back to the screen
+        nextAlarm(SEVEN + 300_000)
         clock.press(AlarmButton.SNOOZE)
         seconds(1)
         says("ALARM_STOPPED_IN_ALERT")
@@ -688,6 +715,7 @@ class PhoneAlarmClockTest {
     private companion object {
         /** 2026-12-24, seven in the morning in Brasilia. */
         const val SEVEN = 1_798_106_400_000L
+        const val HALF_AN_HOUR = 1_800_000L
         const val CLOCK = "some.clock"
         const val SAMSUNGS = "com.sec.android.app.clockpackage"
     }

@@ -94,6 +94,35 @@ abstract class PhoneAlarmUse(private val kind: PhoneClockApp.Kind) : RealUse() {
         assertTrue("the band did it", await { proven })
     }
 
+    /** Samsung's clock lets an alarm be put off three times. On the last ring what puts it off would turn it off, and nothing would wake anyone. */
+    @Test
+    fun `put off with no snooze left, the phone and the wrist ring on until it is turned off`() {
+        ready()
+        clock.snoozesLeft = 0
+        rings()
+        page.putOff()
+        assertTrue("the wrist gave up", await { page.rings == 2 })
+        assertTrue("the phone went quiet", clock.rings)
+        assertEquals("the phone was asked", emptyList<Button>(), clock.pressed)
+        page.turnOff()
+        assertTrue("the phone still rings", await { !clock.rings })
+        assertEquals(listOf(Button.OFF), clock.pressed)
+        assertLast(WristRing.OFF)
+    }
+
+    @Test
+    fun `put off with no snooze left and stopped on the phone, the app says why it rang on`() {
+        ready()
+        clock.snoozesLeft = 0
+        rings()
+        page.putOff()
+        assertTrue("the wrist gave up", await { page.rings == 2 })
+        clock.stop()
+        quiet()
+        assertLast(WristRing.NO_SNOOZE)
+        assertTrue("the band did its part", await { proven })
+    }
+
     @Test
     fun `with nobody touching it for a minute, the phone rings on and so does the wrist`() {
         ready()

@@ -569,6 +569,6 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         private const val OWN_ALARM_S = 90L
 
         /** What only comes of an alarm that the band did ring. */
-        private val SHOWED = setOf(WristRing.UNTOUCHED, WristRing.OFF, WristRing.SNOOZED, WristRing.WENT_ON)
+        private val SHOWED = setOf(WristRing.UNTOUCHED, WristRing.OFF, WristRing.SNOOZED, WristRing.WENT_ON, WristRing.NO_SNOOZE)
     }
 }

@@ -487,14 +487,84 @@ class AlarmOnWristTest {
     }
 
     @Test
-    fun `without a button to press, the phone goes on`() = runTest {
+    fun `without a button to turn it off, only the phone goes on`() = runTest {
         hasButtons = false
         start()
         rings()
         seconds(5)
-        wristSays(off = false)
+        wristSays(off = true)
         assertEquals(listOf(WristRing.WENT_ON), results)
+        assertEquals(listOf(AlarmButton.OFF), pressed)
+        told()
+        seconds(120)
+        assertEquals("whoever turned it off is awake", emptyList<String>(), told())
+    }
+
+    /** Someone who wants to sleep a little longer counts on being woken, and by the phone alone may not be. */
+    @Test
+    fun `put off where the phone has no way to, both go on`() = runTest {
+        hasButtons = false
+        start()
+        rings()
+        seconds(8)
+        told()
+        wristSays(off = false)
         assertEquals(listOf(AlarmButton.SNOOZE), pressed)
+        seconds(4)
+        assertEquals("the band still shows that it was put off", emptyList<String>(), told())
+        seconds(1)
+        assertEquals(listOf("ring 1700000000 at 1700000000"), told())
+        assertEquals("it isn't over", emptyList<WristRing>(), results)
+        stopped()
+        assertEquals(listOf("over 1700000000"), told())
+        assertEquals(listOf(WristRing.NO_SNOOZE), results)
+    }
+
+    @Test
+    fun `put off, and the phone goes on all the same, so does the wrist`() = runTest {
+        stops = false
+        start()
+        rings()
+        seconds(8)
+        told()
+        wristSays(off = false)
+        seconds(4)
+        assertEquals("the phone may take a moment", emptyList<String>(), told())
+        seconds(1)
+        assertEquals(listOf("ring 1700000000 at 1700000000"), told())
+        stopped()
+        assertEquals(listOf(WristRing.WENT_ON), results)
+    }
+
+    @Test
+    fun `turned off after it couldn't be put off, it is over`() = runTest {
+        hasButtons = false
+        start()
+        rings()
+        seconds(8)
+        wristSays(off = false)
+        seconds(5)
+        told()
+        hasButtons = true
+        wristSays(off = true)
+        assertEquals(listOf(AlarmButton.SNOOZE, AlarmButton.OFF), pressed)
+        assertEquals(listOf(WristRing.OFF), results)
+        assertEquals(emptyList<String>(), told())
+    }
+
+    @Test
+    fun `stopped on the phone while the wrist still shows that it was put off, nothing more is told there`() = runTest {
+        hasButtons = false
+        start()
+        rings()
+        seconds(8)
+        told()
+        wristSays(off = false)
+        seconds(2)
+        stopped()
+        seconds(60)
+        assertEquals("it would stop an alarm of the band's own", emptyList<String>(), told())
+        assertEquals(listOf(WristRing.NO_SNOOZE), results)
     }
 
     @Test
