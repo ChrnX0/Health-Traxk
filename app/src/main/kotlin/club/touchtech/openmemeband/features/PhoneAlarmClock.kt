@@ -149,7 +149,7 @@ class PhoneAlarmClock(
     @Synchronized
     private fun onNextAlarm() {
         val signs = signs ?: return
-        if (signs.nextAlarm(alarms.nextAlarmClock?.triggerTime, now())) saw("the time of an alarm")
+        if (signs.nextAlarm(alarms.nextPhoneAlarm(), now())) saw("the time of an alarm")
     }
 
     @Synchronized

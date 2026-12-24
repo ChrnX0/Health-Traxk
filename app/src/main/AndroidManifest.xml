@@ -36,6 +36,8 @@
     <!-- Android 17 ignores a change of volume or ringer from an app nobody opened since the phone restarted, unless it may set exact
          alarms. Find phone, mute and the music's volume, asked for on the band, need that. RepeatAlarm is then never late either. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- A touch on the phone's next alarm opens its clock. Clocks keep that page behind this permission, and nothing is asked for it. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Phone GPS for outdoor workouts started on the band (it has no GPS of its own). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

@@ -90,9 +90,9 @@ class PhoneAlarmClockTest {
 
     private fun intent(action: String) = PendingIntent.getBroadcast(context, action.hashCode(), Intent(action), PendingIntent.FLAG_IMMUTABLE)
 
-    private fun nextAlarm(at: Long?) {
+    private fun nextAlarm(at: Long?, show: PendingIntent? = null) {
         alarms.cancel(intent("rings"))
-        if (at != null) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, null), intent("rings"))
+        if (at != null) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), intent("rings"))
         context.sendBroadcast(Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED))
     }
 
@@ -169,6 +169,15 @@ class PhoneAlarmClockTest {
         told()
         plays(AudioAttributes.USAGE_ALARM)
         assertEquals(since(60, heard = true), clock.ringing.value)
+    }
+
+    /** Samsung's clock gives Android the hour to go to bed as if it were an alarm. */
+    @Test
+    fun `the time of something that is no alarm explains no sound`() = runTest {
+        nextAlarm(SEVEN, show = intent("bedtime").also { shadowOf(it).setCreatorPackage(SAMSUNGS) })
+        start()
+        plays(AudioAttributes.USAGE_ALARM)
+        assertNull(clock.ringing.value)
     }
 
     @Test
