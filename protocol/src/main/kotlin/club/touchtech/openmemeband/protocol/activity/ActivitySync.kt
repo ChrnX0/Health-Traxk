@@ -60,10 +60,7 @@ public object ActivitySync {
  */
 public data class RealtimeStats(val steps: Int?, val calories: Int?, val heartRate: Int?, val standingHours: Int?, val band: Int = 1)
 
-/**
- * Joins decrypted channel-5 chunks (`total u16, index u16 (1-based), data`) into whole files and
- * checks their CRC. Strict about order: anything out of sequence drops the partial file.
- */
+/** Joins decrypted channel-5 chunks into whole files, see [ChunkJoiner]. */
 public class ActivityFileAssembler {
     public sealed interface Result {
         public data class Progress(val index: Int, val total: Int) : Result
@@ -71,36 +68,13 @@ public class ActivityFileAssembler {
         public data class Error(val reason: String) : Result
     }
 
-    private var total = 0
-    private var last = 0
-    private var parts = ArrayList<ByteArray>()
+    private val joiner = ChunkJoiner(minSize = ActivityFile.SIZE_PREFIX + 4)
 
-    public fun reset() {
-        total = 0
-        last = 0
-        parts = ArrayList()
-    }
+    public fun reset(): Unit = joiner.reset()
 
-    public fun feed(chunk: ByteArray): Result {
-        if (chunk.size < 4) return Result.Error("chunk of ${chunk.size} bytes").also { reset() }
-        val total = Bytes.u16(chunk, 0)
-        val index = Bytes.u16(chunk, 2)
-        if (index == 1) {
-            reset()
-            this.total = total
-        } else if (this.total == 0 || total != this.total || index != last + 1 || index > total) {
-            val why = "chunk $index/$total after $last/${this.total}"
-            reset()
-            return Result.Error(why)
-        }
-        if (total == 0 || index > total) return Result.Error("chunk $index/$total").also { reset() }
-        last = index
-        parts += chunk.copyOfRange(4, chunk.size)
-        if (index < total) return Result.Progress(index, total)
-        val bytes = parts.fold(ByteArray(0)) { acc, p -> acc + p }
-        reset()
-        if (bytes.size < ActivityFile.SIZE_PREFIX + 4) return Result.Error("file of ${bytes.size} bytes")
-        if (!ActivityFile.checkCrc(bytes)) return Result.Error("bad CRC on ${bytes.size}-byte file")
-        return Result.Complete(ActivityFile.parse(bytes))
+    public fun feed(chunk: ByteArray): Result = when (val r = joiner.feed(chunk)) {
+        is ChunkJoiner.Result.Progress -> Result.Progress(r.index, r.total)
+        is ChunkJoiner.Result.Whole -> Result.Complete(ActivityFile.parse(r.bytes))
+        is ChunkJoiner.Result.Error -> Result.Error(r.reason)
     }
 }
