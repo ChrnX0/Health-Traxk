@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -54,13 +55,16 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.theme.Omb
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.withTimeoutOrNull
 
 // ------------------------------------------------------------------ Shapes
 
@@ -129,7 +135,7 @@ fun TabScreen(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-    StayAtTop(state, content)
+    KeepPlace(state, content)
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Omb.colors.surface).windowInsetsPadding(WindowInsets.statusBars),
         state = state,
@@ -324,7 +330,7 @@ fun PushedScreen(
 /** The cards under the bar of a pushed screen, or of one of its pages: a lazy column with the 16 dp gutter, clear of the phone's own bar at the end. */
 @Composable
 internal fun PageCards(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
-    StayAtTop(state, content)
+    KeepPlace(state, content)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = state,
@@ -337,36 +343,86 @@ internal fun PageCards(state: LazyListState = rememberLazyListState(), content: 
     )
 }
 
+/** How long a page seen again looks for the place where it was. */
+private const val PLACE_MS = 10_000L
+
 /**
- * Keeps a list that is at its top there when another card becomes its first. By itself a list holds on to the card that it was showing, by its key:
- * one that comes in above it, as the data is read or something happens, would be out of sight. Further down, what is being read stays in its place.
+ * Keeps the place of a list as its cards come and go.
+ *
+ * By itself a list holds on to the card that it was showing, by its key: one that comes in above it, as the data is read or something happens, would
+ * be out of sight. So a list that is at its top stays there. Further down, what is being read stays where it is.
+ *
+ * A page seen again, after another one or with the phone turned, reads its data again. With its cards still to come, the list is too short for the
+ * place where it was, and forgets it. So it goes back to the same card once that one is there, unless a finger moves the list before.
  */
 @Composable
-private fun StayAtTop(state: LazyListState, content: LazyListScope.() -> Unit) {
+private fun KeepPlace(state: LazyListState, content: LazyListScope.() -> Unit) {
     val cards by rememberUpdatedState(content)
-    val first by remember { derivedStateOf { FirstCard().apply(cards).key } }
+    val keys by remember { derivedStateOf { CardKeys().apply(cards).all } }
+    // Where the list was when the page was last seen, until it is there again.
+    var goal by rememberSaveable(
+        stateSaver = listSaver<Place?, Any?>(
+            save = { goal ->
+                val index = state.firstVisibleItemIndex
+                (goal ?: Place(keys.getOrNull(index), index, state.firstVisibleItemScrollOffset)).let { listOf(it.key, it.index, it.offset) }
+            },
+            restore = { (key, index, offset) -> Place(key, index as Int, offset as Int).takeIf { index > 0 || offset > 0 } },
+        ),
+    ) { mutableStateOf(null) }
     // Runs once the cards have changed and before the list lays them out.
-    DisposableEffect(first) {
-        if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
+    DisposableEffect(keys) {
+        val asked = goal?.askFor(state, keys) ?: false
+        if (!asked && state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) state.requestScrollToItem(0)
         onDispose {}
+    }
+    LaunchedEffect(state) {
+        val place = goal ?: return@LaunchedEffect
+        withTimeoutOrNull(PLACE_MS) {
+            // The card may be there with the list still too short, as each card grows with what it reads.
+            snapshotFlow { state.isScrollInProgress to state.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) } }
+                .takeWhile { (moving, _) -> !moving && !place.isTopOf(state.layoutInfo) }
+                .collect { place.askFor(state, keys) }
+        }
+        goal = null
     }
 }
 
-/** Finds the key of the first card of a list. */
-private class FirstCard : LazyListScope {
-    var key: Any? = null
-        private set
-    private var found = false
+/**
+ * A place in a list: the card at its top, by its key or, without one, by its number, and how much of that card has gone by.
+ *
+ * Only what the list has laid out says where it is: its own position is the one asked for before it knows whether it can go there.
+ */
+private data class Place(val key: Any?, val index: Int, val offset: Int) {
+    private fun cardIn(list: LazyListLayoutInfo) = list.visibleItemsInfo.firstOrNull { if (key != null) key == it.key else index == it.index }
 
-    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) = note { key }
+    fun isTopOf(list: LazyListLayoutInfo): Boolean = cardIn(list)?.offset == -offset
 
-    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
-        if (count > 0) note { key?.invoke(0) }
+    /**
+     * Asks [list], with cards of these [keys], to come here. False when the card isn't there.
+     *
+     * A card that is still shorter than what had gone by of it would be out of sight, where it doesn't grow. So a pixel of it is left in sight.
+     */
+    fun askFor(list: LazyListState, keys: List<Any?>): Boolean {
+        val now = if (key != null) keys.indexOf(key) else index
+        if (now !in keys.indices) return false
+        val seen = list.layoutInfo
+        val card = cardIn(seen)
+        val short = if (card != null) card.size + seen.mainAxisItemSpacing <= offset else (seen.visibleItemsInfo.firstOrNull()?.index ?: 0) > now
+        if (short && now < keys.lastIndex) list.requestScrollToItem(now + 1, -1) else list.requestScrollToItem(now, offset)
+        return true
+    }
+}
+
+/** Reads the keys of the cards of a list, null for a card without one. */
+private class CardKeys : LazyListScope {
+    val all = mutableListOf<Any?>()
+
+    override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+        all += key
     }
 
-    private fun note(read: () -> Any?) {
-        if (!found) key = read()
-        found = true
+    override fun items(count: Int, key: ((index: Int) -> Any)?, contentType: (index: Int) -> Any?, itemContent: @Composable LazyItemScope.(index: Int) -> Unit) {
+        repeat(count) { all += key?.invoke(it) }
     }
 }
 
