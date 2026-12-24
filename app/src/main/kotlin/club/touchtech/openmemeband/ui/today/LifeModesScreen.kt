@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkState
@@ -46,6 +47,8 @@ import club.touchtech.openmemeband.ui.components.ReadWhileOpen
 import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
+import club.touchtech.openmemeband.ui.features.FeaturesViewModel
+import club.touchtech.openmemeband.ui.features.tellsEndOf
 import club.touchtech.openmemeband.ui.lists.PickDateDialog
 import club.touchtech.openmemeband.ui.lists.PickerField
 import club.touchtech.openmemeband.ui.nav.nav
@@ -56,7 +59,7 @@ import java.time.LocalDate
 
 /** Sick, travelling or on shifts: goals, silence, alarms and measuring change together, always with a last day. */
 @Composable
-internal fun LifeModesScreen() {
+internal fun LifeModesScreen(features: FeaturesViewModel = viewModel()) {
     val n = nav
     val context = LocalContext.current
     val hub = context.features
@@ -96,14 +99,14 @@ internal fun LifeModesScreen() {
             LifeModeSwitch.Status.NOT_CONFIRMED -> R.string.mode_not_confirmed
             LifeModeSwitch.Status.IDLE -> null
         }
-        if (said != null) item(key = "status") { BodyNote(stringResource(said)) }
+        if (said != null) item(key = "status") { BodyNote(stringResource(said), Modifier.tellsEndOf(FeaturesViewModel.LIFE_MODE, features)) }
         if (owed != null) {
             item(key = "owed") {
                 SettingsCard(stringResource(R.string.mode_owed_title, stringResource(LifeModeSwitch.name(owed.mode)))) {
                     BodyNote(changedOnBand(owed))
-                    PillButton(stringResource(R.string.mode_put_back), { switch.putBack(owed) }, Modifier.fillMaxWidth(), enabled = connected && !busy)
+                    PillButton(stringResource(R.string.mode_put_back), { features.changeMode { putBack(owed) } }, Modifier.fillMaxWidth(), enabled = connected && !busy)
                     if (!connected) BodyNote(stringResource(R.string.band_not_connected))
-                    TextButton(onClick = { switch.forget(owed) }, enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
+                    TextButton(onClick = { features.changeMode { forget(owed) } }, enabled = !busy) { Text(stringResource(R.string.mode_forget)) }
                 }
             }
         }
@@ -112,8 +115,12 @@ internal fun LifeModesScreen() {
                 SettingsCard(stringResource(LifeModeSwitch.name(active.mode))) {
                     BodyNote(stringResource(R.string.mode_until, dayName(LocalDate.ofEpochDay(active.to))))
                     BodyNote(stringResource(if (active.silence) R.string.mode_goals_and_silence else R.string.mode_goals_only))
-                    if (active.owed) BodyNote(changedOnBand(active))
-                    PillButton(stringResource(R.string.mode_end), { switch.end(active, putBack = connected) }, Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !busy)
+                    // While the band is being asked, only the line above: what it takes isn't known yet.
+                    if (active.owed && !busy) BodyNote(changedOnBand(active))
+                    PillButton(
+                        stringResource(R.string.mode_end), { features.changeMode { end(active, putBack = connected) } },
+                        Modifier.fillMaxWidth(), style = PillStyle.TONAL, enabled = !busy,
+                    )
                 }
             }
         } else if (owed == null) {
@@ -147,7 +154,7 @@ internal fun LifeModesScreen() {
                     }
                     PillButton(
                         stringResource(R.string.mode_start, dayName(LocalDate.ofEpochDay(until))),
-                        { mode?.let { chosen -> switch.start(chosen, LocalDate.ofEpochDay(until), silence, alarms && connected && on > 0, measure && canMeasure) } },
+                        { mode?.let { chosen -> features.changeMode { start(chosen, LocalDate.ofEpochDay(until), silence, alarms && connected && on > 0, measure && canMeasure) } } },
                         Modifier.fillMaxWidth(), large = true, enabled = mode != null && !busy && until >= day,
                     )
                 }
