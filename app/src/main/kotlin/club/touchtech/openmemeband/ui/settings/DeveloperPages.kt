@@ -4,10 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.ui.components.AdaptiveFields
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
@@ -76,6 +78,18 @@ private fun ShareLogsRow() {
     ) { navigator.push(Route.SettingsSub(SettingsPage.DIAGNOSTICS)) }
 }
 
+/** A field for a number of up to three digits. */
+@Composable
+private fun NumberField(name: String, value: String, modifier: Modifier, onChange: (String) -> Unit) = OutlinedTextField(
+    value = value,
+    onValueChange = { onChange(it.filter(Char::isDigit).take(3)) },
+    label = { Text(name) },
+    singleLine = true,
+    shape = OmbShapes.small,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    modifier = modifier,
+)
+
 /** Unhandled band messages, decoded field by field, and a request sender. */
 @Composable
 internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: FeaturesViewModel = viewModel()) {
@@ -92,27 +106,13 @@ internal fun InspectorPage(setup: SetupViewModel = viewModel(), features: Featur
         item { Footnote(stringResource(R.string.inspector_hint)) }
         item {
             SettingsCard(stringResource(R.string.settings_inspector_send)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = type,
-                        onValueChange = { type = it.filter(Char::isDigit).take(3) },
-                        label = { Text(stringResource(R.string.inspector_type)) },
-                        singleLine = true,
-                        shape = OmbShapes.small,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = subtype,
-                        onValueChange = { subtype = it.filter(Char::isDigit).take(3) },
-                        label = { Text(stringResource(R.string.inspector_subtype)) },
-                        singleLine = true,
-                        shape = OmbShapes.small,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val names = listOf(stringResource(R.string.inspector_type), stringResource(R.string.inspector_subtype))
+                AdaptiveFields(
+                    names, MaterialTheme.typography.bodyLarge, gap = 8.dp, inset = 32.dp,
+                    { NumberField(names[0], type, it) { typed -> type = typed } },
+                    { NumberField(names[1], subtype, it) { typed -> subtype = typed } },
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton(
                         stringResource(R.string.inspector_send),
                         { notConnected = !setup.sendRequest(type.toInt(), subtype.toInt()) },

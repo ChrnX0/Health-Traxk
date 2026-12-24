@@ -66,12 +66,14 @@ import club.touchtech.openmemeband.protocol.activity.TimelineZone
 import club.touchtech.openmemeband.protocol.activity.Training
 import club.touchtech.openmemeband.protocol.activity.WorkoutComparison
 import club.touchtech.openmemeband.protocol.activity.WorkoutField
+import club.touchtech.openmemeband.ui.components.FitText
 import club.touchtech.openmemeband.ui.components.FoldGroup
 import club.touchtech.openmemeband.ui.components.Footnote
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
 import club.touchtech.openmemeband.ui.components.PushedScreen
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.TimelineZoneToggleCard
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.counted
@@ -243,7 +245,8 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (distance != null) km(distance) else clock(w.seconds()), style = heroFigure, color = fg, modifier = Modifier.alignByBaseline())
+                // The time of ten hours or more is wider than the narrowest screens leave it.
+                FitText(if (distance != null) km(distance) else clock(w.seconds()), heroFigure, fg, Modifier.weight(1f, fill = false).alignByBaseline())
                 if (distance != null) {
                     Text(
                         stringResource(R.string.workouts_unit_km),
@@ -265,7 +268,7 @@ private fun Hero(w: HealthStore.Workout, sport: Sports.Sport) {
         ).take(3)
         if (cells.isNotEmpty()) BoxWithConstraints {
             // A long workout has figures wider than a third of a phone: "1.234 kcal", "12:15 /km".
-            if (largeText || !fitSideBySide(cells.map { it.second }, heroStatFigure, maxWidth, gap = 8.dp, inset = 24.dp)) {
+            if (largeText || !fitSideBySide(cells.map { it.second }, heroStatFigure, maxWidth, gap = 8.dp, inset = 24.dp, labels = cells.map { it.first })) {
                 HeroStats(fg, *cells.toTypedArray())
             } else {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -298,14 +301,12 @@ internal fun Card(content: @Composable () -> Unit) {
 internal fun CardHead(title: String, note: String?, icon: Int? = null, iconTint: Color = Omb.colors.text) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 6.dp).size(18.dp), tint = iconTint)
-        val noteText: @Composable () -> Unit = {
-            if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary)
-        }
-        Column(Modifier.weight(1f)) {
+        TextWithSide(
+            Modifier.weight(1f), below = 0.dp, oneLine = largeText, under = Alignment.Start,
+            side = { if (note != null) Text(note, style = Omb.text.rowSub.copy(fontWeight = Omb.text.meta.fontWeight), color = Omb.colors.textSecondary) },
+        ) {
             Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
-            if (largeText) noteText()
         }
-        if (!largeText) noteText()
     }
 }
 

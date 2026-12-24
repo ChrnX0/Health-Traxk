@@ -50,7 +50,9 @@ import club.touchtech.openmemeband.health.Sports
 import club.touchtech.openmemeband.health.shownDistance
 import club.touchtech.openmemeband.protocol.activity.LiveSession
 import club.touchtech.openmemeband.protocol.activity.WorkoutLog
+import club.touchtech.openmemeband.ui.components.EvenColumns
 import club.touchtech.openmemeband.ui.components.IconTile
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.NudgeCard
 import club.touchtech.openmemeband.ui.components.OmbShapes
@@ -367,25 +369,12 @@ private fun LiveCard(gps: PhoneGps.State, lostAt: Long?, onPause: () -> Unit, on
 @Composable
 private fun LiveButtons(paused: Boolean, onPause: () -> Unit, onResume: () -> Unit, onFinish: () -> Unit) {
     val c = Omb.colors
-    val main: @Composable (Modifier) -> Unit = {
+    EvenColumns(if (largeText) 1 else 2, gap = 8.dp) {
         if (paused) {
-            PillButton(stringResource(R.string.live_workout_resume), onResume, it, large = true, icon = R.drawable.ic_play_arrow, container = c.onPrimary, content = c.primary)
+            PillButton(stringResource(R.string.live_workout_resume), onResume, large = true, icon = R.drawable.ic_play_arrow, container = c.onPrimary, content = c.primary)
+            PillButton(stringResource(R.string.live_workout_finish), onFinish, style = PillStyle.OUTLINED, large = true, content = c.onPrimary)
         } else {
-            PillButton(stringResource(R.string.live_workout_pause), onPause, it, large = true, icon = R.drawable.ic_pause, container = c.onPrimary, content = c.primary)
-        }
-    }
-    val finish: @Composable (Modifier) -> Unit = {
-        PillButton(stringResource(R.string.live_workout_finish), onFinish, it, PillStyle.OUTLINED, large = true, content = c.onPrimary)
-    }
-    if (!paused || largeText) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            main(Modifier.fillMaxWidth())
-            if (paused) finish(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            main(Modifier.weight(1f))
-            finish(Modifier.weight(1f))
+            PillButton(stringResource(R.string.live_workout_pause), onPause, large = true, icon = R.drawable.ic_pause, container = c.onPrimary, content = c.primary)
         }
     }
 }
@@ -482,11 +471,7 @@ private fun WeekCard(log: List<WorkoutLog.Entry>) {
             }
         }
         // The first and the last week, by the day they begin on.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf(weeks.first(), weeks.last()).forEach { w ->
-                Text(ShortDate.DAY.format(uiLocale()).format(w.window.start), style = Omb.text.meta, color = c.textSecondary)
-            }
-        }
+        LabelsAlong(listOf(weeks.first(), weeks.last()).map { ShortDate.DAY.format(uiLocale()).format(it.window.start) }, Omb.text.meta, c.textSecondary)
         Text(
             usual?.let { stringResource(R.string.ux_workouts_usual, hm(it / 60)) } ?: stringResource(R.string.ux_workouts_weeks, WEEKS),
             style = Omb.text.meta, color = c.textSecondary,

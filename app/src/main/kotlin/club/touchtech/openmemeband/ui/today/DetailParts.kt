@@ -42,6 +42,8 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.largeText
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.OmbShapes
+import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.components.chartCard
 import club.touchtech.openmemeband.ui.components.dimmedUnless
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -87,15 +89,11 @@ fun DetailCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 
 /** "By hour" on the left, a note ("Peak 1,520 at 14:00") or a legend on the right. */
 @Composable
-fun CardHeader(title: String, note: String? = null) {
-    val below = largeText
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.cardTitle, color = Omb.colors.text)
-            if (note != null && below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary)
-        }
-        if (note != null && !below) Text(note, style = noteStyle(), color = Omb.colors.textSecondary, textAlign = TextAlign.End)
-    }
+fun CardHeader(title: String, note: String? = null) = TextWithSide(
+    Modifier.fillMaxWidth(), gap = 8.dp, below = 0.dp, oneLine = largeText, under = Alignment.Start,
+    side = { if (note != null) Text(note, style = noteStyle(), color = Omb.colors.textSecondary) },
+) {
+    WholeText(title, style = Omb.text.cardTitle, color = Omb.colors.text)
 }
 
 @Composable
@@ -133,11 +131,12 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = c.primary)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.rowTitle, color = c.text)
-            Text(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+        TextWithSide(Modifier.weight(1f), gap = 14.dp, side = { Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.text) }) {
+            Column {
+                WholeText(title, style = Omb.text.rowTitle, color = c.text)
+                WholeText(subtitle, style = Omb.text.rowSub, color = c.textSecondary)
+            }
         }
-        Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = c.text)
     }
 }
 
@@ -145,16 +144,14 @@ fun SettingsLink(@DrawableRes icon: Int, title: String, subtitle: String, onClic
 @Composable
 fun SpotCard(title: String, time: String, value: String) {
     val c = Omb.colors
-    Row(
+    TextWithSide(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        side = { Text(value, style = OmbType.figureS.copy(fontSize = OmbType.figureM.fontSize * 0.9f), color = c.text) },
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Omb.text.rowTitle, color = c.text)
-            Text(time, style = Omb.text.rowSub, color = c.textSecondary)
+        Column {
+            WholeText(title, style = Omb.text.rowTitle, color = c.text)
+            WholeText(time, style = Omb.text.rowSub, color = c.textSecondary)
         }
-        Text(value, style = OmbType.figureS.copy(fontSize = OmbType.figureM.fontSize * 0.9f), color = c.text)
     }
 }
 

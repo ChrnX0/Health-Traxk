@@ -44,6 +44,7 @@ import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PillStyle
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.lists.PickTimeDialog
 import club.touchtech.openmemeband.ui.theme.Omb
@@ -318,13 +319,11 @@ internal fun HiddenSleepsSheet(hidden: List<HealthStore.Sleep>, whenText: (Healt
             Text(stringResource(R.string.traxk_mark_hidden_title), style = Omb.text.sheetTitle, color = Omb.colors.text)
             Text(stringResource(R.string.traxk_mark_hidden_body), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             hidden.forEach { session ->
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                TextWithSide(
+                    Modifier.fillMaxWidth(), gap = 8.dp,
+                    side = { PillButton(stringResource(R.string.traxk_mark_restore), { onRestore(session) }, style = PillStyle.TONAL) },
                 ) {
-                    Text(whenText(session), style = Omb.text.rowTitle, color = Omb.colors.text, modifier = Modifier.weight(1f))
-                    PillButton(stringResource(R.string.traxk_mark_restore), { onRestore(session) }, style = PillStyle.TONAL)
+                    Text(whenText(session), style = Omb.text.rowTitle, color = Omb.colors.text)
                 }
             }
         }

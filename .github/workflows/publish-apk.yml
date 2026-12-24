@@ -8,8 +8,9 @@ on:
 permissions:
   contents: read
 
+# A new commit on main ends the publication of the one before. A try on another branch has its own.
 concurrency:
-  group: publish-apk
+  group: publish-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,8 +27,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # The job "apk" of android.yml keeps the libraries.
+          cache-read-only: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -55,11 +59,18 @@ jobs:
           VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))
           echo "version-code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version-name=build.$VERSION_CODE+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - name: Assemble APK
+      - name: Assemble the APK, test the protocol, and list every test of the app
         env:
           OMB_VERSION_CODE: ${{ steps.identity.outputs.version-code }}
           OMB_VERSION_NAME: ${{ steps.identity.outputs.version-name }}
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleDebug :protocol:test :app:testDebugUnitTest --test-dry-run
+      - name: Upload the list of tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-all
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: error
+          overwrite: true
       - name: Verify APK signing certificate
         run: |
           expected="a930e33bca6ea3ce3fade68780b88aca6195c050b9ee675511e7f9cc66fc66d7"
@@ -93,6 +104,12 @@ jobs:
       OMB_VERSION_NAME: ${{ needs.apk.outputs.version-name }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tests-*
+          path: tests
+      - name: Check that every test ran once
+        run: python3 tools/ci/test_parts.py tests
       - uses: actions/download-artifact@v4
         with:
           name: dist

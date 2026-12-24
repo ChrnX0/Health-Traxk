@@ -65,6 +65,7 @@ import club.touchtech.openmemeband.ui.components.RowGroupScope
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.SwitchListRow
 import club.touchtech.openmemeband.ui.components.TextWithSide
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.lists.ListsEntryViewModel
 import club.touchtech.openmemeband.ui.lists.SosAlertsRow
@@ -424,9 +425,13 @@ private fun Hero(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(36.dp)).background(c.primary).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
+        TextWithSide(
+            Modifier.fillMaxWidth(), beside = Alignment.Top,
+            // Without the access nothing is forwarded, so it doesn't look on.
+            side = { CardSwitch(stringResource(R.string.alerts_hero_title), s.notificationsOn && hasAccess, onSwitch, on = c.onPrimary, off = c.primary) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                WholeText(
                     stringResource(R.string.alerts_hero_title),
                     style = Omb.text.barTitle.copy(lineHeight = 27.sp, letterSpacing = (-0.025).em),
                     color = c.onPrimary,
@@ -444,13 +449,12 @@ private fun Hero(
                     )
                 }
             }
-            // Without the access nothing is forwarded, so it doesn't look on.
-            CardSwitch(stringResource(R.string.alerts_hero_title), s.notificationsOn && hasAccess, onSwitch, on = c.onPrimary, off = c.primary)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val order = recent.withIndex().associate { it.value to it.index }
-            val shown = s.allowedApps.sortedWith(compareBy({ order[it] ?: Int.MAX_VALUE }, { it })).take(MAX_HERO_ICONS)
-            if (shown.isNotEmpty()) {
+        val order = recent.withIndex().associate { it.value to it.index }
+        val shown = s.allowedApps.sortedWith(compareBy({ order[it] ?: Int.MAX_VALUE }, { it })).take(MAX_HERO_ICONS)
+        TextWithSide(
+            Modifier.fillMaxWidth(), below = 12.dp, leads = true,
+            side = {
                 Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
                     shown.forEach { pkg ->
                         Box(Modifier.size(36.dp).clip(CircleShape).background(c.primary).padding(2.dp)) {
@@ -458,10 +462,10 @@ private fun Hero(
                         }
                     }
                 }
-            }
+            },
+        ) {
             val n = s.allowedApps.size
             TextWithSide(
-                Modifier.weight(1f),
                 side = {
                     PillButton(
                         stringResource(R.string.feat_choose_apps),

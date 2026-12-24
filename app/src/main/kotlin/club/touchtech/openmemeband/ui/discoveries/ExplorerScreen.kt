@@ -49,6 +49,7 @@ import club.touchtech.openmemeband.ui.components.AdaptiveCards
 import club.touchtech.openmemeband.ui.components.ChartScrub
 import club.touchtech.openmemeband.ui.components.DataTableSheet
 import club.touchtech.openmemeband.ui.components.Explain
+import club.touchtech.openmemeband.ui.components.LabelsAlong
 import club.touchtech.openmemeband.ui.components.ListRow
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
@@ -331,9 +332,7 @@ internal fun PairChart(pair: MeasurePair) {
             Line(pair.second, pair.b, picked)
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(0, pair.a.size / 2, pair.a.lastIndex).forEach { Text(pair.day(it).format(format), style = Omb.text.meta, color = c.textSecondary) }
-    }
+    LabelsAlong(listOf(0, pair.a.size / 2, pair.a.lastIndex).map { pair.day(it).format(format) }, Omb.text.meta, c.textSecondary)
 }
 
 /** One number's days as a line from its lowest to its highest, under its name: two of them can have the same colour. */

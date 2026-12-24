@@ -18,9 +18,12 @@ import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -121,6 +125,18 @@ fun OmbSnackbar(data: SnackbarData) {
     ) {
         Text(data.visuals.message, style = Omb.text.body, color = c.inverseOnSurface, modifier = Modifier.padding(top = 6.dp, end = 12.dp, bottom = 6.dp))
     }
+}
+
+/** The height in pixels of each thing that stays at the foot of its page: snackbars sit above them. */
+val LocalFootHeights = staticCompositionLocalOf<SnapshotStateMap<Any, Int>> { error("No foot heights") }
+
+/** [content] that stays at the foot of its page, such as the button that adds to a list: snackbars show above it rather than over it. */
+@Composable
+internal fun AtTheFoot(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val heights = LocalFootHeights.current
+    val me = remember { Any() }
+    DisposableEffect(heights) { onDispose { heights -= me } }
+    Box(modifier.onSizeChanged { heights[me] = it.height }) { content() }
 }
 
 /** The time-left band: a light wash over the inverse surface. */

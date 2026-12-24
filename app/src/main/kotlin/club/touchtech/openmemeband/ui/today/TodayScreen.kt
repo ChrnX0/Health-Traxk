@@ -91,6 +91,7 @@ import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.theme.OmbType
 import club.touchtech.openmemeband.health.HealthConnectExport
 import club.touchtech.openmemeband.protocol.activity.TodayCardOrder
+import club.touchtech.openmemeband.ui.components.TextWithSide
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -505,7 +506,6 @@ internal fun TodaySyncCard(
     }
     val transient = link is LinkState.Connecting || link is LinkState.LoggingIn
     val iconColor = if (connected) c.onMintContainer else c.textSecondary
-    // Beside the text, or under it when the text is large.
     val action: @Composable () -> Unit = {
         when {
             onSetup != null -> TextButton(onClick = onSetup) { Text(stringResource(R.string.bn_set_up)) }
@@ -518,19 +518,19 @@ internal fun TodaySyncCard(
         Modifier.fillMaxWidth().clip(OmbShapes.group).background(c.surfaceContainer),
     ) {
         val details = if (onDetails != null) Modifier.clickable(role = Role.Button, onClick = onSetup ?: onDetails) else Modifier
-        Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f).then(details).padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            Modifier.fillMaxWidth().then(details).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(if (connected) c.mintContainer else c.surface),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(18.dp), tint = iconColor)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Icon(painterResource(R.drawable.ic_sync), null, Modifier.size(18.dp), tint = iconColor)
+            }
+            TextWithSide(Modifier.weight(1f), gap = 4.dp, below = 0.dp, oneLine = largeText, side = action) {
+                Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(headline), style = Omb.text.rowTitle, color = c.text)
                     Text(
                         when {
@@ -545,9 +545,7 @@ internal fun TodaySyncCard(
                     )
                 }
             }
-            if (!largeText) action()
         }
-        if (largeText) Box(Modifier.padding(start = 44.dp, end = 4.dp)) { action() }
         if (sync.running && sync.total > 0) {
             LinearProgressIndicator(
                 progress = { (sync.done.toFloat() / sync.total).coerceIn(0f, 1f) },
@@ -682,6 +680,8 @@ private fun WeekStrip(
             val met = inputs.progress(goals).map { it.met }
             Column(
                 Modifier
+                    // Narrower where the seven don't fit: the last one, today, would get what the others leave.
+                    .weight(1f, fill = false)
                     .width(46.dp)
                     .clip(CircleShape)
                     .background(if (on) c.primary else androidx.compose.ui.graphics.Color.Transparent)

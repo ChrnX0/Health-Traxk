@@ -53,10 +53,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.ui.components.Footnote
+import club.touchtech.openmemeband.ui.components.OmbTopBar
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.corners
 import club.touchtech.openmemeband.ui.components.rememberHoistedTextFieldState
+import club.touchtech.openmemeband.ui.components.WholeText
 import club.touchtech.openmemeband.ui.features.AppEntry
 import club.touchtech.openmemeband.ui.features.FeaturesViewModel
 import club.touchtech.openmemeband.ui.nav.Route
@@ -79,13 +81,11 @@ fun AppPickerScreen() {
     val allTitle = stringResource(R.string.alerts_picker_all)
 
     Column(Modifier.screenSurface(c.surface)) {
-        AlertsTopBar(
-            title = stringResource(R.string.alerts_picker_title),
-            subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.size),
+        OmbTopBar(
+            stringResource(R.string.alerts_picker_title),
             onBack = { navigator.back() },
-            navIcon = R.drawable.ic_close,
-            navLabel = stringResource(R.string.alerts_picker_close),
-            titleSize = 20,
+            subtitle = stringResource(R.string.alerts_picker_chosen, s.allowedApps.size),
+            closes = true,
         ) {
             PillButton(stringResource(R.string.alerts_picker_done), { navigator.back() }, Modifier.heightIn(min = 40.dp))
         }
@@ -206,7 +206,7 @@ private fun PickRow(app: AppEntry, checked: Boolean, onToggle: () -> Unit, onRul
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         AppIcon(app.packageName, 36.dp, RoundedCornerShape(12.dp))
-        Text(app.label, style = Omb.text.rowTitle, color = c.text, modifier = Modifier.weight(1f))
+        WholeText(app.label, style = Omb.text.rowTitle, color = c.text, modifier = Modifier.weight(1f))
         if (checked) {
             Box(
                 Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRules),

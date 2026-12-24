@@ -115,7 +115,7 @@ fun BandLayoutScreen() {
                     menuDraft = menuStart
                     sportsDraft = sportsStart
                 }, style = PillStyle.TEXT)
-                PillButton(stringResource(R.string.bandsettings_layout_save), ::save, enabled = connected)
+                PillButton(stringResource(R.string.bandsettings_layout_save), { save() }, enabled = connected)
             }
         },
         state = listState,

@@ -3,6 +3,7 @@ package club.touchtech.openmemeband.ui
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -195,6 +196,11 @@ class CoveredByThePhoneTest : RealApp() {
     /** What can be pressed reaches up to 6 dp further, on each side, than what is drawn of it. */
     private fun whole(node: SemanticsNode, unseen: Int = 0) = node.size.height > 0 && node.boundsInWindow.height >= node.size.height - unseen * dp
 
+    /** From where to where a part goes across the window, in dp, with what is out of it. */
+    private fun across(node: SemanticsNode) = (node.layoutInfo.getModifierInfo().firstOrNull()?.coordinates ?: node.layoutInfo.coordinates).let {
+        it.localToWindow(Offset.Zero).x / dp..it.localToWindow(Offset(it.size.width.toFloat(), 0f)).x / dp
+    }
+
     /** Moves to the end whatever the window at the front has that moves. */
     private fun toTheEnd() = repeat(4) {
         moves().forEach { it.config[SemanticsActions.ScrollBy].action?.invoke(0f, 10_000f) }
@@ -224,6 +230,20 @@ class CoveredByThePhoneTest : RealApp() {
         tap("31 de dezembro de 2100")
         tap("OK")
         assertEquals(LocalDate.of(2100, 12, 31), chosen)
+    }
+
+    /** Android's calendar is 360 dp wide, and the screen has 320 with its largest zoom: the last day of each week and the buttons were partly out. */
+    @Test
+    fun `with the screen zoom at its largest, the calendar has both its sides`() {
+        open(width = 320, height = 693)
+        var chosen: LocalDate? = null
+        activity.setContent { OpenMemeBandTheme(reduceMotion = true) { PickDateDialog(LocalDate.of(2026, 12, 24), { chosen = it }, {}) } }
+        assertSees("31 de dezembro de 2026")
+        val out = nodes().map { words(it) to across(it) }.filter { (_, sides) -> sides.start < 0 || sides.endInclusive > 320 }
+        assertEquals("out of the screen", emptyList<Any>(), out)
+        tap("26 de dezembro de 2026")
+        tap("OK")
+        assertEquals(LocalDate.of(2026, 12, 26), chosen)
     }
 
     /** Also with everything on screen as large as Android can make it. */
