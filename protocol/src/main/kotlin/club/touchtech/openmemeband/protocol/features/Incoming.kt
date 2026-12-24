@@ -122,6 +122,12 @@ public sealed interface Incoming {
     /** The band answered an alarm change (or reported one); re-read the list. */
     public data class AlarmsChanged(val subtype: Int, val status: Int?) : Incoming
 
+    /**
+     * The band has stopped ringing the phone's alarm [id], see [PhoneAlarm]. [off]: someone pressed its off button. Otherwise it
+     * was the snooze button, the screen turned off, or a minute with no touch.
+     */
+    public data class PhoneAlarmAnswer(val id: Long, val off: Boolean) : Incoming
+
     /** Reply to 17/10: the band's world clocks as Xiaomi city codes, in its order. */
     public data class WorldClockList(val codes: List<String>) : Incoming
 
@@ -317,6 +323,7 @@ public sealed interface Incoming {
                     HolidayCalendar.SUB_ANSWER -> Ack(type, subtype, cmd.int(STATUS) ?: 0)
                     Alarms.SUB_LIST -> Alarms.parseList(cmd.message(F_SCHEDULE))
                     in ALARM_CHANGES -> AlarmsChanged(subtype, cmd.int(STATUS))
+                    PhoneAlarm.SUB -> PhoneAlarm.parse(cmd.message(F_SCHEDULE))
                     WorldClocks.SUB_LIST -> WorldClockList(WorldClocks.parseList(cmd.message(F_SCHEDULE)))
                     WorldClocks.SUB_ADD, WorldClocks.SUB_REMOVE ->
                         WorldClocksChanged(subtype, cmd.message(F_SCHEDULE)?.int(WorldClocks.F_STATUS) ?: cmd.int(STATUS))
