@@ -117,6 +117,7 @@ import club.touchtech.openmemeband.health.timing
 import club.touchtech.openmemeband.health.usualBefore
 import club.touchtech.openmemeband.health.usualSleep
 import club.touchtech.openmemeband.features.LifeModeSwitch
+import club.touchtech.openmemeband.protocol.activity.KeptRecording
 import club.touchtech.openmemeband.protocol.activity.LifeMode
 import club.touchtech.openmemeband.protocol.activity.LifeModes
 import club.touchtech.openmemeband.health.asOne
@@ -162,6 +163,7 @@ import club.touchtech.openmemeband.ui.health.SleepNight
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
 import club.touchtech.openmemeband.ui.nav.nav
+import club.touchtech.openmemeband.ui.recordings.nightFacts
 import club.touchtech.openmemeband.ui.theme.Omb
 import club.touchtech.openmemeband.ui.today.Period
 import club.touchtech.openmemeband.ui.today.PeriodArrows
@@ -296,6 +298,8 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                 val version by sleepVm.version.collectAsStateWithLifecycle()
                 val known = remember(sleepVm, day, version) { sleepVm.cachedDay(day) }
                 val loaded by produceState(known, day, version) { value = sleepVm.loadDay(day) }
+                val recordingChanges by sleepVm.recordingChanges.collectAsStateWithLifecycle()
+                val recordings by produceState(emptyList<KeptRecording>(), day, recordingChanges) { value = sleepVm.recordings(day) }
                 val story by produceState<NightStory?>(null, day, version, diaryVersion, modesVersion) {
                     value = if (day.main.nap) null else stories.load(day, (version * 31 + diaryVersion) * 31 + modesVersion)
                 }
@@ -544,6 +548,13 @@ fun SleepScreen(openOn: LocalDate? = null, openPeriod: Period = Period.DAY, slee
                     }
                     item(key = "actions") {
                         RowGroup {
+                            recordings.forEach { recording ->
+                                row {
+                                    NavRow(stringResource(R.string.rec_title), if (recordings.size > 1) nightFacts(recording) else null, icon = R.drawable.ic_waves) {
+                                        navigator.turnTo(Route.NightRecording(recording.key))
+                                    }
+                                }
+                            }
                             row { NavRow(stringResource(R.string.traxk_ai_sleep), icon = R.drawable.ic_help_outline) { assistantStart = day.main.recordedStart } }
                             row { NavRow(stringResource(R.string.traxk_adjust_action), icon = R.drawable.ic_schedule) { adjustStart = day.main.recordedStart } }
                             row { NavRow(stringResource(R.string.traxk_mark_action), icon = R.drawable.ic_edit) { markStart = day.main.recordedStart } }
