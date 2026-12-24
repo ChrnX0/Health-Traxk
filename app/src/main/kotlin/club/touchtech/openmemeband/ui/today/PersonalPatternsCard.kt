@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +19,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.protocol.discovery.PersonalRange.Position
 import club.touchtech.openmemeband.ui.components.OmbShapes
 import club.touchtech.openmemeband.ui.components.OmbSheet
+import club.touchtech.openmemeband.ui.components.TextButton
 import club.touchtech.openmemeband.ui.components.counted
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt

@@ -66,6 +66,12 @@ class DrawnTextsTest {
     @Test
     fun `a text with nothing over it is whole`() = kinds.forEach { (kind, text) -> assertEquals(kind, emptyList<String>(), unread { text() }) }
 
+    /** The "o" of the first word is halfway between two points of the page. Far down a long one it took the other point than in its copy. */
+    @Test
+    @Config(qualifiers = "+h7000dp")
+    fun `a letter halfway between two points is whole`() =
+        assertEquals(emptyList<String>(), unread { Text("Diário matinal", Modifier.offset(8.dp, 6200.dp), style = Omb.text.sheetTitle) })
+
     @Test
     fun `a text with something over its last letters is found`() = kinds.forEach { (kind, text) ->
         val found = unread {

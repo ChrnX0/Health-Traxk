@@ -135,7 +135,7 @@ internal fun PermissionHistoryPage() {
                         val level = levelLabel(entry.access, entry.level)
                         ListRow(
                             title = accessLabel(entry.access),
-                            subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level} · ${dateTime(context, entry.at)}",
+                            subtitle = "${if (entry.first) stringResource(R.string.traxk_perm_first, level) else level}\u00A0· ${dateTime(context, entry.at)}",
                         )
                     }
                 }

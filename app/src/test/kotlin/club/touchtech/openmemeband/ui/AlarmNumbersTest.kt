@@ -1,6 +1,7 @@
 package club.touchtech.openmemeband.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import club.touchtech.openmemeband.features
 import club.touchtech.openmemeband.ui.nav.Tab
@@ -12,8 +13,8 @@ import org.junit.Test
 class AlarmNumbersTest : RealUse() {
     /** What the ribbon of Hoje offers to those who can't slide the alarm on it. */
     private fun move(how: String) {
-        val alarm = find("06:30") { n -> n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == how } }
-        alarm.config[SemanticsActions.CustomActions].first { it.label == how }.action()
+        fun offered(n: SemanticsNode) = n.config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label.replace('\u00a0', ' ') == how }
+        offered(find("06:30") { offered(it) != null })!!.action()
         settle(300)
     }
 

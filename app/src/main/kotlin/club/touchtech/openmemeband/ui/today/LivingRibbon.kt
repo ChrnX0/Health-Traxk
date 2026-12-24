@@ -330,12 +330,12 @@ private fun labelsOf(
     val c = Omb.colors
     return buildList {
         day.moments.forEach { m ->
-            val lasted = "${clock.at(m.start)} · ${formatMinutes(m.minutes)}"
+            val lasted = "${clock.at(m.start)}\u00A0· ${formatMinutes(m.minutes)}"
             when (m.kind) {
                 MomentKind.SLEEP, MomentKind.NAP -> {
                     if (m.start >= day.start) add(Label(DayItem.Past(m), stringResource(R.string.day_label_asleep), clock.at(m.start), 5, R.drawable.ic_bedtime, c.sleep))
                     if (m.end <= day.end) {
-                        val slept = "${clock.at(m.end)} · ${formatMinutes(m.minutes)}"
+                        val slept = "${clock.at(m.end)}\u00A0· ${formatMinutes(m.minutes)}"
                         add(Label(DayItem.Past(m, m.end), stringResource(R.string.day_label_awake), slept, 1, R.drawable.ic_sunny, c.sleep))
                     }
                 }

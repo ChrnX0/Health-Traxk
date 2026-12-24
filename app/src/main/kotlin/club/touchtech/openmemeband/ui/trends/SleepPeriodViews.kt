@@ -227,11 +227,11 @@ internal fun LazyListScope.sleepPeriod(
                                 val to = d.night?.last
                                 // The hours go with the length on the right: of the time in bed when that is all there is.
                                 val start = from?.run { if (main?.recordedSleepMinutes == null) inBed ?: start else start }
-                                if (start != null && to != null) add("${clock(start, from.zone)} → ${clock(to.end, to.zone)}")
+                                if (start != null && to != null) add("${clock(start, from.zone)}\u00A0→ ${clock(to.end, to.zone)}")
                                 d.score?.let { add(stringResource(R.string.sleep_row_score, it.value)) }
                                 val naps = d.night?.naps.orEmpty().count { it !== main }
                                 if (naps > 0) add(pluralStringResource(R.plurals.sleep_row_naps, naps, naps))
-                            }.joinToString(" · ").ifEmpty { null }
+                            }.joinToString("\u00A0· ").ifEmpty { null }
                             ListRow(
                                 title = dayName(d.date),
                                 subtitle = sub,
@@ -262,7 +262,7 @@ internal fun LazyListScope.sleepPeriod(
                     missing.stretches().map { run ->
                         val from = formatter.format(run.start)
                         if (run.start == run.endInclusive) from else stringResource(R.string.disc_span, from, formatter.format(run.endInclusive))
-                    }.joinToString(" · "),
+                    }.joinToString("\u00A0· "),
                     style = Omb.text.rowSub, color = Omb.colors.text)
                 Text(stringResource(R.string.traxk_sleep_missing_dates_note), style = Omb.text.rowSub, color = Omb.colors.textSecondary)
             }
@@ -377,7 +377,7 @@ private fun SleepStageAveragesCard(averages: SleepStageAverages) {
                     Swatch(look.color, size = 14.dp)
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(look.label), style = Omb.text.rowTitle.copy(fontWeight = FontWeight.Bold), color = c.text)
-                        Text("${hm(min)} · $pct%", style = Omb.text.meta, color = c.textSecondary)
+                        Text("${hm(min)}\u00A0· $pct%", style = Omb.text.meta, color = c.textSecondary)
                     }
                 }
             }

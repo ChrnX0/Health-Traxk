@@ -141,7 +141,7 @@ internal object HomeWidgets {
         val detail = listOfNotNull(
             if (seen.charging == true) context.getString(R.string.traxk_widget_charging) else null,
             seen.batteryAt?.let { context.getString(R.string.traxk_widget_read_at, whenText(context, it)) },
-        ).joinToString(" · ")
+        ).joinToString("\u00A0· ")
         return views(
             context,
             icon = R.drawable.ic_watch,

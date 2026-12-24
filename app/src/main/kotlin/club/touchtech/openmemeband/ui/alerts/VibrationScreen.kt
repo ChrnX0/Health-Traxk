@@ -212,7 +212,7 @@ private fun ChoiceSheet(alert: VibrationAssignment, settings: VibrationSettings,
         val testName = stringResource(R.string.vib_test_named, name)
         ListRow(
             title = name,
-            subtitle = listOfNotNull(if (id == alert.patternId) stringResource(R.string.vib_in_use) else null, note).joinToString(" · ").ifEmpty { null },
+            subtitle = listOfNotNull(if (id == alert.patternId) stringResource(R.string.vib_in_use) else null, note).joinToString("\u00A0· ").ifEmpty { null },
             onClick = {
                 onClose()
                 onChoose()

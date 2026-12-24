@@ -48,7 +48,7 @@ internal fun NightStoryCards(story: NightStory, zone: ZoneId) {
 internal fun NightWhy(story: NightStory, ink: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         story.length.normal?.let {
-            Text(stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())} – ${formatMinutes(it.high.roundToInt())}"), style = Omb.text.body, color = ink)
+            Text(stringResource(R.string.day_normal, "${formatMinutes(it.low.roundToInt())}\u00A0– ${formatMinutes(it.high.roundToInt())}"), style = Omb.text.body, color = ink)
         }
         story.resembles?.let {
             Text(

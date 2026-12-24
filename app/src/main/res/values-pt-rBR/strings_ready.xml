@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The recovery score, opened up: what each input weighs and whether it matched how the user felt. -->
-    <string name="ready_part">%1$d de 100 · %2$d%% da nota</string>
+    <string name="ready_part">%1$d de 100\u00A0· %2$d%% da nota</string>
     <string name="ready_ask">Bate com o que você sente?</string>
     <string name="ready_better">Estou melhor</string>
     <string name="ready_same">Bate</string>

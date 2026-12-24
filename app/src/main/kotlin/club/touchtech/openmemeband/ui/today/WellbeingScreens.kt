@@ -83,7 +83,7 @@ private fun dayOf(epoch: Long): Long = Instant.ofEpochSecond(epoch).atZone(ZoneI
 internal fun ScalePills(title: String, low: String, high: String, value: Int?, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = Omb.text.rowTitle, color = Omb.colors.text)
-        ChoicePills((1..5).map { it to if (it == 1) "1 · $low" else if (it == 5) "5 · $high" else "$it" }, value ?: 0, onSelect = onPick)
+        ChoicePills((1..5).map { it to if (it == 1) "1\u00A0· $low" else if (it == 5) "5\u00A0· $high" else "$it" }, value ?: 0, onSelect = onPick)
     }
 }
 
@@ -151,7 +151,7 @@ internal fun SymptomsScreen(health: HealthViewModel = viewModel()) {
                                     stringResource(R.string.traxk_symptom_level, s.intensity),
                                     s.minutes?.let { formatMinutes(it) },
                                     s.note.ifBlank { null },
-                                ).joinToString(" · "),
+                                ).joinToString("\u00A0· "),
                                 onClick = { editing = s },
                             )
                         }
@@ -300,7 +300,7 @@ internal fun TipsScreen(suggested: String = "") {
             item(key = "done") {
                 RowGroup {
                     answered.forEach { t ->
-                        row { TipRow(t.text, listOfNotNull(t.outcome?.let { stringResource(it.label()) }, dayName(noonOf(t.since))).joinToString(" · "), t.id) }
+                        row { TipRow(t.text, listOfNotNull(t.outcome?.let { stringResource(it.label()) }, dayName(noonOf(t.since))).joinToString("\u00A0· "), t.id) }
                     }
                 }
             }

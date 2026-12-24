@@ -116,7 +116,7 @@ internal fun dailyGoalsSummary(goals: List<DailyGoal>): String {
             GoalKind.DISTANCE -> stringResource(R.string.settings_goal_distance, g.target)
         }
     }
-    return parts.joinToString(" · ").replaceFirstChar { it.titlecase() }
+    return parts.joinToString("\u00A0· ").replaceFirstChar { it.titlecase() }
 }
 
 // ------------------------------------------------------------------ Health Connect and GPS

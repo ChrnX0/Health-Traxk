@@ -16,8 +16,8 @@
     <string name="wrist_yes">Sim</string>
     <string name="wrist_no">Não</string>
     <string name="wrist_unanswered">Sem resposta</string>
-    <string name="wrist_none_yet">Nenhuma resposta nos últimos 7 dias.</string>
-    <string name="wrist_week">Últimos 7 dias: %2$s com resposta, sim em %1$d.</string>
+    <string name="wrist_none_yet">Nenhuma resposta nos últimos 7\u00A0dias.</string>
+    <string name="wrist_week">Últimos 7\u00A0dias: %2$s com resposta, sim em %1$d.</string>
     <string name="wrist_delete">Excluir esta pergunta e as respostas dela?</string>
     <string name="wrist_no_permission">As notificações deste app estão desligadas, então a pergunta só pode aparecer na pulseira.</string>
     <string name="wrist_how">A pergunta chega como notificação no celular e na pulseira. Na pulseira, toque em “Abrir no celular” para dizer sim; nada se abre. Para dizer não, use o celular. Um dia sem resposta fica como desconhecido, nunca como não. A hora pode atrasar alguns minutos com o celular parado. A resposta pela pulseira está em teste.</string>
@@ -65,7 +65,7 @@
     <string name="mode_ends_sensors">A medição da pulseira continua mudada. Toque para voltar como estava.</string>
     <string name="sentinel_morning_title">Avisar de manhã</string>
     <string name="sentinel_morning_sub">Só depois de uma noite longe do seu normal, uma vez por sequência. Diz o que mudou, não o motivo.</string>
-    <string name="sentinel_morning_nights">O aviso de manhã precisa de %2$d noites conferidas. Você tem %1$d.</string>
+    <string name="sentinel_morning_nights">O aviso de manhã precisa de %2$d\u00A0noites conferidas. Você tem %1$d.</string>
     <string name="sentinel_morning_unanswered">Para ligar o aviso de manhã, diga antes se cada aviso passado tinha motivo.</string>
     <string name="sentinel_morning_wrong">Mais da metade dos avisos passados não tinha motivo, então o aviso de manhã fica desligado.</string>
     <string name="sentinel_morning_heading">Noite fora do normal</string>
@@ -75,12 +75,12 @@
     </plurals>
     <string name="live_workout_no_pulse_since">Sem batimentos desde %1$s</string>
     <string name="live_workout_lost_since">Sem contato com a pulseira desde %1$s</string>
-    <string name="live_workout_title_paused">Pausado · %1$s</string>
-    <string name="live_workout_title_lost">Sem contato · %1$s</string>
+    <string name="live_workout_title_paused">Pausado\u00A0· %1$s</string>
+    <string name="live_workout_title_lost">Sem contato\u00A0· %1$s</string>
     <string name="live_workout_battery">Pulseira %1$d%%</string>
     <string name="live_workout_gps">GPS do celular ligado</string>
     <string name="live_workout_time">Tempo %1$s</string>
-    <string name="live_workout_zone">bpm · Z%1$d</string>
+    <string name="live_workout_zone">bpm\u00A0· Z%1$d</string>
     <string name="live_workout_time_label">Tempo</string>
     <string name="live_workout_band">Pulseira</string>
     <string name="live_workout_percent">%1$d%%</string>

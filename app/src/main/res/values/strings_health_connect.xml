@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Health Connect: what goes out, what comes in and other apps' data. -->
 <resources>
-    <string name="hcx_counts">Sends %1$d of %2$d kinds · reads %3$d of %4$d</string>
+    <string name="hcx_counts">Sends %1$d of %2$d kinds\u00A0· reads %3$d\u00A0of\u00A0%4$d</string>
     <string name="hcx_off">Nothing goes out or comes in</string>
     <string name="hcx_on">Up to date with your other apps</string>
     <string name="hcx_waiting">Waiting for the first exchange</string>
@@ -23,23 +23,23 @@
     <string name="hcx_reads_title">What this app reads</string>
     <string name="hcx_allowed">%1$d of %2$d allowed</string>
     <string name="hcx_state_off">Permission off</string>
-    <string name="hcx_state_waiting">Allowed · nothing sent yet</string>
-    <string name="hcx_state_empty">Allowed · no records</string>
+    <string name="hcx_state_waiting">Allowed\u00A0· nothing sent yet</string>
+    <string name="hcx_state_empty">Allowed\u00A0· no records</string>
     <string name="hcx_records">Records kept: %1$s</string>
-    <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30 days do, and so it is with a kind you allow later. Send all history sends the rest.</string>
+    <string name="hcx_why_month">What the band records goes on its own. Of an imported or restored history only the last 30\u00A0days do, and so it is with a kind you allow later. Send all history sends the rest.</string>
     <string name="hcx_why_twice">A workout or a night another app already has isn\'t sent again. Steps, distance and calories are: Health Connect itself counts only one app at a time, in the order you set there.</string>
     <string name="hcx_why_intensity" formatted="false">Active minutes use the intensity the band measures every minute. Where it is missing, steps stand in, 100 a minute for moderate and 130 for vigorous, and during a workout heart rate, 64% and 77% of your highest.</string>
     <string name="hcx_why_notes">Sets you write down go inside the workout, with repetitions and load. A planned workout only goes when it has a length. Your notes and symptoms never leave the app.</string>
     <string name="hcx_why_apart">What other apps recorded stays in its own place here. It never enters the band\'s numbers, scores or trends. Only the weight leaves here: the last one measured goes to your profile and the band, until you type another.</string>
-    <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90 days. If something is deleted in Health Connect, it goes from here too.</string>
+    <string name="hcx_why_kept">Weight, blood pressure, sleep and workouts are kept in full. Kinds with hundreds of readings a day, such as heart rate, keep the last 90\u00A0days. If something is deleted in Health Connect, it goes from here too.</string>
     <string name="hcx_empty_off_title">Turn Health Connect on to see this</string>
     <string name="hcx_empty_title">No other app has recorded anything yet</string>
     <string name="hcx_empty_body">As soon as another app writes to Health Connect, such as a scale\'s, it shows up here.</string>
     <string name="hcx_open_page">Open Health Connect settings</string>
     <string name="hcx_still_empty">No records yet: %1$s</string>
-    <string name="hcx_days_30">30 days</string>
-    <string name="hcx_days_90">90 days</string>
-    <string name="hcx_days_365">1 year</string>
+    <string name="hcx_days_30">30\u00A0days</string>
+    <string name="hcx_days_90">90\u00A0days</string>
+    <string name="hcx_days_365">1\u00A0year</string>
     <string name="hcx_average">Average</string>
     <string name="hcx_average_day">Average a day</string>
     <string name="hcx_lowest">Lowest</string>

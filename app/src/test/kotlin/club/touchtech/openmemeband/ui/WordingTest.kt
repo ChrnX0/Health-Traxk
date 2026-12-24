@@ -1,12 +1,15 @@
 package club.touchtech.openmemeband.ui
 
+import android.content.res.Configuration
 import android.provider.Settings
 import club.touchtech.openmemeband.R
+import club.touchtech.openmemeband.health.AssistantWording
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.putMinutes
 import club.touchtech.openmemeband.health.putSleep
 import club.touchtech.openmemeband.health.putSummary
 import club.touchtech.openmemeband.protocol.activity.DailySummary
+import club.touchtech.openmemeband.protocol.activity.Guidance
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
 import club.touchtech.openmemeband.ui.bandsettings.aqiName
@@ -79,6 +82,15 @@ class WordingTest : RealApp() {
         assertEquals("38\u00A0min", formatMinutes(38))
     }
 
+    /** "7:05 de 8 h" among lengths written "7h 05m" reads as an hour of the day. */
+    @Test
+    fun `the goal of sleep tells the night as the rest of the page does`() {
+        nights(1)
+        open()
+        assertSees("7h 05m de 8 h")
+        assertGone("7:05")
+    }
+
     @Test
     fun `air quality speaks the language of the app`() {
         open()
@@ -135,5 +147,23 @@ class WordingTest : RealApp() {
         open()
         tap("Histórico")
         assertSees("pelo menos 0,7 km")
+    }
+
+    /** Told in Portuguese, it answered in Portuguese on a phone in English. */
+    @Test
+    fun `the assistant is told everything in the language of the app`() {
+        for ((language, answer, sources) in listOf(Triple("en", "Answer in English", "Sources:"), Triple("pt-BR", "Responda em português do Brasil", "Fontes:"))) {
+            val there = Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            val resources = app.createConfigurationContext(there).resources
+            val told = Guidance.Tone.entries.map { AssistantWording.of(resources, it) }
+            told.forEach {
+                assertTrue(it.instructions, it.instructions.startsWith(answer))
+                assertTrue(it.searchInstructions, it.searchInstructions.startsWith(answer))
+                assertEquals(sources, it.sources)
+            }
+            assertEquals("each manner is told in its own words, in $language", told.size, told.map { it.instructions }.toSet().size)
+            val other = if (language == "en") Regex("[ãçõéí]| de | não ") else Regex(" the | don't | or ")
+            assertEquals("in $language", emptyList<String>(), told.flatMap { listOf(it.instructions, it.searchInstructions, it.question, it.data) }.filter(other::containsMatchIn))
+        }
     }
 }
