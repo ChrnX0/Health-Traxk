@@ -13,6 +13,8 @@ Cada linha do roteiro é `nome|qualificadores|passo>passo`. Qualificadores: `tal
 
 O passo `nights` põe no celular cinco noites que a pulseira gravou para o estudo de apneia, também inventadas.
 
+O passo `photos:<arquivo>;<arquivo>` começa um mostrador com as imagens desses arquivos do computador, como se tivessem sido escolhidas na galeria. A página é `route:PhotoFace`.
+
 O passo `used` põe no celular o que uma pulseira inventada anotou do próprio uso: a tela de cada dia, a hora em que foi tirada e posta, as cargas e os desligamentos.
 
 ## Notificação do treino
