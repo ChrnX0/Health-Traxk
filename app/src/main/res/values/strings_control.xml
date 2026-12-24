@@ -113,6 +113,7 @@
     <string name="control_words_dismiss">clear remove delete notification</string>
     <string name="control_words_dnd">do not disturb silent focus</string>
     <string name="control_words_find_phone">lost phone ring locate</string>
+    <string name="control_words_phone_alarm">alarm clock wake up ring snooze dismiss timer</string>
     <string name="control_words_calls">phone call ring incoming</string>
     <string name="control_words_answer">pick up phone call</string>
     <string name="control_words_mute">silence ringer call</string>

@@ -181,6 +181,7 @@ internal fun changeTitle(key: String): Int = when (key) {
     PhoneSettings.CALLS -> R.string.alerts_calls_on
     PhoneSettings.ANSWER -> R.string.alerts_answer
     PhoneSettings.FIND_PHONE -> R.string.alerts_find_phone
+    PhoneSettings.PHONE_ALARM -> R.string.phonealarm_title
     PhoneSettings.SILENT -> R.string.alerts_mute
     PhoneSettings.CALENDAR -> R.string.alerts_calendar
     PhoneSettings.FAVOURITES -> R.string.alerts_favourites

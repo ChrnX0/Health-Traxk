@@ -128,6 +128,8 @@ class FindAndSilent(
         if (!settings().findPhoneOn) return LogBook.i("Band asked to find the phone; find phone is off")
         if (_phoneRinging.value) return
         LogBook.i("Finding phone: ringing")
+        // Before the first sound, which plays as an alarm: PhoneAlarmClock would take it for the phone's.
+        _phoneRinging.value = true
         val audio = context.getSystemService(AudioManager::class.java)
         runCatching {
             savedAlarmVolume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
@@ -135,7 +137,6 @@ class FindAndSilent(
         }
         player = ringSounds(context).firstNotNullOfOrNull(::play)
         runCatching { context.vibrator().vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)) }
-        _phoneRinging.value = true
         showNotification()
         ringTimeout = scope.launch {
             delay(FIND_PHONE_TIMEOUT_MS)

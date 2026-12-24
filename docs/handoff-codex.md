@@ -155,6 +155,14 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
   - Som do celular pedido no pulso, com o app fechado. O Android 17 ignora essas mudanças de um app que ninguém abriu depois de reiniciar o celular; a permissão `USE_EXACT_ALARM` deveria liberar (lido no código do Android, não testado num aparelho):
     1. Baixar o volume do alarme do celular até o mínimo, reiniciar o celular e **não** abrir o app. Quando a pulseira conectar, usar **Encontrar o celular** nela: ele precisa tocar alto, e o volume do alarme volta ao mínimo no fim.
     2. Ainda sem abrir o app: mudar o volume da música e silenciar o celular pela pulseira.
+  - Despertador do celular no pulso (**Controle → Alertas e vibração → Alarmes → Despertador do celular no pulso**; `features/AlarmOnWrist.kt`, `PhoneAlarmClock.kt` e `AlarmSigns.kt`, mensagem 17/16). O lado da pulseira foi lido no programa da 3.2.7 e nunca foi enviado a uma; o que o relógio da Samsung mostra enquanto toca não foi visto. No fim, exportar o diagnóstico: a linha `Phone's alarm` e as de baixo dela dizem o que o app percebeu do relógio; nos registros, `The phone's alarm on the wrist` diz o que a pulseira respondeu.
+    1. Só a pulseira, sem despertador: tocar em **Testar na pulseira**. Uma vez usar **Desativado**, outra **Adiar**, outra não mexer por 1 min, outra **Parar** no celular. O app precisa contar o que foi feito em cada uma. Depois cobrir a tela com a palma enquanto toca: pelo programa dela, isso também adia.
+    2. Ligar **Tocar também na pulseira** e marcar no relógio do celular um despertador para daqui a 2 min, com som. Quando tocar, usar **Desativado** no pulso: o celular para. Repetir com **Adiar**: o celular adia, e os dois tocam de novo na hora dele.
+    3. Repetir com um despertador que só vibra, com o celular bloqueado e com ele em uso.
+    4. Deixar tocar por 2 min sem mexer: a pulseira toca de novo a cada minuto. Desligar no celular: ela para em alguns segundos.
+    5. Marcar um alarme na própria pulseira para o mesmo minuto: ela toca uma vez só, e a tela diz que o app deixou só o dela.
+    6. Repetir o passo 2 com **Não perturbe** ligado na pulseira, e com a pulseira fora do pulso. Pelo programa ela toca nos dois casos.
+    7. Um timer e uma rotina da Samsung (o modo Sono, por exemplo) na mesma semana: anotar se algum tocou no pulso sem ser despertador.
   - Notificação do treino (nada visto em One UI ainda). Num treino de força, com o app fechado e a tela apagada:
     1. O batimento aparece em até 15 s e acompanha a pulseira; a notificação de conexão some enquanto o treino dura e volta no fim.
     2. Ver se ela aparece no topo da tela bloqueada e na barra de status. O extra `android.ongoingActivityNoti.automation` não é documentado pela Samsung.

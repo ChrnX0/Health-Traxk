@@ -1,12 +1,10 @@
 package club.touchtech.openmemeband.features
 
-import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -434,16 +432,7 @@ class NotificationForwarder(
                 val sent = byId[event.ref.id]
                 sent?.day?.let { return yes(sent.sbnKey.removePrefix(QUESTION), it) }
                 val intent = sent?.open ?: return LogBook.i("Open on phone: ${event.ref.id} not known any more")
-                runCatching {
-                    val options = ActivityOptions.makeBasic()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                        options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                        @Suppress("DEPRECATION") // replaced by ALLOW_ALWAYS in API 36
-                        options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                    }
-                    intent.send(context, 0, null, null, null, null, options.toBundle())
-                }.onSuccess { LogBook.i("Opened ${sent.id} on the phone") }
+                runCatching { intent.touch(context) }.onSuccess { LogBook.i("Opened ${sent.id} on the phone") }
                     .onFailure { LogBook.w("Couldn't open ${sent.id}", it) }
             }
             else -> Unit

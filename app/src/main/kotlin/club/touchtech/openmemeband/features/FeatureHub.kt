@@ -27,9 +27,11 @@ import club.touchtech.openmemeband.health.SleepMarksStore
 import club.touchtech.openmemeband.health.SleepSignalStore
 import club.touchtech.openmemeband.health.TriggerTrialData
 import club.touchtech.openmemeband.health.WearLogStore
+import club.touchtech.openmemeband.health.WristRingStore
 import club.touchtech.openmemeband.health.bandKey
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.WearLog
+import club.touchtech.openmemeband.protocol.features.Alarms
 import club.touchtech.openmemeband.protocol.features.DeviceSettings
 import club.touchtech.openmemeband.protocol.features.Incoming
 import club.touchtech.openmemeband.protocol.features.SettingKind
@@ -37,6 +39,7 @@ import club.touchtech.openmemeband.protocol.features.SettingValues
 import club.touchtech.openmemeband.protocol.rules.AutomationEngine.Signal
 import club.touchtech.openmemeband.service.WorkoutNotification
 import java.io.File
+import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +94,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val schedule = BandSchedule(connection, scope) { connection.capabilities.value?.tasks }
     val settingMemory = SettingMemory(context, scope, manager.settings.settings.map { it.band?.address })
     val daysOff = DaysOffFeed(context, connection, scope, alarms.book, settingMemory)
+    val phoneAlarm = PhoneAlarmClock(
+        context,
+        scope,
+        ours = { find.phoneRinging.value },
+        shade = { BandNotificationListener.active?.let { runCatching { it.activeNotifications }.getOrNull()?.toList() } },
+    )
+    val alarmOnWrist = AlarmOnWrist(connection, scope, phoneAlarm.ringing, phoneAlarm::press, ::ownAlarmRings, ::alarmOver)
     val bandSettings = BandSettingsSync(connection, scope, support, settingMemory) { connection.capabilities.value }
     val sensorProfiles = SensorProfileSwitch(context, scope, bandSettings) { context.lastSeen.value.value.bandKey }
     val icons = AppIcons(context, connection) { notifications.recentApps.value + state.value.allowedApps }
@@ -139,6 +149,15 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     val screenshots = BandScreenshots(context, connection, scope, state)
 
     internal val lifeModes = LifeModeSwitch(context, scope, alarms, sensorProfiles)
+
+    /** The band doesn't tell when an alarm of its own rings, so this goes by the times it gave of them. */
+    private fun ownAlarmRings(): Boolean = alarms.last.value?.let { Alarms.mayRingNear(it.alarms, alarms.readAt, LocalDateTime.now(), OWN_ALARM_S, daysOff.held.value) } == true
+
+    private fun alarmOver(since: Long, end: WristRing) {
+        LogBook.i("The phone's alarm on the wrist: ${end.name.lowercase()}")
+        runCatching { WristRingStore.keep(context, since, end) }.onFailure { LogBook.w("Not kept how the alarm ended on the wrist", it) }
+        if (end in SHOWED) settingMemory.proved(PhoneSettings.PHONE_ALARM)
+    }
 
     /** An unreadable file must not keep notifications from the band. */
     private fun lifeModeSilences(): Boolean = runCatching { LifeModeStore.silences(context) }.getOrDefault(false)
@@ -208,6 +227,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     fun onShade(shade: () -> List<StatusBarNotification>?) {
         val since = notifications.sawUntil() // now: the next one may come before the settings do
         scope.launch {
+            runCatching { phoneAlarm.onShade() }.onFailure { LogBook.w("The phone's alarm went unseen", it) }
             val saved = store.current()
             withTimeoutOrNull(SETTINGS_MS) { state.first { it == saved } }
             runCatching { shade()?.let(navigation::onShade) }.onFailure { LogBook.w("Navigation update failed", it) }
@@ -294,6 +314,8 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
             ContextCompat.RECEIVER_EXPORTED,
         )
         ContextCompat.registerReceiver(context, localeReceiver, IntentFilter(Intent.ACTION_LOCALE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
+        phoneAlarm.start(state.map { it.phoneAlarm })
+        alarmOnWrist.start(state.map { it.phoneAlarm })
         manager.addReporter(::report)
         health.start()
         screenshots.start()
@@ -506,11 +528,13 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
                 widgets.onBand(event)
                 daysOff.onBand(event)
                 health.onBand(event)
+                alarmOnWrist.onBand(event)
                 if (event.type == 8 && event.subtype == 0) settingMemory.acknowledged(PROFILE, event.status ?: 0)
                 if (event.type == 2 && event.subtype == 6) settingMemory.acknowledged(LANGUAGE, event.status ?: 0)
                 if (event.status != null && event.status != 0) LogBook.w("Band answered ${event.type}/${event.subtype} with status ${event.status}")
             }
             is Incoming.HolidayCalendarRequest -> daysOff.onBand(event)
+            is Incoming.PhoneAlarmAnswer -> alarmOnWrist.onBand(event)
             is Incoming.BandState -> bandState.onBand(event)
             is Incoming.Misc -> misc.onBand(event)
             Incoming.ScreenshotPermissionQuery -> screenshots.onPermissionQuery()
@@ -521,7 +545,7 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
     }
 
     private fun report(): List<String> =
-        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
+        notifications.report() + calls.report() + find.report() + weather.report() + music.report() + alarms.report() + daysOff.report() + phoneAlarm.report() + schedule.report() + icons.report() + files.report() + bandApps.report() + navigation.report() + qrCodes.report() + traxk.report() + bandSettings.report() + health.report() +
             calendar.report() + contacts.report() + sos.report() + cycle.report() + camera.report() + bandState.report() + misc.report() + vibrations.report() + widgets.report() + screenshots.report() + support.report() + automations.report() +
             listOf("Profile saved: ${state.value.profile != null}; band language last sent: ${state.value.bandLanguage ?: "never"}")
 
@@ -540,5 +564,11 @@ class FeatureHub(private val context: Context, private val manager: BandManager)
         /** How long [state] may take to follow the store, which is a moment. */
         private const val SETTINGS_MS = 1_000L
         private const val WEATHER_CHECK_MS = 5 * 60_000L
+
+        /** An alarm of the band's own is on its screen for a minute, and the two clocks may differ by some seconds. */
+        private const val OWN_ALARM_S = 90L
+
+        /** What only comes of an alarm that the band did ring. */
+        private val SHOWED = setOf(WristRing.UNTOUCHED, WristRing.OFF, WristRing.SNOOZED, WristRing.WENT_ON)
     }
 }

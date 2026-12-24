@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An alarm of the phone’s clock that rings on the band too. -->
+<resources>
+    <string name="phonealarm_title">Phone’s alarm on the wrist</string>
+
+    <string name="phonealarm_on">Ring on the band too</string>
+    <string name="phonealarm_on_sub">Turn it off or snooze it on the wrist, and the phone obeys</string>
+    <string name="phonealarm_no_access">Without access to the notifications the band rings, but its button can’t turn off or snooze the phone’s alarm.</string>
+    <string name="phonealarm_note_snooze">Snoozing on the band uses the snooze time of the phone’s clock, even if the band shows another.</string>
+    <string name="phonealarm_note_noticed">A timer on the phone may ring on the wrist too. An alarm that only vibrates may go unnoticed.</string>
+
+    <!-- What became of the last one. -->
+    <string name="phonealarm_last">Last time</string>
+    <string name="phonealarm_last_at">Last time: %1$s</string>
+    <string name="phonealarm_none_yet">The app hasn’t noticed any alarm ringing yet</string>
+    <string name="phonealarm_told">The band was told, and the alarm stopped on the phone</string>
+    <string name="phonealarm_untouched">It rang on the wrist, and nobody touched the band</string>
+    <string name="phonealarm_off">Turned off on the wrist, and the phone stopped</string>
+    <string name="phonealarm_snoozed">Snoozed on the wrist, and the phone snoozed too</string>
+    <string name="phonealarm_went_on">Answered on the wrist, but the phone went on ringing</string>
+    <string name="phonealarm_no_reply">The band didn’t answer. It may not have rung</string>
+    <string name="phonealarm_refused">The band turned the request down</string>
+    <string name="phonealarm_out_of_reach">The band was out of reach</string>
+    <string name="phonealarm_own_alarm">The band had an alarm of its own at that time, and the app left only that one</string>
+
+    <!-- A ring asked for on the page, to see the band do it. -->
+    <string name="phonealarm_try_sub">The band rings for up to 1\u00A0minute, and the phone stays quiet</string>
+    <string name="phonealarm_try_offline">Connect the band to try it</string>
+    <string name="phonealarm_try_ringing">The band should be ringing. Turn it off or snooze it there</string>
+    <string name="phonealarm_try_off">It worked: you turned it off on the band</string>
+    <string name="phonealarm_try_snoozed">It worked: you snoozed it on the band</string>
+    <string name="phonealarm_try_untouched">The band rang for 1\u00A0minute, and nobody touched it</string>
+    <string name="phonealarm_try_gone">The band went out of reach before answering</string>
+    <string name="phonealarm_try_own">An alarm of the band’s own rings now. Try again in 2\u00A0minutes</string>
+</resources>

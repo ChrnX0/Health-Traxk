@@ -294,6 +294,7 @@ internal object ControlCatalog {
         // These need an Android permission, which their own screen asks for.
         phoneValue("calls", R.string.alerts_calls_on, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_calls, PhoneSettings.CALLS, Route.Alerts),
         phoneValue("answer", R.string.alerts_answer, ControlGroup.ALERTS, R.drawable.ic_phone, R.string.control_words_answer, PhoneSettings.ANSWER, Route.Alerts),
+        phoneValue("phone_alarm", R.string.phonealarm_title, ControlGroup.ALERTS, R.drawable.ic_alarm, R.string.control_words_phone_alarm, PhoneSettings.PHONE_ALARM, Route.PhoneAlarm, proof = PhoneSettings.PHONE_ALARM),
         phoneValue("mute", R.string.alerts_mute, ControlGroup.ALERTS, R.drawable.ic_notifications_active, R.string.control_words_mute, PhoneSettings.SILENT, Route.Alerts),
         ControlItem("replies", R.string.alerts_quick_replies, ControlGroup.ALERTS, R.drawable.ic_sms, R.string.control_words_replies, Opens.Screen(Route.QuickReplies), listed = false),
         ControlItem("rules", R.string.alerts_rules_row_title, ControlGroup.ALERTS, R.drawable.ic_tune, R.string.control_words_rules, Opens.Screen(Route.AppRulesList), listed = false),
@@ -442,6 +443,6 @@ internal object ControlCatalog {
     private fun phoneSwitch(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null) =
         ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, flip = phoneFlip(key))
 
-    private fun phoneValue(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route) =
-        ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, value = { plainValue(key, PhoneSettings.byKey.getValue(key).get(it.s)) })
+    private fun phoneValue(id: String, title: Int, group: ControlGroup, icon: Int, words: Int, key: String, route: Route, proof: String? = null) =
+        ControlItem(id, title, group, icon, words, Opens.Screen(route), listed = false, key = key, proof = proof, value = { plainValue(key, PhoneSettings.byKey.getValue(key).get(it.s)) })
 }

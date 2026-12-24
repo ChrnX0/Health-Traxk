@@ -163,6 +163,48 @@ class AlarmsTest {
         assertEquals(list, Alarms.asOf(list, readAt = at("2026-12-23T06:00"), now = at("2026-12-23T06:30")))
         assertEquals(list, Alarms.asOf(list, readAt = null, now = at("2026-12-23T07:00")), "nobody knows how old the list is")
     }
+
+    /** Whether [alarm], read the evening before, rings less than a minute and a half from [now]. */
+    private fun near(alarm: BandAlarm, now: String, calendar: List<HolidayYear> = emptyList()) =
+        Alarms.mayRingNear(listOf(alarm), at("2026-12-22T20:00"), at(now), seconds = 90, calendar)
+
+    @Test
+    fun `an alarm rings near its time, before and after`() {
+        val times = listOf("06:43:29", "06:43:30", "06:45:00", "06:46:30", "06:46:31")
+        assertEquals(listOf(false, true, true, true, false), times.map { near(weekdays, "2026-12-23T$it") })
+        assertFalse(near(weekdays.copy(enabled = false), "2026-12-23T06:45:00"), "turned off")
+        assertFalse(Alarms.mayRingNear(emptyList(), null, at("2026-12-23T06:45"), 90, emptyList()))
+        val list = listOf(weekdays.copy(hour = 9), weekdays)
+        assertTrue(Alarms.mayRingNear(list, null, at("2026-12-23T06:45"), 90, emptyList()), "one of them is enough")
+    }
+
+    @Test
+    fun `near midnight it is the alarm's own day that counts`() {
+        val thursday = 1 shl 3
+        val first = weekdays.copy(hour = 0, minute = 0, repeat = AlarmRepeat.CUSTOM, days = thursday)
+        assertTrue(near(first, "2026-12-23T23:59:00"), "Wednesday, a minute before")
+        assertFalse(near(first, "2026-12-24T23:59:00"), "Thursday, a minute before Friday")
+        val last = weekdays.copy(hour = 23, minute = 59, repeat = AlarmRepeat.CUSTOM, days = thursday)
+        assertTrue(near(last, "2026-12-25T00:00:10"), "Friday, a minute after")
+        assertFalse(near(last, "2026-12-24T00:00:10"), "Thursday, a minute after Wednesday")
+    }
+
+    @Test
+    fun `an alarm is near only on the days it rings, unless nobody knows which they are`() {
+        val christmas = "2026-12-25T06:45"
+        val calendar = listOf(HolidayYear(2026, off = listOf(LocalDate.parse("2026-12-25")), worked = emptyList()))
+        assertFalse(near(weekdays, "2026-12-26T06:45"), "a Saturday")
+        assertTrue(near(weekdays, christmas, calendar))
+        assertFalse(near(weekdays.copy(repeat = AlarmRepeat.WORKDAYS), christmas, calendar))
+        assertTrue(near(weekdays.copy(repeat = AlarmRepeat.OTHER, rawRepeat = 6), "2026-12-26T06:45"))
+    }
+
+    @Test
+    fun `one for once may still ring just after its time, and not again the day after`() {
+        val once = weekdays.copy(repeat = AlarmRepeat.ONCE)
+        assertTrue(near(once, "2026-12-23T06:45:40"), "it rings now")
+        assertFalse(near(once, "2026-12-24T06:45:00"), "it rang yesterday")
+    }
 }
 
 class AlarmsRoundTripTest {

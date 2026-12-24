@@ -180,6 +180,10 @@ class SettingMemory(
         )
     }
 
+    /** The band did what [key] is for, and that showed. */
+    @Synchronized
+    fun proved(key: String) = change { r -> r.copy(proven = r.proven + key) }
+
     private fun SettingRecords.with(key: String, before: String?, after: String, outcome: SettingOutcome): List<SettingChange> {
         val now = clock()
         // A change still in the air is overtaken by this one: the band only answers for the newest.

@@ -1,0 +1,452 @@
+package club.touchtech.openmemeband.features
+
+import android.app.AlarmManager
+import android.app.Application
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.Looper
+import android.os.PowerManager
+import android.os.Process
+import android.provider.AlarmClock
+import android.service.notification.StatusBarNotification
+import kotlin.concurrent.thread
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
+
+/** Hearing the phone's alarm: Android's sounds, alarm times and notifications, as they come. What they mean is in AlarmSignsTest. JUnit 4, for Robolectric. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, sdk = [34])
+class PhoneAlarmClockTest {
+    private val context: Application get() = RuntimeEnvironment.getApplication()
+    private val audio get() = context.getSystemService(AudioManager::class.java)
+    private val alarms get() = context.getSystemService(AlarmManager::class.java)
+    private val on = MutableStateFlow(true)
+
+    /** Whether the app makes the phone ring to be found. */
+    private var ours = false
+
+    /** What is on the phone; null while Android doesn't show it to the app. */
+    private var shade: List<StatusBarNotification>? = null
+
+    /** Happens right after the app was given [shade]. */
+    private var whileRead = {}
+    private lateinit var clock: PhoneAlarmClock
+
+    @Before
+    fun noWakeLocks() = ShadowPowerManager.clearWakeLocks()
+
+    /** The test begins at seven in the morning. */
+    private fun TestScope.start() {
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
+        clock.start(on)
+        runCurrent()
+    }
+
+    private fun TestScope.told() {
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+    }
+
+    private fun TestScope.seconds(n: Int) {
+        advanceTimeBy(n * 1_000L)
+        told()
+    }
+
+    /** What plays on the phone from now on. */
+    private fun TestScope.plays(vararg usages: Int) {
+        shadowOf(audio).setActivePlaybackConfigurationsFor(usages.map { AudioAttributes.Builder().setUsage(it).build() }, true)
+        told()
+    }
+
+    private fun intent(action: String) = PendingIntent.getBroadcast(context, action.hashCode(), Intent(action), PendingIntent.FLAG_IMMUTABLE)
+
+    private fun nextAlarm(at: Long?) {
+        alarms.cancel(intent("rings"))
+        if (at != null) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, null), intent("rings"))
+        context.sendBroadcast(Intent(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED))
+    }
+
+    @Suppress("DEPRECATION") // the only public constructor
+    private fun TestScope.note(
+        app: String = CLOCK, id: Int = 1, category: String? = Notification.CATEGORY_ALARM, comesUp: Boolean = true, buttons: List<String> = listOf("Adiar", "Dispensar"),
+    ): StatusBarNotification {
+        val n = Notification.Builder(context, "c").setContentTitle("Consulta com a Dra. Ana").setCategory(category)
+        if (comesUp) n.setFullScreenIntent(intent("comes up"), true)
+        buttons.forEach { n.addAction(Notification.Action.Builder(null, it, intent("$app $id $it")).build()) }
+        return StatusBarNotification(app, app, id, null, 1000, 0, 0, n.build(), Process.myUserHandle(), SEVEN + testScheduler.currentTime)
+    }
+
+    /** Says to Android that [app] takes alarms, as a clock does. */
+    private fun isAClock(app: String) {
+        val activity = ComponentName(app, "$app.Alarms")
+        shadowOf(context.packageManager).addActivityIfNotPresent(activity)
+        shadowOf(context.packageManager).addIntentFilterForActivity(activity, IntentFilter(AlarmClock.ACTION_SET_ALARM).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+    }
+
+    private val pressed get() = shadowOf(context).broadcastIntents.mapNotNull { it.action }.filter { it.startsWith(CLOCK) }
+
+    private fun since(second: Int, heard: Boolean) = PhoneRinging(SEVEN / 1_000 + second, heard)
+
+    @Test
+    fun `a sound at the time of the alarm`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        seconds(1)
+        plays(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_ALARM)
+        assertEquals(since(1, heard = true), clock.ringing.value)
+        plays(AudioAttributes.USAGE_MEDIA)
+        seconds(2)
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `music at that time is not an alarm, and neither is a call`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        plays(AudioAttributes.USAGE_MEDIA, AudioAttributes.USAGE_NOTIFICATION_RINGTONE, AudioAttributes.USAGE_NOTIFICATION)
+        assertNull(clock.ringing.value)
+    }
+
+    /** It may have been playing for hours. */
+    @Test
+    fun `a sound nobody saw begin is no alarm, also once another joins it`() = runTest {
+        nextAlarm(SEVEN)
+        plays(AudioAttributes.USAGE_ALARM)
+        start()
+        plays(AudioAttributes.USAGE_ALARM, AudioAttributes.USAGE_MEDIA)
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `an alarm set later is known by its new time`() = runTest {
+        start()
+        nextAlarm(SEVEN + 60_000)
+        told()
+        seconds(60)
+        nextAlarm(SEVEN + 86_400_000) // it moves on to the next before the first sound
+        told()
+        plays(AudioAttributes.USAGE_ALARM)
+        assertEquals(since(60, heard = true), clock.ringing.value)
+    }
+
+    @Test
+    fun `nothing is heard while it is off`() = runTest {
+        on.value = false
+        nextAlarm(SEVEN)
+        start()
+        plays(AudioAttributes.USAGE_ALARM)
+        clock.onPosted(note())
+        assertNull(clock.ringing.value)
+        assertFalse(clock.press(AlarmButton.OFF))
+    }
+
+    @Test
+    fun `turned off while it rings, it is over`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        plays(AudioAttributes.USAGE_ALARM)
+        assertEquals(since(0, heard = true), clock.ringing.value)
+        on.value = false
+        runCurrent()
+        assertNull(clock.ringing.value)
+        on.value = true
+        runCurrent()
+        assertNull("nobody knows since when it plays", clock.ringing.value)
+    }
+
+    /** The setting is read from all the app's settings, and any of them may change. */
+    @Test
+    fun `said again that it is on, nothing changes`() = runTest {
+        nextAlarm(SEVEN)
+        clock = PhoneAlarmClock(context, backgroundScope, { ours }, { shade.also { whileRead() } }) { SEVEN + testScheduler.currentTime }
+        clock.start(flow {
+            emit(true)
+            delay(5_000)
+            emit(true)
+        })
+        runCurrent()
+        plays(AudioAttributes.USAGE_ALARM)
+        seconds(10)
+        assertEquals(since(0, heard = true), clock.ringing.value)
+    }
+
+    @Test
+    fun `off, it leaves nothing behind`() = runTest {
+        start()
+        clock.onPosted(note())
+        on.value = false
+        runCurrent()
+        assertTrue(shadowOf(context).registeredReceivers.none { it.intentFilter.hasAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED) })
+        on.value = true
+        runCurrent()
+        clock.onPosted(note())
+        assertEquals("seen for the first time again", 2, clock.report().count { "a notification" in it })
+    }
+
+    @Test
+    fun `a notification that comes up as an alarm, until two seconds after it leaves`() = runTest {
+        start()
+        val note = note()
+        clock.onPosted(note)
+        assertEquals(since(0, heard = false), clock.ringing.value)
+        seconds(30)
+        clock.onRemoved(note)
+        seconds(1)
+        assertEquals(since(0, heard = false), clock.ringing.value)
+        seconds(1)
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `one that turns into something else ends it too`() = runTest {
+        start()
+        clock.onPosted(note())
+        assertEquals(since(0, heard = false), clock.ringing.value)
+        clock.onPosted(note(category = null, comesUp = false, buttons = emptyList()))
+        seconds(2)
+        assertNull(clock.ringing.value)
+    }
+
+    /** With the alarm's sound over the phone may go to sleep, and a wait stands still then: the wrist would go on ringing. */
+    @Test
+    fun `the phone stays awake until it is over`() = runTest {
+        start()
+        val note = note()
+        clock.onPosted(note)
+        assertNull(ShadowPowerManager.getLatestWakeLock())
+        clock.onRemoved(note)
+        assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+    }
+
+    @Test
+    fun `a call that comes up explains no sound`() = runTest {
+        start()
+        clock.onPosted(note(app = "calls", category = Notification.CATEGORY_CALL))
+        plays(AudioAttributes.USAGE_ALARM)
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `the app's own notifications say nothing`() = runTest {
+        start()
+        clock.onPosted(note(app = context.packageName))
+        assertNull(clock.ringing.value)
+        shade = listOf(note(app = context.packageName))
+        clock.onShade()
+        assertNull(clock.ringing.value)
+    }
+
+    @Test
+    fun `a clock is an app that takes alarms`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        clock.onPosted(note(app = "other", category = null, comesUp = false))
+        assertNull(clock.ringing.value)
+        isAClock(CLOCK)
+        clock.onPosted(note(app = CLOCK, category = null, comesUp = false))
+        assertEquals(since(0, heard = false), clock.ringing.value)
+    }
+
+    @Test
+    fun `the sound that makes the phone be found is not an alarm`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        ours = true
+        plays(AudioAttributes.USAGE_ALARM)
+        assertNull(clock.ringing.value)
+        seconds(3)
+        plays(AudioAttributes.USAGE_ALARM, AudioAttributes.USAGE_ALARM)
+        assertEquals("another beside it is", since(3, heard = true), clock.ringing.value)
+    }
+
+    @Test
+    fun `one that was on the phone when the app began to look`() = runTest {
+        val chat = note(app = "chat", category = null, comesUp = false)
+        shade = listOf(chat, note())
+        start()
+        assertEquals(since(0, heard = false), clock.ringing.value)
+        clock.onRemoved(chat)
+        assertEquals("nothing is kept of the others", listOf("a notification: alarm, comes up, buttons known 2 of 2", "rings, heard: false"), clock.report().drop(1).map { it.substringAfter("07:00:00 ") })
+    }
+
+    @Test
+    fun `one that Android shows to the app only later`() = runTest {
+        start()
+        shade = listOf(note())
+        seconds(20)
+        clock.onShade()
+        assertEquals(since(0, heard = false), clock.ringing.value)
+    }
+
+    @Test
+    fun `one that left while Android told the app nothing`() = runTest {
+        start()
+        clock.onPosted(note())
+        seconds(20)
+        assertEquals(since(0, heard = false), clock.ringing.value)
+        shade = emptyList()
+        clock.onShade()
+        seconds(2)
+        assertNull(clock.ringing.value)
+    }
+
+    /** Android tells of it on another thread, right after the app was given the others. */
+    @Test
+    fun `one that comes while the others are read isn't lost`() = runTest {
+        start()
+        val note = note()
+        lateinit var system: Thread
+        shade = emptyList()
+        whileRead = {
+            system = thread { clock.onPosted(note) }
+            system.join(200)
+        }
+        clock.onShade()
+        system.join()
+        seconds(3)
+        assertEquals(since(0, heard = false), clock.ringing.value)
+    }
+
+    @Test
+    fun `after an alarm, a sound tried with the phone in the hand is not another`() = runTest {
+        val screen = shadowOf(context.getSystemService(PowerManager::class.java))
+        val lock = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        start()
+        val note = note()
+        clock.onPosted(note)
+        clock.onRemoved(note)
+        seconds(60)
+        screen.setIsInteractive(true)
+        lock.setKeyguardLocked(false)
+        plays(AudioAttributes.USAGE_ALARM)
+        assertNull(clock.ringing.value)
+        plays()
+        lock.setKeyguardLocked(true)
+        plays(AudioAttributes.USAGE_ALARM)
+        assertEquals("on the lock screen", since(60, heard = true), clock.ringing.value)
+        plays()
+        seconds(2)
+        screen.setIsInteractive(false)
+        lock.setKeyguardLocked(false)
+        plays(AudioAttributes.USAGE_ALARM)
+        assertEquals("with the screen off", since(62, heard = true), clock.ringing.value)
+    }
+
+    @Test
+    fun `its buttons are pressed on the phone`() = runTest {
+        start()
+        clock.onPosted(note())
+        assertTrue(clock.press(AlarmButton.SNOOZE))
+        assertEquals(listOf("$CLOCK 1 Adiar"), pressed)
+        assertTrue(clock.press(AlarmButton.OFF))
+        assertEquals(listOf("$CLOCK 1 Adiar", "$CLOCK 1 Dispensar"), pressed)
+    }
+
+    @Test
+    fun `a button it doesn't have can't be pressed`() = runTest {
+        start()
+        assertFalse("nothing rings", clock.press(AlarmButton.OFF))
+        clock.onPosted(note(buttons = listOf("+1 min", "Parar")))
+        assertFalse(clock.press(AlarmButton.SNOOZE))
+        assertTrue(clock.press(AlarmButton.OFF))
+        assertEquals(listOf("$CLOCK 1 Parar"), pressed)
+    }
+
+    @Test
+    fun `nor one the clock took back`() = runTest {
+        start()
+        clock.onPosted(note())
+        intent("$CLOCK 1 Dispensar").cancel()
+        assertFalse(clock.press(AlarmButton.OFF))
+        assertEquals(emptyList<String>(), pressed)
+    }
+
+    @Test
+    fun `nor one of a notification that is gone`() = runTest {
+        nextAlarm(SEVEN)
+        start()
+        plays(AudioAttributes.USAGE_ALARM)
+        val note = note()
+        clock.onPosted(note)
+        clock.onRemoved(note)
+        assertEquals("it still sounds", since(0, heard = true), clock.ringing.value)
+        assertFalse(clock.press(AlarmButton.OFF))
+    }
+
+    /** How this phone's clock shows an alarm is known only by looking, and this is what the shared diagnostic says of it. */
+    @Test
+    fun `the diagnostic says what was seen, and never what a notification says`() = runTest {
+        isAClock(CLOCK)
+        nextAlarm(SEVEN)
+        start()
+        nextAlarm(null)
+        told()
+        plays(AudioAttributes.USAGE_ALARM)
+        val note = note(buttons = listOf("Adiar", "Dispensar", "Ver"))
+        clock.onPosted(note)
+        clock.onPosted(note) // a clock may write it again every second
+        seconds(20)
+        plays()
+        clock.onRemoved(note)
+        seconds(2)
+        val report = clock.report()
+        assertEquals(
+            listOf(
+                "Phone's alarm: listening, notifications shown to the app: false, rang 1",
+                "- 07:00:00 the time of an alarm",
+                "- 07:00:00 an alarm sound, phone in use: true",
+                "- 07:00:00 rings, heard: true",
+                "- 07:00:00 a notification: clock, alarm, comes up, buttons known 2 of 3",
+                "- 07:00:20 the alarm sound ended",
+                "- 07:00:20 the notification left",
+                "- 07:00:22 over",
+            ),
+            report,
+        )
+        assertFalse(report.any { "Ana" in it || "Adiar" in it || CLOCK in it })
+    }
+
+    @Test
+    fun `it keeps only the last things seen`() = runTest {
+        start()
+        repeat(30) {
+            plays(AudioAttributes.USAGE_ALARM)
+            plays()
+        }
+        assertEquals(1 + 20, clock.report().size)
+        on.value = false
+        runCurrent()
+        assertEquals("Phone's alarm: off, notifications shown to the app: false, rang 0", clock.report().first())
+    }
+
+    private companion object {
+        /** 2026-12-24, seven in the morning in Brasilia. */
+        const val SEVEN = 1_798_106_400_000L
+        const val CLOCK = "some.clock"
+    }
+}
