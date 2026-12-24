@@ -282,6 +282,11 @@ Ficam como manutenção os avisos do Node 20 e das versões antigas das Actions,
     4. Desfazer uma série e conferir **Registro de força**; anotar uma série no app do celular no meio da sessão e ver que as duas ficam.
     5. **Abrir na pulseira** com a tela dela apagada: anotar se acende.
     6. Reiniciar a pulseira com notas esperando: elas ainda chegam ao celular.
+  - Textos inteiros nos apps da pulseira (Navegação 0.8.1, Códigos QR 0.3.1 e Traxk 0.1.2). O lugar de cada texto foi calculado com as letras da 3.2.7 e nunca visto no pulso. Atualizar os três em **Mostradores e apps** e conferir:
+    1. Uma rota com instrução comprida, com o celular perto e depois longe: ela aparece inteira, e a chegada fica entre os pontos.
+    2. Um código com nome de mais de 14 letras, na lista e aberto.
+    3. Um código de barras de 20 números, ou de 10 letras, num leitor de verdade: as barras saem com o dobro da grossura de antes.
+    4. No Traxk, um exercício de nome comprido e a carga 102,25.
   - Revogação, nova concessão, relógio atrasado e deduplicação no Health Connect.
   - Treino na Conexão Saúde: gravar uma corrida ou caminhada, sincronizar e comparar distância, calorias ativas, passos e a maior frequência cardíaca do treino em outro app (Samsung Health ou o do Google) com a página do treino aqui; depois comparar os passos do dia. Os números foram conferidos só com uma Conexão Saúde simulada.
   - Restauração do backup cifrado do Google Drive em outro aparelho.
